@@ -1,0 +1,106 @@
+schema_version: intraday_ml_stage_contracts_v2
+validator_policy: {extra_fields: forbid, missing_required_field: fail, unknown_enum: fail, nonfinite_number: fail}
+contract_compatibility:
+  candidate_table_contract: intraday_ml_candidate_tables_v2
+  rf_screening_contract: intraday_ml_rf_screening_contract_v1
+  compatible_with_exact_v1: false
+  legacy_parent_policy: reject
+  manifest_declaration: incompatible_with_intraday_ml_exact_contract_v1
+runtime_compute:
+  cpu:
+    scope_quota_cores: 14
+    dispatch_slots: 12
+    per_model_library_threads: 1
+    torch_num_threads: 1
+    torch_num_interop_threads: 1
+    torch_dataloader_workers: 0
+  memory: {dispatch_budget: 72G, memory_high: 80G, memory_max: 96G, swap_max: 0}
+  gpu:
+    allowed_families: []
+    workers: 0
+    device: cpu
+    memory_budget: 0G
+    exclusive_lock: none
+  scheduler:
+    backend: process
+    upward_adaptation: forbidden_after_freeze
+    safety_down_throttle: allowed_and_logged
+server_environment_baseline:
+  observed_at: "2026-08-11"
+  base_python: /home/wenjie/hdd-store/.venvs/sirui/bin/python
+  python_version: 3.14.4
+  pip_version: 26.1.2
+  core_versions: {numpy: 2.4.6, pandas: 2.3.3, pyarrow: 25.0.0, scipy: 1.18.0, scikit_learn: 1.9.0, pyyaml: 6.0.3, threadpoolctl: 3.6.0, matplotlib: 3.11.0}
+  initially_missing: [lightgbm, xgboost, torch, shap, uv]
+  os_kernel: Linux_7.0.0-27-generic_x86_64
+  glibc: 2.43
+  cpu: AMD_EPYC_9335
+  effective_nproc: 16
+  memory_high: 120GiB
+  bubblewrap: /usr/bin/bwrap
+environment_provisioning:
+  shared_base_venv_policy: project_unified_install_then_stage_read_only
+  resolver: uv_pip_shared_environment
+  binary_wheels_only: true
+  source_build_forbidden: true
+  approved_index: https://pypi.tuna.tsinghua.edu.cn/simple
+  extra_indexes_forbidden: true
+  cuda_capable_torch_environment_allowed: true
+  runtime_compute_device_remains: cpu_only_after_ae_gpu_numerical_equivalence_rejection
+  runtime_venv: ${SIRUI_VENV}
+  direct_requirements: requirements/server-py314.in
+  environment_audit: <STUDY_ROOT>/runtime/ENVIRONMENT_AUDIT.json
+  install_mode: deployment_only_shared_environment
+required_runtime_identities:
+  study_id: required_at_study_start_then_constant
+  study_root: required_at_study_start_then_constant
+  study_manifest_sha256: required_at_stage_start
+  parent_artifact_sha256s: required_at_stage_start
+  expected_revision: required_at_stage_start
+  source_review_sha256: required_at_stage_start
+  shared_environment_audit_sha256: required_at_stage_start
+  environment_manifest_sha256: required_at_stage_start
+  step_review_sha256: required_from_previous_step
+  rendered_candidate_table_logical_hash: required_at_batch_start
+  design_freeze_sha256: required_at_final_stage_start
+  design_freeze_review_sha256: required_at_bridge_and_final_stage_start
+  bridge_access_review_sha256: required_at_bridge_fit_and_final_prediction
+  final_label_access_review_sha256: required_at_final_evaluation
+automatic_review:
+  schema_version: intraday_ml_step_review_v1
+  reviewer: codex
+  allowed_verdicts: [advance, repair_and_recheck, stop_failed]
+  advance_requires_all_mandatory_checks_pass: true
+  advance_requires_no_unresolved_findings: true
+  missing_review_action: fail
+  overwrite_forbidden: true
+progress: {update_seconds: 30, atomic_write: temp_fsync_rename, progress_seq_monotone: true, fake_mtime_heartbeat_forbidden: true}
+study_publication:
+  run_root_template: <STUDY_ROOT>/runs/<RUN_ID>
+  manifest_path: <STUDY_ROOT>/STUDY_MANIFEST.json
+  registry_path: <STUDY_ROOT>/registry.jsonl
+  lock_path: <STUDY_ROOT>/.study.lock
+  manifest_update: locked_temp_fsync_atomic_rename
+  registry_append: locked_single_line_flush_fsync
+  parent_resolution: manifest_only_no_latest_or_mtime
+polling_seconds: 40
+stages:
+  source_preflight: {argv: [build_intraday_ml_dataset.py, --mode, preflight], watchdog_seconds: 600, capability: source_preflight}
+  dataset_build: {argv: [build_intraday_ml_dataset.py, --mode, build], watchdog_seconds: 1800, capability: dataset_build}
+  protocol_core: {argv: [run_intraday_ml_development.py, --batch, protocol_core], watchdog_seconds: 900, capability: development}
+  raw_linear: {argv: [run_intraday_ml_development.py, --batch, raw_linear], watchdog_seconds: 3600, capability: development}
+  structural_predictive: {argv: [run_intraday_ml_development.py, --batch, structural_predictive], watchdog_seconds: 3600, capability: development}
+  nonlinear: {argv: [run_intraday_ml_development.py, --batch, nonlinear], watchdog_seconds: 7200, capability: development}
+  advanced_sparse: {argv: [run_intraday_ml_development.py, --batch, advanced_sparse], watchdog_seconds: 7200, capability: development}
+  autoencoder: {argv: [run_intraday_ml_development.py, --batch, autoencoder], watchdog_seconds: 7200, capability: development}
+  structural_diagnosis: {argv: [run_intraday_ml_development.py, --batch, structural_diagnosis], watchdog_seconds: 7200, capability: development}
+  combinations_portfolios: {argv: [run_intraday_ml_development.py, --batch, combinations_portfolios], watchdog_seconds: 3600, capability: development}
+  attribution: {argv: [run_intraday_ml_development.py, --batch, attribution], watchdog_seconds: 7200, capability: development}
+  pbo: {argv: [build_intraday_ml_pbo.py], watchdog_seconds: 1800, capability: development}
+  freeze: {argv: [freeze_intraday_ml_design.py], watchdog_seconds: 600, capability: freeze}
+  final_prediction: {argv: [generate_intraday_ml_final_predictions.py], watchdog_seconds: 7200, capability: final_prediction}
+  final_evaluation: {argv: [evaluate_intraday_ml_final_test.py], watchdog_seconds: 1800, capability: final_evaluation}
+  result_build: {argv: [build_intraday_ml_result.py], watchdog_seconds: 600, capability: result_build}
+  validate: {argv: [validate_intraday_ml_outputs.py], watchdog_seconds: 600, capability: validate}
+termination_reasons: [watchdog_timeout, oom, nonzero_exit, invalid_progress_schema, codex_reviewed_termination, user_cancelled]
+sandbox: {engine: bubblewrap_or_equivalent, unavailable_action: fail, unshare_all: true, die_with_parent: true, network: false, capability_matrix: PLAN_section_16_6A}

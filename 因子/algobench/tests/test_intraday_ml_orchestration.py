@@ -10,7 +10,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from algobench.ml.artifacts import atomic_write_json, create_study_manifest, sha256_file
+from algobench.ml.artifacts import (
+    atomic_write_json, create_screened_study_manifest, create_study_manifest,
+    sha256_file,
+)
 from algobench.ml.contracts import ContractError
 from algobench.ml.freeze import CapabilityError
 from algobench.ml.orchestration import STAGE_SPECS, validate_stage_context
@@ -35,7 +38,33 @@ def freeze_payload(study_id: str = "study") -> dict[str, object]:
         "candidate_table_hash": "c", "selection_rules": {}, "weight_rules": {}, "cv_rules": {},
         "metric_rules": {}, "primary_pipeline": "ridge", "final_pipelines": ["ridge", "elastic"],
         "seeds": [20260804, 20260817, 20260831], "code_revision": "a" * 40, "environment_hash": "e",
+        "design_contract_hash": "b" * 64, "protocol_contract_hash": "c" * 64,
+        "screening_contract_hash": "1" * 64,
+        "selection_universe_hash": "2" * 64, "study_identity": "3" * 64,
+        "compatible_with_intraday_ml_exact_contract_v1": False,
     }
+
+
+def test_screened_study_manifest_declares_legacy_incompatibility(tmp_path) -> None:
+    study = tmp_path / "screened-study"
+    identities = {
+        "candidate_table_logical_hash": "c" * 64,
+        "design_contract_logical_hash": "d" * 64,
+        "protocol_contract_logical_hash": "b" * 64,
+        "screening_contract_logical_hash": "1" * 64,
+        "selection_universe_hash": "2" * 64,
+        "study_identity": "3" * 64,
+        "producer_revision": "a" * 40,
+        "manifest_hash": "4" * 64,
+    }
+    digest = create_screened_study_manifest(
+        study, study_id="screened", identities=identities,
+    )
+    manifest = json.loads((study / "STUDY_MANIFEST.json").read_text(encoding="utf-8"))
+    assert digest == sha256_file(study / "STUDY_MANIFEST.json")
+    assert manifest["schema_version"] == "intraday_ml_screened_study_manifest_v1"
+    assert manifest["compatible_with_intraday_ml_exact_contract_v1"] is False
+    assert manifest["legacy_parent_reuse"] == "forbidden"
 
 
 def test_unique_study_run_topology_and_atomic_cas_registration(tmp_path) -> None:

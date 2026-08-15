@@ -65,6 +65,14 @@ def test_production_predictive_wrapper_schedules_and_merges_in_frozen_order(
     )
     monkeypatch.setattr(development, "render_predictive_candidates", lambda *args, **kwargs: rendered)
 
+    def fake_screening(context_id: str) -> dict[str, object]:
+        return {
+            "selection_context": {"context_id": context_id},
+            "screening_decision_hash": f"decision-{context_id}",
+            "advanced_candidate_ids": [f"rf-{index:02d}" for index in range(18)],
+            "rejected_candidate_ids": [f"rf-{index:02d}" for index in range(18, 72)],
+        }
+
     def fake_cohort(*args):
         batch, output_root, cohort = args[0], Path(args[6]), args[10]
         outer_ids, include_final = args[13], args[14]
@@ -87,12 +95,21 @@ def test_production_predictive_wrapper_schedules_and_merges_in_frozen_order(
         rows.to_parquet(prediction_path, index=False)
         rows.assign(family=family, daily_rankic=0.1).to_parquet(daily_path, index=False)
         rows.assign(family=family, seed_count=1).to_parquet(seed_path, index=False)
-        selections = [{"outer_fold_id": fold["fold_id"], "family": family} for fold in selected_folds]
+        selections = [{
+            "outer_fold_id": fold["fold_id"], "family": family,
+            **({"screening": fake_screening(fold["fold_id"])} if family == "random_forest" else {}),
+        } for fold in selected_folds]
         (output_root / f"{prefix}_INNER_SELECTIONS.json").write_text(
             json.dumps({"selections": selections}), encoding="utf-8",
         )
+        final_selection = [{
+            "family": family,
+            **({
+                "screening": fake_screening("full_development_final_config"),
+            } if family == "random_forest" else {}),
+        }] if include_final else []
         (output_root / f"{prefix}_FINAL_CONFIG_SELECTIONS.json").write_text(
-            json.dumps({"selections": ([{"family": family}] if include_final else [])}), encoding="utf-8",
+            json.dumps({"selections": final_selection}), encoding="utf-8",
         )
         (output_root / f"{prefix}_FAILURES.json").write_text(
             json.dumps({"failures": []}), encoding="utf-8",
@@ -123,11 +140,14 @@ def test_production_predictive_wrapper_schedules_and_merges_in_frozen_order(
 
     monkeypatch.setattr(scheduler_module, "ResourceScheduler", FakeScheduler)
     progress = []
+    bundle = load_contract_bundle(CONFIG_DIR)
     result = run_predictive_batch(
         "nonlinear", manifest_path, fold_path, {}, feature_root=tmp_path,
         label_root=tmp_path, output_root=tmp_path / "output", business_revision="revision",
         numerical_contract={}, runtime_compute=_contract()["runtime_compute"],
         task_callback=lambda event, unit: progress.append((event, dict(unit))),
+        rf_screening_contract=bundle.screening,
+        rf_study_identity={"study_identity": "screened-study"},
     )
     merged = pd.read_parquet(result["predictions_path"])
     expected = [(fold["fold_id"], family) for fold in folds["outer_folds"] for family in families]

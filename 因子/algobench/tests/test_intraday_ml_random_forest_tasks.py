@@ -12,6 +12,7 @@ from algobench.ml.contracts import ContractError
 from algobench.ml.random_forest_execution import (
     RandomForestTaskOutcome,
     mean_seed_predictions,
+    rank_random_forest_screening,
     reduce_random_forest_outcomes,
     select_broad_candidates,
     select_final_candidate,
@@ -27,7 +28,7 @@ from algobench.ml.random_forest_tasks import (
 )
 
 
-CONFIG = Path(__file__).parents[1] / "configs" / "intraday_ml_candidate_tables_v1.yaml"
+CONFIG = Path(__file__).parents[1] / "configs" / "intraday_ml_candidate_tables_v2.yaml"
 
 
 def _candidates():
@@ -46,57 +47,82 @@ def _graph():
     )
     promoted = {context.context_id: tuple(item.candidate_id for item in candidates[:6]) for context in contexts}
     selected = {context.context_id: candidates[0].candidate_id for context in contexts}
+    order = tuple(item.candidate_id for item in candidates)
+    daily = {
+        candidate_id: [float(len(order) - index)] * 3
+        for index, candidate_id in enumerate(order)
+    }
+    decisions = {
+        context.context_id: rank_random_forest_screening(
+            daily, order,
+            selection_context=context.to_identity(),
+            fold_inventory_hash=context.fold_inventory_hash,
+            screening_contract_hash="e" * 64,
+            input_hashes={"dataset": "a" * 64, "folds": "b" * 64, "candidates": "c" * 64},
+        )
+        for context in contexts
+    }
     graph = build_random_forest_task_graph(
         contexts,
         candidates,
+        screening_decisions=decisions,
         promoted_candidate_ids=promoted,
         selected_candidate_ids=selected,
         input_hashes={"dataset": "a" * 64, "folds": "b" * 64, "candidates": "c" * 64},
+        screening_contract_hash="e" * 64,
+        study_identity="f" * 64,
         producer_revision="d" * 40,
         base_config_path=str(CONFIG),
     )
     return graph, candidates, contexts
 
 
-def test_rf_frozen_inventory_has_18_configs_four_h_and_six_stage_task_count() -> None:
+def test_rf_frozen_inventory_has_18_configs_four_h_and_eight_stage_task_count() -> None:
     graph, candidates, _ = _graph()
     assert len(candidates) == 18 * 4
     assert {item.base_id for item in candidates} == {f"RF{index:02d}" for index in range(1, 19)}
     assert tuple(dict.fromkeys(item.half_life for item in candidates)) == (120, 60, 40, 20)
 
-    # Broad: (2*2 + 3)*72=504; promoted refits: (2*2 + 3)*6*2=84;
-    # selectors: 2 broad/final outer pairs + one broad/full pair; outer refits: 2*3.
+    # Proxy: 7*72=504; exact broad: 7*18=126; promoted refits: 7*6*2=84.
     counts = Counter(task.stage for task in graph.tasks)
     assert counts == {
-        "rf_inner_broad_fit": 504,
+        "rf_proxy_screening_fit": 504,
+        "rf_screening_selection": 3,
+        "rf_inner_broad_fit": 126,
         "rf_broad_selection": 3,
         "rf_promoted_seed_refit": 84,
         "rf_final_ensemble_selection": 2,
         "rf_outer_oof_refit": 6,
         "rf_full_development_selection": 1,
     }
-    assert graph.total_units == 600
+    assert graph.total_units == 729
 
 
 def test_rf_seed_promotion_dependencies_and_oob_semantics_are_explicit() -> None:
     graph, candidates, contexts = _graph()
     candidate_ids = {item.candidate_id for item in candidates}
+    proxy = [task for task in graph.tasks if task.stage == "rf_proxy_screening_fit"]
     broad = [task for task in graph.tasks if task.stage == "rf_inner_broad_fit"]
     promoted = [task for task in graph.tasks if task.stage == "rf_promoted_seed_refit"]
     outer = [task for task in graph.tasks if task.stage == "rf_outer_oof_refit"]
 
+    assert {task.seed for task in proxy} == {RF_BROAD_SEED}
     assert {task.seed for task in broad} == {RF_BROAD_SEED}
     assert {task.seed for task in promoted} == set(RF_SEEDS[1:])
     assert {task.seed for task in outer} == set(RF_SEEDS)
-    assert {task.candidate_id for task in broad} == candidate_ids
+    assert {task.candidate_id for task in proxy} == candidate_ids
+    assert {task.candidate_id for task in broad} == {
+        item.candidate_id for item in candidates[:18]
+    }
     assert {task.candidate_id for task in promoted} == {
         item.candidate_id for item in candidates[:6]
     }
     assert all(task.dependencies and not task.selection_context["compute_oob_diagnostic"] for task in promoted)
-    assert all(not task.selection_context["compute_oob_diagnostic"] for task in broad)
+    assert all(not task.selection_context["compute_oob_diagnostic"] for task in proxy + broad)
     assert all(task.selection_context["compute_oob_diagnostic"] for task in outer)
+    assert all(task.selection_context["n_estimators"] == 100 for task in proxy)
     assert all(task.selection_context["n_estimators"] == RF_N_ESTIMATORS for task in broad + promoted + outer)
-    assert all(task.selection_context["n_jobs"] == RF_PRODUCTION_N_JOBS == 1 for task in broad + promoted + outer)
+    assert all(task.selection_context["n_jobs"] == RF_PRODUCTION_N_JOBS == 1 for task in proxy + broad + promoted + outer)
     assert all(task.outer_fold in {context.outer_fold for context in contexts} for task in outer)
     assert all(
         graph.task(task.dependencies[0]).stage == "rf_broad_selection"
@@ -112,7 +138,7 @@ def test_rf_ready_queue_has_real_lpt_cost_metadata() -> None:
     graph, _, _ = _graph()
     ready = graph.ready(())
     assert ready
-    assert all(task.stage == "rf_inner_broad_fit" for task in ready)
+    assert all(task.stage == "rf_proxy_screening_fit" for task in ready)
     assert [task.estimated_cost for task in ready] == sorted(
         (task.estimated_cost for task in ready), reverse=True,
     )
@@ -121,7 +147,7 @@ def test_rf_ready_queue_has_real_lpt_cost_metadata() -> None:
 
 def test_rf_candidate_failure_is_isolated_and_completion_order_does_not_change_reduction() -> None:
     graph, _, _ = _graph()
-    tasks = tuple(task for task in graph.tasks if task.stage == "rf_inner_broad_fit")[:8]
+    tasks = tuple(task for task in graph.tasks if task.stage == "rf_proxy_screening_fit")[:8]
     outcomes = [
         RandomForestTaskOutcome.success(task, {"rankic": task.order / 1000.0})
         for task in tasks
@@ -167,14 +193,29 @@ def test_rf_serial_parallel_completion_preserves_promotion_ensemble_and_selectio
 
 def test_rf_graph_rejects_non_frozen_seed_or_non_promoted_outer_selection() -> None:
     _, candidates, contexts = _graph()
+    order = tuple(item.candidate_id for item in candidates)
+    decisions = {
+        context.context_id: rank_random_forest_screening(
+            {item.candidate_id: [float(72 - item.order)] for item in candidates},
+            order,
+            selection_context=context.to_identity(),
+            fold_inventory_hash=context.fold_inventory_hash,
+            screening_contract_hash="e" * 64,
+            input_hashes={"dataset": "a" * 64},
+        )
+        for context in contexts
+    }
     promoted = {context.context_id: (candidates[0].candidate_id,) for context in contexts}
     selected = {context.context_id: candidates[1].candidate_id for context in contexts}
     with pytest.raises(ContractError, match="selected RF candidate was not promoted"):
         build_random_forest_task_graph(
             contexts,
             candidates,
+            screening_decisions=decisions,
             promoted_candidate_ids=promoted,
             selected_candidate_ids=selected,
             input_hashes={"dataset": "a" * 64}, producer_revision="d" * 40,
+            screening_contract_hash="e" * 64,
+            study_identity="f" * 64,
             base_config_path=str(CONFIG),
         )

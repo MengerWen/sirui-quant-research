@@ -1,9 +1,8 @@
 """Frozen RandomForest candidate tasks and the family-local execution DAG.
 
-This module only describes RF work.  It deliberately does not register tasks
-with the shared scheduler or development runner; the integration revision owns
-that wiring.  Every fit is a separate process-sized task so one candidate can
-fail without taking a base-config group with it.
+This module describes the RF work identities consumed by the Development
+runner and the calibration harness. Every fit is a separate process-sized task
+so one candidate can fail without taking a base-config group with it.
 """
 
 from __future__ import annotations
@@ -11,14 +10,22 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Mapping, Sequence
 
-from .contracts import ContractError
+from .contracts import ContractError, logical_hash
 from .execution_contracts import ResourceRequest, TaskSpec, make_task_spec
 from .model_adapters import PredictiveCandidate, render_predictive_candidates
+from .random_forest_screening import (
+    RF_EXACT_N_ESTIMATORS,
+    RF_SCREENING_ADVANCE_COUNT,
+    RF_SCREENING_CANDIDATE_COUNT,
+    RF_SCREENING_N_ESTIMATORS,
+    random_forest_proxy_task_identity,
+    random_forest_stage2_run_identity,
+)
 from .task_graph import TaskGraph
 
 
 RF_FAMILY = "random_forest"
-RF_N_ESTIMATORS = 500
+RF_N_ESTIMATORS = RF_EXACT_N_ESTIMATORS
 RF_PRODUCTION_N_JOBS = 1
 RF_BASE_CONFIG_COUNT = 18
 RF_HALF_LIVES = (120, 60, 40, 20)
@@ -27,6 +34,8 @@ RF_BROAD_SEED = RF_SEEDS[0]
 RF_CANDIDATE_WORKER_LADDER = (1, 2, 4, 8, 12)
 RF_TREE_N_JOBS_RESEARCH_LADDER = (1, 2, 4, 8)
 
+RF_PROXY_SCREENING_FIT = "rf_proxy_screening_fit"
+RF_SCREENING_SELECTION = "rf_screening_selection"
 RF_INNER_BROAD_FIT = "rf_inner_broad_fit"
 RF_BROAD_SELECTION = "rf_broad_selection"
 RF_PROMOTED_SEED_REFIT = "rf_promoted_seed_refit"
@@ -35,11 +44,13 @@ RF_OUTER_OOF_REFIT = "rf_outer_oof_refit"
 RF_FULL_DEVELOPMENT_SELECTION = "rf_full_development_selection"
 
 RF_FIT_STAGES = frozenset({
+    RF_PROXY_SCREENING_FIT,
     RF_INNER_BROAD_FIT,
     RF_PROMOTED_SEED_REFIT,
     RF_OUTER_OOF_REFIT,
 })
 RF_SELECTION_STAGES = frozenset({
+    RF_SCREENING_SELECTION,
     RF_BROAD_SELECTION,
     RF_FINAL_ENSEMBLE_SELECTION,
     RF_FULL_DEVELOPMENT_SELECTION,
@@ -77,8 +88,34 @@ class RandomForestSelectionContext:
         if self.kind == "full_development" and self.outer_fold is not None:
             raise ContractError("RF full-Development context cannot have an outer fold")
 
+    def to_identity(self) -> dict[str, Any]:
+        return {
+            "context_id": self.context_id,
+            "kind": self.kind,
+            "outer_fold": self.outer_fold,
+            "inner_folds": list(self.inner_folds),
+        }
+
+    @property
+    def fold_inventory_hash(self) -> str:
+        return logical_hash({
+            "context_id": self.context_id,
+            "kind": self.kind,
+            "outer_fold": self.outer_fold,
+            "inner_folds": list(self.inner_folds),
+        })
+
 
 def _rf_table(candidate_table: Mapping[str, Any]) -> Mapping[str, Any]:
+    if (
+        candidate_table.get("schema_version") != "intraday_ml_candidate_tables_v2"
+        or candidate_table.get("rf_screening_contract") != {
+            "schema_version": "intraday_ml_rf_screening_contract_v1",
+            "path": "RF_SCREENING_CONTRACT.json",
+            "compatibility": "incompatible_with_intraday_ml_candidate_tables_v1",
+        }
+    ):
+        raise ContractError("RF candidate table is not the screened v2 contract")
     families = candidate_table.get("families")
     if not isinstance(families, Sequence):
         raise ContractError("RF frozen candidate table families are absent")
@@ -125,7 +162,7 @@ def frozen_random_forest_candidates(
     candidates = render_predictive_candidates(
         candidate_table, (RF_FAMILY,), feature_hash=feature_hash,
     )
-    if len(candidates) != RF_BASE_CONFIG_COUNT * len(RF_HALF_LIVES):
+    if len(candidates) != RF_SCREENING_CANDIDATE_COUNT:
         raise ContractError("RF rendered candidate count differs from 72")
     if tuple(dict.fromkeys(item.half_life for item in candidates)) != RF_HALF_LIVES:
         raise ContractError("RF rendered half-life ordering differs")
@@ -150,7 +187,9 @@ def random_forest_fit_signature(task: TaskSpec) -> tuple[str, str | None, int, s
     )
 
 
-def estimate_random_forest_fit_cost(candidate: PredictiveCandidate, *, oob: bool) -> float:
+def estimate_random_forest_fit_cost(
+    candidate: PredictiveCandidate, *, oob: bool, n_estimators: int = RF_N_ESTIMATORS,
+) -> float:
     """A deterministic relative LPT cost, never a scientific model setting."""
 
     depth = candidate.hyperparameters["max_depth"]
@@ -160,7 +199,12 @@ def estimate_random_forest_fit_cost(candidate: PredictiveCandidate, *, oob: bool
     leaf_factor = {0.003: 1.0, 0.001: 1.2}[
         float(candidate.hyperparameters["min_weight_fraction_leaf"])
     ]
-    return float(depth_factor * feature_factor * leaf_factor * (1.08 if oob else 1.0))
+    if n_estimators not in {RF_SCREENING_N_ESTIMATORS, RF_N_ESTIMATORS}:
+        raise ContractError("RF fit cost tree count is outside the two-stage contract")
+    return float(
+        depth_factor * feature_factor * leaf_factor * (1.08 if oob else 1.0)
+        * n_estimators / RF_N_ESTIMATORS
+    )
 
 
 def _base_row(candidate: PredictiveCandidate) -> dict[str, Any]:
@@ -217,6 +261,10 @@ def _make_fit_task(
     producer_revision: str,
     base_config_path: str,
     compute_oob_diagnostic: bool,
+    n_estimators: int,
+    screening_contract_hash: str,
+    screening_decision_hash: str | None,
+    study_identity: str,
 ) -> TaskSpec:
     if seed not in RF_SEEDS:
         raise ContractError("RF task seed differs from the frozen seed inventory")
@@ -224,18 +272,52 @@ def _make_fit_task(
         raise ContractError("RF selected outer refit must retain OOB diagnostic")
     if stage != RF_OUTER_OOF_REFIT and compute_oob_diagnostic:
         raise ContractError("RF broad/promotion fit cannot compute unused OOB diagnostic")
+    proxy_stage = stage == RF_PROXY_SCREENING_FIT
+    if n_estimators != (
+        RF_SCREENING_N_ESTIMATORS if proxy_stage else RF_N_ESTIMATORS
+    ):
+        raise ContractError("RF fit tree count differs from its two-stage DAG stage")
+    if proxy_stage and seed != RF_BROAD_SEED:
+        raise ContractError("RF proxy fit may use only the broad seed")
+    if not proxy_stage and not screening_decision_hash:
+        raise ContractError("RF Stage 2 fit lacks its screening decision identity")
+    selection_identity = context.to_identity()
+    selection_identity.update({
+        "compute_oob_diagnostic": compute_oob_diagnostic,
+        "n_estimators": n_estimators,
+        "n_jobs": RF_PRODUCTION_N_JOBS,
+        "candidate_process_boundary": True,
+        "fold_inventory_hash": context.fold_inventory_hash,
+        "screening_contract_hash": screening_contract_hash,
+        "study_identity": study_identity,
+    })
+    if proxy_stage:
+        proxy = random_forest_proxy_task_identity(
+            candidate.candidate_id,
+            selection_context=context.to_identity(),
+            inner_fold=str(inner_fold),
+            fold_inventory_hash=context.fold_inventory_hash,
+            screening_contract_hash=screening_contract_hash,
+            input_hashes=input_hashes,
+        )
+        selection_identity["proxy_task_identity"] = proxy["task_id"]
+    else:
+        stage2 = random_forest_stage2_run_identity(
+            candidate.candidate_id,
+            selection_context=context.to_identity(),
+            screening_decision_hash=str(screening_decision_hash),
+            study_identity=study_identity,
+            input_hashes=input_hashes,
+        )
+        selection_identity.update({
+            "screening_decision_hash": screening_decision_hash,
+            "stage2_run_identity": stage2["run_identity"],
+        })
     return make_task_spec(
         order=order,
         stage=stage,
         family=RF_FAMILY,
-        selection_context={
-            "kind": context.kind,
-            "context_id": context.context_id,
-            "compute_oob_diagnostic": compute_oob_diagnostic,
-            "n_estimators": RF_N_ESTIMATORS,
-            "n_jobs": RF_PRODUCTION_N_JOBS,
-            "candidate_process_boundary": True,
-        },
+        selection_context=selection_identity,
         outer_fold=context.outer_fold,
         inner_fold=inner_fold,
         H=candidate.half_life,
@@ -247,7 +329,7 @@ def _make_fit_task(
         dependencies=tuple(dependencies),
         resource_request=_RF_REQUEST,
         estimated_cost=estimate_random_forest_fit_cost(
-            candidate, oob=compute_oob_diagnostic,
+            candidate, oob=compute_oob_diagnostic, n_estimators=n_estimators,
         ),
         producer_revision=producer_revision,
         candidate=candidate.candidate_id,
@@ -266,17 +348,24 @@ def _make_selection_task(
     input_hashes: Mapping[str, str],
     producer_revision: str,
     base_config_path: str,
+    screening_contract_hash: str,
+    screening_decision_hash: str,
+    study_identity: str,
 ) -> TaskSpec:
+    selection_identity = context.to_identity()
+    selection_identity.update({
+        "deterministic_reducer": True,
+        "rankic_only": True,
+        "fold_inventory_hash": context.fold_inventory_hash,
+        "screening_contract_hash": screening_contract_hash,
+        "screening_decision_hash": screening_decision_hash,
+        "study_identity": study_identity,
+    })
     return make_task_spec(
         order=order,
         stage=stage,
         family=RF_FAMILY,
-        selection_context={
-            "kind": context.kind,
-            "context_id": context.context_id,
-            "deterministic_reducer": True,
-            "rankic_only": True,
-        },
+        selection_context=selection_identity,
         outer_fold=context.outer_fold,
         inner_fold=None,
         H=None,
@@ -298,26 +387,32 @@ def build_random_forest_task_graph(
     contexts: Sequence[RandomForestSelectionContext],
     candidates: Sequence[PredictiveCandidate],
     *,
+    screening_decisions: Mapping[str, Mapping[str, Any]],
     promoted_candidate_ids: Mapping[str, Sequence[str]],
     selected_candidate_ids: Mapping[str, str],
     input_hashes: Mapping[str, str],
+    screening_contract_hash: str,
+    study_identity: str,
     producer_revision: str,
     base_config_path: str,
+    require_full_development_context: bool = True,
 ) -> TaskGraph:
-    """Build all six RF stages after deterministic promotion outcomes exist.
+    """Build the complete two-stage RF DAG after deterministic reducers run.
 
-    Promotion and selected IDs are reducer outputs from earlier phases.  They
-    are inputs to this immutable inventory so non-promoted refits never become
-    runnable placeholder tasks.
+    Screening, exact-pipeline promotion, and selected IDs are prior reducer
+    outputs. They bind the immutable inventory so rejected candidates never
+    become Stage 2 placeholder tasks.
     """
 
     contexts = tuple(contexts)
     candidates = tuple(candidates)
     if not contexts or len({item.context_id for item in contexts}) != len(contexts):
         raise ContractError("RF selection contexts are absent or duplicated")
-    if sum(item.kind == "full_development" for item in contexts) != 1:
+    if require_full_development_context and sum(
+        item.kind == "full_development" for item in contexts
+    ) != 1:
         raise ContractError("RF DAG needs exactly one full-Development selection context")
-    if len(candidates) != RF_BASE_CONFIG_COUNT * len(RF_HALF_LIVES):
+    if len(candidates) != RF_SCREENING_CANDIDATE_COUNT:
         raise ContractError("RF DAG candidate inventory differs from 72")
     if tuple(item.order for item in candidates) != tuple(range(len(candidates))):
         raise ContractError("RF DAG candidate order differs from the frozen order")
@@ -326,32 +421,97 @@ def build_random_forest_task_graph(
     if len(candidate_by_id) != len(candidates):
         raise ContractError("RF DAG candidate identities are duplicated")
     context_ids = {item.context_id for item in contexts}
-    if set(promoted_candidate_ids) != context_ids or set(selected_candidate_ids) != context_ids:
-        raise ContractError("RF promotion/selection contexts are incomplete")
+    if (
+        set(screening_decisions) != context_ids
+        or set(promoted_candidate_ids) != context_ids
+        or set(selected_candidate_ids) != context_ids
+    ):
+        raise ContractError("RF screening/promotion/selection contexts are incomplete")
+    if not screening_contract_hash or not study_identity or not input_hashes:
+        raise ContractError("RF DAG contract/study/input identity is incomplete")
 
     tasks: list[TaskSpec] = []
     for context in contexts:
+        decision = dict(screening_decisions[context.context_id])
+        declared_decision_hash = decision.pop("screening_decision_hash", None)
+        if declared_decision_hash != logical_hash(decision):
+            raise ContractError("RF screening decision hash differs")
+        if decision.get("selection_context") != context.to_identity():
+            raise ContractError("RF screening decision context differs")
+        if decision.get("fold_inventory_hash") != context.fold_inventory_hash:
+            raise ContractError("RF screening decision fold inventory differs")
+        screened_ids = tuple(str(item) for item in decision.get("advanced_candidate_ids", ()))
+        rejected_ids = tuple(str(item) for item in decision.get("rejected_candidate_ids", ()))
+        if (
+            len(screened_ids) != RF_SCREENING_ADVANCE_COUNT
+            or len(set(screened_ids)) != RF_SCREENING_ADVANCE_COUNT
+            or len(rejected_ids) != RF_SCREENING_CANDIDATE_COUNT - RF_SCREENING_ADVANCE_COUNT
+            or len(set(rejected_ids)) != len(rejected_ids)
+            or set(screened_ids) & set(rejected_ids)
+            or set(screened_ids) | set(rejected_ids) != set(candidate_by_id)
+        ):
+            raise ContractError("RF screening decision is not an exact 72 to 18 partition")
+        screened_ids = tuple(
+            item.candidate_id for item in candidates if item.candidate_id in set(screened_ids)
+        )
         promoted_ids = tuple(str(item) for item in promoted_candidate_ids[context.context_id])
         if not promoted_ids or len(set(promoted_ids)) != len(promoted_ids):
             raise ContractError("RF promoted candidate inventory is absent or duplicated")
-        if any(item not in candidate_by_id for item in promoted_ids):
-            raise ContractError("RF promoted candidate is outside the frozen inventory")
+        if any(item not in screened_ids for item in promoted_ids):
+            raise ContractError("RF exact-pipeline promotion escaped the screened universe")
         promoted_ids = tuple(
-            item.candidate_id for item in candidates if item.candidate_id in set(promoted_ids)
+            item for item in screened_ids if item in set(promoted_ids)
         )
         selected_id = str(selected_candidate_ids[context.context_id])
         if selected_id not in promoted_ids:
             raise ContractError("selected RF candidate was not promoted")
 
-        broad_ids: list[str] = []
+        proxy_ids: list[str] = []
         for inner_fold in context.inner_folds:
             for candidate in candidates:
                 task = _make_fit_task(
-                    order=len(tasks), stage=RF_INNER_BROAD_FIT, context=context,
+                    order=len(tasks), stage=RF_PROXY_SCREENING_FIT, context=context,
                     inner_fold=inner_fold, candidate=candidate, seed=RF_BROAD_SEED,
                     dependencies=(), input_hashes=input_hashes,
                     producer_revision=producer_revision, base_config_path=base_config_path,
                     compute_oob_diagnostic=False,
+                    n_estimators=RF_SCREENING_N_ESTIMATORS,
+                    screening_contract_hash=screening_contract_hash,
+                    screening_decision_hash=None,
+                    study_identity=study_identity,
+                )
+                tasks.append(task)
+                proxy_ids.append(task.task_id)
+
+        screening_selection = _make_selection_task(
+            order=len(tasks), stage=RF_SCREENING_SELECTION, context=context,
+            candidate="__rf_screening_selection__",
+            base_config={
+                "candidate_order": [item.candidate_id for item in candidates],
+                "advanced_candidate_ids": list(screened_ids),
+                "advance_count": RF_SCREENING_ADVANCE_COUNT,
+            },
+            dependencies=proxy_ids, input_hashes=input_hashes,
+            producer_revision=producer_revision, base_config_path=base_config_path,
+            screening_contract_hash=screening_contract_hash,
+            screening_decision_hash=str(declared_decision_hash),
+            study_identity=study_identity,
+        )
+        tasks.append(screening_selection)
+
+        broad_ids: list[str] = []
+        for inner_fold in context.inner_folds:
+            for candidate_id in screened_ids:
+                candidate = candidate_by_id[candidate_id]
+                task = _make_fit_task(
+                    order=len(tasks), stage=RF_INNER_BROAD_FIT, context=context,
+                    inner_fold=inner_fold, candidate=candidate, seed=RF_BROAD_SEED,
+                    dependencies=(screening_selection.task_id,), input_hashes=input_hashes,
+                    producer_revision=producer_revision, base_config_path=base_config_path,
+                    compute_oob_diagnostic=False, n_estimators=RF_N_ESTIMATORS,
+                    screening_contract_hash=screening_contract_hash,
+                    screening_decision_hash=str(declared_decision_hash),
+                    study_identity=study_identity,
                 )
                 tasks.append(task)
                 broad_ids.append(task.task_id)
@@ -359,9 +519,12 @@ def build_random_forest_task_graph(
         broad_selection = _make_selection_task(
             order=len(tasks), stage=RF_BROAD_SELECTION, context=context,
             candidate="__rf_broad_selection__",
-            base_config={"candidate_order": [item.candidate_id for item in candidates]},
+            base_config={"candidate_order": list(screened_ids)},
             dependencies=broad_ids, input_hashes=input_hashes,
             producer_revision=producer_revision, base_config_path=base_config_path,
+            screening_contract_hash=screening_contract_hash,
+            screening_decision_hash=str(declared_decision_hash),
+            study_identity=study_identity,
         )
         tasks.append(broad_selection)
 
@@ -375,7 +538,10 @@ def build_random_forest_task_graph(
                         inner_fold=inner_fold, candidate=candidate, seed=seed,
                         dependencies=(broad_selection.task_id,), input_hashes=input_hashes,
                         producer_revision=producer_revision, base_config_path=base_config_path,
-                        compute_oob_diagnostic=False,
+                        compute_oob_diagnostic=False, n_estimators=RF_N_ESTIMATORS,
+                        screening_contract_hash=screening_contract_hash,
+                        screening_decision_hash=str(declared_decision_hash),
+                        study_identity=study_identity,
                     )
                     tasks.append(task)
                     promoted_refit_ids.append(task.task_id)
@@ -396,6 +562,9 @@ def build_random_forest_task_graph(
             dependencies=(broad_selection.task_id, *promoted_refit_ids),
             input_hashes=input_hashes, producer_revision=producer_revision,
             base_config_path=base_config_path,
+            screening_contract_hash=screening_contract_hash,
+            screening_decision_hash=str(declared_decision_hash),
+            study_identity=study_identity,
         )
         tasks.append(final_selection)
 
@@ -407,7 +576,10 @@ def build_random_forest_task_graph(
                     inner_fold=None, candidate=selected, seed=seed,
                     dependencies=(final_selection.task_id,), input_hashes=input_hashes,
                     producer_revision=producer_revision, base_config_path=base_config_path,
-                    compute_oob_diagnostic=True,
+                    compute_oob_diagnostic=True, n_estimators=RF_N_ESTIMATORS,
+                    screening_contract_hash=screening_contract_hash,
+                    screening_decision_hash=str(declared_decision_hash),
+                    study_identity=study_identity,
                 ))
 
     return TaskGraph(tuple(tasks))
@@ -415,6 +587,7 @@ def build_random_forest_task_graph(
 
 def random_forest_task_counts(graph: TaskGraph) -> dict[str, int]:
     counts = {stage: 0 for stage in (
+        RF_PROXY_SCREENING_FIT, RF_SCREENING_SELECTION,
         RF_INNER_BROAD_FIT, RF_BROAD_SELECTION, RF_PROMOTED_SEED_REFIT,
         RF_FINAL_ENSEMBLE_SELECTION, RF_OUTER_OOF_REFIT,
         RF_FULL_DEVELOPMENT_SELECTION,

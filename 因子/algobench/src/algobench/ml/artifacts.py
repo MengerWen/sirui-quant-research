@@ -93,6 +93,47 @@ def create_study_manifest(study_root: Path, *, study_id: str, identities: Mappin
     return digest
 
 
+def create_screened_study_manifest(
+    study_root: Path, *, study_id: str, identities: Mapping[str, str],
+) -> str:
+    """Create a study manifest that cannot accept exact-contract-v1 parents."""
+
+    required = {
+        "candidate_table_logical_hash", "design_contract_logical_hash",
+        "protocol_contract_logical_hash", "screening_contract_logical_hash",
+        "selection_universe_hash", "study_identity", "producer_revision",
+    }
+    if required - set(identities):
+        raise ContractError("screened study manifest identity is incomplete")
+    for key in required - {"producer_revision"}:
+        value = str(identities[key])
+        if len(value) != 64 or any(character not in "0123456789abcdef" for character in value):
+            raise ContractError(f"screened study manifest {key} is not SHA-256")
+    revision = str(identities["producer_revision"])
+    if len(revision) != 40 or any(character not in "0123456789abcdef" for character in revision):
+        raise ContractError("screened study manifest producer revision differs")
+    if study_root.exists():
+        raise ContractError("STUDY_ROOT must not exist before the unique study is created")
+    study_root.mkdir(parents=True)
+    (study_root / "runs").mkdir()
+    manifest = {
+        "schema_version": "intraday_ml_screened_study_manifest_v1",
+        "study_id": study_id,
+        "study_root": str(study_root.resolve()),
+        "identities": dict(identities),
+        "compatible_with_intraday_ml_exact_contract_v1": False,
+        "legacy_parent_reuse": "forbidden",
+        "runs": [],
+        "active_artifacts": {},
+    }
+    digest = atomic_write_json(study_root / "STUDY_MANIFEST.json", manifest)
+    registry = study_root / "registry.jsonl"
+    with registry.open("xb") as handle:
+        handle.flush()
+        os.fsync(handle.fileno())
+    return digest
+
+
 def update_study_manifest(study_root: Path, *, expected_sha256: str, mutate: Callable[[dict[str, Any]], None]) -> str:
     manifest_path = study_root / "STUDY_MANIFEST.json"
     with _exclusive_lock(study_root / ".study.lock"):

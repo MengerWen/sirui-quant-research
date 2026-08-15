@@ -1,0 +1,91 @@
+{
+  "advancement": {
+    "candidate_fraction": 0.25,
+    "count": 18,
+    "dynamic_thresholds": false,
+    "fail_closed": true,
+    "tie_break": [
+      "candidate_table_order",
+      "candidate_id_lexical"
+    ]
+  },
+  "compatibility": {
+    "exact_contract_v1": "incompatible",
+    "legacy_parent_reuse": "forbidden",
+    "prompt10_results": "resource_and_performance_comparison_only"
+  },
+  "family": "random_forest",
+  "failure_semantics": {
+    "candidate_inventory_drift": "fail_case",
+    "nonexpected_stage1_failure": "fail_case",
+    "stage2": "unchanged_exact_pipeline",
+    "terminated_raw_run_parent": "forbidden"
+  },
+  "identity": {
+    "proxy_binds": [
+      "candidate_id",
+      "selection_context",
+      "inner_fold",
+      "fold_inventory_hash",
+      "seed",
+      "n_estimators",
+      "screening_contract_hash",
+      "input_hashes"
+    ],
+    "stage2_binds": [
+      "candidate_id",
+      "selection_context",
+      "screening_decision_hash",
+      "study_identity",
+      "input_hashes"
+    ]
+  },
+  "labels": {
+    "allowed": [
+      "development"
+    ],
+    "forbidden": [
+      "bridge",
+      "final"
+    ]
+  },
+  "parallelism": {
+    "library_threads": 1,
+    "nested_process_x_rf_n_jobs": false,
+    "outer_process_workers_only": true,
+    "rf_n_jobs": 1
+  },
+  "schema_version": "intraday_ml_rf_screening_contract_v1",
+  "selection_contexts": {
+    "full_development": "independent",
+    "outer_oof": "independently_nested_per_outer_fold",
+    "outer_validation_in_screening": false
+  },
+  "stage1": {
+    "candidate_count": 72,
+    "compute_oob_diagnostic": false,
+    "data_policy": "complete_frozen_development_context",
+    "fold_policy": "all_frozen_inner_folds",
+    "library_threads": 1,
+    "metric": "mean_daily_rankic",
+    "n_estimators": 100,
+    "n_jobs": 1,
+    "seed": 20260804
+  },
+  "stage2": {
+    "all_seeds": [
+      20260804,
+      20260817,
+      20260831
+    ],
+    "broad_seed": 20260804,
+    "candidate_count": 18,
+    "n_estimators": 500,
+    "n_jobs": 1,
+    "oob_semantics": "unchanged_delayed",
+    "seed_promotion": {
+      "paired_se_multiplier": 2.0,
+      "top_n": 5
+    }
+  }
+}

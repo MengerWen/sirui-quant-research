@@ -23,10 +23,11 @@ class ContractError(ValueError):
 
 CONFIG_NAMES = (
     "intraday_ml_open5m_total127_v1.yaml",
-    "intraday_ml_candidate_tables_v1.yaml",
+    "intraday_ml_candidate_tables_v2.yaml",
     "intraday_ml_numerical_algorithms_v1.yaml",
-    "intraday_ml_stage_contracts_v1.yaml",
+    "intraday_ml_stage_contracts_v2.yaml",
 )
+RF_SCREENING_CONFIG_NAME = "RF_SCREENING_CONTRACT.json"
 SCHEMA_VERSIONS = tuple(name.removesuffix(".yaml") for name in CONFIG_NAMES)
 REVIEW_VERDICTS = frozenset({"advance", "repair_and_recheck", "stop_failed"})
 REPRESENTATION_ROLES = frozenset(
@@ -49,18 +50,20 @@ _ROOT_FIELDS = {
         "weights", "source_review_path", "source_review_sha256_path",
         "source_identity_policy", "target", "feature", "data_validity",
     },
-    "intraday_ml_candidate_tables_v1": {
+    "intraday_ml_candidate_tables_v2": {
         "schema_version", "validator_policy", "candidate_identity", "ordered_axes", "seeds",
         "selection", "deferred_model_ids", "deferred_representation_ids", "families",
+        "rf_screening_contract",
     },
     "intraday_ml_numerical_algorithms_v1": {
         "schema_version", "validator_policy", "numerical_contract", "random_stream",
         "bootstrap", "algorithm_contracts", "logical_hash",
     },
-    "intraday_ml_stage_contracts_v1": {
+    "intraday_ml_stage_contracts_v2": {
         "schema_version", "validator_policy", "runtime_compute", "server_environment_baseline",
         "environment_provisioning", "required_runtime_identities", "automatic_review", "progress",
         "study_publication", "polling_seconds", "stages", "termination_reasons", "sandbox",
+        "contract_compatibility",
     },
 }
 
@@ -130,6 +133,7 @@ class ContractBundle:
     candidates: Mapping[str, Any]
     numerical: Mapping[str, Any]
     stages: Mapping[str, Any]
+    screening: Mapping[str, Any]
     logical_hashes: Mapping[str, str]
 
 
@@ -143,12 +147,17 @@ def load_contract_bundle(config_dir: str | Path) -> ContractBundle:
     _validate_candidates(docs[SCHEMA_VERSIONS[1]])
     _validate_numerical(docs[SCHEMA_VERSIONS[2]])
     _validate_stages(docs[SCHEMA_VERSIONS[3]])
+    from .random_forest_screening import load_random_forest_screening_contract
+
+    screening = load_random_forest_screening_contract(root / RF_SCREENING_CONFIG_NAME)
     hashes = {schema: logical_hash(doc) for schema, doc in docs.items()}
+    hashes[str(screening["schema_version"])] = logical_hash(screening)
     return ContractBundle(
         main=docs[SCHEMA_VERSIONS[0]],
         candidates=docs[SCHEMA_VERSIONS[1]],
         numerical=docs[SCHEMA_VERSIONS[2]],
         stages=docs[SCHEMA_VERSIONS[3]],
+        screening=screening,
         logical_hashes=hashes,
     )
 
@@ -175,6 +184,12 @@ def _validate_main(doc: Mapping[str, Any]) -> None:
 
 
 def _validate_candidates(doc: Mapping[str, Any]) -> None:
+    if doc.get("rf_screening_contract") != {
+        "schema_version": "intraday_ml_rf_screening_contract_v1",
+        "path": RF_SCREENING_CONFIG_NAME,
+        "compatibility": "incompatible_with_intraday_ml_candidate_tables_v1",
+    }:
+        raise ContractError("RF screening candidate-table binding differs")
     families = doc.get("families")
     if not isinstance(families, list) or not families:
         raise ContractError("families must be a non-empty list")
@@ -249,6 +264,14 @@ def _validate_numerical(doc: Mapping[str, Any]) -> None:
 
 
 def _validate_stages(doc: Mapping[str, Any]) -> None:
+    if doc.get("contract_compatibility") != {
+        "candidate_table_contract": "intraday_ml_candidate_tables_v2",
+        "rf_screening_contract": "intraday_ml_rf_screening_contract_v1",
+        "compatible_with_exact_v1": False,
+        "legacy_parent_policy": "reject",
+        "manifest_declaration": "incompatible_with_intraday_ml_exact_contract_v1",
+    }:
+        raise ContractError("RF screened protocol compatibility declaration differs")
     if doc.get("polling_seconds") != 40:
         raise ContractError("polling interval must be 40 seconds")
     runtime = _mapping(doc, "runtime_compute")

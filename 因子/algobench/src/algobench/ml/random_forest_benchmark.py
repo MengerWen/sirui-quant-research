@@ -560,7 +560,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument(
         "--candidate-table", type=Path,
-        default=Path(__file__).resolve().parents[3] / "configs/intraday_ml_candidate_tables_v1.yaml",
+        default=Path(__file__).resolve().parents[3] / "configs/intraday_ml_candidate_tables_v2.yaml",
     )
     parser.add_argument("--candidate-workers", type=_parse_ladder, default=RF_CANDIDATE_WORKER_LADDER)
     parser.add_argument("--tree-n-jobs", type=_parse_ladder, default=RF_TREE_N_JOBS_RESEARCH_LADDER)

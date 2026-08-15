@@ -138,8 +138,14 @@ def test_design_freeze_and_label_capabilities_fail_closed() -> None:
         "candidate_table_hash": "c", "selection_rules": {}, "weight_rules": {}, "cv_rules": {},
         "metric_rules": {}, "primary_pipeline": "ridge", "final_pipelines": ["ridge"],
         "seeds": [20260804], "code_revision": "a" * 40, "environment_hash": "e",
+        "design_contract_hash": "b" * 64, "protocol_contract_hash": "c" * 64,
+        "screening_contract_hash": "1" * 64,
+        "selection_universe_hash": "2" * 64, "study_identity": "3" * 64,
+        "compatible_with_intraday_ml_exact_contract_v1": False,
     }
     freeze = build_design_freeze(payload)
+    assert freeze["schema_version"] == "intraday_ml_design_freeze_v2"
+    assert len(freeze["design_logical_hash"]) == 64
     authorize_label_role("development")
     with pytest.raises(CapabilityError):
         authorize_label_role("final", freeze=freeze, review={"step_id": "final_label_access", "verdict": "advance"})
@@ -147,3 +153,8 @@ def test_design_freeze_and_label_capabilities_fail_closed() -> None:
     authorize_label_role("final", freeze=freeze, review={"step_id": "final_label_access", "verdict": "advance", "sealed_prediction_manifest_sha256": "p"})
     with pytest.raises(ContractError, match="one to five"):
         build_design_freeze({**payload, "final_pipelines": ["x"] * 6})
+    with pytest.raises(ContractError, match="screened study identity"):
+        build_design_freeze({
+            key: value for key, value in payload.items()
+            if key != "selection_universe_hash"
+        })

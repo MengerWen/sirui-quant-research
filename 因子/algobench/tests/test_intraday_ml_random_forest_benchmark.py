@@ -15,7 +15,7 @@ from algobench.ml.random_forest_benchmark import (
 from algobench.ml.random_forest_tasks import frozen_random_forest_candidates
 
 
-CONFIG = Path(__file__).parents[1] / "configs" / "intraday_ml_candidate_tables_v1.yaml"
+CONFIG = Path(__file__).parents[1] / "configs" / "intraday_ml_candidate_tables_v2.yaml"
 
 
 def _data() -> tuple[np.ndarray, np.ndarray, np.ndarray]:

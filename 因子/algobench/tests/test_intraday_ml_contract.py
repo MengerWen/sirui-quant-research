@@ -29,7 +29,7 @@ def test_bundle_is_typed_and_stable() -> None:
     first = load_contract_bundle(CONFIGS)
     second = load_contract_bundle(CONFIGS)
     assert first.logical_hashes == second.logical_hashes
-    assert len(first.logical_hashes) == 4
+    assert len(first.logical_hashes) == 5
     assert all(len(value) == 64 for value in first.logical_hashes.values())
     assert first.numerical["numerical_contract"]["pspline_chunked_gram"] == {
         "activation": "required",
@@ -44,9 +44,10 @@ def test_bundle_is_typed_and_stable() -> None:
 def test_unknown_root_field_and_nonfinite_fail(tmp_path: Path) -> None:
     for name in (
         "intraday_ml_open5m_total127_v1.yaml",
-        "intraday_ml_candidate_tables_v1.yaml",
+        "intraday_ml_candidate_tables_v2.yaml",
         "intraday_ml_numerical_algorithms_v1.yaml",
-        "intraday_ml_stage_contracts_v1.yaml",
+        "intraday_ml_stage_contracts_v2.yaml",
+        "RF_SCREENING_CONTRACT.json",
     ):
         (tmp_path / name).write_bytes((CONFIGS / name).read_bytes())
     main = yaml.safe_load((tmp_path / "intraday_ml_open5m_total127_v1.yaml").read_text(encoding="utf-8"))

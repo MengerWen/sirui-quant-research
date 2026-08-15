@@ -1,0 +1,301 @@
+schema_version: intraday_ml_candidate_tables_v2
+validator_policy: {extra_fields: forbid, missing_required_field: fail, unknown_enum: fail, nonfinite_number: fail}
+rf_screening_contract:
+  schema_version: intraday_ml_rf_screening_contract_v1
+  path: RF_SCREENING_CONTRACT.json
+  compatibility: incompatible_with_intraday_ml_candidate_tables_v1
+candidate_identity:
+  canonical_json_required_fields: [family, preprocessing_mode, feature_inventory_hash, representation, representation_version, dimension, model_hyperparameters, half_life_H, checkpoint]
+  canonical_json_forbidden_fields: [fold, runtime_path, seed]
+  candidate_id_format: family_slug__sha256_first12
+  candidate_run_id_format: candidate_id__fold=fold_id__seed=seed32
+ordered_axes:
+  regularization: strong_to_weak
+  dimension: fewer_to_more
+  tree_complexity: shallow_or_fewer_leaves_to_complex
+  rounds: fewer_to_more
+  half_life_H: [120, 60, 40, 20]
+seeds: [20260804, 20260817, 20260831]
+selection:
+  primary_metric: mean_daily_rankic
+  selector_equality_atol: 1.0e-12
+  selection_mbb: {block_length: 5, replicates: 2000, namespace: selection_mbb}
+  seed_promotion: {broad_seed: 20260804, all_seeds: [20260804, 20260817, 20260831], top_n: 5, paired_se_multiplier: 2.0}
+  family_priority: [raw_ridge, raw_lasso, raw_elastic_net, adaptive_lasso, sparse_group_lasso, pcr_ridge, weighted_pls, regression_tree, pspline_gam, ae_ridge, raw_plus_ae_ridge, random_forest, adaboost, hist_gbrt, lightgbm, xgboost]
+deferred_model_ids: [spike_and_slab]
+deferred_representation_ids: [ica_to_ridge, raw_plus_pca, raw_plus_pls, ipca_prediction, cae_prediction]
+families:
+  - family_slug: raw_ridge
+    status: eligible
+    ordered_axes: [normalized_lambda, half_life_H]
+    fixed_parameters: {objective: normalized_weighted_squared_error, fit_intercept: weighted_unpenalized}
+    base_configs:
+      - {id: R01, normalized_lambda: 10000}
+      - {id: R02, normalized_lambda: 1000}
+      - {id: R03, normalized_lambda: 100}
+      - {id: R04, normalized_lambda: 10}
+      - {id: R05, normalized_lambda: 1}
+      - {id: R06, normalized_lambda: 0.1}
+      - {id: R07, normalized_lambda: 0.01}
+      - {id: R08, normalized_lambda: 0.001}
+      - {id: R09, normalized_lambda: 0.0001}
+    checkpoints: []
+    half_life_H: [120, 60, 40, 20]
+  - family_slug: raw_lasso
+    status: eligible
+    ordered_axes: [lambda_max_fraction, half_life_H]
+    fixed_parameters: {selection: cyclic, tol: 1.0e-8, max_iter: 50000, diagnostic_fraction: 1.0}
+    base_configs:
+      - {id: LA01, lambda_max_fraction: 0.3}
+      - {id: LA02, lambda_max_fraction: 0.1}
+      - {id: LA03, lambda_max_fraction: 0.03}
+      - {id: LA04, lambda_max_fraction: 0.01}
+      - {id: LA05, lambda_max_fraction: 0.003}
+      - {id: LA06, lambda_max_fraction: 0.001}
+    checkpoints: []
+    half_life_H: [120, 60, 40, 20]
+  - family_slug: raw_elastic_net
+    status: eligible
+    ordered_axes: [lambda_max_fraction, l1_ratio_tie_order, half_life_H]
+    fixed_parameters: {selection: cyclic, tol: 1.0e-8, max_iter: 50000, l1_ratio_tie_order: [0.1, 0.5, 0.9]}
+    base_configs:
+      - {id: EN01, lambda_max_fraction: 0.3, l1_ratio: 0.1}
+      - {id: EN02, lambda_max_fraction: 0.3, l1_ratio: 0.5}
+      - {id: EN03, lambda_max_fraction: 0.3, l1_ratio: 0.9}
+      - {id: EN04, lambda_max_fraction: 0.1, l1_ratio: 0.1}
+      - {id: EN05, lambda_max_fraction: 0.1, l1_ratio: 0.5}
+      - {id: EN06, lambda_max_fraction: 0.1, l1_ratio: 0.9}
+      - {id: EN07, lambda_max_fraction: 0.03, l1_ratio: 0.1}
+      - {id: EN08, lambda_max_fraction: 0.03, l1_ratio: 0.5}
+      - {id: EN09, lambda_max_fraction: 0.03, l1_ratio: 0.9}
+      - {id: EN10, lambda_max_fraction: 0.01, l1_ratio: 0.1}
+      - {id: EN11, lambda_max_fraction: 0.01, l1_ratio: 0.5}
+      - {id: EN12, lambda_max_fraction: 0.01, l1_ratio: 0.9}
+      - {id: EN13, lambda_max_fraction: 0.003, l1_ratio: 0.1}
+      - {id: EN14, lambda_max_fraction: 0.003, l1_ratio: 0.5}
+      - {id: EN15, lambda_max_fraction: 0.003, l1_ratio: 0.9}
+      - {id: EN16, lambda_max_fraction: 0.001, l1_ratio: 0.1}
+      - {id: EN17, lambda_max_fraction: 0.001, l1_ratio: 0.5}
+      - {id: EN18, lambda_max_fraction: 0.001, l1_ratio: 0.9}
+    checkpoints: []
+    half_life_H: [120, 60, 40, 20]
+  - family_slug: adaptive_lasso
+    status: eligible
+    ordered_axes: [gamma, lambda_max_fraction, half_life_H]
+    fixed_parameters: {epsilon: 0.0001, preliminary_ridge_normalized_lambda: 1.0}
+    base_configs:
+      - {id: AL01, gamma: 0.5, lambda_max_fraction: 0.3}
+      - {id: AL02, gamma: 0.5, lambda_max_fraction: 0.1}
+      - {id: AL03, gamma: 0.5, lambda_max_fraction: 0.03}
+      - {id: AL04, gamma: 0.5, lambda_max_fraction: 0.01}
+      - {id: AL05, gamma: 0.5, lambda_max_fraction: 0.003}
+      - {id: AL06, gamma: 0.5, lambda_max_fraction: 0.001}
+      - {id: AL07, gamma: 1.0, lambda_max_fraction: 0.3}
+      - {id: AL08, gamma: 1.0, lambda_max_fraction: 0.1}
+      - {id: AL09, gamma: 1.0, lambda_max_fraction: 0.03}
+      - {id: AL10, gamma: 1.0, lambda_max_fraction: 0.01}
+      - {id: AL11, gamma: 1.0, lambda_max_fraction: 0.003}
+      - {id: AL12, gamma: 1.0, lambda_max_fraction: 0.001}
+      - {id: AL13, gamma: 2.0, lambda_max_fraction: 0.3}
+      - {id: AL14, gamma: 2.0, lambda_max_fraction: 0.1}
+      - {id: AL15, gamma: 2.0, lambda_max_fraction: 0.03}
+      - {id: AL16, gamma: 2.0, lambda_max_fraction: 0.01}
+      - {id: AL17, gamma: 2.0, lambda_max_fraction: 0.003}
+      - {id: AL18, gamma: 2.0, lambda_max_fraction: 0.001}
+    checkpoints: []
+    half_life_H: [120, 60, 40, 20]
+  - family_slug: sparse_group_lasso
+    status: eligible
+    ordered_axes: [lambda_max_fraction, l1_mix, half_life_H]
+    fixed_parameters: {groups: [L1, L2, L3, L4, L5], group_scale: sqrt_group_size, max_iter: 20000, kkt_tol: 1.0e-7}
+    base_configs:
+      - {id: SG01, lambda_max_fraction: 0.3, l1_mix: 0.1}
+      - {id: SG02, lambda_max_fraction: 0.3, l1_mix: 0.5}
+      - {id: SG03, lambda_max_fraction: 0.3, l1_mix: 0.9}
+      - {id: SG04, lambda_max_fraction: 0.1, l1_mix: 0.1}
+      - {id: SG05, lambda_max_fraction: 0.1, l1_mix: 0.5}
+      - {id: SG06, lambda_max_fraction: 0.1, l1_mix: 0.9}
+      - {id: SG07, lambda_max_fraction: 0.03, l1_mix: 0.1}
+      - {id: SG08, lambda_max_fraction: 0.03, l1_mix: 0.5}
+      - {id: SG09, lambda_max_fraction: 0.03, l1_mix: 0.9}
+      - {id: SG10, lambda_max_fraction: 0.01, l1_mix: 0.1}
+      - {id: SG11, lambda_max_fraction: 0.01, l1_mix: 0.5}
+      - {id: SG12, lambda_max_fraction: 0.01, l1_mix: 0.9}
+      - {id: SG13, lambda_max_fraction: 0.003, l1_mix: 0.1}
+      - {id: SG14, lambda_max_fraction: 0.003, l1_mix: 0.5}
+      - {id: SG15, lambda_max_fraction: 0.003, l1_mix: 0.9}
+      - {id: SG16, lambda_max_fraction: 0.001, l1_mix: 0.1}
+      - {id: SG17, lambda_max_fraction: 0.001, l1_mix: 0.5}
+      - {id: SG18, lambda_max_fraction: 0.001, l1_mix: 0.9}
+    checkpoints: []
+    half_life_H: [120, 60, 40, 20]
+  - family_slug: spike_and_slab
+    status: deferred
+    ordered_axes: []
+    fixed_parameters: {reason: independent_methodological_subproject}
+    base_configs: []
+    checkpoints: []
+    half_life_H: []
+  - family_slug: regression_tree
+    status: eligible
+    ordered_axes: [max_depth, min_weight_fraction_leaf, half_life_H]
+    fixed_parameters: {criterion: squared_error, splitter: best, max_features: 1.0, min_samples_split: 2, min_samples_leaf: 1, min_impurity_decrease: 0.0, ccp_alpha: 0.0}
+    base_configs:
+      - {id: T01, max_depth: 2, min_weight_fraction_leaf: 0.01}
+      - {id: T02, max_depth: 2, min_weight_fraction_leaf: 0.003}
+      - {id: T03, max_depth: 2, min_weight_fraction_leaf: 0.001}
+      - {id: T04, max_depth: 3, min_weight_fraction_leaf: 0.01}
+      - {id: T05, max_depth: 3, min_weight_fraction_leaf: 0.003}
+      - {id: T06, max_depth: 3, min_weight_fraction_leaf: 0.001}
+      - {id: T07, max_depth: 4, min_weight_fraction_leaf: 0.01}
+      - {id: T08, max_depth: 4, min_weight_fraction_leaf: 0.003}
+      - {id: T09, max_depth: 4, min_weight_fraction_leaf: 0.001}
+      - {id: T10, max_depth: 6, min_weight_fraction_leaf: 0.01}
+      - {id: T11, max_depth: 6, min_weight_fraction_leaf: 0.003}
+      - {id: T12, max_depth: 6, min_weight_fraction_leaf: 0.001}
+    checkpoints: []
+    half_life_H: [120, 60, 40, 20]
+  - family_slug: random_forest
+    status: eligible
+    ordered_axes: [max_depth, min_weight_fraction_leaf, max_features, half_life_H]
+    fixed_parameters: {n_estimators: 500, criterion: squared_error, bootstrap: true, max_samples: 1.0, oob_score: true, n_jobs: 1}
+    base_configs:
+      - {id: RF01, max_depth: 6, min_weight_fraction_leaf: 0.003, max_features: sqrt}
+      - {id: RF02, max_depth: 6, min_weight_fraction_leaf: 0.003, max_features: 0.3}
+      - {id: RF03, max_depth: 6, min_weight_fraction_leaf: 0.003, max_features: 0.7}
+      - {id: RF04, max_depth: 6, min_weight_fraction_leaf: 0.001, max_features: sqrt}
+      - {id: RF05, max_depth: 6, min_weight_fraction_leaf: 0.001, max_features: 0.3}
+      - {id: RF06, max_depth: 6, min_weight_fraction_leaf: 0.001, max_features: 0.7}
+      - {id: RF07, max_depth: 10, min_weight_fraction_leaf: 0.003, max_features: sqrt}
+      - {id: RF08, max_depth: 10, min_weight_fraction_leaf: 0.003, max_features: 0.3}
+      - {id: RF09, max_depth: 10, min_weight_fraction_leaf: 0.003, max_features: 0.7}
+      - {id: RF10, max_depth: 10, min_weight_fraction_leaf: 0.001, max_features: sqrt}
+      - {id: RF11, max_depth: 10, min_weight_fraction_leaf: 0.001, max_features: 0.3}
+      - {id: RF12, max_depth: 10, min_weight_fraction_leaf: 0.001, max_features: 0.7}
+      - {id: RF13, max_depth: null, min_weight_fraction_leaf: 0.003, max_features: sqrt}
+      - {id: RF14, max_depth: null, min_weight_fraction_leaf: 0.003, max_features: 0.3}
+      - {id: RF15, max_depth: null, min_weight_fraction_leaf: 0.003, max_features: 0.7}
+      - {id: RF16, max_depth: null, min_weight_fraction_leaf: 0.001, max_features: sqrt}
+      - {id: RF17, max_depth: null, min_weight_fraction_leaf: 0.001, max_features: 0.3}
+      - {id: RF18, max_depth: null, min_weight_fraction_leaf: 0.001, max_features: 0.7}
+    checkpoints: []
+    half_life_H: [120, 60, 40, 20]
+  - family_slug: adaboost
+    status: eligible
+    ordered_axes: [base_depth, learning_rate, checkpoint, half_life_H]
+    fixed_parameters: {base_min_weight_fraction_leaf: 0.001, base_max_features: 1.0, loss: linear, max_estimators: 600}
+    base_configs:
+      - {id: AB01, base_depth: 1, learning_rate: 0.03}
+      - {id: AB02, base_depth: 1, learning_rate: 0.1}
+      - {id: AB03, base_depth: 2, learning_rate: 0.03}
+      - {id: AB04, base_depth: 2, learning_rate: 0.1}
+    checkpoints: [100, 300, 600]
+    half_life_H: [120, 60, 40, 20]
+  - family_slug: hist_gbrt
+    status: eligible
+    ordered_axes: [base_config, checkpoint, half_life_H]
+    fixed_parameters: {estimator: sklearn.ensemble.HistGradientBoostingRegressor, loss: squared_error, max_features: 1.0, max_bins: 255, early_stopping: false, max_iter: 1000, leaf_support_contract: count_based_histgbr_exception}
+    base_configs:
+      - {id: H01, max_depth: 2, max_leaf_nodes: null, min_samples_leaf: 2000, learning_rate: 0.03, l2_regularization: 1}
+      - {id: H02, max_depth: 2, max_leaf_nodes: null, min_samples_leaf: 500, learning_rate: 0.1, l2_regularization: 0}
+      - {id: H03, max_depth: 3, max_leaf_nodes: null, min_samples_leaf: 2000, learning_rate: 0.1, l2_regularization: 0}
+      - {id: H04, max_depth: 3, max_leaf_nodes: null, min_samples_leaf: 500, learning_rate: 0.03, l2_regularization: 1}
+      - {id: H05, max_depth: null, max_leaf_nodes: 7, min_samples_leaf: 2000, learning_rate: 0.1, l2_regularization: 1}
+      - {id: H06, max_depth: null, max_leaf_nodes: 7, min_samples_leaf: 500, learning_rate: 0.03, l2_regularization: 0}
+      - {id: H07, max_depth: null, max_leaf_nodes: 15, min_samples_leaf: 2000, learning_rate: 0.03, l2_regularization: 0}
+      - {id: H08, max_depth: null, max_leaf_nodes: 15, min_samples_leaf: 500, learning_rate: 0.1, l2_regularization: 1}
+    checkpoints: [100, 300, 600, 1000]
+    half_life_H: [120, 60, 40, 20]
+  - family_slug: pspline_gam
+    status: eligible
+    ordered_axes: [interior_knots, smoothness_lambda, half_life_H]
+    fixed_parameters: {degree: 3, penalty_order: 2, extrapolation: constant_at_boundary, max_backfitting_sweeps: 100, relative_objective_tol: 1.0e-8, max_function_update_tol: 1.0e-8}
+    base_configs:
+      - {id: G01, interior_knots: 4, smoothness_lambda: 100}
+      - {id: G02, interior_knots: 4, smoothness_lambda: 10}
+      - {id: G03, interior_knots: 4, smoothness_lambda: 1}
+      - {id: G04, interior_knots: 4, smoothness_lambda: 0.1}
+      - {id: G05, interior_knots: 6, smoothness_lambda: 100}
+      - {id: G06, interior_knots: 6, smoothness_lambda: 10}
+      - {id: G07, interior_knots: 6, smoothness_lambda: 1}
+      - {id: G08, interior_knots: 6, smoothness_lambda: 0.1}
+      - {id: G09, interior_knots: 8, smoothness_lambda: 100}
+      - {id: G10, interior_knots: 8, smoothness_lambda: 10}
+      - {id: G11, interior_knots: 8, smoothness_lambda: 1}
+      - {id: G12, interior_knots: 8, smoothness_lambda: 0.1}
+    checkpoints: []
+    half_life_H: [120, 60, 40, 20]
+  - family_slug: lightgbm
+    status: eligible
+    ordered_axes: [base_config, checkpoint, half_life_H]
+    fixed_parameters: {boosting_type: gbdt, objective: regression_l2, metric: None, device_type: cpu, deterministic: true, force_col_wise: true, force_row_wise: false, num_threads: 1, max_bin: 255, max_rounds: 1000}
+    base_configs:
+      - {id: L01, num_leaves: 15, max_depth: 6, min_data_in_leaf: 2000, feature_fraction: 1.0, bagging_fraction: 1.0, learning_rate: 0.05, lambda_l1: 0, lambda_l2: 10}
+      - {id: L02, num_leaves: 15, max_depth: 6, min_data_in_leaf: 500, feature_fraction: 0.8, bagging_fraction: 0.7, learning_rate: 0.05, lambda_l1: 1, lambda_l2: 1}
+      - {id: L03, num_leaves: 15, max_depth: 10, min_data_in_leaf: 2000, feature_fraction: 0.5, bagging_fraction: 0.7, learning_rate: 0.02, lambda_l1: 1, lambda_l2: 10}
+      - {id: L04, num_leaves: 15, max_depth: -1, min_data_in_leaf: 500, feature_fraction: 1.0, bagging_fraction: 1.0, learning_rate: 0.02, lambda_l1: 0, lambda_l2: 1}
+      - {id: L05, num_leaves: 31, max_depth: 6, min_data_in_leaf: 2000, feature_fraction: 0.8, bagging_fraction: 1.0, learning_rate: 0.05, lambda_l1: 0, lambda_l2: 1}
+      - {id: L06, num_leaves: 31, max_depth: 6, min_data_in_leaf: 500, feature_fraction: 0.5, bagging_fraction: 0.7, learning_rate: 0.02, lambda_l1: 1, lambda_l2: 10}
+      - {id: L07, num_leaves: 31, max_depth: 10, min_data_in_leaf: 2000, feature_fraction: 1.0, bagging_fraction: 0.7, learning_rate: 0.02, lambda_l1: 0, lambda_l2: 10}
+      - {id: L08, num_leaves: 31, max_depth: 10, min_data_in_leaf: 500, feature_fraction: 0.8, bagging_fraction: 1.0, learning_rate: 0.05, lambda_l1: 1, lambda_l2: 1}
+      - {id: L09, num_leaves: 31, max_depth: -1, min_data_in_leaf: 2000, feature_fraction: 0.5, bagging_fraction: 1.0, learning_rate: 0.02, lambda_l1: 1, lambda_l2: 1}
+      - {id: L10, num_leaves: 31, max_depth: -1, min_data_in_leaf: 500, feature_fraction: 1.0, bagging_fraction: 0.7, learning_rate: 0.05, lambda_l1: 0, lambda_l2: 10}
+      - {id: L11, num_leaves: 63, max_depth: 6, min_data_in_leaf: 2000, feature_fraction: 0.5, bagging_fraction: 0.7, learning_rate: 0.05, lambda_l1: 1, lambda_l2: 10}
+      - {id: L12, num_leaves: 63, max_depth: 6, min_data_in_leaf: 500, feature_fraction: 0.8, bagging_fraction: 1.0, learning_rate: 0.02, lambda_l1: 0, lambda_l2: 1}
+      - {id: L13, num_leaves: 63, max_depth: 10, min_data_in_leaf: 2000, feature_fraction: 1.0, bagging_fraction: 1.0, learning_rate: 0.02, lambda_l1: 1, lambda_l2: 10}
+      - {id: L14, num_leaves: 63, max_depth: 10, min_data_in_leaf: 500, feature_fraction: 0.5, bagging_fraction: 0.7, learning_rate: 0.05, lambda_l1: 0, lambda_l2: 1}
+      - {id: L15, num_leaves: 63, max_depth: -1, min_data_in_leaf: 2000, feature_fraction: 0.8, bagging_fraction: 0.7, learning_rate: 0.05, lambda_l1: 0, lambda_l2: 10}
+      - {id: L16, num_leaves: 63, max_depth: -1, min_data_in_leaf: 500, feature_fraction: 1.0, bagging_fraction: 1.0, learning_rate: 0.02, lambda_l1: 1, lambda_l2: 1}
+    checkpoints: [200, 500, 1000]
+    half_life_H: [120, 60, 40, 20]
+  - family_slug: xgboost
+    status: eligible
+    ordered_axes: [base_config, checkpoint, half_life_H]
+    fixed_parameters: {booster: gbtree, objective: reg:squarederror, eval_metric: rmse, tree_method: hist, device: cpu, max_bin: 256, nthread: 1, grow_policy: depthwise, sampling_method: uniform, gamma: 0.0, max_delta_step: 0.0, reg_alpha: 0.0, seed_per_iteration: false, max_rounds: 1000}
+    base_configs:
+      - {id: X01, max_depth: 3, min_child_weight: 500, subsample: 1.0, colsample_bytree: 1.0, eta: 0.05, reg_lambda: 10}
+      - {id: X02, max_depth: 3, min_child_weight: 100, subsample: 0.7, colsample_bytree: 0.8, eta: 0.05, reg_lambda: 1}
+      - {id: X03, max_depth: 3, min_child_weight: 500, subsample: 0.7, colsample_bytree: 0.5, eta: 0.02, reg_lambda: 10}
+      - {id: X04, max_depth: 3, min_child_weight: 100, subsample: 1.0, colsample_bytree: 0.8, eta: 0.02, reg_lambda: 1}
+      - {id: X05, max_depth: 6, min_child_weight: 500, subsample: 1.0, colsample_bytree: 0.8, eta: 0.05, reg_lambda: 10}
+      - {id: X06, max_depth: 6, min_child_weight: 100, subsample: 0.7, colsample_bytree: 0.5, eta: 0.05, reg_lambda: 1}
+      - {id: X07, max_depth: 6, min_child_weight: 500, subsample: 0.7, colsample_bytree: 1.0, eta: 0.02, reg_lambda: 10}
+      - {id: X08, max_depth: 6, min_child_weight: 100, subsample: 1.0, colsample_bytree: 0.8, eta: 0.02, reg_lambda: 1}
+      - {id: X09, max_depth: 6, min_child_weight: 500, subsample: 0.7, colsample_bytree: 0.8, eta: 0.05, reg_lambda: 1}
+      - {id: X10, max_depth: 6, min_child_weight: 100, subsample: 1.0, colsample_bytree: 0.5, eta: 0.02, reg_lambda: 10}
+      - {id: X11, max_depth: 9, min_child_weight: 500, subsample: 1.0, colsample_bytree: 0.5, eta: 0.05, reg_lambda: 10}
+      - {id: X12, max_depth: 9, min_child_weight: 100, subsample: 0.7, colsample_bytree: 0.8, eta: 0.05, reg_lambda: 1}
+      - {id: X13, max_depth: 9, min_child_weight: 500, subsample: 0.7, colsample_bytree: 1.0, eta: 0.02, reg_lambda: 10}
+      - {id: X14, max_depth: 9, min_child_weight: 100, subsample: 1.0, colsample_bytree: 0.5, eta: 0.02, reg_lambda: 1}
+      - {id: X15, max_depth: 9, min_child_weight: 500, subsample: 0.7, colsample_bytree: 0.8, eta: 0.05, reg_lambda: 1}
+      - {id: X16, max_depth: 9, min_child_weight: 100, subsample: 1.0, colsample_bytree: 1.0, eta: 0.02, reg_lambda: 10}
+    checkpoints: [200, 500, 1000]
+    half_life_H: [120, 60, 40, 20]
+  - family_slug: pcr_ridge
+    status: eligible
+    ordered_axes: [dimension, normalized_lambda, half_life_H]
+    fixed_parameters: {representation: fold_local_weighted_pca, dimensions: [5, 10, 20, 40, 80], ridge_normalized_lambdas: [10000, 1000, 100, 10, 1, 0.1, 0.01, 0.001, 0.0001]}
+    base_configs: [{id: PCR01, dimension: 5}, {id: PCR02, dimension: 10}, {id: PCR03, dimension: 20}, {id: PCR04, dimension: 40}, {id: PCR05, dimension: 80}]
+    checkpoints: []
+    half_life_H: [120, 60, 40, 20]
+  - family_slug: weighted_pls
+    status: eligible
+    ordered_axes: [dimension, half_life_H]
+    fixed_parameters: {algorithm: weighted_SIMPLS, target: target_mad_z, dimensions: [1, 2, 3, 5, 8, 10, 15, 20]}
+    base_configs: [{id: PLS01, dimension: 1}, {id: PLS02, dimension: 2}, {id: PLS03, dimension: 3}, {id: PLS04, dimension: 5}, {id: PLS05, dimension: 8}, {id: PLS06, dimension: 10}, {id: PLS07, dimension: 15}, {id: PLS08, dimension: 20}]
+    checkpoints: []
+    half_life_H: [120, 60, 40, 20]
+  - family_slug: ae_ridge
+    status: eligible
+    ordered_axes: [dimension, normalized_lambda, half_life_H]
+    fixed_parameters: {representation: x_only_autoencoder, dimensions: [5, 10, 20, 40], ridge_normalized_lambdas: [10000, 1000, 100, 10, 1, 0.1, 0.01, 0.001, 0.0001]}
+    base_configs: [{id: AE01, dimension: 5}, {id: AE02, dimension: 10}, {id: AE03, dimension: 20}, {id: AE04, dimension: 40}]
+    checkpoints: []
+    half_life_H: [120, 60, 40, 20]
+  - family_slug: raw_plus_ae_ridge
+    status: eligible
+    ordered_axes: [dimension, normalized_lambda, half_life_H]
+    fixed_parameters: {representation: raw_plus_x_only_autoencoder, dimensions: [5, 10, 20, 40], ridge_normalized_lambdas: [10000, 1000, 100, 10, 1, 0.1, 0.01, 0.001, 0.0001]}
+    base_configs: [{id: RAE01, dimension: 5}, {id: RAE02, dimension: 10}, {id: RAE03, dimension: 20}, {id: RAE04, dimension: 40}]
+    checkpoints: []
+    half_life_H: [120, 60, 40, 20]

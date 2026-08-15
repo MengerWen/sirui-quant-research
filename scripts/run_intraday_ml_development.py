@@ -11,7 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
-from algobench.ml.artifacts import atomic_write_json
+from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.contracts import ContractError, load_contract_bundle, logical_hash
 from algobench.ml.development import (
     PREDICTIVE_BATCH_FAMILIES, build_predictive_task_graph, run_predictive_batch,
@@ -21,6 +21,10 @@ from algobench.ml.development import (
 )
 from algobench.ml.runner import DEVELOPMENT_BATCHES
 from algobench.ml.family_execution import family_adapter_registry_record
+from algobench.ml.random_forest_screening import (
+    build_random_forest_design_contract_hash,
+    build_random_forest_study_identity,
+)
 from algobench.ml.attribution import build_attribution_work_manifest, run_attribution_work_manifest
 from algobench.ml.stage_runtime import (
     Progress, add_common_stage_arguments, capability_path, configure_runtime_compute,
@@ -53,13 +57,58 @@ def main() -> int:
         if dataset_manifest.get("feature_count") != 127 or len(dataset_manifest.get("development_dates", [])) < 200:
             raise ContractError("Development dataset manifest coverage is invalid")
         predictive_graph = None
+        rf_study_identity = None
         if predictive_batch:
             fold_manifest_path = parent_path(context, "nested_fold_manifest")
+            if args.batch == "nonlinear":
+                rf_input_hashes = {
+                    "dataset_manifest": sha256_file(dataset_manifest_path),
+                    "fold_manifest": sha256_file(fold_manifest_path),
+                    "candidate_table": logical_hash(bundle.candidates),
+                    "numerical_contract": logical_hash(
+                        bundle.numerical["numerical_contract"]
+                    ),
+                    "runtime_compute": logical_hash(bundle.stages["runtime_compute"]),
+                }
+                rf_study_identity = build_random_forest_study_identity(
+                    candidate_table_hash=bundle.logical_hashes[
+                        "intraday_ml_candidate_tables_v2"
+                    ],
+                    design_contract_hash=build_random_forest_design_contract_hash(
+                        base_design_hash=bundle.logical_hashes[
+                            "intraday_ml_open5m_total127_v1"
+                        ],
+                        candidate_table_hash=bundle.logical_hashes[
+                            "intraday_ml_candidate_tables_v2"
+                        ],
+                        protocol_contract_hash=bundle.logical_hashes[
+                            "intraday_ml_stage_contracts_v2"
+                        ],
+                        screening_contract_hash=bundle.logical_hashes[
+                            "intraday_ml_rf_screening_contract_v1"
+                        ],
+                    ),
+                    protocol_contract_hash=bundle.logical_hashes[
+                        "intraday_ml_stage_contracts_v2"
+                    ],
+                    screening_contract_hash=bundle.logical_hashes[
+                        "intraday_ml_rf_screening_contract_v1"
+                    ],
+                    numerical_contract_hash=bundle.logical_hashes[
+                        "intraday_ml_numerical_algorithms_v1"
+                    ],
+                    producer_revision=context["expected_revision"],
+                    input_hashes=rf_input_hashes,
+                )
             predictive_graph = build_predictive_task_graph(
                 args.batch, dataset_manifest_path, fold_manifest_path, bundle.candidates,
                 numerical_contract=bundle.numerical["numerical_contract"],
                 runtime_compute=bundle.stages["runtime_compute"],
                 producer_revision=context["expected_revision"],
+                rf_screening_contract=(
+                    bundle.screening if args.batch == "nonlinear" else None
+                ),
+                rf_study_identity=rf_study_identity,
             )
             progress = Progress(
                 context,
@@ -123,6 +172,10 @@ def main() -> int:
                 runtime_compute=bundle.stages["runtime_compute"],
                 task_callback=task_progress,
                 task_graph=predictive_graph,
+                rf_screening_contract=(
+                    bundle.screening if args.batch == "nonlinear" else None
+                ),
+                rf_study_identity=rf_study_identity,
             )
             progress.update(
                 status="complete", completed_units=progress.completed_units,

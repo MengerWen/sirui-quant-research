@@ -213,6 +213,7 @@ def fit_predictive_candidate(
     ae_device: str = "cpu",
     sparse_precompute_cache: SparsePrecomputeCache | None = None,
     compute_rf_oob_diagnostic: bool = True,
+    rf_n_estimators: int = 500,
 ) -> Predictor:
     hp = candidate.hyperparameters
     family = candidate.family
@@ -304,11 +305,15 @@ def fit_predictive_candidate(
             min_weight_fraction_leaf=float(hp["min_weight_fraction_leaf"]), seed32=seed,
         )
     if family == "random_forest":
+        if rf_n_estimators not in {100, 500}:
+            raise ContractError("RF tree count is outside the approved two-stage contract")
         return fit_random_forest(
             x, y, sample_weight, max_depth=hp["max_depth"],
             min_weight_fraction_leaf=float(hp["min_weight_fraction_leaf"]),
             max_features=hp["max_features"], seed32=seed,
             compute_oob_diagnostic=compute_rf_oob_diagnostic,
+            n_estimators=rf_n_estimators,
+            n_jobs=1,
         )
     if family == "adaboost":
         if candidate.checkpoint is None:
@@ -460,6 +465,7 @@ def fit_checkpoint_group_result(
     ae_device: str = "cpu",
     sparse_precompute_cache: SparsePrecomputeCache | None = None,
     compute_rf_oob_diagnostic: bool = True,
+    rf_n_estimators: int = 500,
 ) -> CheckpointGroupResult:
     """Fit once and return reachable predictors plus candidate-local failures."""
     if not candidates or len({checkpoint_group_key(item) for item in candidates}) != 1:
@@ -482,6 +488,7 @@ def fit_checkpoint_group_result(
                 ae_device=ae_device,
                 sparse_precompute_cache=sparse_precompute_cache,
                 compute_rf_oob_diagnostic=compute_rf_oob_diagnostic,
+                rf_n_estimators=rf_n_estimators,
             )
         except Exception as exc:
             return _fit_failure_result(candidates, (), exc)

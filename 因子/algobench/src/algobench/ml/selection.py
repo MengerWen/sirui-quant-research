@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any, Mapping, Sequence
 import math
 import hashlib
+import re
 
 import numpy as np
 
@@ -18,6 +19,48 @@ FAMILY_PRIORITY = (
     "raw_plus_ae_ridge", "random_forest", "adaboost", "hist_gbrt", "lightgbm", "xgboost",
 )
 REPRESENTATION_PRIORITY = ("pcr_ridge", "weighted_pls", "ae_ridge", "raw_plus_ae_ridge")
+_HEX64 = re.compile(r"[0-9a-f]{64}")
+
+
+def _screened_rf_selection_identity(
+    exact_family_selections: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    rf = exact_family_selections.get("random_forest")
+    required = {
+        "rf_two_stage_contract", "stage1_candidate_count", "stage2_candidate_count",
+        "stage2_candidate_ids", "rejected_candidate_ids", "screening_decision_hash",
+        "stage2_selection_hash", "screening_contract_logical_hash",
+        "selection_universe_hash", "study_identity", "candidate_id",
+    }
+    if not isinstance(rf, Mapping) or required - set(rf):
+        raise ContractError("cross-family selector lacks two-stage RF selection identity")
+    stage2_ids = tuple(str(value) for value in rf["stage2_candidate_ids"])
+    rejected = tuple(str(value) for value in rf["rejected_candidate_ids"])
+    hash_fields = (
+        "screening_decision_hash", "stage2_selection_hash",
+        "screening_contract_logical_hash", "selection_universe_hash", "study_identity",
+    )
+    if (
+        rf["rf_two_stage_contract"] is not True
+        or rf["stage1_candidate_count"] != 72
+        or rf["stage2_candidate_count"] != 18
+        or len(stage2_ids) != 18
+        or len(set(stage2_ids)) != 18
+        or len(rejected) != 54
+        or len(set(rejected)) != 54
+        or set(stage2_ids) & set(rejected)
+        or str(rf["candidate_id"]) not in stage2_ids
+        or any(_HEX64.fullmatch(str(rf[key])) is None for key in hash_fields)
+    ):
+        raise ContractError("cross-family selector received invalid two-stage RF selection identity")
+    return {
+        "study_identity": str(rf["study_identity"]),
+        "screening_contract_logical_hash": str(rf["screening_contract_logical_hash"]),
+        "selection_universe_hash": str(rf["selection_universe_hash"]),
+        "screening_decision_hash": str(rf["screening_decision_hash"]),
+        "stage2_selection_hash": str(rf["stage2_selection_hash"]),
+        "selected_candidate_id": str(rf["candidate_id"]),
+    }
 
 
 def representation_gates_from_oof(oof_daily: Any, seed_diagnostics: Any) -> dict[str, Any]:
@@ -108,6 +151,7 @@ def automatic_final_set(
     daily = _validated_daily(family_daily_rankic)
     if set(exact_family_selections) != set(FAMILY_PRIORITY):
         raise ContractError("exact full-Development family selections are incomplete")
+    rf_selection_identity = _screened_rf_selection_identity(exact_family_selections)
     if set(representation_gates) != set(REPRESENTATION_PRIORITY):
         raise ContractError("representation gate decisions are incomplete")
     cross = paired_one_se(
@@ -159,6 +203,7 @@ def automatic_final_set(
             "diagnostics": representation_selector["diagnostics"],
             "indices_sha256": representation_selector["indices_sha256"],
         },
+        "rf_selection_identity": rf_selection_identity,
         "selector_input_forbidden_metrics_absent": True,
         "discretionary_override_used": False,
     }
@@ -188,6 +233,11 @@ def build_freeze_payload(
     feature_hash: str,
     data_hash: str,
     candidate_table_hash: str,
+    design_contract_hash: str,
+    protocol_contract_hash: str,
+    screening_contract_hash: str,
+    selection_universe_hash: str,
+    study_identity: str,
     code_revision: str,
     environment_hash: str,
     selection_rules: Mapping[str, Any],
@@ -202,9 +252,23 @@ def build_freeze_payload(
         raise ContractError("automatic selection does not contain a valid Final set")
     if len(factor_signs) != 127 or len(factor_order) != 127 or set(factor_order) != set(factor_signs) or set(factor_signs.values()) - {-1, 1}:
         raise ContractError("frozen single-factor Development signs differ")
+    rf_identity = selection.get("rf_selection_identity")
+    if not isinstance(rf_identity, Mapping) or (
+        rf_identity.get("study_identity") != study_identity
+        or rf_identity.get("screening_contract_logical_hash")
+        != screening_contract_hash
+        or rf_identity.get("selection_universe_hash") != selection_universe_hash
+    ):
+        raise ContractError("freeze payload RF selection identity differs")
     return {
         "study_id": study_id, "feature_hash": feature_hash, "data_hash": data_hash,
         "preprocessing": "same_day_robust_z_clip10", "candidate_table_hash": candidate_table_hash,
+        "design_contract_hash": design_contract_hash,
+        "protocol_contract_hash": protocol_contract_hash,
+        "screening_contract_hash": screening_contract_hash,
+        "selection_universe_hash": selection_universe_hash,
+        "study_identity": study_identity,
+        "compatible_with_intraday_ml_exact_contract_v1": False,
         "selection_rules": dict(selection_rules), "weight_rules": dict(weight_rules),
         "cv_rules": dict(cv_rules), "metric_rules": dict(metric_rules),
         "primary_pipeline": selection["primary_pipeline"],

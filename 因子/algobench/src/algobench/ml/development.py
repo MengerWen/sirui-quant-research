@@ -32,6 +32,20 @@ from .model_adapters import (
     CandidateFailure, CheckpointGroupResult, PredictiveCandidate,
     checkpoint_group_key, fit_checkpoint_group_result, render_predictive_candidates,
 )
+from .random_forest_execution import (
+    random_forest_prediction_hash,
+    random_forest_tree_structure_hash,
+    rank_random_forest_screening,
+)
+from .random_forest_screening import (
+    RF_BROAD_SEED,
+    RF_SCREENING_CANDIDATE_COUNT,
+    RF_SCREENING_N_ESTIMATORS,
+    random_forest_proxy_task_identity,
+    random_forest_selection_universe_hash,
+    random_forest_stage2_run_identity,
+    validate_random_forest_screening_contract,
+)
 from .orchestration import materialize_task_inventory
 from .splits import Fold, inner_walk_forward, outer_walk_forward, validate_accepted_dates
 from .weights import date_balanced_decay_weights
@@ -756,9 +770,19 @@ def _fit_generic(
     pspline_gram_row_block_size: int,
     ae_device: str,
     task_callback: TaskCallback | None = None,
+    task_identity: Mapping[str, Any] | None = None,
 ):
     x, y, weight, row_dates = dataset.fit_data(dates, candidate.half_life)
-    unit = {"task_id": logical_hash([fit_context_id, candidate.candidate_id, seed]), "family": candidate.family, "fold": fit_context_id, "candidate": candidate.candidate_id, "seed": seed}
+    if candidate.family == "random_forest":
+        if task_identity is None:
+            raise ContractError("RF selected refit identity is absent")
+        unit = {
+            "task_id": logical_hash(task_identity), "family": candidate.family,
+            "fold": fit_context_id, "candidate": candidate.candidate_id,
+            "seed": seed, "contract_identity": dict(task_identity),
+        }
+    else:
+        unit = {"task_id": logical_hash([fit_context_id, candidate.candidate_id, seed]), "family": candidate.family, "fold": fit_context_id, "candidate": candidate.candidate_id, "seed": seed}
     if task_callback is not None:
         task_callback("start", unit)
     try:
@@ -772,6 +796,8 @@ def _fit_generic(
             sparse_precompute_cache=sparse_precompute_cache,
             pspline_gram_row_block_size=pspline_gram_row_block_size,
             ae_device=ae_device,
+            compute_rf_oob_diagnostic=(candidate.family == "random_forest"),
+            rf_n_estimators=500,
         )
         if result.failures:
             failure = result.failures[0]
@@ -799,13 +825,36 @@ def _fit_generic_groups(
     pspline_gram_row_block_size: int,
     ae_device: str,
     task_callback: TaskCallback | None = None,
+    rf_n_estimators: int = 500,
+    task_identity: Mapping[str, Any] | None = None,
 ) -> CheckpointGroupResult:
     """Fit aligned checkpoint candidates without restarting the estimator."""
     if not candidates or len({checkpoint_group_key(item) for item in candidates}) != 1:
         raise ContractError("generic checkpoint execution requires one aligned group")
     representative = candidates[0]
     x, y, weight, row_dates = dataset.fit_data(dates, representative.half_life)
-    unit = {"task_id": logical_hash([fit_context_id, [item.candidate_id for item in candidates], seed]), "family": representative.family, "fold": fit_context_id, "candidate": representative.candidate_id, "seed": seed}
+    if representative.family == "random_forest":
+        unit_identity = {
+            "fit_context_id": fit_context_id,
+            "candidate_ids": [item.candidate_id for item in candidates],
+            "seed": seed,
+            "rf_n_estimators": rf_n_estimators,
+            "contract_identity": None if task_identity is None else dict(task_identity),
+        }
+        unit = {
+            "task_id": logical_hash(unit_identity), "family": representative.family,
+            "fold": fit_context_id, "candidate": representative.candidate_id,
+            "seed": seed, "n_estimators": rf_n_estimators,
+            "contract_identity": None if task_identity is None else dict(task_identity),
+        }
+    else:
+        unit = {
+            "task_id": logical_hash([
+                fit_context_id, [item.candidate_id for item in candidates], seed,
+            ]),
+            "family": representative.family, "fold": fit_context_id,
+            "candidate": representative.candidate_id, "seed": seed,
+        }
     if task_callback is not None:
         task_callback("start", unit)
     try:
@@ -820,6 +869,7 @@ def _fit_generic_groups(
             pspline_gram_row_block_size=pspline_gram_row_block_size,
             ae_device=ae_device,
             compute_rf_oob_diagnostic=False,
+            rf_n_estimators=rf_n_estimators,
         )
     finally:
         if task_callback is not None:
@@ -904,6 +954,181 @@ def _rankics_from_scores(dataset: DevelopmentDataset, scores: Mapping[str, np.nd
     return values
 
 
+def _random_forest_two_stage_selection(
+    dataset: DevelopmentDataset,
+    inner_folds: Sequence[Mapping[str, Any]],
+    family_candidates: Sequence[PredictiveCandidate],
+    candidate_table: Mapping[str, Any],
+    *,
+    outer_fold_id: str,
+    ae_representation_cache: AutoencoderRepresentationCache,
+    pca_representation_cache: PCARepresentationCache,
+    pspline_design_cache: PSplineDesignCache,
+    sparse_precompute_cache: SparsePrecomputeCache,
+    pspline_gram_row_block_size: int,
+    ae_device: str,
+    task_callback: TaskCallback | None,
+    fit_context_prefix: str | None,
+    rf_screening_contract: Mapping[str, Any] | None,
+    rf_study_identity: Mapping[str, Any] | None,
+    rf_input_hashes: Mapping[str, str] | None,
+) -> tuple[PredictiveCandidate | None, dict[str, Any], list[dict[str, Any]]]:
+    """Run the approved 100-tree 72->18 proxy before the exact RF selector."""
+
+    if rf_screening_contract is None:
+        raise ContractError("RF screening contract is absent")
+    validate_random_forest_screening_contract(rf_screening_contract)
+    screening_hash = logical_hash(rf_screening_contract)
+    if (
+        rf_study_identity is None
+        or rf_input_hashes is None
+        or rf_study_identity.get("screening_contract_logical_hash") != screening_hash
+        or rf_study_identity.get("candidate_table_logical_hash")
+        != logical_hash(candidate_table)
+        or rf_input_hashes.get("candidate_table") != logical_hash(candidate_table)
+    ):
+        raise ContractError("RF screening study/input identity differs")
+    candidates = tuple(family_candidates)
+    if (
+        len(candidates) != RF_SCREENING_CANDIDATE_COUNT
+        or len({item.candidate_id for item in candidates})
+        != RF_SCREENING_CANDIDATE_COUNT
+        or any(item.family != "random_forest" for item in candidates)
+        or candidate_table.get("schema_version") != "intraday_ml_candidate_tables_v2"
+    ):
+        raise ContractError("RF Stage 1 candidate inventory differs from the frozen 72")
+    folds = tuple(inner_folds)
+    fold_ids = tuple(str(item.get("fold_id", "")) for item in folds)
+    if not folds or any(not item for item in fold_ids) or len(set(fold_ids)) != len(fold_ids):
+        raise ContractError("RF Stage 1 frozen inner-fold inventory is invalid")
+    full_context = outer_fold_id == "full_development_final_config"
+    selection_context = {
+        "context_id": "full_development" if full_context else outer_fold_id,
+        "kind": "full_development" if full_context else "outer_oof",
+        "outer_fold": None if full_context else outer_fold_id,
+        "inner_folds": list(fold_ids),
+    }
+    # The fold-manifest byte hash in rf_input_hashes binds all dates and order;
+    # this context-local hash binds the exact selected fold-ID inventory and is
+    # identical to RandomForestSelectionContext.fold_inventory_hash.
+    fold_inventory_hash = logical_hash(selection_context)
+    context_prefix = fit_context_prefix or outer_fold_id
+    broad: dict[str, list[float]] = {
+        item.candidate_id: [] for item in candidates
+    }
+    proxy_task_ids: list[str] = []
+    for inner in folds:
+        inner_fold = str(inner["fold_id"])
+        for candidate in candidates:
+            proxy_identity = random_forest_proxy_task_identity(
+                candidate.candidate_id,
+                selection_context=selection_context,
+                inner_fold=inner_fold,
+                fold_inventory_hash=fold_inventory_hash,
+                screening_contract_hash=screening_hash,
+                input_hashes=rf_input_hashes,
+            )
+            proxy_task_ids.append(str(proxy_identity["task_id"]))
+            fit_result = _fit_generic_groups(
+                dataset, inner["train_dates"], (candidate,), candidate_table,
+                RF_BROAD_SEED,
+                fit_context_id=f"{context_prefix}:rf_proxy:{inner_fold}",
+                ae_representation_cache=ae_representation_cache,
+                pca_representation_cache=pca_representation_cache,
+                pspline_design_cache=pspline_design_cache,
+                sparse_precompute_cache=sparse_precompute_cache,
+                pspline_gram_row_block_size=pspline_gram_row_block_size,
+                ae_device=ae_device,
+                task_callback=task_callback,
+                rf_n_estimators=RF_SCREENING_N_ESTIMATORS,
+                task_identity=proxy_identity,
+            )
+            if fit_result.failures or candidate.candidate_id not in fit_result.predictors:
+                detail = fit_result.failures[0] if fit_result.failures else None
+                raise ContractError(
+                    "RF screening candidate failure makes the case ineligible: "
+                    f"{candidate.candidate_id}: "
+                    f"{'' if detail is None else detail.error}"
+                )
+            try:
+                rankics, _ = _daily_prediction_values(
+                    dataset, inner["validation_dates"],
+                    fit_result.predictors[candidate.candidate_id],
+                )
+            except Exception as exc:
+                raise ContractError(
+                    "RF screening prediction failure makes the case ineligible: "
+                    f"{candidate.candidate_id}: {exc}"
+                ) from exc
+            if not rankics:
+                raise ContractError("RF screening fold produced no Development RankIC")
+            broad[candidate.candidate_id].extend(rankics)
+    candidate_order = tuple(item.candidate_id for item in candidates)
+    decision = rank_random_forest_screening(
+        broad,
+        candidate_order,
+        selection_context=selection_context,
+        fold_inventory_hash=fold_inventory_hash,
+        screening_contract_hash=screening_hash,
+        input_hashes=rf_input_hashes,
+    )
+    decision.pop("screening_decision_hash")
+    decision["proxy_task_count"] = len(proxy_task_ids)
+    decision["proxy_task_completion_hash"] = logical_hash(proxy_task_ids)
+    decision["proxy_task_failure_hash"] = logical_hash([])
+    decision["screening_decision_hash"] = logical_hash(decision)
+    advanced = set(decision["advanced_candidate_ids"])
+    stage2_candidates = tuple(
+        item for item in candidates if item.candidate_id in advanced
+    )
+    if len(stage2_candidates) != 18:
+        raise ContractError("RF Stage 2 did not receive exactly 18 candidates")
+    chosen, exact_record, failures = _generic_inner_selection(
+        dataset, folds, stage2_candidates, candidate_table,
+        outer_fold_id=outer_fold_id,
+        ae_representation_cache=ae_representation_cache,
+        pca_representation_cache=pca_representation_cache,
+        pspline_design_cache=pspline_design_cache,
+        sparse_precompute_cache=sparse_precompute_cache,
+        pspline_gram_row_block_size=pspline_gram_row_block_size,
+        ae_device=ae_device,
+        task_callback=task_callback,
+        fit_context_prefix=f"{context_prefix}:rf_exact",
+        rf_screening_contract=rf_screening_contract,
+        rf_study_identity=rf_study_identity,
+        rf_input_hashes=rf_input_hashes,
+        rf_screening_decision=decision,
+        _rf_screening_applied=True,
+    )
+    stage2_ids = [item.candidate_id for item in stage2_candidates]
+    stage2_run_identities = {
+        candidate_id: random_forest_stage2_run_identity(
+            candidate_id,
+            selection_context=selection_context,
+            screening_decision_hash=decision["screening_decision_hash"],
+            study_identity=str(rf_study_identity["study_identity"]),
+            input_hashes=rf_input_hashes,
+        )["run_identity"]
+        for candidate_id in stage2_ids
+    }
+    exact_hash = logical_hash(exact_record)
+    record = {
+        **exact_record,
+        "rf_two_stage_contract": True,
+        "screening": decision,
+        "screening_decision_hash": decision["screening_decision_hash"],
+        "stage1_candidate_count": 72,
+        "stage2_candidate_count": 18,
+        "stage2_candidate_ids": stage2_ids,
+        "stage2_run_identities": stage2_run_identities,
+        "stage2_selection_hash": exact_hash,
+        "screening_contract_logical_hash": screening_hash,
+        "study_identity": rf_study_identity["study_identity"],
+        "rejected_candidate_ids": decision["rejected_candidate_ids"],
+    }
+    return chosen, record, failures
+
+
 def _generic_inner_selection(
     dataset: DevelopmentDataset,
     inner_folds: Sequence[Mapping[str, Any]],
@@ -919,9 +1144,98 @@ def _generic_inner_selection(
     ae_device: str,
     task_callback: TaskCallback | None = None,
     fit_context_prefix: str | None = None,
+    rf_screening_contract: Mapping[str, Any] | None = None,
+    rf_study_identity: Mapping[str, Any] | None = None,
+    rf_input_hashes: Mapping[str, str] | None = None,
+    rf_screening_decision: Mapping[str, Any] | None = None,
+    _rf_screening_applied: bool = False,
 ) -> tuple[PredictiveCandidate | None, dict[str, Any], list[dict[str, Any]]]:
     family = family_candidates[0].family
     context_prefix = fit_context_prefix or outer_fold_id
+    if family == "random_forest" and not _rf_screening_applied:
+        return _random_forest_two_stage_selection(
+            dataset, inner_folds, family_candidates, candidate_table,
+            outer_fold_id=outer_fold_id,
+            ae_representation_cache=ae_representation_cache,
+            pca_representation_cache=pca_representation_cache,
+            pspline_design_cache=pspline_design_cache,
+            sparse_precompute_cache=sparse_precompute_cache,
+            pspline_gram_row_block_size=pspline_gram_row_block_size,
+            ae_device=ae_device,
+            task_callback=task_callback,
+            fit_context_prefix=fit_context_prefix,
+            rf_screening_contract=rf_screening_contract,
+            rf_study_identity=rf_study_identity,
+            rf_input_hashes=rf_input_hashes,
+        )
+    if family == "random_forest" and (
+        rf_screening_decision is None
+        or rf_study_identity is None
+        or rf_input_hashes is None
+    ):
+        raise ContractError("RF Stage 2 identity is incomplete")
+
+    def stage2_task_identity(
+        candidate: PredictiveCandidate, *, inner_fold: str, seed: int, stage: str,
+    ) -> Mapping[str, Any] | None:
+        if family != "random_forest":
+            return None
+        assert rf_screening_decision is not None
+        assert rf_study_identity is not None
+        assert rf_input_hashes is not None
+        identity = random_forest_stage2_run_identity(
+            candidate.candidate_id,
+            selection_context=dict(rf_screening_decision["selection_context"]),
+            screening_decision_hash=str(
+                rf_screening_decision["screening_decision_hash"]
+            ),
+            study_identity=str(rf_study_identity["study_identity"]),
+            input_hashes=rf_input_hashes,
+        )
+        payload = {
+            **identity,
+            "stage": stage,
+            "inner_fold": inner_fold,
+            "seed": seed,
+            "n_estimators": 500,
+        }
+        payload["task_id"] = logical_hash(payload)
+        return payload
+    rf_fit_success_count = 0
+    rf_prediction_rows: list[dict[str, Any]] = []
+    rf_tree_rows: list[dict[str, Any]] = []
+
+    def record_rf_numerical_evidence(
+        candidate: PredictiveCandidate,
+        predictor: Any,
+        scores: Mapping[str, np.ndarray],
+        *,
+        inner_fold: str,
+        seed: int,
+        stage: str,
+    ) -> None:
+        nonlocal rf_fit_success_count
+        if family != "random_forest":
+            return
+        rf_fit_success_count += 1
+        identity = {
+            "stage": stage,
+            "inner_fold": inner_fold,
+            "candidate_id": candidate.candidate_id,
+            "seed": seed,
+        }
+        rf_prediction_rows.append({
+            **identity,
+            "date_prediction_hashes": {
+                value: random_forest_prediction_hash(score)
+                for value, score in sorted(scores.items())
+            },
+        })
+        try:
+            tree_hash = random_forest_tree_structure_hash(predictor)
+        except ContractError:
+            return
+        rf_tree_rows.append({**identity, "tree_structure_hash": tree_hash})
     failures: list[dict[str, Any]] = []
     broad: dict[str, list[float]] = {item.candidate_id: [] for item in family_candidates}
     broad_seed_scores: dict[tuple[str, str], Mapping[str, np.ndarray]] = {}
@@ -940,6 +1254,11 @@ def _generic_inner_selection(
                     pspline_gram_row_block_size=pspline_gram_row_block_size,
                     ae_device=ae_device,
                     task_callback=task_callback,
+                    rf_n_estimators=500,
+                    task_identity=stage2_task_identity(
+                        group[0], inner_fold=str(inner["fold_id"]),
+                        seed=MODEL_SEEDS[0], stage="rf_inner_broad_fit",
+                    ),
                 )
             except Exception as exc:
                 fit_result = None
@@ -974,6 +1293,14 @@ def _generic_inner_selection(
                     )
                     broad[candidate.candidate_id].extend(values)
                     broad_seed_scores[(inner["fold_id"], candidate.candidate_id)] = scores
+                    record_rf_numerical_evidence(
+                        candidate,
+                        fit_result.predictors[candidate.candidate_id],
+                        scores,
+                        inner_fold=str(inner["fold_id"]),
+                        seed=MODEL_SEEDS[0],
+                        stage="rf_inner_broad_fit",
+                    )
                 except Exception as exc:
                     failed.add(candidate.candidate_id)
                     failures.append({
@@ -1036,6 +1363,11 @@ def _generic_inner_selection(
                             pspline_gram_row_block_size=pspline_gram_row_block_size,
                             ae_device=ae_device,
                             task_callback=task_callback,
+                            rf_n_estimators=500,
+                            task_identity=stage2_task_identity(
+                                seed_group[0], inner_fold=str(inner["fold_id"]),
+                                seed=seed, stage="rf_promoted_seed_refit",
+                            ),
                         )
                     except Exception as exc:
                         for candidate in seed_group:
@@ -1071,6 +1403,14 @@ def _generic_inner_selection(
                                 fit_result.predictors[candidate.candidate_id],
                             )
                             per_candidate[candidate.candidate_id].append(scores)
+                            record_rf_numerical_evidence(
+                                candidate,
+                                fit_result.predictors[candidate.candidate_id],
+                                scores,
+                                inner_fold=str(inner["fold_id"]),
+                                seed=seed,
+                                stage="rf_promoted_seed_refit",
+                            )
                         except Exception as exc:
                             promotion_failed.add(candidate.candidate_id)
                             final_daily.pop(candidate.candidate_id, None)
@@ -1132,6 +1472,17 @@ def _generic_inner_selection(
         "final_acceptance_set": list(selector["acceptance_set"]),
         "selection_indices_sha256": selector["indices_sha256"],
     }
+    if family == "random_forest":
+        record.update({
+            "stage2_fit_success_count": rf_fit_success_count,
+            "stage2_prediction_record_count": len(rf_prediction_rows),
+            "stage2_tree_structure_record_count": len(rf_tree_rows),
+            "stage2_prediction_hash": logical_hash(rf_prediction_rows),
+            "stage2_tree_structure_hash": logical_hash(rf_tree_rows),
+            "stage2_tree_structure_validation_passed": (
+                len(rf_tree_rows) == rf_fit_success_count
+            ),
+        })
     return chosen, record, failures
 
 
@@ -1167,6 +1518,9 @@ def _run_predictive_batch_serial(
     shared_fit_cache_root: Path | None = None,
     outer_fold_ids: Sequence[str] | None = None,
     include_final_selection: bool = True,
+    rf_screening_contract: Mapping[str, Any] | None = None,
+    rf_study_identity: Mapping[str, Any] | None = None,
+    rf_input_hashes: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     if batch not in PREDICTIVE_BATCH_FAMILIES:
         raise ContractError(f"unknown predictive batch: {batch}")
@@ -1186,6 +1540,12 @@ def _run_predictive_batch_serial(
     selected_families = tuple(family_subset or batch_families)
     if not selected_families or any(item not in batch_families for item in selected_families):
         raise ContractError("predictive family subset is empty or outside its batch")
+    if "random_forest" in selected_families and (
+        rf_screening_contract is None
+        or rf_study_identity is None
+        or rf_input_hashes is None
+    ):
+        raise ContractError("RF two-stage runtime identities are absent")
     candidates = render_predictive_candidates(
         candidate_table, selected_families,
         feature_hash=manifest["feature_inventory_logical_hash"],
@@ -1214,6 +1574,7 @@ def _run_predictive_batch_serial(
             continue
         inner_folds = [item for item in folds["inner_folds"] if item["outer_fold_id"] == outer["fold_id"]]
         selected: dict[str, PredictiveCandidate] = {}
+        selected_records: dict[str, Mapping[str, Any]] = {}
         for family, family_candidates in by_family.items():
             chosen, record, selection_failures = _generic_inner_selection(
                 dataset, inner_folds, family_candidates, candidate_table,
@@ -1225,16 +1586,40 @@ def _run_predictive_batch_serial(
                 pspline_gram_row_block_size=pspline_gram_row_block_size,
                 ae_device=ae_device, task_callback=task_callback,
                 fit_context_prefix=f"outer_selection:{outer['fold_id']}",
+                rf_screening_contract=rf_screening_contract,
+                rf_study_identity=rf_study_identity,
+                rf_input_hashes=rf_input_hashes,
             )
             selections.append({"outer_fold_id": outer["fold_id"], **record})
             failures.extend(selection_failures)
             if chosen is not None:
                 selected[family] = chosen
+                selected_records[family] = record
         for family, candidate in selected.items():
             seeds = MODEL_SEEDS if family in STOCHASTIC_FAMILIES else MODEL_SEEDS[:1]
             score_maps = []
             try:
                 for seed in seeds:
+                    task_identity = None
+                    if family == "random_forest":
+                        selection_record = selected_records[family]
+                        identity = random_forest_stage2_run_identity(
+                            candidate.candidate_id,
+                            selection_context=selection_record["screening"][
+                                "selection_context"
+                            ],
+                            screening_decision_hash=selection_record[
+                                "screening_decision_hash"
+                            ],
+                            study_identity=str(rf_study_identity["study_identity"]),
+                            input_hashes=rf_input_hashes,
+                        )
+                        task_identity = {
+                            **identity, "stage": "rf_outer_oof_refit",
+                            "outer_fold": outer["fold_id"], "seed": seed,
+                            "n_estimators": 500, "compute_oob_diagnostic": True,
+                        }
+                        task_identity["task_id"] = logical_hash(task_identity)
                     predictor = _fit_generic(
                         dataset, outer["train_dates"], candidate, candidate_table, seed,
                         fit_context_id=f"outer_refit:{outer['fold_id']}",
@@ -1245,6 +1630,7 @@ def _run_predictive_batch_serial(
                         pspline_gram_row_block_size=pspline_gram_row_block_size,
                         ae_device=ae_device,
                         task_callback=task_callback,
+                        task_identity=task_identity,
                     )
                     _, score_map = _daily_prediction_values(dataset, outer["validation_dates"], predictor)
                     score_maps.append(score_map)
@@ -1342,6 +1728,9 @@ def _run_predictive_batch_serial(
                 pspline_gram_row_block_size=pspline_gram_row_block_size,
                 ae_device=ae_device,
                 task_callback=task_callback,
+                rf_screening_contract=rf_screening_contract,
+                rf_study_identity=rf_study_identity,
+                rf_input_hashes=rf_input_hashes,
             )
             failures.extend(exact_failures)
             if chosen is None:
@@ -1377,6 +1766,12 @@ def _run_predictive_batch_serial(
         "final_config_selections_path": str(exact_path.resolve()), "final_config_selections_sha256": sha256_file(exact_path),
         "failures_path": str(failures_path.resolve()), "failures_sha256": sha256_file(failures_path),
         "candidate_table_logical_hash": logical_hash(candidate_table), "restricted_label_roles_opened": [],
+        "rf_screening_contract_logical_hash": (
+            None if rf_screening_contract is None else logical_hash(rf_screening_contract)
+        ),
+        "rf_study_identity": (
+            None if rf_study_identity is None else rf_study_identity["study_identity"]
+        ),
     }
     atomic_write_json(output_root / "DEVELOPMENT_RESULT.json", result)
     return result
@@ -1416,6 +1811,9 @@ def _run_predictive_cohort(
     outer_fold_ids: tuple[str, ...],
     include_final_selection: bool,
     task_spec: TaskSpec,
+    rf_screening_contract: Mapping[str, Any] | None,
+    rf_study_identity: Mapping[str, Any] | None,
+    rf_input_hashes: Mapping[str, str] | None,
 ) -> dict[str, Any]:
     result = _run_predictive_batch_serial(
         batch, dataset_manifest_path, fold_manifest_path, candidate_table,
@@ -1426,6 +1824,9 @@ def _run_predictive_cohort(
         shared_fit_cache_root=shared_fit_cache_root,
         outer_fold_ids=outer_fold_ids,
         include_final_selection=include_final_selection,
+        rf_screening_contract=rf_screening_contract,
+        rf_study_identity=rf_study_identity,
+        rf_input_hashes=rf_input_hashes,
     )
     shard = commit_task_shard(output_root, task_spec, result=result)
     return {**result, "task_shard_sha256": shard.manifest_sha256}
@@ -1453,6 +1854,8 @@ def build_predictive_task_graph(
     numerical_contract: Mapping[str, Any],
     runtime_compute: Mapping[str, Any],
     producer_revision: str,
+    rf_screening_contract: Mapping[str, Any] | None = None,
+    rf_study_identity: Mapping[str, Any] | None = None,
 ) -> TaskGraph:
     """Build the complete immutable predictive inventory before dispatch."""
 
@@ -1467,9 +1870,22 @@ def build_predictive_task_graph(
         "numerical_contract": logical_hash(numerical_contract),
         "runtime_compute": logical_hash(runtime_compute),
     }
+    if "random_forest" in PREDICTIVE_BATCH_FAMILIES[batch] and (
+        rf_screening_contract is None or rf_study_identity is None
+    ):
+        raise ContractError("RF task graph lacks two-stage contract identities")
     tasks: list[TaskSpec] = []
     for cohort_index, families in enumerate(_predictive_family_cohorts(batch)):
         policy = cohort_resource_policy(families)
+        task_input_hashes = input_hashes
+        if families == ("random_forest",):
+            assert rf_screening_contract is not None
+            assert rf_study_identity is not None
+            task_input_hashes = {
+                **input_hashes,
+                "rf_screening_contract": logical_hash(rf_screening_contract),
+                "rf_study_identity": str(rf_study_identity["study_identity"]),
+            }
         for fold_id in (*outer_ids, "full_development_final_config"):
             is_final = fold_id == "full_development_final_config"
             task_id = logical_hash([batch, fold_id, "family_cohort", list(families)])
@@ -1489,7 +1905,7 @@ def build_predictive_task_graph(
                 base_config_path=None,
                 seed=0,
                 checkpoint_group="family_cohort",
-                input_hashes=input_hashes,
+                input_hashes=task_input_hashes,
                 dependencies=(),
                 resource_request=policy.request,
                 estimated_cost=policy.estimated_cost,
@@ -1515,6 +1931,8 @@ def run_predictive_batch(
     runtime_compute: Mapping[str, Any],
     task_callback: TaskCallback | None = None,
     task_graph: TaskGraph | None = None,
+    rf_screening_contract: Mapping[str, Any] | None = None,
+    rf_study_identity: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Execute independent family cohorts under the frozen three-token scheduler."""
 
@@ -1526,10 +1944,23 @@ def run_predictive_batch(
     shard_root = output_root / ".predictive_scheduler"
     fold_document = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
     outer_ids = tuple(item["fold_id"] for item in fold_document["outer_folds"])
+    rf_input_hashes = {
+        "dataset_manifest": sha256_file(dataset_manifest_path),
+        "fold_manifest": sha256_file(fold_manifest_path),
+        "candidate_table": logical_hash(candidate_table),
+        "numerical_contract": logical_hash(numerical_contract),
+        "runtime_compute": logical_hash(runtime_compute),
+    }
+    if "random_forest" in PREDICTIVE_BATCH_FAMILIES[batch] and (
+        rf_screening_contract is None or rf_study_identity is None
+    ):
+        raise ContractError("RF execution lacks two-stage contract identities")
     graph = task_graph or build_predictive_task_graph(
         batch, dataset_manifest_path, fold_manifest_path, candidate_table,
         numerical_contract=numerical_contract, runtime_compute=runtime_compute,
         producer_revision=business_revision,
+        rf_screening_contract=rf_screening_contract,
+        rf_study_identity=rf_study_identity,
     )
     expected_count = len(cohorts) * (len(outer_ids) + 1)
     if graph.total_units != expected_count:
@@ -1555,6 +1986,9 @@ def run_predictive_batch(
                     numerical_contract, runtime_compute, families, shard_root / "shared_weights",
                     shard_root / "shared_fit_arrays", () if is_final else (fold_id,), is_final,
                     spec,
+                    rf_screening_contract if families == ("random_forest",) else None,
+                    rf_study_identity if families == ("random_forest",) else None,
+                    rf_input_hashes if families == ("random_forest",) else None,
                 ),
                 estimated_cost=spec.estimated_cost,
                 dependencies=spec.dependencies,
@@ -1649,6 +2083,41 @@ def run_predictive_batch(
         item["stage"], item.get("inner_fold_id", ""), item["candidate_id"],
     ))
 
+    rf_screening_path: Path | None = None
+    rf_selection_universe_hash: str | None = None
+    if "random_forest" in PREDICTIVE_BATCH_FAMILIES[batch]:
+        assert rf_screening_contract is not None
+        assert rf_study_identity is not None
+        rf_records = [
+            item for item in (*selections, *exact_records)
+            if item.get("family") == "random_forest"
+        ]
+        decisions = {
+            str(item["screening"]["selection_context"]["context_id"]): item["screening"]
+            for item in rf_records
+        }
+        if len(decisions) != len(outer_ids) + 1:
+            raise ContractError("RF screening decision context inventory is incomplete")
+        rf_selection_universe_hash = random_forest_selection_universe_hash(
+            decisions, study_identity=str(rf_study_identity["study_identity"]),
+        )
+        rf_screening_path = output_root / "RF_SCREENING_DECISIONS.json"
+        atomic_write_json(rf_screening_path, {
+            "schema_version": "intraday_ml_rf_screening_result_v1",
+            "status": "complete",
+            "business_run_revision": business_revision,
+            "study_identity": rf_study_identity["study_identity"],
+            "screening_contract_logical_hash": logical_hash(rf_screening_contract),
+            "selection_universe_hash": rf_selection_universe_hash,
+            "contexts": [decisions[key] for key in sorted(decisions)],
+            "context_count": len(decisions),
+            "validator_passed": False,
+            "eligible_as_parent": False,
+            "parent_eligibility": "pending_full_validator",
+            "restricted_label_roles_opened": [],
+            "compatible_with_intraday_ml_exact_contract_v1": False,
+        })
+
     prefix = batch.upper()
     prediction_path = output_root / f"predictions/{prefix}_OUTER_OOF.parquet"
     daily_path = output_root / f"evaluation/{prefix}_DAILY_RANKIC.parquet"
@@ -1686,6 +2155,19 @@ def run_predictive_batch(
         "final_config_selections_path": str(exact_path.resolve()), "final_config_selections_sha256": sha256_file(exact_path),
         "failures_path": str(failures_path.resolve()), "failures_sha256": sha256_file(failures_path),
         "candidate_table_logical_hash": logical_hash(candidate_table), "restricted_label_roles_opened": [],
+        "rf_screening_decisions_path": (
+            None if rf_screening_path is None else str(rf_screening_path.resolve())
+        ),
+        "rf_screening_decisions_sha256": (
+            None if rf_screening_path is None else sha256_file(rf_screening_path)
+        ),
+        "rf_screening_contract_logical_hash": (
+            None if rf_screening_contract is None else logical_hash(rf_screening_contract)
+        ),
+        "rf_selection_universe_hash": rf_selection_universe_hash,
+        "rf_study_identity": (
+            None if rf_study_identity is None else rf_study_identity["study_identity"]
+        ),
         "resource_scheduler": scheduler.contract_record(),
         "task_inventory": graph.inventory_record(),
         "task_inventory_artifact": inventory_artifact,

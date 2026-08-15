@@ -19,6 +19,9 @@ from algobench.ml.selection import (
     FAMILY_PRIORITY, automatic_final_set, build_freeze_payload,
     representation_gates_from_oof,
 )
+from algobench.ml.random_forest_screening import (
+    build_random_forest_design_contract_hash,
+)
 
 
 def main() -> int:
@@ -27,6 +30,7 @@ def main() -> int:
     parser.add_argument("--dataset-manifest", type=Path, required=True)
     parser.add_argument("--daily-rankic", type=Path, action="append", required=True)
     parser.add_argument("--final-config-selection", type=Path, action="append", required=True)
+    parser.add_argument("--rf-screening-decisions", type=Path, required=True)
     parser.add_argument("--seed-diagnostics", type=Path, action="append", required=True)
     parser.add_argument("--factor-signs", type=Path, required=True)
     parser.add_argument("--study-id", required=True)
@@ -53,6 +57,20 @@ def main() -> int:
             elif dates != canonical_dates:
                 raise ContractError("cross-family OOF dates are not aligned")
             daily[family] = frame["daily_rankic"].astype(float).tolist()
+        rf_screening = json.loads(
+            args.rf_screening_decisions.read_text(encoding="utf-8")
+        )
+        if (
+            rf_screening.get("schema_version")
+            != "intraday_ml_rf_screening_result_v1"
+            or rf_screening.get("status") != "complete"
+            or rf_screening.get("restricted_label_roles_opened") != []
+            or rf_screening.get("compatible_with_intraday_ml_exact_contract_v1")
+            is not False
+            or rf_screening.get("screening_contract_logical_hash")
+            != logical_hash(bundle.screening)
+        ):
+            raise ContractError("RF screening decision artifact identity differs")
         exact: dict[str, dict[str, object]] = {}
         for path in args.final_config_selection:
             payload = json.loads(path.read_text(encoding="utf-8"))
@@ -63,6 +81,18 @@ def main() -> int:
                 family = str(candidate.pop("family"))
                 if family in exact:
                     raise ContractError(f"duplicate exact final family selection: {family}")
+                if family == "random_forest":
+                    for key in (
+                        "rf_two_stage_contract", "stage1_candidate_count",
+                        "stage2_candidate_count", "stage2_candidate_ids",
+                        "rejected_candidate_ids", "screening_decision_hash",
+                        "stage2_selection_hash", "screening_contract_logical_hash",
+                        "study_identity",
+                    ):
+                        candidate[key] = item.get(key)
+                    candidate["selection_universe_hash"] = rf_screening.get(
+                        "selection_universe_hash"
+                    )
                 exact[family] = candidate
         seed_diagnostics = pd.concat([pd.read_parquet(path) for path in args.seed_diagnostics], ignore_index=True)
         gates = representation_gates_from_oof(records, seed_diagnostics)
@@ -77,6 +107,26 @@ def main() -> int:
             feature_hash=dataset["feature_inventory_logical_hash"],
             data_hash=sha256_file(args.dataset_manifest),
             candidate_table_hash=logical_hash(bundle.candidates),
+            design_contract_hash=build_random_forest_design_contract_hash(
+                base_design_hash=bundle.logical_hashes[
+                    "intraday_ml_open5m_total127_v1"
+                ],
+                candidate_table_hash=bundle.logical_hashes[
+                    "intraday_ml_candidate_tables_v2"
+                ],
+                protocol_contract_hash=bundle.logical_hashes[
+                    "intraday_ml_stage_contracts_v2"
+                ],
+                screening_contract_hash=bundle.logical_hashes[
+                    "intraday_ml_rf_screening_contract_v1"
+                ],
+            ),
+            protocol_contract_hash=bundle.logical_hashes[
+                "intraday_ml_stage_contracts_v2"
+            ],
+            screening_contract_hash=logical_hash(bundle.screening),
+            selection_universe_hash=str(rf_screening["selection_universe_hash"]),
+            study_identity=str(rf_screening["study_identity"]),
             code_revision=args.code_revision, environment_hash=args.environment_hash,
             selection_rules=bundle.candidates["selection"], weight_rules=main["weights"],
             cv_rules=main["split"], metric_rules={

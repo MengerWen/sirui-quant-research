@@ -235,6 +235,16 @@ def test_seed_promotion_reuses_broad_seed_with_bitwise_identical_selection(monke
         ae_representation_cache={}, pca_representation_cache={}, pspline_design_cache={},
         sparse_precompute_cache={}, pspline_gram_row_block_size=50_000,
         ae_device="cpu",
+        rf_study_identity={"study_identity": "s" * 64},
+        rf_input_hashes={"fixture": "f" * 64},
+        rf_screening_decision={
+            "selection_context": {
+                "context_id": "outer_01", "kind": "outer_oof",
+                "outer_fold": "outer_01", "inner_folds": ["inner_01"],
+            },
+            "screening_decision_hash": "d" * 64,
+        },
+        _rf_screening_applied=True,
     )
     assert not failures
     assert chosen.candidate_id == record["selected_candidate_id"]
