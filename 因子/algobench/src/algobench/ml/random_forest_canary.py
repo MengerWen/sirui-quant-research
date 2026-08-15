@@ -38,6 +38,7 @@ from .random_forest_execution import (
 from .random_forest_screening import (
     RF_BROAD_SEED,
     RF_EXACT_N_ESTIMATORS,
+    RF_SCREENING_ADVANCE_COUNT,
     RF_SCREENING_CANDIDATE_COUNT,
     RF_SCREENING_N_ESTIMATORS,
     RF_SEEDS,
@@ -1113,6 +1114,29 @@ def _stage_summary(cases: Sequence[Mapping[str, Any]], key: str) -> dict[str, An
     }
 
 
+def _expected_canary_task_counts(
+    workload: Mapping[str, Any], *, promoted_count: int,
+) -> dict[str, int]:
+    inner_fold_count = len(tuple(workload.get("folds", ())))
+    if inner_fold_count != 3:
+        raise ContractError("RF canary finalizer requires all three frozen inner folds")
+    stage1 = inner_fold_count * RF_SCREENING_CANDIDATE_COUNT
+    stage2_broad = inner_fold_count * RF_SCREENING_ADVANCE_COUNT
+    stage2_promotion = inner_fold_count * promoted_count * (len(RF_SEEDS) - 1)
+    stage2_selected_refit = len(RF_SEEDS)
+    return {
+        "inner_fold_count": inner_fold_count,
+        "stage1": stage1,
+        "stage2_broad": stage2_broad,
+        "stage2_promotion": stage2_promotion,
+        "stage2_selected_refit": stage2_selected_refit,
+        "stage1_trees": stage1 * RF_SCREENING_N_ESTIMATORS,
+        "stage2_trees": (
+            stage2_broad + stage2_promotion + stage2_selected_refit
+        ) * RF_EXACT_N_ESTIMATORS,
+    }
+
+
 def finalize_canary_calibration(
     *,
     repo: Path,
@@ -1158,20 +1182,27 @@ def finalize_canary_calibration(
         raise ContractError("RF canary requires two repeats for both 10 and 12 workers")
     canonical_identity = _case_identity(cases[0])
     numerical_equal = all(_case_identity(case) == canonical_identity for case in cases)
+    promoted_count = len(cases[0]["stage2"]["promoted_candidate_ids"])
+    expected_counts = _expected_canary_task_counts(
+        workload, promoted_count=promoted_count,
+    )
     stage1_counts = all(
         case["stage1"]["candidate_count"] == 72
         and case["stage1"]["advance_count"] == 18
         and len(case["stage1"]["advanced_candidate_ids"]) == 18
         and len(case["stage1"]["rejected_candidate_ids"]) == 54
-        and case["stage1"]["task_count"] == 144
+        and case["stage1"]["task_count"] == expected_counts["stage1"]
         and case["stage1"]["seed"] == RF_BROAD_SEED
         and case["stage1"]["n_estimators"] == RF_SCREENING_N_ESTIMATORS
         for case in cases
     )
     stage2_counts = all(
         case["stage2"]["candidate_count"] == 18
-        and case["stage2"]["broad_task_count"] == 36
-        and case["stage2"]["refit_task_count"] == 6
+        and case["stage2"]["broad_task_count"] == expected_counts["stage2_broad"]
+        and case["stage2"]["promotion_task_count"]
+        == expected_counts["stage2_promotion"]
+        and case["stage2"]["refit_task_count"]
+        == expected_counts["stage2_selected_refit"]
         and case["stage2"]["tree_structure_record_count"]
         == (
             case["stage2"]["broad_task_count"]
@@ -1286,14 +1317,15 @@ def finalize_canary_calibration(
     stage2_broad_summary = _stage_summary(selected_cases, "stage2_broad")
     stage2_promotion_summary = _stage_summary(selected_cases, "stage2_promotion")
     refit_summary = _stage_summary(selected_cases, "stage2_selected_refit")
-    promoted_count = len(selected_cases[0]["stage2"]["promoted_candidate_ids"])
-    stage1_cpu_per_tree = stage1_summary["p50_cpu_seconds"] / (144 * 100)
+    stage1_cpu_per_tree = (
+        stage1_summary["p50_cpu_seconds"] / expected_counts["stage1_trees"]
+    )
     exact_cpu = (
         stage2_broad_summary["p50_cpu_seconds"]
         + stage2_promotion_summary["p50_cpu_seconds"]
         + refit_summary["p50_cpu_seconds"]
     )
-    exact_trees = (36 + promoted_count * 4 + 6) * 500
+    exact_trees = expected_counts["stage2_trees"]
     exact_cpu_per_tree = exact_cpu / exact_trees
     formal_stage1_trees = 7 * 3 * 72 * 100
     formal_stage2_trees = (

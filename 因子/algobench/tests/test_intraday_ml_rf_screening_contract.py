@@ -23,7 +23,10 @@ from algobench.ml.random_forest_execution import (
     rank_random_forest_screening,
     validate_random_forest_screening_outcomes,
 )
-from algobench.ml.random_forest_canary import freeze_canary_workload
+from algobench.ml.random_forest_canary import (
+    _expected_canary_task_counts,
+    freeze_canary_workload,
+)
 from algobench.ml.random_forest_screening import (
     build_random_forest_study_identity,
     build_random_forest_design_contract_hash,
@@ -477,6 +480,22 @@ def test_canary_full_context_is_unsampled_hash_bound_and_weight_frozen(
         handle.write(b"mutation")
     with pytest.raises(ContractError, match="changed after workload freeze"):
         canary._load_context(record)
+
+
+def test_canary_finalizer_derives_task_counts_from_all_three_frozen_folds() -> None:
+    counts = _expected_canary_task_counts(
+        {"folds": [{"fold_id": f"inner_{index:02d}"} for index in range(1, 4)]},
+        promoted_count=5,
+    )
+    assert counts == {
+        "inner_fold_count": 3,
+        "stage1": 216,
+        "stage2_broad": 54,
+        "stage2_promotion": 30,
+        "stage2_selected_refit": 3,
+        "stage1_trees": 21_600,
+        "stage2_trees": 43_500,
+    }
 
 
 class _ScreeningDataset:
