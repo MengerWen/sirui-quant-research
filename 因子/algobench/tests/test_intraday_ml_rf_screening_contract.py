@@ -407,8 +407,8 @@ def test_stage2_prediction_and_tree_hashes_detect_mutation() -> None:
     assert random_forest_prediction_hash(prediction) != random_forest_prediction_hash(mutated)
 
 
-def test_canary_workload_freezes_two_complete_prompt10_contexts(
-    tmp_path: Path, monkeypatch,
+def test_canary_screening_context_rejects_prompt10_sampled_performance_contexts(
+    tmp_path: Path,
 ) -> None:
     from algobench.ml.artifacts import sha256_file
     import algobench.ml.random_forest_canary as canary
@@ -437,31 +437,46 @@ def test_canary_workload_freezes_two_complete_prompt10_contexts(
             "date_count": 32, "features": 127,
             "unique_dates": sorted(set(dates.tolist())),
         })
-    prompt = {
-        "schema_version": "intraday_ml_resource_calibration_workload_v2",
-        "data_contract": {"restricted_label_roles_opened": []},
-        "reuse": {"inputs_only": True},
-        "resource_environment_path": str(environment),
-        "resource_environment_sha256": sha256_file(environment),
-        "input_files": {"family_subset_manifest": {
-            "path": str(subset), "sha256": sha256_file(subset),
-        }},
-        "profiles": {"confirmation": {"random_forest": {"contexts": contexts}}},
+    with pytest.raises(
+        ContractError, match="sampled performance context cannot be a screening fold"
+    ):
+        canary._context_record(contexts[0])
+
+
+def test_canary_full_context_is_unsampled_hash_bound_and_weight_frozen(
+    tmp_path: Path,
+) -> None:
+    import algobench.ml.random_forest_canary as canary
+
+    dates = ("2025-01-02", "2025-01-03", "2025-01-06")
+    days = {
+        value: (
+            np.full((1000, 127), float(index), dtype=np.float64),
+            np.linspace(-1.0, 1.0, 1000, dtype=np.float64),
+            np.linspace(-2.0, 2.0, 1000, dtype=np.float64),
+        )
+        for index, value in enumerate(dates)
     }
-    (prompt_root / "WORKLOAD_MANIFEST.json").write_text(
-        json.dumps(prompt), encoding="utf-8",
+    record = canary._save_full_context(
+        tmp_path, "outer_01_inner_01_train", dates, days,
+        include_weights=True,
     )
-    monkeypatch.setattr(canary, "_git_identity", lambda *_args, **_kwargs: None)
-    frozen = freeze_canary_workload(
-        repo=tmp_path, config_dir=CONFIG_DIR, prompt10_root=prompt_root,
-        output_root=tmp_path / "new", expected_revision="a" * 40,
-    )
-    assert frozen["candidate_count"] == 72
-    assert len(frozen["folds"]) == 2
-    assert all(fold["train_context"]["rows"] == 4096 for fold in frozen["folds"])
-    assert frozen["stage1"]["row_or_date_sampling"] is False
-    assert frozen["restricted_label_roles_opened"] == []
-    assert frozen["compatible_with_intraday_ml_exact_contract_v1"] is False
+    x, y, row_dates, raw_y = canary._load_context(record)
+    assert x.shape == (3000, 127)
+    assert y.shape == row_dates.shape == (3000,)
+    assert raw_y.shape == (3000,)
+    assert not np.array_equal(y, raw_y)
+    assert record["minimum_rows_per_date"] == 1000
+    assert record["row_or_date_sampling"] is False
+    for half_life in (120, 60, 40, 20):
+        weight = canary._load_weight(record, half_life, verify_hash=True)
+        assert weight.shape == (3000,)
+        assert weight.mean() == pytest.approx(1.0)
+
+    with Path(record["y_path"]).open("ab") as handle:
+        handle.write(b"mutation")
+    with pytest.raises(ContractError, match="changed after workload freeze"):
+        canary._load_context(record)
 
 
 class _ScreeningDataset:

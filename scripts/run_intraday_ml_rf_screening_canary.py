@@ -26,6 +26,7 @@ def main() -> int:
     freeze = subparsers.add_parser("freeze")
     freeze.add_argument("--prompt10-root", type=Path, required=True)
     freeze.add_argument("--output-root", type=Path, required=True)
+    freeze.add_argument("--scratch-root", type=Path, required=True)
     freeze.add_argument("--expected-revision", required=True)
 
     case = subparsers.add_parser("case")
@@ -50,6 +51,7 @@ def main() -> int:
             result = freeze_canary_workload(
                 repo=ROOT, config_dir=ROOT / "因子/algobench/configs",
                 prompt10_root=args.prompt10_root, output_root=args.output_root,
+                scratch_root=args.scratch_root,
                 expected_revision=args.expected_revision,
             )
         elif args.phase == "case":

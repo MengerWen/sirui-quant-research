@@ -21,6 +21,11 @@ except ImportError:  # pragma: no cover - Windows unit-test import only
 
 from .artifacts import atomic_write_json, sha256_file
 from .contracts import ContractError, load_contract_bundle, logical_hash
+from .data import (
+    LABEL_FAMILY, join_development_day, read_development_label_day,
+    read_factor_day,
+)
+from .development import build_nested_fold_manifest
 from .metrics import daily_rankic
 from .model_adapters import PredictiveCandidate, render_predictive_candidates
 from .random_forest_execution import (
@@ -43,6 +48,7 @@ from .random_forest_screening import (
     random_forest_stage2_run_identity,
 )
 from .tree_models import fit_random_forest
+from .preprocessing import transform_feature_day, transform_target_day
 from .weights import date_balanced_decay_weights
 
 
@@ -95,6 +101,16 @@ def _context_record(value: Mapping[str, Any]) -> dict[str, Any]:
         or len(value["unique_dates"]) != 32
     ):
         raise ContractError("Prompt 10 RF context hash or frozen shape differs")
+    with np.load(path, allow_pickle=False) as arrays:
+        row_dates = np.asarray(arrays["row_dates"], dtype="U10")
+    counts = {
+        item: int(np.count_nonzero(row_dates == item))
+        for item in sorted(set(row_dates.tolist()))
+    }
+    if set(counts) != set(value["unique_dates"]) or min(counts.values()) < 1000:
+        raise ContractError(
+            "Prompt 10 sampled performance context cannot be a screening fold"
+        )
     return {
         "path": str(path.resolve()),
         "sha256": str(value["sha256"]),
@@ -105,12 +121,237 @@ def _context_record(value: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _performance_context_record(value: Mapping[str, Any]) -> dict[str, Any]:
+    """Verify a Prompt 10 sample while making its non-screening role explicit."""
+
+    required = {"path", "sha256", "rows", "date_count", "features", "unique_dates"}
+    if required - set(value):
+        raise ContractError("Prompt 10 RF performance context identity is incomplete")
+    path = Path(str(value["path"]))
+    if (
+        not path.is_file()
+        or sha256_file(path) != value["sha256"]
+        or int(value["rows"]) != 4096
+        or int(value["date_count"]) != 32
+        or int(value["features"]) != 127
+        or len(value["unique_dates"]) != 32
+    ):
+        raise ContractError("Prompt 10 RF performance context hash or shape differs")
+    return {
+        "path": str(path.resolve()), "sha256": str(value["sha256"]),
+        "rows": 4096, "date_count": 32, "features": 127,
+        "unique_dates": list(value["unique_dates"]),
+        "eligible_as_screening_fold": False,
+        "reuse_classification": "performance_comparison_only",
+    }
+
+
+def _source_files_for_day(source_root: Path, value: str) -> list[dict[str, str]]:
+    base = source_root / f"output/panel_win0930_0935/factor_blocks/date={value}"
+    manifest_path = base / "manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    generation = str(manifest["generation_id"])
+    label_path = (
+        source_root / f"output/intraday_labels/{LABEL_FAMILY}/shards/date={value}.parquet"
+    )
+    paths = [
+        ("factor_manifest", manifest_path),
+        ("development_label", label_path),
+        *((
+            "factor_component",
+            base / "generations" / generation / str(item["relative_path"]),
+        ) for item in manifest["components"]),
+    ]
+    return [
+        {"role": role, "path": str(path.resolve()), "sha256": sha256_file(path)}
+        for role, path in paths
+    ]
+
+
+def _save_full_context(
+    root: Path,
+    context_id: str,
+    dates: Sequence[str],
+    days: Mapping[str, tuple[np.ndarray, np.ndarray, np.ndarray]],
+    *,
+    include_weights: bool,
+) -> dict[str, Any]:
+    context_root = root / context_id
+    if context_root.exists():
+        raise ContractError(f"immutable full RF context already exists: {context_root}")
+    context_root.mkdir(parents=True)
+    x = np.vstack([days[value][0] for value in dates])
+    y = np.concatenate([days[value][1] for value in dates])
+    raw_y = np.concatenate([days[value][2] for value in dates])
+    row_dates = np.concatenate([
+        np.full(len(days[value][1]), value, dtype="U10") for value in dates
+    ])
+    paths = {
+        "x": context_root / "x.npy",
+        "y": context_root / "y.npy",
+        "raw_y": context_root / "raw_y.npy",
+        "row_dates": context_root / "row_dates.npy",
+    }
+    np.save(paths["x"], x, allow_pickle=False)
+    np.save(paths["y"], y, allow_pickle=False)
+    np.save(paths["raw_y"], raw_y, allow_pickle=False)
+    np.save(paths["row_dates"], row_dates, allow_pickle=False)
+    record = {
+        "storage": "npy_triplet_v1",
+        "context_id": context_id,
+        "x_path": str(paths["x"].resolve()),
+        "y_path": str(paths["y"].resolve()),
+        "raw_y_path": str(paths["raw_y"].resolve()),
+        "row_dates_path": str(paths["row_dates"].resolve()),
+        "x_sha256": sha256_file(paths["x"]),
+        "y_sha256": sha256_file(paths["y"]),
+        "raw_y_sha256": sha256_file(paths["raw_y"]),
+        "row_dates_sha256": sha256_file(paths["row_dates"]),
+        "rows": int(x.shape[0]), "features": int(x.shape[1]),
+        "date_count": len(dates), "unique_dates": list(dates),
+        "minimum_rows_per_date": min(len(days[value][1]) for value in dates),
+        "row_or_date_sampling": False,
+    }
+    if include_weights:
+        parsed_dates = tuple(date.fromisoformat(value) for value in row_dates.tolist())
+        weight_files = {}
+        for half_life in (120, 60, 40, 20):
+            weight_path = context_root / f"weight_H{half_life}.npy"
+            weight = date_balanced_decay_weights(
+                parsed_dates, np.ones(len(parsed_dates), dtype=bool),
+                half_life=half_life,
+            ).values
+            np.save(weight_path, weight, allow_pickle=False)
+            weight_files[str(half_life)] = {
+                "path": str(weight_path.resolve()),
+                "sha256": sha256_file(weight_path),
+            }
+        record["weight_files"] = weight_files
+    record["logical_hash"] = logical_hash(record)
+    return record
+
+
+def _materialize_full_outer_context(
+    *, subset: Mapping[str, Any], scratch_root: Path,
+) -> dict[str, Any]:
+    """Build outer_01 and every nested inner fold from all eligible source rows."""
+
+    source_root = Path(str(subset["source_root"]))
+    interval_path = Path(str(subset["source_interval_contract_path"]))
+    registry_path = Path(str(subset["registry_path"]))
+    if (
+        sha256_file(interval_path) != subset["source_interval_contract_sha256"]
+        or sha256_file(registry_path) != subset["registry_sha256"]
+    ):
+        raise ContractError("Prompt 10 source interval or registry hash differs")
+    feature_ids = tuple(str(item) for item in subset["feature_ids"])
+    if len(feature_ids) != 127 or logical_hash(list(feature_ids)) != subset[
+        "feature_inventory_logical_hash"
+    ]:
+        raise ContractError("Prompt 10 total127 feature inventory differs")
+    interval = json.loads(interval_path.read_text(encoding="utf-8"))
+    nested = build_nested_fold_manifest(interval["trading_dates"])
+    outer_id = str(subset["contexts"][0]["source_outer_fold_id"])
+    outer = next(
+        (item for item in nested["outer_folds"] if item["fold_id"] == outer_id), None
+    )
+    inners = tuple(
+        item for item in nested["inner_folds"] if item["outer_fold_id"] == outer_id
+    )
+    if outer is None or len(inners) != 3:
+        raise ContractError("Prompt 10 source fold cannot form one complete outer context")
+    required_dates = tuple(dict.fromkeys([
+        *outer["train_dates"], *outer["validation_dates"],
+    ]))
+    if any(date.fromisoformat(value) > date(2026, 3, 20) for value in required_dates):
+        raise ContractError("RF canary attempted to open Bridge or Final dates")
+    started = time.perf_counter()
+    days: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
+    source_files: list[dict[str, str]] = []
+    eligible_rows_by_date: dict[str, int] = {}
+    for value in required_dates:
+        features = read_factor_day(source_root, value, feature_ids)
+        labels = read_development_label_day(source_root, value)
+        joined, audit = join_development_day(features, labels, value=value)
+        if audit["left_only"] or audit["right_only"]:
+            raise ContractError(f"full RF canary source join differs on {value}")
+        raw_x = joined.loc[:, list(feature_ids)].to_numpy(dtype=np.float64, copy=True)
+        raw_y = joined["raw_return"].to_numpy(dtype=np.float64, copy=True)
+        transformed = transform_feature_day(raw_x)
+        target_result = transform_target_day(raw_y, n_source_x_rows=len(joined))
+        x = transformed.values
+        target = target_result.values
+        prediction = np.isfinite(raw_x).any(axis=1)
+        eligible = prediction & np.isfinite(raw_y) & np.isfinite(target)
+        minimum = max(1000, int(np.ceil(0.5 * int(prediction.sum()))))
+        if (
+            transformed.invalid_feature_cross_section
+            or target_result.telemetry.insufficient_flag
+            or int(eligible.sum()) < minimum
+        ):
+            raise ContractError(f"full RF canary date is not data-valid: {value}")
+        days[value] = (
+            np.asarray(x[eligible], dtype=np.float64),
+            np.asarray(target[eligible], dtype=np.float64),
+            np.asarray(raw_y[eligible], dtype=np.float64),
+        )
+        eligible_rows_by_date[value] = int(eligible.sum())
+        source_files.extend(_source_files_for_day(source_root, value))
+    scratch_root.mkdir(parents=True, exist_ok=False)
+    folds = []
+    for inner in inners:
+        fold_id = str(inner["fold_id"])
+        folds.append({
+            "fold_id": fold_id,
+            "train_dates": list(inner["train_dates"]),
+            "validation_dates": list(inner["validation_dates"]),
+            "train_context": _save_full_context(
+                scratch_root, f"{outer_id}_{fold_id}_train", inner["train_dates"], days,
+                include_weights=True,
+            ),
+            "validation_context": _save_full_context(
+                scratch_root, f"{outer_id}_{fold_id}_validation",
+                inner["validation_dates"], days,
+                include_weights=False,
+            ),
+        })
+    outer_refit = {
+        "fold_id": outer_id,
+        "train_dates": list(outer["train_dates"]),
+        "validation_dates": list(outer["validation_dates"]),
+        "train_context": _save_full_context(
+            scratch_root, f"{outer_id}_refit_train", outer["train_dates"], days,
+            include_weights=True,
+        ),
+        "validation_context": _save_full_context(
+            scratch_root, f"{outer_id}_refit_validation", outer["validation_dates"], days,
+            include_weights=False,
+        ),
+    }
+    return {
+        "outer_fold_id": outer_id, "folds": folds, "outer_refit": outer_refit,
+        "source_root": str(source_root.resolve()),
+        "source_interval_contract_path": str(interval_path.resolve()),
+        "source_interval_contract_sha256": sha256_file(interval_path),
+        "registry_path": str(registry_path.resolve()),
+        "registry_sha256": sha256_file(registry_path),
+        "feature_ids": list(feature_ids),
+        "feature_inventory_logical_hash": logical_hash(list(feature_ids)),
+        "source_file_inventory_hash": logical_hash(source_files),
+        "source_file_count": len(source_files),
+        "eligible_rows_by_date": eligible_rows_by_date,
+        "restricted_label_roles_opened": [],
+        "input_assembly_seconds": time.perf_counter() - started,
+    }
+
+
 def freeze_canary_workload(
     *,
     repo: Path,
     config_dir: Path,
     prompt10_root: Path,
     output_root: Path,
+    scratch_root: Path,
     expected_revision: str,
 ) -> dict[str, Any]:
     """Freeze a new-contract canary around Prompt 10's immutable real inputs."""
@@ -132,11 +373,11 @@ def freeze_canary_workload(
         or sha256_file(environment_path) != prompt["resource_environment_sha256"]
     ):
         raise ContractError("Prompt 10 resource environment hash differs")
-    contexts = tuple(
-        _context_record(item)
+    performance_contexts = tuple(
+        _performance_context_record(item)
         for item in prompt["profiles"]["confirmation"]["random_forest"]["contexts"]
     )
-    if len(contexts) != 2:
+    if len(performance_contexts) != 2:
         raise ContractError("Prompt 10 RF confirmation context count differs")
     subset_pointer = prompt["input_files"]["family_subset_manifest"]
     subset_path = Path(str(subset_pointer["path"]))
@@ -144,6 +385,9 @@ def freeze_canary_workload(
         raise ContractError("Prompt 10 family subset manifest hash differs")
     subset = json.loads(subset_path.read_text(encoding="utf-8"))
     feature_hash = str(subset["feature_inventory_logical_hash"])
+    full_context = _materialize_full_outer_context(
+        subset=subset, scratch_root=scratch_root,
+    )
     bundle = load_contract_bundle(config_dir)
     candidates = tuple(
         item for item in render_predictive_candidates(
@@ -155,8 +399,15 @@ def freeze_canary_workload(
     input_hashes = {
         "prompt10_workload_manifest": sha256_file(prompt_manifest_path),
         "prompt10_family_subset_manifest": sha256_file(subset_path),
-        "context_01": contexts[0]["sha256"],
-        "context_02": contexts[1]["sha256"],
+        "prompt10_performance_context_01": performance_contexts[0]["sha256"],
+        "prompt10_performance_context_02": performance_contexts[1]["sha256"],
+        "source_interval_contract": full_context["source_interval_contract_sha256"],
+        "source_registry": full_context["registry_sha256"],
+        "full_source_file_inventory": full_context["source_file_inventory_hash"],
+        "full_context_artifact_inventory": logical_hash({
+            "folds": full_context["folds"],
+            "outer_refit": full_context["outer_refit"],
+        }),
         "candidate_table": logical_hash(bundle.candidates),
         "numerical_contract": logical_hash(bundle.numerical["numerical_contract"]),
         "runtime_compute": logical_hash(bundle.stages["runtime_compute"]),
@@ -183,27 +434,19 @@ def freeze_canary_workload(
         input_hashes=input_hashes,
     )
     selection_context = {
-        "context_id": "prompt10_rf_confirmation_full_context",
-        "kind": "full_development_canary",
-        "outer_fold": None,
-        "inner_folds": ["prompt10_inner_01", "prompt10_inner_02"],
+        "context_id": full_context["outer_fold_id"],
+        "kind": "outer_oof",
+        "outer_fold": full_context["outer_fold_id"],
+        "inner_folds": [item["fold_id"] for item in full_context["folds"]],
         "canary_not_formal_study": True,
     }
-    folds = [
-        {
-            "fold_id": "prompt10_inner_01",
-            "train_context": contexts[0],
-            "validation_context": contexts[1],
-        },
-        {
-            "fold_id": "prompt10_inner_02",
-            "train_context": contexts[1],
-            "validation_context": contexts[0],
-        },
-    ]
+    folds = full_context["folds"]
     fold_inventory_hash = logical_hash({
         "selection_context": selection_context,
-        "folds": folds,
+        "folds": [{
+            "fold_id": item["fold_id"], "train_dates": item["train_dates"],
+            "validation_dates": item["validation_dates"],
+        } for item in folds],
     })
     workload = {
         "schema_version": "intraday_ml_rf_screening_canary_workload_v1",
@@ -217,6 +460,11 @@ def freeze_canary_workload(
             "legacy_parent_eligible": False,
             "resource_environment_path": str(environment_path.resolve()),
             "resource_environment_sha256": sha256_file(environment_path),
+            "performance_contexts": list(performance_contexts),
+        },
+        "full_context_input": {
+            key: value for key, value in full_context.items()
+            if key not in {"folds", "outer_refit"}
         },
         "candidate_table_logical_hash": logical_hash(bundle.candidates),
         "base_design_contract_logical_hash": bundle.logical_hashes[
@@ -233,6 +481,7 @@ def freeze_canary_workload(
         "study_identity_record": study,
         "selection_context": selection_context,
         "folds": folds,
+        "outer_refit": full_context["outer_refit"],
         "fold_inventory_hash": fold_inventory_hash,
         "candidate_count": 72,
         "candidates": [_candidate_payload(item) for item in candidates],
@@ -281,17 +530,66 @@ def _configure_worker() -> None:
         os.environ[name] = "1"
 
 
-def _load_context(record: Mapping[str, Any]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    path = Path(str(record["path"]))
-    if sha256_file(path) != record["sha256"]:
-        raise ContractError("RF canary context changed after workload freeze")
-    with np.load(path, allow_pickle=False) as arrays:
-        x = np.asarray(arrays["x"], dtype=np.float64)
-        y = np.asarray(arrays["y"], dtype=np.float64)
-        row_dates = np.asarray(arrays["row_dates"], dtype="U10")
-    if x.shape != (4096, 127) or y.shape != (4096,) or row_dates.shape != (4096,):
+def _load_context(
+    record: Mapping[str, Any], *, verify_hashes: bool = True,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    if record.get("storage") == "npy_triplet_v1":
+        paths = {
+            key: Path(str(record[f"{key}_path"]))
+            for key in ("x", "y", "raw_y", "row_dates")
+        }
+        if verify_hashes and any(
+            sha256_file(path) != record[f"{key}_sha256"]
+            for key, path in paths.items()
+        ):
+            raise ContractError("RF canary full context changed after workload freeze")
+        x = np.load(paths["x"], mmap_mode="r", allow_pickle=False)
+        y = np.load(paths["y"], mmap_mode="r", allow_pickle=False)
+        raw_y = np.load(paths["raw_y"], mmap_mode="r", allow_pickle=False)
+        row_dates = np.load(paths["row_dates"], mmap_mode="r", allow_pickle=False)
+    else:
+        path = Path(str(record["path"]))
+        if verify_hashes and sha256_file(path) != record["sha256"]:
+            raise ContractError("RF canary context changed after workload freeze")
+        with np.load(path, allow_pickle=False) as arrays:
+            x = np.asarray(arrays["x"], dtype=np.float64)
+            y = np.asarray(arrays["y"], dtype=np.float64)
+            raw_y = np.asarray(
+                arrays["raw_y"] if "raw_y" in arrays.files else arrays["y"],
+                dtype=np.float64,
+            )
+            row_dates = np.asarray(arrays["row_dates"], dtype="U10")
+    rows = int(record["rows"])
+    if (
+        x.shape != (rows, 127) or y.shape != (rows,)
+        or raw_y.shape != (rows,) or row_dates.shape != (rows,)
+    ):
         raise ContractError("RF canary full context shape differs")
-    return x, y, row_dates
+    if verify_hashes:
+        counts = [
+            int(np.count_nonzero(row_dates == value)) for value in record["unique_dates"]
+        ]
+        if (
+            len(record["unique_dates"]) != int(record["date_count"])
+            or not counts or min(counts) < 1000 or sum(counts) != rows
+        ):
+            raise ContractError("RF canary full context date inventory differs")
+    return x, y, row_dates, raw_y
+
+
+def _load_weight(
+    record: Mapping[str, Any], half_life: int, *, verify_hash: bool,
+) -> np.ndarray:
+    pointer = record.get("weight_files", {}).get(str(half_life))
+    if not isinstance(pointer, Mapping):
+        raise ContractError("RF canary training context weight file is absent")
+    path = Path(str(pointer["path"]))
+    if verify_hash and sha256_file(path) != pointer["sha256"]:
+        raise ContractError("RF canary training weight changed after workload freeze")
+    weight = np.load(path, mmap_mode="r", allow_pickle=False)
+    if weight.shape != (int(record["rows"]),) or not np.isfinite(weight).all():
+        raise ContractError("RF canary training weight shape or values differ")
+    return weight
 
 
 def _daily_values(
@@ -307,15 +605,15 @@ def _daily_values(
 def _fit_job(job: Mapping[str, Any]) -> dict[str, Any]:
     _configure_worker()
     candidate = job["candidate"]
-    train_x, train_y, train_dates = _load_context(job["train_context"])
-    validation_x, validation_y, validation_dates = _load_context(
-        job["validation_context"]
+    train_x, train_y, _train_dates, _train_raw_y = _load_context(
+        job["train_context"], verify_hashes=False,
     )
-    parsed_dates = tuple(date.fromisoformat(value) for value in train_dates.tolist())
-    weight = date_balanced_decay_weights(
-        parsed_dates, np.ones(len(parsed_dates), dtype=bool),
-        half_life=int(candidate["half_life"]),
-    ).values
+    validation_x, _validation_y, validation_dates, validation_raw_y = _load_context(
+        job["validation_context"], verify_hashes=False,
+    )
+    weight = _load_weight(
+        job["train_context"], int(candidate["half_life"]), verify_hash=False,
+    )
     parameters = candidate["hyperparameters"]
     wall_start = time.perf_counter()
     cpu_start = time.process_time()
@@ -352,7 +650,7 @@ def _fit_job(job: Mapping[str, Any]) -> dict[str, Any]:
         "seed": job["seed"],
         "n_estimators": job["n_estimators"],
         "prediction": prediction,
-        "daily_rankic": _daily_values(prediction, validation_y, validation_dates),
+        "daily_rankic": _daily_values(prediction, validation_raw_y, validation_dates),
         "prediction_hash": random_forest_prediction_hash(prediction),
         "tree_structure_hash": random_forest_tree_structure_hash(model),
         "oob_prediction_hash": oob_hash,
@@ -482,9 +780,18 @@ def run_canary_case(
     input_started = time.perf_counter()
     candidates = tuple(workload["candidates"])
     folds = tuple(workload["folds"])
+    outer_refit = workload.get("outer_refit")
+    if len(folds) != 3 or not isinstance(outer_refit, Mapping):
+        raise ContractError("RF canary does not contain one complete outer context")
     for fold in folds:
         _load_context(fold["train_context"])
+        for half_life in (120, 60, 40, 20):
+            _load_weight(fold["train_context"], half_life, verify_hash=True)
         _load_context(fold["validation_context"])
+    _load_context(outer_refit["train_context"])
+    for half_life in (120, 60, 40, 20):
+        _load_weight(outer_refit["train_context"], half_life, verify_hash=True)
+    _load_context(outer_refit["validation_context"])
     input_seconds = time.perf_counter() - input_started
     _update_progress(
         progress_path, status="running", stage="stage1",
@@ -498,7 +805,7 @@ def run_canary_case(
         )
         for fold in folds for candidate in candidates
     ]
-    if len(stage1_jobs) != 144:
+    if len(stage1_jobs) != len(folds) * 72:
         raise ContractError("RF canary Stage 1 task count differs")
     stage1, stage1_resource = _execute_jobs(stage1_jobs, workers)
     by_candidate: dict[str, list[float]] = {
@@ -586,8 +893,10 @@ def run_canary_case(
                 [predictions[(candidate_id, fold_id, seed)] for seed in RF_SEEDS],
                 axis=0,
             )
-            _, target, row_dates = _load_context(fold["validation_context"])
-            final_daily[candidate_id].extend(_daily_values(ensemble, target, row_dates))
+            _, _, row_dates, raw_return = _load_context(fold["validation_context"])
+            final_daily[candidate_id].extend(
+                _daily_values(ensemble, raw_return, row_dates)
+            )
             ensemble_hashes[candidate_id][fold_id] = random_forest_prediction_hash(
                 ensemble
             )
@@ -606,7 +915,7 @@ def run_canary_case(
             n_estimators=RF_EXACT_N_ESTIMATORS, compute_oob=True,
             decision_hash=decision["screening_decision_hash"],
         )
-        for fold in folds for seed in RF_SEEDS
+        for fold in (outer_refit,) for seed in RF_SEEDS
     ]
     _update_progress(
         progress_path, status="running", stage="stage2_refit",
@@ -615,7 +924,7 @@ def run_canary_case(
     )
     refit, refit_resource = _execute_jobs(refit_jobs, workers)
     refit_predictions: dict[str, str] = {}
-    for fold in folds:
+    for fold in (outer_refit,):
         values = [
             item["prediction"] for item in refit
             if item["fold_id"] == fold["fold_id"]
