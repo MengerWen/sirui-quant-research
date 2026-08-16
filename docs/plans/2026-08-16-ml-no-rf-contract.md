@@ -22,4 +22,3 @@
 8. Run the metadata-only canary under `run_guarded.py --memory-max 100G`, monitor
    it, validate zero RF counts and all evidence, and stop before Prompt 12 or any
    formal Development/Bridge/Final activity.
-
