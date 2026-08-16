@@ -232,9 +232,9 @@ def configure_runtime_compute(
 
 
 def configure_stage_runtime(args: argparse.Namespace, *, stage: str) -> Mapping[str, Any]:
-    from .contracts import load_contract_bundle
+    from .contracts import load_no_rf_contract_bundle
 
-    bundle = load_contract_bundle(args.config.parent)
+    bundle = load_no_rf_contract_bundle(args.config.parent)
     return configure_runtime_compute(
         bundle.stages, stage=stage, output_root=args.output_root,
     )

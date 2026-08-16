@@ -13,7 +13,7 @@ PACKAGE_SRC = REPO_ROOT / "因子/algobench/src"
 if str(PACKAGE_SRC) not in sys.path:
     sys.path.insert(0, str(PACKAGE_SRC))
 
-from algobench.ml.contracts import ContractError, load_contract_bundle
+from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle
 from algobench.ml.data import build_raw_development_dataset, preflight_source
 from algobench.ml.stage_runtime import (
     Progress,
@@ -39,7 +39,7 @@ def main() -> int:
     try:
         context = load_virtual_stage_context(args.stage_context, stage=stage)
         progress = Progress(context, total_units=1)
-        bundle = load_contract_bundle(args.config.parent)
+        bundle = load_no_rf_contract_bundle(args.config.parent)
         configure_runtime_compute(bundle.stages, stage=stage, output_root=args.output_root)
         source_root = capability_path(context, "source_root")
         registry_path = REPO_ROOT / bundle.main["source"]["registry_path"]

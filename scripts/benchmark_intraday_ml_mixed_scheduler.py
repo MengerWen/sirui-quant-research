@@ -114,7 +114,7 @@ def _tasks(
 
 
 def main() -> int:
-    from algobench.ml.contracts import load_contract_bundle
+    from algobench.ml.contracts import load_no_rf_contract_bundle
     from algobench.ml.resource_scheduler import ResourceScheduler
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -132,12 +132,16 @@ def main() -> int:
     if args.output_root.exists():
         raise RuntimeError("mixed canary output root must be absent")
     args.output_root.mkdir(parents=True)
-    runtime = load_contract_bundle(ROOT / "因子/algobench/configs").stages["runtime_compute"]
+    bundle = load_no_rf_contract_bundle(ROOT / "因子/algobench/configs")
+    runtime = bundle.stages["runtime_compute"]
     summaries = []
     for label, slots in (("serial", 1), ("parallel", 12)):
         contract = copy.deepcopy(runtime)
         contract["cpu"]["dispatch_slots"] = slots
-        scheduler = ResourceScheduler({"runtime_compute": contract})
+        scheduler = ResourceScheduler({
+            "runtime_compute": contract,
+            "family_policy": bundle.stages["family_policy"],
+        })
         started = time.perf_counter()
         timeline: dict[str, dict[str, float]] = {}
 
@@ -190,6 +194,11 @@ def main() -> int:
         "ae_cpu_only_route_verified": cpu_only_verified,
         "gpu_route_rejected_by_numerical_contract": True,
         "restricted_label_roles_opened": [], "formal_research_run_started": False,
+        "random_forest_task_inventory_count": 0,
+        "random_forest_ready_queue_count": 0,
+        "random_forest_dispatched_count": 0,
+        "random_forest_completed_count": 0,
+        "random_forest_artifact_count": 0,
     }
     comparison_path = args.output_root / "MIXED_SCHEDULER_COMPARISON.json"
     _write_new(comparison_path, comparison)

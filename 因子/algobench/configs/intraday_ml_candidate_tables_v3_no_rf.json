@@ -1,0 +1,15 @@
+{
+  "schema_version": "intraday_ml_candidate_tables_v3_no_rf",
+  "validator_policy": {
+    "extra_fields": "forbid",
+    "missing_required_field": "fail",
+    "unknown_enum": "fail",
+    "nonfinite_number": "fail"
+  },
+  "derivation": "exact_v2_minus_only_random_forest",
+  "base_schema_version": "intraday_ml_candidate_tables_v2",
+  "base_logical_hash": "584195b66795b3d9b4c362b95399b95316ea1d98888ed491bb0b973c70e79f2c",
+  "excluded_families": ["random_forest"],
+  "non_rf_candidate_semantics": "byte_logical_content_preserved",
+  "rf_candidate_count": 0
+}

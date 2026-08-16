@@ -12,19 +12,15 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file
-from algobench.ml.contracts import ContractError, load_contract_bundle, logical_hash
+from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle
 from algobench.ml.development import (
-    PREDICTIVE_BATCH_FAMILIES, build_predictive_task_graph, run_predictive_batch,
+    build_predictive_task_graph, no_rf_predictive_batch_families, run_predictive_batch,
     run_protocol_core, run_raw_linear,
     run_structural_diagnosis,
     run_combinations_portfolios,
 )
 from algobench.ml.runner import DEVELOPMENT_BATCHES
 from algobench.ml.family_execution import family_adapter_registry_record
-from algobench.ml.random_forest_screening import (
-    build_random_forest_design_contract_hash,
-    build_random_forest_study_identity,
-)
 from algobench.ml.attribution import build_attribution_work_manifest, run_attribution_work_manifest
 from algobench.ml.stage_runtime import (
     Progress, add_common_stage_arguments, capability_path, configure_runtime_compute,
@@ -47,8 +43,9 @@ def main() -> int:
         }
         registry_path = args.output_root / "FAMILY_ADAPTER_REGISTRY.json"
         atomic_write_json(registry_path, registry)
-        predictive_batch = args.batch in PREDICTIVE_BATCH_FAMILIES
-        bundle = load_contract_bundle(args.config.parent)
+        bundle = load_no_rf_contract_bundle(args.config.parent)
+        predictive_families = no_rf_predictive_batch_families(bundle.required_families)
+        predictive_batch = args.batch in predictive_families
         configure_runtime_compute(
             bundle.stages, stage=args.batch, output_root=args.output_root,
         )
@@ -57,58 +54,15 @@ def main() -> int:
         if dataset_manifest.get("feature_count") != 127 or len(dataset_manifest.get("development_dates", [])) < 200:
             raise ContractError("Development dataset manifest coverage is invalid")
         predictive_graph = None
-        rf_study_identity = None
         if predictive_batch:
             fold_manifest_path = parent_path(context, "nested_fold_manifest")
-            if args.batch == "nonlinear":
-                rf_input_hashes = {
-                    "dataset_manifest": sha256_file(dataset_manifest_path),
-                    "fold_manifest": sha256_file(fold_manifest_path),
-                    "candidate_table": logical_hash(bundle.candidates),
-                    "numerical_contract": logical_hash(
-                        bundle.numerical["numerical_contract"]
-                    ),
-                    "runtime_compute": logical_hash(bundle.stages["runtime_compute"]),
-                }
-                rf_study_identity = build_random_forest_study_identity(
-                    candidate_table_hash=bundle.logical_hashes[
-                        "intraday_ml_candidate_tables_v2"
-                    ],
-                    design_contract_hash=build_random_forest_design_contract_hash(
-                        base_design_hash=bundle.logical_hashes[
-                            "intraday_ml_open5m_total127_v1"
-                        ],
-                        candidate_table_hash=bundle.logical_hashes[
-                            "intraday_ml_candidate_tables_v2"
-                        ],
-                        protocol_contract_hash=bundle.logical_hashes[
-                            "intraday_ml_stage_contracts_v2"
-                        ],
-                        screening_contract_hash=bundle.logical_hashes[
-                            "intraday_ml_rf_screening_contract_v1"
-                        ],
-                    ),
-                    protocol_contract_hash=bundle.logical_hashes[
-                        "intraday_ml_stage_contracts_v2"
-                    ],
-                    screening_contract_hash=bundle.logical_hashes[
-                        "intraday_ml_rf_screening_contract_v1"
-                    ],
-                    numerical_contract_hash=bundle.logical_hashes[
-                        "intraday_ml_numerical_algorithms_v1"
-                    ],
-                    producer_revision=context["expected_revision"],
-                    input_hashes=rf_input_hashes,
-                )
             predictive_graph = build_predictive_task_graph(
                 args.batch, dataset_manifest_path, fold_manifest_path, bundle.candidates,
                 numerical_contract=bundle.numerical["numerical_contract"],
                 runtime_compute=bundle.stages["runtime_compute"],
                 producer_revision=context["expected_revision"],
-                rf_screening_contract=(
-                    bundle.screening if args.batch == "nonlinear" else None
-                ),
-                rf_study_identity=rf_study_identity,
+                batch_families=predictive_families,
+                no_rf_contract=bundle.no_rf,
             )
             progress = Progress(
                 context,
@@ -146,7 +100,7 @@ def main() -> int:
                 last_completed_artifact=str(args.output_root / "DEVELOPMENT_RESULT.json"),
             )
             return 0
-        if args.batch in PREDICTIVE_BATCH_FAMILIES:
+        if args.batch in predictive_families:
             def task_progress(event: str, unit: dict[str, object]) -> None:
                 if event == "start":
                     progress.start_unit(unit)
@@ -172,10 +126,9 @@ def main() -> int:
                 runtime_compute=bundle.stages["runtime_compute"],
                 task_callback=task_progress,
                 task_graph=predictive_graph,
-                rf_screening_contract=(
-                    bundle.screening if args.batch == "nonlinear" else None
-                ),
-                rf_study_identity=rf_study_identity,
+                batch_families=predictive_families,
+                no_rf_contract=bundle.no_rf,
+                family_policy=bundle.stages["family_policy"],
             )
             progress.update(
                 status="complete", completed_units=progress.completed_units,
@@ -207,6 +160,7 @@ def main() -> int:
                 feature_root=capability_path(context, "development_features"),
                 label_root=capability_path(context, "development_labels"),
                 output_root=args.output_root,
+                no_rf_contract=bundle.no_rf,
             )
             progress.update(
                 status="complete", completed_units=1,

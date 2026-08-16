@@ -1,0 +1,77 @@
+{
+  "schema_version": "intraday_ml_no_rf_research_contract_v1",
+  "validator_policy": {
+    "extra_fields": "forbid",
+    "missing_required_field": "fail",
+    "unknown_enum": "fail",
+    "nonfinite_number": "fail"
+  },
+  "random_forest": {
+    "status": "excluded_by_user_approved_contract",
+    "real_data_fit_allowed": false,
+    "task_dispatch_allowed": false,
+    "parent_eligible": false,
+    "required_for_development": false,
+    "required_for_freeze": false,
+    "required_for_bridge": false,
+    "required_for_final": false
+  },
+  "required_family_inventory": [
+    "raw_ridge",
+    "raw_lasso",
+    "raw_elastic_net",
+    "adaptive_lasso",
+    "sparse_group_lasso",
+    "pcr_ridge",
+    "weighted_pls",
+    "regression_tree",
+    "pspline_gam",
+    "ae_ridge",
+    "raw_plus_ae_ridge",
+    "adaboost",
+    "hist_gbrt",
+    "lightgbm",
+    "xgboost"
+  ],
+  "excluded_family_inventory": [
+    {
+      "family": "random_forest",
+      "status": "excluded_by_user_approved_contract",
+      "reason": "User explicitly removed RandomForest from the future research contract"
+    }
+  ],
+  "deferred_family_inventory": ["spike_and_slab"],
+  "base_contracts": {
+    "candidate_table_schema": "intraday_ml_candidate_tables_v2",
+    "candidate_table_logical_hash": "584195b66795b3d9b4c362b95399b95316ea1d98888ed491bb0b973c70e79f2c",
+    "stage_contract_schema": "intraday_ml_stage_contracts_v2",
+    "stage_contract_logical_hash": "838103f702a9bf85731fb9be2dd66d43431f80533c5273b2d8baa5e916cf21e9"
+  },
+  "compatibility": {
+    "compatible_with_intraday_ml_exact_contract_v1": false,
+    "compatible_with_intraday_ml_rf_screening_contract_v1": false,
+    "legacy_rf_artifact_reuse": "forbidden",
+    "two_stage_rf_artifact_reuse": "forbidden",
+    "random_forest_missing_semantics": "excluded_not_failed",
+    "conclusion_scope": "no_rf_universe_only"
+  },
+  "parent_eligibility": {
+    "same_contract_required": true,
+    "same_study_identity_required": true,
+    "complete_result_required": true,
+    "validator_passed_required": true,
+    "unexpected_excluded_family_policy": "reject"
+  },
+  "label_capability": {
+    "final_label_capability_open": false,
+    "contract_may_open_final_labels": false
+  },
+  "resource_policy": {
+    "random_forest_task_policy": "absent",
+    "random_forest_worker_allocation": 0,
+    "nested_parallelism": "forbidden",
+    "guard_memory_max": "100G",
+    "ae_gpu_allowlist": "unchanged",
+    "ae_cpu_fallback_contract": "unchanged"
+  }
+}

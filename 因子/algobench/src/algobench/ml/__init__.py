@@ -6,6 +6,7 @@ from .contracts import (
     canonical_json_bytes,
     logical_hash,
     load_contract_bundle,
+    load_no_rf_contract_bundle,
 )
 from .deterministic_reducer import DeterministicReducer, TaskShard
 from .execution_contracts import (
@@ -31,6 +32,7 @@ __all__ = [
     "canonical_json_bytes",
     "logical_hash",
     "load_contract_bundle",
+    "load_no_rf_contract_bundle",
     "DeterministicReducer",
     "ExecutionContext",
     "FamilyAdapter",

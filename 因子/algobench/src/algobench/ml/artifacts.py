@@ -8,7 +8,7 @@ import os
 from pathlib import Path
 import tempfile
 import time
-from typing import Any, Callable, Mapping
+from typing import Any, Callable, Mapping, Sequence
 
 from .contracts import ContractError, canonical_json_bytes
 from .registry import _exclusive_lock
@@ -132,6 +132,73 @@ def create_screened_study_manifest(
         handle.flush()
         os.fsync(handle.fileno())
     return digest
+
+
+def create_no_rf_study_manifest(
+    study_root: Path,
+    study_id: str,
+    producer_revision: str,
+    *,
+    no_rf_contract: Mapping[str, Any],
+    identity: Mapping[str, str],
+    required_families: Sequence[str],
+    excluded_families: Sequence[str],
+) -> dict[str, Any]:
+    """Create the new study identity; historical RF parents are never accepted."""
+
+    from .no_rf_contract import NO_RF_FAMILY, validate_no_rf_contract
+
+    validate_no_rf_contract(no_rf_contract)
+    required_identity = {
+        "candidate_table_logical_hash", "design_logical_hash",
+        "protocol_logical_hash", "manifest_hash", "selection_universe_hash",
+        "study_identity",
+    }
+    if set(identity) != required_identity or any(
+        len(str(value)) != 64
+        or any(character not in "0123456789abcdef" for character in str(value))
+        for value in identity.values()
+    ):
+        raise ContractError("no-RF study identity is incomplete or invalid")
+    if len(producer_revision) != 40 or any(
+        character not in "0123456789abcdef" for character in producer_revision
+    ):
+        raise ContractError("no-RF study producer revision is invalid")
+    required = tuple(str(value) for value in required_families)
+    excluded = tuple(str(value) for value in excluded_families)
+    if required != tuple(no_rf_contract["required_family_inventory"]):
+        raise ContractError("no-RF manifest required-family inventory differs")
+    if excluded != (NO_RF_FAMILY,):
+        raise ContractError("no-RF manifest excluded-family inventory differs")
+    if study_root.exists():
+        raise ContractError("STUDY_ROOT must not exist before the unique study is created")
+    study_root.mkdir(parents=True)
+    (study_root / "runs").mkdir()
+    manifest = {
+        "schema_version": "intraday_ml_no_rf_study_manifest_v1",
+        "study_id": study_id,
+        "study_root": str(study_root.resolve()),
+        "producer_revision": producer_revision,
+        "identities": dict(identity),
+        "required_family_inventory": list(required),
+        "excluded_family_inventory": list(excluded),
+        "compatible_with_intraday_ml_exact_contract_v1": False,
+        "compatible_with_intraday_ml_rf_screening_contract_v1": False,
+        "legacy_parent_reuse": "forbidden",
+        "two_stage_rf_parent_reuse": "forbidden",
+        "random_forest_missing_semantics": "excluded_not_failed",
+        "old_random_forest_artifacts_parent_eligible": False,
+        "conclusion_scope": "no_rf_universe_only",
+        "final_label_capability_open": False,
+        "runs": [],
+        "active_artifacts": {},
+    }
+    atomic_write_json(study_root / "STUDY_MANIFEST.json", manifest)
+    registry = study_root / "registry.jsonl"
+    with registry.open("xb") as handle:
+        handle.flush()
+        os.fsync(handle.fileno())
+    return manifest
 
 
 def update_study_manifest(study_root: Path, *, expected_sha256: str, mutate: Callable[[dict[str, Any]], None]) -> str:

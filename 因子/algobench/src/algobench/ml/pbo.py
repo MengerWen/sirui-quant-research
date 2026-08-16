@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from itertools import combinations
 import math
-from typing import Sequence
+from typing import Any, Mapping, Sequence
 
 import numpy as np
 
@@ -25,7 +25,21 @@ def contiguous_blocks(length: int, blocks: int = 8) -> tuple[np.ndarray, ...]:
     return tuple(output)
 
 
-def compute_pbo(matrix: np.ndarray, pipeline_order: Sequence[str]) -> dict[str, object]:
+def compute_pbo(
+    matrix: np.ndarray,
+    pipeline_order: Sequence[str],
+    *,
+    pipeline_families: Sequence[str] | None = None,
+    no_rf_contract: Mapping[str, Any] | None = None,
+) -> dict[str, object]:
+    if no_rf_contract is not None:
+        from .no_rf_contract import validate_no_rf_family_universe
+
+        if pipeline_families is None or len(pipeline_families) != len(pipeline_order):
+            raise ContractError("no-RF PBO requires an aligned pipeline-family inventory")
+        validate_no_rf_family_universe(
+            pipeline_families, no_rf_contract, purpose="PBO",
+        )
     values = np.asarray(matrix, dtype=np.float64)
     if values.ndim != 2 or values.shape[1] != len(pipeline_order) or len(set(pipeline_order)) != len(pipeline_order):
         raise ContractError("PBO T×S matrix and unique pipeline order must align")

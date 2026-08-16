@@ -21,14 +21,23 @@ def require_advance_review(review: Mapping[str, Any], *, expected_step: str) -> 
 
 
 def build_design_freeze(payload: Mapping[str, Any]) -> dict[str, Any]:
+    no_rf = "no_rf_contract_hash" in payload
     required = {
         "study_id", "feature_hash", "data_hash", "preprocessing", "candidate_table_hash",
         "selection_rules", "weight_rules", "cv_rules", "metric_rules", "primary_pipeline",
         "final_pipelines", "seeds", "code_revision", "environment_hash",
-        "design_contract_hash", "protocol_contract_hash", "screening_contract_hash",
+        "design_contract_hash", "protocol_contract_hash",
         "selection_universe_hash", "study_identity",
         "compatible_with_intraday_ml_exact_contract_v1",
     }
+    if no_rf:
+        required |= {
+            "no_rf_contract_hash", "manifest_hash",
+            "compatible_with_intraday_ml_rf_screening_contract_v1",
+            "random_forest_status",
+        }
+    else:
+        required.add("screening_contract_hash")
     missing = required - set(payload)
     if missing:
         identity_fields = {
@@ -44,15 +53,33 @@ def build_design_freeze(payload: Mapping[str, Any]) -> dict[str, Any]:
         raise ContractError("design freeze requires one to five unique Final pipelines")
     if payload["compatible_with_intraday_ml_exact_contract_v1"] is not False:
         raise ContractError("design freeze must reject exact-contract-v1 compatibility")
-    for key in (
-        "design_contract_hash", "protocol_contract_hash", "screening_contract_hash",
+    identity_keys = (
+        "design_contract_hash", "protocol_contract_hash",
         "selection_universe_hash", "study_identity",
-    ):
+    ) + (() if no_rf else ("screening_contract_hash",))
+    for key in identity_keys:
         value = str(payload[key])
         if len(value) != 64 or any(character not in "0123456789abcdef" for character in value):
             raise ContractError(f"design freeze {key} is not a logical SHA-256")
     frozen = dict(payload)
-    frozen["schema_version"] = "intraday_ml_design_freeze_v2"
+    if no_rf:
+        if (
+            payload["compatible_with_intraday_ml_rf_screening_contract_v1"] is not False
+            or payload["random_forest_status"] != "excluded_by_user_approved_contract"
+            or any(
+                spec.get("family") == "random_forest"
+                for spec in payload.get("pipeline_specs", {}).values()
+            )
+        ):
+            raise ContractError("no-RF design freeze contains RF or compatible RF identity")
+        for key in ("no_rf_contract_hash", "manifest_hash"):
+            value = str(payload[key])
+            if len(value) != 64 or any(character not in "0123456789abcdef" for character in value):
+                raise ContractError(f"design freeze {key} is not a logical SHA-256")
+    frozen["schema_version"] = (
+        "intraday_ml_design_freeze_v3_no_rf" if no_rf
+        else "intraday_ml_design_freeze_v2"
+    )
     frozen["design_logical_hash"] = logical_hash(frozen)
     frozen["freeze_sha256"] = hashlib.sha256(canonical_json_bytes(frozen)).hexdigest()
     return frozen

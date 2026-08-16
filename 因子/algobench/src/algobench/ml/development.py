@@ -745,6 +745,29 @@ PREDICTIVE_BATCH_FAMILIES: Mapping[str, tuple[str, ...]] = {
     "advanced_sparse": ("adaptive_lasso", "sparse_group_lasso"),
     "autoencoder": ("ae_ridge", "raw_plus_ae_ridge"),
 }
+
+
+def no_rf_predictive_batch_families(
+    required_families: Sequence[str],
+) -> Mapping[str, tuple[str, ...]]:
+    """Derive batch membership from the frozen map, excluding only RF."""
+
+    from .no_rf_contract import NO_RF_FAMILY
+
+    required = set(str(item) for item in required_families)
+    if NO_RF_FAMILY in required:
+        raise ContractError("random_forest cannot be required by the no-RF study")
+    output = {
+        batch: tuple(family for family in families if family in required)
+        for batch, families in PREDICTIVE_BATCH_FAMILIES.items()
+    }
+    covered = {family for families in output.values() for family in families}
+    predictive_required = required - {"raw_ridge", "raw_lasso", "raw_elastic_net"}
+    if covered != predictive_required:
+        raise ContractError(
+            f"no-RF predictive batch inventory differs: {sorted(covered ^ predictive_required)}"
+        )
+    return output
 STOCHASTIC_FAMILIES = {"random_forest", "adaboost", "lightgbm", "xgboost", "ae_ridge", "raw_plus_ae_ridge"}
 MODEL_SEEDS = (20260804, 20260817, 20260831)
 TaskCallback = Callable[[str, Mapping[str, Any]], None]
@@ -1784,10 +1807,18 @@ def _predictive_resource_request(families: Sequence[str]) -> tuple[int, int, int
     return request.cpu_tokens, request.memory_bytes, request.gpu_tokens
 
 
-def _predictive_family_cohorts(batch: str) -> tuple[tuple[str, ...], ...]:
+def _predictive_family_cohorts(
+    batch: str,
+    batch_families: Mapping[str, Sequence[str]] | None = None,
+) -> tuple[tuple[str, ...], ...]:
     """Keep only representations with a real cross-family cache in one worker."""
 
-    families = PREDICTIVE_BATCH_FAMILIES[batch]
+    source = PREDICTIVE_BATCH_FAMILIES if batch_families is None else batch_families
+    if batch not in source:
+        raise ContractError(f"unknown predictive batch: {batch}")
+    families = tuple(str(item) for item in source[batch])
+    if not families:
+        raise ContractError(f"predictive batch family inventory is empty: {batch}")
     if batch == "autoencoder":
         # The two ridge heads must share the same (fold, H, K, seed) AE fit.
         return (families,)
@@ -1856,11 +1887,21 @@ def build_predictive_task_graph(
     producer_revision: str,
     rf_screening_contract: Mapping[str, Any] | None = None,
     rf_study_identity: Mapping[str, Any] | None = None,
+    batch_families: Mapping[str, Sequence[str]] | None = None,
+    no_rf_contract: Mapping[str, Any] | None = None,
 ) -> TaskGraph:
     """Build the complete immutable predictive inventory before dispatch."""
 
-    if batch not in PREDICTIVE_BATCH_FAMILIES:
+    family_map = PREDICTIVE_BATCH_FAMILIES if batch_families is None else batch_families
+    if batch not in family_map:
         raise ContractError(f"unknown predictive batch: {batch}")
+    selected_families = tuple(str(item) for item in family_map[batch])
+    if no_rf_contract is not None:
+        from .no_rf_contract import validate_no_rf_family_universe
+
+        validate_no_rf_family_universe(
+            selected_families, no_rf_contract, purpose=f"{batch}_task_graph",
+        )
     folds = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
     outer_ids = tuple(str(item["fold_id"]) for item in folds["outer_folds"])
     input_hashes = {
@@ -1870,12 +1911,12 @@ def build_predictive_task_graph(
         "numerical_contract": logical_hash(numerical_contract),
         "runtime_compute": logical_hash(runtime_compute),
     }
-    if "random_forest" in PREDICTIVE_BATCH_FAMILIES[batch] and (
+    if "random_forest" in selected_families and (
         rf_screening_contract is None or rf_study_identity is None
     ):
         raise ContractError("RF task graph lacks two-stage contract identities")
     tasks: list[TaskSpec] = []
-    for cohort_index, families in enumerate(_predictive_family_cohorts(batch)):
+    for cohort_index, families in enumerate(_predictive_family_cohorts(batch, family_map)):
         policy = cohort_resource_policy(families)
         task_input_hashes = input_hashes
         if families == ("random_forest",):
@@ -1933,14 +1974,25 @@ def run_predictive_batch(
     task_graph: TaskGraph | None = None,
     rf_screening_contract: Mapping[str, Any] | None = None,
     rf_study_identity: Mapping[str, Any] | None = None,
+    batch_families: Mapping[str, Sequence[str]] | None = None,
+    no_rf_contract: Mapping[str, Any] | None = None,
+    family_policy: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Execute independent family cohorts under the frozen three-token scheduler."""
 
-    if batch not in PREDICTIVE_BATCH_FAMILIES:
+    family_map = PREDICTIVE_BATCH_FAMILIES if batch_families is None else batch_families
+    if batch not in family_map:
         raise ContractError(f"unknown predictive batch: {batch}")
     from .resource_scheduler import ResourceRequest, ResourceScheduler, ScheduledTask
 
-    cohorts = _predictive_family_cohorts(batch)
+    cohorts = _predictive_family_cohorts(batch, family_map)
+    selected_families = tuple(str(item) for item in family_map[batch])
+    if no_rf_contract is not None:
+        from .no_rf_contract import validate_no_rf_family_universe
+
+        validate_no_rf_family_universe(
+            selected_families, no_rf_contract, purpose=f"{batch}_execution",
+        )
     shard_root = output_root / ".predictive_scheduler"
     fold_document = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
     outer_ids = tuple(item["fold_id"] for item in fold_document["outer_folds"])
@@ -1951,7 +2003,7 @@ def run_predictive_batch(
         "numerical_contract": logical_hash(numerical_contract),
         "runtime_compute": logical_hash(runtime_compute),
     }
-    if "random_forest" in PREDICTIVE_BATCH_FAMILIES[batch] and (
+    if "random_forest" in selected_families and (
         rf_screening_contract is None or rf_study_identity is None
     ):
         raise ContractError("RF execution lacks two-stage contract identities")
@@ -1961,6 +2013,8 @@ def run_predictive_batch(
         producer_revision=business_revision,
         rf_screening_contract=rf_screening_contract,
         rf_study_identity=rf_study_identity,
+        batch_families=family_map,
+        no_rf_contract=no_rf_contract,
     )
     expected_count = len(cohorts) * (len(outer_ids) + 1)
     if graph.total_units != expected_count:
@@ -1996,7 +2050,10 @@ def run_predictive_batch(
                 task_spec=spec,
             ))
             task_context[task_id] = (families, fold_id)
-    scheduler = ResourceScheduler({"runtime_compute": runtime_compute})
+    scheduler_contract = {"runtime_compute": runtime_compute}
+    if family_policy is not None:
+        scheduler_contract["family_policy"] = family_policy
+    scheduler = ResourceScheduler(scheduler_contract)
     progress_active: set[str] = set()
 
     def scheduler_progress(
@@ -2036,7 +2093,7 @@ def run_predictive_batch(
             shard_sha256=shard.manifest_sha256,
         )
     shards = [value for _, value in reducer.ordered_items()]
-    family_order = {family: index for index, family in enumerate(PREDICTIVE_BATCH_FAMILIES[batch])}
+    family_order = {family: index for index, family in enumerate(selected_families)}
     fold_order = {
         item["fold_id"]: index
         for index, item in enumerate(fold_document["outer_folds"])
@@ -2077,7 +2134,7 @@ def run_predictive_batch(
     failures.sort(key=lambda item: (
         fold_order.get(item["outer_fold_id"], len(fold_order)),
         family_order.get(next((c.family for c in render_predictive_candidates(
-            candidate_table, PREDICTIVE_BATCH_FAMILIES[batch],
+            candidate_table, selected_families,
             feature_hash=json.loads(dataset_manifest_path.read_text(encoding="utf-8"))["feature_inventory_logical_hash"],
         ) if c.candidate_id == item["candidate_id"]), ""), len(family_order)),
         item["stage"], item.get("inner_fold_id", ""), item["candidate_id"],
@@ -2085,7 +2142,7 @@ def run_predictive_batch(
 
     rf_screening_path: Path | None = None
     rf_selection_universe_hash: str | None = None
-    if "random_forest" in PREDICTIVE_BATCH_FAMILIES[batch]:
+    if "random_forest" in selected_families:
         assert rf_screening_contract is not None
         assert rf_study_identity is not None
         rf_records = [
@@ -2139,7 +2196,7 @@ def run_predictive_batch(
     })
     atomic_write_json(failures_path, {"schema_version": "intraday_ml_candidate_failures_v1", "batch": batch, "failures": failures})
     candidates = render_predictive_candidates(
-        candidate_table, PREDICTIVE_BATCH_FAMILIES[batch],
+        candidate_table, selected_families,
         feature_hash=manifest["feature_inventory_logical_hash"],
     )
     result = {
@@ -2306,6 +2363,7 @@ def run_combinations_portfolios(
     feature_root: Path,
     label_root: Path,
     output_root: Path,
+    no_rf_contract: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
     dataset = DevelopmentDataset(manifest, feature_root, label_root)
@@ -2316,6 +2374,17 @@ def run_combinations_portfolios(
     required = {"date", "code", "pipeline_id", "continuous_score", "prediction_valid"}
     if required - set(predictions) or predictions.duplicated(["date", "code", "pipeline_id"]).any():
         raise ContractError("OOF prediction schema/keys are invalid for portfolios")
+    if no_rf_contract is not None:
+        from .no_rf_contract import NO_RF_FAMILY, validate_no_rf_family_universe
+
+        families = tuple(dict.fromkeys(
+            str(value).split("__", 1)[0] for value in predictions["pipeline_id"]
+        ))
+        if NO_RF_FAMILY in families:
+            raise ContractError("random_forest is forbidden in no-RF portfolio inputs")
+        validate_no_rf_family_universe(
+            families, no_rf_contract, purpose="combinations_portfolios",
+        )
     records: list[dict[str, Any]] = []
     previous_weights: dict[str, dict[str, float]] = {}
     for (value, pipeline), frame in predictions.groupby(["date", "pipeline_id"], sort=True):

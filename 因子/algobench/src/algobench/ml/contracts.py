@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import date
 import hashlib
@@ -28,6 +29,9 @@ CONFIG_NAMES = (
     "intraday_ml_stage_contracts_v2.yaml",
 )
 RF_SCREENING_CONFIG_NAME = "RF_SCREENING_CONTRACT.json"
+NO_RF_CONFIG_NAME = "NO_RF_RESEARCH_CONTRACT.json"
+NO_RF_CANDIDATE_OVERLAY_NAME = "intraday_ml_candidate_tables_v3_no_rf.json"
+NO_RF_STAGE_OVERLAY_NAME = "intraday_ml_stage_contracts_v3_no_rf.json"
 SCHEMA_VERSIONS = tuple(name.removesuffix(".yaml") for name in CONFIG_NAMES)
 REVIEW_VERDICTS = frozenset({"advance", "repair_and_recheck", "stop_failed"})
 REPRESENTATION_ROLES = frozenset(
@@ -137,6 +141,19 @@ class ContractBundle:
     logical_hashes: Mapping[str, str]
 
 
+@dataclass(frozen=True)
+class NoRFContractBundle:
+    main: Mapping[str, Any]
+    candidates: Mapping[str, Any]
+    numerical: Mapping[str, Any]
+    stages: Mapping[str, Any]
+    no_rf: Mapping[str, Any]
+    required_families: tuple[str, ...]
+    excluded_families: tuple[str, ...]
+    logical_hashes: Mapping[str, str]
+    identity: Mapping[str, str]
+
+
 def load_contract_bundle(config_dir: str | Path) -> ContractBundle:
     root = Path(config_dir)
     docs = {
@@ -159,6 +176,130 @@ def load_contract_bundle(config_dir: str | Path) -> ContractBundle:
         stages=docs[SCHEMA_VERSIONS[3]],
         screening=screening,
         logical_hashes=hashes,
+    )
+
+
+def _load_exact_json(path: Path, expected_fields: set[str]) -> dict[str, Any]:
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ContractError(f"cannot load {path}: {exc}") from exc
+    if not isinstance(raw, dict) or set(raw) != expected_fields:
+        raise ContractError(f"{path} fields differ from the frozen schema")
+    _reject_nonfinite(raw)
+    policy = raw.get("validator_policy")
+    if policy != {
+        "extra_fields": "forbid", "missing_required_field": "fail",
+        "unknown_enum": "fail", "nonfinite_number": "fail",
+    }:
+        raise ContractError(f"{path} validator_policy is not fail-closed")
+    return raw
+
+
+def load_no_rf_contract_bundle(config_dir: str | Path) -> NoRFContractBundle:
+    """Derive the versioned no-RF study without changing any non-RF contract."""
+
+    root = Path(config_dir)
+    base = load_contract_bundle(root)
+    contract = _load_exact_json(root / NO_RF_CONFIG_NAME, {
+        "schema_version", "validator_policy", "random_forest",
+        "required_family_inventory", "excluded_family_inventory",
+        "deferred_family_inventory", "base_contracts", "compatibility",
+        "parent_eligibility", "label_capability", "resource_policy",
+    })
+    candidate_overlay = _load_exact_json(root / NO_RF_CANDIDATE_OVERLAY_NAME, {
+        "schema_version", "validator_policy", "derivation", "base_schema_version",
+        "base_logical_hash", "excluded_families", "non_rf_candidate_semantics",
+        "rf_candidate_count",
+    })
+    stage_overlay = _load_exact_json(root / NO_RF_STAGE_OVERLAY_NAME, {
+        "schema_version", "validator_policy", "derivation", "base_schema_version",
+        "base_logical_hash", "excluded_dispatch_families",
+        "required_family_inventory_source", "unexpected_rf_task_policy",
+    })
+    from .no_rf_contract import NO_RF_FAMILY, validate_no_rf_contract
+
+    validate_no_rf_contract(contract)
+    base_candidate_hash = logical_hash(base.candidates)
+    base_stage_hash = logical_hash(base.stages)
+    bases = contract["base_contracts"]
+    if (
+        bases.get("candidate_table_schema") != base.candidates.get("schema_version")
+        or bases.get("candidate_table_logical_hash") != base_candidate_hash
+        or bases.get("stage_contract_schema") != base.stages.get("schema_version")
+        or bases.get("stage_contract_logical_hash") != base_stage_hash
+        or candidate_overlay.get("base_schema_version") != base.candidates.get("schema_version")
+        or candidate_overlay.get("base_logical_hash") != base_candidate_hash
+        or candidate_overlay.get("excluded_families") != [NO_RF_FAMILY]
+        or candidate_overlay.get("rf_candidate_count") != 0
+        or stage_overlay.get("base_schema_version") != base.stages.get("schema_version")
+        or stage_overlay.get("base_logical_hash") != base_stage_hash
+        or stage_overlay.get("excluded_dispatch_families") != [NO_RF_FAMILY]
+    ):
+        raise ContractError("no-RF overlay does not bind the exact frozen base contracts")
+
+    candidates = deepcopy(dict(base.candidates))
+    candidates["schema_version"] = str(candidate_overlay["schema_version"])
+    candidates["families"] = [
+        deepcopy(item) for item in base.candidates["families"]
+        if item["family_slug"] != NO_RF_FAMILY
+    ]
+    candidates.pop("rf_screening_contract", None)
+    candidates["no_rf_contract"] = {
+        "schema_version": contract["schema_version"], "path": NO_RF_CONFIG_NAME,
+    }
+    candidates["contract_derivation"] = deepcopy(candidate_overlay)
+    candidates["required_family_inventory"] = list(contract["required_family_inventory"])
+    candidates["excluded_family_inventory"] = deepcopy(contract["excluded_family_inventory"])
+    candidates["contract_compatibility"] = deepcopy(contract["compatibility"])
+
+    stages = deepcopy(dict(base.stages))
+    stages["schema_version"] = str(stage_overlay["schema_version"])
+    stages["contract_compatibility"] = {
+        "candidate_table_contract": candidate_overlay["schema_version"],
+        "no_rf_contract": contract["schema_version"],
+        **deepcopy(contract["compatibility"]),
+        "legacy_parent_policy": "reject",
+    }
+    stages["family_policy"] = {
+        "required_families": list(contract["required_family_inventory"]),
+        "excluded_families": [NO_RF_FAMILY],
+        "unexpected_excluded_task_policy": "fail_before_executor_start",
+        "random_forest_worker_allocation": 0,
+    }
+    stages["contract_derivation"] = deepcopy(stage_overlay)
+
+    hashes = {
+        "main": logical_hash(base.main),
+        "candidate_table": logical_hash(candidates),
+        "numerical": logical_hash(base.numerical),
+        "protocol": logical_hash(stages),
+        "no_rf_contract": logical_hash(contract),
+    }
+    identity = {
+        "candidate_table_logical_hash": hashes["candidate_table"],
+        "design_logical_hash": logical_hash({
+            "main": hashes["main"], "candidate_table": hashes["candidate_table"],
+            "numerical": hashes["numerical"], "no_rf_contract": hashes["no_rf_contract"],
+        }),
+        "protocol_logical_hash": hashes["protocol"],
+        "manifest_hash": logical_hash({
+            "contract": hashes["no_rf_contract"], "protocol": hashes["protocol"],
+            "required": contract["required_family_inventory"],
+            "excluded": contract["excluded_family_inventory"],
+            "compatibility": contract["compatibility"],
+        }),
+        "selection_universe_hash": logical_hash({
+            "candidate_table": hashes["candidate_table"],
+            "required": contract["required_family_inventory"],
+            "excluded": contract["excluded_family_inventory"],
+        }),
+    }
+    identity["study_identity"] = logical_hash(identity)
+    return NoRFContractBundle(
+        base.main, candidates, base.numerical, stages, contract,
+        tuple(str(item) for item in contract["required_family_inventory"]),
+        (NO_RF_FAMILY,), hashes, identity,
     )
 
 

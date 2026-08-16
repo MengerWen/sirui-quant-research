@@ -35,6 +35,16 @@ DEVELOPMENT_BATCHES = (
     "protocol_core", "raw_linear", "structural_predictive", "nonlinear", "advanced_sparse",
     "autoencoder", "structural_diagnosis", "combinations_portfolios", "attribution", "pbo",
 )
+NO_RF_STAGE_FAMILIES = {
+    "raw_linear": ("raw_ridge", "raw_lasso", "raw_elastic_net"),
+    "structural_predictive": ("pcr_ridge", "weighted_pls"),
+    "nonlinear": (
+        "regression_tree", "pspline_gam", "adaboost", "hist_gbrt",
+        "lightgbm", "xgboost",
+    ),
+    "advanced_sparse": ("adaptive_lasso", "sparse_group_lasso"),
+    "autoencoder": ("ae_ridge", "raw_plus_ae_ridge"),
+}
 STAGES = ("development", "freeze", "final_prediction", "final_evaluation")
 
 
@@ -107,6 +117,20 @@ def register_terminated_run(
         if sha256_file(manifest_path) != expected_manifest_sha256:
             raise ContractError("study manifest compare-and-swap hash mismatch")
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("schema_version") == "intraday_ml_no_rf_study_manifest_v1":
+            from .no_rf_contract import contains_random_forest
+
+            if contains_random_forest((*parent_artifacts, *artifacts)):
+                raise ContractError("random_forest artifact/parent is forbidden in no-RF study")
+            result_payload = json.loads(result_path.read_text(encoding="utf-8"))
+            if contains_random_forest(result_payload):
+                raise ContractError("random_forest result is forbidden in no-RF study")
+            family_inventory = NO_RF_STAGE_FAMILIES.get(stage, ())
+            if set(family_inventory) - set(manifest["required_family_inventory"]):
+                raise ContractError("no-RF run family inventory differs from manifest")
+            record["family_inventory"] = list(family_inventory)
+            record["study_identity"] = manifest["identities"]["study_identity"]
+            record["random_forest_artifact_count"] = 0
         if any(item["run_id"] == run_id for item in manifest["runs"]):
             raise ContractError("run_id is already registered; corrections must supersede")
         if supersedes_run_id is not None:

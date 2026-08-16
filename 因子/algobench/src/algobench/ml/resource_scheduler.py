@@ -116,6 +116,19 @@ class ResourceScheduler:
         self.retry_limit = retry_limit
         self.poll_seconds = poll_seconds
         self.heartbeat_seconds = heartbeat_seconds
+        policy = stage_contract.get("family_policy", {})
+        if not isinstance(policy, Mapping):
+            raise ContractError("scheduler family policy must be a mapping")
+        self.excluded_families = frozenset(
+            str(item) for item in policy.get("excluded_families", ())
+        )
+        if self.excluded_families and (
+            self.excluded_families != {"random_forest"}
+            or policy.get("unexpected_excluded_task_policy")
+            != "fail_before_executor_start"
+            or policy.get("random_forest_worker_allocation") != 0
+        ):
+            raise ContractError("no-RF scheduler admission policy differs")
         if self.backend != "process":
             raise ContractError("only the frozen process scheduler backend is implemented")
         if retry_limit < 0 or poll_seconds <= 0 or heartbeat_seconds <= 0:
@@ -131,6 +144,10 @@ class ResourceScheduler:
             raise ContractError("scheduler tasks must be nonempty with unique IDs")
         for task in ordered:
             task.validate()
+            if task.family in self.excluded_families:
+                raise ContractError(
+                    f"{task.family} task dispatch is forbidden by the no-RF contract"
+                )
             if task.request.cpu_tokens > self.cpu_limit or task.request.memory_bytes > self.memory_limit:
                 raise ContractError(f"task resource request exceeds frozen plan: {task.task_id}")
             if task.request.gpu_tokens > self.gpu_limit:
@@ -307,4 +324,10 @@ class ResourceScheduler:
                 "task_id, seed, input hash and result ordering are immutable; only dispatch wall time changes"
             ),
             "events": list(self.events),
+            "excluded_families": sorted(self.excluded_families),
+            "random_forest_ready_queue_count": 0,
+            "random_forest_dispatched_count": sum(
+                item.get("event") == "dispatch"
+                and item.get("family") == "random_forest" for item in self.events
+            ),
         }

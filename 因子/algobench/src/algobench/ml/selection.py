@@ -130,10 +130,13 @@ def representation_gates_from_oof(oof_daily: Any, seed_diagnostics: Any) -> dict
     }
 
 
-def _validated_daily(values: Mapping[str, Sequence[float]]) -> dict[str, np.ndarray]:
+def _validated_daily(
+    values: Mapping[str, Sequence[float]], family_priority: Sequence[str] = FAMILY_PRIORITY,
+) -> dict[str, np.ndarray]:
     result = {key: np.asarray(value, dtype=np.float64) for key, value in values.items()}
-    if set(result) != set(FAMILY_PRIORITY):
-        raise ContractError("cross-family selector requires all 16 eligible family champions")
+    priority = tuple(str(item) for item in family_priority)
+    if not priority or len(priority) != len(set(priority)) or set(result) != set(priority):
+        raise ContractError("cross-family selector requires the exact eligible family champions")
     lengths = {value.size for value in result.values()}
     if len(lengths) != 1 or next(iter(lengths)) < 5 or not all(np.isfinite(value).all() for value in result.values()):
         raise ContractError("cross-family daily RankIC must be finite and aligned")
@@ -146,16 +149,37 @@ def automatic_final_set(
     *,
     representation_gates: Mapping[str, bool],
     reporting_replicates: int = 5000,
+    family_priority: Sequence[str] = FAMILY_PRIORITY,
+    no_rf_identity: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Apply PLAN 6.8 without discretionary input or Final metrics."""
-    daily = _validated_daily(family_daily_rankic)
-    if set(exact_family_selections) != set(FAMILY_PRIORITY):
+    priority = tuple(str(item) for item in family_priority)
+    daily = _validated_daily(family_daily_rankic, priority)
+    if set(exact_family_selections) != set(priority):
         raise ContractError("exact full-Development family selections are incomplete")
-    rf_selection_identity = _screened_rf_selection_identity(exact_family_selections)
+    if no_rf_identity is None:
+        if priority != FAMILY_PRIORITY:
+            raise ContractError("non-default selector universe requires no-RF identity")
+        rf_selection_identity = _screened_rf_selection_identity(exact_family_selections)
+    else:
+        from .no_rf_contract import NO_RF_FAMILY
+
+        if NO_RF_FAMILY in priority or NO_RF_FAMILY in exact_family_selections:
+            raise ContractError("random_forest is forbidden in no-RF cross-family selection")
+        required_identity = {
+            "candidate_table_logical_hash", "design_logical_hash",
+            "protocol_logical_hash", "manifest_hash", "selection_universe_hash",
+            "study_identity",
+        }
+        if set(no_rf_identity) != required_identity or any(
+            _HEX64.fullmatch(str(no_rf_identity[key])) is None for key in required_identity
+        ):
+            raise ContractError("no-RF cross-family study identity is invalid")
+        rf_selection_identity = None
     if set(representation_gates) != set(REPRESENTATION_PRIORITY):
         raise ContractError("representation gate decisions are incomplete")
     cross = paired_one_se(
-        daily, FAMILY_PRIORITY, block_length=5, replicates=reporting_replicates,
+        daily, priority, block_length=5, replicates=reporting_replicates,
     )
     positive = [family for family in cross["acceptance_set"] if float(daily[family].mean()) > 0]
     if positive:
@@ -204,6 +228,11 @@ def automatic_final_set(
             "indices_sha256": representation_selector["indices_sha256"],
         },
         "rf_selection_identity": rf_selection_identity,
+        "rf_contract_status": (
+            "two_stage_screened" if no_rf_identity is None
+            else "excluded_by_user_approved_contract"
+        ),
+        "no_rf_study_identity": None if no_rf_identity is None else dict(no_rf_identity),
         "selector_input_forbidden_metrics_absent": True,
         "discretionary_override_used": False,
     }
@@ -297,6 +326,91 @@ def build_freeze_payload(
     }
 
 
+def build_no_rf_freeze_payload(
+    selection: Mapping[str, Any],
+    *,
+    study_id: str,
+    feature_hash: str,
+    data_hash: str,
+    candidate_table_hash: str,
+    identity: Mapping[str, str],
+    no_rf_contract_hash: str,
+    code_revision: str,
+    environment_hash: str,
+    selection_rules: Mapping[str, Any],
+    weight_rules: Mapping[str, Any],
+    cv_rules: Mapping[str, Any],
+    metric_rules: Mapping[str, Any],
+    factor_signs: Mapping[str, int],
+    factor_order: Sequence[str],
+) -> dict[str, Any]:
+    """Build the executable freeze payload for the no-RF selection universe."""
+
+    pipelines = list(selection.get("pipelines", []))
+    required_identity = {
+        "candidate_table_logical_hash", "design_logical_hash",
+        "protocol_logical_hash", "manifest_hash", "selection_universe_hash",
+        "study_identity",
+    }
+    if (
+        not pipelines or len(pipelines) > 5
+        or selection.get("rf_contract_status") != "excluded_by_user_approved_contract"
+        or set(identity) != required_identity
+        or any(_HEX64.fullmatch(str(value)) is None for value in identity.values())
+        or _HEX64.fullmatch(str(no_rf_contract_hash)) is None
+    ):
+        raise ContractError("no-RF automatic selection/freeze identity differs")
+    if any(item.get("family") == "random_forest" for item in pipelines):
+        raise ContractError("random_forest pipeline is forbidden in no-RF freeze")
+    if (
+        len(factor_signs) != 127 or len(factor_order) != 127
+        or set(factor_order) != set(factor_signs)
+        or set(factor_signs.values()) - {-1, 1}
+    ):
+        raise ContractError("frozen single-factor Development signs differ")
+    return {
+        "study_id": study_id, "feature_hash": feature_hash, "data_hash": data_hash,
+        "preprocessing": "same_day_robust_z_clip10",
+        "candidate_table_hash": candidate_table_hash,
+        "design_contract_hash": identity["design_logical_hash"],
+        "protocol_contract_hash": identity["protocol_logical_hash"],
+        "no_rf_contract_hash": no_rf_contract_hash,
+        "manifest_hash": identity["manifest_hash"],
+        "selection_universe_hash": identity["selection_universe_hash"],
+        "study_identity": identity["study_identity"],
+        "compatible_with_intraday_ml_exact_contract_v1": False,
+        "compatible_with_intraday_ml_rf_screening_contract_v1": False,
+        "random_forest_status": "excluded_by_user_approved_contract",
+        "selection_rules": dict(selection_rules), "weight_rules": dict(weight_rules),
+        "cv_rules": dict(cv_rules), "metric_rules": dict(metric_rules),
+        "primary_pipeline": selection["primary_pipeline"],
+        "primary_role": selection["primary_role"],
+        "selection_status": selection["status"],
+        "selection_artifact_hash": selection["selection_logical_sha256"],
+        "final_pipelines": list(selection["final_pipelines"]),
+        "pipeline_specs": {
+            item["pipeline_id"]: {
+                key: item[key] for key in (
+                    "candidate_id", "family", "base_id", "half_life_H",
+                    "hyperparameters", "checkpoint", "candidate_order",
+                )
+            } for item in pipelines
+        },
+        "pipeline_base_configs": {
+            item["pipeline_id"]: item["base_config"] for item in pipelines
+        },
+        "seeds": [20260804, 20260817, 20260831],
+        "single_factor_signs": dict(factor_signs),
+        "single_factor_order": list(factor_order),
+        "single_factor_multiplicity": {
+            "method": "Benjamini-Yekutieli", "q": 0.05,
+            "block_length": 5, "replicates": 10000,
+            "bh_sensitivity_only": True,
+        },
+        "code_revision": code_revision, "environment_hash": environment_hash,
+    }
+
+
 def build_attribution_unit_specs(
     fold_manifest: Mapping[str, Any],
     inner_selection_payloads: Sequence[Mapping[str, Any]],
@@ -306,6 +420,8 @@ def build_attribution_unit_specs(
     feature_names: Sequence[str],
     feature_metadata: Sequence[Mapping[str, Any]],
     correlation_clusters: Mapping[str, Mapping[str, Sequence[int]]],
+    family_priority: Sequence[str] = FAMILY_PRIORITY,
+    no_rf_contract: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Resolve every OOF family champion to executable attribution work."""
     from .development import render_raw_linear_candidates
@@ -316,8 +432,15 @@ def build_attribution_unit_specs(
     if len(feature_metadata) != 127 or [str(row.get("factor_id")) for row in feature_metadata] != list(feature_names):
         raise ContractError("attribution feature metadata order differs")
     raw = render_raw_linear_candidates(candidate_table, feature_hash)
+    priority = tuple(str(item) for item in family_priority)
+    if no_rf_contract is not None:
+        from .no_rf_contract import validate_no_rf_family_universe
+
+        validate_no_rf_family_universe(
+            priority, no_rf_contract, purpose="attribution", require_complete=True,
+        )
     predictive = render_predictive_candidates(
-        candidate_table, tuple(family for family in FAMILY_PRIORITY if family not in {
+        candidate_table, tuple(family for family in priority if family not in {
             "raw_ridge", "raw_lasso", "raw_elastic_net",
         }),
         feature_hash=feature_hash,
@@ -360,7 +483,7 @@ def build_attribution_unit_specs(
             indices = list(values)
             if len(indices) < 2 or min(indices) < 0 or max(indices) >= 127:
                 raise ContractError(f"train-only correlation cluster invalid: {fold_id}/{name}")
-        for family in FAMILY_PRIORITY:
+        for family in priority:
             candidate_id = selected.get((fold_id, family))
             if candidate_id not in candidates:
                 raise ContractError(f"OOF selected candidate is absent: {fold_id}/{family}")

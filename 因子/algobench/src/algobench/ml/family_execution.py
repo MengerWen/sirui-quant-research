@@ -338,6 +338,14 @@ def run_unified_family_execution(
 
     output_root = Path(output_root)
     scratch_root = Path(scratch_root)
+    policy = stage_contract.get("family_policy", {})
+    if isinstance(policy, Mapping) and policy.get("excluded_families"):
+        excluded = set(str(item) for item in policy["excluded_families"])
+        unexpected = [task.task_id for task in plan.graph.tasks if task.family in excluded]
+        if unexpected:
+            raise ContractError(
+                f"excluded-family tasks reached unified publication: {unexpected}"
+            )
     if output_root.exists() or scratch_root.exists():
         raise ContractError("unified output and scratch roots must both be absent")
     if not business_revision:

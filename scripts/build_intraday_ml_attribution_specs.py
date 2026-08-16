@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json
-from algobench.ml.contracts import load_contract_bundle
+from algobench.ml.contracts import load_no_rf_contract_bundle
 from algobench.ml.selection import build_attribution_unit_specs
 
 
@@ -26,7 +26,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     try:
-        bundle = load_contract_bundle(args.config_dir)
+        bundle = load_no_rf_contract_bundle(args.config_dir)
         dataset = json.loads(args.dataset_manifest.read_text(encoding="utf-8"))
         folds = json.loads(args.nested_folds.read_text(encoding="utf-8"))
         selections = [json.loads(path.read_text(encoding="utf-8")) for path in args.inner_selection]
@@ -37,6 +37,8 @@ def main() -> int:
             feature_hash=dataset["feature_inventory_logical_hash"],
             feature_names=dataset["feature_ids"], feature_metadata=dataset["feature_metadata"],
             correlation_clusters=clusters,
+            family_priority=bundle.required_families,
+            no_rf_contract=bundle.no_rf,
         )
         atomic_write_json(args.output, specs)
         return 0
