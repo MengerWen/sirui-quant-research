@@ -88,6 +88,40 @@ def _selected_task_paths(manifest_path: Path) -> tuple[Path, list[Path]]:
     return by_family["pspline_gam"][0], by_family["xgboost"][:4]
 
 
+def _freeze_no_rf_task_inventory(source: Path, target: Path) -> Path:
+    manifest = json.loads(source.read_text(encoding="utf-8"))
+    by_family: dict[str, list[Path]] = {"pspline_gam": [], "xgboost": []}
+    source_family_counts: dict[str, int] = {}
+    for item in manifest["tasks"]:
+        task_path = Path(item["path"])
+        task = json.loads(task_path.read_text(encoding="utf-8"))
+        family = str(task["family"])
+        source_family_counts[family] = source_family_counts.get(family, 0) + 1
+        if family in by_family:
+            by_family[family].append(task_path)
+    selected_paths = [*by_family["pspline_gam"][:1], *by_family["xgboost"][:4]]
+    selected = [{
+        "path": str(path), "sha256": _sha256(path),
+        "family": str(json.loads(path.read_text(encoding="utf-8"))["family"]),
+    } for path in selected_paths]
+    if [row["family"] for row in selected] != ["pspline_gam", *("xgboost",) * 4]:
+        raise RuntimeError("no-RF mixed canary selected task inventory differs")
+    frozen = {
+        "schema_version": "intraday_ml_no_rf_mixed_task_inventory_v1",
+        "source_manifest_path": str(source.resolve()),
+        "source_manifest_sha256": _sha256(source),
+        "source_family_counts": source_family_counts,
+        "source_random_forest_records_rejected": source_family_counts.get("random_forest", 0),
+        "tasks": selected,
+        "task_count": len(selected),
+        "random_forest_task_inventory_count": 0,
+        "random_forest_ready_queue_count": 0,
+        "random_forest_dispatch_allowed": False,
+    }
+    _write_new(target, frozen)
+    return target
+
+
 def _tasks(
     manifest_path: Path, ae_input: Path, output_root: Path,
 ):
@@ -132,6 +166,9 @@ def main() -> int:
     if args.output_root.exists():
         raise RuntimeError("mixed canary output root must be absent")
     args.output_root.mkdir(parents=True)
+    no_rf_task_manifest = _freeze_no_rf_task_inventory(
+        args.task_manifest, args.output_root / "NO_RF_MIXED_TASK_INVENTORY.json",
+    )
     bundle = load_no_rf_contract_bundle(ROOT / "因子/algobench/configs")
     runtime = bundle.stages["runtime_compute"]
     summaries = []
@@ -150,7 +187,7 @@ def main() -> int:
                 timeline.setdefault(task.task_id, {})[event] = time.perf_counter() - started
 
         results = scheduler.run(
-            _tasks(args.task_manifest, args.ae_input, args.output_root / label),
+            _tasks(no_rf_task_manifest, args.ae_input, args.output_root / label),
             event_callback=callback,
         )
         summaries.append({
@@ -185,7 +222,10 @@ def main() -> int:
         "business_run_revision": args.expected_revision,
         "observational_comparison_only": True,
         "study_id": None,
-        "task_manifest_sha256": _sha256(args.task_manifest), "ae_input_sha256": _sha256(args.ae_input),
+        "source_task_manifest_sha256": _sha256(args.task_manifest),
+        "no_rf_task_manifest_path": str(no_rf_task_manifest.resolve()),
+        "no_rf_task_manifest_sha256": _sha256(no_rf_task_manifest),
+        "ae_input_sha256": _sha256(args.ae_input),
         "serial": summaries[0], "parallel": summaries[1],
         "serial_parallel_hashes_equal": hashes_equal,
         "speedup": summaries[0]["wall_seconds"] / summaries[1]["wall_seconds"],

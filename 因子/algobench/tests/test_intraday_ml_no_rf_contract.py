@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
+import sys
 
 import numpy as np
 import pytest
@@ -243,3 +245,26 @@ def test_no_rf_entrypoints_do_not_import_or_call_rf_training() -> None:
         assert "fit_random_forest" not in source
         assert "build_random_forest_task_graph" not in source
         assert "load_contract_bundle" not in source
+
+
+def test_mixed_canary_freezes_a_zero_rf_task_inventory(tmp_path: Path) -> None:
+    sys.path.insert(0, str(REPO / "scripts"))
+    from benchmark_intraday_ml_mixed_scheduler import _freeze_no_rf_task_inventory
+
+    tasks = []
+    for index, family in enumerate((
+        "random_forest", "xgboost", "pspline_gam", "xgboost", "xgboost",
+        "random_forest", "xgboost", "adaboost",
+    )):
+        path = tmp_path / f"task_{index}.json"
+        path.write_text(json.dumps({"family": family}), encoding="utf-8")
+        tasks.append({"path": str(path)})
+    source = tmp_path / "source.json"
+    source.write_text(json.dumps({"tasks": tasks}), encoding="utf-8")
+    target = _freeze_no_rf_task_inventory(source, tmp_path / "no_rf.json")
+    frozen = json.loads(target.read_text(encoding="utf-8"))
+    assert [item["family"] for item in frozen["tasks"]] == [
+        "pspline_gam", "xgboost", "xgboost", "xgboost", "xgboost",
+    ]
+    assert frozen["source_random_forest_records_rejected"] == 2
+    assert frozen["random_forest_task_inventory_count"] == 0
