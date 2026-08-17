@@ -367,7 +367,7 @@ def fit_predictive_candidate(
         return fit_adaboost(
             x, y, sample_weight, base_depth=int(hp["base_depth"]),
             learning_rate=float(hp["learning_rate"]), seed32=seed,
-            n_estimators=candidate.checkpoint,
+            n_estimators=candidate.checkpoint, device=resolved_booster_device,
         )
     if family == "hist_gbrt":
         if candidate.checkpoint is None:
@@ -577,7 +577,7 @@ def fit_checkpoint_group_result(
                 model = fit_adaboost(
                     x, y, sample_weight, base_depth=int(hp["base_depth"]),
                     learning_rate=float(hp["learning_rate"]), seed32=seed,
-                    n_estimators=maximum,
+                    n_estimators=maximum, device=resolved_booster_device,
                 )
         except Exception as exc:
             return _fit_failure_result(candidates, checkpoints, exc)

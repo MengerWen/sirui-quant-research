@@ -64,7 +64,7 @@ def _execution_devices(candidates: Sequence[PredictiveCandidate]) -> tuple[str, 
 
     families = {item.family for item in candidates}
     ae_families = families & {"ae_ridge", "raw_plus_ae_ridge"}
-    booster_families = families & {"lightgbm", "xgboost"}
+    booster_families = families & {"adaboost", "lightgbm", "xgboost"}
     ae_device = "cpu"
     booster_device = "cpu"
     if ae_families:

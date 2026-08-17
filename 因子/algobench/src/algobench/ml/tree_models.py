@@ -48,8 +48,17 @@ def fit_random_forest(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *
     return model
 
 
-def fit_adaboost(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, base_depth: int, learning_rate: float, seed32: int, n_estimators: int = 600) -> AdaBoostRegressor:
+def fit_adaboost(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, base_depth: int, learning_rate: float, seed32: int, n_estimators: int = 600, device: str = "cpu") -> Any:
     features, target, weight = _finite_inputs(x, y, sample_weight)
+    if device in {"cuda", "cuda:0"}:
+        from .adaboost_cuda import CudaPresortedAdaBoostRegressor
+
+        return CudaPresortedAdaBoostRegressor(
+            base_depth=base_depth, learning_rate=learning_rate,
+            random_state=seed32, n_estimators=n_estimators,
+        ).fit(features, target, weight)
+    if device != "cpu":
+        raise ContractError(f"AdaBoost device is not frozen: {device}")
     # sklearn's tree builder consumes float32 internally.  Converting once at
     # the family boundary avoids retaining the redundant float64 design during
     # every weak-tree fit; the real 777,192-row gate proved tree structure and
