@@ -3,7 +3,9 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from algobench.ml.model_adapters import PredictiveCandidate
-from algobench.ml.predictive_execution_v2 import _execution_devices, _ranking, _signature
+from algobench.ml.predictive_execution_v2 import (
+    TASK_PHASES, _execution_devices, _phase_record, _ranking, _signature,
+)
 from algobench.ml.predictive_tasks_v2 import build_fine_predictive_task_graph_v2
 
 
@@ -138,3 +140,11 @@ def test_fine_executor_passes_frozen_cuda_backend_to_boosters(monkeypatch) -> No
         lambda family: "cuda" if family == "xgboost" else "cpu",
     )
     assert _execution_devices(_boosting_candidates()) == ("cpu", "cuda")
+
+
+def test_fine_executor_emits_the_seven_frozen_phase_timings() -> None:
+    phases = _phase_record({"solve": 1.25, "predict": 0.5})
+    assert tuple(phases) == TASK_PHASES
+    assert phases["solve"] == 1.25
+    assert phases["predict"] == 0.5
+    assert all(value == 0.0 for key, value in phases.items() if key not in {"solve", "predict"})

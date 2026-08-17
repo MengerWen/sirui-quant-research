@@ -33,6 +33,19 @@ from .splits import inner_walk_forward
 from .task_graph import TaskGraph
 
 
+TASK_PHASES = (
+    "assembly", "statistics", "solve", "predict", "evaluate", "serialize", "reduce",
+)
+
+
+def _phase_record(values: Mapping[str, float] | None = None) -> dict[str, float]:
+    source = {} if values is None else values
+    unknown = set(source) - set(TASK_PHASES)
+    if unknown:
+        raise ContractError(f"unknown predictive task phase timings: {sorted(unknown)}")
+    return {key: float(source.get(key, 0.0)) for key in TASK_PHASES}
+
+
 def _candidate_record(candidate: PredictiveCandidate) -> dict[str, Any]:
     return {
         "candidate_id": candidate.candidate_id, "family": candidate.family,
@@ -91,12 +104,20 @@ def _ranking(daily: Mapping[str, Sequence[float]], order: Sequence[str]) -> list
 
 def _write_shard(root: Path, task: TaskSpec, payload: Mapping[str, Any], scores: Mapping[str, np.ndarray] | None = None) -> dict[str, Any]:
     root.mkdir(parents=True, exist_ok=True)
-    atomic_write_json(root / "TASK_RESULT.json", dict(payload))
+    document = dict(payload)
+    phases = _phase_record(document.get("phase_seconds"))
+    document["phase_seconds"] = phases
+    started = time.perf_counter()
+    atomic_write_json(root / "TASK_RESULT.json", document)
     if scores:
         with (root / "SCORES.npz").open("wb") as handle:
             np.savez(handle, **{key: np.asarray(value, dtype=np.float64) for key, value in scores.items()})
             handle.flush()
             os.fsync(handle.fileno())
+    phases["serialize"] += time.perf_counter() - started
+    # The timing is part of the immutable task payload, so publish the final
+    # payload once more before the shard manifest is committed.
+    atomic_write_json(root / "TASK_RESULT.json", document)
     shard = commit_task_shard(root, task, result={"payload": "TASK_RESULT.json"})
     return {"task_root": str(root.resolve()), "shard_sha256": shard.manifest_sha256}
 
@@ -173,7 +194,7 @@ def _execute_fit(
     dataset = _dataset(manifest, feature_root, label_root, shared_root)
     train_dates, validation_dates, fold_id = _fit_dates(task, manifest, folds)
     predictors: dict[str, Any] = {}
-    phase_seconds: dict[str, float] = {}
+    phase_seconds = _phase_record()
     pca_cache: dict[Any, Any] = {}
     ae_cache: dict[Any, Any] = {}
     pspline_cache: dict[Any, Any] = {}
@@ -186,6 +207,7 @@ def _execute_fit(
     fit_data: dict[int, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
     for half_life in sorted({item.half_life for item in active}):
         fit_data[half_life] = dataset.fit_data(train_dates, half_life)
+    validation_days = {value: dataset.day(value) for value in validation_dates}
     phase_seconds["assembly"] = time.perf_counter() - started_assembly
     started_fit = time.perf_counter()
     for half_life in sorted(fit_data):
@@ -219,14 +241,33 @@ def _execute_fit(
     phase_seconds["solve"] = time.perf_counter() - started_fit
     score_arrays: dict[str, np.ndarray] = {}
     records = []
-    started_predict = time.perf_counter()
+    predict_seconds = 0.0
+    evaluate_seconds = 0.0
     for candidate in active:
         daily_values = []
         keys: dict[str, str] = {}
         predictor = predictors[candidate.candidate_id]
         for date_value in validation_dates:
-            day = dataset.day(date_value)
-            value, score = _candidate_rankic(day, predictor)
+            day = validation_days[date_value]
+            started_predict = time.perf_counter()
+            score = np.full(day.features.shape[0], np.nan, dtype=np.float64)
+            score[day.prediction_mask] = predictor.predict(
+                day.features[day.prediction_mask]
+            )
+            predict_seconds += time.perf_counter() - started_predict
+            started_evaluate = time.perf_counter()
+            if day.data_valid:
+                evaluation = score[day.evaluation_mask]
+                if not np.isfinite(evaluation).all() or np.ptp(evaluation) <= 1e-12:
+                    raise ContractError(
+                        f"candidate score failed on data-valid date {day.value}"
+                    )
+                value = daily_rankic(
+                    evaluation, day.raw_return[day.evaluation_mask]
+                )
+            else:
+                value = np.nan
+            evaluate_seconds += time.perf_counter() - started_evaluate
             key = f"s{len(score_arrays):06d}"
             score_arrays[key] = score
             keys[date_value] = key
@@ -236,7 +277,8 @@ def _execute_fit(
             **_candidate_record(candidate), "inner_fold_id": fold_id,
             "seed": task.seed, "daily_rankic": daily_values, "score_keys": keys,
         })
-    phase_seconds["predict_evaluate"] = time.perf_counter() - started_predict
+    phase_seconds["predict"] = predict_seconds
+    phase_seconds["evaluate"] = evaluate_seconds
     return _write_shard(shard_root / task.task_id, task, {
         "schema_version": "intraday_ml_fine_fit_task_v2", "status": "complete",
         "phase": phase, "task_id": task.task_id,
@@ -250,6 +292,7 @@ def _execute_fit(
 
 
 def _reduce_coarse(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpec]) -> dict[str, Any]:
+    reduce_started = time.perf_counter()
     rows: dict[str, dict[str, Any]] = {}
     daily: dict[str, list[float]] = {}
     failures: list[dict[str, Any]] = []
@@ -280,10 +323,12 @@ def _reduce_coarse(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpe
         "eliminated_candidate_ids": [item for item in ranking if item not in accepted],
         "algorithmically_unreachable_candidate_failures": failures,
         "audit_only_not_oof": True,
+        "phase_seconds": {"reduce": time.perf_counter() - reduce_started},
     })
 
 
 def _reduce_broad(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpec]) -> dict[str, Any]:
+    reduce_started = time.perf_counter()
     rows: dict[str, dict[str, Any]] = {}
     daily: dict[str, list[float]] = {}
     failures: list[dict[str, Any]] = []
@@ -317,6 +362,7 @@ def _reduce_broad(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpec
         "promoted_candidate_ids_by_family": promoted,
         "selectors_by_family": selectors, "daily_rankic_by_candidate": daily,
         "algorithmically_unreachable_candidate_failures": failures,
+        "phase_seconds": {"reduce": time.perf_counter() - reduce_started},
     })
 
 
@@ -336,6 +382,7 @@ def _reduce_final(
     shared_root: Path, shard_root: Path, specs: Mapping[str, TaskSpec],
     indirect_dependencies: Mapping[str, Sequence[str]], candidates: Mapping[str, PredictiveCandidate],
 ) -> dict[str, Any]:
+    reduce_started = time.perf_counter()
     broad_id = task.dependencies[0]
     broad, _ = _load_shard(shard_root, broad_id, specs)
     fit_ids = tuple(indirect_dependencies[broad_id]) + tuple(task.dependencies[1:])
@@ -373,6 +420,7 @@ def _reduce_final(
         "schema_version": "intraday_ml_fine_final_selection_v2", "status": "complete",
         "context_fold": task.selection_context["context_fold"],
         "selected_by_family": selected, "daily_rankic_by_candidate": final_daily_all,
+        "phase_seconds": {"reduce": time.perf_counter() - reduce_started},
     })
 
 
@@ -381,6 +429,7 @@ def _reduce_oof(
     label_root: Path, shared_root: Path, shard_root: Path, specs: Mapping[str, TaskSpec],
     business_revision: str,
 ) -> dict[str, Any]:
+    reduce_started = time.perf_counter()
     payloads = []
     score_records: dict[tuple[str, str, int], dict[str, np.ndarray]] = {}
     for dependency in task.dependencies:
@@ -432,12 +481,18 @@ def _reduce_oof(
             }))
     root = shard_root / task.task_id
     root.mkdir(parents=True, exist_ok=True)
+    started_serialize = time.perf_counter()
     pd.concat(prediction_parts, ignore_index=True).to_parquet(root / "OUTER_OOF.parquet", index=False)
     pd.DataFrame(daily_rows).to_parquet(root / "DAILY_RANKIC.parquet", index=False)
     pd.DataFrame(seed_rows).to_parquet(root / "SEED_DIAGNOSTICS.parquet", index=False)
+    serialize_seconds = time.perf_counter() - started_serialize
     return _write_shard(root, task, {
         "schema_version": "intraday_ml_fine_outer_oof_v2", "status": "complete",
         "outer_fold": task.outer_fold, "selected_by_family": selected,
+        "phase_seconds": {
+            "reduce": time.perf_counter() - reduce_started - serialize_seconds,
+            "serialize": serialize_seconds,
+        },
     })
 
 
