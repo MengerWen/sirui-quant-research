@@ -8,6 +8,7 @@ selection and OOF reducers are explicit DAG barriers.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 from typing import Any, Mapping, Sequence
 
@@ -261,6 +262,7 @@ def build_fine_predictive_task_graph_v2(
     shared_promotion_tasks: dict[
         tuple[tuple[str, ...], str, tuple[object, ...], int], TaskSpec
     ] = {}
+    promotion_reducer_dependencies: dict[str, set[str]] = {}
     for context_id, inner_folds, is_final in _contexts(dataset_manifest, fold_manifest):
         for family in families:
             if family in AE_FAMILIES and family == "raw_plus_ae_ridge":
@@ -410,7 +412,7 @@ def build_fine_predictive_task_graph_v2(
                                     "coarse_screen_artifact_dependency": (
                                         coarse_dependency
                                     ),
-                                    "promotion_artifact_dependency": None,
+                                    "promotion_artifact_dependencies": [],
                                     "shared_head_families": list(task_families),
                                 },
                                 outer_fold=None,
@@ -435,6 +437,9 @@ def build_fine_predictive_task_graph_v2(
                             tasks.append(spec)
                             shared_promotion_tasks[shared_key] = spec
                             order += 1
+                        promotion_reducer_dependencies.setdefault(
+                            spec.task_id, set()
+                        ).add(reducer.task_id)
                         promotion_ids.append(spec.task_id)
 
             selector = make_task_spec(
@@ -507,4 +512,26 @@ def build_fine_predictive_task_graph_v2(
                 tasks.append(oof)
                 order += 1
 
-    return TaskGraph(tuple(tasks))
+    # A promoted-seed fit may be shared by several outer selection contexts
+    # that contain the same exact inner fold.  Bind it to every corresponding
+    # broad reducer and execute the union of their promoted candidates.  This
+    # retains exact-fold fit reuse without running the whole static promotion
+    # inventory before the registered top-five/paired-one-SE decision exists.
+    promotion_dependencies = {
+        task_id: tuple(sorted(values))
+        for task_id, values in promotion_reducer_dependencies.items()
+    }
+    rebound_tasks = []
+    for task in tasks:
+        reducers = promotion_dependencies.get(task.task_id)
+        if reducers is None:
+            rebound_tasks.append(task)
+            continue
+        selection_context = dict(task.selection_context)
+        selection_context["promotion_artifact_dependencies"] = list(reducers)
+        rebound_tasks.append(replace(
+            task,
+            selection_context=selection_context,
+            dependencies=tuple(dict.fromkeys((*task.dependencies, *reducers))),
+        ))
+    return TaskGraph(tuple(rebound_tasks))

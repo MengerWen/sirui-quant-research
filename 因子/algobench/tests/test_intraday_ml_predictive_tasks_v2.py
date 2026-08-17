@@ -71,6 +71,20 @@ def test_fine_graph_has_context_inner_h_configuration_fit_units_and_reducers() -
         and "exact_fold_dates" in task.selection_context
         for task in broad
     )
+    promotion = [
+        task for task in graph.tasks
+        if task.selection_context["phase"] == "promoted_seed_fit"
+    ]
+    assert promotion
+    assert all(
+        task.selection_context["promotion_artifact_dependencies"]
+        for task in promotion
+    )
+    assert all(
+        set(task.selection_context["promotion_artifact_dependencies"])
+        <= set(task.dependencies)
+        for task in promotion
+    )
 
 
 def test_exact_duplicate_inner_dates_share_one_broad_fit_shard() -> None:
@@ -108,6 +122,21 @@ def test_exact_duplicate_inner_dates_share_one_broad_fit_shard() -> None:
         for dependency in reducer.dependencies[1:]
     )
     assert promoted_use and max(promoted_use.values()) == 2
+    promotion_specs = {
+        task.task_id: task for task in graph.tasks
+        if task.selection_context["phase"] == "promoted_seed_fit"
+    }
+    shared_ids = [
+        task_id for task_id, use_count in promoted_use.items()
+        if use_count == 2
+    ]
+    assert shared_ids
+    assert all(
+        len(promotion_specs[task_id].selection_context[
+            "promotion_artifact_dependencies"
+        ]) == 2
+        for task_id in shared_ids
+    )
 
 
 def test_boosting_coarse_screen_is_a_global_parent_of_full_grid_tasks() -> None:

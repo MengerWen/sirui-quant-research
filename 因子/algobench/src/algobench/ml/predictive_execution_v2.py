@@ -183,17 +183,24 @@ def _execute_fit(
         screen, _ = _load_shard(shard_root, dependency, specs)
         promoted = set(screen["promoted_signatures"])
         active = [item for item in active if _signature(item) in promoted]
-    if (
-        phase == "promoted_seed_fit"
-        and task.selection_context.get("promotion_artifact_dependency") is not None
-    ):
-        dependency = str(task.selection_context["promotion_artifact_dependency"])
-        promotion, _ = _load_shard(shard_root, dependency, specs)
-        promoted = {
-            candidate_id
-            for values in promotion["promoted_candidate_ids_by_family"].values()
-            for candidate_id in values
-        }
+    if phase == "promoted_seed_fit":
+        dependencies = tuple(str(item) for item in task.selection_context.get(
+            "promotion_artifact_dependencies", ()
+        ))
+        if not dependencies:
+            raise ContractError(
+                "promoted-seed fit lacks its frozen broad-selection dependencies"
+            )
+        promoted: set[str] = set()
+        for dependency in dependencies:
+            promotion, _ = _load_shard(shard_root, dependency, specs)
+            promoted.update(
+                candidate_id
+                for values in promotion[
+                    "promoted_candidate_ids_by_family"
+                ].values()
+                for candidate_id in values
+            )
         active = [item for item in active if item.candidate_id in promoted]
     if not active:
         return _write_shard(shard_root / task.task_id, task, {
