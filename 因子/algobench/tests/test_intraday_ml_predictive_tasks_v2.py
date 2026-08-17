@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from algobench.ml.model_adapters import PredictiveCandidate
-from algobench.ml.predictive_execution_v2 import _ranking, _signature
+from algobench.ml.predictive_execution_v2 import _execution_devices, _ranking, _signature
 from algobench.ml.predictive_tasks_v2 import build_fine_predictive_task_graph_v2
 
 
@@ -130,3 +130,11 @@ def test_fine_executor_uses_checkpoint_signature_and_frozen_order_ties() -> None
     assert _signature(candidates[0]) == "X01|200"
     order = (candidates[0].candidate_id, candidates[1].candidate_id)
     assert _ranking({order[0]: [0.1, 0.2], order[1]: [0.1, 0.2]}, order) == list(order)
+
+
+def test_fine_executor_passes_frozen_cuda_backend_to_boosters(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "algobench.ml.predictive_execution_v2.family_backend",
+        lambda family: "cuda" if family == "xgboost" else "cpu",
+    )
+    assert _execution_devices(_boosting_candidates()) == ("cpu", "cuda")

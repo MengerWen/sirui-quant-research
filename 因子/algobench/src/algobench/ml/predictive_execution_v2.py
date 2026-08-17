@@ -43,6 +43,29 @@ def _signature(candidate: PredictiveCandidate) -> str:
     return f"{candidate.base_id}|{candidate.checkpoint}"
 
 
+def _execution_devices(candidates: Sequence[PredictiveCandidate]) -> tuple[str, str]:
+    """Resolve the frozen AE and booster devices without permitting fallback."""
+
+    families = {item.family for item in candidates}
+    ae_families = families & {"ae_ridge", "raw_plus_ae_ridge"}
+    booster_families = families & {"lightgbm", "xgboost"}
+    ae_device = "cpu"
+    booster_device = "cpu"
+    if ae_families:
+        backends = {family_backend(family) for family in ae_families}
+        if len(backends) != 1:
+            raise ContractError("shared autoencoder heads have different frozen backends")
+        backend = backends.pop()
+        ae_device = "cuda:0" if backend in {"cuda", "cuda:0"} else "cpu"
+    if booster_families:
+        backends = {family_backend(family) for family in booster_families}
+        if len(backends) != 1:
+            raise ContractError("one booster task has different frozen backends")
+        backend = backends.pop()
+        booster_device = "cuda" if backend in {"cuda", "cuda:0"} else "cpu"
+    return ae_device, booster_device
+
+
 def _selector(value: Mapping[str, Sequence[float]], order: Sequence[str], *, multiplier: float) -> dict[str, Any]:
     result = paired_one_se(value, order, multiplier=multiplier)
     return {
@@ -153,6 +176,7 @@ def _execute_fit(
     pspline_cache: dict[Any, Any] = {}
     sparse_cache: dict[Any, Any] = {}
     booster_cache: dict[tuple[object, ...], object] = {}
+    ae_device, booster_device = _execution_devices(active)
     started_assembly = time.perf_counter()
     fit_data: dict[int, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
     for half_life in sorted({item.half_life for item in active}):
@@ -172,7 +196,7 @@ def _execute_fit(
                 pspline_design_cache=pspline_cache, sparse_precompute_cache=sparse_cache,
                 booster_matrix_cache=booster_cache,
                 pspline_gram_row_block_size=pspline_row_block_size,
-                ae_device="cuda:0" if family_backend("ae_ridge") == "cuda:0" else "cpu",
+                ae_device=ae_device, booster_device=booster_device,
             )
             if result.failures:
                 detail = result.failures[0]
