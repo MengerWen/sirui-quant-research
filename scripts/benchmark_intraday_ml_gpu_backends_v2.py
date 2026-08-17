@@ -110,6 +110,7 @@ def main() -> int:
         shared_matrix = lgb.Dataset(
             x, label=y, weight=weight, free_raw_data=False,
             params={
+                "device_type": "cuda",
                 "max_bin": int(parameters["max_bin"]),
                 "data_random_seed": int(parameters["data_random_seed"]),
                 "feature_pre_filter": False,

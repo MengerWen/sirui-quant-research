@@ -151,7 +151,12 @@ def fit_lightgbm(
     parameters = render_lightgbm_config(base_config, seed=seed, device_type=device_type)
     training = dataset if dataset is not None else lgb.Dataset(
         features, label=target, weight=weight, free_raw_data=False,
-        params={"max_bin": int(parameters["max_bin"])},
+        params={
+            "device_type": str(parameters["device_type"]),
+            "max_bin": int(parameters["max_bin"]),
+            "data_random_seed": int(parameters["data_random_seed"]),
+            "feature_pre_filter": False,
+        },
     )
     model = lgb.train(parameters, training, num_boost_round=rounds)
     if model.current_iteration() != rounds:

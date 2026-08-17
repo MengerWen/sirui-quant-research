@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import sys
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -10,6 +12,7 @@ from algobench.ml.gam import fit_pspline_gam, second_difference_penalty
 from algobench.ml.tree_models import (
     fit_adaboost,
     fit_hist_gbrt_checkpoints,
+    fit_lightgbm,
     fit_random_forest,
     fit_regression_tree,
     load_frozen_family_table,
@@ -148,3 +151,31 @@ def test_booster_schema_drift_fails_closed() -> None:
     table = load_frozen_family_table(CONFIG, "lightgbm")["base_configs"][0]
     with pytest.raises(ContractError, match="schema drift"):
         render_lightgbm_config({**table, "unfrozen": 1}, seed=1)
+
+
+def test_lightgbm_cuda_dataset_is_constructed_for_the_frozen_backend(monkeypatch) -> None:
+    x, y, weight = data()
+    captured = {}
+
+    class FakeDataset:
+        def __init__(self, features, *, label, weight, free_raw_data, params):
+            captured["params"] = params
+
+    class FakeModel:
+        @staticmethod
+        def current_iteration() -> int:
+            return 200
+
+    def fake_train(parameters, training, *, num_boost_round):
+        captured["training"] = training
+        captured["parameters"] = parameters
+        captured["rounds"] = num_boost_round
+        return FakeModel()
+
+    monkeypatch.setattr("algobench.ml.tree_models.require_booster_dependencies", lambda *args: None)
+    monkeypatch.setitem(sys.modules, "lightgbm", SimpleNamespace(Dataset=FakeDataset, train=fake_train))
+    base = load_frozen_family_table(CONFIG, "lightgbm")["base_configs"][0]
+    fit_lightgbm(x, y, weight, base_config=base, seed=20260804, rounds=200, device_type="cuda")
+    assert captured["params"]["device_type"] == "cuda"
+    assert captured["params"]["data_random_seed"] == captured["parameters"]["data_random_seed"]
+    assert captured["params"]["feature_pre_filter"] is False
