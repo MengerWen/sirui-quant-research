@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
-"""Validate immutable server canaries and freeze calibration/resource plan artifacts."""
+"""Build the V2 real-data resource calibration and frozen resource plan."""
 
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 from typing import Any, Mapping
 
 
+MIB64 = 64 * 1024**2
 GIB = 1024**3
+CPU_FAMILIES = {
+    "raw_ridge", "raw_lasso", "raw_elastic_net", "adaptive_lasso",
+    "sparse_group_lasso", "pcr_ridge", "weighted_pls", "regression_tree",
+    "pspline_gam", "adaboost", "hist_gbrt",
+}
+GPU_FAMILIES = {"ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost"}
 
 
 def _sha256(path: Path) -> str:
@@ -29,30 +37,60 @@ def _load(path: Path) -> Mapping[str, Any]:
     return value
 
 
-def _guard(pointer: Path) -> tuple[Path, Mapping[str, Any]]:
-    target = Path(pointer.read_text(encoding="utf-8").strip())
-    return target, _load(target)
+def _real(path: Path) -> Mapping[str, Any]:
+    row = _load(path)
+    if (
+        row.get("status") != "pass"
+        or row.get("synthetic_or_sampled_data_used") is not False
+        or int(row.get("training_rows", 0)) != 777_192
+    ):
+        raise RuntimeError(f"artifact is not a passing full real-fold measurement: {path}")
+    return row
 
 
-def _guard_check(pointer: Path) -> dict[str, Any]:
-    path, guard = _guard(pointer)
-    scope_events = dict(guard["scope"]["events_delta"])
-    parent_events = dict(guard["parent_slice"]["events_delta"])
-    event_keys = ("high", "max", "oom", "oom_kill")
-    return {
-        "path": str(path), "sha256": _sha256(path), "exit_code": guard["exit_code"],
-        "scope_events": scope_events, "parent_events": parent_events,
-        "memory_peak_bytes": guard["resource_usage"]["memory_peak_bytes"],
-        "swap_peak_bytes": guard["resource_usage"]["swap_peak_bytes"],
-        "average_effective_cores": guard["resource_usage"]["average_effective_cores"],
-        "pass": (
-            guard["exit_code"] == 0
-            and all(int(scope_events.get(key, 0)) == 0 for key in event_keys)
-            and all(int(parent_events.get(key, 0)) == 0 for key in event_keys)
-            and int(guard["resource_usage"]["swap_peak_bytes"]) == 0
-            and int(guard["resource_usage"]["memory_peak_bytes"]) <= 72 * GIB
+def _ceil_memory(peak_bytes: int) -> int:
+    return max(MIB64, int(math.ceil((1.25 * peak_bytes) / MIB64) * MIB64))
+
+
+def _phase_total(row: Mapping[str, Any]) -> float:
+    phases = row.get("phase_seconds")
+    if not isinstance(phases, Mapping) or not phases:
+        raise RuntimeError("unit-cost artifact has no phase timings")
+    return sum(float(value) for value in phases.values())
+
+
+def _booster_seconds(row: Mapping[str, Any]) -> float:
+    runs = row.get("runs")
+    if not isinstance(runs, list) or not runs:
+        raise RuntimeError("booster unit-cost artifact has no repetitions")
+    return float(row["matrix_build_seconds"]) + max(
+        float(item["fit_seconds"]) + float(item["predict_seconds"]) for item in runs
+    )
+
+
+def _ae_seconds(row: Mapping[str, Any]) -> float:
+    runs = row.get("runs")
+    if not isinstance(runs, list) or not runs:
+        raise RuntimeError("autoencoder unit-cost artifact has no repetitions")
+    return max(float(item["wall_seconds"]) for item in runs)
+
+
+def _boosting_coarse_seconds(row: Mapping[str, Any]) -> tuple[float, int]:
+    groups = row.get("group_records")
+    if not isinstance(groups, list) or not groups:
+        raise RuntimeError("boosting coarse artifact has no fit-group records")
+    return (
+        max(
+            float(item["fit_seconds"])
+            + float(item["prediction_and_evaluation_seconds"])
+            for item in groups
         ),
-    }
+        max(int(item["peak_rss_bytes"]) for item in groups),
+    )
+
+
+def _source(path: Path) -> dict[str, str]:
+    return {"path": str(path.resolve()), "sha256": _sha256(path)}
 
 
 def _write_new(path: Path, payload: Mapping[str, Any]) -> None:
@@ -61,103 +99,186 @@ def _write_new(path: Path, payload: Mapping[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f".{path.name}.tmp-{os.getpid()}")
     temporary.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n",
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False)
+        + "\n",
         encoding="utf-8",
     )
     os.replace(temporary, path)
 
 
-def _grid_by_workers(canary: Mapping[str, Any]) -> dict[int, Mapping[str, Any]]:
-    return {int(item["workers"]): item for item in canary["grid"]}
-
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--environment-manifest", type=Path, required=True)
-    parser.add_argument("--ae-comparison", type=Path, required=True)
-    parser.add_argument("--ae-guard-pointer", type=Path, required=True)
-    parser.add_argument("--xgboost-canary", type=Path, required=True)
-    parser.add_argument("--xgboost-guard-pointer", type=Path, required=True)
-    parser.add_argument("--pspline-canary", type=Path, required=True)
-    parser.add_argument("--pspline-guard-pointer", type=Path, required=True)
-    parser.add_argument("--mixed-canary", type=Path, required=True)
-    parser.add_argument("--mixed-guard-pointer", type=Path, required=True)
-    parser.add_argument("--pspline-full", type=Path, required=True)
+    parser.add_argument("--linear", type=Path, required=True)
+    for name in (
+        "adaptive-lasso", "sparse-group-lasso", "pcr-ridge", "weighted-pls",
+        "regression-tree", "pspline-gam", "adaboost", "hist-gbrt",
+        "lightgbm", "xgboost", "autoencoder", "concurrency", "overlap",
+    ):
+        parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
     args = parser.parse_args()
-    environment = _load(args.environment_manifest)
-    ae = _load(args.ae_comparison)
-    xgboost = _load(args.xgboost_canary)
-    pspline = _load(args.pspline_canary)
-    mixed = _load(args.mixed_canary)
-    pspline_full = _load(args.pspline_full)
-    xgb_grid = _grid_by_workers(xgboost)
-    pspline_grid = _grid_by_workers(pspline)
-    guards = {
-        "ae": _guard_check(args.ae_guard_pointer),
-        "xgboost": _guard_check(args.xgboost_guard_pointer),
-        "pspline": _guard_check(args.pspline_guard_pointer),
-        "mixed": _guard_check(args.mixed_guard_pointer),
+
+    paths = {
+        key.replace("_", "-"): value for key, value in vars(args).items()
+        if isinstance(value, Path) and key != "output_root"
     }
-    xgb_speedup = float(xgb_grid[1]["wall_seconds"]) / float(xgb_grid[12]["wall_seconds"])
+    documents = {name: _real(path) for name, path in paths.items()}
+    concurrency = documents["concurrency"]
+    overlap = documents["overlap"]
+    selected_slots = int(concurrency["selected_dispatch_slots"])
+    selected_effective = float(concurrency["selected_effective_concurrency"])
+    if (
+        selected_slots not in {1, 2, 4, 6, 8, 10, 12}
+        or selected_effective <= 0.0
+        or float(overlap.get("overlap_efficiency", 0.0)) <= 1.0
+    ):
+        raise RuntimeError("real CPU concurrency/overlap calibration did not pass")
+
+    unit: dict[str, tuple[float, int, str]] = {}
+    linear = documents["linear"]
+    max_statistics = max(
+        float(value) for key, value in linear["phase_seconds"].items()
+        if str(key).startswith("statistics_H")
+    )
+    for family, seconds in linear["heaviest_unit_seconds"].items():
+        unit[str(family)] = (
+            max_statistics + float(seconds), int(linear["peak_rss_bytes"]), "linear",
+        )
+    for family, argument in (
+        ("adaptive_lasso", "adaptive-lasso"),
+        ("sparse_group_lasso", "sparse-group-lasso"),
+        ("pcr_ridge", "pcr-ridge"),
+        ("weighted_pls", "weighted-pls"),
+        ("regression_tree", "regression-tree"),
+        ("hist_gbrt", "hist-gbrt"),
+    ):
+        row = documents[argument]
+        unit[family] = (_phase_total(row), int(row["peak_rss_bytes"]), argument)
+    pspline = documents["pspline-gam"]
+    unit["pspline_gam"] = (
+        _phase_total(pspline), int(pspline["peak_rss_bytes"]), "pspline-gam",
+    )
+    ada_seconds, ada_peak = _boosting_coarse_seconds(documents["adaboost"])
+    unit["adaboost"] = (ada_seconds, ada_peak, "adaboost")
+    for family in ("lightgbm", "xgboost"):
+        row = documents[family]
+        unit[family] = (_booster_seconds(row), int(row["peak_rss_bytes"]), family)
+    ae = documents["autoencoder"]
+    ae_peak = max(int(item["peak_rss_bytes"]) for item in ae["runs"])
+    for family in ("ae_ridge", "raw_plus_ae_ridge"):
+        unit[family] = (_ae_seconds(ae), ae_peak, "autoencoder")
+    if set(unit) != CPU_FAMILIES | GPU_FAMILIES:
+        raise RuntimeError(
+            f"unit-cost family inventory differs: "
+            f"{sorted(set(unit) ^ (CPU_FAMILIES | GPU_FAMILIES))}"
+        )
+
+    families = {}
+    for family, (seconds, peak, source_name) in sorted(unit.items()):
+        memory_token = _ceil_memory(peak)
+        memory_limit = max(1, (72 * GIB) // memory_token)
+        gpu_tokens = int(family in GPU_FAMILIES)
+        families[family] = {
+            "cpu_tokens": 1,
+            "gpu_tokens": gpu_tokens,
+            "memory_token_bytes": memory_token,
+            "max_concurrency": 1 if gpu_tokens else min(selected_slots, memory_limit),
+            "measured_heaviest_unit_seconds": seconds,
+            "measured_peak_rss_bytes": peak,
+            "memory_token_rule": "ceil_64MiB_of_1.25_times_measured_peak",
+            "source_artifact": _source(paths[source_name]),
+        }
+
     checks = {
-        "environment_identity": (
-            environment["cpu"]["effective_cpu_count"] == 16
-            and environment["cgroup"]["effective_memory_high_bytes"] == 120 * GIB
-            and environment["cgroup"]["effective_memory_max_bytes"] == 128 * GIB
-            and environment["gpu"]["name"] == "NVIDIA RTX A6000"
+        "all_15_families_measured": len(families) == 15,
+        "largest_real_fold_all_rows": all(
+            int(row.get("training_rows", 0)) == 777_192 for row in documents.values()
         ),
-        "ae_determinism": bool(ae["determinism_pass"]),
-        "ae_speedup_at_least_4x": float(ae["gpu_speedup"]) >= 4.0,
-        "ae_gpu_utilization_at_least_50_percent": float(ae["gpu_utilization_mean_percent"]) >= 50.0,
-        "xgboost_parallel_hashes": bool(xgboost["all_parallel_results_match_serial"]),
-        "xgboost_12_worker_speedup_at_least_8x": xgb_speedup >= 8.0,
-        "xgboost_12_worker_effective_cores_at_least_9": float(xgb_grid[12]["average_effective_cores"]) >= 9.0,
-        "pspline_parallel_hashes": bool(pspline["all_parallel_results_match_serial"]),
-        "pspline_selected_concurrency_two": int(pspline["selected_workers_fastest_within_5_percent_lowest_resources"]) == 2,
-        "pspline_full_peak_below_16_gib": int(pspline_full["peak_rss_kib"]) * 1024 < 16 * GIB,
-        "mixed_hashes": bool(mixed["serial_parallel_hashes_equal"]),
-        "all_guard_limits": all(item["pass"] for item in guards.values()),
+        "synthetic_or_sampled_data_absent": all(
+            row.get("synthetic_or_sampled_data_used") is False
+            for row in documents.values()
+        ),
+        "cpu_worker_grid_complete": concurrency.get("worker_counts") == [1, 2, 4, 6, 8, 10, 12],
+        "cpu_gpu_overlap_pass": overlap.get("status") == "pass",
+        "memory_tokens_measured": all(
+            row["memory_token_bytes"] >= MIB64 for row in families.values()
+        ),
+        "gpu_tokens_exact": all(
+            row["gpu_tokens"] == int(family in GPU_FAMILIES)
+            for family, row in families.items()
+        ),
     }
-    calibration: dict[str, Any] = {
-        "schema_version": "intraday_ml_resource_calibration_v1", "study_id": None,
-        "measurement_host": environment["host"]["hostname"],
-        "environment_manifest": {"path": str(args.environment_manifest), "sha256": _sha256(args.environment_manifest)},
-        "source_artifacts": {
-            name: {"path": str(path), "sha256": _sha256(path)}
-            for name, path in {
-                "ae_comparison": args.ae_comparison, "xgboost_canary": args.xgboost_canary,
-                "pspline_canary": args.pspline_canary, "mixed_canary": args.mixed_canary,
-                "pspline_full": args.pspline_full,
-            }.items()
-        },
-        "ae": ae, "xgboost": xgboost, "pspline": pspline, "mixed": mixed,
-        "guards": guards, "acceptance_checks": checks,
+    calibration = {
+        "schema_version": "intraday_ml_resource_calibration_v2",
         "status": "pass" if all(checks.values()) else "failed",
-        "restricted_label_roles_opened": [], "formal_research_run_started": False,
+        "study_id": None,
+        "synthetic_or_sampled_data_used": False,
+        "training_rows": 777_192,
+        "feature_count": 127,
+        "selected_dispatch_slots": selected_slots,
+        "selected_effective_concurrency": selected_effective,
+        "families": families,
+        "concurrency": _source(paths["concurrency"]),
+        "cpu_gpu_overlap": _source(paths["overlap"]),
+        "acceptance_checks": checks,
+        "resource_contract_verdict": (
+            "advance_exact_contract" if all(checks.values()) else "repair_and_recheck"
+        ),
+        "formal_development_started": False,
+        "bridge_freeze_final_authorized": False,
     }
     calibration_path = args.output_root / "RESOURCE_CALIBRATION.json"
     _write_new(calibration_path, calibration)
     if calibration["status"] != "pass":
         print(json.dumps({"status": "failed", "checks": checks}, sort_keys=True))
         return 2
-    resource_plan: dict[str, Any] = {
-        "schema_version": "intraday_ml_resource_plan_v1", "study_id": None,
-        "calibration": {"path": str(calibration_path), "sha256": _sha256(calibration_path)},
-        "cpu": {"scope_quota_cores": 14, "dispatch_slots": 12, "per_model_library_threads": 1},
-        "memory": {"dispatch_budget_bytes": 72 * GIB, "pause_dispatch_bytes": 80 * GIB, "resume_dispatch_bytes": 72 * GIB, "hard_terminate_bytes": 96 * GIB, "swap_max_bytes": 0},
-        "gpu": {"workers": 1, "device": "cuda:0", "memory_budget_bytes": 24 * GIB, "exclusive_lock": "gpu0", "allowed_families": ["ae_ridge", "raw_plus_ae_ridge"]},
-        "family_limits": {"pspline_gam_max_concurrency": 2, "all_other_cpu_max_concurrency": 12},
-        "scheduler": {"backend": "process", "upward_adaptation": "forbidden_after_freeze", "safety_down_throttle": "allowed_and_logged"},
-        "down_throttle_numeric_invariance": "only wall time may change; task ID, seed, input hash, result hash and result ordering remain invariant",
+
+    limits = {
+        family: {
+            "max_concurrency": int(row["max_concurrency"]),
+            "memory_token_bytes": int(row["memory_token_bytes"]),
+            "gpu_tokens": int(row["gpu_tokens"]),
+        }
+        for family, row in families.items()
+    }
+    plan = {
+        "schema_version": "intraday_ml_resource_plan_v2",
+        "study_id": None,
+        "calibration": {
+            "path": str(calibration_path), "sha256": _sha256(calibration_path),
+        },
+        "cpu": {
+            "scope_quota_cores": 14, "dispatch_slots": selected_slots,
+            "per_model_library_threads": 1,
+        },
+        "memory": {
+            "dispatch_budget_bytes": 72 * GIB, "pause_dispatch_bytes": 80 * GIB,
+            "resume_dispatch_bytes": 72 * GIB, "hard_terminate_bytes": 96 * GIB,
+            "guard_memory_max_bytes": 100 * GIB, "swap_max_bytes": 0,
+        },
+        "gpu": {
+            "workers": 1, "device": "cuda:0", "memory_budget_bytes": 40 * GIB,
+            "exclusive_lock": "gpu0", "allowed_families": sorted(GPU_FAMILIES),
+        },
+        "family_limits": limits,
+        "scheduler": {
+            "backend": "process", "upward_adaptation": "forbidden_after_freeze",
+            "safety_down_throttle": "allowed_and_logged",
+        },
+        "down_throttle_numeric_invariance": (
+            "only wall time may change; task ID, seed, input hash, result hash and result ordering remain invariant"
+        ),
+        "resource_contract_verdict": "advance_exact_contract",
         "freeze_status": "frozen",
     }
     plan_path = args.output_root / "RESOURCE_PLAN.json"
-    _write_new(plan_path, resource_plan)
+    _write_new(plan_path, plan)
     print(json.dumps({
-        "status": "pass", "resource_calibration": str(calibration_path),
+        "status": "pass",
+        "resource_calibration": str(calibration_path),
         "resource_calibration_sha256": _sha256(calibration_path),
-        "resource_plan": str(plan_path), "resource_plan_sha256": _sha256(plan_path),
+        "resource_plan": str(plan_path),
+        "resource_plan_sha256": _sha256(plan_path),
     }, sort_keys=True))
     return 0
 

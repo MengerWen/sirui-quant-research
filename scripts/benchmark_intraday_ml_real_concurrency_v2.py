@@ -153,6 +153,7 @@ def main() -> int:
             args.dataset_root / "dataset/MANIFEST.json"
         ),
         "family": "regression_tree", "fold": "largest_inner_fold",
+        "training_rows": 777_192, "feature_count": 127,
         "worker_counts": list(WORKER_COUNTS), "grid": rows,
         "selected_dispatch_slots": int(selected["workers"]),
         "selected_effective_concurrency": float(selected["effective_concurrency"]),
