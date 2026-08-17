@@ -97,7 +97,7 @@ def main() -> int:
     parser.add_argument("--native-source", type=Path, required=True)
     parser.add_argument("--native-library", type=Path, required=True)
     parser.add_argument("--rounds", type=int, choices=(100, 300, 600), required=True)
-    parser.add_argument("--repeat-count", type=int, choices=(1, 2), default=2)
+    parser.add_argument("--repeat-count", type=int, choices=(1, 2, 3), default=2)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     manifest_path = args.dataset_root / "dataset/MANIFEST.json"
@@ -125,13 +125,14 @@ def main() -> int:
     )
     runs = [_run(dataset, fold, candidate, args.rounds) for _ in range(args.repeat_count)]
     predictions = [item.pop("predictions") for item in runs]
-    repeat_bitwise = args.repeat_count == 2 and (
-        runs[0]["model_sha256"] == runs[1]["model_sha256"]
-        and runs[0]["prediction_sha256"] == runs[1]["prediction_sha256"]
-        and runs[0]["daily_rankic"] == runs[1]["daily_rankic"]
+    repeat_bitwise = args.repeat_count >= 2 and all(
+        runs[0]["model_sha256"] == runs[index]["model_sha256"]
+        and runs[0]["prediction_sha256"] == runs[index]["prediction_sha256"]
+        and runs[0]["daily_rankic"] == runs[index]["daily_rankic"]
         and all(np.array_equal(left, right) for left, right in zip(
-            predictions[0], predictions[1], strict=True,
+            predictions[0], predictions[index], strict=True,
         ))
+        for index in range(1, args.repeat_count)
     )
     reference = json.loads(args.cpu_reference.read_text(encoding="utf-8"))
     reference_run = next(
