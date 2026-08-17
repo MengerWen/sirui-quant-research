@@ -87,6 +87,43 @@ def _active_fit_equivalents(
     return 1
 
 
+def _active_task_work_seconds(
+    task: Any, candidate_map: Mapping[str, Any], promoted: Mapping[str, set[str]],
+) -> float:
+    """Return measured-axis work for one frozen fit task before lane division."""
+
+    phase = str(task.selection_context["phase"])
+    if phase not in FIT_PHASES:
+        return 0.0
+    cost = float(task.estimated_cost)
+    if phase == "outer_refit" or task.family not in BOOSTING:
+        return cost
+    ids = tuple(str(item) for item in task.selection_context.get("candidate_ids", ()))
+    candidates = [candidate_map[item] for item in ids]
+    active = candidates if phase == "coarse_screen_fit" else [
+        item for item in candidates if _signature(item) in promoted[task.family]
+    ]
+    if not active:
+        return 0.0
+    # A fitted booster/base tree shares all registered checkpoints.  Charge
+    # only the largest active checkpoint for each base ID.  LightGBM/XGBoost
+    # tasks contain all base IDs to reuse one binned matrix, while Ada/Hist
+    # tasks contain one base; the formula below handles both shapes.
+    all_by_base: dict[str, list[Any]] = {}
+    active_by_base: dict[str, list[Any]] = {}
+    for item in candidates:
+        all_by_base.setdefault(str(item.base_id), []).append(item)
+    for item in active:
+        active_by_base.setdefault(str(item.base_id), []).append(item)
+    per_base_cost = cost / len(all_by_base)
+    work = 0.0
+    for base_id, values in active_by_base.items():
+        active_max = max(int(item.checkpoint) for item in values)
+        registered_max = max(int(item.checkpoint) for item in all_by_base[base_id])
+        work += per_base_cost * active_max / registered_max
+    return work
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset-root", type=Path, required=True)
@@ -153,6 +190,7 @@ def main() -> int:
         )
     }
     counts: Counter[str] = Counter()
+    work_seconds: Counter[str] = Counter()
     reducer_count = 0
     inventory_rows = []
     for batch in family_map:
@@ -165,14 +203,17 @@ def main() -> int:
         )
         for task in graph.tasks:
             units = _active_fit_equivalents(task, candidate_map, promoted)
+            active_work = _active_task_work_seconds(task, candidate_map, promoted)
             if units:
                 counts[task.family] += units
+                work_seconds[task.family] += active_work
             elif task.selection_context["phase"] not in FIT_PHASES:
                 reducer_count += 1
             inventory_rows.append({
                 "task_id": task.task_id, "batch": batch, "family": task.family,
                 "phase": task.selection_context["phase"],
                 "active_fit_equivalents": units,
+                "active_projected_work_seconds": active_work,
             })
 
     folds = _read(fold_manifest)
@@ -188,6 +229,11 @@ def main() -> int:
     counts["raw_elastic_net"] = (
         inner_context_count * half_lives * 3 + outer_count
     )
+    for family in ("raw_ridge", "raw_lasso", "raw_elastic_net"):
+        work_seconds[family] = (
+            float(calibration["families"][family]["measured_heaviest_unit_seconds"])
+            * counts[family]
+        )
 
     if set(counts) != set(bundle.required_families) - {"raw_plus_ae_ridge"}:
         raise RuntimeError(f"active task-count family inventory differs: {sorted(counts)}")
@@ -196,6 +242,7 @@ def main() -> int:
     # charging the shared GPU unit.
     shared_ae_tasks = counts["ae_ridge"]
     counts["raw_plus_ae_ridge"] = 0
+    work_seconds["raw_plus_ae_ridge"] = 0.0
 
     family_rows = {}
     cpu_seconds = 0.0
@@ -213,10 +260,12 @@ def main() -> int:
             effective = measured_effective * min(
                 float(policy["max_concurrency"]) / slots, 1.0,
             )
-        projected = unit_seconds * task_count / effective
+        frozen_work = float(work_seconds[family])
+        projected = frozen_work / effective
         family_rows[family] = {
             "measured_heaviest_unit_seconds": unit_seconds,
             "frozen_active_fit_equivalent_count": task_count,
+            "frozen_active_projected_work_seconds": frozen_work,
             "measured_effective_concurrency": effective,
             "projected_seconds": projected,
             "lane": "gpu" if family in GPU_FAMILIES else "cpu",
