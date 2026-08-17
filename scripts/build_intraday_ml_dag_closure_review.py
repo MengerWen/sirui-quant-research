@@ -7,6 +7,7 @@ import argparse
 from copy import deepcopy
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -61,6 +62,11 @@ def main() -> int:
     parser.add_argument("--scratch-root", type=Path, required=True)
     parser.add_argument("--business-revision", required=True)
     parser.add_argument("--base-sha", required=True)
+    parser.add_argument("--performance-admission", type=Path, required=True)
+    parser.add_argument("--resource-calibration", type=Path, required=True)
+    parser.add_argument("--resource-plan", type=Path, required=True)
+    parser.add_argument("--backend-freeze", type=Path, required=True)
+    parser.add_argument("--environment-manifest", type=Path, required=True)
     args = parser.parse_args()
     if args.output_root.exists() or args.scratch_root.exists():
         raise ContractError("review output and scratch roots must both be absent")
@@ -95,25 +101,32 @@ def main() -> int:
     ):
         raise ContractError("DAG canary or server verification evidence differs")
 
+    os.environ.update({
+        "ALGOBENCH_ML_PERFORMANCE_ADMISSION": str(args.performance_admission.resolve()),
+        "ALGOBENCH_ML_RESOURCE_CALIBRATION": str(args.resource_calibration.resolve()),
+        "ALGOBENCH_ML_BACKEND_FREEZE": str(args.backend_freeze.resolve()),
+        "ALGOBENCH_ML_ENVIRONMENT_MANIFEST": str(args.environment_manifest.resolve()),
+    })
     bundle = load_no_rf_contract_bundle(args.config_dir)
-    base_contract = _read(args.base_contract_root / "NO_RF_RESEARCH_CONTRACT.json")
     base_workload = _read(args.base_contract_root / "WORKLOAD_MANIFEST.json")
-    base_resource = _read(args.base_contract_root / "NO_RF_RESOURCE_PLAN.json")
-    base_cost = _read(args.base_contract_root / "NO_RF_COST_MODEL.json")
-    if logical_hash(base_contract) != logical_hash(bundle.no_rf):
-        raise ContractError("no-RF scientific contract changed during DAG closure")
+    base_resource = _read(args.resource_plan)
+    admission = _read(args.performance_admission)
+    if (
+        admission.get("status") != "pass"
+        or admission.get("verdict") != "pass"
+        or admission.get("business_revision") != revision
+        or admission.get("formal_development_launch_authorized") is not True
+    ):
+        raise ContractError("v2 formal-input performance admission differs")
     old_hashes = base_workload.get("contract_hashes", {})
     old_identity = base_workload.get("study_identity", {})
     stable_checks = {
-        "no_rf_contract_hash_unchanged": old_hashes.get("no_rf_contract") == bundle.logical_hashes["no_rf_contract"],
-        "candidate_table_hash_unchanged": old_hashes.get("candidate_table") == bundle.logical_hashes["candidate_table"],
-        "numerical_hash_unchanged": old_hashes.get("numerical") == bundle.logical_hashes["numerical"],
-        "design_hash_unchanged": old_identity.get("design_logical_hash") == bundle.identity["design_logical_hash"],
-        "selection_universe_hash_unchanged": old_identity.get("selection_universe_hash") == bundle.identity["selection_universe_hash"],
-        "protocol_hash_unchanged": old_hashes.get("protocol") == bundle.logical_hashes["protocol"],
+        "frozen_data_source_retained": bool(base_workload.get("frozen_scientific_inputs")),
+        "required_family_inventory_unchanged": tuple(base_workload.get("required_family_inventory", ())) == bundle.required_families,
+        "excluded_family_inventory_unchanged": tuple(base_workload.get("excluded_family_inventory", ())) == bundle.excluded_families,
     }
     if not all(stable_checks.values()):
-        raise ContractError(f"scientific identity changed unexpectedly: {stable_checks}")
+        raise ContractError(f"v2 frozen data/family binding differs: {stable_checks}")
     args.output_root.mkdir(parents=True)
     args.scratch_root.mkdir(parents=True)
     graph = build_no_rf_development_dag(bundle.required_families)
@@ -130,30 +143,15 @@ def main() -> int:
     dag["validation"] = dict(dag_validation)
     required_logical_hash = logical_hash(list(bundle.required_families))
     excluded_logical_hash = logical_hash(["random_forest"])
-    runtime_manifest_hash = logical_hash({
-        "schema_version": FORMAL_WORKLOAD_SCHEMA,
-        "business_revision": revision,
-        "base_manifest_hash": bundle.identity["manifest_hash"],
-        "dag_logical_hash": dag["dag_logical_hash"],
-        "execution_contract_schema": "intraday_ml_no_rf_execution_stage_contract_v2_formal_input",
-        "progress_contract_schema": "formal_execution_progress_contract_v2_formal_input",
-        "required_inventory_schema": "intraday_ml_required_family_inventory_v3_formal_input",
-        "required_family_inventory_logical_hash": required_logical_hash,
-        "excluded_inventory_schema": "intraday_ml_excluded_family_inventory_v3_formal_input",
-        "excluded_family_inventory_logical_hash": excluded_logical_hash,
-    })
-    runtime_identity = {
-        "candidate_table_logical_hash": bundle.identity["candidate_table_logical_hash"],
-        "design_logical_hash": bundle.identity["design_logical_hash"],
-        "protocol_logical_hash": bundle.identity["protocol_logical_hash"],
-        "manifest_hash": runtime_manifest_hash,
-        "selection_universe_hash": bundle.identity["selection_universe_hash"],
-    }
-    runtime_identity["study_identity"] = logical_hash(runtime_identity)
+    runtime_identity = dict(bundle.identity)
+    runtime_manifest_hash = runtime_identity["manifest_hash"]
     changed_checks = {
         "business_revision_changed": revision != args.base_sha,
         "manifest_hash_changed": old_identity.get("manifest_hash") != runtime_manifest_hash,
         "study_identity_changed": old_identity.get("study_identity") != runtime_identity["study_identity"],
+        "candidate_table_hash_changed": old_hashes.get("candidate_table") != bundle.logical_hashes["candidate_table"],
+        "numerical_hash_changed": old_hashes.get("numerical") != bundle.logical_hashes["numerical"],
+        "protocol_hash_changed": old_hashes.get("protocol") != bundle.logical_hashes["protocol"],
     }
     if not all(changed_checks.values()):
         raise ContractError(f"formal input execution identity did not change: {changed_checks}")
@@ -171,7 +169,7 @@ def main() -> int:
             "timeout_seconds": 7200, "check_interval_seconds": 30,
             "cpu_progress": True, "cpu_min_delta_seconds": 1,
             "semantic_kind": "no_progress_timeout",
-            "overall_wall_clock_limit_seconds": None,
+            "overall_wall_clock_limit_seconds": 36_000,
         },
         "progress": {
             "persistent": True, "atomic_updates_required": True,
@@ -186,7 +184,10 @@ def main() -> int:
     progress_path = args.output_root / "FORMAL_EXECUTION_PROGRESS_CONTRACT.json"
     atomic_write_json(progress_path, progress_contract)
     research_contract_path = args.output_root / "NO_RF_RESEARCH_CONTRACT.json"
-    atomic_write_json(research_contract_path, dict(bundle.no_rf))
+    research_contract = _read(args.config_dir / "NO_RF_RESEARCH_CONTRACT_v2.json")
+    if logical_hash(research_contract) != bundle.logical_hashes["no_rf_contract"]:
+        raise ContractError("activated v2 research contract hash differs")
+    atomic_write_json(research_contract_path, research_contract)
 
     execution_contract = {
         "schema_version": "intraday_ml_no_rf_execution_stage_contract_v2_formal_input",
@@ -194,7 +195,7 @@ def main() -> int:
         "manifest_hash": runtime_manifest_hash,
         "study_identity": runtime_identity["study_identity"],
         "selection_universe_hash": bundle.identity["selection_universe_hash"],
-        "no_rf_scientific_contract_hash": logical_hash(bundle.no_rf),
+        "no_rf_scientific_contract_hash": bundle.logical_hashes["no_rf_contract"],
         "stage_overlay_schema_version": bundle.stages["schema_version"],
         "stage_execution_protocol_logical_hash": bundle.logical_hashes["protocol"],
         "dag_schema_version": dag["schema_version"],
@@ -286,8 +287,8 @@ def main() -> int:
         "study_identity": runtime_identity["study_identity"],
         "no_rf_contract_hash": bundle.logical_hashes["no_rf_contract"],
         "selection_universe_hash": bundle.identity["selection_universe_hash"],
-        "source_resource_plan_path": str((args.base_contract_root / "NO_RF_RESOURCE_PLAN.json").resolve()),
-        "source_resource_plan_sha256": sha256_file(args.base_contract_root / "NO_RF_RESOURCE_PLAN.json"),
+        "source_resource_plan_path": str(args.resource_plan.resolve()),
+        "source_resource_plan_sha256": sha256_file(args.resource_plan),
         "dag_logical_hash": dag["dag_logical_hash"],
         "execution_stage_contract_sha256": sha256_file(execution_path),
         "formal_progress_contract_sha256": sha256_file(progress_path),
@@ -295,13 +296,12 @@ def main() -> int:
         "watchdog_check_interval_seconds": 30,
         "watchdog_cpu_progress": True,
         "watchdog_cpu_min_delta_seconds": 1,
-        "overall_wall_clock_limit_seconds": None,
+        "overall_wall_clock_limit_seconds": 36_000,
         "guard_memory_max": "100G",
     })
     resource_path = args.output_root / "NO_RF_RESOURCE_PLAN.json"
     atomic_write_json(resource_path, resource)
-    cost = deepcopy(base_cost)
-    cost.update({
+    cost = {
         "schema_version": "intraday_ml_no_rf_cost_model_v3_formal_input",
         "business_run_revision": revision,
         "manifest_hash": runtime_manifest_hash,
@@ -309,11 +309,12 @@ def main() -> int:
         "no_rf_contract_hash": bundle.logical_hashes["no_rf_contract"],
         "selection_universe_hash": bundle.identity["selection_universe_hash"],
         "dag_logical_hash": dag["dag_logical_hash"],
-        "source_cost_model_path": str((args.base_contract_root / "NO_RF_COST_MODEL.json").resolve()),
-        "source_cost_model_sha256": sha256_file(args.base_contract_root / "NO_RF_COST_MODEL.json"),
-        "dag_closure_changes_cost_evidence": False,
-        "twelve_hour_target_verdict": "insufficient_evidence",
-    })
+        "performance_admission_path": str(args.performance_admission.resolve()),
+        "performance_admission_sha256": sha256_file(args.performance_admission),
+        "projection": deepcopy(admission["projection"]),
+        "hard_wall_clock_limit_seconds": 36_000,
+        "ten_hour_target_verdict": "pass",
+    }
     cost_path = args.output_root / "NO_RF_COST_MODEL.json"
     atomic_write_json(cost_path, cost)
 

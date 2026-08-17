@@ -403,7 +403,7 @@ def main() -> int:
         "expected_result_pointer": str(study_root / "DEVELOPMENT_RESULT_POINTER.json"),
         "formal_run_decision_path": str(decision_path),
         "controller_plan_review": controller_review,
-        "scientific_contract_hash": logical_hash(bundle.no_rf),
+        "scientific_contract_hash": bundle.logical_hashes["no_rf_contract"],
         "formal_study_identity": identities["study_identity"],
     }
     atomic_write_json(run_root / "PREPARATION_RESULT.json", result)

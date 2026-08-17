@@ -40,7 +40,7 @@ def main() -> int:
         order_payload = validate_pbo_input_bundle(
             matrix_path, order_path, input_manifest_path,
             selection_universe_hash=bundle.identity["selection_universe_hash"],
-            no_rf_contract_hash=logical_hash(bundle.no_rf),
+            no_rf_contract_hash=bundle.logical_hashes["no_rf_contract"],
             producer_revision=context["expected_revision"],
             study_id=context["study_id"],
             study_identity=study_manifest["identities"]["study_identity"],

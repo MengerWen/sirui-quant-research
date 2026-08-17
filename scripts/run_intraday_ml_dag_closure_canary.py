@@ -173,7 +173,7 @@ def main() -> int:
     parents = _build_synthetic_parents(
         args.scratch_root / "synthetic_daily_rankic", dates, bundle.required_families,
     )
-    contract_hash = logical_hash(bundle.no_rf)
+    contract_hash = bundle.logical_hashes["no_rf_contract"]
     first_pbo = args.output_root / "pbo_repeat_1"
     second_pbo = args.output_root / "pbo_repeat_2"
     first_manifest = build_pbo_inputs(

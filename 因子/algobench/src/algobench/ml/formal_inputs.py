@@ -232,13 +232,13 @@ def validate_prompt12_formal_inputs(
             "cpu_progress": True,
             "cpu_min_delta_seconds": 1,
             "semantic_kind": "no_progress_timeout",
-            "overall_wall_clock_limit_seconds": None,
+            "overall_wall_clock_limit_seconds": 36_000,
         }
         or resource.get("watchdog_timeout_seconds") != 7200
         or resource.get("watchdog_check_interval_seconds") != 30
         or resource.get("watchdog_cpu_progress") is not True
         or resource.get("watchdog_cpu_min_delta_seconds") != 1
-        or resource.get("overall_wall_clock_limit_seconds") is not None
+        or resource.get("overall_wall_clock_limit_seconds") != 36_000
         or resource.get("guard_memory_max") != "100G"
     ):
         raise ContractError("formal execution/resource/progress contract differs")
