@@ -11,6 +11,13 @@ import pytest
 ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = ROOT / "scripts/validate_intraday_ml_resource_plan.py"
 GIB = 1024**3
+REQUIRED_FAMILIES = (
+    "raw_ridge", "raw_lasso", "raw_elastic_net", "adaptive_lasso",
+    "sparse_group_lasso", "pcr_ridge", "weighted_pls", "regression_tree",
+    "pspline_gam", "ae_ridge", "raw_plus_ae_ridge", "adaboost",
+    "hist_gbrt", "lightgbm", "xgboost",
+)
+GPU_FAMILIES = {"ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost"}
 
 
 def _module():
@@ -28,6 +35,18 @@ def _documents(calibration_path: Path):
         "acceptance_checks": {"selected_cases_pass": True, "ae_gpu_route_rejected": True},
         "resource_contract_verdict": "advance_exact_contract",
         "study_id": None,
+        "synthetic_or_sampled_data_used": False,
+        "selected_dispatch_slots": 8,
+        "families": {
+            family: {
+                "cpu_tokens": 1,
+                "memory_token_bytes": 512 * 1024**2,
+                "gpu_tokens": int(family in GPU_FAMILIES),
+                "max_concurrency": 1 if family in GPU_FAMILIES else 8,
+                "measured_heaviest_unit_seconds": 1.0,
+            }
+            for family in REQUIRED_FAMILIES
+        },
     }
     calibration_path.write_text(json.dumps(calibration), encoding="utf-8")
     plan = {
@@ -38,27 +57,23 @@ def _documents(calibration_path: Path):
             "sha256": hashlib.sha256(calibration_path.read_bytes()).hexdigest(),
         },
         "resource_contract_verdict": "advance_exact_contract",
-        "cpu": {"scope_quota_cores": 14, "dispatch_slots": 12, "per_model_library_threads": 1},
+        "cpu": {"scope_quota_cores": 14, "dispatch_slots": 8, "per_model_library_threads": 1},
         "memory": {
             "dispatch_budget_bytes": 72 * GIB, "pause_dispatch_bytes": 80 * GIB,
             "resume_dispatch_bytes": 72 * GIB, "hard_terminate_bytes": 96 * GIB,
             "guard_memory_max_bytes": 100 * GIB, "swap_max_bytes": 0,
         },
         "gpu": {
-            "workers": 0, "device": "cpu", "memory_budget_bytes": 0,
-            "exclusive_lock": "none", "allowed_families": [],
-            "rejection_reason": "frozen_workload_prediction_tolerance_failure",
+            "workers": 1, "device": "cuda:0", "memory_budget_bytes": 40 * GIB,
+            "exclusive_lock": "gpu0", "allowed_families": sorted(GPU_FAMILIES),
         },
         "family_limits": {
-            "raw_linear_max_concurrency": 10,
-            "random_forest_outer_max_concurrency": 12,
-            "random_forest_n_jobs": 1,
-            "pspline_gam_max_concurrency": 1,
-            "ae_max_concurrency": 1,
-            "boosting_global_dispatch_slots": 12,
-            "lightgbm_max_concurrency": 4,
-            "xgboost_max_concurrency": 4,
-            "default_cpu_max_concurrency": 12,
+            family: {
+                "max_concurrency": 1 if family in GPU_FAMILIES else 8,
+                "memory_token_bytes": 512 * 1024**2,
+                "gpu_tokens": int(family in GPU_FAMILIES),
+            }
+            for family in REQUIRED_FAMILIES
         },
         "scheduler": {
             "backend": "process", "upward_adaptation": "forbidden_after_freeze",
@@ -72,17 +87,17 @@ def _documents(calibration_path: Path):
     return calibration, plan
 
 
-def test_v2_plan_accepts_measured_cpu_only_family_policy(tmp_path: Path) -> None:
+def test_v2_plan_accepts_measured_cpu_and_gpu_family_policy(tmp_path: Path) -> None:
     module = _module()
     path = tmp_path / "RESOURCE_CALIBRATION_V2.json"
     calibration, plan = _documents(path)
     module.validate_documents(calibration, plan, calibration_path=path)
 
 
-def test_v2_plan_rejects_reenabling_ae_gpu(tmp_path: Path) -> None:
+def test_v2_plan_rejects_disabling_the_frozen_gpu_lane(tmp_path: Path) -> None:
     module = _module()
     path = tmp_path / "RESOURCE_CALIBRATION_V2.json"
     calibration, plan = _documents(path)
-    plan["gpu"]["workers"] = 1
+    plan["gpu"]["workers"] = 0
     with pytest.raises(ValueError, match="GPU limits"):
         module.validate_documents(calibration, plan, calibration_path=path)

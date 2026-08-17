@@ -11,6 +11,13 @@ import sys
 
 
 GIB = 1024**3
+REQUIRED_FAMILIES = {
+    "raw_ridge", "raw_lasso", "raw_elastic_net", "adaptive_lasso",
+    "sparse_group_lasso", "pcr_ridge", "weighted_pls", "regression_tree",
+    "pspline_gam", "ae_ridge", "raw_plus_ae_ridge", "adaboost",
+    "hist_gbrt", "lightgbm", "xgboost",
+}
+GPU_FAMILIES = {"ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost"}
 
 
 def _sha256(path: Path) -> str:
@@ -40,12 +47,17 @@ def validate_documents(
         raise ValueError("resource plan identity/freeze differs")
     if plan.get("study_id") is not None or calibration.get("study_id") is not None:
         raise ValueError("pre-study resource artifacts must have null study identity")
+    if calibration.get("synthetic_or_sampled_data_used") is not False:
+        raise ValueError("resource calibration is not based on full frozen real data")
     if plan.get("calibration") != {
         "path": str(calibration_path), "sha256": _sha256(calibration_path),
     }:
         raise ValueError("resource plan calibration identity differs")
+    dispatch_slots = int(calibration.get("selected_dispatch_slots", 0))
+    if dispatch_slots not in {1, 2, 4, 6, 8, 10, 12}:
+        raise ValueError("selected dispatch slots are not a measured calibration point")
     if plan.get("cpu") != {
-        "scope_quota_cores": 14, "dispatch_slots": 12,
+        "scope_quota_cores": 14, "dispatch_slots": dispatch_slots,
         "per_model_library_threads": 1,
     }:
         raise ValueError("resource plan CPU limits differ")
@@ -56,22 +68,33 @@ def validate_documents(
     }:
         raise ValueError("resource plan memory limits differ")
     if plan.get("gpu") != {
-        "workers": 0, "device": "cpu", "memory_budget_bytes": 0,
-        "exclusive_lock": "none", "allowed_families": [],
-        "rejection_reason": "frozen_workload_prediction_tolerance_failure",
+        "workers": 1, "device": "cuda:0", "memory_budget_bytes": 40 * GIB,
+        "exclusive_lock": "gpu0", "allowed_families": sorted(GPU_FAMILIES),
     }:
         raise ValueError("resource plan GPU limits differ")
-    if plan.get("family_limits") != {
-        "raw_linear_max_concurrency": 10,
-        "random_forest_outer_max_concurrency": 12,
-        "random_forest_n_jobs": 1,
-        "pspline_gam_max_concurrency": 1,
-        "ae_max_concurrency": 1,
-        "boosting_global_dispatch_slots": 12,
-        "lightgbm_max_concurrency": 4,
-        "xgboost_max_concurrency": 4,
-        "default_cpu_max_concurrency": 12,
-    }:
+    families = calibration.get("families")
+    if not isinstance(families, dict) or set(families) != REQUIRED_FAMILIES:
+        raise ValueError("resource calibration family inventory differs")
+    expected_limits = {}
+    for family, row in families.items():
+        if not isinstance(row, dict):
+            raise ValueError("resource calibration family row is malformed")
+        gpu_tokens = int(row.get("gpu_tokens", -1))
+        expected_gpu_tokens = int(family in GPU_FAMILIES)
+        if (
+            int(row.get("cpu_tokens", 0)) < 1
+            or int(row.get("memory_token_bytes", 0)) < 64 * 1024**2
+            or int(row.get("max_concurrency", 0)) < 1
+            or float(row.get("measured_heaviest_unit_seconds", 0.0)) <= 0.0
+            or gpu_tokens != expected_gpu_tokens
+        ):
+            raise ValueError(f"resource calibration policy is invalid: {family}")
+        expected_limits[family] = {
+            "max_concurrency": int(row["max_concurrency"]),
+            "memory_token_bytes": int(row["memory_token_bytes"]),
+            "gpu_tokens": gpu_tokens,
+        }
+    if plan.get("family_limits") != expected_limits:
         raise ValueError("resource plan family limits differ")
     if plan.get("scheduler") != {
         "backend": "process", "upward_adaptation": "forbidden_after_freeze",
