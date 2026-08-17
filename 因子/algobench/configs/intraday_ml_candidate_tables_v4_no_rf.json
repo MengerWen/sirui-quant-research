@@ -48,6 +48,17 @@
     "promotion_unit": "base_config_checkpoint_pair",
     "promoted_expansion": "all_frozen_context_folds_inner_folds_half_lives_and_existing_seed_promotion",
     "empty_or_failed_screen_action": "stop_failed",
+    "algorithmically_unreachable_candidate_policy": {
+      "scope": "adaboost_registered_checkpoint_after_executed_base_fit",
+      "allowed_terminal_reasons": [
+        "sklearn_perfect_fit_zero_weighted_error",
+        "sklearn_next_weak_learner_weighted_error_at_least_half"
+      ],
+      "inventory_semantics": "candidate_remains_registered_with_explicit_failed_status_and_full_diagnostics",
+      "selection_semantics": "failed_candidate_is_ineligible_and_never_silently_removed_from_audit_inventory",
+      "all_other_fit_or_numerical_failures": "stop_failed",
+      "selected_outer_refit_unreachable": "stop_failed"
+    },
     "audit": {
       "retain_all_daily_rankic": true,
       "retain_complete_ranking": true,

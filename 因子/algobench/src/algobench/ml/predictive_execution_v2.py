@@ -23,7 +23,10 @@ from .development import (
 )
 from .execution_contracts import TaskSpec
 from .metrics import daily_rankic
-from .model_adapters import PredictiveCandidate, fit_checkpoint_group_result
+from .model_adapters import (
+    PredictiveCandidate, fit_checkpoint_group_result,
+    is_registered_adaboost_checkpoint_unreachable,
+)
 from .orchestration import materialize_task_inventory
 from .resource_scheduler import ResourceScheduler, ScheduledTask
 from .splits import inner_walk_forward
@@ -176,6 +179,8 @@ def _execute_fit(
     pspline_cache: dict[Any, Any] = {}
     sparse_cache: dict[Any, Any] = {}
     booster_cache: dict[tuple[object, ...], object] = {}
+    candidate_failures: list[dict[str, Any]] = []
+    checkpoint_diagnostics: list[dict[str, Any]] = []
     ae_device, booster_device = _execution_devices(active)
     started_assembly = time.perf_counter()
     fit_data: dict[int, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
@@ -198,12 +203,18 @@ def _execute_fit(
                 pspline_gram_row_block_size=pspline_row_block_size,
                 ae_device=ae_device, booster_device=booster_device,
             )
-            if result.failures:
-                detail = result.failures[0]
+            fatal = tuple(
+                item for item in result.failures
+                if not is_registered_adaboost_checkpoint_unreachable(item)
+            )
+            if fatal or (result.failures and phase == "outer_refit"):
+                detail = (fatal or result.failures)[0]
                 raise ContractError(
                     f"fine task candidate failure is not silently removable: "
                     f"{detail.candidate_id}: {detail.reason}: {detail.error}"
                 )
+            candidate_failures.extend(item.to_dict() for item in result.failures)
+            checkpoint_diagnostics.append(result.diagnostics.to_dict())
             predictors.update(result.predictors)
     phase_seconds["solve"] = time.perf_counter() - started_fit
     score_arrays: dict[str, np.ndarray] = {}
@@ -231,18 +242,28 @@ def _execute_fit(
         "phase": phase, "task_id": task.task_id,
         "context_fold": task.selection_context["context_fold"],
         "inner_fold_id": fold_id, "seed": task.seed,
-        "candidate_results": records, "phase_seconds": phase_seconds,
+        "candidate_results": records,
+        "candidate_failures": candidate_failures,
+        "checkpoint_group_diagnostics": checkpoint_diagnostics,
+        "phase_seconds": phase_seconds,
     }, score_arrays)
 
 
 def _reduce_coarse(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpec]) -> dict[str, Any]:
     rows: dict[str, dict[str, Any]] = {}
     daily: dict[str, list[float]] = {}
+    failures: list[dict[str, Any]] = []
     for dependency in task.dependencies:
         payload, _ = _load_shard(shard_root, dependency, specs)
+        failures.extend(payload.get("candidate_failures", ()))
         for row in payload["candidate_results"]:
             rows[row["candidate_id"]] = row
             daily[row["candidate_id"]] = list(row["daily_rankic"])
+    failed_ids = {str(item["candidate_id"]) for item in failures}
+    rows = {key: value for key, value in rows.items() if key not in failed_ids}
+    daily = {key: value for key, value in daily.items() if key not in failed_ids}
+    if not daily:
+        raise ContractError("boosting coarse screen has no reachable candidates")
     order = [key for key, _ in sorted(rows.items(), key=lambda item: item[1]["candidate_order"])]
     selector = _selector(daily, order, multiplier=1.0)
     accepted = set(selector["acceptance_set"])
@@ -257,6 +278,7 @@ def _reduce_coarse(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpe
         "selector": selector, "promoted_candidate_ids": selector["acceptance_set"],
         "promoted_signatures": signatures,
         "eliminated_candidate_ids": [item for item in ranking if item not in accepted],
+        "algorithmically_unreachable_candidate_failures": failures,
         "audit_only_not_oof": True,
     })
 
@@ -264,13 +286,18 @@ def _reduce_coarse(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpe
 def _reduce_broad(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpec]) -> dict[str, Any]:
     rows: dict[str, dict[str, Any]] = {}
     daily: dict[str, list[float]] = {}
+    failures: list[dict[str, Any]] = []
     for dependency in task.dependencies:
         payload, _ = _load_shard(shard_root, dependency, specs)
         if payload["status"] == "skipped":
             continue
+        failures.extend(payload.get("candidate_failures", ()))
         for row in payload["candidate_results"]:
             rows[row["candidate_id"]] = row
             daily.setdefault(row["candidate_id"], []).extend(row["daily_rankic"])
+    failed_ids = {str(item["candidate_id"]) for item in failures}
+    rows = {key: value for key, value in rows.items() if key not in failed_ids}
+    daily = {key: value for key, value in daily.items() if key not in failed_ids}
     by_family: dict[str, list[str]] = {}
     for candidate_id, row in rows.items():
         by_family.setdefault(row["family"], []).append(candidate_id)
@@ -289,6 +316,7 @@ def _reduce_broad(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpec
         "schema_version": "intraday_ml_fine_broad_selection_v2", "status": "complete",
         "promoted_candidate_ids_by_family": promoted,
         "selectors_by_family": selectors, "daily_rankic_by_candidate": daily,
+        "algorithmically_unreachable_candidate_failures": failures,
     })
 
 

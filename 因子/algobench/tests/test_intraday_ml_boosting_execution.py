@@ -26,7 +26,7 @@ from algobench.ml.execution_contracts import ExecutionContext
 from algobench.ml.model_adapters import (
     AdaCheckpointPredictor, CandidateFailure, CheckpointGroupDiagnostics,
     CheckpointGroupResult, PredictiveCandidate, fit_checkpoint_group,
-    fit_checkpoint_group_result,
+    fit_checkpoint_group_result, is_registered_adaboost_checkpoint_unreachable,
 )
 from algobench.ml.tree_models import render_lightgbm_config, render_xgboost_config
 
@@ -158,6 +158,20 @@ def test_adaboost_reachability_is_candidate_local_and_never_refits(
     ) == expected_reached
     assert tuple(item.checkpoint for item in result.failures) == expected_unreachable
     assert all(item.error_type == "FrozenCheckpointUnavailable" for item in result.failures)
+
+
+def test_only_registered_adaboost_algorithm_terminal_states_are_nonfatal() -> None:
+    allowed = CandidateFailure(
+        "AB04-600", "adaboost", 600, "checkpoint_reachability",
+        "FrozenCheckpointUnavailable",
+        "sklearn_next_weak_learner_weighted_error_at_least_half",
+        "AdaBoost fit reached 122 stages",
+    )
+    overflow = replace(allowed, reason="sklearn_nonfinite_sample_weight_sum")
+    other_family = replace(allowed, family="hist_gbrt")
+    assert is_registered_adaboost_checkpoint_unreachable(allowed)
+    assert not is_registered_adaboost_checkpoint_unreachable(overflow)
+    assert not is_registered_adaboost_checkpoint_unreachable(other_family)
 
 
 def test_reachable_adaboost_prediction_is_exact_public_staged_prediction(monkeypatch) -> None:

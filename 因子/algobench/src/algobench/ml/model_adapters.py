@@ -69,6 +69,30 @@ class CandidateFailure:
         }
 
 
+def is_registered_adaboost_checkpoint_unreachable(
+    failure: CandidateFailure,
+) -> bool:
+    """Return whether a failure is an audited AdaBoost.R2 terminal state.
+
+    sklearn's public AdaBoost.R2 algorithm can terminate before the requested
+    estimator budget after a perfect fit or when the next weak learner has
+    weighted error at least one half.  Later registered checkpoints are then
+    algorithmically unreachable; they remain failed candidates rather than
+    disappearing from the inventory.  Overflow and every other fit failure
+    remain fatal.
+    """
+
+    return (
+        failure.family == "adaboost"
+        and failure.stage == "checkpoint_reachability"
+        and failure.error_type == "FrozenCheckpointUnavailable"
+        and failure.reason in {
+            "sklearn_perfect_fit_zero_weighted_error",
+            "sklearn_next_weak_learner_weighted_error_at_least_half",
+        }
+    )
+
+
 @dataclass(frozen=True)
 class CheckpointGroupDiagnostics:
     family: str

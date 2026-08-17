@@ -26,7 +26,9 @@ from algobench.ml.development import (
     DevelopmentDataset, _base_row, _candidate_groups, _candidate_rankic,
     _fold_payload, _parse_dates, render_predictive_candidates,
 )
-from algobench.ml.model_adapters import fit_checkpoint_group_result
+from algobench.ml.model_adapters import (
+    fit_checkpoint_group_result, is_registered_adaboost_checkpoint_unreachable,
+)
 from algobench.ml.splits import inner_walk_forward
 
 
@@ -81,10 +83,14 @@ def _fit_groups(
                 pspline_gram_row_block_size=50_000,
             )
         fit_seconds = time.perf_counter() - started
-        if result.failures:
+        fatal = tuple(
+            item for item in result.failures
+            if not is_registered_adaboost_checkpoint_unreachable(item)
+        )
+        if fatal:
             raise RuntimeError("; ".join(
                 f"{item.candidate_id}:{item.reason}:{item.error}"
-                for item in result.failures
+                for item in fatal
             ))
         daily: dict[str, list[float]] = {}
         started = time.perf_counter()
@@ -100,6 +106,8 @@ def _fit_groups(
         rows.append({
             "family": family, "base_id": candidates[0].base_id,
             "candidate_ids": list(candidate_ids), "daily_rankic": daily,
+            "candidate_failures": [item.to_dict() for item in result.failures],
+            "checkpoint_group_diagnostics": result.diagnostics.to_dict(),
             "fit_seconds": fit_seconds,
             "prediction_and_evaluation_seconds": time.perf_counter() - started,
             "peak_rss_bytes": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024),
@@ -154,7 +162,14 @@ def main() -> int:
         candidate_id: values
         for row in rows for candidate_id, values in row["daily_rankic"].items()
     }
-    order = tuple(item.candidate_id for item in sorted(candidates, key=lambda item: item.order))
+    failures = [item for row in rows for item in row["candidate_failures"]]
+    failed_ids = {str(item["candidate_id"]) for item in failures}
+    order = tuple(
+        item.candidate_id for item in sorted(candidates, key=lambda item: item.order)
+        if item.candidate_id not in failed_ids
+    )
+    if not order:
+        raise RuntimeError("coarse screen has no algorithmically reachable candidates")
     selector = paired_one_se(daily, order, multiplier=1.0)
     accepted = set(selector["acceptance_set"])
     ranking = sorted(
@@ -183,6 +198,7 @@ def main() -> int:
         "observed_best": selector["observed_best"],
         "promoted_signatures": promoted_signatures,
         "eliminated_candidate_ids": [item for item in ranking if item not in accepted],
+        "algorithmically_unreachable_candidate_failures": failures,
         "selector": {
             "diagnostics": selector["diagnostics"],
             "indices_sha256": selector["indices_sha256"],
