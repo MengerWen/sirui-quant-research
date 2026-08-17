@@ -72,6 +72,18 @@ CONTEXT_FIELDS = {
     "schema_version", "stage", "study_id", "study_root", "study_manifest", "run_id", "run_root",
     "output_root", "scratch_root", "runtime_venv", "expected_revision", "environment_manifest", "config_dir", "config",
     "previous_step_review", "source_review", "parents", "capability_mounts", "stage_parameters",
+    "execution_policy",
+}
+
+
+STAGE_EXECUTION_POLICY = {
+    "schema_version": "intraday_ml_stage_execution_policy_v1",
+    "transient_retry": {
+        "max_retries_per_task": 2,
+        "backoff_seconds": 30,
+        "retryable_failures": "operational_only",
+        "task_identity_preserved": True,
+    },
 }
 
 
@@ -128,7 +140,7 @@ def _forbidden_capability(stage: str, virtual_path: str) -> bool:
 
 
 def validate_stage_context(raw: Mapping[str, Any]) -> dict[str, Any]:
-    if set(raw) != CONTEXT_FIELDS or raw.get("schema_version") != "intraday_ml_stage_context_v1":
+    if set(raw) != CONTEXT_FIELDS or raw.get("schema_version") != "intraday_ml_stage_context_v2":
         raise ContractError("stage context fields/schema differ")
     stage = str(raw["stage"])
     if stage not in STAGE_SPECS:
@@ -186,6 +198,12 @@ def validate_stage_context(raw: Mapping[str, Any]) -> dict[str, Any]:
         raise ContractError("virtual mount paths must be unique")
     if not isinstance(raw["stage_parameters"], Mapping) or raw["stage_parameters"]:
         raise ContractError("free-form stage parameters are forbidden")
+    if raw["execution_policy"] != STAGE_EXECUTION_POLICY:
+        raise ContractError("typed stage execution policy differs from the approved contract")
+    result["execution_policy"] = {
+        "schema_version": STAGE_EXECUTION_POLICY["schema_version"],
+        "transient_retry": dict(STAGE_EXECUTION_POLICY["transient_retry"]),
+    }
     return result
 
 

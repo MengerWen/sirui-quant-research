@@ -175,7 +175,7 @@ def stage_context(stage: str = "protocol_core") -> dict[str, object]:
         "sidecar_path": "/study/reviews/SOURCE_REVIEW.sha256", "sidecar_sha256": digest,
     }
     return {
-        "schema_version": "intraday_ml_stage_context_v1", "stage": stage,
+        "schema_version": "intraday_ml_stage_context_v2", "stage": stage,
         "study_id": "study", "study_root": "/study", "run_id": f"{stage}_run",
         "run_root": f"/study/runs/{stage}_run", "output_root": f"/study/runs/{stage}_run/output",
         "scratch_root": f"/scratch/{stage}_run", "runtime_venv": "/srv/sirui-venv",
@@ -185,7 +185,17 @@ def stage_context(stage: str = "protocol_core") -> dict[str, object]:
         "config_dir": "/repo/config",
         "config": {"path": "/repo/config/intraday_ml_open5m_total127_v1.yaml", "sha256": digest},
         "previous_step_review": {"path": "/study/reviews/PREVIOUS_STEP_REVIEW.json", "sha256": digest},
-        "source_review": source, "parents": [], "capability_mounts": [], "stage_parameters": {},
+        "source_review": source, "parents": [], "capability_mounts": [],
+        "stage_parameters": {},
+        "execution_policy": {
+            "schema_version": "intraday_ml_stage_execution_policy_v1",
+            "transient_retry": {
+                "max_retries_per_task": 2,
+                "backoff_seconds": 30,
+                "retryable_failures": "operational_only",
+                "task_identity_preserved": True,
+            },
+        },
     }
 
 
@@ -256,6 +266,15 @@ def test_stage_context_rejects_missing_source_identity_and_forbidden_final_label
         }]
         with pytest.raises(ContractError, match="forbidden capability"):
             validate_stage_context(forbidden)
+
+
+def test_stage_context_requires_the_exact_typed_execution_policy() -> None:
+    validated = validate_stage_context(stage_context("raw_linear"))
+    assert validated["execution_policy"]["transient_retry"]["backoff_seconds"] == 30
+    bad = stage_context("raw_linear")
+    bad["execution_policy"]["transient_retry"]["backoff_seconds"] = 0
+    with pytest.raises(ContractError, match="execution policy"):
+        validate_stage_context(bad)
 
 
 def test_development_validation_can_parent_freeze_but_not_final_directly() -> None:

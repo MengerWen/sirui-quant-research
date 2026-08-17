@@ -81,15 +81,68 @@ def _parent_mount(item: Mapping[str, Any]) -> dict[str, str]:
     }
 
 
-def _stage_parameters(contract: Mapping[str, Any]) -> dict[str, int]:
+def _execution_policy(contract: Mapping[str, Any]) -> dict[str, Any]:
     retries = int(contract["max_transient_retries_per_task"])
     backoff = int(contract["transient_retry_backoff_seconds"])
     if retries != 2 or backoff != 30:
         raise ContractError("formal transient retry contract differs from the approved values")
     return {
-        "max_transient_retries_per_task": retries,
-        "transient_retry_backoff_seconds": backoff,
+        "schema_version": "intraday_ml_stage_execution_policy_v1",
+        "transient_retry": {
+            "max_retries_per_task": retries,
+            "backoff_seconds": backoff,
+            "retryable_failures": "operational_only",
+            "task_identity_preserved": True,
+        },
     }
+
+
+def _record_controller_failure(contract_path: Path, exc: BaseException) -> Path:
+    contract = _read(contract_path)
+    progress_path = Path(str(contract["progress_path"]))
+    progress = _read(progress_path)
+    current = progress.get("current_stage_progress")
+    failed_stage = (
+        str(current.get("stage"))
+        if isinstance(current, Mapping) and current.get("stage")
+        else "controller"
+    )
+    failed_units = [str(item) for item in progress.get("failed_units", ())]
+    if failed_stage not in failed_units:
+        failed_units.append(failed_stage)
+    atomic_write_json(progress_path, {
+        **progress,
+        "status": "failed",
+        "progress_seq": int(progress.get("progress_seq", 0)) + 1,
+        "active_units": [],
+        "failed_units": failed_units,
+        "error_code": type(exc).__name__,
+        "error": str(exc),
+        "updated_at_utc": _utc(),
+    })
+    review_path = Path(str(contract["study_root"])) / "CONTROLLER_FAILURE_REVIEW.json"
+    atomic_write_json(review_path, {
+        "schema_version": "intraday_ml_controller_failure_review_v1",
+        "status": "failed",
+        "study_id": str(contract["study_id"]),
+        "run_id": str(contract["global_run_id"]),
+        "business_revision": str(contract["business_revision"]),
+        "failed_stage": failed_stage,
+        "error_code": type(exc).__name__,
+        "error": str(exc),
+        "validator_passed": False,
+        "eligible_as_parent": False,
+        "final_label_capability_open": False,
+        "recorded_at_utc": _utc(),
+    })
+    return review_path
+
+
+def _controller_contract_from_argv(argv: list[str]) -> Path | None:
+    try:
+        return Path(argv[argv.index("--controller-contract") + 1])
+    except (ValueError, IndexError):
+        return None
 
 
 def _capability(
@@ -408,7 +461,7 @@ def main() -> int:
                 raise ContractError("approved source review is absent")
             source = source_review_identity
         context = {
-            "schema_version": "intraday_ml_stage_context_v1", "stage": stage,
+            "schema_version": "intraday_ml_stage_context_v2", "stage": stage,
             "study_id": contract["study_id"], "study_root": str(study_root),
             "run_id": run_id, "run_root": str(run_root),
             "output_root": str(output_root), "scratch_root": str(stage_scratch),
@@ -420,7 +473,8 @@ def main() -> int:
             "previous_step_review": _identity(review_path), "source_review": source,
             "parents": [_parent_mount(item) for item in parents],
             "capability_mounts": capabilities,
-            "stage_parameters": _stage_parameters(contract),
+            "stage_parameters": {},
+            "execution_policy": _execution_policy(contract),
         }
         start = time.monotonic()
         usage_before = _child_usage()
@@ -540,5 +594,14 @@ if __name__ == "__main__":
     try:
         raise SystemExit(main())
     except (ContractError, OSError, ValueError, KeyError) as exc:
+        contract_path = _controller_contract_from_argv(sys.argv)
+        if contract_path is not None and contract_path.is_file():
+            try:
+                _record_controller_failure(contract_path, exc)
+            except (ContractError, OSError, ValueError, KeyError) as record_exc:
+                print(
+                    f"formal Development failure evidence recording failed: {record_exc}",
+                    file=sys.stderr,
+                )
         print(f"formal Development controller failed: {exc}", file=sys.stderr)
         raise SystemExit(2)

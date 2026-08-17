@@ -39,11 +39,9 @@ def main() -> int:
     progress = None
     try:
         context = load_virtual_stage_context(args.stage_context, stage=args.batch)
-        stage_parameters = context.get("stage_parameters", {})
-        retry_limit = int(stage_parameters.get("max_transient_retries_per_task", -1))
-        retry_backoff_seconds = float(
-            stage_parameters.get("transient_retry_backoff_seconds", -1)
-        )
+        retry_policy = context.get("execution_policy", {}).get("transient_retry", {})
+        retry_limit = int(retry_policy.get("max_retries_per_task", -1))
+        retry_backoff_seconds = float(retry_policy.get("backoff_seconds", -1))
         if retry_limit != 2 or retry_backoff_seconds != 30:
             raise ContractError("formal transient retry contract must be exactly 2 retries with 30-second backoff")
         registry = {

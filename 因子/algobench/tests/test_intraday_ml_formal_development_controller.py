@@ -109,7 +109,15 @@ def test_controller_binds_the_approved_transient_retry_policy_into_every_stage()
         "max_transient_retries_per_task": 2,
         "transient_retry_backoff_seconds": 30,
     }
-    assert module._stage_parameters(contract) == contract
+    assert module._execution_policy(contract) == {
+        "schema_version": "intraday_ml_stage_execution_policy_v1",
+        "transient_retry": {
+            "max_retries_per_task": 2,
+            "backoff_seconds": 30,
+            "retryable_failures": "operational_only",
+            "task_identity_preserved": True,
+        },
+    }
     for key, value in (
         ("max_transient_retries_per_task", 1),
         ("transient_retry_backoff_seconds", 0),
@@ -117,7 +125,39 @@ def test_controller_binds_the_approved_transient_retry_policy_into_every_stage()
         bad = dict(contract)
         bad[key] = value
         with pytest.raises(ContractError, match="retry contract"):
-            module._stage_parameters(bad)
+            module._execution_policy(bad)
+
+
+def test_controller_records_early_stage_context_failure_as_ineligible(tmp_path: Path) -> None:
+    module = _controller_script_module()
+    study = tmp_path / "study"
+    runtime = study / "runtime"
+    runtime.mkdir(parents=True)
+    progress = runtime / "DEVELOPMENT_PROGRESS.json"
+    progress.write_text(json.dumps({
+        "schema_version": "intraday_ml_global_development_progress_v1",
+        "status": "running", "progress_seq": 4,
+        "completed_units": 0, "total_units": 17,
+        "active_units": [], "failed_units": [], "retry_queue": [],
+        "rf_dispatched_count": 0,
+    }), encoding="utf-8")
+    contract = runtime / "CONTROLLER_CONTRACT.json"
+    contract.write_text(json.dumps({
+        "study_id": "study", "study_root": str(study),
+        "global_run_id": "controller-run", "progress_path": str(progress),
+        "business_revision": "a" * 40,
+    }), encoding="utf-8")
+    review = module._record_controller_failure(
+        contract, ContractError("typed context rejected"),
+    )
+    recorded_progress = json.loads(progress.read_text(encoding="utf-8"))
+    recorded_review = json.loads(review.read_text(encoding="utf-8"))
+    assert recorded_progress["status"] == "failed"
+    assert recorded_progress["progress_seq"] == 5
+    assert recorded_progress["failed_units"] == ["controller"]
+    assert recorded_review["validator_passed"] is False
+    assert recorded_review["eligible_as_parent"] is False
+    assert recorded_review["final_label_capability_open"] is False
 
 
 def test_controller_plan_fails_closed_on_forbidden_or_unmapped_stage() -> None:
@@ -132,7 +172,7 @@ def test_controller_plan_fails_closed_on_forbidden_or_unmapped_stage() -> None:
 def test_stage_business_launcher_is_sandboxed_but_never_nests_the_heavy_guard(tmp_path: Path) -> None:
     digest = "b" * 64
     context = {
-        "schema_version": "intraday_ml_stage_context_v1", "stage": "source_preflight",
+        "schema_version": "intraday_ml_stage_context_v2", "stage": "source_preflight",
         "study_id": "study", "study_root": "/study", "run_id": "source_run",
         "run_root": "/study/runs/source_run", "output_root": "/study/runs/source_run/output",
         "scratch_root": "/scratch/source_run", "runtime_venv": "/runtime/venv",
@@ -142,7 +182,17 @@ def test_stage_business_launcher_is_sandboxed_but_never_nests_the_heavy_guard(tm
         "config_dir": "/repo/config",
         "config": {"path": "/repo/config/intraday_ml_open5m_total127_v1.yaml", "sha256": digest},
         "previous_step_review": {"path": "/study/reviews/STEP_REVIEW.json", "sha256": digest},
-        "source_review": None, "parents": [], "capability_mounts": [], "stage_parameters": {},
+        "source_review": None, "parents": [], "capability_mounts": [],
+        "stage_parameters": {},
+        "execution_policy": {
+            "schema_version": "intraday_ml_stage_execution_policy_v1",
+            "transient_retry": {
+                "max_retries_per_task": 2,
+                "backoff_seconds": 30,
+                "retryable_failures": "operational_only",
+                "task_identity_preserved": True,
+            },
+        },
     }
     context_path = tmp_path / "STAGE_CONTEXT.json"
     context_path.write_text(json.dumps(context) + "\n", encoding="utf-8")
