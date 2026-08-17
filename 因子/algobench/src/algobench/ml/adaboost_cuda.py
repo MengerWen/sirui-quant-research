@@ -67,7 +67,7 @@ class CudaPresortedShallowTreeBuilder:
             dtype=torch.float32, device="cuda",
         )
         self.y = torch.as_tensor(
-            np.asarray(target, dtype=np.float64),
+            np.array(target, dtype=np.float64, copy=True),
             dtype=torch.float64, device="cuda",
         )
         self.y2 = torch.square(self.y)
