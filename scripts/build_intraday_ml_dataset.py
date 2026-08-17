@@ -13,6 +13,7 @@ PACKAGE_SRC = REPO_ROOT / "因子/algobench/src"
 if str(PACKAGE_SRC) not in sys.path:
     sys.path.insert(0, str(PACKAGE_SRC))
 
+from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle
 from algobench.ml.data import build_raw_development_dataset, preflight_source
 from algobench.ml.stage_runtime import (
@@ -52,6 +53,18 @@ def main() -> int:
             if json.loads(declared_proposal.read_text(encoding="utf-8")) != evidence.proposal():
                 raise ContractError("declared preflight proposal differs from fresh source evidence")
             build_raw_development_dataset(evidence, args.output_root)
+            manifest_path = args.output_root / "dataset/MANIFEST.json"
+            atomic_write_json(args.output_root / "DATASET_BUILD_RESULT.json", {
+                "schema_version": "intraday_ml_dataset_build_result_v1",
+                "status": "complete",
+                "stage": "dataset_build",
+                "dataset_manifest_path": str(manifest_path.resolve()),
+                "dataset_manifest_sha256": sha256_file(manifest_path),
+                "source_preflight_proposal_sha256": sha256_file(declared_proposal),
+                "business_revision": context["expected_revision"],
+                "random_forest_artifact_count": 0,
+                "restricted_label_roles_opened": [],
+            })
         progress.update(status="complete", completed_units=1, last_completed_artifact=str(proposal_path))
     except (ContractError, OSError, ValueError) as exc:
         if progress is not None:

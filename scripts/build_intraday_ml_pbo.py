@@ -49,6 +49,9 @@ def main() -> int:
         if order_payload["selection_universe_hash"] != bundle.identity["selection_universe_hash"]:
             raise ContractError("no-RF PBO selection universe hash differs")
         result = {
+            "schema_version": "intraday_ml_pbo_result_v1",
+            "status": "complete",
+            "stage": "pbo",
             "pbo": compute_pbo(
                 matrix, order_payload["pipeline_order"],
                 pipeline_families=order_payload["pipeline_families"],

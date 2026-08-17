@@ -1,0 +1,145 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle, logical_hash
+from algobench.ml.development_controller import (
+    DEVELOPMENT_ARTIFACT_PATHS,
+    build_controller_plan,
+    render_global_launcher,
+    validate_controller_plan,
+)
+from algobench.ml.development_dag import (
+    build_no_rf_development_dag, validate_no_rf_study_manifest_identity,
+)
+from algobench.ml.no_rf_contract import NO_RF_FAMILY
+from algobench.ml.orchestration import render_stage_business_launcher
+
+
+REQUIRED_FAMILIES = (
+    "raw_ridge", "raw_lasso", "raw_elastic_net", "pcr_ridge", "weighted_pls",
+    "regression_tree", "pspline_gam", "adaboost", "hist_gbrt", "lightgbm",
+    "xgboost", "adaptive_lasso", "sparse_group_lasso", "ae_ridge",
+    "raw_plus_ae_ridge",
+)
+
+
+def test_formal_controller_plan_closes_every_typed_stage_and_artifact_role() -> None:
+    dag = build_no_rf_development_dag(REQUIRED_FAMILIES)
+    plan = build_controller_plan(dag, business_revision="a" * 40)
+    review = validate_controller_plan(plan, dag)
+
+    assert tuple(item["stage"] for item in plan["stages"]) == dag.topological_stages
+    assert set(DEVELOPMENT_ARTIFACT_PATHS) == {
+        role for spec in dag.specs for role in spec.produced_artifact_roles
+    }
+    assert review == {
+        "DAG_TOPOLOGICAL_SORT_COMPLETE": True,
+        "DANGLING_PARENT_ROLE_COUNT": 0,
+        "CYCLIC_DEPENDENCY_COUNT": 0,
+        "RF_CANDIDATE_COUNT": 0,
+        "RF_TASK_COUNT": 0,
+        "RF_DEPENDENCY_COUNT": 0,
+        "RF_PARENT_COUNT": 0,
+        "RF_OUTPUT_TARGET_COUNT": 0,
+        "RF_DISPATCHED_COUNT": 0,
+        "RF_ARTIFACT_COUNT": 0,
+        "FINAL_LABEL_CAPABILITY_OPEN": False,
+    }
+    assert not ({"freeze", "bridge", "final_prediction", "final_evaluation"} & set(dag.topological_stages))
+    assert NO_RF_FAMILY not in json.dumps(plan, sort_keys=True)
+
+
+def test_dataset_and_protocol_roles_match_the_files_the_business_stages_publish() -> None:
+    dag = build_no_rf_development_dag(REQUIRED_FAMILIES)
+    assert dag.stage("dataset_build").produced_artifact_roles == (
+        "dataset_manifest", "dataset_build_result",
+    )
+    assert dag.stage("protocol_core").produced_artifact_roles == (
+        "nested_fold_manifest", "protocol_core_result",
+    )
+    assert DEVELOPMENT_ARTIFACT_PATHS["dataset_manifest"] == "dataset/MANIFEST.json"
+    assert DEVELOPMENT_ARTIFACT_PATHS["dataset_build_result"] == "DATASET_BUILD_RESULT.json"
+    assert DEVELOPMENT_ARTIFACT_PATHS["nested_fold_manifest"] == "NESTED_FOLDS.json"
+
+
+def test_global_launcher_has_one_guard_and_no_stage_level_guard(tmp_path: Path) -> None:
+    launcher = render_global_launcher(
+        run_id="mlnorf_controller_20260817T030000Z_aaaaaaaa",
+        run_root=Path("/outputs/study/runs/controller"),
+        progress_path=Path("/outputs/study/runtime/DEVELOPMENT_PROGRESS.json"),
+        controller_contract=Path("/outputs/study/runtime/CONTROLLER_CONTRACT.json"),
+        repo_root=Path("/home/wenjie/src/sirui-quant-research"),
+        runtime_venv=Path("/home/wenjie/hdd-store/.venvs/sirui"),
+        revision="a" * 40,
+    )
+    assert launcher.count("scripts/run_guarded.py") == 1
+    assert "scripts/run_intraday_ml_development_controller.py" in launcher
+    assert "--memory-max 100G" in launcher
+    assert "--memory-high 80G" in launcher
+    assert "--memory-swap-max 0" in launcher
+    assert "--cpu-quota 1400%" in launcher
+    assert "--watchdog-timeout 7200" in launcher
+    assert "--watchdog-check-interval 30" in launcher
+    assert "--watchdog-cpu-progress" in launcher
+    assert "--watchdog-cpu-min-delta-seconds 1" in launcher
+    assert "PROGRESS_PATH=/outputs/study/runtime/DEVELOPMENT_PROGRESS.json" in launcher
+    assert '--watchdog-path "$PROGRESS_PATH"' in launcher
+    assert "--lock-name heavy_task" in launcher
+
+
+def test_controller_plan_fails_closed_on_forbidden_or_unmapped_stage() -> None:
+    dag = build_no_rf_development_dag(REQUIRED_FAMILIES)
+    plan = build_controller_plan(dag, business_revision="a" * 40)
+    bad = json.loads(json.dumps(plan))
+    bad["stages"].append({"stage": "final_evaluation", "parents": [], "artifacts": []})
+    with pytest.raises(ContractError, match="stage inventory"):
+        validate_controller_plan(bad, dag)
+
+
+def test_stage_business_launcher_is_sandboxed_but_never_nests_the_heavy_guard(tmp_path: Path) -> None:
+    digest = "b" * 64
+    context = {
+        "schema_version": "intraday_ml_stage_context_v1", "stage": "source_preflight",
+        "study_id": "study", "study_root": "/study", "run_id": "source_run",
+        "run_root": "/study/runs/source_run", "output_root": "/study/runs/source_run/output",
+        "scratch_root": "/scratch/source_run", "runtime_venv": "/runtime/venv",
+        "expected_revision": "a" * 40,
+        "study_manifest": {"path": "/study/STUDY_MANIFEST.json", "sha256": digest},
+        "environment_manifest": {"path": "/study/runtime/ENVIRONMENT_MANIFEST.json", "sha256": digest},
+        "config_dir": "/repo/config",
+        "config": {"path": "/repo/config/intraday_ml_open5m_total127_v1.yaml", "sha256": digest},
+        "previous_step_review": {"path": "/study/reviews/STEP_REVIEW.json", "sha256": digest},
+        "source_review": None, "parents": [], "capability_mounts": [], "stage_parameters": {},
+    }
+    context_path = tmp_path / "STAGE_CONTEXT.json"
+    context_path.write_text(json.dumps(context) + "\n", encoding="utf-8")
+    rendered = render_stage_business_launcher(context, context_path=context_path)
+    assert "/usr/bin/bwrap" in rendered
+    assert "validate_intraday_ml_stage_context.py" in rendered
+    assert "scripts/run_guarded.py" not in rendered
+    assert "--lock-name" not in rendered
+
+
+def test_execution_identity_can_change_without_changing_frozen_scientific_identity() -> None:
+    config = Path(__file__).parents[1] / "configs"
+    bundle = load_no_rf_contract_bundle(config)
+    execution_identity = dict(bundle.identity)
+    execution_identity["manifest_hash"] = "f" * 64
+    execution_identity["study_identity"] = logical_hash({
+        key: value for key, value in execution_identity.items() if key != "study_identity"
+    })
+    manifest = {
+        "schema_version": "intraday_ml_no_rf_study_manifest_v1",
+        "identities": execution_identity,
+        "required_family_inventory": list(bundle.required_families),
+        "excluded_family_inventory": [NO_RF_FAMILY],
+        "final_label_capability_open": False,
+        "runs": [],
+    }
+    validate_no_rf_study_manifest_identity(
+        manifest, identity=bundle.identity, required_families=bundle.required_families,
+    )

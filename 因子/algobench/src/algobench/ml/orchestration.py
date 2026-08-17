@@ -286,7 +286,10 @@ def _runtime_compute(config_dir: str | Path) -> Mapping[str, Any]:
     return runtime
 
 
-def render_launcher(context: Mapping[str, Any], *, context_path: str | Path, repo_root: str = "/home/wenjie/src/sirui-quant-research") -> str:
+def render_launcher(
+    context: Mapping[str, Any], *, context_path: str | Path,
+    repo_root: str = "/home/wenjie/src/sirui-quant-research", guarded: bool = True,
+) -> str:
     ctx = validate_stage_context(context)
     stage, spec, q = ctx["stage"], STAGE_SPECS[ctx["stage"]], shlex.quote
     parents = list(ctx["parents"])
@@ -314,7 +317,7 @@ def render_launcher(context: Mapping[str, Any], *, context_path: str | Path, rep
         "/usr/bin/bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
         "--ro-bind", "/usr", "/usr", "--ro-bind-try", "/lib", "/lib", "--ro-bind-try", "/lib64", "/lib64",
         "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
-        "--dir", "/app", "--dir", "/app/config", "--dir", "/app/study", "--dir", "/app/context",
+        "--dir", "/app", "--dir", "/app/config", "--dir", "/app/study", "--dir", "/app/study_tree", "--dir", "/app/context",
         "--dir", "/app/runtime", "--dir", "/app/parents", "--dir", "/cap", "--dir", "/work", "--dir", "/work/output",
         "--dir", "/work/scratch", "--dir", "/work/progress",
         "--ro-bind", repo_root, "/app/repo", "--ro-bind", ctx["config_dir"], "/app/config",
@@ -345,6 +348,8 @@ def render_launcher(context: Mapping[str, Any], *, context_path: str | Path, rep
             "--ro-bind", str(PurePosixPath(ctx["study_root"]) / "registry.jsonl"),
             "/app/study/registry.jsonl",
         ))
+    if stage == "development_validate":
+        bwrap.extend(("--ro-bind", ctx["study_root"], "/app/study_tree"))
     if gpu_stage:
         for device_path in ("/dev/nvidia0", "/dev/nvidiactl", "/dev/nvidia-uvm", "/dev/nvidia-uvm-tools"):
             bwrap.extend(("--dev-bind-try", device_path, device_path))
@@ -377,6 +382,17 @@ def render_launcher(context: Mapping[str, Any], *, context_path: str | Path, rep
         "SOURCE_REVIEW_SHA256", "PREVIOUS_STEP_REVIEW_SHA256", "STAGE_CONTEXT_SHA256",
     ))
     source_sha = "" if ctx["source_review"] is None else ctx["source_review"]["sha256"]
+    stage_exec = (
+        f'''exec "$ML_PYTHON" scripts/run_guarded.py \\
+  --name "$RUN_ID" --cpu-quota {int(cpu['scope_quota_cores']) * 100}% \\
+  --memory-high {q(str(memory['memory_high']))} --memory-max {q(str(memory['memory_max']))} \\
+  --memory-swap-max {q(str(memory['swap_max']))} \\
+  --manifest-out "$RUN_ROOT/guard_manifest.json" --log "$RUN_ROOT/formal.log" \\
+  --lock-name {q(lock_name)} --watchdog-timeout {spec.timeout} --watchdog-check-interval 30 \\
+  --watchdog-path "$RUN_ROOT/progress/{stage}.json" --watchdog-cpu-progress -- \\
+  {command}'''
+        if guarded else f"exec {command}"
+    )
     return f"""#!/usr/bin/env bash
 set -euo pipefail
 cd {q(repo_root)}
@@ -412,12 +428,16 @@ test "$(sha256sum {q(str(context_path))} | awk '{{print $1}}')" = "$STAGE_CONTEX
 {chr(10).join(identity_asserts)}
 sha256sum --check "$STUDY_ROOT/runtime/SHA256SUMS"
 "$ML_PYTHON" scripts/validate_intraday_ml_stage_context.py --stage "$STAGE" --stage-context {q(str(context_path))}
-exec "$ML_PYTHON" scripts/run_guarded.py \\
-  --name "$RUN_ID" --cpu-quota {int(cpu['scope_quota_cores']) * 100}% \\
-  --memory-high {q(str(memory['memory_high']))} --memory-max {q(str(memory['memory_max']))} \\
-  --memory-swap-max {q(str(memory['swap_max']))} \\
-  --manifest-out "$RUN_ROOT/guard_manifest.json" --log "$RUN_ROOT/formal.log" \\
-  --lock-name {q(lock_name)} --watchdog-timeout {spec.timeout} --watchdog-check-interval 30 \\
-  --watchdog-path "$RUN_ROOT/progress/{stage}.json" --watchdog-cpu-progress -- \\
-  {command}
+{stage_exec}
 """
+
+
+def render_stage_business_launcher(
+    context: Mapping[str, Any], *, context_path: str | Path,
+    repo_root: str = "/home/wenjie/src/sirui-quant-research",
+) -> str:
+    """Render one sandboxed stage command without a nested guard/lock."""
+
+    return render_launcher(
+        context, context_path=context_path, repo_root=repo_root, guarded=False,
+    )

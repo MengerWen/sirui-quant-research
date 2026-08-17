@@ -81,10 +81,11 @@ DEVELOPMENT_STAGE_SPECS: tuple[DevelopmentStageSpec, ...] = (
     DevelopmentStageSpec("source_preflight", (), ("source_preflight_proposal",)),
     DevelopmentStageSpec(
         "dataset_build", ("source_preflight_proposal",),
-        ("dataset_manifest", "nested_fold_manifest", "dataset_build_result"),
+        ("dataset_manifest", "dataset_build_result"),
     ),
     DevelopmentStageSpec(
-        "protocol_core", ("dataset_manifest",), ("protocol_core_result",),
+        "protocol_core", ("dataset_manifest",),
+        ("nested_fold_manifest", "protocol_core_result"),
     ),
     DevelopmentStageSpec(
         "raw_linear", ("dataset_manifest", "nested_fold_manifest", "protocol_core_result"),
@@ -298,9 +299,30 @@ def validate_no_rf_study_manifest_identity(
     manifest: Mapping[str, Any], *, identity: Mapping[str, str],
     required_families: Sequence[str],
 ) -> None:
+    manifest_identity = manifest.get("identities")
+    scientific_keys = {
+        "candidate_table_logical_hash", "design_logical_hash",
+        "protocol_logical_hash", "selection_universe_hash",
+    }
     if (
         manifest.get("schema_version") != "intraday_ml_no_rf_study_manifest_v1"
-        or manifest.get("identities") != dict(identity)
+        or not isinstance(manifest_identity, Mapping)
+        or set(manifest_identity) != {
+            *scientific_keys, "manifest_hash", "study_identity",
+        }
+        or any(
+            manifest_identity.get(key) != identity.get(key)
+            for key in scientific_keys
+        )
+        or any(
+            len(str(value)) != 64
+            or any(char not in "0123456789abcdef" for char in str(value))
+            for value in manifest_identity.values()
+        )
+        or manifest_identity.get("study_identity") != logical_hash({
+            key: value for key, value in manifest_identity.items()
+            if key != "study_identity"
+        })
         or manifest.get("required_family_inventory") != list(required_families)
         or manifest.get("excluded_family_inventory") != [NO_RF_FAMILY]
         or manifest.get("final_label_capability_open") is not False

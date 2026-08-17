@@ -11,7 +11,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
-from algobench.ml.artifacts import atomic_write_json, sha256_file, verify_declared_artifact
+from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle
 from algobench.ml.development_dag import (
     DEVELOPMENT_REQUIRED_STAGES, validate_development_stage_runs,
@@ -52,7 +52,7 @@ def main() -> int:
             result.get("schema_version") != "intraday_ml_development_study_result_v1"
             or result.get("status") != "complete"
             or result.get("study_id") != manifest["study_id"]
-            or result.get("study_identity") != bundle.identity["study_identity"]
+            or result.get("study_identity") != manifest["identities"]["study_identity"]
             or not included or current_ids[:len(included)] != included
             or len(current_ids) != len(included) + 1
             or manifest["runs"][-1].get("stage") != "development_result_build"
@@ -64,16 +64,31 @@ def main() -> int:
         eligible = {
             run["run_id"]: run for run in manifest["runs"] if run.get("eligible_as_parent")
         }
+        host_study_root = Path(context["study_root"])
+
+        def audit_path(value: object) -> Path:
+            try:
+                relative = Path(str(value)).relative_to(host_study_root)
+            except ValueError as exc:
+                raise ContractError("registered artifact escapes the same study") from exc
+            return Path("/app/study_tree") / relative
+
+        def verify_registered(item: dict[str, object]) -> None:
+            path = audit_path(item["path"])
+            if not path.is_file() or sha256_file(path) != item["sha256"]:
+                raise ContractError(f"registered artifact differs: {item.get('role')}")
+
         for run in manifest["runs"]:
-            if not Path(run["result_path"]).is_file() or sha256_file(Path(run["result_path"])) != run["result_sha256"]:
+            mounted_result = audit_path(run["result_path"])
+            if not mounted_result.is_file() or sha256_file(mounted_result) != run["result_sha256"]:
                 raise ContractError(f"registered Development result differs: {run['run_id']}")
             for parent in run.get("parent_artifacts", ()):
                 producer = eligible.get(parent.get("producer_run_id"))
                 if producer is None or producer["registered_at_utc"] >= run["registered_at_utc"]:
                     raise ContractError(f"Development parent is absent/ineligible/non-prior: {run['run_id']}")
-                verify_declared_artifact(parent)
+                verify_registered(parent)
             for artifact in run.get("artifacts", ()):
-                verify_declared_artifact(artifact)
+                verify_registered(artifact)
         event_count = validate_registry(registry_path)
         if event_count != len(manifest["runs"]):
             raise ContractError("Development registry event count differs")
@@ -82,7 +97,7 @@ def main() -> int:
             "status": "pass",
             "milestone": "development",
             "study_id": manifest["study_id"],
-            "study_identity": bundle.identity["study_identity"],
+            "study_identity": manifest["identities"]["study_identity"],
             "development_result_sha256": sha256_file(result_path),
             "development_review_sha256": sha256_file(review_path),
             "current_manifest_sha256": sha256_file(manifest_path),

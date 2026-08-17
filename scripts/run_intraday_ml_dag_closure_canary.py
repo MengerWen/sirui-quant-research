@@ -24,6 +24,9 @@ from algobench.ml.development_dag import (
     NO_RF_MODEL_STAGE_FAMILIES, build_no_rf_development_dag,
     validate_development_stage_runs, validate_full_lifecycle_stage_runs,
 )
+from algobench.ml.development_controller import (
+    build_controller_plan, render_global_launcher, validate_controller_plan,
+)
 from algobench.ml.pbo import compute_pbo
 from algobench.ml.pbo_inputs import (
     PBO_DAILY_PARENT_FAMILIES, build_pbo_inputs, validate_pbo_input_bundle,
@@ -134,6 +137,36 @@ def main() -> int:
     ):
         raise ContractError("Development DAG closure/no-RF validation failed")
     atomic_write_json(args.output_root / "DEVELOPMENT_DAG.json", first_inventory)
+    first_controller_plan = build_controller_plan(
+        first_graph, business_revision=revision,
+    )
+    second_controller_plan = build_controller_plan(
+        second_graph, business_revision=revision,
+    )
+    if first_controller_plan != second_controller_plan:
+        raise ContractError("Development controller plan is not deterministic")
+    controller_review = validate_controller_plan(first_controller_plan, first_graph)
+    controller_plan_path = args.output_root / "CONTROLLER_PLAN.json"
+    atomic_write_json(controller_plan_path, first_controller_plan)
+    launcher_text = render_global_launcher(
+        run_id=f"canary_controller_{revision[:8]}",
+        run_root=Path("/outputs/canary/runs/controller"),
+        progress_path=Path("/outputs/canary/runtime/DEVELOPMENT_PROGRESS.json"),
+        controller_contract=Path("/outputs/canary/runtime/CONTROLLER_CONTRACT.json"),
+        repo_root=Path("/home/wenjie/src/sirui-quant-research"),
+        runtime_venv=Path("/home/wenjie/hdd-store/.venvs/sirui"),
+        revision=revision,
+    )
+    if (
+        launcher_text.count("scripts/run_guarded.py") != 1
+        or "scripts/run_intraday_ml_development_controller.py" not in launcher_text
+        or "--memory-max 100G" not in launcher_text
+        or "--watchdog-timeout 7200" not in launcher_text
+        or "--watchdog-cpu-min-delta-seconds 1" not in launcher_text
+    ):
+        raise ContractError("formal global controller launcher contract differs")
+    controller_launcher_path = args.output_root / "CONTROLLER_LAUNCHER.sh"
+    controller_launcher_path.write_text(launcher_text, encoding="utf-8", newline="\n")
 
     workload = _read_json(args.source_workload)
     dates = _workload_dates(workload)
@@ -234,6 +267,14 @@ def main() -> int:
         "synthetic_metric_values": True, "real_model_fits_executed": 0,
         "dag_logical_hash": first_inventory["dag_logical_hash"],
         "dag_repeat_hash_equal": True,
+        "controller_plan_repeat_equal": True,
+        "controller_scheduler_count": first_controller_plan["scheduler_count"],
+        "controller_outer_guard_count": first_controller_plan["outer_guard_count"],
+        "controller_stage_guard_count": first_controller_plan["stage_guard_count"],
+        "controller_artifact_role_count": sum(
+            len(item["artifacts"]) for item in first_controller_plan["stages"]
+        ),
+        "controller_plan_review": controller_review,
         "pbo_matrix_sha256": first_manifest["matrix_sha256"],
         "pbo_pipeline_order_sha256": first_manifest["pipeline_order_sha256"],
         "pbo_repeat_hashes_equal": True,
@@ -258,6 +299,7 @@ def main() -> int:
     })
     evidence_files = [
         args.output_root / "DEVELOPMENT_DAG.json",
+        controller_plan_path, controller_launcher_path,
         first_pbo / "PBO_DAILY_RANKIC_MATRIX.npy",
         first_pbo / "PBO_PIPELINE_ORDER.json",
         first_pbo / "PBO_INPUT_MANIFEST.json",

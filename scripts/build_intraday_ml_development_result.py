@@ -54,7 +54,7 @@ def main() -> int:
             "status": "complete",
             "milestone": "development",
             "study_id": manifest["study_id"],
-            "study_identity": bundle.identity["study_identity"],
+            "study_identity": manifest["identities"]["study_identity"],
             "input_study_manifest_sha256": sha256_file(manifest_path),
             "development_review_sha256": sha256_file(review_path),
             "included_run_ids": [run["run_id"] for run in manifest["runs"]],

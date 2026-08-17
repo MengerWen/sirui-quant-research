@@ -13,7 +13,10 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.contracts import load_no_rf_contract_bundle, logical_hash
-from algobench.ml.development_dag import build_no_rf_development_dag, validate_stage_parent_roles
+from algobench.ml.development_dag import (
+    build_no_rf_development_dag, validate_no_rf_study_manifest_identity,
+    validate_stage_parent_roles,
+)
 from algobench.ml.pbo_inputs import PBO_DAILY_PARENT_FAMILIES, build_pbo_inputs
 from algobench.ml.stage_runtime import (
     Progress, add_common_stage_arguments, configure_stage_runtime,
@@ -38,10 +41,13 @@ def main() -> int:
         if (
             study_manifest.get("study_id") != context["study_id"]
             or study_manifest.get("producer_revision") != context["expected_revision"]
-            or study_manifest.get("identities") != dict(bundle.identity)
             or study_manifest.get("final_label_capability_open") is not False
         ):
             raise ValueError("PBO input producer study/revision/capability identity differs")
+        validate_no_rf_study_manifest_identity(
+            study_manifest, identity=bundle.identity,
+            required_families=bundle.required_families,
+        )
         runs_by_id = {
             run["run_id"]: run for run in study_manifest.get("runs", ())
             if not run.get("superseded_by_run_id")
@@ -55,7 +61,8 @@ def main() -> int:
                 producer is None or producer.get("status") != "complete"
                 or producer.get("validator_passed") is not True
                 or producer.get("eligible_as_parent") is not True
-                or producer.get("study_identity") != bundle.identity["study_identity"]
+                or producer.get("study_identity")
+                != study_manifest["identities"]["study_identity"]
                 or producer.get("stage") != expected_stage
             ):
                 raise ValueError(f"PBO input parent is not same-study validated: {parent['role']}")
@@ -68,7 +75,7 @@ def main() -> int:
             no_rf_contract_hash=logical_hash(bundle.no_rf),
             producer_revision=context["expected_revision"],
             study_id=context["study_id"],
-            study_identity=bundle.identity["study_identity"],
+            study_identity=study_manifest["identities"]["study_identity"],
             input_parent_producer_run_ids=producer_run_ids,
         )
         result_path = args.output_root / "PBO_INPUTS_RESULT.json"
