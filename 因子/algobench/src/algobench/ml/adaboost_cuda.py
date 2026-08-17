@@ -202,6 +202,10 @@ class CudaPresortedAdaBoostRegressor:
     def fit(
         self, x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray,
     ) -> "CudaPresortedAdaBoostRegressor":
+        self.estimators_ = []
+        self.estimator_weights_.fill(0.0)
+        self.estimator_errors_.fill(1.0)
+        self.termination_reason_ = "fit_in_progress"
         features = np.ascontiguousarray(x, dtype=np.float32)
         target = np.asarray(y, dtype=np.float64)
         weight = np.asarray(sample_weight, dtype=np.float64).copy()
@@ -246,10 +250,14 @@ class CudaPresortedAdaBoostRegressor:
                 if estimator_error <= 0.0:
                     self.estimator_weights_[iteration] = 1.0
                     self.estimator_errors_[iteration] = 0.0
+                    self.termination_reason_ = "perfect_fit_zero_weighted_error"
                     break
                 if estimator_error >= 0.5:
                     if len(self.estimators_) > 1:
                         self.estimators_.pop()
+                    self.termination_reason_ = (
+                        "next_weak_learner_weighted_error_at_least_half"
+                    )
                     break
                 beta = estimator_error / (1.0 - estimator_error)
                 estimator_weight = self.learning_rate * np.log(1.0 / beta)
@@ -262,11 +270,14 @@ class CudaPresortedAdaBoostRegressor:
                     )
                 weight_sum = float(np.sum(weight))
                 if not np.isfinite(weight_sum) or weight_sum <= 0.0:
+                    self.termination_reason_ = "nonfinite_or_nonpositive_sample_weight_sum"
                     break
                 if iteration < self.n_estimators - 1:
                     weight /= weight_sum
         finally:
             self._cleanup_builder(builder)
+        if len(self.estimators_) >= self.n_estimators:
+            self.termination_reason_ = "requested_maximum_reached"
         return self
 
     def predict_checkpoint(self, x: np.ndarray, checkpoint: int) -> np.ndarray:

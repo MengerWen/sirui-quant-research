@@ -498,6 +498,9 @@ def _adaboost_termination_reason(
     requested_maximum: int,
     fit_warnings: Sequence[warnings.WarningMessage],
 ) -> str:
+    explicit = getattr(model, "termination_reason_", None)
+    if explicit is not None:
+        return str(explicit)
     if reached_stage_count >= requested_maximum:
         return "requested_maximum_reached"
     if (
