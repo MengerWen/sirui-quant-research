@@ -149,6 +149,10 @@ def main() -> int:
         or not native_source.is_file()
         or _sha256(native_library) != native_build["library"]["sha256"]
         or _sha256(native_source) != native_build["source"]["sha256"]
+        or ada.get("native_library_sha256")
+        != native_build["library"]["sha256"]
+        or ada.get("native_source_sha256")
+        != native_build["source"]["sha256"]
     ):
         raise RuntimeError("native Ada controlled build identity is not admitted")
     if (
