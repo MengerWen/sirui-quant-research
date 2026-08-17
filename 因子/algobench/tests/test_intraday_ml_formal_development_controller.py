@@ -8,9 +8,9 @@ import pytest
 from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle, logical_hash
 from algobench.ml.development_controller import (
     DEVELOPMENT_ARTIFACT_PATHS,
-    build_controller_plan,
+    bind_formal_development_authorization, build_controller_plan,
     render_global_launcher,
-    validate_controller_plan,
+    validate_controller_plan, validate_formal_development_authorization,
 )
 from algobench.ml.development_dag import (
     build_no_rf_development_dag, validate_no_rf_study_manifest_identity,
@@ -143,3 +143,46 @@ def test_execution_identity_can_change_without_changing_frozen_scientific_identi
     validate_no_rf_study_manifest_identity(
         manifest, identity=bundle.identity, required_families=bundle.required_families,
     )
+
+
+def test_study_manifest_repeats_the_exact_formal_development_authorization_boundary() -> None:
+    manifest = {
+        "schema_version": "intraday_ml_no_rf_study_manifest_v1",
+        "producer_revision": "a" * 40,
+        "final_label_capability_open": False,
+    }
+    bind_formal_development_authorization(
+        manifest,
+        business_revision="a" * 40,
+        dag_logical_hash="b" * 64,
+        controller_plan_sha256="c" * 64,
+        formal_run_decision_sha256="d" * 64,
+    )
+    assert manifest["research_contract"] == "no_rf"
+    assert manifest["random_forest"] == "excluded_by_user_approved_contract"
+    assert manifest["rf_required"] is False
+    assert manifest["rf_parent_allowed"] is False
+    assert manifest["rf_task_dispatch_allowed"] is False
+    assert manifest["formal_development_authorized"] is True
+    assert manifest["authorization_scope"] == "complete_no_rf_development_only"
+    assert manifest["design_freeze_authorized"] is False
+    assert manifest["bridge_authorized"] is False
+    assert manifest["final_authorized"] is False
+    assert manifest["final_label_capability_open"] is False
+    assert manifest["dag_logical_hash"] == "b" * 64
+    validate_formal_development_authorization(
+        manifest,
+        business_revision="a" * 40,
+        dag_logical_hash="b" * 64,
+        controller_plan_sha256="c" * 64,
+        formal_run_decision_sha256="d" * 64,
+    )
+    del manifest["formal_development_authorized"]
+    with pytest.raises(ContractError, match="authorization boundary"):
+        validate_formal_development_authorization(
+            manifest,
+            business_revision="a" * 40,
+            dag_logical_hash="b" * 64,
+            controller_plan_sha256="c" * 64,
+            formal_run_decision_sha256="d" * 64,
+        )

@@ -28,7 +28,7 @@ from algobench.ml.contracts import (
 )
 from algobench.ml.development_controller import (
     DEVELOPMENT_ARTIFACT_PATHS, DEVELOPMENT_STAGE_RESULT_ROLES,
-    validate_controller_plan,
+    validate_controller_plan, validate_formal_development_authorization,
 )
 from algobench.ml.development_dag import (
     build_no_rf_development_dag, validate_no_rf_study_manifest_identity,
@@ -300,6 +300,15 @@ def main() -> int:
     manifest = _read(manifest_path)
     if manifest.get("producer_revision") != revision or manifest.get("identities") != contract["formal_identity"]:
         raise ContractError("controller study revision/execution identity differs")
+    validate_formal_development_authorization(
+        manifest,
+        business_revision=revision,
+        dag_logical_hash=str(plan["dag_logical_hash"]),
+        controller_plan_sha256=sha256_file(Path(contract["controller_plan"])),
+        formal_run_decision_sha256=sha256_file(
+            study_root / "contracts/FORMAL_RUN_DECISION.json"
+        ),
+    )
     validate_no_rf_study_manifest_identity(
         manifest, identity=bundle.identity,
         required_families=bundle.required_families,

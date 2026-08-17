@@ -18,10 +18,12 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import (
     atomic_write_json, create_no_rf_study_manifest, sha256_file,
+    update_study_manifest,
 )
 from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle, logical_hash
 from algobench.ml.development_controller import (
-    build_controller_plan, render_global_launcher, validate_controller_plan,
+    bind_formal_development_authorization, build_controller_plan,
+    render_global_launcher, validate_controller_plan,
 )
 from algobench.ml.development_dag import build_no_rf_development_dag
 from algobench.ml.formal_inputs import validate_prompt12_formal_inputs
@@ -173,6 +175,19 @@ def main() -> int:
     atomic_write_json(plan_path, controller_plan)
     gate_path = runtime / "CONTROLLER_PLAN_REVIEW.json"
     atomic_write_json(gate_path, controller_review)
+    manifest_path = study_root / "STUDY_MANIFEST.json"
+    manifest_sha256 = sha256_file(manifest_path)
+    update_study_manifest(
+        study_root,
+        expected_sha256=manifest_sha256,
+        mutate=lambda manifest: bind_formal_development_authorization(
+            manifest,
+            business_revision=revision,
+            dag_logical_hash=str(workload["dag_logical_hash"]),
+            controller_plan_sha256=sha256_file(plan_path),
+            formal_run_decision_sha256=sha256_file(decision_path),
+        ),
+    )
 
     environment_path = runtime / "ENVIRONMENT_MANIFEST.json"
     atomic_write_json(environment_path, {

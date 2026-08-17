@@ -86,6 +86,85 @@ DEVELOPMENT_STAGE_RESULT_ROLES: Mapping[str, str] = {
 }
 
 
+def _is_sha256(value: object) -> bool:
+    text = str(value)
+    return len(text) == 64 and all(character in "0123456789abcdef" for character in text)
+
+
+def validate_formal_development_authorization(
+    manifest: Mapping[str, Any],
+    *,
+    business_revision: str,
+    dag_logical_hash: str,
+    controller_plan_sha256: str,
+    formal_run_decision_sha256: str,
+) -> None:
+    """Fail closed unless the study manifest freezes the Prompt 12 boundary."""
+
+    expected = {
+        "research_contract": "no_rf",
+        "random_forest": "excluded_by_user_approved_contract",
+        "rf_required": False,
+        "rf_parent_allowed": False,
+        "rf_task_dispatch_allowed": False,
+        "formal_development_authorized": True,
+        "authorization_scope": "complete_no_rf_development_only",
+        "design_freeze_authorized": False,
+        "bridge_authorized": False,
+        "final_authorized": False,
+        "final_label_capability_open": False,
+        "business_run_revision": business_revision,
+        "dag_logical_hash": dag_logical_hash,
+        "controller_plan_sha256": controller_plan_sha256,
+        "formal_run_decision_sha256": formal_run_decision_sha256,
+    }
+    if (
+        len(business_revision) != 40
+        or any(character not in "0123456789abcdef" for character in business_revision)
+        or not all(_is_sha256(value) for value in (
+            dag_logical_hash, controller_plan_sha256, formal_run_decision_sha256,
+        ))
+        or any(manifest.get(key) != value for key, value in expected.items())
+    ):
+        raise ContractError("formal Development authorization boundary differs")
+
+
+def bind_formal_development_authorization(
+    manifest: dict[str, Any],
+    *,
+    business_revision: str,
+    dag_logical_hash: str,
+    controller_plan_sha256: str,
+    formal_run_decision_sha256: str,
+) -> None:
+    """Freeze the user-approved Development-only boundary into the manifest."""
+
+    manifest.update({
+        "research_contract": "no_rf",
+        "random_forest": "excluded_by_user_approved_contract",
+        "rf_required": False,
+        "rf_parent_allowed": False,
+        "rf_task_dispatch_allowed": False,
+        "formal_development_authorized": True,
+        "authorization_scope": "complete_no_rf_development_only",
+        "design_freeze_authorized": False,
+        "bridge_authorized": False,
+        "final_authorized": False,
+        "final_label_capability_open": False,
+        "business_run_revision": business_revision,
+        "dag_logical_hash": dag_logical_hash,
+        "controller_plan_sha256": controller_plan_sha256,
+        "formal_run_decision_sha256": formal_run_decision_sha256,
+    })
+    validate_formal_development_authorization(
+        manifest,
+        business_revision=business_revision,
+        dag_logical_hash=dag_logical_hash,
+        controller_plan_sha256=controller_plan_sha256,
+        formal_run_decision_sha256=formal_run_decision_sha256,
+    )
+
+
 def build_controller_plan(dag: DevelopmentDag, *, business_revision: str) -> dict[str, Any]:
     if len(business_revision) != 40 or any(char not in "0123456789abcdef" for char in business_revision):
         raise ContractError("controller business revision is invalid")
@@ -104,6 +183,7 @@ def build_controller_plan(dag: DevelopmentDag, *, business_revision: str) -> dic
     result = {
         "schema_version": "intraday_ml_no_rf_development_controller_plan_v1",
         "business_revision": business_revision,
+        "dag_logical_hash": dag.inventory_record()["dag_logical_hash"],
         "scheduler_count": 1,
         "outer_guard_count": 1,
         "stage_guard_count": 0,
@@ -127,6 +207,7 @@ def validate_controller_plan(plan: Mapping[str, Any], dag: DevelopmentDag) -> di
         or plan.get("stage_guard_count") != 0
         or plan.get("formal_run_scope") != "complete_no_rf_development_only"
         or plan.get("final_label_capability_open") is not False
+        or plan.get("dag_logical_hash") != dag.inventory_record()["dag_logical_hash"]
     ):
         raise ContractError("controller singleton guard/scheduler contract differs")
     expected_roles = {
