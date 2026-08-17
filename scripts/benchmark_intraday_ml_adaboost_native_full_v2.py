@@ -70,6 +70,8 @@ def _run(dataset, fold, candidate, rounds: int) -> dict[str, Any]:
             prediction[day.evaluation_mask], day.raw_return[day.evaluation_mask],
         ))
     return {
+        "training_rows": int(x.shape[0]),
+        "feature_count": int(x.shape[1]),
         "fit_seconds": fit_seconds,
         "prediction_and_evaluation_seconds": time.perf_counter() - prediction_started,
         "reached_stage_count": len(model.estimators_),
@@ -124,6 +126,11 @@ def main() -> int:
         and item.half_life == 120
     )
     runs = [_run(dataset, fold, candidate, args.rounds) for _ in range(args.repeat_count)]
+    if any(
+        item["training_rows"] != 777_192 or item["feature_count"] != 127
+        for item in runs
+    ):
+        raise RuntimeError("native Ada full gate did not use the frozen largest fold")
     predictions = [item.pop("predictions") for item in runs]
     repeat_bitwise = args.repeat_count >= 2 and all(
         runs[0]["model_sha256"] == runs[index]["model_sha256"]
@@ -143,10 +150,9 @@ def main() -> int:
         "status": "pass" if args.repeat_count == 1 or repeat_bitwise else "fail",
         "synthetic_or_sampled_data_used": False,
         "dataset_manifest_sha256": sha256_file(manifest_path),
-        "training_rows": int(sum(
-            dataset.day(date).features.shape[0] for date in fold["train_dates"]
-        )),
-        "feature_count": 127, "family": "adaboost", "base_id": "AB03",
+        "training_rows": int(runs[0]["training_rows"]),
+        "feature_count": int(runs[0]["feature_count"]),
+        "family": "adaboost", "base_id": "AB03",
         "checkpoint": args.rounds, "backend": "native_cpu_presorted_exact_count",
         "cross_backend_equivalence_claimed": False,
         "same_backend_repeatability_bitwise": repeat_bitwise,
