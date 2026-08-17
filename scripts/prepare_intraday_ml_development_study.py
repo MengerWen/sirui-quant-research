@@ -163,12 +163,14 @@ def main() -> int:
     parser.add_argument("--performance-admission", type=Path, required=True)
     parser.add_argument("--resource-calibration", type=Path, required=True)
     parser.add_argument("--backend-freeze", type=Path, required=True)
+    parser.add_argument("--environment-manifest", type=Path, required=True)
     parser.add_argument("--study-id")
     args = parser.parse_args()
 
     performance_admission = _read(args.performance_admission.resolve())
     resource_calibration = _read(args.resource_calibration.resolve())
     backend_freeze = _read(args.backend_freeze.resolve())
+    frozen_environment = _read(args.environment_manifest.resolve())
     if (
         performance_admission.get("status") != "pass"
         or performance_admission.get("verdict") != "pass"
@@ -179,6 +181,8 @@ def main() -> int:
         or backend_freeze.get("schema_version") != "intraday_ml_backend_freeze_v1"
         or backend_freeze.get("status") != "pass"
         or backend_freeze.get("cross_backend_equivalence_claimed") is not False
+        or frozen_environment.get("schema_version") != "intraday_ml_environment_manifest_v1"
+        or frozen_environment.get("repo_revision") != args.expected_revision
     ):
         raise ContractError("performance/resource/backend admission artifacts are not passing")
 
@@ -210,6 +214,12 @@ def main() -> int:
     _verify_sha256s(sums_path, input_root)
 
     config_dir = ROOT / "因子/algobench/configs"
+    os.environ.update({
+        "ALGOBENCH_ML_PERFORMANCE_ADMISSION": str(args.performance_admission.resolve()),
+        "ALGOBENCH_ML_RESOURCE_CALIBRATION": str(args.resource_calibration.resolve()),
+        "ALGOBENCH_ML_BACKEND_FREEZE": str(args.backend_freeze.resolve()),
+        "ALGOBENCH_ML_ENVIRONMENT_MANIFEST": str(args.environment_manifest.resolve()),
+    })
     bundle = load_no_rf_contract_bundle(config_dir)
     stable = {
         "candidate_table_logical_hash", "design_logical_hash",
@@ -302,6 +312,7 @@ def main() -> int:
         "performance_admission_sha256": sha256_file(args.performance_admission),
         "resource_calibration_sha256": sha256_file(args.resource_calibration),
         "backend_freeze_sha256": sha256_file(args.backend_freeze),
+        "frozen_environment_manifest_sha256": sha256_file(args.environment_manifest),
         "final_label_capability_open": False,
     })
     source_root = Path(str(bundle.main["source"]["source_run_root"])).resolve()
@@ -361,6 +372,8 @@ def main() -> int:
         "backend_freeze_sha256": sha256_file(args.backend_freeze),
         "performance_admission": str(args.performance_admission.resolve()),
         "performance_admission_sha256": sha256_file(args.performance_admission),
+        "frozen_environment_manifest": str(args.environment_manifest.resolve()),
+        "frozen_environment_manifest_sha256": sha256_file(args.environment_manifest),
     })
     launcher_path = run_root / "launcher.sh"
     launcher_path.write_text(render_global_launcher(

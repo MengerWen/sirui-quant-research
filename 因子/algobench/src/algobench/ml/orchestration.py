@@ -380,6 +380,14 @@ def render_launcher(
             "ALGOBENCH_ML_BACKEND_FREEZE",
             "ALGOBENCH_ML_BACKEND_FREEZE_SHA256",
         ),
+        "performance_admission": (
+            "ALGOBENCH_ML_PERFORMANCE_ADMISSION",
+            "ALGOBENCH_ML_PERFORMANCE_ADMISSION_SHA256",
+        ),
+        "environment_manifest": (
+            "ALGOBENCH_ML_ENVIRONMENT_MANIFEST",
+            "ALGOBENCH_ML_ENVIRONMENT_MANIFEST_SHA256",
+        ),
     }
     for role, (path_env, hash_env) in execution_contract_env.items():
         item = capability_by_role.get(role)

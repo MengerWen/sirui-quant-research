@@ -382,6 +382,7 @@ def main() -> int:
         "resource_calibration", "resource_calibration_sha256",
         "backend_freeze", "backend_freeze_sha256", "performance_admission",
         "performance_admission_sha256",
+        "frozen_environment_manifest", "frozen_environment_manifest_sha256",
     }
     if set(contract) != required_fields or contract.get("schema_version") != "intraday_ml_no_rf_development_controller_contract_v1":
         raise ContractError("controller contract fields/schema differ")
@@ -395,6 +396,7 @@ def main() -> int:
         raise ContractError("controller RF/capability/resource contract differs")
     for path_key in (
         "resource_calibration", "backend_freeze", "performance_admission",
+        "frozen_environment_manifest",
     ):
         artifact_path = Path(str(contract[path_key]))
         if (
@@ -408,6 +410,12 @@ def main() -> int:
     (scratch_root / "global_scheduler").mkdir(parents=True, exist_ok=True)
     revision = str(contract["business_revision"])
     config_dir = Path(contract["config_dir"])
+    os.environ.update({
+        "ALGOBENCH_ML_PERFORMANCE_ADMISSION": str(contract["performance_admission"]),
+        "ALGOBENCH_ML_RESOURCE_CALIBRATION": str(contract["resource_calibration"]),
+        "ALGOBENCH_ML_BACKEND_FREEZE": str(contract["backend_freeze"]),
+        "ALGOBENCH_ML_ENVIRONMENT_MANIFEST": str(contract["frozen_environment_manifest"]),
+    })
     bundle = load_no_rf_contract_bundle(config_dir)
     dag = build_no_rf_development_dag(contract["required_family_inventory"])
     plan = _read(Path(contract["controller_plan"]))
@@ -493,6 +501,8 @@ def main() -> int:
             for role, path_key in (
                 ("resource_calibration", "resource_calibration"),
                 ("backend_freeze", "backend_freeze"),
+                ("performance_admission", "performance_admission"),
+                ("environment_manifest", "frozen_environment_manifest"),
             ):
                 artifact_path = Path(str(contract[path_key]))
                 if sha256_file(artifact_path) != str(contract[f"{path_key}_sha256"]):
