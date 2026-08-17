@@ -9,6 +9,7 @@ from datetime import date
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 import re
 from typing import Any, Iterable, Mapping, Sequence
@@ -32,6 +33,7 @@ RF_SCREENING_CONFIG_NAME = "RF_SCREENING_CONTRACT.json"
 NO_RF_CONFIG_NAME = "NO_RF_RESEARCH_CONTRACT.json"
 NO_RF_CANDIDATE_OVERLAY_NAME = "intraday_ml_candidate_tables_v3_no_rf.json"
 NO_RF_STAGE_OVERLAY_NAME = "intraday_ml_stage_contracts_v4_no_rf.json"
+NO_RF_V2_PACKAGE_NAME = "intraday_ml_contract_package_v2_no_rf.json"
 SCHEMA_VERSIONS = tuple(name.removesuffix(".yaml") for name in CONFIG_NAMES)
 REVIEW_VERDICTS = frozenset({"advance", "repair_and_recheck", "stop_failed"})
 REPRESENTATION_ROLES = frozenset(
@@ -196,7 +198,7 @@ def _load_exact_json(path: Path, expected_fields: set[str]) -> dict[str, Any]:
     return raw
 
 
-def load_no_rf_contract_bundle(config_dir: str | Path) -> NoRFContractBundle:
+def _load_no_rf_contract_bundle_v1(config_dir: str | Path) -> NoRFContractBundle:
     """Derive the versioned no-RF study without changing any non-RF contract."""
 
     root = Path(config_dir)
@@ -325,6 +327,201 @@ def load_no_rf_contract_bundle(config_dir: str | Path) -> NoRFContractBundle:
         tuple(str(item) for item in contract["required_family_inventory"]),
         (NO_RF_FAMILY,), hashes, identity,
     )
+
+
+def _load_v2_component(root: Path, row: Mapping[str, Any]) -> dict[str, Any]:
+    required = {"role", "path", "schema_version", "sha256", "logical_hash"}
+    if set(row) != required:
+        raise ContractError("no-RF v2 package component fields differ")
+    path = root / str(row["path"])
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ContractError(f"cannot load no-RF v2 component {path}: {exc}") from exc
+    if (
+        not isinstance(value, dict)
+        or value.get("schema_version") != row["schema_version"]
+        or sha256_file(path) != row["sha256"]
+        or logical_hash(value) != row["logical_hash"]
+    ):
+        raise ContractError(f"no-RF v2 package component identity differs: {path}")
+    return value
+
+
+def _load_v2_runtime_artifact(
+    environment_name: str, *, schema_version: str,
+) -> tuple[Path, dict[str, Any]]:
+    raw = os.environ.get(environment_name, "")
+    if not raw:
+        raise ContractError(f"activated no-RF v2 runtime requires {environment_name}")
+    path = Path(raw).resolve()
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise ContractError(f"cannot load {environment_name}: {exc}") from exc
+    if (
+        not isinstance(value, dict)
+        or value.get("schema_version") != schema_version
+        or value.get("status", "pass") != "pass"
+    ):
+        raise ContractError(f"activated no-RF v2 runtime artifact differs: {path}")
+    return path, value
+
+
+def _load_no_rf_contract_bundle_v2(
+    root: Path, package: Mapping[str, Any], runtime: NoRFContractBundle,
+) -> NoRFContractBundle:
+    if (
+        package.get("status") != "approved_active_after_real_data_admission"
+        or package.get("formal_identity_status") != "active_one_shot"
+    ):
+        raise ContractError("activated no-RF v2 package status differs")
+    components = package.get("components")
+    if not isinstance(components, list) or len(components) != 5:
+        raise ContractError("no-RF v2 component inventory differs")
+    loaded = {
+        str(row["role"]): _load_v2_component(root, row)
+        for row in components if isinstance(row, Mapping)
+    }
+    if set(loaded) != {
+        "numerical", "candidate_table", "stage_protocol",
+        "performance_admission", "research_contract",
+    }:
+        raise ContractError("no-RF v2 component roles differ")
+    admission_path, admission = _load_v2_runtime_artifact(
+        "ALGOBENCH_ML_PERFORMANCE_ADMISSION",
+        schema_version="intraday_ml_performance_admission_result_v2",
+    )
+    resource_path, resource = _load_v2_runtime_artifact(
+        "ALGOBENCH_ML_RESOURCE_CALIBRATION",
+        schema_version="intraday_ml_resource_calibration_v2",
+    )
+    backend_path, backend = _load_v2_runtime_artifact(
+        "ALGOBENCH_ML_BACKEND_FREEZE",
+        schema_version="intraday_ml_backend_freeze_v1",
+    )
+    environment_path, environment = _load_v2_runtime_artifact(
+        "ALGOBENCH_ML_ENVIRONMENT_MANIFEST",
+        schema_version="intraday_ml_environment_manifest_v1",
+    )
+    if (
+        admission.get("verdict") != "pass"
+        or admission.get("formal_development_launch_authorized") is not True
+        or admission.get("bridge_freeze_final_authorized") is not False
+        or admission.get("synthetic_or_sampled_data_used") is not False
+        or admission.get("resource_calibration", {}).get("sha256")
+        != sha256_file(resource_path)
+        or admission.get("backend_freeze", {}).get("sha256")
+        != sha256_file(backend_path)
+        or resource.get("synthetic_or_sampled_data_used") is not False
+        or backend.get("synthetic_or_sampled_data_used") is not False
+        or backend.get("cross_backend_equivalence_claimed") is not False
+    ):
+        raise ContractError("activated no-RF v2 real-data admission binding differs")
+    research = loaded["research_contract"]
+    required = tuple(str(item) for item in research["required_family_inventory"])
+    if (
+        required != runtime.required_families
+        or research.get("authorization", {}).get("formal_development") is not True
+        or any(
+            research.get("authorization", {}).get(key) is not False
+            for key in ("bridge", "design_freeze", "final", "final_label_capability_open")
+        )
+    ):
+        raise ContractError("activated no-RF v2 research authorization differs")
+
+    candidates = deepcopy(dict(runtime.candidates))
+    candidates["schema_version"] = str(loaded["candidate_table"]["schema_version"])
+    candidates["v2_contract"] = deepcopy(loaded["candidate_table"])
+    numerical = deepcopy(dict(runtime.numerical))
+    numerical["v2_contract"] = deepcopy(loaded["numerical"])
+    stages = deepcopy(dict(runtime.stages))
+    stages["schema_version"] = str(loaded["stage_protocol"]["schema_version"])
+    stages["v2_contract"] = deepcopy(loaded["stage_protocol"])
+
+    artifact_hashes = {
+        "performance_admission": sha256_file(admission_path),
+        "resource_calibration": sha256_file(resource_path),
+        "backend_freeze": sha256_file(backend_path),
+        "environment_manifest": sha256_file(environment_path),
+    }
+    package_hash = logical_hash(package)
+    hashes = {
+        "main": logical_hash(runtime.main),
+        "candidate_table": logical_hash({
+            "runtime": runtime.candidates, "v2": loaded["candidate_table"],
+        }),
+        "numerical": logical_hash({
+            "runtime": runtime.numerical, "v2": loaded["numerical"],
+        }),
+        "protocol": logical_hash({
+            "runtime": runtime.stages, "v2": loaded["stage_protocol"],
+            "runtime_artifacts": artifact_hashes,
+        }),
+        "no_rf_contract": logical_hash(research),
+        "contract_package": package_hash,
+        **artifact_hashes,
+    }
+    frozen_data = admission.get("frozen_real_data")
+    task_inventory_hash = admission.get("frozen_task_inventory_logical_hash")
+    business_revision = admission.get("business_revision")
+    if (
+        not isinstance(frozen_data, Mapping)
+        or not _HEX64.fullmatch(str(task_inventory_hash))
+        or not _HEX40.fullmatch(str(business_revision))
+        or environment.get("repo_revision") != business_revision
+    ):
+        raise ContractError("activated no-RF v2 one-shot identity inputs differ")
+    identity = {
+        "candidate_table_logical_hash": hashes["candidate_table"],
+        "design_logical_hash": logical_hash({
+            "main": hashes["main"], "candidate_table": hashes["candidate_table"],
+            "numerical": hashes["numerical"], "no_rf_contract": hashes["no_rf_contract"],
+            "contract_package": package_hash,
+        }),
+        "protocol_logical_hash": hashes["protocol"],
+        "manifest_hash": logical_hash({
+            "business_revision": business_revision,
+            "contract_package": package_hash,
+            "frozen_real_data": frozen_data,
+            "frozen_task_inventory_hash": task_inventory_hash,
+            **artifact_hashes,
+        }),
+        "selection_universe_hash": logical_hash({
+            "candidate_table": hashes["candidate_table"],
+            "required": required,
+            "excluded": research["excluded_family_inventory"],
+            "boosting_promotions": admission["frozen_task_inventory"][
+                "boosting_promoted_signatures"
+            ],
+            "frozen_task_inventory_hash": task_inventory_hash,
+        }),
+    }
+    identity["study_identity"] = logical_hash(identity)
+    return NoRFContractBundle(
+        runtime.main, candidates, numerical, stages, runtime.no_rf,
+        required, runtime.excluded_families, hashes, identity,
+    )
+
+
+def load_no_rf_contract_bundle(config_dir: str | Path) -> NoRFContractBundle:
+    """Load legacy audit contracts or the explicitly activated v2 package."""
+
+    root = Path(config_dir)
+    runtime = _load_no_rf_contract_bundle_v1(root)
+    package_path = root / NO_RF_V2_PACKAGE_NAME
+    if not package_path.is_file():
+        return runtime
+    try:
+        package = json.loads(package_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ContractError(f"cannot load {package_path}: {exc}") from exc
+    activation = package.get("activation", {}) if isinstance(package, Mapping) else {}
+    if not isinstance(activation, Mapping) or activation.get("formal_run_authorized") is not True:
+        return runtime
+    if activation.get("formal_identity_generation_authorized") is not True:
+        raise ContractError("no-RF v2 formal run is active without identity authorization")
+    return _load_no_rf_contract_bundle_v2(root, package, runtime)
 
 
 def _validate_main(doc: Mapping[str, Any]) -> None:
