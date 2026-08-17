@@ -438,6 +438,8 @@ def _load_no_rf_contract_bundle_v2(
     stages = deepcopy(dict(runtime.stages))
     stages["schema_version"] = str(loaded["stage_protocol"]["schema_version"])
     stages["v2_contract"] = deepcopy(loaded["stage_protocol"])
+    from .runtime_resources import runtime_compute_from_evidence
+    stages["runtime_compute"] = runtime_compute_from_evidence(resource, backend)
 
     artifact_hashes = {
         "performance_admission": sha256_file(admission_path),

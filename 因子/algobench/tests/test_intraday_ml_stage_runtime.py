@@ -7,6 +7,7 @@ import pytest
 
 from algobench.ml import stage_runtime
 from algobench.ml.contracts import ContractError, load_contract_bundle
+from algobench.ml.runtime_resources import runtime_compute_from_evidence
 
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
@@ -51,6 +52,38 @@ def test_every_runtime_compute_leaf_has_one_executable_consumer_path() -> None:
     )
     assert normalized["gpu_device"] == "cuda:0"
     assert normalized["scheduler_backend"] == "process"
+
+
+def test_real_evidence_overrides_legacy_runtime_compute() -> None:
+    families = {
+        family: {"backend": backend}
+        for family, backend in {
+            "raw_ridge": "cpu", "raw_lasso": "cpu",
+            "raw_elastic_net": "cpu", "adaptive_lasso": "cpu",
+            "sparse_group_lasso": "cpu", "pcr_ridge": "cpu",
+            "weighted_pls": "cpu", "regression_tree": "cpu",
+            "pspline_gam": "cpu", "adaboost": "native_cpu",
+            "hist_gbrt": "cpu", "ae_ridge": "cuda:0",
+            "raw_plus_ae_ridge": "cuda:0", "lightgbm": "cuda",
+            "xgboost": "cuda",
+        }.items()
+    }
+    runtime = runtime_compute_from_evidence({
+        "schema_version": "intraday_ml_resource_calibration_v2",
+        "status": "pass", "synthetic_or_sampled_data_used": False,
+        "selected_dispatch_slots": 16,
+        "families": {family: {} for family in families},
+    }, {
+        "schema_version": "intraday_ml_backend_freeze_v1",
+        "status": "pass", "families": families,
+    })
+    normalized = stage_runtime.resolve_runtime_compute({"runtime_compute": runtime})
+    assert normalized["scope_quota_cores"] == 16
+    assert normalized["dispatch_slots"] == 16
+    assert normalized["gpu_workers"] == 1
+    assert normalized["gpu_allowed_families"] == (
+        "ae_ridge", "lightgbm", "raw_plus_ae_ridge", "xgboost",
+    )
 
 
 def test_progress_uses_static_total_and_tracks_active_resource_fields(monkeypatch) -> None:

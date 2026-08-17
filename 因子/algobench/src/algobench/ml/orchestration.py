@@ -12,6 +12,7 @@ from typing import Any, Mapping, Sequence
 
 from .artifacts import atomic_write_json, sha256_file
 from .contracts import ContractError
+from .runtime_resources import runtime_compute_from_evidence
 from .task_graph import TaskGraph
 
 
@@ -288,7 +289,24 @@ def _hash_assert(path: str, digest: str) -> str:
     return f'test "$(sha256sum {q(path)} | awk \'{{print $1}}\')" = {q(digest)}'
 
 
-def _runtime_compute(config_dir: str | Path) -> Mapping[str, Any]:
+def _runtime_compute(
+    config_dir: str | Path, capabilities: Sequence[Mapping[str, Any]] = (),
+) -> Mapping[str, Any]:
+    capability_by_role = {
+        str(item.get("role")): item for item in capabilities
+    }
+    resource = capability_by_role.get("resource_calibration")
+    backend = capability_by_role.get("backend_freeze")
+    if resource is not None and backend is not None:
+        resource_path = Path(str(resource.get("host_path", "")))
+        backend_path = Path(str(backend.get("host_path", "")))
+        if resource_path.is_file() and backend_path.is_file():
+            try:
+                resource_value = json.loads(resource_path.read_text(encoding="utf-8"))
+                backend_value = json.loads(backend_path.read_text(encoding="utf-8"))
+            except json.JSONDecodeError as exc:
+                raise ContractError("formal runtime evidence JSON is invalid") from exc
+            return runtime_compute_from_evidence(resource_value, backend_value)
     import yaml
 
     path = Path(config_dir) / "intraday_ml_stage_contracts_v2.yaml"
@@ -312,7 +330,7 @@ def render_launcher(
     stage, spec, q = ctx["stage"], STAGE_SPECS[ctx["stage"]], shlex.quote
     parents = list(ctx["parents"])
     capabilities = list(ctx["capability_mounts"])
-    runtime = _runtime_compute(ctx["config_dir"])
+    runtime = _runtime_compute(ctx["config_dir"], capabilities)
     cpu = runtime["cpu"]
     memory = runtime["memory"]
     gpu = runtime["gpu"]
