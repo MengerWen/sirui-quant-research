@@ -7,6 +7,7 @@ import time
 import pytest
 
 from algobench.ml.contracts import ContractError, load_contract_bundle
+import algobench.ml.family_execution as family_execution
 from algobench.ml.execution_contracts import family_resource_policy, make_task_spec
 from algobench.ml.family_execution import (
     FAMILY_ADAPTER_REGISTRY,
@@ -88,6 +89,23 @@ def test_registry_is_complete_single_scheduler_and_resource_safe() -> None:
     assert FAMILY_ADAPTER_REGISTRY["pspline_gam"].to_dict()["resource_request"]["memory_bytes"] == 16 * 1024**3
     assert FAMILY_ADAPTER_REGISTRY["pspline_gam"].to_dict()["max_concurrency"] == 1
     assert FAMILY_ADAPTER_REGISTRY["ae_ridge"].to_dict()["resource_request"]["gpu_tokens"] == 0
+
+
+def test_excluded_rf_adapter_is_audit_only_without_calibrated_policy(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    original = family_execution.family_resource_policy
+
+    def no_rf_policy(family: str):
+        if family == "random_forest":
+            raise ContractError("calibrated resource policy is absent for random_forest")
+        return original(family)
+
+    monkeypatch.setattr(family_execution, "family_resource_policy", no_rf_policy)
+    registration = FAMILY_ADAPTER_REGISTRY["random_forest"]
+    registration.validate()
+    assert registration.to_dict()["resource_request"] is None
+    assert registration.to_dict()["max_concurrency"] == 0
 
 
 def test_unified_plan_is_static_dense_and_rejects_nested_scheduler() -> None:

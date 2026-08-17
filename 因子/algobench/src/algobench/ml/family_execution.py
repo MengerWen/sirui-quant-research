@@ -46,6 +46,22 @@ class FamilyAdapterRegistration:
     atomic_publish: bool = True
     restricted_label_roles_opened: tuple[str, ...] = ()
 
+    def _resource_policy(self):
+        try:
+            return family_resource_policy(self.family)
+        except ContractError as exc:
+            if (
+                self.family == "random_forest"
+                and str(exc)
+                == "calibrated resource policy is absent for random_forest"
+            ):
+                # The no-RF contract keeps the legacy adapter importable for
+                # terminated-study audit, but deliberately gives it no
+                # dispatch policy.  Any attempted RF task still fails when it
+                # requests a scheduler policy.
+                return None
+            raise
+
     def validate(self) -> None:
         if (
             not self.family
@@ -58,11 +74,12 @@ class FamilyAdapterRegistration:
             or self.restricted_label_roles_opened
         ):
             raise ContractError("family adapter registration is unsafe or incomplete")
-        policy = family_resource_policy(self.family)
-        policy.validate()
+        policy = self._resource_policy()
+        if policy is not None:
+            policy.validate()
 
     def to_dict(self) -> dict[str, Any]:
-        policy = family_resource_policy(self.family)
+        policy = self._resource_policy()
         return {
             "family": self.family,
             "batch": self.batch,
@@ -72,8 +89,10 @@ class FamilyAdapterRegistration:
             "nested_scheduler": self.nested_scheduler,
             "atomic_publish": self.atomic_publish,
             "restricted_label_roles_opened": [],
-            "resource_request": policy.request.to_dict(),
-            "max_concurrency": policy.max_concurrency,
+            "resource_request": (
+                None if policy is None else policy.request.to_dict()
+            ),
+            "max_concurrency": 0 if policy is None else policy.max_concurrency,
         }
 
 
