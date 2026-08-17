@@ -30,14 +30,15 @@ def _read(path: Path) -> dict[str, Any]:
     return value
 
 
-def _verify_sha256s(path: Path) -> None:
+def _verify_sha256s(path: Path, *, relative_root: Path | None = None) -> None:
+    root = path.parent if relative_root is None else Path(relative_root)
     for line in path.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         digest, filename = line.split(maxsplit=1)
         target = Path(filename.strip())
         if not target.is_absolute():
-            target = path.parent / target
+            target = root / target
         if not target.is_file() or sha256_file(target) != digest:
             raise ContractError(f"SHA256SUMS entry differs: {target}")
 
@@ -65,8 +66,9 @@ def main() -> int:
     base_sums = args.base_contract_root / "evidence/SHA256SUMS"
     blocked_sums = args.blocked_preflight_root / "evidence/SHA256SUMS"
     canary_sums = args.canary_root / "evidence/SHA256SUMS"
-    for sums in (base_sums, blocked_sums, canary_sums):
-        _verify_sha256s(sums)
+    _verify_sha256s(base_sums)
+    _verify_sha256s(blocked_sums)
+    _verify_sha256s(canary_sums, relative_root=args.canary_root)
     blocked = _read(args.blocked_preflight_root / "PREFLIGHT_FAILURE_REVIEW.json")
     if blocked.get("validator_passed") is not False or blocked.get("eligible_as_parent") is not False:
         raise ContractError("blocked preflight parent eligibility changed")

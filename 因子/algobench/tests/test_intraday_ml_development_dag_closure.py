@@ -254,11 +254,11 @@ def test_dag_closure_review_resolves_relative_sha256sum_paths(tmp_path: Path) ->
     evidence.mkdir()
     sums = evidence / "SHA256SUMS"
     sums.write_text(
-        f"{sha256_file(payload)}  ../artifact.json\n", encoding="utf-8",
+        f"{sha256_file(payload)}  artifact.json\n", encoding="utf-8",
     )
     script = REPO / "scripts/build_intraday_ml_dag_closure_review.py"
     spec = importlib.util.spec_from_file_location("dag_closure_review", script)
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    module._verify_sha256s(sums)
+    module._verify_sha256s(sums, relative_root=tmp_path)
