@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import resource
 import sys
@@ -27,6 +28,20 @@ from algobench.ml.development import (
 from algobench.ml.metrics import daily_rankic
 from algobench.ml.splits import inner_walk_forward
 from algobench.ml.tree_models import predict_lightgbm, render_lightgbm_config
+
+
+THREAD_ENV_KEYS = (
+    "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+    "NUMEXPR_NUM_THREADS", "BLIS_NUM_THREADS",
+)
+
+
+def _thread_contract() -> dict[str, str]:
+    values = {key: os.environ.get(key, "") for key in THREAD_ENV_KEYS}
+    drift = {key: value for key, value in values.items() if value != "1"}
+    if drift:
+        raise RuntimeError(f"single-thread numerical identity is not active: {drift}")
+    return values
 
 
 def _selector_payload(value: dict[str, object]) -> dict[str, object]:
@@ -54,6 +69,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
+    thread_contract = _thread_contract()
     import lightgbm as lgb
 
     manifest_path = args.dataset_root / "dataset/MANIFEST.json"
@@ -161,6 +177,7 @@ def main() -> int:
         "base_config_count": len(groups),
         "shared_dataset_seconds": dataset_seconds,
         "shared_data_random_seed": data_seed,
+        "thread_identity_contract": thread_contract,
         "quantized_parameters": {
             "use_quantized_grad": True,
             "num_grad_quant_bins": 256,
