@@ -6,7 +6,7 @@
     "unknown_enum": "fail",
     "nonfinite_number": "fail"
   },
-  "status": "approved_pending_all_implementation_and_admission_gates",
+  "status": "approved_active_after_real_data_admission",
   "supersedes": "intraday_ml_no_rf_research_contract_v1_for_new_studies_only",
   "random_forest": {
     "status": "excluded_by_user_approved_contract",
@@ -72,7 +72,7 @@
     "old_study_compatibility": "incompatible"
   },
   "authorization": {
-    "formal_development": false,
+    "formal_development": true,
     "bridge": false,
     "design_freeze": false,
     "final": false,

@@ -6,8 +6,8 @@
     "unknown_enum": "fail",
     "nonfinite_number": "fail"
   },
-  "status": "approved_pending_implementation_and_real_data_admission",
-  "formal_identity_status": "deferred_until_all_gates_pass",
+  "status": "approved_active_after_real_data_admission",
+  "formal_identity_status": "active_one_shot",
   "components": [
     {
       "role": "numerical",
@@ -41,14 +41,14 @@
       "role": "research_contract",
       "path": "NO_RF_RESEARCH_CONTRACT_v2.json",
       "schema_version": "intraday_ml_no_rf_research_contract_v2",
-      "sha256": "61d3e653ff13032016fd6c33fb40df5fd4f8a5a47f7f27383148228175933215",
-      "logical_hash": "66eb8328009677637cc96a1c4a42edb52e47b443138506857eab6a37b8a062df"
+      "sha256": "064ffe1ca8f37d46e747a06279a330df2dab7a90d331d9c03e03dce456f693ad",
+      "logical_hash": "553ad5aebc4f4a467f45f34e119dffc72b60902ef95fcfa1c56ad94139bd9404"
     }
   ],
   "activation": {
     "legacy_v1_no_rf_loader_remains_for_terminated_study_audit_only": true,
     "new_loader_activation_batch": 2,
-    "formal_run_authorized": false,
-    "formal_identity_generation_authorized": false
+    "formal_run_authorized": true,
+    "formal_identity_generation_authorized": true
   }
 }

@@ -165,7 +165,7 @@ def test_performance_admission_is_real_data_only_and_at_most_ten_hours() -> None
     assert equivalence["gpu_same_backend_repeat"]["comparison"] == "bitwise_identical"
 
 
-def test_no_rf_v2_defers_one_shot_identity_until_all_gates_pass() -> None:
+def test_no_rf_v2_activates_one_shot_identity_after_all_gates_pass() -> None:
     contract = _read("NO_RF_RESEARCH_CONTRACT_v2.json")
     assert contract["schema_version"] == "intraday_ml_no_rf_research_contract_v2"
     assert len(contract["required_family_inventory"]) == 15
@@ -175,7 +175,8 @@ def test_no_rf_v2_defers_one_shot_identity_until_all_gates_pass() -> None:
     assert identity["generate_before_all_implementation_batches_complete"] is False
     assert identity["generate_before_performance_admission_pass"] is False
     assert identity["terminated_study_parent_eligible"] is False
-    assert contract["authorization"]["formal_development"] is False
+    assert contract["status"] == "approved_active_after_real_data_admission"
+    assert contract["authorization"]["formal_development"] is True
     assert contract["authorization"]["bridge"] is False
     assert contract["authorization"]["final"] is False
 
@@ -183,7 +184,10 @@ def test_no_rf_v2_defers_one_shot_identity_until_all_gates_pass() -> None:
 def test_contract_package_binds_exact_component_hashes() -> None:
     package = _read("intraday_ml_contract_package_v2_no_rf.json")
     assert package["schema_version"] == "intraday_ml_contract_package_v2_no_rf"
-    assert package["formal_identity_status"] == "deferred_until_all_gates_pass"
+    assert package["status"] == "approved_active_after_real_data_admission"
+    assert package["formal_identity_status"] == "active_one_shot"
+    assert package["activation"]["formal_run_authorized"] is True
+    assert package["activation"]["formal_identity_generation_authorized"] is True
     for item in package["components"]:
         payload = _read(item["path"])
         raw = (CONFIGS / item["path"]).read_bytes()
