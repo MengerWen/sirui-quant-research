@@ -39,6 +39,34 @@ def _controller_script_module() -> object:
     return module
 
 
+def _study_preparer_module() -> object:
+    script = Path(__file__).resolve().parents[3] / "scripts/prepare_intraday_ml_development_study.py"
+    spec = importlib.util.spec_from_file_location("formal_development_study_preparer", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_formal_run_decision_preserves_initial_and_actual_revision_lineage() -> None:
+    module = _study_preparer_module()
+    initial = "a" * 40
+    actual = "b" * 40
+    decision = module._formal_run_decision(
+        initial_approved_revision=initial,
+        business_revision=actual,
+        study_identity="c" * 64,
+    )
+
+    assert decision["INITIAL_APPROVED_REVISION"] == initial
+    assert decision["BUSINESS_RUN_REVISION"] == actual
+    assert decision["REVISION_CHANGED_DURING_RUN"] is True
+    assert decision["AUTHORIZATION_SCOPE"] == "complete_no_rf_development_only"
+    assert decision["BRIDGE_AUTHORIZED"] is False
+    assert decision["FINAL_AUTHORIZED"] is False
+    assert decision["FINAL_LABEL_CAPABILITY_OPEN"] is False
+
+
 def test_formal_controller_plan_closes_every_typed_stage_and_artifact_role() -> None:
     dag = build_no_rf_development_dag(REQUIRED_FAMILIES)
     plan = build_controller_plan(dag, business_revision="a" * 40)

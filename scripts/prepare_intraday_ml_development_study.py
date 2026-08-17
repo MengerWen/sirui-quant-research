@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,6 +80,29 @@ def _runtime_sha256s(runtime: Path, paths: list[Path]) -> None:
     (runtime / "SHA256SUMS").write_text("".join(lines), encoding="ascii")
 
 
+def _formal_run_decision(
+    *, initial_approved_revision: str, business_revision: str,
+    study_identity: str,
+) -> dict[str, object]:
+    return {
+        "schema_version": "intraday_ml_formal_run_decision_v1",
+        "AUTHORIZED_BY": "user",
+        "AUTHORIZATION_SCOPE": "complete_no_rf_development_only",
+        "INITIAL_APPROVED_REVISION": initial_approved_revision,
+        "BUSINESS_RUN_REVISION": business_revision,
+        "REVISION_CHANGED_DURING_RUN": initial_approved_revision != business_revision,
+        "APPROVED_STUDY_IDENTITY": study_identity,
+        "FORMAL_RUN_AUTHORIZED": True,
+        "AUTO_DIAGNOSE_AUTHORIZED": True,
+        "AUTO_REPAIR_AUTHORIZED": True,
+        "DESIGN_FREEZE_AUTHORIZED": False,
+        "BRIDGE_AUTHORIZED": False,
+        "FINAL_AUTHORIZED": False,
+        "FINAL_LABEL_CAPABILITY_OPEN": False,
+        "authorized_at_utc": datetime.now(timezone.utc).isoformat(),
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-root", type=Path, required=True)
@@ -86,12 +110,19 @@ def main() -> int:
     parser.add_argument("--scratch-parent", type=Path, required=True)
     parser.add_argument("--runtime-venv", type=Path, required=True)
     parser.add_argument("--expected-revision", required=True)
+    parser.add_argument("--initial-approved-revision", required=True)
     parser.add_argument("--study-id")
     args = parser.parse_args()
 
     input_root = args.input_root.resolve()
     workload = _read(input_root / "WORKLOAD_MANIFEST.json")
     revision = str(args.expected_revision)
+    initial_revision = str(args.initial_approved_revision)
+    if subprocess.run(
+        ["git", "merge-base", "--is-ancestor", initial_revision, revision],
+        cwd=ROOT, check=False,
+    ).returncode != 0:
+        raise ContractError("business revision is not an ordinary descendant of initial approval")
     if workload.get("business_revision") != revision:
         raise ContractError("formal input business revision differs")
     identities = workload.get("study_identity")
@@ -153,22 +184,11 @@ def main() -> int:
         shutil.copy2(source, contracts / name)
     shutil.copy2(sums_path, contracts / "INPUT_SHA256SUMS")
 
-    formal_decision = {
-        "schema_version": "intraday_ml_formal_run_decision_v1",
-        "AUTHORIZED_BY": "user",
-        "AUTHORIZATION_SCOPE": "complete_no_rf_development_only",
-        "INITIAL_APPROVED_REVISION": revision,
-        "BUSINESS_RUN_REVISION": revision,
-        "APPROVED_STUDY_IDENTITY": identities["study_identity"],
-        "FORMAL_RUN_AUTHORIZED": True,
-        "AUTO_DIAGNOSE_AUTHORIZED": True,
-        "AUTO_REPAIR_AUTHORIZED": True,
-        "DESIGN_FREEZE_AUTHORIZED": False,
-        "BRIDGE_AUTHORIZED": False,
-        "FINAL_AUTHORIZED": False,
-        "FINAL_LABEL_CAPABILITY_OPEN": False,
-        "authorized_at_utc": datetime.now(timezone.utc).isoformat(),
-    }
+    formal_decision = _formal_run_decision(
+        initial_approved_revision=initial_revision,
+        business_revision=revision,
+        study_identity=str(identities["study_identity"]),
+    )
     decision_path = contracts / "FORMAL_RUN_DECISION.json"
     atomic_write_json(decision_path, formal_decision)
     plan_path = runtime / "CONTROLLER_PLAN.json"
@@ -266,7 +286,10 @@ def main() -> int:
     result = {
         "schema_version": "intraday_ml_formal_study_preparation_result_v1",
         "status": "prepared", "study_id": study_id, "run_id": run_id,
-        "business_revision": revision, "study_root": str(study_root),
+        "initial_approved_revision": initial_revision,
+        "business_revision": revision,
+        "revision_changed_during_run": initial_revision != revision,
+        "study_root": str(study_root),
         "run_root": str(run_root), "scratch_root": str(scratch_root),
         "launcher_path": str(launcher_path),
         "launcher_log_path": str(run_root / "launcher.log"),
