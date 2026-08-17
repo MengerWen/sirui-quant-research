@@ -55,6 +55,9 @@ def _run(dataset, fold, candidate, rounds: int) -> dict[str, Any]:
         seed32=20260804, n_estimators=rounds, device="native_cpu",
     )
     fit_seconds = time.perf_counter() - started
+    reached_stage_count = len(model.estimators_)
+    if reached_stage_count <= 0:
+        raise RuntimeError("native Ada full gate reached no prediction checkpoint")
     prediction_digest = hashlib.sha256()
     predictions = []
     daily_values = []
@@ -62,7 +65,8 @@ def _run(dataset, fold, candidate, rounds: int) -> dict[str, Any]:
     for date in fold["validation_dates"]:
         day = dataset.day(date)
         prediction = np.asarray(
-            model.predict_checkpoint(day.features, rounds), dtype=np.float64,
+            model.predict_checkpoint(day.features, reached_stage_count),
+            dtype=np.float64,
         )
         predictions.append(prediction)
         prediction_digest.update(memoryview(np.ascontiguousarray(prediction)).cast("B"))
@@ -75,7 +79,8 @@ def _run(dataset, fold, candidate, rounds: int) -> dict[str, Any]:
         "fit_seconds": fit_seconds,
         "prediction_and_evaluation_seconds": time.perf_counter() - prediction_started,
         "requested_stage_count": int(rounds),
-        "reached_stage_count": len(model.estimators_),
+        "reached_stage_count": reached_stage_count,
+        "prediction_checkpoint": reached_stage_count,
         "termination_reason": str(model.termination_reason_),
         "model_sha256": _model_digest(model),
         "prediction_sha256": prediction_digest.hexdigest(),
@@ -140,6 +145,7 @@ def main() -> int:
         and runs[0]["daily_rankic"] == runs[index]["daily_rankic"]
         and runs[0]["requested_stage_count"] == runs[index]["requested_stage_count"]
         and runs[0]["reached_stage_count"] == runs[index]["reached_stage_count"]
+        and runs[0]["prediction_checkpoint"] == runs[index]["prediction_checkpoint"]
         and runs[0]["termination_reason"] == runs[index]["termination_reason"]
         and all(np.array_equal(left, right) for left, right in zip(
             predictions[0], predictions[index], strict=True,

@@ -83,6 +83,7 @@ def main() -> int:
         or any(
             item.get("requested_stage_count") != 600
             or item.get("reached_stage_count") != cold_reached
+            or item.get("prediction_checkpoint") != cold_reached
             or item.get("termination_reason") != cold_reason
             for item in warm_runs
         )
@@ -109,6 +110,9 @@ def main() -> int:
         "host_peak_rss_bytes": int(cold["peak_rss_bytes"]),
         "requested_stage_count": 600,
         "reached_stage_count": cold_reached,
+        "prediction_checkpoint": max(
+            int(item) for item in cold_diagnostics["reached_checkpoints"]
+        ),
         "termination_reason": cold_reason,
     }]
     runs.extend({
@@ -120,6 +124,7 @@ def main() -> int:
         "host_peak_rss_bytes": int(item["host_peak_rss_bytes"]),
         "requested_stage_count": int(item["requested_stage_count"]),
         "reached_stage_count": int(item["reached_stage_count"]),
+        "prediction_checkpoint": int(item["prediction_checkpoint"]),
         "termination_reason": str(item["termination_reason"]),
         "model_sha256": item["model_sha256"],
         "prediction_sha256": item["prediction_sha256"],
