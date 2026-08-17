@@ -37,16 +37,19 @@ def _load(path: Path) -> Mapping[str, Any]:
     return value
 
 
+def _training_rows(row: Mapping[str, Any]) -> int:
+    if "training_rows" in row:
+        return int(row["training_rows"])
+    runs = row.get("runs")
+    return int(runs[0]["training_rows"]) if isinstance(runs, list) and runs else 0
+
+
 def _real(path: Path) -> Mapping[str, Any]:
     row = _load(path)
-    runs = row.get("runs")
-    training_rows = row.get("training_rows")
-    if training_rows is None and isinstance(runs, list) and runs:
-        training_rows = runs[0].get("training_rows")
     if (
         row.get("status") != "pass"
         or row.get("synthetic_or_sampled_data_used") is not False
-        or int(training_rows or 0) != 777_192
+        or _training_rows(row) != 777_192
     ):
         raise RuntimeError(f"artifact is not a passing full real-fold measurement: {path}")
     return row
@@ -196,7 +199,7 @@ def main() -> int:
     checks = {
         "all_15_families_measured": len(families) == 15,
         "largest_real_fold_all_rows": all(
-            int(row.get("training_rows", 0)) == 777_192 for row in documents.values()
+            _training_rows(row) == 777_192 for row in documents.values()
         ),
         "synthetic_or_sampled_data_absent": all(
             row.get("synthetic_or_sampled_data_used") is False
