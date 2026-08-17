@@ -8,7 +8,7 @@
   },
   "derivation": "exact_v2_minus_only_random_forest",
   "base_schema_version": "intraday_ml_candidate_tables_v2",
-  "base_logical_hash": "bf97758ecc7cd4b66aa564815187b5f57e0da352fb96d6fa8b3724cb964f5380",
+  "base_logical_hash": "584195b66795b3d9b4c362b95399b95316ea1d98888ed491bb0b973c70e79f2c",
   "excluded_families": ["random_forest"],
   "non_rf_candidate_semantics": "byte_logical_content_preserved",
   "rf_candidate_count": 0
