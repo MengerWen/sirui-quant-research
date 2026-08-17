@@ -1907,6 +1907,30 @@ def build_predictive_task_graph(
         validate_no_rf_family_universe(
             selected_families, no_rf_contract, purpose=f"{batch}_task_graph",
         )
+        from .predictive_tasks_v2 import build_fine_predictive_task_graph_v2
+
+        manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
+        fold_document = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
+        rendered = render_predictive_candidates(
+            candidate_table, selected_families,
+            feature_hash=manifest["feature_inventory_logical_hash"],
+        )
+        input_hashes = {
+            "dataset_manifest": sha256_file(dataset_manifest_path),
+            "fold_manifest": sha256_file(fold_manifest_path),
+            "candidate_table": logical_hash(candidate_table),
+            "numerical_contract": logical_hash(numerical_contract),
+            "runtime_compute": logical_hash(runtime_compute),
+            "no_rf_contract": logical_hash(no_rf_contract),
+        }
+        return build_fine_predictive_task_graph_v2(
+            stage=batch, dataset_manifest=manifest, fold_manifest=fold_document,
+            candidates=rendered, input_hashes=input_hashes,
+            producer_revision=producer_revision,
+            base_config_path=str(candidate_table.get(
+                "schema_version", "intraday_ml_candidate_tables_v2",
+            )),
+        )
     folds = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
     outer_ids = tuple(str(item["fold_id"]) for item in folds["outer_folds"])
     input_hashes = {
@@ -2028,6 +2052,32 @@ def run_predictive_batch(
         batch_families=family_map,
         no_rf_contract=no_rf_contract,
     )
+    fine_phases = {
+        "coarse_screen_fit", "coarse_screen_reducer", "inner_broad_fit",
+        "broad_selection_reducer", "promoted_seed_fit",
+        "final_selection_reducer", "outer_refit", "outer_oof_reducer",
+    }
+    observed_phases = {
+        str(task.selection_context.get("phase", "")) for task in graph.tasks
+    }
+    if observed_phases and observed_phases.issubset(fine_phases):
+        if scratch_root is None:
+            scratch_root = output_root / ".predictive_v2_scratch"
+        from .predictive_execution_v2 import run_fine_predictive_batch_v2
+
+        return run_fine_predictive_batch_v2(
+            batch=batch, graph=graph,
+            dataset_manifest_path=dataset_manifest_path,
+            fold_manifest_path=fold_manifest_path,
+            candidate_table=candidate_table, selected_families=selected_families,
+            feature_root=feature_root, label_root=label_root,
+            output_root=output_root, scratch_root=Path(scratch_root),
+            business_revision=business_revision,
+            runtime_compute=runtime_compute, family_policy=family_policy,
+            pspline_row_block_size=_pspline_gram_row_block_size(numerical_contract),
+            task_callback=task_callback, retry_limit=retry_limit,
+            retry_backoff_seconds=retry_backoff_seconds,
+        )
     expected_count = len(cohorts) * (len(outer_ids) + 1)
     if graph.total_units != expected_count:
         raise ContractError("predictive static task inventory count differs")

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from datetime import date, timedelta
 import json
 import sys
 
@@ -180,8 +181,25 @@ def test_no_rf_predictive_dag_is_deterministic_and_has_zero_rf_nodes(tmp_path: P
     bundle = load_no_rf_contract_bundle(CONFIGS)
     dataset = tmp_path / "dataset.json"
     folds = tmp_path / "folds.json"
-    dataset.write_text("{}", encoding="utf-8")
-    folds.write_text('{"outer_folds":[{"fold_id":"outer_1"}]}', encoding="utf-8")
+    dates = [
+        (date(2025, 1, 2) + timedelta(days=index)).isoformat()
+        for index in range(292)
+    ]
+    dataset.write_text(json.dumps({
+        "development_dates": dates,
+        "feature_inventory_logical_hash": "a" * 64,
+    }), encoding="utf-8")
+    folds.write_text(json.dumps({
+        "outer_folds": [{
+            "fold_id": "outer_1", "train_dates": dates[:180],
+            "validation_dates": dates[180:200],
+        }],
+        "inner_folds": [{
+            "fold_id": f"inner_{index + 1:02d}", "outer_fold_id": "outer_1",
+            "train_dates": dates[:120 + 20 * index],
+            "validation_dates": dates[120 + 20 * index:140 + 20 * index],
+        } for index in range(3)],
+    }), encoding="utf-8")
     family_map = no_rf_predictive_batch_families(bundle.required_families)
     first = build_predictive_task_graph(
         "nonlinear", dataset, folds, bundle.candidates,
@@ -198,6 +216,11 @@ def test_no_rf_predictive_dag_is_deterministic_and_has_zero_rf_nodes(tmp_path: P
     assert first.inventory_record() == second.inventory_record()
     assert not any(task.family == NO_RF_FAMILY for task in first.tasks)
     assert {task.family for task in first.tasks} == set(family_map["nonlinear"])
+    assert all(task.candidate != "family_cohort" for task in first.tasks)
+    assert any(
+        task.selection_context["phase"] == "coarse_screen_reducer"
+        for task in first.tasks
+    )
 
 
 def test_no_rf_design_freeze_binds_new_identity_and_rejects_rf() -> None:
