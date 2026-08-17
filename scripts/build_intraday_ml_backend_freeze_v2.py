@@ -12,6 +12,7 @@ import platform
 import subprocess
 import sys
 from typing import Any, Mapping
+import zipfile
 
 
 CPU_FAMILIES = (
@@ -60,6 +61,42 @@ def _command(*argv: str) -> str:
     return subprocess.check_output(argv, text=True, stderr=subprocess.STDOUT).strip()
 
 
+def _lightgbm_submodules(source_root: Path) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    tree = _command("git", "-C", str(source_root), "ls-tree", "-r", "HEAD")
+    for line in tree.splitlines():
+        metadata, path = line.split("\t", 1)
+        mode, kind, expected = metadata.split()
+        if mode != "160000" or kind != "commit":
+            continue
+        checkout = source_root / path
+        actual = _command("git", "-C", str(checkout), "rev-parse", "HEAD")
+        dirty = _command("git", "-C", str(checkout), "status", "--porcelain")
+        if actual != expected or dirty:
+            raise RuntimeError(
+                f"LightGBM submodule is not an exact clean checkout: {path}"
+            )
+        rows.append({"path": path, "expected_commit": expected, "actual_commit": actual})
+    if not rows:
+        raise RuntimeError("LightGBM source has no audited submodule checkouts")
+    return rows
+
+
+def _wheel_library_sha256(wheel: Path) -> tuple[str, str]:
+    with zipfile.ZipFile(wheel) as archive:
+        names = [
+            name for name in archive.namelist()
+            if name.endswith("lightgbm/lib/lib_lightgbm.so")
+        ]
+        if len(names) != 1:
+            raise RuntimeError("LightGBM wheel must contain exactly one runtime library")
+        digest = hashlib.sha256()
+        with archive.open(names[0]) as handle:
+            for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+                digest.update(chunk)
+    return names[0], digest.hexdigest()
+
+
 def _write_new(path: Path, payload: Mapping[str, Any]) -> None:
     if path.exists():
         raise RuntimeError(f"immutable backend freeze already exists: {path}")
@@ -83,6 +120,7 @@ def main() -> int:
     parser.add_argument("--lightgbm-source-root", type=Path, required=True)
     parser.add_argument("--lightgbm-cmake-cache", type=Path, required=True)
     parser.add_argument("--lightgbm-build-log", type=Path, required=True)
+    parser.add_argument("--lightgbm-compiled-library", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
@@ -104,6 +142,8 @@ def main() -> int:
         raise RuntimeError("P-spline real-data equivalence gate is not admitted")
 
     source_root = args.lightgbm_source_root.resolve()
+    if _command("git", "-C", str(source_root), "status", "--porcelain"):
+        raise RuntimeError("LightGBM source root is not a clean checkout")
     source_commit = _command("git", "-C", str(source_root), "rev-parse", "HEAD")
     source_tag = _command(
         "git", "-C", str(source_root), "describe", "--tags", "--exact-match", "HEAD",
@@ -111,6 +151,15 @@ def main() -> int:
     submodules = _command(
         "git", "-C", str(source_root), "submodule", "status", "--recursive",
     ).splitlines()
+    submodule_checkouts = _lightgbm_submodules(source_root)
+    compiled_hash = _sha256(args.lightgbm_compiled_library)
+    wheel_library_name, wheel_library_hash = _wheel_library_sha256(
+        args.lightgbm_wheel
+    )
+    if compiled_hash != wheel_library_hash:
+        raise RuntimeError(
+            "reproduced LightGBM CUDA library differs from the frozen wheel binary"
+        )
     import lightgbm
     import numpy
     import sklearn
@@ -186,10 +235,15 @@ def main() -> int:
             "source_commit": source_commit,
             "source_exact_tag": source_tag,
             "recursive_submodule_status": submodules,
+            "verified_submodule_checkouts": submodule_checkouts,
             "cmake_flag": "-DUSE_CUDA=ON",
             "cmake_cache": _evidence(args.lightgbm_cmake_cache),
             "build_log": _evidence(args.lightgbm_build_log),
             "wheel": _evidence(args.lightgbm_wheel),
+            "compiled_library": _evidence(args.lightgbm_compiled_library),
+            "wheel_library_member": wheel_library_name,
+            "wheel_library_sha256": wheel_library_hash,
+            "compiled_library_matches_wheel_bitwise": True,
             "runtime_network_build_allowed": False,
         },
         "formal_development_started": False,
