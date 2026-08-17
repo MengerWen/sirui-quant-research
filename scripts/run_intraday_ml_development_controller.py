@@ -168,11 +168,19 @@ def _dataset_capability_manifest(dataset_run_root: Path, study_root: Path) -> Pa
 
 def _validate_result(stage: str, path: Path) -> None:
     payload = _read(path)
-    allowed_status = {
-        "source_preflight": {"pass"}, "development_review": {"advance"},
-        "development_validate": {"pass"},
-    }.get(stage, {"complete"})
-    if payload.get("status") not in allowed_status:
+    if stage == "source_preflight":
+        valid_status = (
+            payload.get("schema_version") == "intraday_ml_preflight_proposal_v1"
+            and payload.get("verdict_proposal") == "advance"
+            and payload.get("bridge_final_label_values_opened") is False
+        )
+    else:
+        allowed_status = {
+            "development_review": {"advance"},
+            "development_validate": {"pass"},
+        }.get(stage, {"complete"})
+        valid_status = payload.get("status") in allowed_status
+    if not valid_status:
         raise ContractError(f"stage result status differs: {stage}")
     if contains_random_forest(payload):
         raise ContractError(f"stage result contains random_forest: {stage}")

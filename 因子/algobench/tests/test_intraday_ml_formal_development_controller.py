@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import importlib.util
 import json
 from pathlib import Path
 
@@ -25,6 +26,15 @@ REQUIRED_FAMILIES = (
     "xgboost", "adaptive_lasso", "sparse_group_lasso", "ae_ridge",
     "raw_plus_ae_ridge",
 )
+
+
+def _controller_script_module() -> object:
+    script = Path(__file__).resolve().parents[3] / "scripts/run_intraday_ml_development_controller.py"
+    spec = importlib.util.spec_from_file_location("formal_development_controller_script", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def test_formal_controller_plan_closes_every_typed_stage_and_artifact_role() -> None:
@@ -186,3 +196,19 @@ def test_study_manifest_repeats_the_exact_formal_development_authorization_bound
             controller_plan_sha256="c" * 64,
             formal_run_decision_sha256="d" * 64,
         )
+
+
+def test_controller_accepts_the_real_source_preflight_proposal_schema(tmp_path: Path) -> None:
+    result = tmp_path / "PREFLIGHT_PROPOSAL.json"
+    result.write_text(json.dumps({
+        "schema_version": "intraday_ml_preflight_proposal_v1",
+        "verdict_proposal": "advance",
+        "bridge_final_label_values_opened": False,
+    }), encoding="utf-8")
+    module = _controller_script_module()
+    module._validate_result("source_preflight", result)
+    payload = json.loads(result.read_text(encoding="utf-8"))
+    payload["bridge_final_label_values_opened"] = True
+    result.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ContractError, match="status differs"):
+        module._validate_result("source_preflight", result)
