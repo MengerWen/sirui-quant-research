@@ -14,7 +14,7 @@ Predictive work is decomposed into `(family, context_fold, inner_fold, H, config
 
 XGBoost, LightGBM-CUDA, AE-Ridge, and raw+AE-Ridge require CUDA. P-spline chooses CPU or CUDA small-matrix execution once from a real-data feasibility artifact before identity generation. Every family has one frozen backend per study. GPU reproducibility means bitwise identity on the same GPU UUID, driver/CUDA, library build, seed, and thread contract; CPU/GPU equality is neither required nor claimed. LightGBM is the sole source-build exception, built from an exact official commit with `-DUSE_CUDA=ON` and a hashed wheel/build log.
 
-All hot scratch, scheduler locks, task shards, reusable matrices, and caches must live on a local filesystem. The durable study/output root may remain on s3fs, but workers publish only completed artifacts there; s3fs/FUSE/network mounts are rejected for hot scratch before study creation.
+All hot scratch, scheduler locks, task shards, reusable matrices, and caches must live on a local filesystem. The durable study/output root may remain on s3fs, but workers publish only completed artifacts there; s3fs/FUSE/network mounts are rejected for hot scratch before study creation. The authoritative wheel environment may remain durable on s3fs, but execution uses an immutable, hash-verified local staging copy under `/tmp/sirui-ml-runtime`; direct imports from the s3fs venv are forbidden because lazy module/page reads otherwise enter the measured critical path.
 
 ## Admission and identity
 

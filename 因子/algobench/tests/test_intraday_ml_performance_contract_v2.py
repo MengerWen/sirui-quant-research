@@ -112,6 +112,12 @@ def test_stage_v5_requires_gpu_and_measured_resource_artifacts() -> None:
     assert exception["lightgbm_cuda"]["exact_source_commit_required"] is True
     assert exception["lightgbm_cuda"]["built_wheel_sha256_required"] is True
     assert environment["all_other_source_builds"] == "forbidden"
+    assert environment["execution_runtime_environment"] == (
+        "immutable_hash_verified_local_stage"
+    )
+    assert environment["runtime_on_s3fs_or_network_filesystem"] == "forbidden"
+    assert environment["hot_scratch_parent"] == "/tmp/sirui-ml-scratch"
+    assert environment["hot_scratch_on_s3fs_fuse_or_network_filesystem"] == "forbidden"
 
 
 def test_performance_admission_is_real_data_only_and_at_most_ten_hours() -> None:

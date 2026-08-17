@@ -150,7 +150,13 @@
     ]
   },
   "environment_contract": {
-    "shared_runtime_environment": "/home/wenjie/hdd-store/.venvs/sirui",
+    "authoritative_runtime_environment": "/home/wenjie/hdd-store/.venvs/sirui",
+    "execution_runtime_environment": "immutable_hash_verified_local_stage",
+    "local_runtime_parent": "/tmp/sirui-ml-runtime",
+    "runtime_on_s3fs_or_network_filesystem": "forbidden",
+    "hot_scratch_parent": "/tmp/sirui-ml-scratch",
+    "hot_scratch_on_s3fs_fuse_or_network_filesystem": "forbidden",
+    "durable_output_may_use_s3fs": true,
     "runtime_environment_read_only": true,
     "binary_wheels_only_default": true,
     "source_build_exceptions": {
