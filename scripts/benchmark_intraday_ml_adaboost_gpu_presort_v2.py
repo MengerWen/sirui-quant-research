@@ -182,7 +182,7 @@ def main() -> int:
     _set_random_states(reference, random_state)
     bootstrap_idx = random_state.choice(
         np.arange(features.shape[0]), size=features.shape[0], replace=True,
-        p=initial_weight,
+        p=initial_weight / initial_weight.sum(),
     )
     reference_started = time.perf_counter()
     reference.fit(features[bootstrap_idx], y[bootstrap_idx])
