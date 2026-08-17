@@ -289,6 +289,15 @@ def main() -> int:
         "training_rows": 777_192, "feature_count": 127,
         "hard_wall_clock_seconds": int(limit),
         "business_revision": args.business_revision,
+        "frozen_real_data": {
+            "dataset_manifest": _source(dataset_manifest),
+            "fold_inventory": _source(fold_manifest),
+            "feature_inventory_logical_hash": str(
+                manifest["feature_inventory_logical_hash"]
+            ),
+            "development_date_count": len(manifest["development_dates"]),
+            "training_rows_largest_inner_fold": 777_192,
+        },
         "family_unit_cost_and_projection": family_rows,
         "frozen_task_inventory": task_inventory,
         "frozen_task_inventory_logical_hash": logical_hash(task_inventory),
