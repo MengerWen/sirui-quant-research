@@ -246,6 +246,24 @@ def test_stage_business_launcher_is_sandboxed_but_never_nests_the_heavy_guard(tm
     assert "scripts/run_guarded.py" not in rendered
     assert "--lock-name" not in rendered
 
+    gpu_context = dict(context)
+    gpu_context.update({
+        "stage": "autoencoder", "run_id": "autoencoder_run",
+        "run_root": "/study/runs/autoencoder_run",
+        "output_root": "/study/runs/autoencoder_run/output",
+        "scratch_root": "/scratch/autoencoder_run",
+        "source_review": {
+            "path": "/study/reviews/SOURCE_REVIEW.json", "sha256": digest,
+            "sidecar_path": "/study/reviews/SOURCE_REVIEW.sha256",
+            "sidecar_sha256": digest,
+        },
+    })
+    gpu_rendered = render_stage_business_launcher(
+        gpu_context, context_path=context_path,
+    )
+    assert "test -x /usr/bin/nvidia-smi" in gpu_rendered
+    assert "--query-compute-apps=pid" not in gpu_rendered
+
 
 def test_execution_identity_can_change_without_changing_frozen_scientific_identity() -> None:
     config = Path(__file__).parents[1] / "configs"

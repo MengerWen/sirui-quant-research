@@ -468,7 +468,7 @@ exec 8>"$SHARED_ENV_LOCK"
 flock -s 8
 test -x /usr/bin/bwrap
 {"test -x /usr/bin/nvidia-smi" if gpu_stage else ":"}
-{"test -z \"$(/usr/bin/nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits)\"" if gpu_stage else ":"}
+{"test -z \"$(/usr/bin/nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits)\"" if gpu_stage and guarded else ":"}
 test -d "$RUN_ROOT" && test -d "$OUTPUT_ROOT" && test -d "$RUN_SCRATCH_ROOT" && test -d "$RUN_ROOT/progress" && test -d {q(global_token_root)}
 test "$(sha256sum {q(str(context_path))} | awk '{{print $1}}')" = "$STAGE_CONTEXT_SHA256"
 {chr(10).join(identity_asserts)}
