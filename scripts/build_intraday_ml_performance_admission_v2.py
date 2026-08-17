@@ -329,6 +329,7 @@ def main() -> int:
         "task_inventory_hash_bound": True,
         "resource_and_backend_bound": True,
         "conservative_lane_sum_reported": conservative > 0.0,
+        "conservative_lane_sum_lte_10h": conservative <= limit,
         "overlapped_schedule_lte_10h": overlapped <= limit,
     }
     passed = all(checks.values())
