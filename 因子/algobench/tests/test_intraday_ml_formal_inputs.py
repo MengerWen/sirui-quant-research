@@ -400,3 +400,16 @@ def test_review_generator_writes_inventories_before_bound_manifest(
     )
     assert workload["study_identity"]["manifest_hash"] != bundle.identity["manifest_hash"]
     assert workload["study_identity"]["study_identity"] != bundle.identity["study_identity"]
+    server_preflight_path = output / "SERVER_PREFLIGHT_CANARY_RESULT.json"
+    server_preflight = json.loads(server_preflight_path.read_text(encoding="utf-8"))
+    assert server_preflight["schema_version"] == "intraday_ml_prompt12_server_preflight_canary_v1"
+    assert server_preflight["status"] == "pass"
+    assert server_preflight["business_revision"] == REVISION
+    assert server_preflight["PROMPT_12_EXACT_PREFLIGHT"] == "pass"
+    assert server_preflight["READY_FOR_PROMPT_12"] is True
+    assert server_preflight["FORMAL_RUN_AUTHORIZED"] is False
+    assert server_preflight["DEVELOPMENT_STUDY_CREATED"] is False
+    assert server_preflight["REAL_MODEL_FITS_EXECUTED"] == 0
+    assert server_preflight["RF_FITS_EXECUTED"] == 0
+    sums = (output / "evidence/SHA256SUMS").read_text(encoding="utf-8")
+    assert str(server_preflight_path.resolve()) in sums

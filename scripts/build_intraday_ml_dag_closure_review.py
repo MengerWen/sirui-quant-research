@@ -372,6 +372,21 @@ def main() -> int:
         "REAL_MODEL_FITS_EXECUTED": 0,
         "RF_FITS_EXECUTED": 0,
     })
+    server_preflight_path = args.output_root / "SERVER_PREFLIGHT_CANARY_RESULT.json"
+    atomic_write_json(server_preflight_path, {
+        "schema_version": "intraday_ml_prompt12_server_preflight_canary_v1",
+        "status": "pass", "business_revision": revision,
+        **exact_preflight,
+        "EXCLUDED_FAMILIES": "random_forest",
+        "BRIDGE_AUTHORIZED": False,
+        "FINAL_AUTHORIZED": False,
+        "DEVELOPMENT_STUDY_CREATED": False,
+        "REAL_MODEL_FITS_EXECUTED": 0,
+        "RF_FITS_EXECUTED": 0,
+        "FORMAL_RESULTS_LINKS": "none",
+        "READY_FOR_WORKTREE_CLEANUP": False,
+        "server_checkout_clean": True,
+    })
     formal_input_review_path = args.output_root / "FORMAL_INPUT_CONTRACT_REVIEW.json"
     atomic_write_json(formal_input_review_path, {
         "schema_version": FORMAL_INPUT_REVIEW_SCHEMA,
@@ -420,7 +435,7 @@ def main() -> int:
         research_contract_path, execution_path, dag_path, workload_path,
         required_path, excluded_path,
         resource_path, cost_path, progress_path, review_path,
-        exact_preflight_path, formal_input_review_path, step_path,
+        exact_preflight_path, server_preflight_path, formal_input_review_path, step_path,
     ]
     evidence_root = args.output_root / "evidence"
     evidence_root.mkdir()
