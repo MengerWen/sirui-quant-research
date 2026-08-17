@@ -415,6 +415,32 @@ def render_launcher(
                 "--setenv", path_env, item["virtual_path"],
                 "--setenv", hash_env, item["manifest_sha256"],
             ))
+    native_library = capability_by_role.get("adaboost_native_library")
+    if native_library is not None:
+        backend_item = capability_by_role.get("backend_freeze")
+        if backend_item is None:
+            raise ContractError("native Ada capability requires backend freeze")
+        try:
+            backend_document = json.loads(
+                Path(backend_item["host_path"]).read_text(encoding="utf-8")
+            )
+            frozen_library = backend_document["families"]["adaboost"][
+                "native_library"
+            ]
+            native_sha256 = str(frozen_library["sha256"])
+        except (OSError, KeyError, TypeError, json.JSONDecodeError) as exc:
+            raise ContractError("native Ada frozen library identity is invalid") from exc
+        if not HEX64.fullmatch(native_sha256):
+            raise ContractError("native Ada frozen library hash is invalid")
+        identity_asserts.append(_hash_assert(
+            native_library["host_path"], native_sha256,
+        ))
+        bwrap.extend((
+            "--setenv", "ALGOBENCH_ADABOOST_NATIVE_LIBRARY",
+            native_library["virtual_path"],
+            "--setenv", "ALGOBENCH_ADABOOST_NATIVE_LIBRARY_SHA256",
+            native_sha256,
+        ))
     if stage in {"development_validate", "validate"}:
         bwrap.extend((
             "--ro-bind", str(PurePosixPath(ctx["study_root"]) / "registry.jsonl"),

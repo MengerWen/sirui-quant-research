@@ -16,7 +16,9 @@ from algobench.ml.artifacts import (
 )
 from algobench.ml.contracts import ContractError
 from algobench.ml.freeze import CapabilityError
-from algobench.ml.orchestration import STAGE_SPECS, validate_stage_context
+from algobench.ml.orchestration import (
+    STAGE_SPECS, render_stage_business_launcher, validate_stage_context,
+)
 from algobench.ml.runner import (
     evaluate_final_test,
     evaluate_sealed_prediction_parquets,
@@ -227,6 +229,46 @@ def test_launcher_renderer_is_allowlisted_guarded_and_capability_isolated(tmp_pa
     assert "validate_intraday_ml_stage_context.py" in text
     bad = subprocess.run([sys.executable, str(ROOT / "scripts/render_intraday_ml_launcher.py"), "--stage", "free_shell", "--stage-context", str(context), "--output", str(tmp_path / "bad")], capture_output=True, text=True)
     assert bad.returncode != 0
+
+
+def test_nonlinear_launcher_mounts_hash_bound_native_adaboost_library(
+    tmp_path: Path,
+) -> None:
+    library = tmp_path / "libalgobench_adaboost_presort.so"
+    library.write_bytes(b"frozen-native-library")
+    library_sha256 = sha256_file(library)
+    backend = tmp_path / "BACKEND_FREEZE.json"
+    backend.write_text(json.dumps({
+        "families": {"adaboost": {"native_library": {
+            "path": str(library), "sha256": library_sha256,
+        }}},
+    }), encoding="utf-8")
+    context_value = stage_context("nonlinear")
+    context_value["capability_mounts"] = [
+        {
+            "role": "backend_freeze", "host_path": str(backend),
+            "virtual_path": "/cap/contracts/BACKEND_FREEZE.json", "mode": "ro",
+            "manifest_path": str(backend),
+            "manifest_sha256": sha256_file(backend),
+        },
+        {
+            "role": "adaboost_native_library", "host_path": str(library),
+            "virtual_path": "/cap/native/libalgobench_adaboost_presort.so",
+            "mode": "ro", "manifest_path": str(backend),
+            "manifest_sha256": sha256_file(backend),
+        },
+    ]
+    context_path = tmp_path / "STAGE_CONTEXT.json"
+    context_path.write_text(
+        json.dumps(context_value, sort_keys=True) + "\n", encoding="utf-8",
+    )
+    launcher = render_stage_business_launcher(
+        context_value, context_path=context_path,
+    )
+    assert "ALGOBENCH_ADABOOST_NATIVE_LIBRARY" in launcher
+    assert "ALGOBENCH_ADABOOST_NATIVE_LIBRARY_SHA256" in launcher
+    assert "/cap/native/libalgobench_adaboost_presort.so" in launcher
+    assert library_sha256 in launcher
 
 
 def test_all_22_stages_have_exact_non_freeform_argv() -> None:

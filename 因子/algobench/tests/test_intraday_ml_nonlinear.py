@@ -61,6 +61,33 @@ def test_native_adaboost_library_is_hash_bound_to_backend_freeze(
         _native_library_path()
 
 
+def test_mounted_native_adaboost_library_is_hash_bound_to_backend_freeze(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    frozen_library = tmp_path / "host-libada.so"
+    mounted_library = tmp_path / "mounted-libada.so"
+    frozen_library.write_bytes(b"frozen-native-library")
+    mounted_library.write_bytes(frozen_library.read_bytes())
+    library_hash = hashlib.sha256(frozen_library.read_bytes()).hexdigest()
+    freeze = tmp_path / "BACKEND_FREEZE.json"
+    freeze.write_text(json.dumps({
+        "families": {"adaboost": {"native_library": {
+            "path": str(frozen_library), "sha256": library_hash,
+        }}},
+    }), encoding="utf-8")
+    monkeypatch.setenv("ALGOBENCH_ADABOOST_NATIVE_LIBRARY", str(mounted_library))
+    monkeypatch.setenv("ALGOBENCH_ADABOOST_NATIVE_LIBRARY_SHA256", library_hash)
+    monkeypatch.setenv("ALGOBENCH_ML_BACKEND_FREEZE", str(freeze))
+    monkeypatch.setenv(
+        "ALGOBENCH_ML_BACKEND_FREEZE_SHA256",
+        hashlib.sha256(freeze.read_bytes()).hexdigest(),
+    )
+    assert _native_library_path() == mounted_library.resolve()
+    mounted_library.write_bytes(b"tampered")
+    with pytest.raises(ContractError, match="library hash differs"):
+        _native_library_path()
+
+
 def test_tree_and_rf_consume_weighted_leaf_contract() -> None:
     x, y, weight = data()
     tree = fit_regression_tree(x, y, weight, max_depth=3, min_weight_fraction_leaf=0.01, seed32=7)

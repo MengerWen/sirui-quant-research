@@ -22,13 +22,15 @@ _MAX_NODES = 7
 
 def _native_library_path() -> Path:
     value = os.environ.get("ALGOBENCH_ADABOOST_NATIVE_LIBRARY")
-    expected_hash = ""
-    if not value:
-        freeze_value = os.environ.get("ALGOBENCH_ML_BACKEND_FREEZE", "")
-        freeze_hash = os.environ.get("ALGOBENCH_ML_BACKEND_FREEZE_SHA256", "")
+    expected_hash = os.environ.get(
+        "ALGOBENCH_ADABOOST_NATIVE_LIBRARY_SHA256", "",
+    )
+    freeze_value = os.environ.get("ALGOBENCH_ML_BACKEND_FREEZE", "")
+    freeze_hash = os.environ.get("ALGOBENCH_ML_BACKEND_FREEZE_SHA256", "")
+    if freeze_value or freeze_hash:
         if not freeze_value or not freeze_hash:
             raise ContractError(
-                "native Ada library is absent from environment and backend freeze"
+                "native Ada backend freeze environment is incomplete"
             )
         freeze_path = Path(freeze_value).expanduser().resolve()
         if not freeze_path.is_file() or _sha256(freeze_path) != freeze_hash:
@@ -37,12 +39,21 @@ def _native_library_path() -> Path:
             row = json.loads(freeze_path.read_text(encoding="utf-8"))[
                 "families"
             ]["adaboost"]["native_library"]
-            value = str(row["path"])
-            expected_hash = str(row["sha256"])
+            frozen_value = str(row["path"])
+            frozen_hash = str(row["sha256"])
         except (KeyError, TypeError, json.JSONDecodeError) as exc:
             raise ContractError(
                 "native Ada library is absent from the backend freeze"
             ) from exc
+        if expected_hash and expected_hash != frozen_hash:
+            raise ContractError("native Ada library hash differs from backend freeze")
+        expected_hash = frozen_hash
+        if not value:
+            value = frozen_value
+    if not value:
+        raise ContractError(
+            "native Ada library is absent from environment and backend freeze"
+        )
     path = Path(value).expanduser().resolve()
     if not path.is_file():
         raise ContractError(f"native Ada library does not exist: {path}")

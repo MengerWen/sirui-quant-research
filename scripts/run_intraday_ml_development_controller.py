@@ -404,6 +404,18 @@ def main() -> int:
             or sha256_file(artifact_path) != str(contract[f"{path_key}_sha256"])
         ):
             raise ContractError(f"controller admission artifact differs: {path_key}")
+    backend_freeze = _read(Path(str(contract["backend_freeze"])))
+    try:
+        native_library_row = backend_freeze["families"]["adaboost"]["native_library"]
+        native_library_path = Path(str(native_library_row["path"]))
+        native_library_sha256 = str(native_library_row["sha256"])
+    except (KeyError, TypeError) as exc:
+        raise ContractError("frozen native Ada library identity is absent") from exc
+    if (
+        not native_library_path.is_file()
+        or sha256_file(native_library_path) != native_library_sha256
+    ):
+        raise ContractError("frozen native Ada library identity differs")
     study_root = Path(contract["study_root"])
     global_run_root = Path(contract["global_run_root"])
     scratch_root = Path(contract["scratch_root"])
@@ -512,6 +524,13 @@ def main() -> int:
                     role=role, host_path=artifact_path,
                     virtual_path=f"/cap/contracts/{artifact_path.name}",
                     manifest_path=artifact_path,
+                ))
+            if stage == "nonlinear":
+                capabilities.append(_capability(
+                    role="adaboost_native_library",
+                    host_path=native_library_path,
+                    virtual_path="/cap/native/libalgobench_adaboost_presort.so",
+                    manifest_path=Path(str(contract["backend_freeze"])),
                 ))
             if stage in {"source_preflight", "dataset_build"}:
                 capabilities.append(_capability(
