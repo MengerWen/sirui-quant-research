@@ -208,8 +208,16 @@ def main() -> int:
     overlap = documents["overlap"]
     selected_slots = int(concurrency["selected_dispatch_slots"])
     selected_effective = float(concurrency["selected_effective_concurrency"])
+    measured_worker_counts = [
+        int(value) for value in concurrency.get("worker_counts", ())
+    ]
     if (
-        selected_slots not in {1, 2, 4, 6, 8, 10, 12}
+        concurrency.get("status") != "pass"
+        or not measured_worker_counts
+        or measured_worker_counts != sorted(set(measured_worker_counts))
+        or measured_worker_counts[0] != 1
+        or selected_slots not in measured_worker_counts
+        or selected_slots > 32
         or selected_effective <= 0.0
         or float(overlap.get("overlap_efficiency", 0.0)) <= 1.0
     ):
@@ -279,7 +287,11 @@ def main() -> int:
             row.get("synthetic_or_sampled_data_used") is False
             for row in documents.values()
         ),
-        "cpu_worker_grid_complete": concurrency.get("worker_counts") == [1, 2, 4, 6, 8, 10, 12],
+        "cpu_worker_grid_complete": (
+            measured_worker_counts[0] == 1
+            and selected_slots in measured_worker_counts
+            and len(measured_worker_counts) >= 3
+        ),
         "cpu_gpu_overlap_pass": overlap.get("status") == "pass",
         "memory_tokens_measured": all(
             row["memory_token_bytes"] >= MIB64 for row in families.values()
@@ -304,6 +316,7 @@ def main() -> int:
         },
         "selected_dispatch_slots": selected_slots,
         "selected_effective_concurrency": selected_effective,
+        "measured_worker_counts": measured_worker_counts,
         "families": families,
         "concurrency": _source(paths["concurrency"]),
         "cpu_gpu_overlap": _source(paths["overlap"]),
@@ -335,7 +348,8 @@ def main() -> int:
             "path": str(calibration_path), "sha256": _sha256(calibration_path),
         },
         "cpu": {
-            "scope_quota_cores": 14, "dispatch_slots": selected_slots,
+            "scope_quota_cores": selected_slots,
+            "dispatch_slots": selected_slots,
             "per_model_library_threads": 1,
         },
         "memory": {

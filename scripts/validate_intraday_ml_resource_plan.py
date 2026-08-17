@@ -54,10 +54,18 @@ def validate_documents(
     }:
         raise ValueError("resource plan calibration identity differs")
     dispatch_slots = int(calibration.get("selected_dispatch_slots", 0))
-    if dispatch_slots not in {1, 2, 4, 6, 8, 10, 12}:
+    measured_worker_counts = calibration.get("measured_worker_counts")
+    if (
+        not isinstance(measured_worker_counts, list)
+        or measured_worker_counts != sorted(set(measured_worker_counts))
+        or not measured_worker_counts
+        or measured_worker_counts[0] != 1
+        or dispatch_slots not in measured_worker_counts
+        or dispatch_slots > 32
+    ):
         raise ValueError("selected dispatch slots are not a measured calibration point")
     if plan.get("cpu") != {
-        "scope_quota_cores": 14, "dispatch_slots": dispatch_slots,
+        "scope_quota_cores": dispatch_slots, "dispatch_slots": dispatch_slots,
         "per_model_library_threads": 1,
     }:
         raise ValueError("resource plan CPU limits differ")

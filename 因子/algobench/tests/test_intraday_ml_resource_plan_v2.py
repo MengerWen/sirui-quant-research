@@ -37,6 +37,7 @@ def _documents(calibration_path: Path):
         "study_id": None,
         "synthetic_or_sampled_data_used": False,
         "selected_dispatch_slots": 8,
+        "measured_worker_counts": [1, 4, 8, 12],
         "families": {
             family: {
                 "cpu_tokens": 1,
@@ -57,7 +58,7 @@ def _documents(calibration_path: Path):
             "sha256": hashlib.sha256(calibration_path.read_bytes()).hexdigest(),
         },
         "resource_contract_verdict": "advance_exact_contract",
-        "cpu": {"scope_quota_cores": 14, "dispatch_slots": 8, "per_model_library_threads": 1},
+        "cpu": {"scope_quota_cores": 8, "dispatch_slots": 8, "per_model_library_threads": 1},
         "memory": {
             "dispatch_budget_bytes": 72 * GIB, "pause_dispatch_bytes": 80 * GIB,
             "resume_dispatch_bytes": 72 * GIB, "hard_terminate_bytes": 96 * GIB,
@@ -100,4 +101,13 @@ def test_v2_plan_rejects_disabling_the_frozen_gpu_lane(tmp_path: Path) -> None:
     calibration, plan = _documents(path)
     plan["gpu"]["workers"] = 0
     with pytest.raises(ValueError, match="GPU limits"):
+        module.validate_documents(calibration, plan, calibration_path=path)
+
+
+def test_v2_plan_rejects_unmeasured_dispatch_slots(tmp_path: Path) -> None:
+    module = _module()
+    path = tmp_path / "RESOURCE_CALIBRATION_V2.json"
+    calibration, plan = _documents(path)
+    calibration["selected_dispatch_slots"] = 10
+    with pytest.raises(ValueError, match="measured calibration point"):
         module.validate_documents(calibration, plan, calibration_path=path)
