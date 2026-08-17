@@ -18,9 +18,11 @@ import zipfile
 CPU_FAMILIES = (
     "raw_ridge", "raw_lasso", "raw_elastic_net", "adaptive_lasso",
     "sparse_group_lasso", "pcr_ridge", "weighted_pls", "regression_tree",
-    "pspline_gam", "adaboost", "hist_gbrt",
+    "pspline_gam", "hist_gbrt",
 )
-GPU_FAMILIES = ("ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost")
+GPU_FAMILIES = (
+    "adaboost", "ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost",
+)
 
 
 def _sha256(path: Path) -> str:
@@ -113,6 +115,7 @@ def _write_new(path: Path, payload: Mapping[str, Any]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xgboost-gate", type=Path, required=True)
+    parser.add_argument("--adaboost-gate", type=Path, required=True)
     parser.add_argument("--autoencoder-gate", type=Path, required=True)
     parser.add_argument("--lightgbm-gate", type=Path, required=True)
     parser.add_argument("--pspline-gate", type=Path, required=True)
@@ -125,6 +128,7 @@ def main() -> int:
     args = parser.parse_args()
 
     xgb = _require_real_repeat_gate(args.xgboost_gate, backend="cuda")
+    ada = _require_real_repeat_gate(args.adaboost_gate, backend="cuda")
     ae = _require_real_repeat_gate(args.autoencoder_gate, backend="cuda:0")
     lgb = _require_real_repeat_gate(args.lightgbm_gate, backend="cuda")
     pspline = _read(args.pspline_gate)
@@ -173,6 +177,7 @@ def main() -> int:
         raise RuntimeError("backend freeze requires exactly one visible GPU")
 
     gates = {
+        "adaboost": _evidence(args.adaboost_gate),
         "xgboost": _evidence(args.xgboost_gate),
         "autoencoder": _evidence(args.autoencoder_gate),
         "lightgbm": _evidence(args.lightgbm_gate),
@@ -191,6 +196,7 @@ def main() -> int:
         for family in CPU_FAMILIES
     }
     for family, evidence_key in (
+        ("adaboost", "adaboost"),
         ("ae_ridge", "autoencoder"),
         ("raw_plus_ae_ridge", "autoencoder"),
         ("lightgbm", "lightgbm"),
