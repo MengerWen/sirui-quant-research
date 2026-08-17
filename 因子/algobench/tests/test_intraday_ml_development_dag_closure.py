@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+import importlib.util
 import json
 from pathlib import Path
 
@@ -244,3 +245,20 @@ def test_registered_development_validation_parent_scope_is_design_freeze_only(tm
     assert run["eligible_as_parent"] is True
     assert run["parent_eligibility_scope"] == "design_freeze_only"
     assert manifest["active_artifacts"]["development_validation_result"] == artifact
+
+
+def test_dag_closure_review_resolves_relative_sha256sum_paths(tmp_path: Path) -> None:
+    payload = tmp_path / "artifact.json"
+    atomic_write_json(payload, {"status": "pass"})
+    evidence = tmp_path / "evidence"
+    evidence.mkdir()
+    sums = evidence / "SHA256SUMS"
+    sums.write_text(
+        f"{sha256_file(payload)}  ../artifact.json\n", encoding="utf-8",
+    )
+    script = REPO / "scripts/build_intraday_ml_dag_closure_review.py"
+    spec = importlib.util.spec_from_file_location("dag_closure_review", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module._verify_sha256s(sums)

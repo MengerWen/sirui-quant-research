@@ -36,6 +36,8 @@ def _verify_sha256s(path: Path) -> None:
             continue
         digest, filename = line.split(maxsplit=1)
         target = Path(filename.strip())
+        if not target.is_absolute():
+            target = path.parent / target
         if not target.is_file() or sha256_file(target) != digest:
             raise ContractError(f"SHA256SUMS entry differs: {target}")
 
