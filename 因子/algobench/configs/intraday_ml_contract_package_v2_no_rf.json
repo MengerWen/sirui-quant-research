@@ -20,8 +20,8 @@
       "role": "candidate_table",
       "path": "intraday_ml_candidate_tables_v4_no_rf.json",
       "schema_version": "intraday_ml_candidate_tables_v4_no_rf",
-      "sha256": "737f210ff5595961c7cf097a8f29a528ec06f3f5901cbd6c5651282bfc957063",
-      "logical_hash": "44748899f1b80c5024c8007b9052741152e4119ed119dd1797a7cab78fe60b31"
+      "sha256": "4508cdd22c4f78cf80e64188e18a3268ce5abdc7073529484d3e6da7ef713a2e",
+      "logical_hash": "9e238525ab34cbb2659ed9521729dcd44524411a690f084d6247094e7ee8ff30"
     },
     {
       "role": "stage_protocol",
