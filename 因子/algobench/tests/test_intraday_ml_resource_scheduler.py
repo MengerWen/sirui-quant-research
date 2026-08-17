@@ -270,9 +270,10 @@ def test_cross_stage_kernel_lease_blocks_and_releases_all_three_tokens(
     monkeypatch.setenv(GLOBAL_CPU_CAPACITY_ENV, "1")
     monkeypatch.setenv(GLOBAL_MEMORY_CAPACITY_ENV, str(64 * 1024**2))
     monkeypatch.setenv(GLOBAL_GPU_CAPACITY_ENV, "1")
-    result_queue = multiprocessing.Queue()
+    process_context = multiprocessing.get_context("spawn")
+    result_queue = process_context.Queue()
     with _GlobalTokenLease(ResourceRequest(1, 64 * 1024**2, 1)):
-        child = multiprocessing.Process(target=_acquire_global_lease, args=(result_queue,))
+        child = process_context.Process(target=_acquire_global_lease, args=(result_queue,))
         child.start()
         time.sleep(0.15)
         with pytest.raises(queue.Empty):
