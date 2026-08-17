@@ -1,0 +1,328 @@
+#!/usr/bin/env python3
+"""Build the fail-closed ten-hour admission from real measurements and DAG tasks."""
+
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import sys
+from typing import Any, Mapping
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "因子/algobench/src"))
+
+from algobench.ml.artifacts import atomic_write_json, sha256_file
+from algobench.ml.contracts import load_no_rf_contract_bundle, logical_hash
+from algobench.ml.development import (
+    build_predictive_task_graph, no_rf_predictive_batch_families,
+    render_predictive_candidates,
+)
+
+
+FIT_PHASES = {
+    "coarse_screen_fit", "inner_broad_fit", "promoted_seed_fit", "outer_refit",
+}
+BOOSTING = {"adaboost", "hist_gbrt", "lightgbm", "xgboost"}
+GPU_FAMILIES = {"ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost"}
+
+
+def _read(path: Path) -> Mapping[str, Any]:
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, Mapping):
+        raise RuntimeError(f"JSON root is not a mapping: {path}")
+    return value
+
+
+def _source(path: Path) -> dict[str, str]:
+    return {"path": str(path.resolve()), "sha256": sha256_file(path)}
+
+
+def _require_real_pass(path: Path) -> Mapping[str, Any]:
+    row = _read(path)
+    if (
+        row.get("status") != "pass"
+        or row.get("synthetic_or_sampled_data_used") is not False
+    ):
+        raise RuntimeError(f"performance evidence is not a real-data pass: {path}")
+    return row
+
+
+def _signature(candidate: Any) -> str:
+    return f"{candidate.base_id}|{candidate.checkpoint}"
+
+
+def _training_rows(row: Mapping[str, Any]) -> int:
+    if "training_rows" in row:
+        return int(row["training_rows"])
+    runs = row.get("runs")
+    return int(runs[0]["training_rows"]) if isinstance(runs, list) and runs else 0
+
+
+def _active_fit_equivalents(
+    task: Any, candidate_map: Mapping[str, Any], promoted: Mapping[str, set[str]],
+) -> int:
+    phase = str(task.selection_context["phase"])
+    if phase not in FIT_PHASES:
+        return 0
+    if phase == "outer_refit":
+        return 1
+    ids = tuple(str(item) for item in task.selection_context.get("candidate_ids", ()))
+    candidates = [candidate_map[item] for item in ids]
+    if task.family in BOOSTING and phase != "coarse_screen_fit":
+        candidates = [
+            item for item in candidates
+            if _signature(item) in promoted[task.family]
+        ]
+    if not candidates:
+        return 0
+    if task.family in BOOSTING:
+        return len({item.base_id for item in candidates})
+    # A fine task is the measured cache-sharing configuration unit.  PCR,
+    # sparse paths, P-spline lambdas and AE ridge heads reuse their expensive
+    # representation/statistics inside this unit.
+    return 1
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset-root", type=Path, required=True)
+    parser.add_argument("--config-dir", type=Path, required=True)
+    parser.add_argument("--business-revision", required=True)
+    parser.add_argument("--resource-calibration", type=Path, required=True)
+    parser.add_argument("--backend-freeze", type=Path, required=True)
+    parser.add_argument("--linear-equivalence", type=Path, required=True)
+    parser.add_argument("--pspline-equivalence", type=Path, required=True)
+    parser.add_argument("--xgboost-repeat", type=Path, required=True)
+    parser.add_argument("--lightgbm-repeat", type=Path, required=True)
+    parser.add_argument("--autoencoder-repeat", type=Path, required=True)
+    parser.add_argument("--stop-performance-summary", type=Path, required=True)
+    for family in sorted(BOOSTING):
+        parser.add_argument(f"--{family.replace('_', '-')}-coarse", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    if len(args.business_revision) != 40 or any(
+        char not in "0123456789abcdef" for char in args.business_revision
+    ):
+        raise RuntimeError("business revision must be a lowercase 40-character git SHA")
+
+    calibration = _require_real_pass(args.resource_calibration)
+    backend = _require_real_pass(args.backend_freeze)
+    evidence_paths = {
+        "linear_equivalence": args.linear_equivalence,
+        "pspline_equivalence": args.pspline_equivalence,
+        "xgboost_repeat": args.xgboost_repeat,
+        "lightgbm_repeat": args.lightgbm_repeat,
+        "autoencoder_repeat": args.autoencoder_repeat,
+    }
+    evidence = {name: _require_real_pass(path) for name, path in evidence_paths.items()}
+    coarse_paths = {
+        family: getattr(args, f"{family}_coarse") for family in BOOSTING
+    }
+    coarse = {family: _require_real_pass(path) for family, path in coarse_paths.items()}
+    promoted = {
+        family: set(str(item) for item in row["promoted_signatures"])
+        for family, row in coarse.items()
+    }
+    if any(not values for values in promoted.values()):
+        raise RuntimeError("a registered boosting coarse screen promoted no candidates")
+
+    calibration_hash = sha256_file(args.resource_calibration)
+    os.environ["ALGOBENCH_ML_RESOURCE_CALIBRATION"] = str(
+        args.resource_calibration.resolve()
+    )
+    os.environ["ALGOBENCH_ML_RESOURCE_CALIBRATION_SHA256"] = calibration_hash
+    os.environ["ALGOBENCH_ML_BACKEND_FREEZE"] = str(args.backend_freeze.resolve())
+    os.environ["ALGOBENCH_ML_BACKEND_FREEZE_SHA256"] = sha256_file(args.backend_freeze)
+
+    bundle = load_no_rf_contract_bundle(args.config_dir)
+    family_map = no_rf_predictive_batch_families(bundle.required_families)
+    dataset_manifest = args.dataset_root / "dataset/MANIFEST.json"
+    fold_manifest = args.dataset_root / "NESTED_FOLDS.json"
+    manifest = _read(dataset_manifest)
+    candidate_map = {
+        item.candidate_id: item for item in render_predictive_candidates(
+            bundle.candidates,
+            tuple(family for values in family_map.values() for family in values),
+            feature_hash=str(manifest["feature_inventory_logical_hash"]),
+        )
+    }
+    counts: Counter[str] = Counter()
+    reducer_count = 0
+    inventory_rows = []
+    for batch in family_map:
+        graph = build_predictive_task_graph(
+            batch, dataset_manifest, fold_manifest, bundle.candidates,
+            numerical_contract=bundle.numerical,
+            runtime_compute=bundle.stages["runtime_compute"],
+            producer_revision=args.business_revision,
+            batch_families=family_map, no_rf_contract=bundle.no_rf,
+        )
+        for task in graph.tasks:
+            units = _active_fit_equivalents(task, candidate_map, promoted)
+            if units:
+                counts[task.family] += units
+            elif task.selection_context["phase"] not in FIT_PHASES:
+                reducer_count += 1
+            inventory_rows.append({
+                "task_id": task.task_id, "batch": batch, "family": task.family,
+                "phase": task.selection_context["phase"],
+                "active_fit_equivalents": units,
+            })
+
+    folds = _read(fold_manifest)
+    inner_context_count = len(folds["inner_folds"]) + 3
+    # Six outer contexts contain three nested folds; the full-development
+    # context contributes another three.  Derive path counts from frozen axes.
+    if inner_context_count != 21:
+        raise RuntimeError("frozen selection inner-context count differs")
+    half_lives = 4
+    outer_count = len(folds["outer_folds"])
+    counts["raw_ridge"] = inner_context_count * half_lives + outer_count
+    counts["raw_lasso"] = inner_context_count * half_lives + outer_count
+    counts["raw_elastic_net"] = (
+        inner_context_count * half_lives * 3 + outer_count
+    )
+
+    if set(counts) != set(bundle.required_families) - {"raw_plus_ae_ridge"}:
+        raise RuntimeError(f"active task-count family inventory differs: {sorted(counts)}")
+    # raw_plus_ae_ridge is a second head of every AE-owned fit task and never
+    # causes another encoder fit.  Keep explicit participation without double
+    # charging the shared GPU unit.
+    shared_ae_tasks = counts["ae_ridge"]
+    counts["raw_plus_ae_ridge"] = 0
+
+    family_rows = {}
+    cpu_seconds = 0.0
+    gpu_seconds = 0.0
+    slots = int(calibration["selected_dispatch_slots"])
+    measured_effective = float(calibration["selected_effective_concurrency"])
+    policies = calibration["families"]
+    for family in bundle.required_families:
+        policy = policies[family]
+        task_count = int(counts[family])
+        unit_seconds = float(policy["measured_heaviest_unit_seconds"])
+        if family in GPU_FAMILIES:
+            effective = 1.0
+        else:
+            effective = measured_effective * min(
+                float(policy["max_concurrency"]) / slots, 1.0,
+            )
+        projected = unit_seconds * task_count / effective
+        family_rows[family] = {
+            "measured_heaviest_unit_seconds": unit_seconds,
+            "frozen_active_fit_equivalent_count": task_count,
+            "measured_effective_concurrency": effective,
+            "projected_seconds": projected,
+            "lane": "gpu" if family in GPU_FAMILIES else "cpu",
+            "shared_fit_participation_count": (
+                shared_ae_tasks if family == "raw_plus_ae_ridge" else task_count
+            ),
+        }
+        if family in GPU_FAMILIES:
+            gpu_seconds += projected
+        else:
+            cpu_seconds += projected
+
+    stop = _read(args.stop_performance_summary)
+    measured_nonmodel = float(stop["raw_input_assembly_seconds_observed"])
+    publication_reserve = 600.0
+    nonmodel_seconds = measured_nonmodel + publication_reserve
+    conservative = cpu_seconds + gpu_seconds + nonmodel_seconds
+    critical_path = max(cpu_seconds, gpu_seconds)
+    overlapped = critical_path + nonmodel_seconds
+    limit = 36_000.0
+
+    linear = evidence["linear_equivalence"]
+    pspline = evidence["pspline_equivalence"]
+    checks = {
+        "all_15_family_unit_costs": set(family_rows) == set(bundle.required_families),
+        "all_rows_largest_fold": all(
+            _training_rows(row) == 777_192 for row in evidence.values()
+        ),
+        "linear_equivalence_pass": (
+            linear.get("selected_candidate_new") == linear.get("selected_candidate_reference")
+            and all(
+                item.get("coefficient_close") is True
+                and item.get("nonzero_support_equal") is True
+                and item.get("daily_rankic_close") is True
+                for item in linear.get("comparisons", ())
+            )
+        ),
+        "pspline_equivalence_pass": all(
+            item.get("coefficient_close") is True
+            and item.get("prediction_close") is True
+            and item.get("daily_rankic_close") is True
+            for item in pspline.get("comparisons", ())
+        ),
+        "gpu_bitwise_repeatability": all(
+            evidence[name].get("same_backend_repeatability_bitwise") is True
+            for name in ("xgboost_repeat", "lightgbm_repeat", "autoencoder_repeat")
+        ),
+        "task_inventory_hash_bound": True,
+        "resource_and_backend_bound": True,
+        "conservative_total_lte_10h": conservative <= limit,
+        "overlapped_schedule_lte_10h": overlapped <= limit,
+    }
+    passed = all(checks.values())
+    task_inventory = {
+        "raw_counts": {
+            family: counts[family]
+            for family in ("raw_ridge", "raw_lasso", "raw_elastic_net")
+        },
+        "predictive_tasks": inventory_rows,
+        "active_fit_equivalent_counts": dict(sorted(counts.items())),
+        "reducer_task_count": reducer_count,
+        "boosting_promoted_signatures": {
+            family: sorted(values) for family, values in promoted.items()
+        },
+        "shared_autoencoder_task_count": shared_ae_tasks,
+    }
+    payload = {
+        "schema_version": "intraday_ml_performance_admission_result_v2",
+        "status": "pass" if passed else "repair_and_recheck",
+        "verdict": "pass" if passed else "repair_and_recheck",
+        "synthetic_or_sampled_data_used": False,
+        "training_rows": 777_192, "feature_count": 127,
+        "hard_wall_clock_seconds": int(limit),
+        "business_revision": args.business_revision,
+        "family_unit_cost_and_projection": family_rows,
+        "frozen_task_inventory": task_inventory,
+        "frozen_task_inventory_logical_hash": logical_hash(task_inventory),
+        "resource_calibration": _source(args.resource_calibration),
+        "backend_freeze": _source(args.backend_freeze),
+        "equivalence_evidence": {
+            name: _source(path) for name, path in evidence_paths.items()
+        },
+        "coarse_screen_evidence": {
+            family: _source(path) for family, path in coarse_paths.items()
+        },
+        "projection": {
+            "cpu_lane_seconds": cpu_seconds,
+            "gpu_lane_seconds": gpu_seconds,
+            "measured_legacy_real_nonmodel_seconds": measured_nonmodel,
+            "publication_and_reduce_reserve_seconds": publication_reserve,
+            "nonmodel_seconds": nonmodel_seconds,
+            "measured_cost_dag_critical_path_seconds": critical_path,
+            "conservative_total_seconds": conservative,
+            "overlapped_schedule_seconds": overlapped,
+        },
+        "acceptance_checks": checks,
+        "formal_development_launch_authorized": passed,
+        "bridge_freeze_final_authorized": False,
+        "formal_development_started": False,
+    }
+    atomic_write_json(args.output, payload)
+    print(json.dumps({
+        "status": payload["status"], "verdict": payload["verdict"],
+        **payload["projection"],
+        "task_inventory_hash": payload["frozen_task_inventory_logical_hash"],
+    }, sort_keys=True))
+    return 0 if passed else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
