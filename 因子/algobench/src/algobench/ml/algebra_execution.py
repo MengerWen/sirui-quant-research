@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Mapping, Sequence
 
 import numpy as np
@@ -12,7 +11,10 @@ from .candidate_execution import (
     reduce_candidate_outcomes,
 )
 from .contracts import ContractError
-from .linear_models import COEFFICIENT_ZERO_ATOL, LinearFit
+from .linear_models import (
+    LinearFit, WeightedSufficientStatistics, fit_weighted_ridge_from_statistics,
+    prepare_weighted_sufficient_statistics,
+)
 from .model_adapters import PredictiveCandidate
 from .representations import PCRFit, PLS_DIMENSIONS, WeightedPLSFit
 from .structural import weighted_pca
@@ -21,79 +23,20 @@ from .structural import weighted_pca
 ALGEBRA_FAMILIES = frozenset({"pcr_ridge", "weighted_pls"})
 
 
-@dataclass(frozen=True)
-class _RidgeSufficientStatistics:
-    gram: np.ndarray
-    rhs: np.ndarray
-    x_mean: np.ndarray
-    y_mean: float
-    total_weight: float
-
-
 def _ridge_sufficient_statistics(
     x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray,
-) -> _RidgeSufficientStatistics:
-    # Keep the same conversions, centering, and BLAS expressions as
-    # fit_weighted_ridge so reuse changes pass count, not numerical order.
-    features = np.asfortranarray(x, dtype=np.float64)
-    target = np.asarray(y, dtype=np.float64)
-    weight = np.asarray(sample_weight, dtype=np.float64)
-    if (
-        features.ndim != 2
-        or target.shape != (features.shape[0],)
-        or weight.shape != target.shape
-        or not np.isfinite(features).all()
-        or not np.isfinite(target).all()
-        or not np.isfinite(weight).all()
-        or np.any(weight < 0)
-        or float(weight.sum()) <= 0
-    ):
-        raise ContractError("X, y, and sample_weight shapes do not align")
-    x_mean = np.average(features, axis=0, weights=weight)
-    y_mean = float(np.average(target, weights=weight))
-    centered_x = np.asfortranarray(features - x_mean)
-    centered_y = target - y_mean
-    total = float(weight.sum())
-    return _RidgeSufficientStatistics(
-        centered_x.T @ (weight[:, None] * centered_x),
-        centered_x.T @ (weight * centered_y),
-        x_mean,
-        y_mean,
-        total,
-    )
+) -> WeightedSufficientStatistics:
+    # Use the canonical blocked accumulation verbatim.  This preserves exact
+    # coefficients relative to fit_weighted_ridge while still computing the
+    # statistics only once for every (context, H, PCR dimension).
+    return prepare_weighted_sufficient_statistics(x, y, sample_weight)
 
 
 def _fit_ridge_from_statistics(
-    prepared: _RidgeSufficientStatistics, normalized_lambda: float,
+    prepared: WeightedSufficientStatistics, normalized_lambda: float,
 ) -> LinearFit:
-    if normalized_lambda < 0:
-        raise ContractError("normalized_lambda must be nonnegative")
-    system = prepared.gram + (
-        prepared.total_weight * normalized_lambda
-    ) * np.eye(prepared.gram.shape[0])
-    try:
-        coefficient = np.linalg.solve(system, prepared.rhs)
-    except np.linalg.LinAlgError as exc:
-        raise ContractError("weighted Ridge SPD solve failed") from exc
-    residual = float(
-        np.linalg.norm(system @ coefficient - prepared.rhs)
-        / max(1.0, np.linalg.norm(prepared.rhs))
-    )
-    if not np.isfinite(coefficient).all() or residual > 1.0e-9:
-        raise ContractError(f"weighted Ridge solution residual failed: {residual}")
-    return LinearFit(
-        family="raw_ridge",
-        coefficient=coefficient,
-        intercept=float(prepared.y_mean - prepared.x_mean @ coefficient),
-        normalized_lambda=float(normalized_lambda),
-        raw_alpha=prepared.total_weight * normalized_lambda,
-        converged=True,
-        iterations=None,
-        dual_gap=None,
-        residual=residual,
-        nonzero_count=int(
-            np.count_nonzero(np.abs(coefficient) > COEFFICIENT_ZERO_ATOL)
-        ),
+    return fit_weighted_ridge_from_statistics(
+        prepared, normalized_lambda=normalized_lambda,
     )
 
 
