@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import json
+import os
 from pathlib import Path
 import resource
 import sys
@@ -138,6 +139,8 @@ def _fit_groups(
             daily[candidate.candidate_id] = values
         rows.append({
             "family": family, "base_id": candidates[0].base_id,
+            "training_rows": int(x.shape[0]),
+            "feature_count": int(x.shape[1]),
             "candidate_ids": list(candidate_ids), "daily_rankic": daily,
             "candidate_failures": [item.to_dict() for item in result.failures],
             "checkpoint_group_diagnostics": result.diagnostics.to_dict(),
@@ -164,6 +167,9 @@ def main() -> int:
     parser.add_argument("--candidate-table", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cpu-workers", type=int, default=4)
+    parser.add_argument(
+        "--adaboost-device", choices=("cpu", "native_cpu"), default="cpu",
+    )
     args = parser.parse_args()
     manifest, fold, _dataset = _inputs(args.dataset_root)
     table = yaml.safe_load(args.candidate_table.read_text(encoding="utf-8"))
@@ -172,9 +178,12 @@ def main() -> int:
     ) if item.half_life == 120)
     groups = _candidate_groups(candidates)
     group_ids = tuple(tuple(item.candidate_id for item in group) for group in groups)
-    device = "cuda" if args.family in {"lightgbm", "xgboost"} else "cpu"
+    device = (
+        "cuda" if args.family in {"lightgbm", "xgboost"}
+        else args.adaboost_device if args.family == "adaboost" else "cpu"
+    )
     started = time.perf_counter()
-    if device == "cpu":
+    if device in {"cpu", "native_cpu"}:
         workers = min(args.cpu_workers, len(group_ids))
         with ProcessPoolExecutor(max_workers=workers) as executor:
             rows = tuple(executor.map(
@@ -196,6 +205,11 @@ def main() -> int:
         for row in rows for candidate_id, values in row["daily_rankic"].items()
     }
     failures = [item for row in rows for item in row["candidate_failures"]]
+    if any(
+        item["training_rows"] != 777_192 or item["feature_count"] != 127
+        for item in rows
+    ):
+        raise RuntimeError("coarse screen did not use the frozen largest fit fold")
     failed_ids = {str(item["candidate_id"]) for item in failures}
     order = tuple(
         item.candidate_id for item in sorted(candidates, key=lambda item: item.order)
@@ -214,16 +228,22 @@ def main() -> int:
         for item in accepted
     })
     seed = selector["seed"]
+    backend_identity = None
+    if device == "native_cpu":
+        library = Path(os.environ.get("ALGOBENCH_ADABOOST_NATIVE_LIBRARY", ""))
+        if not library.is_file():
+            raise RuntimeError("native Ada coarse screen library identity is absent")
+        backend_identity = {
+            "library_path": str(library.resolve()),
+            "library_sha256": sha256_file(library),
+        }
     payload = {
         "schema_version": "intraday_ml_boosting_coarse_real_v2",
         "status": "pass", "synthetic_or_sampled_data_used": False,
         "family": args.family, "backend": device, "half_life_H": 120,
+        "backend_identity": backend_identity,
         "fold_id": fold["fold_id"],
-        "training_rows": sum(
-            len(np.load(args.dataset_root / f"dataset/features_same_day_robust_z_clip10/date={value}.npy", mmap_mode="r"))
-            if (args.dataset_root / f"dataset/features_same_day_robust_z_clip10/date={value}.npy").is_file()
-            else 0 for value in fold["train_dates"]
-        ),
+        "training_rows": int(rows[0]["training_rows"]),
         "feature_count": 127, "row_sampling": "forbidden_all_rows_used",
         "candidate_count": len(candidates), "base_config_count": len(groups),
         "daily_rankic": daily, "complete_ranking": ranking,
