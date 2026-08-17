@@ -20,7 +20,7 @@
       "role": "candidate_table",
       "path": "intraday_ml_candidate_tables_v4_no_rf.json",
       "schema_version": "intraday_ml_candidate_tables_v4_no_rf",
-      "sha256": "390a300929359efb75d839b47eb6fae1d74181a72ac0083d8b7b30824da59738",
+      "sha256": "737f210ff5595961c7cf097a8f29a528ec06f3f5901cbd6c5651282bfc957063",
       "logical_hash": "44748899f1b80c5024c8007b9052741152e4119ed119dd1797a7cab78fe60b31"
     },
     {
