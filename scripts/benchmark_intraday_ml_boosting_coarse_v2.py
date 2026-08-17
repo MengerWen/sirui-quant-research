@@ -105,9 +105,14 @@ def _fit_groups(
                 f"{item.candidate_id}:{item.reason}:{item.error}"
                 for item in fatal
             ))
+        failed_candidate_ids = {
+            item.candidate_id for item in result.failures
+        }
         daily: dict[str, list[float]] = {}
         started = time.perf_counter()
         for candidate in candidates:
+            if candidate.candidate_id in failed_candidate_ids:
+                continue
             values = []
             predictor = result.predictors[candidate.candidate_id]
             for value in fold["validation_dates"]:
