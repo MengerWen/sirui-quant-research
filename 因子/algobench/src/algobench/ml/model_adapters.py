@@ -74,7 +74,7 @@ def is_registered_adaboost_checkpoint_unreachable(
 ) -> bool:
     """Return whether a failure is an audited AdaBoost.R2 terminal state.
 
-    sklearn's public AdaBoost.R2 algorithm can terminate before the requested
+    The frozen AdaBoost.R2 algorithm can terminate before the requested
     estimator budget after a perfect fit or when the next weak learner has
     weighted error at least one half.  Later registered checkpoints are then
     algorithmically unreachable; they remain failed candidates rather than
@@ -87,6 +87,8 @@ def is_registered_adaboost_checkpoint_unreachable(
         and failure.stage == "checkpoint_reachability"
         and failure.error_type == "FrozenCheckpointUnavailable"
         and failure.reason in {
+            "perfect_fit_zero_weighted_error",
+            "next_weak_learner_weighted_error_at_least_half",
             "sklearn_perfect_fit_zero_weighted_error",
             "sklearn_next_weak_learner_weighted_error_at_least_half",
         }

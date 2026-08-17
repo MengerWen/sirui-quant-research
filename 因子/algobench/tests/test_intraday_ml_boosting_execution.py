@@ -168,8 +168,12 @@ def test_only_registered_adaboost_algorithm_terminal_states_are_nonfatal() -> No
         "AdaBoost fit reached 122 stages",
     )
     overflow = replace(allowed, reason="sklearn_nonfinite_sample_weight_sum")
+    native_allowed = replace(
+        allowed, reason="next_weak_learner_weighted_error_at_least_half",
+    )
     other_family = replace(allowed, family="hist_gbrt")
     assert is_registered_adaboost_checkpoint_unreachable(allowed)
+    assert is_registered_adaboost_checkpoint_unreachable(native_allowed)
     assert not is_registered_adaboost_checkpoint_unreachable(overflow)
     assert not is_registered_adaboost_checkpoint_unreachable(other_family)
 
