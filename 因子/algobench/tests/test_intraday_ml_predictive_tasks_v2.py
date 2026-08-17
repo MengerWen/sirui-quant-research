@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+from algobench.ml.model_adapters import PredictiveCandidate
+from algobench.ml.predictive_tasks_v2 import build_fine_predictive_task_graph_v2
+
+
+def _dates(count: int = 292) -> list[str]:
+    start = date(2025, 1, 2)
+    return [(start + timedelta(days=index)).isoformat() for index in range(count)]
+
+
+def _folds() -> dict[str, object]:
+    values = _dates()
+    return {
+        "outer_folds": [{
+            "fold_id": "outer_01", "train_dates": values[:180],
+            "validation_dates": values[180:200],
+        }],
+        "inner_folds": [{
+            "fold_id": f"inner_{index + 1:02d}", "outer_fold_id": "outer_01",
+            "train_dates": values[:120 + index * 20],
+            "validation_dates": values[120 + index * 20:140 + index * 20],
+        } for index in range(3)],
+    }
+
+
+def _boosting_candidates() -> tuple[PredictiveCandidate, ...]:
+    rows = []
+    order = 0
+    for base in ("X01", "X02"):
+        for checkpoint in (200, 500, 1000):
+            for half_life in (120, 20):
+                rows.append(PredictiveCandidate(
+                    f"{base}-{checkpoint}-{half_life}", "xgboost", base,
+                    half_life, {"max_depth": 9}, checkpoint, order,
+                ))
+                order += 1
+    return tuple(rows)
+
+
+def test_fine_graph_has_context_inner_h_configuration_fit_units_and_reducers() -> None:
+    graph = build_fine_predictive_task_graph_v2(
+        stage="nonlinear", dataset_manifest={"development_dates": _dates()},
+        fold_manifest=_folds(), candidates=_boosting_candidates(),
+        input_hashes={"dataset": "a" * 64}, producer_revision="b" * 40,
+        base_config_path="candidate_table.yaml",
+    )
+    phases = [str(task.selection_context["phase"]) for task in graph.tasks]
+    broad = [
+        task for task in graph.tasks
+        if task.selection_context["phase"] == "inner_broad_fit"
+    ]
+    assert broad
+    assert all(task.inner_fold is not None and task.H in {20, 120} for task in broad)
+    assert all(task.candidate != "family_cohort" for task in graph.tasks)
+    assert "broad_selection_reducer" in phases
+    assert "promoted_seed_fit" in phases
+    assert "final_selection_reducer" in phases
+    assert "outer_refit" in phases
+    assert "outer_oof_reducer" in phases
+    assert graph.total_estimated_cost > 0
+    assert graph.topological()
+
+
+def test_autoencoder_heads_share_each_fold_h_dimension_seed_fit_unit() -> None:
+    candidates = []
+    order = 0
+    for family, prefix in (("ae_ridge", "AE"), ("raw_plus_ae_ridge", "RAE")):
+        for normalized_lambda in (10_000.0, 1.0):
+            candidates.append(PredictiveCandidate(
+                f"{prefix}-{normalized_lambda}", family, f"{prefix}04", 20,
+                {"dimension": 40, "normalized_lambda": normalized_lambda},
+                None, order,
+            ))
+            order += 1
+    graph = build_fine_predictive_task_graph_v2(
+        stage="autoencoder", dataset_manifest={"development_dates": _dates()},
+        fold_manifest=_folds(), candidates=tuple(candidates),
+        input_hashes={"dataset": "a" * 64}, producer_revision="b" * 40,
+        base_config_path="candidate_table.yaml",
+    )
+    broad = [
+        task for task in graph.tasks
+        if task.selection_context["phase"] == "inner_broad_fit"
+    ]
+    assert broad
+    assert all(task.family == "ae_ridge" for task in broad)
+    assert all(
+        tuple(task.selection_context["shared_head_families"])
+        == ("ae_ridge", "raw_plus_ae_ridge")
+        for task in broad
+    )
+    assert all(len(tuple(task.selection_context["candidate_ids"])) == 4 for task in broad)
