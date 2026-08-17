@@ -101,13 +101,24 @@ def main() -> int:
     ):
         raise ContractError("DAG canary or server verification evidence differs")
 
-    os.environ.update({
+    identity_environment = {
         "ALGOBENCH_ML_PERFORMANCE_ADMISSION": str(args.performance_admission.resolve()),
         "ALGOBENCH_ML_RESOURCE_CALIBRATION": str(args.resource_calibration.resolve()),
         "ALGOBENCH_ML_BACKEND_FREEZE": str(args.backend_freeze.resolve()),
         "ALGOBENCH_ML_ENVIRONMENT_MANIFEST": str(args.environment_manifest.resolve()),
-    })
-    bundle = load_no_rf_contract_bundle(args.config_dir)
+    }
+    previous_environment = {
+        key: os.environ.get(key) for key in identity_environment
+    }
+    os.environ.update(identity_environment)
+    try:
+        bundle = load_no_rf_contract_bundle(args.config_dir)
+    finally:
+        for key, value in previous_environment.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
     base_workload = _read(args.base_contract_root / "WORKLOAD_MANIFEST.json")
     base_resource = _read(args.resource_plan)
     admission = _read(args.performance_admission)
