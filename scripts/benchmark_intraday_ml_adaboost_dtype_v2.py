@@ -30,6 +30,51 @@ from algobench.ml.development import (
 from algobench.ml.splits import inner_walk_forward
 
 
+class CountWeightedBootstrapAdaBoostRegressor(AdaBoostRegressor):
+    """Represent each sampled bootstrap multiset by exact integer weights."""
+
+    def _boost(self, iboost, X, y, sample_weight, random_state):
+        estimator = self._make_estimator(random_state=random_state)
+        sample_count = int(X.shape[0])
+        bootstrap_idx = random_state.choice(
+            np.arange(sample_count), size=sample_count, replace=True,
+            p=sample_weight,
+        )
+        counts = np.bincount(bootstrap_idx, minlength=sample_count)
+        present = counts > 0
+        estimator.fit(
+            X[present], y[present], sample_weight=counts[present].astype(
+                np.float64, copy=False
+            ),
+        )
+        y_predict = estimator.predict(X)
+        error_vect = np.abs(y_predict - y)
+        sample_mask = sample_weight > 0
+        masked_sample_weight = sample_weight[sample_mask]
+        masked_error_vector = error_vect[sample_mask]
+        error_max = masked_error_vector.max()
+        if error_max != 0:
+            masked_error_vector /= error_max
+        if self.loss == "square":
+            masked_error_vector **= 2
+        elif self.loss == "exponential":
+            masked_error_vector = 1.0 - np.exp(-masked_error_vector)
+        estimator_error = (masked_sample_weight * masked_error_vector).sum()
+        if estimator_error <= 0:
+            return sample_weight, 1.0, 0.0
+        if estimator_error >= 0.5:
+            if len(self.estimators_) > 1:
+                self.estimators_.pop(-1)
+            return None, None, None
+        beta = estimator_error / (1.0 - estimator_error)
+        estimator_weight = self.learning_rate * np.log(1.0 / beta)
+        if iboost != self.n_estimators - 1:
+            sample_weight[sample_mask] *= np.power(
+                beta, (1.0 - masked_error_vector) * self.learning_rate
+            )
+        return sample_weight, estimator_weight, estimator_error
+
+
 def _digest_array(digest: Any, value: np.ndarray) -> None:
     array = np.ascontiguousarray(value)
     digest.update(str(array.dtype).encode("ascii"))
@@ -85,7 +130,8 @@ def _run(
     conversion_started = time.perf_counter()
     features = (
         np.ascontiguousarray(x, dtype=np.float32)
-        if mode == "preconverted_float32" else np.asarray(x, dtype=np.float64)
+        if mode in {"preconverted_float32", "count_weighted_bootstrap"}
+        else np.asarray(x, dtype=np.float64)
     )
     conversion_seconds = time.perf_counter() - conversion_started
     base = DecisionTreeRegressor(
@@ -93,7 +139,11 @@ def _run(
         min_weight_fraction_leaf=0.001, max_features=1.0,
         random_state=20260804,
     )
-    model = AdaBoostRegressor(
+    estimator_type = (
+        CountWeightedBootstrapAdaBoostRegressor
+        if mode == "count_weighted_bootstrap" else AdaBoostRegressor
+    )
+    model = estimator_type(
         estimator=base, n_estimators=rounds,
         learning_rate=float(candidate.hyperparameters["learning_rate"]),
         loss="linear", random_state=20260804,
@@ -127,11 +177,18 @@ def main() -> int:
     parser.add_argument("--dataset-root", type=Path, required=True)
     parser.add_argument("--candidate-table", type=Path, required=True)
     parser.add_argument("--rounds", type=int, default=100)
+    parser.add_argument(
+        "--experiment", choices=("dtype", "bootstrap-counts"), default="dtype",
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     if args.rounds != 100:
         raise RuntimeError("real dtype gate is frozen to registered AB03 checkpoint 100")
-    modes = ("legacy_float64", "preconverted_float32")
+    modes = (
+        ("legacy_float64", "preconverted_float32")
+        if args.experiment == "dtype"
+        else ("legacy_float64", "count_weighted_bootstrap")
+    )
     with ProcessPoolExecutor(max_workers=2) as executor:
         results = tuple(executor.map(
             _run,
@@ -155,17 +212,25 @@ def main() -> int:
         for item in results
     )
     payload = {
-        "schema_version": "intraday_ml_adaboost_input_dtype_real_v1",
+        "schema_version": (
+            "intraday_ml_adaboost_input_dtype_real_v1"
+            if args.experiment == "dtype"
+            else "intraday_ml_adaboost_bootstrap_counts_real_v1"
+        ),
         "status": "pass" if passed else "fail",
         "synthetic_or_sampled_data_used": False,
         "dataset_manifest_sha256": sha256_file(
             args.dataset_root / "dataset/MANIFEST.json"
         ),
+        "experiment": args.experiment,
         "family": "adaboost", "base_id": "AB03", "checkpoint": 100,
         "training_rows": 777_192, "feature_count": 127,
         "model_structure_bitwise_equal": model_bitwise,
         "validation_predictions_bitwise_equal": prediction_bitwise,
-        "legacy_over_preconverted_speedup": speedup,
+        "reference_over_optimized_speedup": speedup,
+        "legacy_over_preconverted_speedup": (
+            speedup if args.experiment == "dtype" else None
+        ),
         "runs": list(results),
         "formal_development_started": False,
         "bridge_freeze_final_authorized": False,
