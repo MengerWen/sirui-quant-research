@@ -71,12 +71,23 @@
       "pcr_ridge",
       "weighted_pls",
       "regression_tree",
-      "adaboost",
       "hist_gbrt"
     ],
-    "gpu_required_families": ["xgboost", "ae_ridge", "raw_plus_ae_ridge", "lightgbm"],
+    "gpu_required_families": ["adaboost", "xgboost", "ae_ridge", "raw_plus_ae_ridge", "lightgbm"],
     "gpu_device": "cuda:0",
     "gpu_exclusive_token": {"name": "gpu0", "capacity": 1},
+    "adaboost": {
+      "device": "cuda:0",
+      "algorithm": "adaboost_r2_linear_loss_with_exact_presorted_depth_1_or_2_cart",
+      "weighted_bootstrap": "same_seed_stream_multiset_represented_by_exact_integer_counts",
+      "split_statistics_dtype": "float64",
+      "feature_dtype": "float32_matching_pinned_sklearn_tree_input",
+      "row_sampling": "forbidden_all_rows",
+      "same_gpu_bitwise_repeatability_required": true,
+      "real_max_fold_prediction_and_daily_rankic_equivalence_required": true,
+      "cross_backend_bitwise_equivalence_required": false,
+      "fallback_after_identity": "forbidden"
+    },
     "xgboost": {
       "device": "cuda",
       "tree_method": "hist",

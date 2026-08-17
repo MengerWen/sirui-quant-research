@@ -91,9 +91,13 @@ def test_stage_v5_requires_gpu_and_measured_resource_artifacts() -> None:
     assert backends["cross_backend_equivalence_required"] is False
     assert backends["same_backend_repeatability"] == "bitwise_identical"
     assert backends["gpu_required_families"] == [
-        "xgboost", "ae_ridge", "raw_plus_ae_ridge", "lightgbm",
+        "adaboost", "xgboost", "ae_ridge", "raw_plus_ae_ridge", "lightgbm",
     ]
     assert backends["gpu_exclusive_token"] == {"name": "gpu0", "capacity": 1}
+    assert backends["adaboost"]["algorithm"] == (
+        "adaboost_r2_linear_loss_with_exact_presorted_depth_1_or_2_cart"
+    )
+    assert backends["adaboost"]["row_sampling"] == "forbidden_all_rows"
     assert backends["pspline_gam"]["formal_backend"] == (
         "freeze_once_from_real_data_cpu_vs_cuda_feasibility_artifact"
     )
