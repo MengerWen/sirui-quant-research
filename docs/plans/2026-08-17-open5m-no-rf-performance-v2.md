@@ -25,7 +25,7 @@
 2. Add versioned configs and bind their file/logical hashes in one package manifest.
 3. Update PLAN conflicts and declare old configs audit-only.
 4. Run the focused contract test and existing contract tests.
-5. Stop for user review; do not activate the new runtime loader or launch work.
+5. Commit and push the reviewed contract unit; continue implementation unless a new authorization boundary is required. Do not launch formal Development.
 
 ### Task 2: Implement shared sufficient statistics and remove prematerialization
 
@@ -41,7 +41,7 @@
 3. Implement Gram-path Lasso/ElasticNet/Adaptive/SGL/PCR/PLS reuse.
 4. Remove transformed-X scratch materialization and repeated validation scans.
 5. Add streaming hash/write verification and coefficient-matrix validation prediction.
-6. Run local tests and server largest-fold equivalence; stop for review.
+6. Run local tests and server largest-fold equivalence; commit and push the verified unit, then continue.
 
 ### Task 3: Implement fine-grained tasks, calibrated resources, costs, and global DAG scheduling
 
@@ -57,7 +57,7 @@
 3. Add phase timings and measured cost features.
 4. Replace stage barriers with the global parent-ready queue.
 5. Benchmark worker counts 1/2/4/6/8/10/12 on real tasks and freeze SMT-adjusted resources.
-6. Verify inventory/progress/ETA cost consistency; stop for review.
+6. Verify inventory/progress/ETA cost consistency; commit and push the verified unit, then continue.
 
 ### Task 4: Activate frozen GPU backends
 
@@ -72,7 +72,7 @@
 3. Move AE fit/predict tensors to the configured CUDA backend.
 4. Build and install the exact hashed LightGBM-CUDA wheel under the sole exception.
 5. Require same-backend bitwise repeatability on the real largest fold.
-6. Measure GAM CPU/CUDA feasibility and prepare one backend freeze; stop for review.
+6. Measure GAM CPU/CUDA feasibility and prepare one backend freeze; commit and push the verified unit, then continue.
 
 ### Task 5: Rewrite P-spline GAM around small sufficient-statistic systems
 
@@ -83,9 +83,9 @@
 
 1. Write failing basis-statistic and no-full-rescan tests.
 2. Precompute weighted basis cross-products and response terms.
-3. Run backfitting entirely over small matrices with unchanged stopping thresholds.
+3. Solve the registered penalized normal equations directly from shared small matrices; retain legacy cyclic backfitting only as a real-data equivalence reference.
 4. Add batched CPU/CUDA implementations behind the pre-identity backend choice.
-5. Verify real-largest-fold predictions/EDF/selection and measure the heaviest unit; stop for review.
+5. Verify real-largest-fold predictions/EDF/selection and measure the heaviest unit; commit and push the verified unit, then continue.
 
 ### Task 6: Build the real-data cost table and admission decision
 

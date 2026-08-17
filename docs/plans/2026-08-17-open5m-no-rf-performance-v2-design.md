@@ -6,11 +6,15 @@ The next Open5m no-RF study keeps all 292 Development dates, 837,908 rows, 127 f
 
 The numerical precision contract is not relaxed. Coordinate descent keeps `tol=1e-8` and the exposed per-sample dual-gap threshold `1e-7`; iteration count is diagnostic, with deterministic continuation up to 20 million iterations. Failure to converge stops the study instead of silently removing a candidate. Weighted sufficient statistics replace transformed-design prematerialization, with real-largest-fold equivalence required for coefficients, support, predictions, daily RankIC, and selected candidate.
 
+The currently frozen real input resolves the largest inner training fold to 777,192 rows by 127 features. The earlier 745,645 figure belonged to the terminated input revision and is not used for v2 admission. P-spline production solves the registered penalized objective directly from shared basis Gram/RHS systems for each lambda; legacy cyclic backfitting remains an equivalence reference only. This removes repeated row scans without changing the coefficient, EDF, prediction, or selection definition.
+
 ## Execution and backend design
 
 Predictive work is decomposed into `(family, context_fold, inner_fold, H, configuration_group)` units. Autoencoder work uses `(fold, H, latent_dim, seed)` and shares one encoder fit between the two ridge heads. A cross-stage DAG ready queue schedules all ready work with global CPU, memory, and one exclusive GPU token; reducers remain barriers. Costs and phase timings use one unit across task inventory, progress, scheduling, and ETA.
 
 XGBoost, LightGBM-CUDA, AE-Ridge, and raw+AE-Ridge require CUDA. P-spline chooses CPU or CUDA small-matrix execution once from a real-data feasibility artifact before identity generation. Every family has one frozen backend per study. GPU reproducibility means bitwise identity on the same GPU UUID, driver/CUDA, library build, seed, and thread contract; CPU/GPU equality is neither required nor claimed. LightGBM is the sole source-build exception, built from an exact official commit with `-DUSE_CUDA=ON` and a hashed wheel/build log.
+
+All hot scratch, scheduler locks, task shards, reusable matrices, and caches must live on a local filesystem. The durable study/output root may remain on s3fs, but workers publish only completed artifacts there; s3fs/FUSE/network mounts are rejected for hot scratch before study creation.
 
 ## Admission and identity
 

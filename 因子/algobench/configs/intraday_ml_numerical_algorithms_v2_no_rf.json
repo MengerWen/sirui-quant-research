@@ -98,11 +98,14 @@
   },
   "pspline_gam": {
     "full_row_basis_sufficient_statistics": "required",
-    "backfitting_over_small_matrices": "required",
+    "lambda_path_solver": "exact_dense_penalized_normal_equation_from_shared_small_matrices",
+    "legacy_cyclic_backfitting": "equivalence_reference_only_not_production",
+    "coefficient_and_edf_semantics": "unchanged_from_registered_penalized_spline_objective",
     "repeated_full_training_matrix_scan_per_sweep": "forbidden",
     "cpu_and_cuda_small_matrix_backends_to_benchmark": true,
     "formal_backend_selected_once_before_identity": true,
-    "precision_and_stopping_thresholds": "unchanged"
+    "precision_thresholds": "unchanged",
+    "real_data_equivalence_to_legacy_backfitting": "required"
   },
   "equivalence": {
     "data": "frozen_real_development_data",

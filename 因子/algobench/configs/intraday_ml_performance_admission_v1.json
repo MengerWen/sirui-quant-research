@@ -26,7 +26,8 @@
   "unit_cost_benchmark": {
     "data": "frozen_real_development_data",
     "fold": "largest_inner_fold_by_training_row_count",
-    "expected_training_rows": 745645,
+    "expected_training_rows": 777192,
+    "row_count_source": "current_frozen_real_dataset_manifest_and_fold_inventory_not_legacy_estimate",
     "feature_count": 127,
     "row_sampling": "forbidden",
     "every_required_family": true,

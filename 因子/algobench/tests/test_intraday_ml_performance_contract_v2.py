@@ -52,6 +52,14 @@ def test_numerical_v2_keeps_precision_and_fixes_convergence_semantics() -> None:
     assert statistics["shared_key"] == ["context_fold", "inner_fold", "half_life_H"]
     assert numerical["validation_prediction"]["path_coefficient_matrix_multiply"] == "required"
     assert numerical["large_array_identity"]["array_tobytes_allowed"] is False
+    pspline = numerical["pspline_gam"]
+    assert pspline["lambda_path_solver"] == (
+        "exact_dense_penalized_normal_equation_from_shared_small_matrices"
+    )
+    assert pspline["legacy_cyclic_backfitting"] == (
+        "equivalence_reference_only_not_production"
+    )
+    assert pspline["real_data_equivalence_to_legacy_backfitting"] == "required"
 
 
 def test_boosting_screen_is_explicit_auditable_and_not_oof() -> None:
@@ -115,7 +123,10 @@ def test_performance_admission_is_real_data_only_and_at_most_ten_hours() -> None
     unit = gate["unit_cost_benchmark"]
     assert unit["data"] == "frozen_real_development_data"
     assert unit["fold"] == "largest_inner_fold_by_training_row_count"
-    assert unit["expected_training_rows"] == 745_645
+    assert unit["expected_training_rows"] == 777_192
+    assert unit["row_count_source"] == (
+        "current_frozen_real_dataset_manifest_and_fold_inventory_not_legacy_estimate"
+    )
     assert unit["feature_count"] == 127
     assert unit["every_required_family"] is True
     assert unit["heaviest_configuration"] == "required"
