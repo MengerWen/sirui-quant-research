@@ -28,6 +28,9 @@ STOCHASTIC_FAMILIES = frozenset({
 BOOSTING_FAMILIES = frozenset({
     "regression_tree", "adaboost", "hist_gbrt", "lightgbm", "xgboost",
 })
+COARSE_SCREEN_FAMILIES = frozenset({
+    "adaboost", "hist_gbrt", "lightgbm", "xgboost",
+})
 AE_FAMILIES = frozenset({"ae_ridge", "raw_plus_ae_ridge"})
 
 
@@ -146,6 +149,74 @@ def build_fine_predictive_task_graph_v2(
     order = 0
     tasks = []
     reducer_request = ResourceRequest(1, 64 * 1024**2, 0)
+    coarse_reducers: dict[str, str] = {}
+
+    full_inner_folds = _full_development_inner_folds(dataset_manifest)
+    largest_inner = max(
+        full_inner_folds, key=lambda item: len(tuple(item["train_dates"])),
+    )
+    for family in families:
+        if family not in COARSE_SCREEN_FAMILIES:
+            continue
+        screen_candidates = tuple(
+            item for item in candidates
+            if item.family == family and item.half_life == 120
+        )
+        if not screen_candidates:
+            raise ContractError(f"boosting coarse screen has no H=120 candidates: {family}")
+        policy = family_resource_policy(family)
+        screen_ids: list[str] = []
+        for group in group_predictive_candidates_v2(screen_candidates):
+            group_id = logical_hash([
+                "boosting_coarse_screen", family, largest_inner["fold_id"],
+                [_configuration_group_key(item) for item in group],
+            ])
+            spec = make_task_spec(
+                order=order, stage=stage, family=family,
+                selection_context={
+                    "phase": "coarse_screen_fit",
+                    "context_fold": "full_development_selection_context",
+                    "candidate_ids": [item.candidate_id for item in group],
+                    "candidate_orders": [item.order for item in group],
+                    "configuration_group": group_id,
+                    "promotion_signature_fields": ["base_id", "checkpoint"],
+                },
+                outer_fold=None, inner_fold=str(largest_inner["fold_id"]), H=120,
+                base_config={"configuration_group": group_id},
+                base_config_path=base_config_path, seed=BROAD_SEED,
+                checkpoint_group=group_id, input_hashes=input_hashes,
+                dependencies=(), resource_request=policy.request,
+                estimated_cost=_fit_cost(
+                    group, len(tuple(largest_inner["train_dates"])),
+                ),
+                producer_revision=producer_revision,
+                candidate="|".join(item.candidate_id for item in group),
+                max_concurrency=policy.max_concurrency,
+            )
+            tasks.append(spec)
+            screen_ids.append(spec.task_id)
+            order += 1
+        reducer = make_task_spec(
+            order=order, stage=stage, family=family,
+            selection_context={
+                "phase": "coarse_screen_reducer",
+                "context_fold": "full_development_selection_context",
+                "promotion_signature_fields": ["base_id", "checkpoint"],
+                "selector": "existing_paired_one_se_multiplier_1",
+                "audit_only": True,
+            },
+            outer_fold=None, inner_fold=None, H=120,
+            base_config={"reducer": "paired_one_se"},
+            base_config_path=base_config_path, seed=BROAD_SEED,
+            checkpoint_group=None, input_hashes=input_hashes,
+            dependencies=tuple(screen_ids), resource_request=reducer_request,
+            estimated_cost=max(len(screen_ids) / 100.0, 0.01),
+            producer_revision=producer_revision, candidate="coarse_screen_reducer",
+            max_concurrency=12,
+        )
+        tasks.append(reducer)
+        coarse_reducers[family] = reducer.task_id
+        order += 1
 
     for context_id, inner_folds, is_final in _contexts(dataset_manifest, fold_manifest):
         for family in families:
@@ -183,13 +254,18 @@ def build_fine_predictive_task_graph_v2(
                             "candidate_orders": [item.order for item in group],
                             "configuration_group": group_id,
                             "shared_head_families": list(task_families),
+                            "execute_if_coarse_promoted": family in coarse_reducers,
+                            "coarse_screen_artifact_dependency": coarse_reducers.get(family),
                         },
                         outer_fold=None if is_final else context_id,
                         inner_fold=inner_id, H=representative.half_life,
                         base_config={"configuration_group": group_id},
                         base_config_path=base_config_path, seed=BROAD_SEED,
                         checkpoint_group=group_id, input_hashes=input_hashes,
-                        dependencies=(), resource_request=policy.request,
+                        dependencies=(
+                            (coarse_reducers[family],)
+                            if family in coarse_reducers else ()
+                        ), resource_request=policy.request,
                         estimated_cost=_fit_cost(group, len(train_dates)),
                         producer_revision=producer_revision,
                         candidate="|".join(item.candidate_id for item in group),

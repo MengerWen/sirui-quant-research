@@ -64,6 +64,33 @@ def test_fine_graph_has_context_inner_h_configuration_fit_units_and_reducers() -
     assert graph.topological()
 
 
+def test_boosting_coarse_screen_is_a_global_parent_of_full_grid_tasks() -> None:
+    graph = build_fine_predictive_task_graph_v2(
+        stage="nonlinear", dataset_manifest={"development_dates": _dates()},
+        fold_manifest=_folds(), candidates=_boosting_candidates(),
+        input_hashes={"dataset": "a" * 64}, producer_revision="b" * 40,
+        base_config_path="candidate_table.yaml",
+    )
+    reducers = [
+        task for task in graph.tasks
+        if task.selection_context["phase"] == "coarse_screen_reducer"
+    ]
+    assert len(reducers) == 1
+    reducer = reducers[0]
+    coarse = [
+        task for task in graph.tasks
+        if task.selection_context["phase"] == "coarse_screen_fit"
+    ]
+    assert coarse and all(task.H == 120 for task in coarse)
+    assert set(reducer.dependencies) == {task.task_id for task in coarse}
+    broad = [
+        task for task in graph.tasks
+        if task.selection_context["phase"] == "inner_broad_fit"
+    ]
+    assert broad and all(reducer.task_id in task.dependencies for task in broad)
+    assert all(task.selection_context["execute_if_coarse_promoted"] for task in broad)
+
+
 def test_autoencoder_heads_share_each_fold_h_dimension_seed_fit_unit() -> None:
     candidates = []
     order = 0
