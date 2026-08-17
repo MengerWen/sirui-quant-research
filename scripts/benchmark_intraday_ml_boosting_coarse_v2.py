@@ -26,8 +26,10 @@ from algobench.ml.development import (
     DevelopmentDataset, _base_row, _candidate_groups, _candidate_rankic,
     _fold_payload, _parse_dates, render_predictive_candidates,
 )
+from algobench.ml.metrics import daily_rankic
 from algobench.ml.model_adapters import (
-    fit_checkpoint_group_result, is_registered_adaboost_checkpoint_unreachable,
+    BoosterPredictor, fit_checkpoint_group_result,
+    is_registered_adaboost_checkpoint_unreachable,
 )
 from algobench.ml.splits import inner_walk_forward
 
@@ -66,6 +68,17 @@ def _fit_groups(
         table, (family,), feature_hash=manifest["feature_inventory_logical_hash"],
     )}
     x, y, weight, row_dates = dataset.fit_data(fold["train_dates"], 120)
+    validation_days = {
+        value: dataset.day(value) for value in fold["validation_dates"]
+    }
+    xgboost_validation_matrices: dict[str, Any] = {}
+    if family == "xgboost":
+        import xgboost as xgb
+
+        xgboost_validation_matrices = {
+            value: xgb.DMatrix(day.features[day.prediction_mask], nthread=1)
+            for value, day in validation_days.items()
+        }
     booster_cache: dict[tuple[object, ...], object] = {}
     rows = []
     for candidate_ids in grouped_candidate_ids:
@@ -98,8 +111,23 @@ def _fit_groups(
             values = []
             predictor = result.predictors[candidate.candidate_id]
             for value in fold["validation_dates"]:
-                day = dataset.day(value)
-                rankic, _score = _candidate_rankic(day, predictor)
+                day = validation_days[value]
+                if isinstance(predictor, BoosterPredictor) and predictor.family == "xgboost":
+                    predicted = predictor.model.predict(
+                        xgboost_validation_matrices[value],
+                        iteration_range=(0, predictor.checkpoint),
+                    )
+                    score = np.full(day.features.shape[0], np.nan, dtype=np.float64)
+                    score[day.prediction_mask] = np.asarray(predicted, dtype=np.float64)
+                    if day.data_valid:
+                        rankic = daily_rankic(
+                            score[day.evaluation_mask],
+                            day.raw_return[day.evaluation_mask],
+                        )
+                    else:
+                        rankic = np.nan
+                else:
+                    rankic, _score = _candidate_rankic(day, predictor)
                 if day.data_valid:
                     values.append(rankic)
             daily[candidate.candidate_id] = values

@@ -24,7 +24,7 @@ from .development import (
 from .execution_contracts import TaskSpec
 from .metrics import daily_rankic
 from .model_adapters import (
-    PredictiveCandidate, fit_checkpoint_group_result,
+    BoosterPredictor, PredictiveCandidate, fit_checkpoint_group_result,
     is_registered_adaboost_checkpoint_unreachable,
 )
 from .orchestration import materialize_task_inventory
@@ -220,6 +220,16 @@ def _execute_fit(
     for half_life in sorted({item.half_life for item in active}):
         fit_data[half_life] = dataset.fit_data(train_dates, half_life)
     validation_days = {value: dataset.day(value) for value in validation_dates}
+    xgboost_validation_matrices: dict[str, Any] = {}
+    if any(item.family == "xgboost" for item in active):
+        import xgboost as xgb
+
+        xgboost_validation_matrices = {
+            value: xgb.DMatrix(
+                day.features[day.prediction_mask], nthread=1,
+            )
+            for value, day in validation_days.items()
+        }
     phase_seconds["assembly"] = time.perf_counter() - started_assembly
     started_fit = time.perf_counter()
     for half_life in sorted(fit_data):
@@ -263,9 +273,17 @@ def _execute_fit(
             day = validation_days[date_value]
             started_predict = time.perf_counter()
             score = np.full(day.features.shape[0], np.nan, dtype=np.float64)
-            score[day.prediction_mask] = predictor.predict(
-                day.features[day.prediction_mask]
-            )
+            if isinstance(predictor, BoosterPredictor) and predictor.family == "xgboost":
+                predicted = predictor.model.predict(
+                    xgboost_validation_matrices[date_value],
+                    iteration_range=(0, predictor.checkpoint),
+                )
+            else:
+                predicted = predictor.predict(day.features[day.prediction_mask])
+            predicted = np.asarray(predicted, dtype=np.float64)
+            if not np.isfinite(predicted).all():
+                raise ContractError("booster prediction is nonfinite")
+            score[day.prediction_mask] = predicted
             predict_seconds += time.perf_counter() - started_predict
             started_evaluate = time.perf_counter()
             if day.data_valid:
