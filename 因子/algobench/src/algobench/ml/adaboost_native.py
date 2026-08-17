@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import ctypes
+import hashlib
+import json
 import os
 from pathlib import Path
 
@@ -20,12 +22,41 @@ _MAX_NODES = 7
 
 def _native_library_path() -> Path:
     value = os.environ.get("ALGOBENCH_ADABOOST_NATIVE_LIBRARY")
+    expected_hash = ""
     if not value:
-        raise ContractError("ALGOBENCH_ADABOOST_NATIVE_LIBRARY is not set")
+        freeze_value = os.environ.get("ALGOBENCH_ML_BACKEND_FREEZE", "")
+        freeze_hash = os.environ.get("ALGOBENCH_ML_BACKEND_FREEZE_SHA256", "")
+        if not freeze_value or not freeze_hash:
+            raise ContractError(
+                "native Ada library is absent from environment and backend freeze"
+            )
+        freeze_path = Path(freeze_value).expanduser().resolve()
+        if not freeze_path.is_file() or _sha256(freeze_path) != freeze_hash:
+            raise ContractError("native Ada backend freeze identity differs")
+        try:
+            row = json.loads(freeze_path.read_text(encoding="utf-8"))[
+                "families"
+            ]["adaboost"]["native_library"]
+            value = str(row["path"])
+            expected_hash = str(row["sha256"])
+        except (KeyError, TypeError, json.JSONDecodeError) as exc:
+            raise ContractError(
+                "native Ada library is absent from the backend freeze"
+            ) from exc
     path = Path(value).expanduser().resolve()
     if not path.is_file():
         raise ContractError(f"native Ada library does not exist: {path}")
+    if expected_hash and _sha256(path) != expected_hash:
+        raise ContractError("native Ada library hash differs from backend freeze")
     return path
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def _load_native_function():
