@@ -74,7 +74,9 @@ def _run(dataset, fold, candidate, rounds: int) -> dict[str, Any]:
         "feature_count": int(x.shape[1]),
         "fit_seconds": fit_seconds,
         "prediction_and_evaluation_seconds": time.perf_counter() - prediction_started,
+        "requested_stage_count": int(rounds),
         "reached_stage_count": len(model.estimators_),
+        "termination_reason": str(model.termination_reason_),
         "model_sha256": _model_digest(model),
         "prediction_sha256": prediction_digest.hexdigest(),
         "daily_rankic": daily_values,
@@ -136,6 +138,9 @@ def main() -> int:
         runs[0]["model_sha256"] == runs[index]["model_sha256"]
         and runs[0]["prediction_sha256"] == runs[index]["prediction_sha256"]
         and runs[0]["daily_rankic"] == runs[index]["daily_rankic"]
+        and runs[0]["requested_stage_count"] == runs[index]["requested_stage_count"]
+        and runs[0]["reached_stage_count"] == runs[index]["reached_stage_count"]
+        and runs[0]["termination_reason"] == runs[index]["termination_reason"]
         and all(np.array_equal(left, right) for left, right in zip(
             predictions[0], predictions[index], strict=True,
         ))
@@ -171,6 +176,7 @@ def main() -> int:
         "same_backend_repeatability_bitwise": repeat_bitwise,
         "fit_seconds": [item["fit_seconds"] for item in runs],
         "reached_stage_count": [item["reached_stage_count"] for item in runs],
+        "termination_reason": [item["termination_reason"] for item in runs],
     }, sort_keys=True))
     return 0 if payload["status"] == "pass" else 2
 
