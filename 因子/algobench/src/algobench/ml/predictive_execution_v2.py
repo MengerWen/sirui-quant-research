@@ -1,0 +1,576 @@
+"""File-backed executor for the fine predictive Development task DAG."""
+
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+import time
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+import pandas as pd
+
+from .artifacts import atomic_write_json, sha256_file
+from .backend_contract import family_backend
+from .bootstrap import paired_one_se
+from .contracts import ContractError, logical_hash
+from .deterministic_reducer import DeterministicReducer, commit_task_shard, load_task_shard
+from .development import (
+    DevelopmentDataset, MODEL_SEEDS, STOCHASTIC_FAMILIES, _base_row,
+    _candidate_groups, _candidate_rankic, _ensemble_seed_scores, _fold_payload,
+    _parse_dates, _rankics_from_scores, render_predictive_candidates,
+)
+from .execution_contracts import TaskSpec
+from .metrics import daily_rankic
+from .model_adapters import PredictiveCandidate, fit_checkpoint_group_result
+from .orchestration import materialize_task_inventory
+from .resource_scheduler import ResourceScheduler, ScheduledTask
+from .splits import inner_walk_forward
+from .task_graph import TaskGraph
+
+
+def _candidate_record(candidate: PredictiveCandidate) -> dict[str, Any]:
+    return {
+        "candidate_id": candidate.candidate_id, "family": candidate.family,
+        "base_id": candidate.base_id, "half_life_H": candidate.half_life,
+        "hyperparameters": dict(candidate.hyperparameters),
+        "checkpoint": candidate.checkpoint, "candidate_order": candidate.order,
+    }
+
+
+def _signature(candidate: PredictiveCandidate) -> str:
+    return f"{candidate.base_id}|{candidate.checkpoint}"
+
+
+def _selector(value: Mapping[str, Sequence[float]], order: Sequence[str], *, multiplier: float) -> dict[str, Any]:
+    result = paired_one_se(value, order, multiplier=multiplier)
+    return {
+        "observed_best": result["observed_best"],
+        "acceptance_set": list(result["acceptance_set"]),
+        "diagnostics": result["diagnostics"],
+        "indices_sha256": result["indices_sha256"],
+        "seed": {
+            "payload": result["seed"].payload,
+            "seed64": result["seed"].seed64,
+            "seed32": result["seed"].seed32,
+        },
+    }
+
+
+def _ranking(daily: Mapping[str, Sequence[float]], order: Sequence[str]) -> list[str]:
+    index = {candidate_id: position for position, candidate_id in enumerate(order)}
+    return sorted(daily, key=lambda key: (-float(np.mean(daily[key])), index[key]))
+
+
+def _write_shard(root: Path, task: TaskSpec, payload: Mapping[str, Any], scores: Mapping[str, np.ndarray] | None = None) -> dict[str, Any]:
+    root.mkdir(parents=True, exist_ok=True)
+    atomic_write_json(root / "TASK_RESULT.json", dict(payload))
+    if scores:
+        with (root / "SCORES.npz").open("wb") as handle:
+            np.savez(handle, **{key: np.asarray(value, dtype=np.float64) for key, value in scores.items()})
+            handle.flush()
+            os.fsync(handle.fileno())
+    shard = commit_task_shard(root, task, result={"payload": "TASK_RESULT.json"})
+    return {"task_root": str(root.resolve()), "shard_sha256": shard.manifest_sha256}
+
+
+def _load_shard(shard_root: Path, task_id: str, specs: Mapping[str, TaskSpec]) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
+    root = shard_root / task_id
+    load_task_shard(root, specs[task_id])
+    payload = json.loads((root / "TASK_RESULT.json").read_text(encoding="utf-8"))
+    scores: dict[str, np.ndarray] = {}
+    score_path = root / "SCORES.npz"
+    if score_path.is_file():
+        with np.load(score_path, allow_pickle=False) as stored:
+            scores = {key: np.asarray(stored[key], dtype=np.float64).copy() for key in stored.files}
+    return payload, scores
+
+
+def _full_inner_folds(manifest: Mapping[str, Any]) -> tuple[dict[str, Any], ...]:
+    return tuple(_fold_payload(item) for item in inner_walk_forward(_parse_dates(manifest["development_dates"])))
+
+
+def _fit_dates(task: TaskSpec, manifest: Mapping[str, Any], folds: Mapping[str, Any]) -> tuple[tuple[str, ...], tuple[str, ...], str]:
+    phase = str(task.selection_context["phase"])
+    context_id = str(task.selection_context["context_fold"])
+    if phase == "outer_refit":
+        outer = next(item for item in folds["outer_folds"] if str(item["fold_id"]) == context_id)
+        return tuple(outer["train_dates"]), tuple(outer["validation_dates"]), context_id
+    inner_rows = (
+        _full_inner_folds(manifest)
+        if context_id in {"full_development_selection_context", "full_development_final_config"}
+        else tuple(item for item in folds["inner_folds"] if str(item["outer_fold_id"]) == context_id)
+    )
+    inner = next(item for item in inner_rows if str(item["fold_id"]) == str(task.inner_fold))
+    return tuple(inner["train_dates"]), tuple(inner["validation_dates"]), str(inner["fold_id"])
+
+
+def _dataset(manifest: Mapping[str, Any], feature_root: Path, label_root: Path, shared_root: Path) -> DevelopmentDataset:
+    return DevelopmentDataset(
+        manifest, feature_root, label_root,
+        shared_weight_cache_root=shared_root / "weights",
+        shared_fit_cache_root=shared_root / "fit_arrays",
+    )
+
+
+def _execute_fit(
+    task: TaskSpec, candidates: Sequence[PredictiveCandidate], manifest: Mapping[str, Any],
+    folds: Mapping[str, Any], candidate_table: Mapping[str, Any], feature_root: Path,
+    label_root: Path, shared_root: Path, shard_root: Path, specs: Mapping[str, TaskSpec],
+    pspline_row_block_size: int,
+) -> dict[str, Any]:
+    phase = str(task.selection_context["phase"])
+    active = list(candidates)
+    if phase == "inner_broad_fit" and bool(task.selection_context.get("execute_if_coarse_promoted")):
+        dependency = str(task.selection_context["coarse_screen_artifact_dependency"])
+        screen, _ = _load_shard(shard_root, dependency, specs)
+        promoted = set(screen["promoted_signatures"])
+        active = [item for item in active if _signature(item) in promoted]
+    if phase == "promoted_seed_fit":
+        dependency = str(task.selection_context["promotion_artifact_dependency"])
+        promotion, _ = _load_shard(shard_root, dependency, specs)
+        promoted = {
+            candidate_id
+            for values in promotion["promoted_candidate_ids_by_family"].values()
+            for candidate_id in values
+        }
+        active = [item for item in active if item.candidate_id in promoted]
+    if not active:
+        return _write_shard(shard_root / task.task_id, task, {
+            "schema_version": "intraday_ml_fine_fit_task_v2", "status": "skipped",
+            "phase": phase, "task_id": task.task_id, "candidate_results": [],
+            "reason": "not_promoted_by_frozen_upstream_selector",
+            "phase_seconds": {},
+        })
+
+    dataset = _dataset(manifest, feature_root, label_root, shared_root)
+    train_dates, validation_dates, fold_id = _fit_dates(task, manifest, folds)
+    predictors: dict[str, Any] = {}
+    phase_seconds: dict[str, float] = {}
+    pca_cache: dict[Any, Any] = {}
+    ae_cache: dict[Any, Any] = {}
+    pspline_cache: dict[Any, Any] = {}
+    sparse_cache: dict[Any, Any] = {}
+    booster_cache: dict[tuple[object, ...], object] = {}
+    started_assembly = time.perf_counter()
+    fit_data: dict[int, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = {}
+    for half_life in sorted({item.half_life for item in active}):
+        fit_data[half_life] = dataset.fit_data(train_dates, half_life)
+    phase_seconds["assembly"] = time.perf_counter() - started_assembly
+    started_fit = time.perf_counter()
+    for half_life in sorted(fit_data):
+        x, y, weight, row_dates = fit_data[half_life]
+        subset = tuple(item for item in active if item.half_life == half_life)
+        for group in _candidate_groups(subset):
+            representative = group[0]
+            result = fit_checkpoint_group_result(
+                group, x, y, weight, row_dates=row_dates, seed=task.seed,
+                frozen_base_row=_base_row(candidate_table, representative),
+                fit_context_id=f"{task.selection_context['context_fold']}:{fold_id}:H{half_life}",
+                ae_representation_cache=ae_cache, pca_representation_cache=pca_cache,
+                pspline_design_cache=pspline_cache, sparse_precompute_cache=sparse_cache,
+                booster_matrix_cache=booster_cache,
+                pspline_gram_row_block_size=pspline_row_block_size,
+                ae_device="cuda:0" if family_backend("ae_ridge") == "cuda:0" else "cpu",
+            )
+            if result.failures:
+                detail = result.failures[0]
+                raise ContractError(
+                    f"fine task candidate failure is not silently removable: "
+                    f"{detail.candidate_id}: {detail.reason}: {detail.error}"
+                )
+            predictors.update(result.predictors)
+    phase_seconds["solve"] = time.perf_counter() - started_fit
+    score_arrays: dict[str, np.ndarray] = {}
+    records = []
+    started_predict = time.perf_counter()
+    for candidate in active:
+        daily_values = []
+        keys: dict[str, str] = {}
+        predictor = predictors[candidate.candidate_id]
+        for date_value in validation_dates:
+            day = dataset.day(date_value)
+            value, score = _candidate_rankic(day, predictor)
+            key = f"s{len(score_arrays):06d}"
+            score_arrays[key] = score
+            keys[date_value] = key
+            if day.data_valid:
+                daily_values.append(value)
+        records.append({
+            **_candidate_record(candidate), "inner_fold_id": fold_id,
+            "seed": task.seed, "daily_rankic": daily_values, "score_keys": keys,
+        })
+    phase_seconds["predict_evaluate"] = time.perf_counter() - started_predict
+    return _write_shard(shard_root / task.task_id, task, {
+        "schema_version": "intraday_ml_fine_fit_task_v2", "status": "complete",
+        "phase": phase, "task_id": task.task_id,
+        "context_fold": task.selection_context["context_fold"],
+        "inner_fold_id": fold_id, "seed": task.seed,
+        "candidate_results": records, "phase_seconds": phase_seconds,
+    }, score_arrays)
+
+
+def _reduce_coarse(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpec]) -> dict[str, Any]:
+    rows: dict[str, dict[str, Any]] = {}
+    daily: dict[str, list[float]] = {}
+    for dependency in task.dependencies:
+        payload, _ = _load_shard(shard_root, dependency, specs)
+        for row in payload["candidate_results"]:
+            rows[row["candidate_id"]] = row
+            daily[row["candidate_id"]] = list(row["daily_rankic"])
+    order = [key for key, _ in sorted(rows.items(), key=lambda item: item[1]["candidate_order"])]
+    selector = _selector(daily, order, multiplier=1.0)
+    accepted = set(selector["acceptance_set"])
+    signatures = sorted({_signature(PredictiveCandidate(
+        row["candidate_id"], row["family"], row["base_id"], row["half_life_H"],
+        row["hyperparameters"], row["checkpoint"], row["candidate_order"],
+    )) for candidate_id, row in rows.items() if candidate_id in accepted})
+    ranking = _ranking(daily, order)
+    return _write_shard(shard_root / task.task_id, task, {
+        "schema_version": "intraday_ml_boosting_coarse_screen_v2", "status": "complete",
+        "family": task.family, "daily_rankic": daily, "complete_ranking": ranking,
+        "selector": selector, "promoted_candidate_ids": selector["acceptance_set"],
+        "promoted_signatures": signatures,
+        "eliminated_candidate_ids": [item for item in ranking if item not in accepted],
+        "audit_only_not_oof": True,
+    })
+
+
+def _reduce_broad(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpec]) -> dict[str, Any]:
+    rows: dict[str, dict[str, Any]] = {}
+    daily: dict[str, list[float]] = {}
+    for dependency in task.dependencies:
+        payload, _ = _load_shard(shard_root, dependency, specs)
+        if payload["status"] == "skipped":
+            continue
+        for row in payload["candidate_results"]:
+            rows[row["candidate_id"]] = row
+            daily.setdefault(row["candidate_id"], []).extend(row["daily_rankic"])
+    by_family: dict[str, list[str]] = {}
+    for candidate_id, row in rows.items():
+        by_family.setdefault(row["family"], []).append(candidate_id)
+    promoted: dict[str, list[str]] = {}
+    selectors: dict[str, Any] = {}
+    for family, ids in by_family.items():
+        order = sorted(ids, key=lambda key: rows[key]["candidate_order"])
+        selector = _selector({key: daily[key] for key in order}, order, multiplier=2.0)
+        top_five = _ranking({key: daily[key] for key in order}, order)[:5]
+        accepted = set(top_five) | set(selector["acceptance_set"])
+        promoted[family] = [key for key in order if key in accepted]
+        selectors[family] = selector
+    if not promoted:
+        raise ContractError("fine broad reducer has no eligible candidates")
+    return _write_shard(shard_root / task.task_id, task, {
+        "schema_version": "intraday_ml_fine_broad_selection_v2", "status": "complete",
+        "promoted_candidate_ids_by_family": promoted,
+        "selectors_by_family": selectors, "daily_rankic_by_candidate": daily,
+    })
+
+
+def _score_records(payload: Mapping[str, Any], scores: Mapping[str, np.ndarray]) -> dict[tuple[str, str, int], dict[str, np.ndarray]]:
+    output = {}
+    if payload["status"] == "skipped":
+        return output
+    for row in payload["candidate_results"]:
+        output[(row["inner_fold_id"], row["candidate_id"], int(row["seed"]))] = {
+            date_value: scores[key] for date_value, key in row["score_keys"].items()
+        }
+    return output
+
+
+def _reduce_final(
+    task: TaskSpec, manifest: Mapping[str, Any], feature_root: Path, label_root: Path,
+    shared_root: Path, shard_root: Path, specs: Mapping[str, TaskSpec],
+    indirect_dependencies: Mapping[str, Sequence[str]], candidates: Mapping[str, PredictiveCandidate],
+) -> dict[str, Any]:
+    broad_id = task.dependencies[0]
+    broad, _ = _load_shard(shard_root, broad_id, specs)
+    fit_ids = tuple(indirect_dependencies[broad_id]) + tuple(task.dependencies[1:])
+    records: dict[tuple[str, str, int], dict[str, np.ndarray]] = {}
+    for dependency in fit_ids:
+        payload, scores = _load_shard(shard_root, dependency, specs)
+        records.update(_score_records(payload, scores))
+    dataset = _dataset(manifest, feature_root, label_root, shared_root)
+    selected: dict[str, Any] = {}
+    final_daily_all: dict[str, list[float]] = {}
+    for family, promoted_ids in broad["promoted_candidate_ids_by_family"].items():
+        final_daily: dict[str, list[float]] = {}
+        for candidate_id in promoted_ids:
+            candidate = candidates[candidate_id]
+            if family not in STOCHASTIC_FAMILIES:
+                final_daily[candidate_id] = list(broad["daily_rankic_by_candidate"][candidate_id])
+                continue
+            fold_ids = sorted({key[0] for key in records if key[1] == candidate_id})
+            values: list[float] = []
+            for fold_id in fold_ids:
+                seed_maps = [
+                    records[(fold_id, candidate_id, seed)] for seed in MODEL_SEEDS
+                    if (fold_id, candidate_id, seed) in records
+                ]
+                if len(seed_maps) != len(MODEL_SEEDS):
+                    raise ContractError(f"promoted stochastic candidate lacks all seeds: {candidate_id}/{fold_id}")
+                values.extend(_rankics_from_scores(dataset, _ensemble_seed_scores(seed_maps)))
+            final_daily[candidate_id] = values
+        order = sorted(promoted_ids, key=lambda key: candidates[key].order)
+        selector = _selector(final_daily, order, multiplier=1.0)
+        chosen = candidates[selector["acceptance_set"][0]]
+        selected[family] = {**_candidate_record(chosen), "selector": selector}
+        final_daily_all.update(final_daily)
+    return _write_shard(shard_root / task.task_id, task, {
+        "schema_version": "intraday_ml_fine_final_selection_v2", "status": "complete",
+        "context_fold": task.selection_context["context_fold"],
+        "selected_by_family": selected, "daily_rankic_by_candidate": final_daily_all,
+    })
+
+
+def _reduce_oof(
+    task: TaskSpec, manifest_path: Path, manifest: Mapping[str, Any], feature_root: Path,
+    label_root: Path, shared_root: Path, shard_root: Path, specs: Mapping[str, TaskSpec],
+    business_revision: str,
+) -> dict[str, Any]:
+    payloads = []
+    score_records: dict[tuple[str, str, int], dict[str, np.ndarray]] = {}
+    for dependency in task.dependencies:
+        payload, scores = _load_shard(shard_root, dependency, specs)
+        payloads.append(payload)
+        score_records.update(_score_records(payload, scores))
+    dataset = _dataset(manifest, feature_root, label_root, shared_root)
+    selected = payloads[0]["selected_by_family"]
+    prediction_parts = []
+    daily_rows = []
+    seed_rows = []
+    for family, candidate in selected.items():
+        candidate_id = candidate["candidate_id"]
+        fold_id = str(task.outer_fold)
+        seed_maps = [
+            score_records[(fold_id, candidate_id, seed)]
+            for seed in sorted({key[2] for key in score_records if key[0] == fold_id and key[1] == candidate_id})
+        ]
+        ensemble = _ensemble_seed_scores(seed_maps)
+        for date_value, score in ensemble.items():
+            day = dataset.day(date_value)
+            if day.data_valid:
+                seed_rankics = [
+                    daily_rankic(item[date_value][day.evaluation_mask], day.raw_return[day.evaluation_mask])
+                    for item in seed_maps
+                ]
+                daily_rows.append({
+                    "date": date_value, "fold_id": fold_id, "family": family,
+                    "candidate_id": candidate_id,
+                    "daily_rankic": daily_rankic(score[day.evaluation_mask], day.raw_return[day.evaluation_mask]),
+                })
+                seed_rows.append({
+                    "date": date_value, "fold_id": fold_id, "family": family,
+                    "candidate_id": candidate_id, "seed_count": len(seed_maps),
+                    "seed_rankic_range": float(max(seed_rankics) - min(seed_rankics)),
+                })
+            mask = day.prediction_mask
+            prediction_parts.append(pd.DataFrame({
+                "date": date_value, "code": day.codes[mask], "fold_id": fold_id,
+                "pipeline_id": family, "model_id": family,
+                "representation_id": {"pcr_ridge": "pca", "weighted_pls": "pls", "ae_ridge": "ae", "raw_plus_ae_ridge": "raw_plus_ae"}.get(family, "raw"),
+                "preprocessing_mode": "same_day_robust_z_clip10", "candidate_id": candidate_id,
+                "seed_ensemble_id": "three_seed_mean" if len(seed_maps) == 3 else "deterministic",
+                "continuous_score": score[mask],
+                "alpha_feature_valid_count": day.alpha_feature_valid_count[mask],
+                "prediction_valid": True, "business_revision": business_revision,
+                "data_manifest_hash": sha256_file(manifest_path),
+                "design_freeze_hash_nullable": None,
+            }))
+    root = shard_root / task.task_id
+    root.mkdir(parents=True, exist_ok=True)
+    pd.concat(prediction_parts, ignore_index=True).to_parquet(root / "OUTER_OOF.parquet", index=False)
+    pd.DataFrame(daily_rows).to_parquet(root / "DAILY_RANKIC.parquet", index=False)
+    pd.DataFrame(seed_rows).to_parquet(root / "SEED_DIAGNOSTICS.parquet", index=False)
+    return _write_shard(root, task, {
+        "schema_version": "intraday_ml_fine_outer_oof_v2", "status": "complete",
+        "outer_fold": task.outer_fold, "selected_by_family": selected,
+    })
+
+
+def _execute_task(
+    task: TaskSpec, all_specs: Sequence[TaskSpec], indirect_dependencies: Mapping[str, Sequence[str]],
+    dataset_manifest_path: Path, fold_manifest_path: Path, candidate_table: Mapping[str, Any],
+    selected_families: Sequence[str], feature_root: Path, label_root: Path,
+    shared_root: Path, shard_root: Path, pspline_row_block_size: int,
+    business_revision: str,
+) -> dict[str, Any]:
+    specs = {item.task_id: item for item in all_specs}
+    manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
+    folds = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
+    rendered = render_predictive_candidates(
+        candidate_table, tuple(selected_families),
+        feature_hash=manifest["feature_inventory_logical_hash"],
+    )
+    candidate_map = {item.candidate_id: item for item in rendered}
+    phase = str(task.selection_context["phase"])
+    if phase in {"coarse_screen_fit", "inner_broad_fit", "promoted_seed_fit"}:
+        ids = tuple(str(item) for item in task.selection_context["candidate_ids"])
+        return _execute_fit(
+            task, tuple(candidate_map[item] for item in ids), manifest, folds,
+            candidate_table, feature_root, label_root, shared_root, shard_root,
+            specs, pspline_row_block_size,
+        )
+    if phase == "coarse_screen_reducer":
+        return _reduce_coarse(task, shard_root, specs)
+    if phase == "broad_selection_reducer":
+        return _reduce_broad(task, shard_root, specs)
+    if phase == "final_selection_reducer":
+        return _reduce_final(
+            task, manifest, feature_root, label_root, shared_root, shard_root,
+            specs, indirect_dependencies, candidate_map,
+        )
+    if phase == "outer_refit":
+        selector, _ = _load_shard(shard_root, task.dependencies[0], specs)
+        selected = tuple(
+            candidate_map[row["candidate_id"]]
+            for row in selector["selected_by_family"].values()
+        )
+        result = _execute_fit(
+            task, selected, manifest, folds, candidate_table, feature_root,
+            label_root, shared_root, shard_root, specs, pspline_row_block_size,
+        )
+        payload, _ = _load_shard(shard_root, task.task_id, specs)
+        payload["selected_by_family"] = selector["selected_by_family"]
+        # Republish after adding the selection identity; remove the first manifest.
+        (shard_root / task.task_id / "SHARD_COMPLETE.json").unlink()
+        return _write_shard(shard_root / task.task_id, task, payload)
+    if phase == "outer_oof_reducer":
+        return _reduce_oof(
+            task, dataset_manifest_path, manifest, feature_root, label_root,
+            shared_root, shard_root, specs, business_revision,
+        )
+    raise ContractError(f"unknown fine predictive task phase: {phase}")
+
+
+def run_fine_predictive_batch_v2(
+    *, batch: str, graph: TaskGraph, dataset_manifest_path: Path,
+    fold_manifest_path: Path, candidate_table: Mapping[str, Any],
+    selected_families: Sequence[str], feature_root: Path, label_root: Path,
+    output_root: Path, scratch_root: Path, business_revision: str,
+    runtime_compute: Mapping[str, Any], family_policy: Mapping[str, Any] | None,
+    pspline_row_block_size: int, task_callback=None, retry_limit: int = 1,
+    retry_backoff_seconds: float = 0.0,
+) -> dict[str, Any]:
+    """Execute every fit and reducer node in one immutable resource DAG."""
+
+    inventory = materialize_task_inventory(graph, output_root)
+    shard_root = Path(scratch_root) / "predictive_v2_shards"
+    shared_root = Path(scratch_root) / "predictive_v2_shared"
+    shard_root.mkdir(parents=True, exist_ok=True)
+    shared_root.mkdir(parents=True, exist_ok=True)
+    indirect = {
+        task.task_id: tuple(task.dependencies) for task in graph.tasks
+    }
+    tasks = tuple(ScheduledTask(
+        task.task_id, task.family, task.resource_request, _execute_task,
+        (
+            task, graph.tasks,
+            {dependency: indirect[dependency] for dependency in task.dependencies},
+            dataset_manifest_path, fold_manifest_path, candidate_table,
+            tuple(selected_families), feature_root, label_root, shared_root,
+            shard_root, pspline_row_block_size, business_revision,
+        ),
+        estimated_cost=task.estimated_cost, dependencies=task.dependencies,
+        max_concurrency=task.max_concurrency, task_spec=task,
+    ) for task in graph.tasks)
+    scheduler_contract: dict[str, Any] = {"runtime_compute": runtime_compute}
+    if family_policy is not None:
+        scheduler_contract["family_policy"] = family_policy
+    scheduler = ResourceScheduler(
+        scheduler_contract, retry_limit=retry_limit,
+        retry_backoff_seconds=retry_backoff_seconds,
+    )
+
+    def progress(event, task, detail):
+        if task_callback is None:
+            return
+        if event == "start":
+            task_callback("start", {
+                "task_id": task.task_id, "family": task.family,
+                "fold": task.task_spec.selection_context.get("context_fold"),
+                "candidate": task.task_spec.candidate, "seed": task.task_spec.seed,
+                "pid": detail["pid"],
+            })
+        elif event == "complete":
+            task_callback("finish", {"task_id": task.task_id})
+        elif event in {"retry", "heartbeat"}:
+            task_callback(event, {"task_id": task.task_id})
+
+    scheduled = scheduler.run(tasks, event_callback=progress)
+    reduction: DeterministicReducer[dict[str, Any]] = DeterministicReducer(graph)
+    for result in scheduled:
+        root = Path(result.value["task_root"])
+        shard = load_task_shard(root, graph.task(result.task_id))
+        reduction.add(result.task_id, result.value, shard_sha256=shard.manifest_sha256)
+
+    oof_tasks = [task for task in graph.tasks if task.selection_context["phase"] == "outer_oof_reducer"]
+    prediction_frames = [pd.read_parquet(shard_root / task.task_id / "OUTER_OOF.parquet") for task in oof_tasks]
+    daily_frames = [pd.read_parquet(shard_root / task.task_id / "DAILY_RANKIC.parquet") for task in oof_tasks]
+    seed_frames = [pd.read_parquet(shard_root / task.task_id / "SEED_DIAGNOSTICS.parquet") for task in oof_tasks]
+    predictions = pd.concat(prediction_frames, ignore_index=True)
+    daily = pd.concat(daily_frames, ignore_index=True)
+    seed = pd.concat(seed_frames, ignore_index=True)
+    prefix = batch.upper()
+    prediction_path = output_root / f"predictions/{prefix}_OUTER_OOF.parquet"
+    daily_path = output_root / f"evaluation/{prefix}_DAILY_RANKIC.parquet"
+    seed_path = output_root / f"evaluation/{prefix}_SEED_DIAGNOSTICS.parquet"
+    prediction_path.parent.mkdir(parents=True, exist_ok=True)
+    daily_path.parent.mkdir(parents=True, exist_ok=True)
+    predictions.to_parquet(prediction_path, index=False)
+    daily.to_parquet(daily_path, index=False)
+    seed.to_parquet(seed_path, index=False)
+
+    selector_tasks = [task for task in graph.tasks if task.selection_context["phase"] == "final_selection_reducer"]
+    selections = []
+    final_selections = []
+    for task in selector_tasks:
+        payload, _ = _load_shard(shard_root, task.task_id, {item.task_id: item for item in graph.tasks})
+        for family, row in payload["selected_by_family"].items():
+            record = {
+                "outer_fold_id": None if task.outer_fold is None else task.outer_fold,
+                "family": family, "status": "selected",
+                "selected_candidate_id": row["candidate_id"],
+                "final_observed_best": row["selector"]["observed_best"],
+                "final_acceptance_set": row["selector"]["acceptance_set"],
+                "selection_indices_sha256": row["selector"]["indices_sha256"],
+            }
+            if task.outer_fold is None:
+                final_selections.append({**record, "candidate": {
+                    **{key: value for key, value in row.items() if key != "selector"},
+                    "base_config": dict(_base_row(candidate_table, PredictiveCandidate(
+                        row["candidate_id"], row["family"], row["base_id"], row["half_life_H"],
+                        row["hyperparameters"], row["checkpoint"], row["candidate_order"],
+                    ))),
+                }})
+            else:
+                selections.append(record)
+    selections_path = output_root / f"{prefix}_INNER_SELECTIONS.json"
+    final_path = output_root / f"{prefix}_FINAL_CONFIG_SELECTIONS.json"
+    failures_path = output_root / f"{prefix}_FAILURES.json"
+    atomic_write_json(selections_path, {"schema_version": "intraday_ml_inner_selections_v2", "batch": batch, "selections": selections})
+    atomic_write_json(final_path, {"schema_version": "intraday_ml_full_development_final_config_v2", "batch": batch, "selections": final_selections})
+    atomic_write_json(failures_path, {"schema_version": "intraday_ml_candidate_failures_v2", "batch": batch, "failures": []})
+    result = {
+        "schema_version": "intraday_ml_development_result_v2", "status": "complete",
+        "batch": batch, "development_complete": False, "completion_scope": "family_batch",
+        "candidate_count": len(render_predictive_candidates(
+            candidate_table, tuple(selected_families),
+            feature_hash=json.loads(dataset_manifest_path.read_text(encoding="utf-8"))["feature_inventory_logical_hash"],
+        )),
+        "prediction_row_count": len(predictions), "daily_rankic_row_count": len(daily),
+        "candidate_failure_count": 0,
+        "predictions_path": str(prediction_path.resolve()), "predictions_sha256": sha256_file(prediction_path),
+        "daily_rankic_path": str(daily_path.resolve()), "daily_rankic_sha256": sha256_file(daily_path),
+        "seed_diagnostics_path": str(seed_path.resolve()), "seed_diagnostics_sha256": sha256_file(seed_path),
+        "inner_selections_path": str(selections_path.resolve()), "inner_selections_sha256": sha256_file(selections_path),
+        "final_config_selections_path": str(final_path.resolve()), "final_config_selections_sha256": sha256_file(final_path),
+        "failures_path": str(failures_path.resolve()), "failures_sha256": sha256_file(failures_path),
+        "candidate_table_logical_hash": logical_hash(candidate_table),
+        "restricted_label_roles_opened": [], "task_inventory": inventory,
+        "resource_scheduler": scheduler.contract_record(),
+        "deterministic_reduction": reduction.provenance_record(),
+    }
+    atomic_write_json(output_root / "DEVELOPMENT_RESULT.json", result)
+    return result
