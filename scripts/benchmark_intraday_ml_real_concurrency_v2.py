@@ -112,11 +112,22 @@ def main() -> int:
     parser.add_argument("--dataset-root", type=Path, required=True)
     parser.add_argument("--candidate-table", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument(
+        "--worker-counts", default=",".join(str(value) for value in WORKER_COUNTS),
+        help="strictly increasing comma-separated real-task worker grid",
+    )
     args = parser.parse_args()
+    worker_counts = tuple(int(value) for value in args.worker_counts.split(","))
+    if (
+        not worker_counts or worker_counts[0] != 1
+        or worker_counts != tuple(sorted(set(worker_counts)))
+        or worker_counts[-1] > 64
+    ):
+        raise RuntimeError("worker grid must be unique, increasing, start at 1, and end at <=64")
     rows = []
     single_task_seconds = None
     reference_hash = None
-    for workers in WORKER_COUNTS:
+    for workers in worker_counts:
         started = time.perf_counter()
         with ProcessPoolExecutor(max_workers=workers) as executor:
             results = tuple(executor.map(
@@ -154,7 +165,7 @@ def main() -> int:
         ),
         "family": "regression_tree", "fold": "largest_inner_fold",
         "training_rows": 777_192, "feature_count": 127,
-        "worker_counts": list(WORKER_COUNTS), "grid": rows,
+        "worker_counts": list(worker_counts), "grid": rows,
         "selected_dispatch_slots": int(selected["workers"]),
         "selected_effective_concurrency": float(selected["effective_concurrency"]),
         "cpu_topology": _topology(),
