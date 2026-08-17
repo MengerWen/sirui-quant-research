@@ -51,8 +51,8 @@
     "algorithmically_unreachable_candidate_policy": {
       "scope": "adaboost_registered_checkpoint_after_executed_base_fit",
       "allowed_terminal_reasons": [
-        "sklearn_perfect_fit_zero_weighted_error",
-        "sklearn_next_weak_learner_weighted_error_at_least_half"
+        "perfect_fit_zero_weighted_error",
+        "next_weak_learner_weighted_error_at_least_half"
       ],
       "inventory_semantics": "candidate_remains_registered_with_explicit_failed_status_and_full_diagnostics",
       "selection_semantics": "failed_candidate_is_ineligible_and_never_silently_removed_from_audit_inventory",
@@ -84,6 +84,6 @@
   "adaboost_hist_gbrt_scope_change": {
     "automatic_substitution_or_grid_reduction": "forbidden",
     "real_data_cost_share_required": true,
-    "user_decision_required_if_ten_hour_gate_fails": true
+    "continue_optimization_until_ten_hour_gate_passes": true
   }
 }
