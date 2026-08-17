@@ -184,6 +184,21 @@ class CudaPresortedAdaBoostRegressor:
         self.estimator_weights_ = np.zeros(self.n_estimators, dtype=np.float64)
         self.estimator_errors_ = np.ones(self.n_estimators, dtype=np.float64)
 
+    backend_label = "CUDA"
+
+    def _make_builder(
+        self, features: np.ndarray, target: np.ndarray,
+    ) -> CudaPresortedShallowTreeBuilder:
+        return CudaPresortedShallowTreeBuilder(features, target)
+
+    @staticmethod
+    def _cleanup_builder(builder: CudaPresortedShallowTreeBuilder) -> None:
+        del builder
+        import torch
+
+        torch.cuda.synchronize()
+        torch.cuda.empty_cache()
+
     def fit(
         self, x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray,
     ) -> "CudaPresortedAdaBoostRegressor":
@@ -196,12 +211,12 @@ class CudaPresortedAdaBoostRegressor:
             or not np.isfinite(target).all() or not np.isfinite(weight).all()
             or np.any(weight < 0.0) or float(weight.sum()) <= 0.0
         ):
-            raise ContractError("CUDA Ada fit inputs are invalid")
+            raise ContractError(f"{self.backend_label} Ada fit inputs are invalid")
         weight /= weight.sum()
         zero_weight_mask = weight == 0.0
         epsilon = np.finfo(np.float64).eps
         random_state = np.random.RandomState(self.random_state)
-        builder = CudaPresortedShallowTreeBuilder(features, target)
+        builder = self._make_builder(features, target)
         try:
             for iteration in range(self.n_estimators):
                 weight = np.clip(weight, a_min=epsilon, a_max=None)
@@ -251,11 +266,7 @@ class CudaPresortedAdaBoostRegressor:
                 if iteration < self.n_estimators - 1:
                     weight /= weight_sum
         finally:
-            del builder
-            import torch
-
-            torch.cuda.synchronize()
-            torch.cuda.empty_cache()
+            self._cleanup_builder(builder)
         return self
 
     def predict_checkpoint(self, x: np.ndarray, checkpoint: int) -> np.ndarray:

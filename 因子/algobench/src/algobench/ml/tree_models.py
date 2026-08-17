@@ -50,6 +50,13 @@ def fit_random_forest(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *
 
 def fit_adaboost(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, base_depth: int, learning_rate: float, seed32: int, n_estimators: int = 600, device: str = "cpu") -> Any:
     features, target, weight = _finite_inputs(x, y, sample_weight)
+    if device == "native_cpu":
+        from .adaboost_native import NativePresortedAdaBoostRegressor
+
+        return NativePresortedAdaBoostRegressor(
+            base_depth=base_depth, learning_rate=learning_rate,
+            random_state=seed32, n_estimators=n_estimators,
+        ).fit(features, target, weight)
     if device in {"cuda", "cuda:0"}:
         from .adaboost_cuda import CudaPresortedAdaBoostRegressor
 
