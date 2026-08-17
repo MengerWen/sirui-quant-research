@@ -1,15 +1,21 @@
 from __future__ import annotations
 
 from pathlib import Path
+import multiprocessing
 import os
 import json
+import queue
 import time
 
 import pandas as pd
+import pytest
 
 from algobench.ml.contracts import load_contract_bundle
 from algobench.ml.resource_scheduler import (
+    GLOBAL_CPU_CAPACITY_ENV, GLOBAL_GPU_CAPACITY_ENV,
+    GLOBAL_MEMORY_CAPACITY_ENV, GLOBAL_TOKEN_ROOT_ENV,
     ResourceRequest, ResourceScheduler, ScheduledResult, ScheduledTask,
+    _GlobalTokenLease,
 )
 from algobench.ml.development import (
     PREDICTIVE_BATCH_FAMILIES, _predictive_family_cohorts, _predictive_resource_request,
@@ -41,6 +47,12 @@ def _fail_once_with_timestamps(marker: str, value: int) -> int:
     if len(timestamps) == 1:
         raise OSError(5, "injected transient storage read failure")
     return value
+
+
+def _acquire_global_lease(result_queue) -> None:
+    started = time.monotonic()
+    with _GlobalTokenLease(ResourceRequest(1, 64 * 1024**2, 1)):
+        result_queue.put(time.monotonic() - started)
 
 
 def _contract():
@@ -249,3 +261,23 @@ def test_memory_down_throttle_only_changes_dispatch_timing() -> None:
     assert result[0].task_id == "immutable" and result[0].value == 25
     assert [item["event"] for item in scheduler.events[:2]] == ["down_throttle", "resume"]
     assert "task_id, seed, input hash" in scheduler.contract_record()["down_throttle_numeric_invariance"]
+
+
+def test_cross_stage_kernel_lease_blocks_and_releases_all_three_tokens(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    monkeypatch.setenv(GLOBAL_TOKEN_ROOT_ENV, str(tmp_path / "tokens"))
+    monkeypatch.setenv(GLOBAL_CPU_CAPACITY_ENV, "1")
+    monkeypatch.setenv(GLOBAL_MEMORY_CAPACITY_ENV, str(64 * 1024**2))
+    monkeypatch.setenv(GLOBAL_GPU_CAPACITY_ENV, "1")
+    result_queue = multiprocessing.Queue()
+    with _GlobalTokenLease(ResourceRequest(1, 64 * 1024**2, 1)):
+        child = multiprocessing.Process(target=_acquire_global_lease, args=(result_queue,))
+        child.start()
+        time.sleep(0.15)
+        with pytest.raises(queue.Empty):
+            result_queue.get_nowait()
+    waited = result_queue.get(timeout=2.0)
+    child.join(timeout=2.0)
+    assert child.exitcode == 0
+    assert waited >= 0.10

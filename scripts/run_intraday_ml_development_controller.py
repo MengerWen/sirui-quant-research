@@ -368,6 +368,7 @@ def main() -> int:
     study_root = Path(contract["study_root"])
     global_run_root = Path(contract["global_run_root"])
     scratch_root = Path(contract["scratch_root"])
+    (scratch_root / "global_scheduler").mkdir(parents=True, exist_ok=True)
     revision = str(contract["business_revision"])
     config_dir = Path(contract["config_dir"])
     bundle = load_no_rf_contract_bundle(config_dir)

@@ -5,6 +5,7 @@ from __future__ import annotations
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
 from dataclasses import dataclass
 import hashlib
+import math
 import os
 from pathlib import Path
 import tempfile
@@ -14,6 +15,94 @@ from typing import Any, Callable, Mapping, Sequence
 from .contracts import ContractError
 from .execution_contracts import ResourceRequest, TaskSpec, family_resource_policy
 from .stage_runtime import resolve_runtime_compute
+
+
+GLOBAL_TOKEN_ROOT_ENV = "ALGOBENCH_ML_GLOBAL_TOKEN_ROOT"
+GLOBAL_CPU_CAPACITY_ENV = "ALGOBENCH_ML_GLOBAL_CPU_CAPACITY"
+GLOBAL_MEMORY_CAPACITY_ENV = "ALGOBENCH_ML_GLOBAL_MEMORY_CAPACITY_BYTES"
+GLOBAL_GPU_CAPACITY_ENV = "ALGOBENCH_ML_GLOBAL_GPU_CAPACITY"
+GLOBAL_MEMORY_TOKEN_BYTES = 64 * 1024**2
+
+
+class _GlobalTokenLease:
+    """Cross-stage kernel leases; file locks are released if a worker dies."""
+
+    def __init__(self, request: ResourceRequest) -> None:
+        self.request = request
+        self.handles: list[Any] = []
+
+    @staticmethod
+    def enabled() -> bool:
+        return bool(os.environ.get(GLOBAL_TOKEN_ROOT_ENV))
+
+    def _inventory(self) -> tuple[tuple[str, int, int], ...]:
+        try:
+            cpu_capacity = int(os.environ[GLOBAL_CPU_CAPACITY_ENV])
+            memory_capacity = int(os.environ[GLOBAL_MEMORY_CAPACITY_ENV])
+            gpu_capacity = int(os.environ[GLOBAL_GPU_CAPACITY_ENV])
+        except (KeyError, ValueError) as exc:
+            raise ContractError("global resource token environment is incomplete") from exc
+        memory_capacity_tokens = memory_capacity // GLOBAL_MEMORY_TOKEN_BYTES
+        memory_request_tokens = math.ceil(
+            self.request.memory_bytes / GLOBAL_MEMORY_TOKEN_BYTES
+        )
+        if (
+            cpu_capacity < self.request.cpu_tokens
+            or memory_capacity_tokens < memory_request_tokens
+            or gpu_capacity < self.request.gpu_tokens
+        ):
+            raise ContractError("task exceeds global resource token capacity")
+        return (
+            ("cpu", cpu_capacity, self.request.cpu_tokens),
+            ("memory", memory_capacity_tokens, memory_request_tokens),
+            ("gpu", gpu_capacity, self.request.gpu_tokens),
+        )
+
+    def __enter__(self) -> "_GlobalTokenLease":
+        if not self.enabled():
+            return self
+        if os.name == "nt":  # pragma: no cover - formal execution is Linux.
+            raise ContractError("global resource leases require POSIX flock")
+        import fcntl
+
+        root = Path(os.environ[GLOBAL_TOKEN_ROOT_ENV])
+        root.mkdir(parents=True, exist_ok=True)
+        inventory = self._inventory()
+        while True:
+            acquired: list[Any] = []
+            try:
+                for kind, capacity, count in inventory:
+                    locked = 0
+                    for index in range(capacity):
+                        handle = (root / f"{kind}.{index:04d}.token").open("a+b")
+                        try:
+                            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        except BlockingIOError:
+                            handle.close()
+                            continue
+                        acquired.append(handle)
+                        locked += 1
+                        if locked == count:
+                            break
+                    if locked != count:
+                        raise BlockingIOError
+                self.handles = acquired
+                return self
+            except BlockingIOError:
+                for handle in reversed(acquired):
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+                    handle.close()
+                time.sleep(0.05)
+
+    def __exit__(self, _type, _value, _traceback) -> None:
+        if not self.handles:
+            return
+        import fcntl
+
+        for handle in reversed(self.handles):
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+            handle.close()
+        self.handles.clear()
 
 
 @dataclass(frozen=True)
@@ -67,13 +156,14 @@ class ScheduledResult:
 
 def _execute(
     function: Callable[..., Any], args: tuple[Any, ...], kwargs: Mapping[str, Any],
-    pid_marker: str,
+    pid_marker: str, request: ResourceRequest,
 ) -> tuple[int, Any]:
-    marker = Path(pid_marker)
-    temporary = marker.with_name(f".{marker.name}.{os.getpid()}.tmp")
-    temporary.write_text(str(os.getpid()), encoding="ascii")
-    os.replace(temporary, marker)
-    return os.getpid(), function(*args, **kwargs)
+    with _GlobalTokenLease(request):
+        marker = Path(pid_marker)
+        temporary = marker.with_name(f".{marker.name}.{os.getpid()}.tmp")
+        temporary.write_text(str(os.getpid()), encoding="ascii")
+        os.replace(temporary, marker)
+        return os.getpid(), function(*args, **kwargs)
 
 
 def current_cgroup_memory_bytes() -> int:
@@ -227,7 +317,7 @@ class ResourceScheduler:
                             marker = Path(marker_root) / f"{marker_name}.pid"
                             future = executor.submit(
                                 _execute, task.function, task.args, dict(task.kwargs or {}),
-                                str(marker),
+                                str(marker), request,
                             )
                             active[future] = (task, attempts, time.monotonic(), marker)
                             cpu_used += request.cpu_tokens
@@ -343,4 +433,6 @@ class ResourceScheduler:
                 item.get("event") == "dispatch"
                 and item.get("family") == "random_forest" for item in self.events
             ),
+            "cross_stage_global_token_root": os.environ.get(GLOBAL_TOKEN_ROOT_ENV),
+            "cross_stage_global_tokens_active": _GlobalTokenLease.enabled(),
         }

@@ -316,8 +316,11 @@ def render_launcher(
     cpu = runtime["cpu"]
     memory = runtime["memory"]
     gpu = runtime["gpu"]
-    gpu_stage = stage in {"autoencoder", "final_prediction"}
+    gpu_stage = stage in {"nonlinear", "autoencoder", "final_prediction"}
     lock_name = str(gpu["exclusive_lock"]) if gpu_stage else "heavy_task"
+    global_token_root = str(
+        PurePosixPath(ctx["scratch_root"]).parent / "global_scheduler"
+    )
     identity_asserts = [
         _hash_assert(ctx["study_manifest"]["path"], ctx["study_manifest"]["sha256"]),
         _hash_assert(ctx["environment_manifest"]["path"], ctx["environment_manifest"]["sha256"]),
@@ -337,13 +340,19 @@ def render_launcher(
         "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
         "--dir", "/app", "--dir", "/app/config", "--dir", "/app/study", "--dir", "/app/study_tree", "--dir", "/app/context",
         "--dir", "/app/runtime", "--dir", "/app/parents", "--dir", "/cap", "--dir", "/work", "--dir", "/work/output",
-        "--dir", "/work/scratch", "--dir", "/work/progress",
+        "--dir", "/work/scratch", "--dir", "/work/progress", "--dir", "/work/global_scheduler",
         "--ro-bind", repo_root, "/app/repo", "--ro-bind", ctx["config_dir"], "/app/config",
         "--ro-bind", ctx["runtime_venv"], "/app/runtime/venv",
         "--setenv", "HOME", "/tmp", "--setenv", "TMPDIR", "/tmp",
         "--setenv", "PATH", "/app/runtime/venv/bin:/usr/bin:/bin",
         "--setenv", "LANG", "C.UTF-8", "--setenv", "LC_ALL", "C.UTF-8",
         "--setenv", "TZ", "UTC", "--setenv", "PYTHONHASHSEED", "0",
+        "--setenv", "ALGOBENCH_ML_GLOBAL_TOKEN_ROOT", "/work/global_scheduler",
+        "--setenv", "ALGOBENCH_ML_GLOBAL_CPU_CAPACITY", str(cpu["dispatch_slots"]),
+        "--setenv", "ALGOBENCH_ML_GLOBAL_MEMORY_CAPACITY_BYTES", str(
+            int(str(memory["dispatch_budget"]).removesuffix("G")) * 1024**3
+        ),
+        "--setenv", "ALGOBENCH_ML_GLOBAL_GPU_CAPACITY", str(gpu["workers"]),
         "--setenv", "OMP_NUM_THREADS", str(cpu["per_model_library_threads"]),
         "--setenv", "OPENBLAS_NUM_THREADS", str(cpu["per_model_library_threads"]),
         "--setenv", "MKL_NUM_THREADS", str(cpu["per_model_library_threads"]),
@@ -388,6 +397,7 @@ def render_launcher(
         bwrap.extend(("--ro-bind", item["host_path"], item["virtual_path"]))
     bwrap.extend((
         "--bind", ctx["output_root"], "/work/output", "--bind", ctx["scratch_root"], "/work/scratch",
+        "--bind", global_token_root, "/work/global_scheduler",
         "--bind", str(PurePosixPath(ctx["run_root"]) / "progress"), "/work/progress", "--chdir", "/app/repo",
     ))
     bwrap.extend(("/app/runtime/venv/bin/python", f"/app/repo/{spec.script}", *spec.fixed_argv,
@@ -441,7 +451,7 @@ flock -s 8
 test -x /usr/bin/bwrap
 {"test -x /usr/bin/nvidia-smi" if gpu_stage else ":"}
 {"test -z \"$(/usr/bin/nvidia-smi --query-compute-apps=pid --format=csv,noheader,nounits)\"" if gpu_stage else ":"}
-test -d "$RUN_ROOT" && test -d "$OUTPUT_ROOT" && test -d "$RUN_SCRATCH_ROOT" && test -d "$RUN_ROOT/progress"
+test -d "$RUN_ROOT" && test -d "$OUTPUT_ROOT" && test -d "$RUN_SCRATCH_ROOT" && test -d "$RUN_ROOT/progress" && test -d {q(global_token_root)}
 test "$(sha256sum {q(str(context_path))} | awk '{{print $1}}')" = "$STAGE_CONTEXT_SHA256"
 {chr(10).join(identity_asserts)}
 sha256sum --check "$STUDY_ROOT/runtime/SHA256SUMS"
