@@ -166,6 +166,11 @@ def _run(
         "wall_seconds": conversion_seconds + fit_seconds,
         "reached_stage_count": len(model.estimators_),
         "model_sha256": _model_digest(model),
+        "tree_structures": [{
+            "feature": estimator.tree_.feature.tolist(),
+            "threshold": estimator.tree_.threshold.tolist(),
+            "value": np.asarray(estimator.tree_.value).ravel().tolist(),
+        } for estimator in model.estimators_],
         "prediction_sha256": prediction_digest.hexdigest(),
         "predictions": predictions,
         "peak_rss_bytes": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024),
@@ -206,6 +211,33 @@ def main() -> int:
         results[0]["prediction_sha256"] == results[1]["prediction_sha256"]
         and bitwise
     )
+    prediction_max_abs_difference = max(
+        float(np.max(np.abs(left - right)))
+        for left, right in zip(predictions[0], predictions[1], strict=True)
+    )
+    left_trees = results[0]["tree_structures"]
+    right_trees = results[1]["tree_structures"]
+    tree_feature_equal = (
+        len(left_trees) == len(right_trees)
+        and all(
+            left["feature"] == right["feature"]
+            for left, right in zip(left_trees, right_trees, strict=True)
+        )
+    )
+    tree_threshold_max_abs_difference = max(
+        abs(float(left_value) - float(right_value))
+        for left, right in zip(left_trees, right_trees, strict=True)
+        for left_value, right_value in zip(
+            left["threshold"], right["threshold"], strict=True,
+        )
+    )
+    tree_value_max_abs_difference = max(
+        abs(float(left_value) - float(right_value))
+        for left, right in zip(left_trees, right_trees, strict=True)
+        for left_value, right_value in zip(
+            left["value"], right["value"], strict=True,
+        )
+    )
     speedup = float(results[0]["wall_seconds"]) / float(results[1]["wall_seconds"])
     passed = model_bitwise and prediction_bitwise and all(
         item["training_rows"] == 777_192 and item["reached_stage_count"] == 100
@@ -227,6 +259,10 @@ def main() -> int:
         "training_rows": 777_192, "feature_count": 127,
         "model_structure_bitwise_equal": model_bitwise,
         "validation_predictions_bitwise_equal": prediction_bitwise,
+        "validation_prediction_max_abs_difference": prediction_max_abs_difference,
+        "tree_feature_arrays_equal": tree_feature_equal,
+        "tree_threshold_max_abs_difference": tree_threshold_max_abs_difference,
+        "tree_value_max_abs_difference": tree_value_max_abs_difference,
         "reference_over_optimized_speedup": speedup,
         "legacy_over_preconverted_speedup": (
             speedup if args.experiment == "dtype" else None
