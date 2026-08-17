@@ -159,7 +159,10 @@ def main() -> int:
         },
         "training_rows": 777_192, "feature_count": 127,
         "family": "adaboost", "base_id": "AB03", "checkpoint": 100,
+        "backend": "cuda",
+        "cross_backend_equivalence_claimed": False,
         "same_gpu_repeatability_bitwise": repeat_bitwise,
+        "same_backend_repeatability_bitwise": repeat_bitwise,
         "cpu_over_cuda_fit_speedup": float(reference_run["fit_seconds"]) / max(
             float(item["fit_seconds"]) for item in runs
         ),
