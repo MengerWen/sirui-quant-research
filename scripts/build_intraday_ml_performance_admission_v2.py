@@ -160,6 +160,22 @@ def main() -> int:
         family: getattr(args, f"{family}_coarse") for family in BOOSTING
     }
     coarse = {family: _require_real_pass(path) for family, path in coarse_paths.items()}
+    expected_coarse_backends = {
+        "adaboost": "native_cpu", "hist_gbrt": "cpu",
+        "lightgbm": "cuda", "xgboost": "cuda",
+    }
+    if any(
+        coarse[family].get("backend") != expected
+        for family, expected in expected_coarse_backends.items()
+    ):
+        raise RuntimeError("boosting coarse-screen backend differs from freeze")
+    if (
+        coarse["adaboost"].get("backend_identity", {}).get("library_sha256")
+        != backend.get("families", {}).get("adaboost", {}).get(
+            "native_library", {}
+        ).get("sha256")
+    ):
+        raise RuntimeError("native Ada coarse-screen library differs from freeze")
     promoted = {
         family: set(str(item) for item in row["promoted_signatures"])
         for family, row in coarse.items()
@@ -182,6 +198,12 @@ def main() -> int:
     dataset_manifest = args.dataset_root / "dataset/MANIFEST.json"
     fold_manifest = args.dataset_root / "NESTED_FOLDS.json"
     manifest = _read(dataset_manifest)
+    dataset_manifest_hash = sha256_file(dataset_manifest)
+    if any(
+        row.get("dataset_manifest_sha256") != dataset_manifest_hash
+        for row in coarse.values()
+    ):
+        raise RuntimeError("boosting coarse-screen frozen dataset differs")
     candidate_map = {
         item.candidate_id: item for item in render_predictive_candidates(
             bundle.candidates,
@@ -328,6 +350,7 @@ def main() -> int:
         ),
         "task_inventory_hash_bound": True,
         "resource_and_backend_bound": True,
+        "coarse_screen_backends_and_dataset_bound": True,
         "conservative_lane_sum_reported": conservative > 0.0,
         "conservative_lane_sum_lte_10h": conservative <= limit,
         "overlapped_schedule_lte_10h": overlapped <= limit,
