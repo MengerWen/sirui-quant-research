@@ -137,7 +137,7 @@ def test_global_launcher_has_one_guard_and_no_stage_level_guard(tmp_path: Path) 
     assert "--memory-max 100G" in launcher
     assert "--memory-high 80G" in launcher
     assert "--memory-swap-max 0" in launcher
-    assert "--cpu-quota 1400%" in launcher
+    assert "--cpu-quota 1600%" in launcher
     assert "--watchdog-timeout 7200" in launcher
     assert "--watchdog-check-interval 30" in launcher
     assert "--watchdog-cpu-progress" in launcher

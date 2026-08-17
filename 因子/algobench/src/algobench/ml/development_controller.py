@@ -290,7 +290,7 @@ test -z "$(git status --porcelain=v1)"
 test -x "$ML_PYTHON"
 test -f "$CONTROLLER_CONTRACT"
 exec "$ML_PYTHON" scripts/run_guarded.py \
-  --name "$RUN_ID" --cpu-quota 1400% \
+  --name "$RUN_ID" --cpu-quota 1600% \
   --memory-high 80G --memory-max 100G --memory-swap-max 0 \
   --manifest-out "$RUN_ROOT/guard_manifest.json" --log "$RUN_ROOT/formal.log" \
   --lock-name heavy_task --watchdog-timeout 7200 --watchdog-check-interval 30 \
