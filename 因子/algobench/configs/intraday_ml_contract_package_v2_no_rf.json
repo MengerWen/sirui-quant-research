@@ -27,8 +27,8 @@
       "role": "stage_protocol",
       "path": "intraday_ml_stage_contracts_v5_no_rf.json",
       "schema_version": "intraday_ml_stage_contracts_v5_no_rf",
-      "sha256": "cf3f641cd0da49642c998b4a7e8818a786dd1e5c5adf155834ec2b8003450f96",
-      "logical_hash": "d8aaa58b02c82413433fc183a00345ff5655e1afd9dcf012386655ddf31442a9"
+      "sha256": "034343adca305b818eb5f2132949c028517f49a665eff0873866b21a6d37113e",
+      "logical_hash": "2f567fe047ba9165066625f1cd3ec6cfd5b673e4e3be71444242249969e3482d"
     },
     {
       "role": "performance_admission",
