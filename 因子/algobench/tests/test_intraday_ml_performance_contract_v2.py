@@ -102,6 +102,7 @@ def test_stage_v5_requires_gpu_and_measured_resource_artifacts() -> None:
     assert resources["hard_coded_family_concurrency_forbidden"] is True
     assert resources["formal_launch_without_calibration"] == "forbidden"
     assert resources["smt_scaling_measurement_required"] is True
+    assert resources["cpu_worker_counts_to_measure"] == [1, 12, 16, 24, 32]
     scheduler = stages["scheduler_contract"]
     assert scheduler["kind"] == "cross_stage_global_ready_queue"
     assert scheduler["cpu_gpu_overlap_required"] is True

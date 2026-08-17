@@ -672,17 +672,8 @@ def _validate_stages(doc: Mapping[str, Any]) -> None:
     )
     if any(not isinstance(cpu[key], int) or isinstance(cpu[key], bool) for key in integer_fields):
         raise ContractError("runtime CPU values must be integers")
-    expected_cpu_slots = (
-        16 if doc.get("schema_version") == "intraday_ml_stage_contracts_v2"
-        else 12
-    )
-    expected_scope_cores = (
-        16 if doc.get("schema_version") == "intraday_ml_stage_contracts_v2"
-        else 14
-    )
     if (
-        cpu["scope_quota_cores"] != expected_scope_cores
-        or cpu["dispatch_slots"] != expected_cpu_slots
+        cpu["scope_quota_cores"] != 14 or cpu["dispatch_slots"] != 12
         or not 0 < cpu["dispatch_slots"] <= cpu["scope_quota_cores"] <= 16
         or cpu["per_model_library_threads"] != 1
         or cpu["torch_num_threads"] != 1

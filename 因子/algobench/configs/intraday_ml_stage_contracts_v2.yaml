@@ -8,8 +8,8 @@ contract_compatibility:
   manifest_declaration: incompatible_with_intraday_ml_exact_contract_v1
 runtime_compute:
   cpu:
-    scope_quota_cores: 16
-    dispatch_slots: 16
+    scope_quota_cores: 14
+    dispatch_slots: 12
     per_model_library_threads: 1
     torch_num_threads: 1
     torch_num_interop_threads: 1

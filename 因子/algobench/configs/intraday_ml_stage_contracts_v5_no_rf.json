@@ -125,7 +125,7 @@
     "formal_launch_without_calibration": "forbidden",
     "largest_real_fold_required": true,
     "smt_scaling_measurement_required": true,
-    "cpu_worker_counts_to_measure": [1, 2, 4, 6, 8, 10, 12],
+    "cpu_worker_counts_to_measure": [1, 12, 16, 24, 32],
     "memory_token_rule": "ceil_to_64MiB_of_1.25_times_max_measured_incremental_peak_bytes",
     "concurrency_selection_rule": "highest_measured_aggregate_throughput_subject_to_memory_and_no_degradation",
     "raw_config_scheduler_runtime_value_must_match": true,
