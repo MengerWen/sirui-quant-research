@@ -91,8 +91,9 @@ def test_stage_v5_requires_gpu_and_measured_resource_artifacts() -> None:
     assert backends["cross_backend_equivalence_required"] is False
     assert backends["same_backend_repeatability"] == "bitwise_identical"
     assert backends["gpu_required_families"] == [
-        "adaboost", "xgboost", "ae_ridge", "raw_plus_ae_ridge", "lightgbm",
+        "xgboost", "ae_ridge", "raw_plus_ae_ridge", "lightgbm",
     ]
+    assert "adaboost" in backends["cpu_families"]
     assert backends["gpu_exclusive_token"] == {"name": "gpu0", "capacity": 1}
     assert backends["adaboost"]["algorithm"] == (
         "adaboost_r2_linear_loss_with_exact_presorted_depth_1_or_2_cart"
@@ -115,10 +116,13 @@ def test_stage_v5_requires_gpu_and_measured_resource_artifacts() -> None:
     ]
     environment = stages["environment_contract"]
     exception = environment["source_build_exceptions"]
-    assert list(exception) == ["lightgbm_cuda"]
+    assert list(exception) == [
+        "lightgbm_cuda", "adaboost_native_exact_presort",
+    ]
     assert exception["lightgbm_cuda"]["cmake_flag"] == "-DUSE_CUDA=ON"
     assert exception["lightgbm_cuda"]["exact_source_commit_required"] is True
     assert exception["lightgbm_cuda"]["built_wheel_sha256_required"] is True
+    assert exception["adaboost_native_exact_presort"]["fast_math_forbidden"] is True
     lightgbm = stages["backend_contract"]["lightgbm"]
     assert lightgbm["dataset_construct_device_type_must_match_booster"] is True
     assert lightgbm["use_quantized_grad"] is True
