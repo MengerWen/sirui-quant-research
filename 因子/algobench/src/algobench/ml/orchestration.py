@@ -354,7 +354,8 @@ def render_launcher(
     identity_asserts.extend(_hash_assert(item["manifest_path"], item["manifest_sha256"]) for item in capabilities)
     bwrap: list[str] = [
         "/usr/bin/bwrap", "--unshare-all", "--die-with-parent", "--new-session", "--clearenv",
-        "--ro-bind", "/usr", "/usr", "--ro-bind-try", "/lib", "/lib", "--ro-bind-try", "/lib64", "/lib64",
+        "--ro-bind", "/usr", "/usr", "--ro-bind-try", "/bin", "/bin",
+        "--ro-bind-try", "/lib", "/lib", "--ro-bind-try", "/lib64", "/lib64",
         "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
         "--dir", "/app", "--dir", "/app/config", "--dir", "/app/study", "--dir", "/app/study_tree", "--dir", "/app/context",
         "--dir", "/app/runtime", "--dir", "/app/parents", "--dir", "/cap", "--dir", "/work", "--dir", "/work/output",

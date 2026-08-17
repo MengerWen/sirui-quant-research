@@ -214,6 +214,7 @@ def test_launcher_renderer_is_allowlisted_guarded_and_capability_isolated(tmp_pa
     assert "--watchdog-check-interval 30" in text
     assert "\n    --batch \\\n" in text and "\n    protocol_core \\\n" in text
     assert "/usr/bin/bwrap" in text and "--unshare-all" in text and "--die-with-parent" in text
+    assert "--ro-bind-try \\\n    /bin \\\n    /bin" in text
     assert "--clearenv" in text
     for variable in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS"):
         assert variable in text
