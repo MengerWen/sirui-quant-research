@@ -4,12 +4,22 @@
 from __future__ import annotations
 
 import argparse
+from datetime import date
 import hashlib
 import json
 import math
 import os
 from pathlib import Path
+import sys
 from typing import Any, Mapping
+
+import pyarrow.parquet as pq
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "因子/algobench/src"))
+
+from algobench.ml.splits import inner_walk_forward
 
 
 MIB64 = 64 * 1024**2
@@ -157,19 +167,31 @@ def main() -> int:
     }
     dataset_manifest = _load(args.dataset_manifest)
     fold_inventory = _load(args.fold_inventory)
-    rows_by_date = {
-        str(item["date"]): int(item["rows"])
-        for item in dataset_manifest["transformed_feature_shards"]
+    telemetry = dataset_manifest.get("target_transform_telemetry", {})
+    telemetry_path = Path(str(telemetry.get("path", "")))
+    if (
+        not telemetry_path.is_file()
+        or _sha256(telemetry_path) != telemetry.get("sha256")
+    ):
+        raise RuntimeError("target-transform telemetry identity differs")
+    finite_rows_by_date = {
+        str(item["date"]): int(item["finite_count"])
+        for item in pq.read_table(
+            telemetry_path, columns=["date", "finite_count"],
+        ).to_pylist()
     }
-    inner_folds = fold_inventory.get("inner_folds")
-    if not isinstance(inner_folds, list) or not inner_folds:
-        raise RuntimeError("frozen inner-fold inventory is absent")
+    full_inner_folds = inner_walk_forward(tuple(
+        date.fromisoformat(str(value))
+        for value in dataset_manifest["development_dates"]
+    ))
     largest_fold = max(
-        inner_folds,
-        key=lambda item: sum(rows_by_date[str(value)] for value in item["train_dates"]),
+        full_inner_folds,
+        key=lambda item: sum(
+            finite_rows_by_date[value.isoformat()] for value in item.train_dates
+        ),
     )
     largest_rows = sum(
-        rows_by_date[str(value)] for value in largest_fold["train_dates"]
+        finite_rows_by_date[value.isoformat()] for value in largest_fold.train_dates
     )
     if largest_rows != 777_192:
         raise RuntimeError("largest real fold no longer resolves to 777,192 rows")
@@ -178,7 +200,7 @@ def main() -> int:
         name: _real(
             path, expected_rows=largest_rows,
             dataset_manifest_sha256=dataset_sha,
-            largest_fold_id=str(largest_fold["fold_id"]),
+            largest_fold_id=str(largest_fold.fold_id),
         )
         for name, path in paths.items()
     }
@@ -277,7 +299,7 @@ def main() -> int:
         "frozen_real_data": {
             "dataset_manifest": _source(args.dataset_manifest),
             "fold_inventory": _source(args.fold_inventory),
-            "largest_fold_id": str(largest_fold["fold_id"]),
+            "largest_fold_id": str(largest_fold.fold_id),
             "largest_fold_training_rows": largest_rows,
         },
         "selected_dispatch_slots": selected_slots,
