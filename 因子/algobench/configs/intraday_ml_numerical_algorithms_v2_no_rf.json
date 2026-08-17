@@ -110,7 +110,15 @@
     "full_precision_candidate_ranking_or_selection_equivalence_required": false,
     "non_equivalence_reason": "full_precision_cuda_histogram_failed_same_backend_bitwise_repeatability_and_the_largest_real_fold_comparison_selected_a_different_candidate; deterministic_quantized_cuda_is_frozen_as_an_explicit_distinct_formal_algorithm",
     "cross_algorithm_equivalence_claim_allowed": false,
-    "same_backend_bitwise_repeatability_required": true
+    "same_backend_bitwise_repeatability_required": true,
+    "terminal_checkpoint_semantics": {
+      "trigger": "lightgbm_reports_no_further_positive_gain_before_requested_maximum",
+      "candidate_inventory": "all_registered_checkpoint_candidates_remain_present",
+      "prediction": "requested_checkpoint_uses_the_terminal_booster_with_all_available_trees",
+      "audit": "requested_checkpoint_and_reached_stage_count_and_terminal_reason_required",
+      "candidate_failure": false,
+      "silent_candidate_removal": "forbidden"
+    }
   },
   "pspline_gam": {
     "full_row_basis_sufficient_statistics": "required",

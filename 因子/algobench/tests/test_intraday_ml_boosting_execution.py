@@ -301,7 +301,11 @@ def test_library_boosters_fit_only_the_maximum_checkpoint(monkeypatch, family) -
         for order, checkpoint in enumerate((200, 500, 1000))
     )
     calls = []
-    shared_model = object()
+    class SharedModel:
+        def current_iteration(self) -> int:
+            return 1000
+
+    shared_model = SharedModel()
 
     def fake_fit(*args, rounds, **kwargs):
         calls.append(rounds)
@@ -316,6 +320,38 @@ def test_library_boosters_fit_only_the_maximum_checkpoint(monkeypatch, family) -
     )
     assert calls == [1000]
     assert all(predictors[item.candidate_id].model is shared_model for item in candidates)
+
+
+def test_lightgbm_terminal_model_retains_all_checkpoint_candidates(monkeypatch) -> None:
+    candidates = tuple(
+        PredictiveCandidate(
+            f"lightgbm_{checkpoint}", "lightgbm", "L02", 120,
+            {"marker": "lightgbm"}, checkpoint, order,
+        )
+        for order, checkpoint in enumerate((200, 500, 1000))
+    )
+
+    class TerminalModel:
+        def current_iteration(self) -> int:
+            return 999
+
+    monkeypatch.setattr(
+        "algobench.ml.model_adapters.fit_lightgbm",
+        lambda *args, **kwargs: TerminalModel(),
+    )
+    fit_data = _fit_data()
+    result = fit_checkpoint_group_result(
+        candidates, fit_data.x, fit_data.y, fit_data.sample_weight,
+        row_dates=fit_data.row_dates, seed=20260804,
+        frozen_base_row={"id": "L02", "marker": "lightgbm"},
+    )
+    assert set(result.predictors) == {item.candidate_id for item in candidates}
+    assert result.failures == ()
+    assert result.diagnostics.reached_stage_count == 999
+    assert result.diagnostics.reached_checkpoints == (200, 500, 1000)
+    assert result.diagnostics.termination_reason == (
+        "lightgbm_terminal_no_further_positive_gain"
+    )
 
 
 def test_library_booster_rendering_keeps_one_model_thread() -> None:
