@@ -44,12 +44,34 @@ def _training_rows(row: Mapping[str, Any]) -> int:
     return int(runs[0]["training_rows"]) if isinstance(runs, list) and runs else 0
 
 
-def _real(path: Path) -> Mapping[str, Any]:
-    row = _load(path)
+def _real(
+    path: Path, *, expected_rows: int, dataset_manifest_sha256: str,
+    largest_fold_id: str,
+) -> Mapping[str, Any]:
+    row = dict(_load(path))
+    reported_rows = _training_rows(row)
+    if reported_rows == 0 and row.get("schema_version") == (
+        "intraday_ml_boosting_coarse_real_v2"
+    ):
+        if (
+            row.get("dataset_manifest_sha256") != dataset_manifest_sha256
+            or row.get("fold_id") != largest_fold_id
+            or row.get("row_sampling") != "forbidden_all_rows_used"
+        ):
+            raise RuntimeError(f"coarse full-fold row provenance differs: {path}")
+        # The v2 coarse benchmark originally counted only obsolete .npy shard
+        # names after fitting the verified parquet-backed full fold.  Preserve
+        # the immutable artifact and resolve that metadata-only zero from its
+        # bound manifest/fold inventory; never infer rows from elapsed work.
+        row["reported_training_rows"] = 0
+        row["training_rows"] = expected_rows
+        row["training_rows_resolution"] = (
+            "bound_dataset_manifest_and_largest_fold_inventory"
+        )
     if (
         row.get("status") != "pass"
         or row.get("synthetic_or_sampled_data_used") is not False
-        or _training_rows(row) != 777_192
+        or _training_rows(row) != expected_rows
     ):
         raise RuntimeError(f"artifact is not a passing full real-fold measurement: {path}")
     return row
@@ -116,6 +138,8 @@ def _write_new(path: Path, payload: Mapping[str, Any]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--linear", type=Path, required=True)
+    parser.add_argument("--dataset-manifest", type=Path, required=True)
+    parser.add_argument("--fold-inventory", type=Path, required=True)
     for name in (
         "adaptive-lasso", "sparse-group-lasso", "pcr-ridge", "weighted-pls",
         "regression-tree", "pspline-gam", "adaboost", "hist-gbrt",
@@ -127,9 +151,37 @@ def main() -> int:
 
     paths = {
         key.replace("_", "-"): value for key, value in vars(args).items()
-        if isinstance(value, Path) and key != "output_root"
+        if isinstance(value, Path) and key not in {
+            "output_root", "dataset_manifest", "fold_inventory",
+        }
     }
-    documents = {name: _real(path) for name, path in paths.items()}
+    dataset_manifest = _load(args.dataset_manifest)
+    fold_inventory = _load(args.fold_inventory)
+    rows_by_date = {
+        str(item["date"]): int(item["rows"])
+        for item in dataset_manifest["transformed_feature_shards"]
+    }
+    inner_folds = fold_inventory.get("inner_folds")
+    if not isinstance(inner_folds, list) or not inner_folds:
+        raise RuntimeError("frozen inner-fold inventory is absent")
+    largest_fold = max(
+        inner_folds,
+        key=lambda item: sum(rows_by_date[str(value)] for value in item["train_dates"]),
+    )
+    largest_rows = sum(
+        rows_by_date[str(value)] for value in largest_fold["train_dates"]
+    )
+    if largest_rows != 777_192:
+        raise RuntimeError("largest real fold no longer resolves to 777,192 rows")
+    dataset_sha = _sha256(args.dataset_manifest)
+    documents = {
+        name: _real(
+            path, expected_rows=largest_rows,
+            dataset_manifest_sha256=dataset_sha,
+            largest_fold_id=str(largest_fold["fold_id"]),
+        )
+        for name, path in paths.items()
+    }
     concurrency = documents["concurrency"]
     overlap = documents["overlap"]
     selected_slots = int(concurrency["selected_dispatch_slots"])
@@ -222,6 +274,12 @@ def main() -> int:
         "synthetic_or_sampled_data_used": False,
         "training_rows": 777_192,
         "feature_count": 127,
+        "frozen_real_data": {
+            "dataset_manifest": _source(args.dataset_manifest),
+            "fold_inventory": _source(args.fold_inventory),
+            "largest_fold_id": str(largest_fold["fold_id"]),
+            "largest_fold_training_rows": largest_rows,
+        },
         "selected_dispatch_slots": selected_slots,
         "selected_effective_concurrency": selected_effective,
         "families": families,
