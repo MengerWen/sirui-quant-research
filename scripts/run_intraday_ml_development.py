@@ -170,6 +170,7 @@ def main() -> int:
                 feature_root=capability_path(context, "development_features"),
                 label_root=capability_path(context, "development_labels"),
                 output_root=args.output_root,
+                scratch_root=args.scratch_root,
                 business_revision=context["expected_revision"],
                 numerical_contract=bundle.numerical["numerical_contract"],
                 runtime_compute=bundle.stages["runtime_compute"],

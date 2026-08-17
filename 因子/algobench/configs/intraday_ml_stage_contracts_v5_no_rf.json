@@ -1,0 +1,187 @@
+{
+  "schema_version": "intraday_ml_stage_contracts_v5_no_rf",
+  "validator_policy": {
+    "extra_fields": "forbid",
+    "missing_required_field": "fail",
+    "unknown_enum": "fail",
+    "nonfinite_number": "fail"
+  },
+  "status": "approved_pending_implementation_calibration_and_backend_freeze",
+  "supersedes": "intraday_ml_stage_contracts_v4_no_rf_for_new_no_rf_studies_only",
+  "development_dag": {
+    "required_stage_count": 17,
+    "required_stages": [
+      "source_preflight",
+      "dataset_build",
+      "protocol_core",
+      "raw_linear",
+      "structural_predictive",
+      "nonlinear",
+      "advanced_sparse",
+      "autoencoder",
+      "structural_diagnosis",
+      "combinations_portfolios",
+      "attribution_inputs",
+      "attribution",
+      "pbo_inputs",
+      "pbo",
+      "development_review",
+      "development_result_build",
+      "development_validate"
+    ],
+    "forbidden_stages": ["freeze", "bridge", "final_prediction", "final_evaluation", "result_build"]
+  },
+  "task_granularity_contract": {
+    "default_unit": ["family", "context_fold", "inner_fold", "half_life_H", "configuration_group"],
+    "one_family_one_outer_fold_cohort": "forbidden",
+    "nested_scheduler": "forbidden",
+    "autoencoder_unit": ["context_fold", "inner_fold", "half_life_H", "latent_dimension", "seed"],
+    "autoencoder_shared_fit_heads": ["ae_ridge", "raw_plus_ae_ridge"],
+    "reducer_waits_for_complete_parent_inventory": true
+  },
+  "backend_contract": {
+    "family_backend_frozen_once_before_formal_identity": true,
+    "backend_freeze_artifact": "BACKEND_FREEZE.json",
+    "cross_backend_equivalence_required": false,
+    "cross_backend_equivalence_claim_allowed": false,
+    "same_backend_repeatability": "bitwise_identical",
+    "same_backend_identity_fields": [
+      "gpu_model",
+      "gpu_uuid",
+      "driver_version",
+      "cuda_runtime",
+      "library_versions",
+      "library_build_hashes",
+      "seed",
+      "thread_contract"
+    ],
+    "cpu_families": [
+      "raw_ridge",
+      "raw_lasso",
+      "raw_elastic_net",
+      "adaptive_lasso",
+      "sparse_group_lasso",
+      "pcr_ridge",
+      "weighted_pls",
+      "regression_tree",
+      "adaboost",
+      "hist_gbrt"
+    ],
+    "gpu_required_families": ["xgboost", "ae_ridge", "raw_plus_ae_ridge", "lightgbm"],
+    "gpu_device": "cuda:0",
+    "gpu_exclusive_token": {"name": "gpu0", "capacity": 1},
+    "xgboost": {
+      "device": "cuda",
+      "tree_method": "hist",
+      "matrix": "QuantileDMatrix",
+      "reuse_key": ["context_fold", "inner_fold", "half_life_H", "seed", "max_bin"],
+      "validation_ref_training_matrix": true
+    },
+    "lightgbm": {
+      "device_type": "cuda",
+      "dataset_reuse_key": ["context_fold", "inner_fold", "half_life_H", "seed", "max_bin"],
+      "source_build_exception": "lightgbm_cuda"
+    },
+    "autoencoder": {
+      "device": "cuda:0",
+      "deterministic_algorithms": "required_or_runtime_error",
+      "cpu_fallback_within_same_study": "forbidden"
+    },
+    "pspline_gam": {
+      "candidate_backends": ["cpu_small_matrix", "cuda_small_matrix"],
+      "formal_backend": "freeze_once_from_real_data_cpu_vs_cuda_feasibility_artifact",
+      "fallback_after_identity": "forbidden"
+    }
+  },
+  "thread_identity_contract": {
+    "part_of_numerical_identity": true,
+    "openblas_threads": 1,
+    "mkl_threads": 1,
+    "omp_threads": 1,
+    "numexpr_threads": 1,
+    "torch_intraop_threads": 1,
+    "torch_interop_threads": 1,
+    "tree_library_host_threads_per_task": 1,
+    "runtime_threadpool_audit_required": true
+  },
+  "resource_contract": {
+    "calibration_artifact": "RESOURCE_CALIBRATION.json",
+    "resource_plan_artifact": "RESOURCE_PLAN.json",
+    "hard_coded_family_memory_tokens_forbidden": true,
+    "hard_coded_family_concurrency_forbidden": true,
+    "formal_launch_without_calibration": "forbidden",
+    "largest_real_fold_required": true,
+    "smt_scaling_measurement_required": true,
+    "cpu_worker_counts_to_measure": [1, 2, 4, 6, 8, 10, 12],
+    "memory_token_rule": "ceil_to_64MiB_of_1.25_times_max_measured_incremental_peak_bytes",
+    "concurrency_selection_rule": "highest_measured_aggregate_throughput_subject_to_memory_and_no_degradation",
+    "raw_config_scheduler_runtime_value_must_match": true,
+    "safety_down_throttle": "allowed_and_logged_without_identity_change",
+    "upward_adaptation_after_freeze": "forbidden"
+  },
+  "scheduler_contract": {
+    "kind": "cross_stage_global_ready_queue",
+    "readiness": "all_dag_parent_roles_complete_and_validated",
+    "ordering": "measured_longest_processing_time_first",
+    "cost_features": [
+      "training_rows",
+      "feature_count",
+      "family",
+      "path_length",
+      "historical_iterations",
+      "max_rounds",
+      "checkpoint_count",
+      "num_leaves_or_depth",
+      "half_life_H",
+      "matrix_bytes"
+    ],
+    "inventory_and_progress_cost_units_identical": true,
+    "cpu_gpu_overlap_required": true,
+    "cpu_gpu_memory_tokens_global": true,
+    "stage_barrier_only_for_reducer_or_true_dependency": true,
+    "task_phase_timing_required": [
+      "assembly",
+      "statistics",
+      "solve",
+      "predict",
+      "evaluate",
+      "serialize",
+      "reduce"
+    ]
+  },
+  "environment_contract": {
+    "shared_runtime_environment": "/home/wenjie/hdd-store/.venvs/sirui",
+    "runtime_environment_read_only": true,
+    "binary_wheels_only_default": true,
+    "source_build_exceptions": {
+      "lightgbm_cuda": {
+        "package": "lightgbm",
+        "scope": "single_controlled_deployment_build",
+        "platform": "linux_nvidia_cuda",
+        "cmake_flag": "-DUSE_CUDA=ON",
+        "exact_source_tag_required": true,
+        "exact_source_commit_required": true,
+        "recursive_submodule_commits_required": true,
+        "compiler_cmake_cuda_toolkit_hashes_required": true,
+        "cmake_cuda_architectures_required": true,
+        "build_log_sha256_required": true,
+        "built_wheel_sha256_required": true,
+        "environment_manifest_binding_required": true,
+        "network_access_during_runtime": false
+      }
+    },
+    "all_other_source_builds": "forbidden",
+    "xgboost_cuda_wheel_required": true,
+    "torch_cuda_wheel_required": true,
+    "abi_import_and_device_smoke_required": true
+  },
+  "formal_launch_gate": {
+    "performance_contract": "intraday_ml_performance_admission_v1",
+    "backend_freeze_required": true,
+    "resource_calibration_required": true,
+    "environment_manifest_required": true,
+    "implementation_complete_required": true,
+    "all_tests_pass_required": true,
+    "authorized_before_gate_pass": false
+  }
+}

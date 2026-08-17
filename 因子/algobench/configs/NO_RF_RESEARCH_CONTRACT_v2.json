@@ -1,0 +1,98 @@
+{
+  "schema_version": "intraday_ml_no_rf_research_contract_v2",
+  "validator_policy": {
+    "extra_fields": "forbid",
+    "missing_required_field": "fail",
+    "unknown_enum": "fail",
+    "nonfinite_number": "fail"
+  },
+  "status": "approved_pending_all_implementation_and_admission_gates",
+  "supersedes": "intraday_ml_no_rf_research_contract_v1_for_new_studies_only",
+  "random_forest": {
+    "status": "excluded_by_user_approved_contract",
+    "real_data_fit_allowed": false,
+    "task_dispatch_allowed": false,
+    "parent_eligible": false,
+    "required_for_development": false,
+    "required_for_freeze": false,
+    "required_for_bridge": false,
+    "required_for_final": false
+  },
+  "required_family_inventory": [
+    "raw_ridge",
+    "raw_lasso",
+    "raw_elastic_net",
+    "adaptive_lasso",
+    "sparse_group_lasso",
+    "pcr_ridge",
+    "weighted_pls",
+    "regression_tree",
+    "pspline_gam",
+    "ae_ridge",
+    "raw_plus_ae_ridge",
+    "adaboost",
+    "hist_gbrt",
+    "lightgbm",
+    "xgboost"
+  ],
+  "excluded_family_inventory": ["random_forest"],
+  "deferred_family_inventory": ["spike_and_slab"],
+  "component_contracts": {
+    "numerical": "intraday_ml_numerical_algorithms_v2_no_rf",
+    "candidate_table": "intraday_ml_candidate_tables_v4_no_rf",
+    "stage_protocol": "intraday_ml_stage_contracts_v5_no_rf",
+    "performance_admission": "intraday_ml_performance_admission_v1"
+  },
+  "identity_generation": {
+    "mode": "one_shot",
+    "generate_before_all_implementation_batches_complete": false,
+    "generate_before_real_data_equivalence_pass": false,
+    "generate_before_backend_freeze": false,
+    "generate_before_resource_calibration": false,
+    "generate_before_performance_admission_pass": false,
+    "required_inputs": [
+      "business_revision",
+      "contract_package_hash",
+      "frozen_real_data_identity",
+      "frozen_fold_inventory_hash",
+      "frozen_task_inventory_hash",
+      "backend_freeze_hash",
+      "resource_calibration_hash",
+      "environment_manifest_hash",
+      "performance_admission_hash"
+    ],
+    "generated_identities": [
+      "numerical_logical_hash",
+      "protocol_logical_hash",
+      "selection_universe_hash",
+      "manifest_hash",
+      "study_identity"
+    ],
+    "terminated_study_parent_eligible": false,
+    "old_study_compatibility": "incompatible"
+  },
+  "authorization": {
+    "formal_development": false,
+    "bridge": false,
+    "design_freeze": false,
+    "final": false,
+    "final_label_capability_open": false,
+    "formal_development_can_be_enabled_only_by_performance_admission_pass": true
+  },
+  "scientific_integrity": {
+    "precision_relaxation_allowed": false,
+    "silent_candidate_removal_allowed": false,
+    "partial_run_success_allowed": false,
+    "sampling_or_data_reduction_allowed": false,
+    "boosting_coarse_screen_is_registered_protocol_change": true,
+    "coarse_screen_results_report_eligible": false
+  },
+  "parent_eligibility": {
+    "same_contract_package_required": true,
+    "same_study_identity_required": true,
+    "complete_result_required": true,
+    "validator_passed_required": true,
+    "performance_admission_pass_required": true,
+    "unexpected_excluded_family_policy": "reject"
+  }
+}

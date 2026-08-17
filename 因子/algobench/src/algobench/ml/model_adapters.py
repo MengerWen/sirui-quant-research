@@ -10,8 +10,12 @@ import warnings
 import numpy as np
 
 from .autoencoders import fit_autoencoder
+from .backend_contract import family_backend
 from .contracts import ContractError, logical_hash
-from .gam import PSplineDesign, build_pspline_design, fit_pspline_gam
+from .gam import (
+    PSplineBackfitStatistics, PSplineDesign, build_pspline_design,
+    fit_pspline_gam_backfit, prepare_pspline_backfit_statistics,
+)
 from .linear_models import (
     RIDGE_LAMBDAS, fit_adaptive_lasso, fit_coordinate_descent_path,
     fit_sparse_group_lasso, fit_weighted_ridge, prepare_adaptive_lasso,
@@ -147,8 +151,8 @@ AutoencoderRepresentationKey = tuple[str, int, int, int]
 AutoencoderRepresentationCache = MutableMapping[AutoencoderRepresentationKey, Any]
 PCARepresentationKey = tuple[str, int]
 PCARepresentationCache = MutableMapping[PCARepresentationKey, PCAResult]
-PSplineDesignKey = tuple[str, int]
-PSplineDesignCache = MutableMapping[PSplineDesignKey, PSplineDesign]
+PSplineDesignKey = tuple[object, ...]
+PSplineDesignCache = MutableMapping[PSplineDesignKey, Any]
 SparsePrecomputeCache = MutableMapping[tuple[object, ...], Any]
 
 
@@ -211,12 +215,16 @@ def fit_predictive_candidate(
     pspline_design_cache: PSplineDesignCache | None = None,
     pspline_gram_row_block_size: int | None = None,
     ae_device: str = "cpu",
+    booster_device: str | None = None,
     sparse_precompute_cache: SparsePrecomputeCache | None = None,
     compute_rf_oob_diagnostic: bool = True,
     rf_n_estimators: int = 500,
 ) -> Predictor:
     hp = candidate.hyperparameters
     family = candidate.family
+    resolved_booster_device = (
+        family_backend(family) if booster_device is None else booster_device
+    )
     if family == "raw_ridge":
         return fit_weighted_ridge(
             x, y, sample_weight, normalized_lambda=float(hp["normalized_lambda"]),
@@ -330,39 +338,59 @@ def fit_predictive_candidate(
             x, y, sample_weight, config=hp, seed32=seed, checkpoints=(candidate.checkpoint,),
         )[0]
     if family == "pspline_gam":
-        cache_key: PSplineDesignKey | None = None
+        design_key: PSplineDesignKey | None = None
+        statistics_key: PSplineDesignKey | None = None
         design = None
+        statistics: PSplineBackfitStatistics | None = None
         if pspline_design_cache is not None:
             if not fit_context_id:
                 raise ContractError("P-spline design cache requires a nonempty fit context id")
-            cache_key = (fit_context_id, int(hp["interior_knots"]))
-            if cache_key not in pspline_design_cache:
+            design_key = ("design", fit_context_id, int(hp["interior_knots"]))
+            statistics_key = (
+                "statistics", fit_context_id, candidate.half_life,
+                int(hp["interior_knots"]),
+            )
+            if design_key not in pspline_design_cache:
                 pspline_design_cache.clear()
-            design = pspline_design_cache.get(cache_key)
+            design = pspline_design_cache.get(design_key)
+            statistics = pspline_design_cache.get(statistics_key)
         if design is None:
             design = build_pspline_design(
                 x, interior_knots=int(hp["interior_knots"]),
             )
             if pspline_design_cache is not None:
-                assert cache_key is not None
-                pspline_design_cache[cache_key] = design
-        return fit_pspline_gam(
-            x, y, sample_weight, interior_knots=int(hp["interior_knots"]),
+                assert design_key is not None
+                pspline_design_cache[design_key] = design
+        if statistics is None:
+            statistics = prepare_pspline_backfit_statistics(
+                design, y, sample_weight,
+                row_block_size=(
+                    50_000 if pspline_gram_row_block_size is None
+                    else pspline_gram_row_block_size
+                ),
+            )
+            if pspline_design_cache is not None:
+                assert statistics_key is not None
+                pspline_design_cache[statistics_key] = statistics
+        return fit_pspline_gam_backfit(
+            statistics,
             smoothness_lambda=float(hp["smoothness_lambda"]),
-            design=design, gram_row_block_size=pspline_gram_row_block_size,
         )
     if family == "lightgbm":
         if candidate.checkpoint is None:
             raise ContractError("LightGBM candidate checkpoint is required")
         model = fit_lightgbm(
-            x, y, sample_weight, base_config=frozen_base_row, seed=seed, rounds=candidate.checkpoint,
+            x, y, sample_weight, base_config=frozen_base_row, seed=seed,
+            rounds=candidate.checkpoint,
+            device_type="cuda" if resolved_booster_device == "cuda" else "cpu",
         )
         return BoosterPredictor(model, family, candidate.checkpoint)
     if family == "xgboost":
         if candidate.checkpoint is None:
             raise ContractError("XGBoost candidate checkpoint is required")
         model = fit_xgboost(
-            x, y, sample_weight, base_config=frozen_base_row, seed=seed, rounds=candidate.checkpoint,
+            x, y, sample_weight, base_config=frozen_base_row, seed=seed,
+            rounds=candidate.checkpoint, device=resolved_booster_device,
         )
         return BoosterPredictor(model, family, candidate.checkpoint)
     if family in {"ae_ridge", "raw_plus_ae_ridge"}:
@@ -463,6 +491,7 @@ def fit_checkpoint_group_result(
     pspline_design_cache: PSplineDesignCache | None = None,
     pspline_gram_row_block_size: int | None = None,
     ae_device: str = "cpu",
+    booster_device: str | None = None,
     sparse_precompute_cache: SparsePrecomputeCache | None = None,
     compute_rf_oob_diagnostic: bool = True,
     rf_n_estimators: int = 500,
@@ -471,6 +500,9 @@ def fit_checkpoint_group_result(
     if not candidates or len({checkpoint_group_key(item) for item in candidates}) != 1:
         raise ContractError("checkpoint fit group is empty or not aligned")
     family = candidates[0].family
+    resolved_booster_device = (
+        family_backend(family) if booster_device is None else booster_device
+    )
     checkpoints = sorted({item.checkpoint for item in candidates if item.checkpoint is not None})
     if len(checkpoints) != len(candidates):
         if len(candidates) != 1 or candidates[0].checkpoint is not None:
@@ -486,6 +518,7 @@ def fit_checkpoint_group_result(
                 pspline_design_cache=pspline_design_cache,
                 pspline_gram_row_block_size=pspline_gram_row_block_size,
                 ae_device=ae_device,
+                booster_device=booster_device,
                 sparse_precompute_cache=sparse_precompute_cache,
                 compute_rf_oob_diagnostic=compute_rf_oob_diagnostic,
                 rf_n_estimators=rf_n_estimators,
@@ -571,7 +604,12 @@ def fit_checkpoint_group_result(
         fit = fit_lightgbm if family == "lightgbm" else fit_xgboost
         try:
             model = fit(
-                x, y, sample_weight, base_config=frozen_base_row, seed=seed, rounds=maximum,
+                x, y, sample_weight, base_config=frozen_base_row, seed=seed,
+                rounds=maximum,
+                **(
+                    {"device_type": "cuda" if resolved_booster_device == "cuda" else "cpu"}
+                    if family == "lightgbm" else {"device": resolved_booster_device}
+                ),
             )
         except Exception as exc:
             return _fit_failure_result(candidates, checkpoints, exc)

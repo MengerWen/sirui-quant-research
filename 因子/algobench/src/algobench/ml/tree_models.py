@@ -90,13 +90,17 @@ def load_frozen_family_table(config_path: Path, family_slug: str) -> dict[str, A
     return matches[0]
 
 
-def render_lightgbm_config(base: Mapping[str, Any], *, seed: int) -> dict[str, Any]:
+def render_lightgbm_config(
+    base: Mapping[str, Any], *, seed: int, device_type: str = "cpu",
+) -> dict[str, Any]:
     required = {"id", "num_leaves", "max_depth", "min_data_in_leaf", "feature_fraction", "bagging_fraction", "learning_rate", "lambda_l1", "lambda_l2"}
     if set(base) != required:
         raise ContractError("LightGBM base row schema drift")
+    if device_type not in {"cpu", "cuda"}:
+        raise ContractError("LightGBM backend must be cpu or cuda")
     output = {key: base[key] for key in required - {"id"}}
     output.update({
-        "boosting_type": "gbdt", "objective": "regression_l2", "metric": "None", "device_type": "cpu",
+        "boosting_type": "gbdt", "objective": "regression_l2", "metric": "None", "device_type": device_type,
         "deterministic": True, "force_col_wise": True, "force_row_wise": False, "num_threads": 1,
         "max_bin": 255, "bagging_freq": 1 if base["bagging_fraction"] < 1 else 0,
         "feature_pre_filter": False, "boost_from_average": True, "verbosity": -1,
@@ -106,14 +110,19 @@ def render_lightgbm_config(base: Mapping[str, Any], *, seed: int) -> dict[str, A
     return output
 
 
-def render_xgboost_config(base: Mapping[str, Any], *, seed: int, base_score: float) -> dict[str, Any]:
+def render_xgboost_config(
+    base: Mapping[str, Any], *, seed: int, base_score: float,
+    device: str = "cpu",
+) -> dict[str, Any]:
     required = {"id", "max_depth", "min_child_weight", "subsample", "colsample_bytree", "eta", "reg_lambda"}
     if set(base) != required or not np.isfinite(base_score):
         raise ContractError("XGBoost base row schema drift or invalid base score")
+    if device not in {"cpu", "cuda"}:
+        raise ContractError("XGBoost backend must be cpu or cuda")
     output = {key: base[key] for key in required - {"id"}}
     output.update({
         "booster": "gbtree", "objective": "reg:squarederror", "eval_metric": "rmse", "tree_method": "hist",
-        "device": "cpu", "max_bin": 256, "nthread": 1, "grow_policy": "depthwise", "sampling_method": "uniform",
+        "device": device, "max_bin": 256, "nthread": 1, "grow_policy": "depthwise", "sampling_method": "uniform",
         "gamma": 0.0, "max_delta_step": 0.0, "reg_alpha": 0.0, "seed_per_iteration": False,
         "verbosity": 0, "base_score": float(base_score),
         "seed": derive_seed("xgboost_model", fold="runtime", candidate=str(base["id"]), replicate=seed, master_seed=seed).seed32,
@@ -131,6 +140,7 @@ def require_booster_dependencies(*names: str) -> None:
 def fit_lightgbm(
     x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *,
     base_config: Mapping[str, Any], seed: int, rounds: int = 1000,
+    device_type: str = "cpu", dataset: Any | None = None,
 ):
     require_booster_dependencies("lightgbm")
     import lightgbm as lgb
@@ -138,9 +148,12 @@ def fit_lightgbm(
     features, target, weight = _finite_inputs(x, y, sample_weight)
     if rounds not in {200, 500, 1000}:
         raise ContractError("LightGBM rounds are outside the frozen checkpoints")
-    parameters = render_lightgbm_config(base_config, seed=seed)
-    dataset = lgb.Dataset(features, label=target, weight=weight, free_raw_data=False)
-    model = lgb.train(parameters, dataset, num_boost_round=rounds)
+    parameters = render_lightgbm_config(base_config, seed=seed, device_type=device_type)
+    training = dataset if dataset is not None else lgb.Dataset(
+        features, label=target, weight=weight, free_raw_data=False,
+        params={"max_bin": int(parameters["max_bin"])},
+    )
+    model = lgb.train(parameters, training, num_boost_round=rounds)
     if model.current_iteration() != rounds:
         raise ContractError("LightGBM did not reach the frozen checkpoint")
     return model
@@ -156,6 +169,7 @@ def predict_lightgbm(model: Any, x: np.ndarray, *, checkpoint: int) -> np.ndarra
 def fit_xgboost(
     x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *,
     base_config: Mapping[str, Any], seed: int, rounds: int = 1000,
+    device: str = "cpu", matrix: Any | None = None,
 ):
     require_booster_dependencies("xgboost")
     import xgboost as xgb
@@ -164,9 +178,17 @@ def fit_xgboost(
     if rounds not in {200, 500, 1000}:
         raise ContractError("XGBoost rounds are outside the frozen checkpoints")
     base_score = float(np.average(target, weights=weight))
-    parameters = render_xgboost_config(base_config, seed=seed, base_score=base_score)
-    matrix = xgb.DMatrix(features, label=target, weight=weight, nthread=1)
-    return xgb.train(parameters, matrix, num_boost_round=rounds, verbose_eval=False)
+    parameters = render_xgboost_config(
+        base_config, seed=seed, base_score=base_score, device=device,
+    )
+    training = matrix
+    if training is None:
+        training = (
+            xgb.QuantileDMatrix(features, label=target, weight=weight, nthread=1)
+            if device == "cuda"
+            else xgb.DMatrix(features, label=target, weight=weight, nthread=1)
+        )
+    return xgb.train(parameters, training, num_boost_round=rounds, verbose_eval=False)
 
 
 def predict_xgboost(model: Any, x: np.ndarray, *, checkpoint: int) -> np.ndarray:

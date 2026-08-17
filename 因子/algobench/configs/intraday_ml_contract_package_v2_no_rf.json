@@ -1,0 +1,54 @@
+{
+  "schema_version": "intraday_ml_contract_package_v2_no_rf",
+  "validator_policy": {
+    "extra_fields": "forbid",
+    "missing_required_field": "fail",
+    "unknown_enum": "fail",
+    "nonfinite_number": "fail"
+  },
+  "status": "approved_pending_implementation_and_real_data_admission",
+  "formal_identity_status": "deferred_until_all_gates_pass",
+  "components": [
+    {
+      "role": "numerical",
+      "path": "intraday_ml_numerical_algorithms_v2_no_rf.json",
+      "schema_version": "intraday_ml_numerical_algorithms_v2_no_rf",
+      "sha256": "c962447fa06966cb7b453d58141548c09b34bce61e21827aa6c6133bcafc11e0",
+      "logical_hash": "bc644f1855eb8f485d2d4d1519a97b496590f93b091d87eef2b54af21532fe46"
+    },
+    {
+      "role": "candidate_table",
+      "path": "intraday_ml_candidate_tables_v4_no_rf.json",
+      "schema_version": "intraday_ml_candidate_tables_v4_no_rf",
+      "sha256": "298e4b8fde8d463f8f0e3a002b51d51534725bbf9e1a6378c03b5b936dfc12bc",
+      "logical_hash": "76f15ba55626de12626d20f223c9e1f74a40332f3dab7743d1b0da9ab058f634"
+    },
+    {
+      "role": "stage_protocol",
+      "path": "intraday_ml_stage_contracts_v5_no_rf.json",
+      "schema_version": "intraday_ml_stage_contracts_v5_no_rf",
+      "sha256": "bd08e7d0704df93158db3dd790d7e4c2bd7573e8e154a1622c05e5e7e10c117a",
+      "logical_hash": "522755b8cbc7a6101075982a01eca048a21f46a1fd061cea3f89e3a2cc4875a2"
+    },
+    {
+      "role": "performance_admission",
+      "path": "intraday_ml_performance_admission_v1.json",
+      "schema_version": "intraday_ml_performance_admission_v1",
+      "sha256": "bb85e8645db81f2ddc8792f92ffd5e96947dc1f36375f4ef3f0427ae66496e4e",
+      "logical_hash": "97fc81ac039a5e5297eeaa9f69443a8d57d9b4653172f4c00493cef76aa0e40d"
+    },
+    {
+      "role": "research_contract",
+      "path": "NO_RF_RESEARCH_CONTRACT_v2.json",
+      "schema_version": "intraday_ml_no_rf_research_contract_v2",
+      "sha256": "61d3e653ff13032016fd6c33fb40df5fd4f8a5a47f7f27383148228175933215",
+      "logical_hash": "66eb8328009677637cc96a1c4a42edb52e47b443138506857eab6a37b8a062df"
+    }
+  ],
+  "activation": {
+    "legacy_v1_no_rf_loader_remains_for_terminated_study_audit_only": true,
+    "new_loader_activation_batch": 2,
+    "formal_run_authorized": false,
+    "formal_identity_generation_authorized": false
+  }
+}

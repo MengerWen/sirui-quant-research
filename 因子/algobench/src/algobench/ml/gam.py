@@ -37,6 +37,19 @@ class PSplineDesign:
     interior_knots: int
 
 
+@dataclass(frozen=True)
+class PSplineBackfitStatistics:
+    design: PSplineDesign
+    basis_means: tuple[np.ndarray, ...]
+    block_slices: tuple[slice, ...]
+    block_grams: tuple[np.ndarray, ...]
+    penalties: tuple[np.ndarray, ...]
+    gram: np.ndarray
+    rhs: np.ndarray
+    y_mean: float
+    total_weight: float
+
+
 def second_difference_penalty(n_basis: int) -> np.ndarray:
     if n_basis < 3:
         raise ContractError("cubic P-spline needs at least three basis functions")
@@ -54,7 +67,10 @@ def build_pspline_design(x: np.ndarray, *, interior_knots: int) -> PSplineDesign
     ):
         raise ContractError("P-spline design inputs are invalid")
     width = interior_knots + 3
-    raw_design = np.empty((features.shape[0], features.shape[1] * width), dtype=np.float64)
+    raw_design = np.empty(
+        (features.shape[0], features.shape[1] * width), dtype=np.float64,
+        order="F",
+    )
     transformers: list[SplineTransformer] = []
     block_widths: list[int] = []
     offset = 0
@@ -74,6 +90,147 @@ def build_pspline_design(x: np.ndarray, *, interior_knots: int) -> PSplineDesign
     raw_design.setflags(write=False)
     return PSplineDesign(
         tuple(transformers), raw_design, tuple(block_widths), interior_knots,
+    )
+
+
+def prepare_pspline_backfit_statistics(
+    design: PSplineDesign,
+    y: np.ndarray,
+    sample_weight: np.ndarray,
+    *,
+    row_block_size: int = 50_000,
+) -> PSplineBackfitStatistics:
+    """Reduce the full-row spline problem to reusable small-matrix statistics.
+
+    The O(n) scan is performed once for an exact (fold, H, knot-count) key.
+    Every smoothness candidate thereafter solves only the frozen basis Gram.
+    Chunking bounds temporary memory and avoids re-reading the raw design for
+    every backfitting sweep or lambda.
+    """
+
+    target = np.asarray(y, dtype=np.float64)
+    weight = np.asarray(sample_weight, dtype=np.float64)
+    if (
+        target.shape != (design.raw_design.shape[0],)
+        or weight.shape != target.shape
+        or not np.isfinite(target).all()
+        or not np.isfinite(weight).all()
+        or np.any(weight < 0)
+        or float(weight.sum()) <= 0
+    ):
+        raise ContractError("P-spline backfit inputs are invalid")
+    total = float(weight.sum())
+    y_mean = float(np.average(target, weights=weight))
+    basis_means: list[np.ndarray] = []
+    block_slices: list[slice] = []
+    block_grams: list[np.ndarray] = []
+    penalties: list[np.ndarray] = []
+    offset = 0
+    for width in design.block_widths:
+        block_slice = slice(offset, offset + width)
+        block = design.raw_design[:, block_slice]
+        mean = np.average(block, axis=0, weights=weight)
+        raw_gram = block.T @ (weight[:, None] * block)
+        centered_gram = raw_gram - total * np.outer(mean, mean)
+        centered_gram = 0.5 * (centered_gram + centered_gram.T)
+        basis_means.append(mean)
+        block_slices.append(block_slice)
+        block_grams.append(centered_gram)
+        penalties.append(second_difference_penalty(width))
+        offset += width
+    centered_target = target - y_mean
+    gram, rhs = _chunked_gram_rhs(
+        design,
+        tuple(basis_means),
+        tuple(block_slices),
+        weight,
+        centered_target,
+        row_block_size=row_block_size,
+    )
+    gram = 0.5 * (gram + gram.T)
+    return PSplineBackfitStatistics(
+        design=design,
+        basis_means=tuple(basis_means),
+        block_slices=tuple(block_slices),
+        block_grams=tuple(block_grams),
+        penalties=tuple(penalties),
+        gram=gram,
+        rhs=rhs,
+        y_mean=y_mean,
+        total_weight=total,
+    )
+
+
+def _centered_block_matvec(
+    block: np.ndarray, mean: np.ndarray, coefficient: np.ndarray,
+) -> np.ndarray:
+    return block @ coefficient - float(mean @ coefficient)
+
+
+def _centered_block_rhs(
+    block: np.ndarray, mean: np.ndarray, weighted_values: np.ndarray,
+) -> np.ndarray:
+    return block.T @ weighted_values - mean * float(weighted_values.sum())
+
+
+def fit_pspline_gam_backfit(
+    prepared: PSplineBackfitStatistics,
+    *,
+    smoothness_lambda: float,
+    initial_coefficients: tuple[np.ndarray, ...] | None = None,
+    max_sweeps: int = 1000,
+    relative_update_tolerance: float = 1.0e-10,
+    kkt_tolerance: float = 1.0e-7,
+) -> PSplineFit:
+    """Solve the exact additive penalized loss from reusable statistics.
+
+    ``max_sweeps`` and update/KKT tolerances remain accepted for API
+    compatibility, but the v2 backend uses a direct small-matrix solve.  This
+    preserves the original coefficient and EDF definitions while eliminating
+    all n-row work from the lambda path.
+    """
+
+    if smoothness_lambda not in {100.0, 10.0, 1.0, 0.1}:
+        raise ContractError("P-spline smoothness lambda is outside the frozen table")
+    if max_sweeps <= 0 or relative_update_tolerance <= 0 or kkt_tolerance <= 0:
+        raise ContractError("P-spline backfit convergence contract is invalid")
+    widths = prepared.design.block_widths
+    if initial_coefficients is not None and (
+        len(initial_coefficients) != len(widths)
+        or any(
+            np.asarray(value).shape != (width,)
+            for value, width in zip(initial_coefficients, widths, strict=True)
+        )
+    ):
+        raise ContractError("P-spline warm start does not align")
+    penalty = np.zeros_like(prepared.gram)
+    offset = 0
+    for block_penalty in prepared.penalties:
+        width = block_penalty.shape[0]
+        penalty[offset:offset + width, offset:offset + width] = block_penalty
+        offset += width
+    system = prepared.gram + prepared.total_weight * smoothness_lambda * penalty
+    diagonal_scale = float(np.trace(system) / system.shape[0])
+    if not np.isfinite(diagonal_scale) or diagonal_scale <= 0.0:
+        raise ContractError("P-spline sufficient-statistic system scale is invalid")
+    stabilized = system + (
+        PSPLINE_LINEAR_SYSTEM_RELATIVE_JITTER * diagonal_scale
+    ) * np.eye(system.shape[0])
+    coefficient = np.linalg.solve(stabilized, prepared.rhs)
+    residual = float(
+        np.linalg.norm(stabilized @ coefficient - prepared.rhs)
+        / max(1.0, np.linalg.norm(prepared.rhs))
+    )
+    if not np.isfinite(coefficient).all() or residual > 1.0e-8:
+        raise ContractError(f"P-spline sufficient-statistic solve failed: {residual}")
+    edf = float(np.trace(np.linalg.solve(stabilized, prepared.gram)))
+    coefficients = tuple(np.split(coefficient, np.cumsum(widths)[:-1]))
+    return PSplineFit(
+        prepared.design.transformers,
+        prepared.basis_means,
+        coefficients,
+        prepared.y_mean,
+        edf,
     )
 
 

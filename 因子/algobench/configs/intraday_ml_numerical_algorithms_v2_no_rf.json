@@ -1,0 +1,118 @@
+{
+  "schema_version": "intraday_ml_numerical_algorithms_v2_no_rf",
+  "validator_policy": {
+    "extra_fields": "forbid",
+    "missing_required_field": "fail",
+    "unknown_enum": "fail",
+    "nonfinite_number": "fail"
+  },
+  "status": "approved_pending_implementation_and_real_data_equivalence",
+  "supersedes": "intraday_ml_numerical_algorithms_v1_for_new_no_rf_studies_only",
+  "scientific_invariants": {
+    "statistical_compute_dtype": "float64",
+    "coordinate_solver_tolerance": 1e-08,
+    "per_sample_dual_gap_threshold": 1e-07,
+    "selector_equality_atol": 1e-12,
+    "candidate_axes_unchanged_except_registered_boosting_coarse_screen": true,
+    "folds_dates_rows_and_features_unchanged": true,
+    "sampling_or_data_reduction_allowed": false,
+    "silent_candidate_removal_allowed": false
+  },
+  "coordinate_descent": {
+    "families": ["raw_lasso", "raw_elastic_net", "adaptive_lasso"],
+    "objective": "unchanged_normalized_weighted_objective_from_PLAN_11A_1",
+    "selection": "cyclic",
+    "warm_start_order": "strong_to_weak",
+    "fit_intercept": false,
+    "solver_tolerance": 1e-08,
+    "convergence": {
+      "finite_coefficients_required": true,
+      "finite_dual_gap_required": true,
+      "dual_gap_threshold": 1e-07,
+      "dual_gap_unit": "per_sample_after_sklearn_internal_dual_gap_divided_by_n_samples",
+      "n_iter_is_diagnostic_only": true,
+      "max_iter_reached_is_diagnostic_only": true
+    },
+    "iteration_budget": {
+      "initial_iterations": 1000000,
+      "continuation_chunk_iterations": 1000000,
+      "maximum_total_iterations": 20000000,
+      "continue_from_last_coefficients": true,
+      "precision_relaxation_allowed": false
+    },
+    "candidate_failure_policy": "stop_failed_preserve_candidate_and_evidence_never_drop_and_continue",
+    "required_diagnostics": [
+      "n_iter_total",
+      "max_iter_reached",
+      "per_sample_dual_gap",
+      "finite_coefficients",
+      "continuation_count",
+      "wall_seconds"
+    ]
+  },
+  "sufficient_statistics": {
+    "activation": "required",
+    "families": [
+      "raw_ridge",
+      "raw_lasso",
+      "raw_elastic_net",
+      "adaptive_lasso",
+      "sparse_group_lasso",
+      "pcr_ridge",
+      "weighted_pls"
+    ],
+    "shared_key": ["context_fold", "inner_fold", "half_life_H"],
+    "values": [
+      "weight_sum",
+      "weighted_x_mean",
+      "weighted_y_mean",
+      "weighted_centered_xtx",
+      "weighted_centered_xty",
+      "weighted_centered_yty"
+    ],
+    "dtype": "float64",
+    "construction": "chunked_full_row_scan_with_stable_accumulation",
+    "full_transformed_design_prematerialization": "forbidden",
+    "lasso_elastic_net_reuse_same_gram_and_xty": true,
+    "adaptive_lasso_diagonal_rescaling_from_shared_statistics": true,
+    "sparse_group_lasso_lipschitz_from_shared_gram": true,
+    "pcr_covariance_from_shared_gram": true,
+    "weighted_pls_covariance_from_shared_statistics": true,
+    "mathematical_equivalence_to_weighted_design_matrix": "required",
+    "real_data_equivalence_gate": "intraday_ml_performance_admission_v1"
+  },
+  "validation_prediction": {
+    "path_coefficient_matrix_multiply": "required",
+    "validation_day_matrix_reads": "once_per_path_and_day",
+    "candidate_by_candidate_design_matrix_reread": "forbidden",
+    "daily_rankic_semantics": "unchanged"
+  },
+  "large_array_identity": {
+    "hash_algorithm": "sha256",
+    "streaming_chunked_hash_required": true,
+    "array_tobytes_allowed": false,
+    "write_and_hash_single_pass_required": true,
+    "post_write_full_matrix_rescan": "forbidden_unless_corruption_recovery_investigation",
+    "immutable_input_identity_validation": "once_at_plan_boundary",
+    "worker_repeated_full_finite_scan": "forbidden"
+  },
+  "pspline_gam": {
+    "full_row_basis_sufficient_statistics": "required",
+    "backfitting_over_small_matrices": "required",
+    "repeated_full_training_matrix_scan_per_sweep": "forbidden",
+    "cpu_and_cuda_small_matrix_backends_to_benchmark": true,
+    "formal_backend_selected_once_before_identity": true,
+    "precision_and_stopping_thresholds": "unchanged"
+  },
+  "equivalence": {
+    "data": "frozen_real_development_data",
+    "fold": "largest_inner_fold_by_training_row_count",
+    "row_sampling": "forbidden",
+    "coefficient_compare": {"atol": 1e-10, "rtol": 1e-08},
+    "nonzero_support": "exact_same_set_at_abs_gt_1e-10",
+    "prediction_compare": {"atol": 1e-10, "rtol": 1e-08},
+    "daily_rankic_compare": {"atol": 1e-12, "rtol": 0.0},
+    "selected_candidate": "exact_same_id",
+    "failure_action": "stop_failed_no_formal_identity"
+  }
+}

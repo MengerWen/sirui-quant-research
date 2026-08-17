@@ -1553,10 +1553,15 @@ def _run_predictive_batch_serial(
         raise ContractError("runtime GPU routing contract is absent")
     allowed_gpu_families = tuple(gpu.get("allowed_families", ()))
     ae_device = str(gpu.get("device")) if batch == "autoencoder" else "cpu"
-    if batch == "autoencoder" and (
-        allowed_gpu_families or ae_device != "cpu" or int(gpu.get("workers", -1)) != 0
-    ):
-        raise ContractError("autoencoder batch must use the frozen CPU-only route")
+    if batch == "autoencoder":
+        gpu_enabled = int(gpu.get("workers", -1)) == 1
+        if gpu_enabled and (
+            ae_device != "cuda:0"
+            or not {"ae_ridge", "raw_plus_ae_ridge"}.issubset(allowed_gpu_families)
+        ):
+            raise ContractError("autoencoder CUDA route differs from the backend contract")
+        if not gpu_enabled and (ae_device != "cpu" or allowed_gpu_families):
+            raise ContractError("legacy autoencoder CPU route is inconsistent")
     manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
     folds = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
     batch_families = PREDICTIVE_BATCH_FAMILIES[batch]
@@ -1967,6 +1972,7 @@ def run_predictive_batch(
     feature_root: Path,
     label_root: Path,
     output_root: Path,
+    scratch_root: Path | None = None,
     business_revision: str,
     numerical_contract: Mapping[str, Any],
     runtime_compute: Mapping[str, Any],
@@ -1995,7 +2001,11 @@ def run_predictive_batch(
         validate_no_rf_family_universe(
             selected_families, no_rf_contract, purpose=f"{batch}_execution",
         )
-    shard_root = output_root / ".predictive_scheduler"
+    shard_root = (
+        Path(scratch_root) / "predictive_scheduler"
+        if scratch_root is not None
+        else output_root / ".predictive_scheduler"
+    )
     fold_document = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
     outer_ids = tuple(item["fold_id"] for item in fold_document["outer_folds"])
     rf_input_hashes = {

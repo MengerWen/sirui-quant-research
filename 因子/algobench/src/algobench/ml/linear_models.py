@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from typing import Iterable, Literal, Sequence
 
 import numpy as np
-from sklearn.linear_model import ElasticNet, Lasso
+from sklearn.linear_model import enet_path
 
 from .contracts import ContractError
 
@@ -16,6 +16,12 @@ LASSO_FRACTIONS = (1.0, 0.3, 0.1, 0.03, 0.01, 0.003, 0.001)
 ELASTIC_FRACTIONS = (0.3, 0.1, 0.03, 0.01, 0.003, 0.001)
 ELASTIC_L1_RATIOS = (0.1, 0.5, 0.9)
 COEFFICIENT_ZERO_ATOL = 1.0e-10
+COORDINATE_SOLVER_TOL = 1.0e-8
+COORDINATE_DUAL_GAP_THRESHOLD = 1.0e-7
+COORDINATE_INITIAL_ITERATIONS = 1_000_000
+COORDINATE_CONTINUATION_ITERATIONS = 1_000_000
+COORDINATE_MAX_TOTAL_ITERATIONS = 20_000_000
+SUFFICIENT_STATISTICS_ROW_BLOCK_SIZE = 50_000
 
 
 @dataclass(frozen=True)
@@ -52,6 +58,87 @@ def _validate_fit_inputs(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray
     return features, target, weight
 
 
+@dataclass(frozen=True)
+class WeightedSufficientStatistics:
+    """Complete float64 statistics for a centered weighted quadratic loss."""
+
+    total_weight: float
+    row_count: int
+    feature_count: int
+    x_mean: np.ndarray
+    y_mean: float
+    gram: np.ndarray
+    rhs: np.ndarray
+    y_quadratic: float
+
+    def __post_init__(self) -> None:
+        if (
+            not np.isfinite(self.total_weight) or self.total_weight <= 0
+            or self.row_count <= 0 or self.feature_count <= 0
+            or self.x_mean.shape != (self.feature_count,)
+            or self.gram.shape != (self.feature_count, self.feature_count)
+            or self.rhs.shape != (self.feature_count,)
+            or not np.isfinite(self.x_mean).all()
+            or not np.isfinite(self.y_mean)
+            or not np.isfinite(self.gram).all()
+            or not np.isfinite(self.rhs).all()
+            or not np.isfinite(self.y_quadratic)
+            or self.y_quadratic < -1.0e-12
+        ):
+            raise ContractError("weighted sufficient statistics are invalid")
+
+
+def prepare_weighted_sufficient_statistics(
+    x: np.ndarray,
+    y: np.ndarray,
+    sample_weight: np.ndarray,
+    *,
+    row_block_size: int = SUFFICIENT_STATISTICS_ROW_BLOCK_SIZE,
+) -> WeightedSufficientStatistics:
+    """Reduce all fit rows to centered Gram/X'y/y'y statistics.
+
+    The two full-row passes are bounded and happen once per exact fold/H key.
+    Every solver path thereafter works only on O(p^2) state.
+    """
+
+    features, target, weight = _validate_fit_inputs(x, y, sample_weight)
+    if not isinstance(row_block_size, int) or isinstance(row_block_size, bool) or row_block_size <= 0:
+        raise ContractError("sufficient-statistics row_block_size must be positive")
+    total = float(weight.sum(dtype=np.float64))
+    x_mean = np.average(features, axis=0, weights=weight).astype(np.float64, copy=False)
+    y_mean = float(np.average(target, weights=weight))
+    feature_count = int(features.shape[1])
+    gram = np.zeros((feature_count, feature_count), dtype=np.float64)
+    rhs = np.zeros(feature_count, dtype=np.float64)
+    y_quadratic = 0.0
+    for start in range(0, features.shape[0], row_block_size):
+        stop = min(start + row_block_size, features.shape[0])
+        block_x = np.asarray(features[start:stop], dtype=np.float64) - x_mean
+        block_y = np.asarray(target[start:stop], dtype=np.float64) - y_mean
+        block_weight = np.asarray(weight[start:stop], dtype=np.float64)
+        weighted_x = block_weight[:, None] * block_x
+        gram += block_x.T @ weighted_x
+        rhs += block_x.T @ (block_weight * block_y)
+        y_quadratic += float(np.dot(block_weight, block_y * block_y))
+    gram /= total
+    rhs /= total
+    y_quadratic /= total
+    gram = 0.5 * (gram + gram.T)
+    scale = max(1.0, float(np.max(np.abs(gram))))
+    if float(np.linalg.eigvalsh(gram)[0]) < -1.0e-10 * scale:
+        raise ContractError("weighted sufficient-statistic Gram is not positive semidefinite")
+    return WeightedSufficientStatistics(
+        total_weight=total,
+        row_count=int(features.shape[0]),
+        feature_count=feature_count,
+        x_mean=np.asarray(x_mean, dtype=np.float64),
+        y_mean=y_mean,
+        gram=gram,
+        rhs=rhs,
+        y_quadratic=max(0.0, float(y_quadratic)),
+    )
+
+
 def weighted_center(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
     features, target, weight = _validate_fit_inputs(x, y, sample_weight)
     x_mean = np.average(features, axis=0, weights=weight)
@@ -62,23 +149,31 @@ def weighted_center(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray) -> 
 def fit_weighted_ridge(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, normalized_lambda: float) -> LinearFit:
     if normalized_lambda < 0:
         raise ContractError("normalized_lambda must be nonnegative")
-    features, target, weight = _validate_fit_inputs(x, y, sample_weight)
-    centered_x, centered_y, x_mean, y_mean = weighted_center(features, target, weight)
-    total = float(weight.sum())
-    gram = centered_x.T @ (weight[:, None] * centered_x)
-    rhs = centered_x.T @ (weight * centered_y)
-    system = gram + total * normalized_lambda * np.eye(features.shape[1])
+    stats = prepare_weighted_sufficient_statistics(x, y, sample_weight)
+    return fit_weighted_ridge_from_statistics(stats, normalized_lambda=normalized_lambda)
+
+
+def fit_weighted_ridge_from_statistics(
+    stats: WeightedSufficientStatistics, *, normalized_lambda: float,
+) -> LinearFit:
+    if normalized_lambda < 0:
+        raise ContractError("normalized_lambda must be nonnegative")
+    system = stats.gram + normalized_lambda * np.eye(stats.feature_count)
     try:
-        coefficient = np.linalg.solve(system, rhs)
+        coefficient = np.linalg.solve(system, stats.rhs)
     except np.linalg.LinAlgError as exc:
         raise ContractError("weighted Ridge SPD solve failed") from exc
-    residual = float(np.linalg.norm(system @ coefficient - rhs) / max(1.0, np.linalg.norm(rhs)))
+    residual = float(
+        np.linalg.norm(system @ coefficient - stats.rhs)
+        / max(1.0, np.linalg.norm(stats.rhs))
+    )
     if not np.isfinite(coefficient).all() or residual > 1.0e-9:
         raise ContractError(f"weighted Ridge solution residual failed: {residual}")
-    intercept = float(y_mean - x_mean @ coefficient)
+    intercept = float(stats.y_mean - stats.x_mean @ coefficient)
     return LinearFit(
         family="raw_ridge", coefficient=coefficient, intercept=intercept,
-        normalized_lambda=float(normalized_lambda), raw_alpha=total * normalized_lambda,
+        normalized_lambda=float(normalized_lambda),
+        raw_alpha=stats.total_weight * normalized_lambda,
         converged=True, iterations=None, dual_gap=None, residual=residual,
         nonzero_count=int(np.count_nonzero(np.abs(coefficient) > COEFFICIENT_ZERO_ATOL)),
     )
@@ -92,32 +187,40 @@ def fit_weighted_ridge_path(
     normalized_lambdas: Sequence[float] = RIDGE_LAMBDAS,
 ) -> tuple[LinearFit, ...]:
     """Fit the frozen Ridge grid from one weighted sufficient-statistic pass."""
+    stats = prepare_weighted_sufficient_statistics(x, y, sample_weight)
+    return fit_weighted_ridge_path_from_statistics(stats, normalized_lambdas=normalized_lambdas)
+
+
+def fit_weighted_ridge_path_from_statistics(
+    stats: WeightedSufficientStatistics,
+    *,
+    normalized_lambdas: Sequence[float] = RIDGE_LAMBDAS,
+) -> tuple[LinearFit, ...]:
     lambdas = tuple(float(value) for value in normalized_lambdas)
     if not lambdas or any(value < 0 for value in lambdas) or lambdas != tuple(sorted(lambdas, reverse=True)):
         raise ContractError("Ridge path must be nonempty and strong-to-weak")
-    features, target, weight = _validate_fit_inputs(x, y, sample_weight)
-    centered_x, centered_y, x_mean, y_mean = weighted_center(features, target, weight)
-    total = float(weight.sum())
-    gram = centered_x.T @ (weight[:, None] * centered_x)
-    rhs = centered_x.T @ (weight * centered_y)
-    eigenvalues, eigenvectors = np.linalg.eigh(gram)
+    eigenvalues, eigenvectors = np.linalg.eigh(stats.gram)
     if float(eigenvalues.min()) < -1e-8 * max(1.0, float(eigenvalues.max())):
         raise ContractError("weighted Ridge Gram matrix is not positive semidefinite")
-    projected = eigenvectors.T @ rhs
+    projected = eigenvectors.T @ stats.rhs
     fits: list[LinearFit] = []
     for normalized_lambda in lambdas:
-        denominator = np.maximum(eigenvalues, 0.0) + total * normalized_lambda
+        denominator = np.maximum(eigenvalues, 0.0) + normalized_lambda
         if np.any(denominator <= 0):
             raise ContractError("unregularized singular Ridge candidate is invalid")
         coefficient = eigenvectors @ (projected / denominator)
-        system = gram + total * normalized_lambda * np.eye(features.shape[1])
-        residual = float(np.linalg.norm(system @ coefficient - rhs) / max(1.0, np.linalg.norm(rhs)))
+        system = stats.gram + normalized_lambda * np.eye(stats.feature_count)
+        residual = float(
+            np.linalg.norm(system @ coefficient - stats.rhs)
+            / max(1.0, np.linalg.norm(stats.rhs))
+        )
         if not np.isfinite(coefficient).all() or residual > 1.0e-8:
             raise ContractError(f"weighted Ridge path residual failed: {residual}")
         fits.append(LinearFit(
             family="raw_ridge", coefficient=coefficient,
-            intercept=float(y_mean - x_mean @ coefficient),
-            normalized_lambda=normalized_lambda, raw_alpha=total * normalized_lambda,
+            intercept=float(stats.y_mean - stats.x_mean @ coefficient),
+            normalized_lambda=normalized_lambda,
+            raw_alpha=stats.total_weight * normalized_lambda,
             converged=True, iterations=None, dual_gap=None, residual=residual,
             nonzero_count=int(np.count_nonzero(np.abs(coefficient) > COEFFICIENT_ZERO_ATOL)),
         ))
@@ -127,9 +230,16 @@ def fit_weighted_ridge_path(
 def weighted_lambda_max(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, l1_ratio: float = 1.0) -> float:
     if not 0 < l1_ratio <= 1:
         raise ContractError("l1_ratio must be in (0,1]")
-    features, target, weight = _validate_fit_inputs(x, y, sample_weight)
-    centered_x, centered_y, _, _ = weighted_center(features, target, weight)
-    return float(np.max(np.abs(centered_x.T @ (weight * centered_y))) / (weight.sum() * l1_ratio))
+    stats = prepare_weighted_sufficient_statistics(x, y, sample_weight)
+    return weighted_lambda_max_from_statistics(stats, l1_ratio=l1_ratio)
+
+
+def weighted_lambda_max_from_statistics(
+    stats: WeightedSufficientStatistics, *, l1_ratio: float = 1.0,
+) -> float:
+    if not 0 < l1_ratio <= 1:
+        raise ContractError("l1_ratio must be in (0,1]")
+    return float(np.max(np.abs(stats.rhs)) / l1_ratio)
 
 
 def _weighted_sklearn_design(x: np.ndarray, y: np.ndarray, weight: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
@@ -141,10 +251,15 @@ def _weighted_sklearn_design(x: np.ndarray, y: np.ndarray, weight: np.ndarray) -
 @dataclass(frozen=True)
 class CoordinateDescentPrecompute:
     lambda_max: float
-    transformed_x: np.ndarray
-    transformed_y: np.ndarray
-    x_mean: np.ndarray
-    y_mean: float
+    statistics: WeightedSufficientStatistics
+
+    @property
+    def x_mean(self) -> np.ndarray:
+        return self.statistics.x_mean
+
+    @property
+    def y_mean(self) -> float:
+        return self.statistics.y_mean
 
 
 @dataclass(frozen=True)
@@ -163,15 +278,107 @@ class CoordinateDescentPathResult:
 
 def prepare_coordinate_descent(
     x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, l1_ratio: float,
+    statistics: WeightedSufficientStatistics | None = None,
 ) -> CoordinateDescentPrecompute:
-    features, target, weight = _validate_fit_inputs(x, y, sample_weight)
-    lambda_max = weighted_lambda_max(features, target, weight, l1_ratio=l1_ratio)
-    transformed_x, transformed_y, x_mean, y_mean = _weighted_sklearn_design(
-        features, target, weight,
+    stats = statistics or prepare_weighted_sufficient_statistics(x, y, sample_weight)
+    lambda_max = weighted_lambda_max_from_statistics(stats, l1_ratio=l1_ratio)
+    return CoordinateDescentPrecompute(lambda_max, stats)
+
+
+def _elastic_net_dual_gap(
+    stats: WeightedSufficientStatistics,
+    coefficient: np.ndarray,
+    *,
+    alpha: float,
+    l1_ratio: float,
+) -> float:
+    """Return sklearn-compatible per-sample ElasticNet primal/dual gap."""
+
+    beta = alpha * (1.0 - l1_ratio)
+    l1_reg = alpha * l1_ratio
+    gram_beta = stats.gram @ coefficient
+    residual_quadratic = max(
+        0.0,
+        float(
+            stats.y_quadratic
+            - 2.0 * np.dot(stats.rhs, coefficient)
+            + np.dot(coefficient, gram_beta)
+        ),
     )
-    return CoordinateDescentPrecompute(
-        lambda_max, transformed_x, transformed_y, x_mean, y_mean,
+    dual_vector = stats.rhs - gram_beta - beta * coefficient
+    dual_norm = float(np.max(np.abs(dual_vector)))
+    if dual_norm > l1_reg:
+        const = l1_reg / dual_norm
+        dual_residual_quadratic = residual_quadratic * const * const
+        gap = 0.5 * (residual_quadratic + dual_residual_quadratic)
+    else:
+        const = 1.0
+        gap = residual_quadratic
+    residual_dot_y = stats.y_quadratic - float(np.dot(stats.rhs, coefficient))
+    gap += (
+        l1_reg * float(np.abs(coefficient).sum())
+        - const * residual_dot_y
+        + 0.5 * beta * (1.0 + const * const) * float(np.dot(coefficient, coefficient))
     )
+    return max(0.0, float(gap))
+
+
+def _fit_coordinate_descent_from_statistics(
+    stats: WeightedSufficientStatistics,
+    *,
+    alpha: float,
+    l1_ratio: float,
+    initial_coefficient: np.ndarray,
+) -> tuple[np.ndarray, int, float]:
+    coefficient = np.asarray(initial_coefficient, dtype=np.float64).copy()
+    if coefficient.shape != (stats.feature_count,):
+        raise ContractError("coordinate-descent warm start shape differs")
+    gradient = stats.gram @ coefficient - stats.rhs
+    l1_penalty = alpha * l1_ratio
+    l2_penalty = alpha * (1.0 - l1_ratio)
+    diagonal = np.diag(stats.gram) + l2_penalty
+    if np.any(diagonal <= 0) or not np.isfinite(diagonal).all():
+        raise ContractError("coordinate-descent Gram diagonal is degenerate")
+    last_gap = _elastic_net_dual_gap(
+        stats, coefficient, alpha=alpha, l1_ratio=l1_ratio,
+    )
+    # Match sklearn's internal ``tol * (y_centered @ y_centered)`` stopping
+    # scale.  The public 1e-7 per-sample gap remains the eligibility contract,
+    # but it is intentionally not used as a looser solver stopping target.
+    # Buying the tighter solve on a 127x127 Gram keeps the optimized path
+    # numerically equivalent to the preregistered design-matrix solver.
+    solver_gap_tolerance = min(
+        COORDINATE_DUAL_GAP_THRESHOLD,
+        COORDINATE_SOLVER_TOL * stats.y_quadratic,
+    )
+    if last_gap <= solver_gap_tolerance:
+        return coefficient, 0, last_gap
+    for iteration in range(1, COORDINATE_MAX_TOTAL_ITERATIONS + 1):
+        max_update = 0.0
+        max_coefficient = 0.0
+        for feature in range(stats.feature_count):
+            old = coefficient[feature]
+            # gradient = G @ coefficient - rhs, so the coordinate-wise
+            # partial residual correlation is G[j, j] * old - gradient[j].
+            partial = stats.gram[feature, feature] * old - gradient[feature]
+            updated = np.sign(partial) * max(abs(partial) - l1_penalty, 0.0) / diagonal[feature]
+            delta = float(updated - old)
+            if delta != 0.0:
+                coefficient[feature] = updated
+                gradient += delta * stats.gram[:, feature]
+                max_update = max(max_update, abs(delta))
+            max_coefficient = max(max_coefficient, abs(float(updated)))
+        relative_update = max_update / max(1.0, max_coefficient)
+        if relative_update <= COORDINATE_SOLVER_TOL or iteration % 100 == 0:
+            last_gap = _elastic_net_dual_gap(
+                stats, coefficient, alpha=alpha, l1_ratio=l1_ratio,
+            )
+            if np.isfinite(last_gap) and last_gap <= solver_gap_tolerance:
+                return coefficient, iteration, last_gap
+    last_gap = _elastic_net_dual_gap(
+        stats, coefficient, alpha=alpha, l1_ratio=l1_ratio,
+    )
+    return coefficient, COORDINATE_MAX_TOTAL_ITERATIONS, last_gap
 
 
 def fit_coordinate_descent_path_candidates(
@@ -185,43 +392,90 @@ def fit_coordinate_descent_path_candidates(
     precomputed: CoordinateDescentPrecompute | None = None,
 ) -> CoordinateDescentPathResult:
     """Fit a warm-start path while isolating individual nonconverged candidates."""
-    features, target, weight = _validate_fit_inputs(x, y, sample_weight)
+    if precomputed is None:
+        features, target, weight = _validate_fit_inputs(x, y, sample_weight)
+    else:
+        # The plan layer already validated and content-addressed these immutable
+        # arrays.  Worker paths therefore check metadata only and never rescan or
+        # reconvert the full fit matrix.
+        features = np.asarray(x)
+        target = np.asarray(y)
+        weight = np.asarray(sample_weight)
+        stats = precomputed.statistics
+        if (
+            features.ndim != 2
+            or features.shape != (stats.row_count, stats.feature_count)
+            or target.shape != (stats.row_count,)
+            or weight.shape != (stats.row_count,)
+        ):
+            raise ContractError("coordinate-descent precompute metadata differs from fit arrays")
     if family == "raw_lasso" and l1_ratio != 1.0:
         raise ContractError("raw Lasso requires l1_ratio=1")
     if family == "raw_elastic_net" and l1_ratio not in ELASTIC_L1_RATIOS:
         raise ContractError(f"Elastic Net l1_ratio must be one of {ELASTIC_L1_RATIOS}")
     if tuple(fractions) != tuple(sorted(fractions, reverse=True)):
         raise ContractError("coordinate-descent path must run strong-to-weak")
-    prepared = (
-        prepare_coordinate_descent(features, target, weight, l1_ratio=l1_ratio)
-        if precomputed is None else precomputed
-    )
+    prepared = prepare_coordinate_descent(
+        features, target, weight, l1_ratio=l1_ratio,
+    ) if precomputed is None else precomputed
     lambda_max = prepared.lambda_max
-    transformed_x, transformed_y = prepared.transformed_x, prepared.transformed_y
     x_mean, y_mean = prepared.x_mean, prepared.y_mean
-    estimator: Lasso | ElasticNet
-    if family == "raw_lasso":
-        estimator = Lasso(alpha=1.0, fit_intercept=False, selection="cyclic", tol=1e-8, max_iter=50000, warm_start=True)
-    else:
-        estimator = ElasticNet(alpha=1.0, l1_ratio=l1_ratio, fit_intercept=False, selection="cyclic", tol=1e-8, max_iter=50000, warm_start=True)
     fits: list[tuple[float, LinearFit]] = []
     failures: list[CoordinateDescentCandidateFailure] = []
-    for fraction in fractions:
+    fraction_tuple = tuple(float(value) for value in fractions)
+    alphas = np.asarray(
+        [lambda_max * value for value in fraction_tuple], dtype=np.float64,
+    )
+    # sklearn's Gram coordinate kernel only needs n_samples, Gram, X'y and
+    # ||y||^2.  A zero-stride placeholder and one-sparse norm proxy therefore
+    # preserve its exact cyclic/warm-start/stopping implementation without
+    # materialising or scanning the n x p transformed design.
+    row_count = prepared.statistics.row_count
+    feature_count = prepared.statistics.feature_count
+    placeholder = np.broadcast_to(
+        np.zeros((1, feature_count), dtype=np.float64),
+        (row_count, feature_count),
+    )
+    target_norm_proxy = np.zeros(row_count, dtype=np.float64)
+    target_norm_proxy[0] = np.sqrt(
+        row_count * prepared.statistics.y_quadratic,
+    )
+    observed_alphas, coefficient_path, dual_gaps, n_iters = enet_path(
+        placeholder,
+        target_norm_proxy,
+        l1_ratio=l1_ratio,
+        alphas=alphas,
+        precompute=prepared.statistics.gram * row_count,
+        Xy=prepared.statistics.rhs * row_count,
+        copy_X=False,
+        coef_init=None,
+        tol=COORDINATE_SOLVER_TOL,
+        max_iter=COORDINATE_MAX_TOTAL_ITERATIONS,
+        return_n_iter=True,
+        check_input=False,
+    )
+    if not np.array_equal(observed_alphas, alphas):
+        raise ContractError("coordinate-descent Gram path alpha order differs")
+    for index, fraction in enumerate(fraction_tuple):
         if fraction <= 0 or fraction > 1 or (family == "raw_elastic_net" and fraction == 1.0):
             raise ContractError("invalid lambda-max fraction")
         normalized_lambda = lambda_max * fraction
-        estimator.set_params(alpha=normalized_lambda)
-        estimator.fit(transformed_x, transformed_y)
-        coefficient = np.asarray(estimator.coef_, dtype=np.float64).copy()
-        iterations = int(estimator.n_iter_)
-        dual_gap = float(estimator.dual_gap_)
-        converged = iterations < 50000 and np.isfinite(dual_gap) and dual_gap <= 1.0e-7 and np.isfinite(coefficient).all()
+        coefficient = np.asarray(coefficient_path[:, index], dtype=np.float64)
+        iterations = int(n_iters[index])
+        dual_gap = float(dual_gaps[index])
+        converged = (
+            np.isfinite(dual_gap)
+            and dual_gap <= COORDINATE_DUAL_GAP_THRESHOLD
+            and np.isfinite(coefficient).all()
+        )
         if not converged:
             failures.append(CoordinateDescentCandidateFailure(
                 fraction=float(fraction), iterations=iterations, dual_gap=dual_gap,
                 error=(
                     f"{family} coordinate descent did not satisfy convergence contract: "
-                    f"fraction={float(fraction)}, iterations={iterations}, dual_gap={dual_gap}"
+                    f"fraction={float(fraction)}, iterations={iterations}, "
+                    f"max_iter_reached={iterations >= COORDINATE_MAX_TOTAL_ITERATIONS}, "
+                    f"per_sample_dual_gap={dual_gap}"
                 ),
             ))
             continue
@@ -280,14 +534,14 @@ def fit_adaptive_lasso(
     )
     penalty_weight = prepared.penalty_weight
     theta_fit = fit_coordinate_descent_path(
-        prepared.transformed_x, target, weight, family="raw_lasso",
+        features, target, weight, family="raw_lasso",
         fractions=[lambda_max_fraction], precomputed=prepared.coordinate_descent,
     )[0]
     coefficient = theta_fit.coefficient / penalty_weight
-    x_mean = np.average(features, axis=0, weights=weight)
-    y_mean = float(np.average(target, weights=weight))
+    base_stats = prepared.base_statistics
     fit = LinearFit(
-        family="adaptive_lasso", coefficient=coefficient, intercept=float(y_mean - x_mean @ coefficient),
+        family="adaptive_lasso", coefficient=coefficient,
+        intercept=float(base_stats.y_mean - base_stats.x_mean @ coefficient),
         normalized_lambda=theta_fit.normalized_lambda, raw_alpha=theta_fit.raw_alpha,
         converged=theta_fit.converged, iterations=theta_fit.iterations, dual_gap=theta_fit.dual_gap,
         residual=None, nonzero_count=int(np.count_nonzero(np.abs(coefficient) > COEFFICIENT_ZERO_ATOL)),
@@ -298,26 +552,37 @@ def fit_adaptive_lasso(
 @dataclass(frozen=True)
 class AdaptiveLassoPrecompute:
     penalty_weight: np.ndarray
-    transformed_x: np.ndarray
+    base_statistics: WeightedSufficientStatistics
     coordinate_descent: CoordinateDescentPrecompute
 
 
 def prepare_adaptive_lasso(
     x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, gamma: float,
     preliminary: LinearFit | None = None,
+    statistics: WeightedSufficientStatistics | None = None,
 ) -> AdaptiveLassoPrecompute:
     features, target, weight = _validate_fit_inputs(x, y, sample_weight)
-    ridge = preliminary or fit_weighted_ridge(
-        features, target, weight, normalized_lambda=1.0,
-    )
+    stats = statistics or prepare_weighted_sufficient_statistics(features, target, weight)
+    ridge = preliminary or fit_weighted_ridge_from_statistics(stats, normalized_lambda=1.0)
     penalty_weight = (np.abs(ridge.coefficient) + 1.0e-4) ** (-gamma)
     if not np.isfinite(penalty_weight).all():
         raise ContractError("Adaptive Lasso penalty weights overflowed")
-    transformed = features / penalty_weight
-    coordinate = prepare_coordinate_descent(
-        transformed, target, weight, l1_ratio=1.0,
+    inverse_penalty = 1.0 / penalty_weight
+    transformed_stats = WeightedSufficientStatistics(
+        total_weight=stats.total_weight,
+        row_count=stats.row_count,
+        feature_count=stats.feature_count,
+        x_mean=stats.x_mean * inverse_penalty,
+        y_mean=stats.y_mean,
+        gram=stats.gram * np.outer(inverse_penalty, inverse_penalty),
+        rhs=stats.rhs * inverse_penalty,
+        y_quadratic=stats.y_quadratic,
     )
-    return AdaptiveLassoPrecompute(penalty_weight, transformed, coordinate)
+    coordinate = CoordinateDescentPrecompute(
+        weighted_lambda_max_from_statistics(transformed_stats, l1_ratio=1.0),
+        transformed_stats,
+    )
+    return AdaptiveLassoPrecompute(penalty_weight, stats, coordinate)
 
 
 @dataclass(frozen=True)
@@ -349,10 +614,20 @@ def _sparse_group_prox(vector: np.ndarray, threshold: float, l1_mix: float, grou
     return output
 
 
-def _sparse_group_objective(x: np.ndarray, y: np.ndarray, weight: np.ndarray, beta: np.ndarray, normalized_lambda: float, l1_mix: float, groups: Sequence[np.ndarray]) -> float:
-    error = y - x @ beta
+def _sparse_group_objective(
+    stats: WeightedSufficientStatistics,
+    beta: np.ndarray,
+    normalized_lambda: float,
+    l1_mix: float,
+    groups: Sequence[np.ndarray],
+) -> float:
+    quadratic = (
+        stats.y_quadratic
+        - 2.0 * float(stats.rhs @ beta)
+        + float(beta @ stats.gram @ beta)
+    )
     penalty = l1_mix * np.abs(beta).sum() + (1.0 - l1_mix) * sum(np.sqrt(group.size) * np.linalg.norm(beta[group]) for group in groups)
-    return float(0.5 * np.dot(weight, error**2) / weight.sum() + normalized_lambda * penalty)
+    return float(0.5 * max(0.0, quadratic) + normalized_lambda * penalty)
 
 
 def weighted_sparse_group_lambda_max(
@@ -362,6 +637,7 @@ def weighted_sparse_group_lambda_max(
     *,
     groups: Sequence[Sequence[int]],
     l1_mix: float,
+    statistics: WeightedSufficientStatistics | None = None,
 ) -> float:
     """Return the fold-local zero-solution threshold for the SGL objective.
 
@@ -377,8 +653,8 @@ def weighted_sparse_group_lambda_max(
     flattened = np.concatenate(group_arrays) if group_arrays else np.array([], dtype=np.int64)
     if len(group_arrays) != 5 or not np.array_equal(np.sort(flattened), np.arange(features.shape[1])):
         raise ContractError("Sparse Group Lasso requires exactly five disjoint exhaustive L1-L5 groups")
-    centered_x, centered_y, _, _ = weighted_center(features, target, weight)
-    gradient = np.abs(centered_x.T @ (weight * centered_y) / float(weight.sum()))
+    stats = statistics or prepare_weighted_sufficient_statistics(features, target, weight)
+    gradient = np.abs(stats.rhs)
 
     thresholds: list[float] = []
     for group in group_arrays:
@@ -406,11 +682,7 @@ def weighted_sparse_group_lambda_max(
 class SparseGroupPrecompute:
     group_arrays: tuple[np.ndarray, ...]
     lambda_max: float
-    centered_x: np.ndarray
-    centered_y: np.ndarray
-    x_mean: np.ndarray
-    y_mean: float
-    total_weight: float
+    statistics: WeightedSufficientStatistics
     lipschitz: float
 
 
@@ -421,24 +693,19 @@ def prepare_sparse_group_lasso(
     *,
     groups: Sequence[Sequence[int]],
     l1_mix: float,
+    statistics: WeightedSufficientStatistics | None = None,
 ) -> SparseGroupPrecompute:
     features, target, weight = _validate_fit_inputs(x, y, sample_weight)
     group_arrays = tuple(np.asarray(group, dtype=np.int64) for group in groups)
+    stats = statistics or prepare_weighted_sufficient_statistics(features, target, weight)
     lambda_max = weighted_sparse_group_lambda_max(
         features, target, weight, groups=group_arrays, l1_mix=l1_mix,
+        statistics=stats,
     )
-    centered_x, centered_y, x_mean, y_mean = weighted_center(
-        features, target, weight,
-    )
-    total = float(weight.sum())
-    gram = centered_x.T @ (weight[:, None] * centered_x) / total
-    lipschitz = float(np.linalg.eigvalsh(gram)[-1])
+    lipschitz = float(np.linalg.eigvalsh(stats.gram)[-1])
     if lipschitz <= 1e-12:
         raise ContractError("Sparse Group Lasso weighted Gram is degenerate")
-    return SparseGroupPrecompute(
-        group_arrays, lambda_max, centered_x, centered_y, x_mean, y_mean,
-        total, lipschitz,
-    )
+    return SparseGroupPrecompute(group_arrays, lambda_max, stats, lipschitz)
 
 
 def fit_sparse_group_lasso(
@@ -475,10 +742,8 @@ def fit_sparse_group_lasso(
     if normalized_lambda <= 0 or l1_mix not in {0.1, 0.5, 0.9}:
         raise ContractError("Sparse Group Lasso hyperparameters are outside the frozen table")
     if precomputed is None:
-        centered_x, centered_y, x_mean, y_mean = weighted_center(features, target, weight)
-        total = float(weight.sum())
-        gram = centered_x.T @ (weight[:, None] * centered_x) / total
-        lipschitz = float(np.linalg.eigvalsh(gram)[-1])
+        stats = prepare_weighted_sufficient_statistics(features, target, weight)
+        lipschitz = float(np.linalg.eigvalsh(stats.gram)[-1])
         if lipschitz <= 1e-12:
             raise ContractError("Sparse Group Lasso weighted Gram is degenerate")
     else:
@@ -491,26 +756,37 @@ def fit_sparse_group_lasso(
             )
         ):
             raise ContractError("Sparse Group Lasso precompute does not align")
-        centered_x, centered_y = precomputed.centered_x, precomputed.centered_y
-        x_mean, y_mean = precomputed.x_mean, precomputed.y_mean
-        total, lipschitz = precomputed.total_weight, precomputed.lipschitz
+        stats, lipschitz = precomputed.statistics, precomputed.lipschitz
     beta = np.zeros(features.shape[1])
     momentum = beta.copy()
     acceleration = 1.0
-    previous_objective = _sparse_group_objective(centered_x, centered_y, weight, beta, normalized_lambda, l1_mix, group_arrays)
+    previous_objective = _sparse_group_objective(
+        stats, beta, normalized_lambda, l1_mix, group_arrays,
+    )
     converged = False
     kkt = float("inf")
     for iteration in range(1, max_iter + 1):
-        gradient = centered_x.T @ (weight * (centered_x @ momentum - centered_y)) / total
+        gradient = stats.gram @ momentum - stats.rhs
         candidate = _sparse_group_prox(momentum - gradient / lipschitz, normalized_lambda / lipschitz, l1_mix, group_arrays)
-        objective = _sparse_group_objective(centered_x, centered_y, weight, candidate, normalized_lambda, l1_mix, group_arrays)
+        objective = _sparse_group_objective(
+            stats, candidate, normalized_lambda, l1_mix, group_arrays,
+        )
         if objective > previous_objective + 1e-12 * max(1.0, abs(previous_objective)):
             momentum = beta.copy()
             acceleration = 1.0
-            gradient = centered_x.T @ (weight * (centered_x @ momentum - centered_y)) / total
+            gradient = stats.gram @ momentum - stats.rhs
             candidate = _sparse_group_prox(momentum - gradient / lipschitz, normalized_lambda / lipschitz, l1_mix, group_arrays)
-            objective = _sparse_group_objective(centered_x, centered_y, weight, candidate, normalized_lambda, l1_mix, group_arrays)
-        mapping = lipschitz * (beta - _sparse_group_prox(beta - (centered_x.T @ (weight * (centered_x @ beta - centered_y)) / total) / lipschitz, normalized_lambda / lipschitz, l1_mix, group_arrays))
+            objective = _sparse_group_objective(
+                stats, candidate, normalized_lambda, l1_mix, group_arrays,
+            )
+        mapping = lipschitz * (
+            beta - _sparse_group_prox(
+                beta - (stats.gram @ beta - stats.rhs) / lipschitz,
+                normalized_lambda / lipschitz,
+                l1_mix,
+                group_arrays,
+            )
+        )
         kkt = float(np.max(np.abs(mapping)))
         relative = abs(previous_objective - objective) / max(1.0, abs(previous_objective))
         beta_previous = beta
@@ -525,7 +801,8 @@ def fit_sparse_group_lasso(
     if not converged:
         raise ContractError(f"Sparse Group Lasso failed convergence/KKT contract: iter={iteration}, kkt={kkt}")
     return SparseGroupFit(
-        beta, float(y_mean - x_mean @ beta), normalized_lambda, lambda_max,
+        beta,
+        float(stats.y_mean - stats.x_mean @ beta), normalized_lambda, lambda_max,
         lambda_max_fraction, l1_mix, iteration, previous_objective, kkt, True,
     )
 

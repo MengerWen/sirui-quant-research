@@ -50,6 +50,8 @@ def test_pspline_reuses_one_bounded_design_per_context_knots_and_keeps_chunking(
 
     assert result.reuse_counts == {
         "design_builds": 2,
+        "sufficient_statistic_builds": 3,
+        "wide_gram_builds": 3,
         "candidate_fits": 4,
         "peak_resident_designs": 1,
     }
@@ -61,9 +63,13 @@ def test_pspline_reuses_one_bounded_design_per_context_knots_and_keeps_chunking(
             smoothness_lambda=float(item.hyperparameters["smoothness_lambda"]),
             gram_row_block_size=128,
         )
-        assert np.array_equal(outcome.predictor.predict(prediction_x), reference.predict(prediction_x))
+        assert approved_pspline_close(
+            "prediction",
+            reference.predict(prediction_x),
+            outcome.predictor.predict(prediction_x),
+        )
         assert all(
-            np.array_equal(left, right)
+            approved_pspline_close("coefficient", left, right)
             for left, right in zip(outcome.predictor.coefficients, reference.coefficients, strict=True)
         )
 
@@ -105,14 +111,14 @@ def test_pspline_failure_does_not_discard_other_candidates(monkeypatch) -> None:
         candidate("ok", 0, 120, 4, 100.0),
         candidate("fail", 1, 120, 4, 0.1),
     )
-    original = execution.fit_pspline_gam
+    original = execution.fit_pspline_gam_backfit
 
     def fail_one(*args, **kwargs):
         if kwargs["smoothness_lambda"] == 0.1:
             raise ContractError("frozen P-spline failure")
         return original(*args, **kwargs)
 
-    monkeypatch.setattr(execution, "fit_pspline_gam", fail_one)
+    monkeypatch.setattr(execution, "fit_pspline_gam_backfit", fail_one)
     result = execute_pspline_candidates(
         "outer_1:inner_2", tuple(reversed(candidates)), x, y, {120: weight},
         gram_row_block_size=64,

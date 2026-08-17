@@ -288,7 +288,7 @@ def test_one_worker_adapter_is_bitwise_exact_to_legacy_serial_and_selects_same_i
     assert run.library_threads == 1
 
 
-def test_exact_weighted_design_reuse_requires_bitwise_identical_inputs(tmp_path: Path) -> None:
+def test_exact_sufficient_statistics_reuse_requires_bitwise_identical_inputs(tmp_path: Path) -> None:
     plan = build_raw_linear_selection_plan(
         (_context("outer_01", second_weight=True),),
         tuple(item for H in (120, 60) for item in _candidates(H)),
@@ -298,11 +298,13 @@ def test_exact_weighted_design_reuse_requires_bitwise_identical_inputs(tmp_path:
     coordinate = [payload for payload in plan.payloads.values() if payload.precomputed is not None]
     by_H: dict[int, set[str]] = {}
     for payload in coordinate:
-        by_H.setdefault(payload.task.H, set()).add(payload.precomputed.transformed_x.sha256)
+        by_H.setdefault(payload.task.H, set()).add(payload.precomputed.statistics_key)
     assert len(by_H[120]) == 1
     assert len(by_H[60]) == 1
     assert by_H[120] != by_H[60]
     assert plan.design_reuse_record["reuse_rule"] == "exact_dtype_shape_order_and_bytes"
+    assert plan.design_reuse_record["transformed_design_materialization_count"] == 0
+    assert plan.design_reuse_record["unique_sufficient_statistics_count"] == 2
 
 
 def test_randomized_completion_reduces_to_same_scores_failures_and_selection(tmp_path: Path) -> None:

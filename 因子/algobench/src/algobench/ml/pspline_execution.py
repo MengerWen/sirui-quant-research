@@ -13,7 +13,11 @@ from .candidate_execution import (
 )
 from .contracts import ContractError
 from .execution_contracts import family_resource_policy
-from .gam import build_pspline_design, fit_pspline_gam
+from .gam import (
+    build_pspline_design,
+    fit_pspline_gam_backfit,
+    prepare_pspline_backfit_statistics,
+)
 from .model_adapters import PredictiveCandidate
 
 
@@ -91,6 +95,8 @@ def execute_pspline_candidates(
     completed: list[CandidateExecutionOutcome] = []
     counts = {
         "design_builds": 0,
+        "sufficient_statistic_builds": 0,
+        "wide_gram_builds": 0,
         "candidate_fits": 0,
         "peak_resident_designs": 0,
     }
@@ -109,25 +115,49 @@ def execute_pspline_candidates(
             completed.extend(CandidateExecutionOutcome.failure(item, exc) for item in group)
             continue
         try:
+            by_half_life: dict[int, list[PredictiveCandidate]] = {}
             for item in group:
-                counts["candidate_fits"] += 1
+                by_half_life.setdefault(item.half_life, []).append(item)
+            for half_life, half_life_group in sorted(
+                by_half_life.items(), key=lambda item: -item[0],
+            ):
                 try:
-                    fit = fit_pspline_gam(
-                        x,
+                    prepared = prepare_pspline_backfit_statistics(
+                        design,
                         y,
-                        sample_weights_by_h[item.half_life],
-                        interior_knots=interior_knots,
-                        smoothness_lambda=float(
-                            item.hyperparameters["smoothness_lambda"]
-                        ),
-                        design=design,
-                        gram_row_block_size=gram_row_block_size,
+                        sample_weights_by_h[half_life],
+                        row_block_size=gram_row_block_size,
                     )
-                    completed.append(CandidateExecutionOutcome.success(
-                        item, predictor=fit,
-                    ))
+                    counts["sufficient_statistic_builds"] += 1
+                    counts["wide_gram_builds"] += 1
                 except Exception as exc:
-                    completed.append(CandidateExecutionOutcome.failure(item, exc))
+                    completed.extend(
+                        CandidateExecutionOutcome.failure(item, exc)
+                        for item in half_life_group
+                    )
+                    continue
+                warm_start = None
+                ordered = sorted(
+                    half_life_group,
+                    key=lambda item: float(item.hyperparameters["smoothness_lambda"]),
+                    reverse=True,
+                )
+                for item in ordered:
+                    counts["candidate_fits"] += 1
+                    try:
+                        fit = fit_pspline_gam_backfit(
+                            prepared,
+                            smoothness_lambda=float(
+                                item.hyperparameters["smoothness_lambda"]
+                            ),
+                            initial_coefficients=warm_start,
+                        )
+                        warm_start = fit.coefficients
+                        completed.append(CandidateExecutionOutcome.success(
+                            item, predictor=fit,
+                        ))
+                    except Exception as exc:
+                        completed.append(CandidateExecutionOutcome.failure(item, exc))
         finally:
             # Never retain multiple wide raw designs in a worker-local cache.
             del design

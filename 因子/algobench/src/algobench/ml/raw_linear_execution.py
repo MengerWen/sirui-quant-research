@@ -10,13 +10,13 @@ import time
 from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
-from threadpoolctl import threadpool_limits
 
 from .contracts import ContractError, logical_hash
 from .deterministic_reducer import DeterministicReducer
 from .execution_contracts import FrozenMapping, TaskSpec, family_resource_policy, make_task_spec
 from .linear_models import (
-    ELASTIC_L1_RATIOS, LinearFit, prepare_coordinate_descent, weighted_lambda_max,
+    ELASTIC_L1_RATIOS,
+    LinearFit,
 )
 from .raw_linear_tasks import (
     RAW_LINEAR_FAMILIES,
@@ -25,6 +25,7 @@ from .raw_linear_tasks import (
     RawLinearTaskOutput,
     RawLinearTaskPayload,
     RawLinearTaskPlan,
+    LazyStoredCoordinatePrecompute,
     StoredCoordinatePrecompute,
     StoredRawLinearValidationDay,
     execute_raw_linear_task,
@@ -40,6 +41,25 @@ SelectionFunction = Callable[
     [Sequence[Any], Mapping[str, Sequence[float]], Mapping[str, Sequence[int]]],
     tuple[Any, Mapping[str, Any]],
 ]
+
+
+def _plan_array_ref(
+    cache: dict[tuple[Any, ...], Any], root: Path, values: np.ndarray,
+):
+    array = np.asarray(values)
+    if isinstance(values, np.memmap) and getattr(values, "filename", None):
+        key = (
+            "memmap", str(Path(str(values.filename)).resolve()),
+            int(getattr(values, "offset", 0)), array.dtype.str,
+            tuple(array.shape), tuple(array.strides),
+        )
+    else:
+        key = ("object", id(values), array.dtype.str, tuple(array.shape), tuple(array.strides))
+    reference = cache.get(key)
+    if reference is None:
+        reference = store_read_only_array(root, values)
+        cache[key] = reference
+    return reference
 
 
 @dataclass(frozen=True)
@@ -108,7 +128,10 @@ class RawLinearRefitInput:
 
     def __post_init__(self) -> None:
         x, y = np.asarray(self.x), np.asarray(self.y)
-        weights = {int(key): np.asarray(value) for key, value in self.weights.items()}
+        weights = {
+            int(key): value if isinstance(value, np.ndarray) else np.asarray(value)
+            for key, value in self.weights.items()
+        }
         if (
             not self.context_id or not self.outer_fold or x.ndim != 2
             or y.shape != (x.shape[0],) or not weights
@@ -157,39 +180,14 @@ def _candidate_specs(candidates: Sequence[Any]) -> tuple[RawLinearCandidateSpec,
     return tuple(sorted(specs, key=lambda item: item.order))
 
 
-def _stored_design(
-    array_root: Path, x: np.ndarray, y: np.ndarray, weight: np.ndarray,
-) -> StoredCoordinatePrecompute:
-    with threadpool_limits(limits=1):
-        prepared = prepare_coordinate_descent(x, y, weight, l1_ratio=1.0)
-    design_root = array_root / "weighted-designs"
-    return StoredCoordinatePrecompute(
-        lambda_max=float(prepared.lambda_max),
-        transformed_x=store_read_only_array(design_root, prepared.transformed_x),
-        transformed_y=store_read_only_array(design_root, prepared.transformed_y),
-        x_mean=store_read_only_array(design_root, prepared.x_mean),
-        y_mean=float(prepared.y_mean),
-    )
-
-
 def _precompute_for_ratio(
-    design: StoredCoordinatePrecompute,
-    x: np.ndarray,
-    y: np.ndarray,
-    weight: np.ndarray,
+    statistics: LazyStoredCoordinatePrecompute,
     *,
     l1_ratio: float,
-) -> StoredCoordinatePrecompute:
-    if l1_ratio == 1.0:
-        return design
-    # Preserve the legacy operation order for lambda_max.  Only the weighted
-    # design arrays (which are ratio-independent) are shared.
-    with threadpool_limits(limits=1):
-        lambda_max = weighted_lambda_max(x, y, weight, l1_ratio=l1_ratio)
-    return StoredCoordinatePrecompute(
-        lambda_max=lambda_max, transformed_x=design.transformed_x,
-        transformed_y=design.transformed_y, x_mean=design.x_mean,
-        y_mean=design.y_mean,
+) -> LazyStoredCoordinatePrecompute:
+    return LazyStoredCoordinatePrecompute(
+        statistics.x, statistics.y, statistics.weight,
+        statistics.array_root, l1_ratio,
     )
 
 
@@ -217,6 +215,7 @@ def _make_task(
     ratio: float | None, x_ref, y_ref, weight_ref, producer_revision: str,
     input_hashes: Mapping[str, str], base_config_path: str | None,
     selection_hash: str | None = None,
+    prepares_statistics: bool = False,
 ) -> TaskSpec:
     policy = family_resource_policy(family)
     hashes = {
@@ -228,6 +227,15 @@ def _make_task(
     path_name = f"{family}:{context_id}:{inner_fold or 'refit'}:H{H}"
     if ratio is not None:
         path_name += f":rho{ratio}"
+    statistics_cost = (
+        float(x_ref.shape[0]) * float(x_ref.shape[1]) ** 2 / 1.0e9
+        if prepares_statistics else 0.0
+    )
+    solver_cost = (
+        0.2 if family == "raw_ridge"
+        else 1.0 if family == "raw_lasso"
+        else 1.0 + 2.0 * (1.0 - float(ratio))
+    )
     return make_task_spec(
         order=order, stage="raw_linear", family=family,
         selection_context={
@@ -238,7 +246,8 @@ def _make_task(
         base_config={"path_candidates": [_plain_candidate(item) for item in candidates]},
         base_config_path=base_config_path, seed=0, checkpoint_group=path_name,
         input_hashes=hashes, dependencies=(), resource_request=policy.request,
-        estimated_cost=policy.estimated_cost, producer_revision=producer_revision,
+        estimated_cost=max(policy.estimated_cost, solver_cost) + statistics_cost,
+        producer_revision=producer_revision,
         candidate=path_name, max_concurrency=policy.max_concurrency,
     )
 
@@ -261,47 +270,47 @@ def build_raw_linear_selection_plan(
     array_root = Path(array_root)
     tasks: list[TaskSpec] = []
     payloads: dict[str, RawLinearTaskPayload] = {}
-    design_hashes: list[str] = []
-    design_cache: dict[tuple[str, str, str], StoredCoordinatePrecompute] = {}
+    statistics_hashes: list[str] = []
+    statistics_cache: dict[tuple[str, str, str], LazyStoredCoordinatePrecompute] = {}
+    array_ref_cache: dict[tuple[Any, ...], Any] = {}
 
     for context in context_tuple:
         for fold in context.folds:
             raw_root = array_root / "fit-arrays"
-            x_ref = store_read_only_array(raw_root, fold.x)
-            y_ref = store_read_only_array(raw_root, fold.y)
+            x_ref = _plan_array_ref(array_ref_cache, raw_root, fold.x)
+            y_ref = _plan_array_ref(array_ref_cache, raw_root, fold.y)
             validation_days = tuple(
                 StoredRawLinearValidationDay(
                     day.value,
-                    store_read_only_array(array_root / "validation-arrays", day.features),
-                    store_read_only_array(array_root / "validation-arrays", day.raw_return),
-                    store_read_only_array(array_root / "validation-arrays", day.evaluation_mask),
+                    _plan_array_ref(array_ref_cache, array_root / "validation-arrays", day.features),
+                    _plan_array_ref(array_ref_cache, array_root / "validation-arrays", day.raw_return),
+                    _plan_array_ref(array_ref_cache, array_root / "validation-arrays", day.evaluation_mask),
                     bool(day.data_valid),
                 ) for day in fold.validation_days
             )
             for family in RAW_LINEAR_FAMILIES:
                 for H in expected_H:
-                    weight = np.asarray(fold.weights[H])
-                    weight_ref = store_read_only_array(raw_root, weight)
+                    weight = fold.weights[H]
+                    weight_ref = _plan_array_ref(array_ref_cache, raw_root, weight)
                     ratios: tuple[float | None, ...] = (
                         tuple(float(item) for item in ELASTIC_L1_RATIOS)
                         if family == "raw_elastic_net" else (None,)
                     )
                     for ratio in ratios:
                         path = _path_candidates(specs, family, H, ratio)
-                        precomputed = None
-                        if family != "raw_ridge":
-                            design_key = (x_ref.sha256, y_ref.sha256, weight_ref.sha256)
-                            design = design_cache.get(design_key)
-                            if design is None:
-                                design = _stored_design(
-                                    array_root, np.asarray(fold.x), np.asarray(fold.y), weight,
-                                )
-                                design_cache[design_key] = design
-                            precomputed = _precompute_for_ratio(
-                                design, np.asarray(fold.x), np.asarray(fold.y), weight,
-                                l1_ratio=(float(ratio) if ratio is not None else 1.0),
+                        statistics_key = (x_ref.sha256, y_ref.sha256, weight_ref.sha256)
+                        statistics = statistics_cache.get(statistics_key)
+                        prepares_statistics = statistics is None
+                        if statistics is None:
+                            statistics = LazyStoredCoordinatePrecompute(
+                                x_ref, y_ref, weight_ref, array_root.resolve(), 1.0,
                             )
-                            design_hashes.append(precomputed.transformed_x.sha256)
+                            statistics_cache[statistics_key] = statistics
+                        precomputed = _precompute_for_ratio(
+                            statistics,
+                            l1_ratio=(float(ratio) if ratio is not None else 1.0),
+                        )
+                        statistics_hashes.append(precomputed.statistics_key)
                         task = _make_task(
                             order=len(tasks), context_id=context.context_id, kind=context.kind,
                             outer_fold=context.outer_fold, inner_fold=fold.inner_fold,
@@ -309,6 +318,7 @@ def build_raw_linear_selection_plan(
                             x_ref=x_ref, y_ref=y_ref, weight_ref=weight_ref,
                             producer_revision=producer_revision, input_hashes=input_hashes,
                             base_config_path=base_config_path,
+                            prepares_statistics=prepares_statistics,
                         )
                         tasks.append(task)
                         payloads[task.task_id] = RawLinearTaskPayload(
@@ -320,8 +330,9 @@ def build_raw_linear_selection_plan(
         graph, payloads, specs, tuple(item.context_id for item in context_tuple),
         "selection", array_root.resolve(), {
             "reuse_rule": "exact_dtype_shape_order_and_bytes",
-            "coordinate_path_count": len(design_hashes),
-            "unique_transformed_x_count": len(set(design_hashes)),
+            "solver_path_count": len(statistics_hashes),
+            "unique_sufficient_statistics_count": len(set(statistics_hashes)),
+            "transformed_design_materialization_count": 0,
         },
     )
 
@@ -340,37 +351,36 @@ def build_raw_linear_refit_plan(
     tasks: list[TaskSpec] = []
     payloads: dict[str, RawLinearTaskPayload] = {}
     candidates: list[RawLinearCandidateSpec] = []
-    design_hashes: list[str] = []
-    design_cache: dict[tuple[str, str, str], StoredCoordinatePrecompute] = {}
+    statistics_hashes: list[str] = []
+    statistics_cache: dict[tuple[str, str, str], LazyStoredCoordinatePrecompute] = {}
+    array_ref_cache: dict[tuple[Any, ...], Any] = {}
     for refit in refit_tuple:
         raw_root = array_root / "fit-arrays"
-        x_ref = store_read_only_array(raw_root, refit.x)
-        y_ref = store_read_only_array(raw_root, refit.y)
+        x_ref = _plan_array_ref(array_ref_cache, raw_root, refit.x)
+        y_ref = _plan_array_ref(array_ref_cache, raw_root, refit.y)
         selected = {item.family: item for item in refit.selection.selected}
         if set(selected) != set(RAW_LINEAR_FAMILIES):
             raise ContractError("raw-linear refit selection must contain all three families")
         for family in RAW_LINEAR_FAMILIES:
             candidate = selected[family]
-            weight = np.asarray(refit.weights[candidate.half_life])
-            weight_ref = store_read_only_array(raw_root, weight)
+            weight = refit.weights[candidate.half_life]
+            weight_ref = _plan_array_ref(array_ref_cache, raw_root, weight)
             ratio = (
                 float(candidate.hyperparameters["l1_ratio"])
                 if family == "raw_elastic_net" else None
             )
-            precomputed = None
-            if family != "raw_ridge":
-                design_key = (x_ref.sha256, y_ref.sha256, weight_ref.sha256)
-                design = design_cache.get(design_key)
-                if design is None:
-                    design = _stored_design(
-                        array_root, np.asarray(refit.x), np.asarray(refit.y), weight,
-                    )
-                    design_cache[design_key] = design
-                precomputed = _precompute_for_ratio(
-                    design, np.asarray(refit.x), np.asarray(refit.y), weight,
-                    l1_ratio=(ratio if ratio is not None else 1.0),
+            statistics_key = (x_ref.sha256, y_ref.sha256, weight_ref.sha256)
+            statistics = statistics_cache.get(statistics_key)
+            prepares_statistics = statistics is None
+            if statistics is None:
+                statistics = LazyStoredCoordinatePrecompute(
+                    x_ref, y_ref, weight_ref, array_root.resolve(), 1.0,
                 )
-                design_hashes.append(precomputed.transformed_x.sha256)
+                statistics_cache[statistics_key] = statistics
+            precomputed = _precompute_for_ratio(
+                statistics, l1_ratio=(ratio if ratio is not None else 1.0),
+            )
+            statistics_hashes.append(precomputed.statistics_key)
             task = _make_task(
                 order=len(tasks), context_id=refit.context_id, kind="outer_refit",
                 outer_fold=refit.outer_fold, inner_fold=None, family=family,
@@ -379,6 +389,7 @@ def build_raw_linear_refit_plan(
                 producer_revision=producer_revision, input_hashes=input_hashes,
                 base_config_path=base_config_path,
                 selection_hash=refit.selection.selection_logical_hash,
+                prepares_statistics=prepares_statistics,
             )
             tasks.append(task)
             payloads[task.task_id] = RawLinearTaskPayload(
@@ -390,8 +401,9 @@ def build_raw_linear_refit_plan(
         TaskGraph(tuple(tasks)), payloads, tuple(candidates),
         tuple(item.context_id for item in refit_tuple), "refit", array_root.resolve(), {
             "reuse_rule": "exact_dtype_shape_order_and_bytes",
-            "coordinate_path_count": len(design_hashes),
-            "unique_transformed_x_count": len(set(design_hashes)),
+            "solver_path_count": len(statistics_hashes),
+            "unique_sufficient_statistics_count": len(set(statistics_hashes)),
+            "transformed_design_materialization_count": 0,
         },
     )
 
@@ -417,11 +429,11 @@ def _plan_array_paths(plan: RawLinearTaskPlan) -> tuple[Path, ...]:
         paths.update((payload.x.path, payload.y.path, payload.weight.path))
         for day in payload.validation_days:
             paths.update((day.features.path, day.raw_return.path, day.evaluation_mask.path))
-        if payload.precomputed is not None:
+        if isinstance(payload.precomputed, StoredCoordinatePrecompute):
             paths.update((
-                payload.precomputed.transformed_x.path,
-                payload.precomputed.transformed_y.path,
                 payload.precomputed.x_mean.path,
+                payload.precomputed.gram.path,
+                payload.precomputed.rhs.path,
             ))
     return tuple(sorted(paths, key=lambda item: str(item)))
 

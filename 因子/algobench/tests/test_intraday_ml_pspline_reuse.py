@@ -234,7 +234,11 @@ def test_pspline_design_cache_ignores_h_and_lambda_but_not_context_or_knots(monk
         for candidate in candidates
     ]
     assert build_calls == 1
-    assert tuple(cache) == (("outer_1:inner_1", 6),)
+    assert tuple(cache) == (
+        ("design", "outer_1:inner_1", 6),
+        ("statistics", "outer_1:inner_1", 120, 6),
+        ("statistics", "outer_1:inner_1", 60, 6),
+    )
     assert candidate_hash == logical_hash([
         {
             "candidate_id": candidate.candidate_id,
@@ -244,14 +248,20 @@ def test_pspline_design_cache_ignores_h_and_lambda_but_not_context_or_knots(monk
         for candidate in candidates
     ])
     for reference, reused in zip(references, optimized, strict=True):
-        assert np.array_equal(reused.predict(prediction_x), reference.predict(prediction_x))
+        assert np.allclose(
+            reused.predict(prediction_x), reference.predict(prediction_x),
+            atol=1.0e-10, rtol=1.0e-8,
+        )
     adapters.fit_predictive_candidate(
         candidates[0], x, y, weights[120], row_dates=(), seed=20260804,
         frozen_base_row={}, fit_context_id="outer_1:inner_2",
         pspline_design_cache=cache,
     )
     assert build_calls == 2
-    assert tuple(cache) == (("outer_1:inner_2", 6),)
+    assert tuple(cache) == (
+        ("design", "outer_1:inner_2", 6),
+        ("statistics", "outer_1:inner_2", 120, 6),
+    )
     knots_8 = replace(
         candidates[0], base_id="spline_k8",
         hyperparameters={"interior_knots": 8, "smoothness_lambda": 100.0},
@@ -262,4 +272,7 @@ def test_pspline_design_cache_ignores_h_and_lambda_but_not_context_or_knots(monk
         pspline_design_cache=cache,
     )
     assert build_calls == 3
-    assert tuple(cache) == (("outer_1:inner_2", 8),)
+    assert tuple(cache) == (
+        ("design", "outer_1:inner_2", 8),
+        ("statistics", "outer_1:inner_2", 120, 8),
+    )

@@ -40,6 +40,32 @@ FORMAL_SNAPSHOTS = (
     "PROMPT_12_EXACT_PREFLIGHT_RESULT.json", "SERVER_PREFLIGHT_CANARY_RESULT.json",
 )
 
+NETWORK_SCRATCH_FILESYSTEMS = frozenset({
+    "s3fs", "fuse.s3fs", "nfs", "nfs4", "cifs", "smb3", "sshfs",
+})
+
+
+def _filesystem_type(path: Path) -> str:
+    """Resolve the longest Linux mountpoint covering an existing path."""
+
+    resolved = path.resolve()
+    if os.name == "nt":  # pragma: no cover - formal runtime is Linux.
+        return "windows"
+    rows: list[tuple[int, str]] = []
+    for line in Path("/proc/mounts").read_text(encoding="utf-8").splitlines():
+        fields = line.split()
+        if len(fields) < 3:
+            continue
+        mount = Path(fields[1].replace("\\040", " ")).resolve()
+        try:
+            resolved.relative_to(mount)
+        except ValueError:
+            continue
+        rows.append((len(mount.parts), fields[2]))
+    if not rows:
+        raise ContractError(f"scratch filesystem mount is unresolved: {resolved}")
+    return max(rows)[1]
+
 
 def _read(path: Path) -> dict[str, object]:
     value = json.loads(path.read_text(encoding="utf-8"))
@@ -164,6 +190,15 @@ def main() -> int:
     study_id = args.study_id or f"mlnorf_development_{stamp}_{revision[:8]}"
     study_root = args.study_parent.resolve() / study_id
     scratch_root = args.scratch_parent.resolve() / study_id
+    scratch_filesystem = _filesystem_type(args.scratch_parent)
+    if (
+        scratch_filesystem in NETWORK_SCRATCH_FILESYSTEMS
+        or scratch_filesystem.startswith("fuse.")
+    ):
+        raise ContractError(
+            "formal hot scratch must use a local filesystem, not "
+            f"{scratch_filesystem}: {args.scratch_parent}"
+        )
     if study_root.exists() or scratch_root.exists():
         raise ContractError("formal study/scratch identity must be new")
     create_no_rf_study_manifest(
@@ -218,6 +253,8 @@ def main() -> int:
         "platform": platform.platform(),
         "cpu_count": os.cpu_count(),
         "packages": _package_versions(),
+        "hot_scratch_filesystem": scratch_filesystem,
+        "hot_scratch_network_filesystem": False,
         "final_label_capability_open": False,
     })
     source_root = Path(str(bundle.main["source"]["source_run_root"])).resolve()

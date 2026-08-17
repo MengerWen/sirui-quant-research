@@ -79,12 +79,17 @@ def resolve_runtime_compute(stage_contract: Mapping[str, Any]) -> Mapping[str, A
         raise ContractError("runtime thread contract is invalid")
     if not 0 < dispatch_budget <= memory_high <= memory_max or swap_max != 0:
         raise ContractError("runtime memory contract is inconsistent")
-    if (
-        allowed_families
-        or gpu_workers != 0 or gpu_device != "cpu" or gpu_memory_budget != 0
-        or gpu_lock != "none"
+    gpu_family_universe = {"xgboost", "lightgbm", "ae_ridge", "raw_plus_ae_ridge", "pspline_gam"}
+    if set(allowed_families) - gpu_family_universe or gpu_workers not in {0, 1}:
+        raise ContractError("runtime GPU family/worker contract is inconsistent")
+    if gpu_workers == 0:
+        if allowed_families or gpu_device != "cpu" or gpu_memory_budget != 0 or gpu_lock != "none":
+            raise ContractError("zero-GPU runtime contract is inconsistent")
+    elif (
+        not allowed_families or gpu_device != "cuda:0"
+        or gpu_memory_budget <= 0 or gpu_lock != "gpu0"
     ):
-        raise ContractError("runtime GPU contract is inconsistent")
+        raise ContractError("enabled GPU runtime contract is inconsistent")
     if (
         scheduler_backend != "process"
         or upward_adaptation != "forbidden_after_freeze"

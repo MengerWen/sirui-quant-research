@@ -16,8 +16,9 @@ from .contracts import ContractError
 from .linear_models import (
     COEFFICIENT_ZERO_ATOL, AdaptiveLassoPrecompute, LinearFit,
     fit_adaptive_lasso, fit_coordinate_descent_path_candidates,
-    fit_sparse_group_lasso, fit_weighted_ridge, prepare_adaptive_lasso,
-    prepare_sparse_group_lasso,
+    fit_sparse_group_lasso, fit_weighted_ridge_from_statistics,
+    prepare_adaptive_lasso, prepare_sparse_group_lasso,
+    prepare_weighted_sufficient_statistics,
 )
 from .model_adapters import PredictiveCandidate
 
@@ -107,7 +108,7 @@ def _adaptive_warm_outcomes(
         ))
         try:
             path = fit_coordinate_descent_path_candidates(
-                prepared.transformed_x,
+                x,
                 y,
                 sample_weights_by_h[half_life],
                 family="raw_lasso",
@@ -119,10 +120,7 @@ def _adaptive_warm_outcomes(
             continue
         path_fits = dict(path.fits)
         path_failures = {item.fraction: item for item in path.failures}
-        features = np.asfortranarray(x, dtype=np.float64)
-        weight = np.asarray(sample_weights_by_h[half_life], dtype=np.float64)
-        x_mean = np.average(features, axis=0, weights=weight)
-        y_mean = float(np.average(np.asarray(y, dtype=np.float64), weights=weight))
+        statistics = prepared.base_statistics
         for item in group:
             fraction = float(item.hyperparameters["lambda_max_fraction"])
             if fraction in path_failures:
@@ -135,7 +133,7 @@ def _adaptive_warm_outcomes(
             fit = LinearFit(
                 family="adaptive_lasso",
                 coefficient=coefficient,
-                intercept=float(y_mean - x_mean @ coefficient),
+                intercept=float(statistics.y_mean - statistics.x_mean @ coefficient),
                 normalized_lambda=theta.normalized_lambda,
                 raw_alpha=theta.raw_alpha,
                 converged=theta.converged,
@@ -172,6 +170,7 @@ def execute_sparse_candidates(
     if missing_h:
         raise ContractError(f"sparse execution weights are absent for H={missing_h}")
     counts = {
+        "shared_sufficient_statistics": 0,
         "adaptive_preliminary_ridges": 0,
         "adaptive_prepared_designs": 0,
         "sparse_group_precomputes": 0,
@@ -179,14 +178,31 @@ def execute_sparse_candidates(
         "lambda_warm_paths_adopted": 0,
     }
     completed: list[CandidateExecutionOutcome] = []
+    statistics_by_h = {}
+    statistics_failures: dict[int, Exception] = {}
+    for half_life in sorted({item.half_life for item in inventory}, reverse=True):
+        try:
+            statistics_by_h[half_life] = prepare_weighted_sufficient_statistics(
+                x, y, sample_weights_by_h[half_life],
+            )
+            counts["shared_sufficient_statistics"] += 1
+        except Exception as exc:
+            statistics_failures[half_life] = exc
     prepared_adaptive: dict[tuple[int, float], AdaptiveLassoPrecompute] = {}
     adaptive = [item for item in inventory if item.family == "adaptive_lasso"]
     for half_life in sorted({item.half_life for item in adaptive}, reverse=True):
         group_h = [item for item in adaptive if item.half_life == half_life]
         weight = sample_weights_by_h[half_life]
+        if half_life in statistics_failures:
+            completed.extend(
+                CandidateExecutionOutcome.failure(item, statistics_failures[half_life])
+                for item in group_h
+            )
+            continue
         try:
-            preliminary = fit_weighted_ridge(
-                x, y, weight, normalized_lambda=1.0,
+            statistics = statistics_by_h[half_life]
+            preliminary = fit_weighted_ridge_from_statistics(
+                statistics, normalized_lambda=1.0,
             )
             counts["adaptive_preliminary_ridges"] += 1
         except Exception as exc:
@@ -200,6 +216,7 @@ def execute_sparse_candidates(
             try:
                 prepared = prepare_adaptive_lasso(
                     x, y, weight, gamma=gamma, preliminary=preliminary,
+                    statistics=statistics,
                 )
                 prepared_adaptive[(half_life, gamma)] = prepared
                 counts["adaptive_prepared_designs"] += 1
@@ -225,6 +242,13 @@ def execute_sparse_candidates(
     for half_life in sorted({item.half_life for item in sparse_group}, reverse=True):
         group_h = [item for item in sparse_group if item.half_life == half_life]
         weight = sample_weights_by_h[half_life]
+        if half_life in statistics_failures:
+            completed.extend(
+                CandidateExecutionOutcome.failure(item, statistics_failures[half_life])
+                for item in group_h
+            )
+            continue
+        statistics = statistics_by_h[half_life]
         for l1_mix in sorted({float(item.hyperparameters["l1_mix"]) for item in group_h}):
             group = [
                 item for item in group_h
@@ -233,6 +257,7 @@ def execute_sparse_candidates(
             try:
                 prepared = prepare_sparse_group_lasso(
                     x, y, weight, groups=group_arrays, l1_mix=l1_mix,
+                    statistics=statistics,
                 )
                 counts["sparse_group_precomputes"] += 1
             except Exception as exc:

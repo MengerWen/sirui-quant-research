@@ -1,0 +1,109 @@
+{
+  "schema_version": "intraday_ml_performance_admission_v1",
+  "validator_policy": {
+    "extra_fields": "forbid",
+    "missing_required_field": "fail",
+    "unknown_enum": "fail",
+    "nonfinite_number": "fail"
+  },
+  "status": "approved_fail_closed",
+  "hard_wall_clock_seconds": 36000,
+  "scope": {"development_stages": 17, "required_families": 15},
+  "scientific_scope": {
+    "all_frozen_development_dates": true,
+    "all_rows": true,
+    "feature_count": 127,
+    "all_frozen_folds": true,
+    "all_required_candidates_after_registered_boosting_promotion": true,
+    "all_required_seeds": true,
+    "sampling_or_row_reduction": "forbidden"
+  },
+  "synthetic_data": {
+    "performance_evidence_allowed": false,
+    "formal_correctness_evidence_allowed": false,
+    "allowed_uses": ["schema_unit_test", "exception_branch_unit_test"]
+  },
+  "unit_cost_benchmark": {
+    "data": "frozen_real_development_data",
+    "fold": "largest_inner_fold_by_training_row_count",
+    "expected_training_rows": 745645,
+    "feature_count": 127,
+    "row_sampling": "forbidden",
+    "every_required_family": true,
+    "heaviest_configuration": "required",
+    "ambiguous_heaviest_rule": "measure_all_tied_heaviest_configurations_and_use_max",
+    "cpu_mode": "single_worker_with_frozen_library_threads",
+    "gpu_mode": "single_exclusive_gpu_token",
+    "repetitions": {"cold": 1, "warm": 2, "admission_statistic": "maximum_wall_seconds"},
+    "required_phase_timings": [
+      "assembly",
+      "statistics",
+      "solve",
+      "predict",
+      "evaluate",
+      "serialize",
+      "reduce"
+    ]
+  },
+  "effective_concurrency_benchmark": {
+    "real_tasks_only": true,
+    "cpu_worker_counts": [1, 2, 4, 6, 8, 10, 12],
+    "measure_aggregate_throughput_divided_by_single_worker_throughput": true,
+    "record_cpu_affinity_and_smt_sibling_topology": true,
+    "gpu_concurrency": 1,
+    "cpu_gpu_overlap_measurement_required": true
+  },
+  "frozen_task_inventory": {
+    "exact_task_count_per_family_required": true,
+    "coarse_screen_and_promoted_full_grid_separated": true,
+    "selection_refit_reduce_and_non_model_tasks_included": true,
+    "logical_hash_required": true
+  },
+  "admission_formula": {
+    "per_family": "measured_unit_seconds * frozen_task_count / measured_effective_concurrency",
+    "cpu_lane_seconds": "sum_cpu_family_projected_seconds",
+    "gpu_lane_seconds": "sum_gpu_family_projected_seconds",
+    "dag_critical_path_seconds": "measured_cost_discrete_event_simulation_with_frozen_tokens",
+    "non_model_seconds": "measured_real_data_assembly_hash_prediction_reduce_and_publication_seconds",
+    "conservative_total_seconds": "sum_all_family_projected_seconds_plus_non_model_seconds",
+    "overlapped_schedule_seconds": "max_cpu_gpu_and_dag_critical_path_plus_non_model_seconds",
+    "admit_when_both_estimates_pass": true,
+    "admit_when_seconds_lte": 36000
+  },
+  "real_data_equivalence": {
+    "gram_vs_design_matrix": {
+      "fold": "largest_inner_fold_by_training_row_count",
+      "all_rows": true,
+      "coefficient_compare": {"atol": 1e-10, "rtol": 1e-08},
+      "nonzero_support": "exact_same_set",
+      "prediction_compare": {"atol": 1e-10, "rtol": 1e-08},
+      "daily_rankic_compare": {"atol": 1e-12, "rtol": 0.0},
+      "selected_candidate": "exact_same_id"
+    },
+    "gpu_same_backend_repeat": {
+      "same_gpu_model_uuid_driver_cuda_library_build_seed_and_threads": true,
+      "comparison": "bitwise_identical",
+      "cross_cpu_gpu_comparison": "not_required_and_no_claim_allowed"
+    }
+  },
+  "required_artifact": {
+    "path": "PERFORMANCE_ADMISSION.json",
+    "unit_cost_table_complete": true,
+    "task_inventory_hash_bound": true,
+    "resource_calibration_hash_bound": true,
+    "backend_freeze_hash_bound": true,
+    "environment_manifest_hash_bound": true,
+    "equivalence_artifacts_hash_bound": true,
+    "verdict_enum": ["pass", "repair_and_recheck", "stop_failed"]
+  },
+  "optimization_loop": {
+    "continue_until_pass": true,
+    "profile_real_data_before_each_round": true,
+    "optimize_measured_critical_path": true,
+    "precision_relaxation": "forbidden",
+    "candidate_or_fold_or_row_reduction": "forbidden",
+    "adaboost_hist_gbrt_scope_change": "requires_explicit_user_decision"
+  },
+  "formal_development_launch_without_pass": "forbidden",
+  "bridge_freeze_final_authorization": false
+}

@@ -7,7 +7,9 @@ accounting remain in the common execution core.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from contextlib import contextmanager
 import hashlib
+import json
 import os
 from pathlib import Path
 from typing import Any, Mapping, Sequence
@@ -25,9 +27,12 @@ from .linear_models import (
     RIDGE_LAMBDAS,
     CoordinateDescentPrecompute,
     LinearFit,
+    WeightedSufficientStatistics,
     fit_coordinate_descent_path_candidates,
-    fit_weighted_ridge,
-    fit_weighted_ridge_path,
+    fit_weighted_ridge_from_statistics,
+    fit_weighted_ridge_path_from_statistics,
+    prepare_weighted_sufficient_statistics,
+    weighted_lambda_max_from_statistics,
 )
 from .metrics import daily_rankic
 from .task_graph import TaskGraph
@@ -94,7 +99,10 @@ class RawLinearFoldInput:
 
     def __post_init__(self) -> None:
         x, y = np.asarray(self.x), np.asarray(self.y)
-        weights = {int(key): np.asarray(value) for key, value in self.weights.items()}
+        weights = {
+            int(key): value if isinstance(value, np.ndarray) else np.asarray(value)
+            for key, value in self.weights.items()
+        }
         if not self.inner_fold or x.ndim != 2 or y.shape != (x.shape[0],) or not weights:
             raise ContractError("raw-linear fold fit arrays do not align")
         if any(H not in HALF_LIVES or value.shape != y.shape for H, value in weights.items()):
@@ -133,14 +141,37 @@ def _array_order(values: np.ndarray) -> str:
 
 
 def _array_identity(values: np.ndarray) -> tuple[str, str]:
+    """Hash logical array bytes in bounded chunks without ``tobytes()``."""
+
     array = np.asarray(values)
     order = _array_order(array)
     digest = hashlib.sha256()
     digest.update(array.dtype.str.encode("ascii"))
     digest.update(repr(tuple(int(item) for item in array.shape)).encode("ascii"))
     digest.update(order.encode("ascii"))
-    digest.update(array.tobytes(order=order))
+    iterator = np.nditer(
+        array,
+        flags=["external_loop", "buffered", "zerosize_ok"],
+        op_flags=["readonly"],
+        order=order,
+        buffersize=1_048_576,
+    )
+    for chunk in iterator:
+        digest.update(memoryview(np.asarray(chunk)).cast("B"))
     return digest.hexdigest(), order
+
+
+class _HashingWriter:
+    def __init__(self, handle) -> None:
+        self.handle = handle
+        self.digest = hashlib.sha256()
+
+    def write(self, value: bytes) -> int:
+        self.digest.update(value)
+        return self.handle.write(value)
+
+    def __getattr__(self, name: str):
+        return getattr(self.handle, name)
 
 
 @dataclass(frozen=True)
@@ -167,18 +198,36 @@ def store_read_only_array(root: Path, values: np.ndarray) -> ReadOnlyArrayRef:
 
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
+    source_path = (
+        Path(str(values.filename)).resolve()
+        if isinstance(values, np.memmap) and getattr(values, "filename", None)
+        else None
+    )
     array = np.asarray(values)
     if array.dtype.hasobject:
         raise ContractError("shared raw-linear arrays cannot contain Python objects")
     digest, order = _array_identity(array)
+    if (
+        source_path is not None
+        and source_path.suffix == ".npy"
+        and source_path.is_file()
+        and not values.flags.writeable
+    ):
+        return ReadOnlyArrayRef(
+            source_path, digest, sha256_file(source_path), array.dtype.str,
+            tuple(int(item) for item in array.shape), order,
+        )
     path = root / f"{digest}.npy"
+    file_digest: str | None = None
     if not path.is_file():
         temporary = root / f".{digest}.{os.getpid()}.tmp"
         try:
             with temporary.open("wb") as handle:
-                np.save(handle, array, allow_pickle=False)
+                hashing_handle = _HashingWriter(handle)
+                np.save(hashing_handle, array, allow_pickle=False)
                 handle.flush()
                 os.fsync(handle.fileno())
+                file_digest = hashing_handle.digest.hexdigest()
             try:
                 os.replace(temporary, path)
             except FileExistsError:  # pragma: no cover - concurrent integration preparation.
@@ -187,10 +236,9 @@ def store_read_only_array(root: Path, values: np.ndarray) -> ReadOnlyArrayRef:
             temporary.unlink(missing_ok=True)
     stored = np.load(path, mmap_mode="r", allow_pickle=False)
     try:
-        stored_digest, stored_order = _array_identity(stored)
         if (
-            stored_digest != digest or stored.dtype != array.dtype
-            or stored.shape != array.shape or stored_order != order
+            stored.dtype != array.dtype or stored.shape != array.shape
+            or _array_order(stored) != order or stored.flags.writeable
         ):
             raise ContractError("content-addressed raw-linear array differs")
     finally:
@@ -198,7 +246,7 @@ def store_read_only_array(root: Path, values: np.ndarray) -> ReadOnlyArrayRef:
         if mapped_file is not None:
             mapped_file.close()
     return ReadOnlyArrayRef(
-        path.resolve(), digest, sha256_file(path), array.dtype.str,
+        path.resolve(), digest, file_digest or sha256_file(path), array.dtype.str,
         tuple(int(item) for item in array.shape), order,
     )
 
@@ -215,16 +263,158 @@ class StoredRawLinearValidationDay:
 @dataclass(frozen=True)
 class StoredCoordinatePrecompute:
     lambda_max: float
-    transformed_x: ReadOnlyArrayRef
-    transformed_y: ReadOnlyArrayRef
+    total_weight: float
+    row_count: int
+    feature_count: int
     x_mean: ReadOnlyArrayRef
     y_mean: float
+    gram: ReadOnlyArrayRef
+    rhs: ReadOnlyArrayRef
+    y_quadratic: float
 
     def load(self) -> CoordinateDescentPrecompute:
-        return CoordinateDescentPrecompute(
-            lambda_max=float(self.lambda_max), transformed_x=self.transformed_x.load(),
-            transformed_y=self.transformed_y.load(), x_mean=self.x_mean.load(),
+        statistics = WeightedSufficientStatistics(
+            total_weight=float(self.total_weight),
+            row_count=int(self.row_count),
+            feature_count=int(self.feature_count),
+            x_mean=self.x_mean.load(),
             y_mean=float(self.y_mean),
+            gram=self.gram.load(),
+            rhs=self.rhs.load(),
+            y_quadratic=float(self.y_quadratic),
+        )
+        return CoordinateDescentPrecompute(
+            lambda_max=float(self.lambda_max), statistics=statistics,
+        )
+
+
+@contextmanager
+def _statistics_file_lock(path: Path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = path.open("a+b")
+    try:
+        if os.name == "nt":  # pragma: no cover - production runtime is Linux.
+            import msvcrt
+
+            if path.stat().st_size == 0:
+                handle.write(b"\0")
+                handle.flush()
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        yield
+    finally:
+        if os.name == "nt":  # pragma: no cover
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        handle.close()
+
+
+def _array_ref_record(value: ReadOnlyArrayRef) -> dict[str, Any]:
+    return {
+        "path": str(value.path), "sha256": value.sha256,
+        "file_sha256": value.file_sha256, "dtype": value.dtype,
+        "shape": list(value.shape), "order": value.order,
+    }
+
+
+def _array_ref_from_record(value: Mapping[str, Any]) -> ReadOnlyArrayRef:
+    return ReadOnlyArrayRef(
+        Path(str(value["path"])), str(value["sha256"]),
+        str(value["file_sha256"]), str(value["dtype"]),
+        tuple(int(item) for item in value["shape"]), str(value["order"]),
+    )
+
+
+@dataclass(frozen=True)
+class LazyStoredCoordinatePrecompute:
+    """On-demand, lock-protected statistics shared by every fold/H path."""
+
+    x: ReadOnlyArrayRef
+    y: ReadOnlyArrayRef
+    weight: ReadOnlyArrayRef
+    array_root: Path
+    l1_ratio: float
+
+    @property
+    def statistics_key(self) -> str:
+        digest = hashlib.sha256()
+        for value in (self.x.sha256, self.y.sha256, self.weight.sha256):
+            digest.update(value.encode("ascii"))
+        return digest.hexdigest()
+
+    @property
+    def manifest_path(self) -> Path:
+        return self.array_root / "sufficient-statistics" / f"{self.statistics_key}.json"
+
+    def load(self) -> CoordinateDescentPrecompute:
+        manifest = self.manifest_path
+        with _statistics_file_lock(manifest.with_suffix(".lock")):
+            if not manifest.is_file():
+                with threadpool_limits(limits=1):
+                    statistics = prepare_weighted_sufficient_statistics(
+                        self.x.load(), self.y.load(), self.weight.load(),
+                    )
+                root = manifest.parent
+                stored = StoredCoordinatePrecompute(
+                    lambda_max=weighted_lambda_max_from_statistics(statistics),
+                    total_weight=statistics.total_weight,
+                    row_count=statistics.row_count,
+                    feature_count=statistics.feature_count,
+                    x_mean=store_read_only_array(root, statistics.x_mean),
+                    y_mean=statistics.y_mean,
+                    gram=store_read_only_array(root, statistics.gram),
+                    rhs=store_read_only_array(root, statistics.rhs),
+                    y_quadratic=statistics.y_quadratic,
+                )
+                record = {
+                    "schema_version": "intraday_ml_weighted_sufficient_statistics_v1",
+                    "statistics_key": self.statistics_key,
+                    "lambda_max_l1_ratio_1": stored.lambda_max,
+                    "total_weight": stored.total_weight,
+                    "row_count": stored.row_count,
+                    "feature_count": stored.feature_count,
+                    "x_mean": _array_ref_record(stored.x_mean),
+                    "y_mean": stored.y_mean,
+                    "gram": _array_ref_record(stored.gram),
+                    "rhs": _array_ref_record(stored.rhs),
+                    "y_quadratic": stored.y_quadratic,
+                }
+                temporary = manifest.with_name(f".{manifest.name}.{os.getpid()}.tmp")
+                temporary.write_text(
+                    json.dumps(record, sort_keys=True, separators=(",", ":")) + "\n",
+                    encoding="utf-8",
+                )
+                with temporary.open("r+b") as handle:
+                    os.fsync(handle.fileno())
+                os.replace(temporary, manifest)
+            record = json.loads(manifest.read_text(encoding="utf-8"))
+        if (
+            record.get("schema_version") != "intraday_ml_weighted_sufficient_statistics_v1"
+            or record.get("statistics_key") != self.statistics_key
+        ):
+            raise ContractError("lazy sufficient-statistics manifest identity differs")
+        stored = StoredCoordinatePrecompute(
+            lambda_max=float(record["lambda_max_l1_ratio_1"]),
+            total_weight=float(record["total_weight"]),
+            row_count=int(record["row_count"]),
+            feature_count=int(record["feature_count"]),
+            x_mean=_array_ref_from_record(record["x_mean"]),
+            y_mean=float(record["y_mean"]),
+            gram=_array_ref_from_record(record["gram"]),
+            rhs=_array_ref_from_record(record["rhs"]),
+            y_quadratic=float(record["y_quadratic"]),
+        )
+        prepared = stored.load()
+        return CoordinateDescentPrecompute(
+            prepared.lambda_max / self.l1_ratio, prepared.statistics,
         )
 
 
@@ -236,7 +426,7 @@ class RawLinearTaskPayload:
     y: ReadOnlyArrayRef
     weight: ReadOnlyArrayRef
     validation_days: tuple[StoredRawLinearValidationDay, ...]
-    precomputed: StoredCoordinatePrecompute | None
+    precomputed: StoredCoordinatePrecompute | LazyStoredCoordinatePrecompute | None
     l1_ratio: float | None
     mode: str
     array_root: Path
@@ -252,8 +442,8 @@ class RawLinearTaskPayload:
             raise ContractError("raw-linear Elastic Net task l1_ratio is invalid")
         if self.task.family != "raw_elastic_net" and self.l1_ratio is not None:
             raise ContractError("non-Elastic raw-linear task cannot carry l1_ratio")
-        if self.task.family != "raw_ridge" and self.precomputed is None:
-            raise ContractError("coordinate-descent raw-linear task has no weighted design")
+        if self.precomputed is None:
+            raise ContractError("raw-linear task has no weighted sufficient statistics")
         object.__setattr__(self, "candidates", candidates)
         object.__setattr__(self, "validation_days", tuple(self.validation_days))
 
@@ -378,17 +568,21 @@ def _fit_path(payload: RawLinearTaskPayload) -> tuple[dict[str, LinearFit], list
     candidates = payload.candidates
     failures: list[RawLinearTaskFailure] = []
     if family == "raw_ridge":
+        precomputed = payload.precomputed.load()
+        stats = precomputed.statistics
         requested = tuple(float(item.hyperparameters["normalized_lambda"]) for item in candidates)
         try:
-            path = fit_weighted_ridge_path(x, y, weight, normalized_lambdas=requested)
+            path = fit_weighted_ridge_path_from_statistics(
+                stats, normalized_lambdas=requested,
+            )
             return {item.candidate_id: fit for item, fit in zip(candidates, path, strict=True)}, failures, False
         except ContractError:
             # A path-level sufficient-statistic failure may still be lambda-local.
             fits: dict[str, LinearFit] = {}
             for item in candidates:
                 try:
-                    fits[item.candidate_id] = fit_weighted_ridge(
-                        x, y, weight,
+                    fits[item.candidate_id] = fit_weighted_ridge_from_statistics(
+                        stats,
                         normalized_lambda=float(item.hyperparameters["normalized_lambda"]),
                     )
                 except ContractError as exc:  # candidate failure is evidence, not task loss.
@@ -439,20 +633,29 @@ def _fit_path(payload: RawLinearTaskPayload) -> tuple[dict[str, LinearFit], list
     return fits, failures, False
 
 
-def _evaluate_candidate(
-    candidate_id: str, fit: LinearFit,
+def _evaluate_candidates(
+    ordered_fits: Sequence[tuple[str, LinearFit]],
     validation_days: Sequence[StoredRawLinearValidationDay],
-) -> RawLinearCandidateEvaluation:
-    values: list[float] = []
+) -> tuple[RawLinearCandidateEvaluation, ...]:
+    if not ordered_fits:
+        return ()
+    coefficient = np.column_stack([fit.coefficient for _, fit in ordered_fits])
+    intercept = np.asarray([fit.intercept for _, fit in ordered_fits], dtype=np.float64)
+    values: list[list[float]] = [[] for _ in ordered_fits]
     for day in validation_days:
         if not day.data_valid:
             continue
         features = day.features.load()
         raw_return = day.raw_return.load()
         mask = day.evaluation_mask.load()
-        score = fit.predict(features[mask])
-        values.append(daily_rankic(score, raw_return[mask]))
-    return RawLinearCandidateEvaluation(candidate_id, fit, tuple(values))
+        scores = features[mask] @ coefficient + intercept[None, :]
+        observed = raw_return[mask]
+        for column, target_values in enumerate(values):
+            target_values.append(daily_rankic(scores[:, column], observed))
+    return tuple(
+        RawLinearCandidateEvaluation(candidate_id, fit, tuple(values[index]))
+        for index, (candidate_id, fit) in enumerate(ordered_fits)
+    )
 
 
 def execute_raw_linear_task(payload: RawLinearTaskPayload) -> RawLinearTaskOutput:
@@ -463,15 +666,17 @@ def execute_raw_linear_task(payload: RawLinearTaskPayload) -> RawLinearTaskOutpu
         failed_ids = {candidate_id for failure in failures for candidate_id in failure.candidate_ids}
         evaluations: list[RawLinearCandidateEvaluation] = []
         if payload.mode == "selection" and not diagnostic_failure:
-            for candidate in payload.candidates:
-                if candidate.candidate_id in failed_ids or candidate.candidate_id not in fits:
-                    continue
-                try:
-                    evaluations.append(_evaluate_candidate(
-                        candidate.candidate_id, fits[candidate.candidate_id], payload.validation_days,
-                    ))
-                except Exception as exc:
-                    failures.append(_candidate_failure(candidate.candidate_id, exc))
+            ordered_fits = tuple(
+                (candidate.candidate_id, fits[candidate.candidate_id])
+                for candidate in payload.candidates
+                if candidate.candidate_id not in failed_ids and candidate.candidate_id in fits
+            )
+            try:
+                evaluations.extend(_evaluate_candidates(ordered_fits, payload.validation_days))
+            except Exception as exc:
+                failures.extend(
+                    _candidate_failure(candidate_id, exc) for candidate_id, _ in ordered_fits
+                )
         elif payload.mode == "refit" and not diagnostic_failure:
             evaluations.extend(
                 RawLinearCandidateEvaluation(candidate.candidate_id, fits[candidate.candidate_id], ())

@@ -85,17 +85,18 @@ class AEResourceMetadata:
 
 
 def ae_resource_metadata() -> AEResourceMetadata:
-    """Return the calibrated CPU-only scheduler request for predictive AE work."""
+    """Return the backend frozen by the active measured resource calibration."""
 
     policy = cohort_resource_policy(AE_PREDICTIVE_FAMILIES)
-    if policy.request.gpu_tokens != 0 or policy.max_concurrency != 1:
-        raise ContractError("shared resource policy no longer provides CPU-only AE execution")
+    if policy.request.gpu_tokens not in {0, 1}:
+        raise ContractError("AE calibrated GPU token request is invalid")
+    device = "cuda:0" if policy.request.gpu_tokens == 1 else "cpu"
     return AEResourceMetadata(
-        device="cpu",
-        exclusive_lock=None,
+        device=device,
+        exclusive_lock="gpu0" if device == "cuda:0" else None,
         request=policy.request,
         max_concurrency=policy.max_concurrency,
-        cpu_overlap_safe=False,
+        cpu_overlap_safe=device == "cuda:0",
         process_isolation_required=True,
         dtype=AEContract.dtype,
         dataloader_workers=AEContract.workers,

@@ -8,7 +8,11 @@ reduction unable to change the scientific identity of a task.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from functools import lru_cache
+import hashlib
+import json
 import math
+import os
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Callable, ClassVar, Mapping, Protocol, Sequence, runtime_checkable
@@ -100,8 +104,8 @@ class FamilyResourcePolicy:
             raise ContractError("family resource policy is invalid")
 
 
-_DEFAULT_POLICY = FamilyResourcePolicy(ResourceRequest(1, 4 * 1024**3), 12, 4.0)
-FAMILY_RESOURCE_POLICIES: Mapping[str, FamilyResourcePolicy] = MappingProxyType({
+_LEGACY_DEFAULT_POLICY = FamilyResourcePolicy(ResourceRequest(1, 4 * 1024**3), 12, 4.0)
+LEGACY_FAMILY_RESOURCE_POLICIES: Mapping[str, FamilyResourcePolicy] = MappingProxyType({
     "raw_ridge": FamilyResourcePolicy(ResourceRequest(1, 4 * 1024**3), 10, 4.0),
     "raw_lasso": FamilyResourcePolicy(ResourceRequest(1, 4 * 1024**3), 10, 4.0),
     "raw_elastic_net": FamilyResourcePolicy(ResourceRequest(1, 4 * 1024**3), 10, 4.0),
@@ -113,11 +117,82 @@ FAMILY_RESOURCE_POLICIES: Mapping[str, FamilyResourcePolicy] = MappingProxyType(
     "xgboost": FamilyResourcePolicy(ResourceRequest(1, 6 * 1024**3), 4, 9.0),
 })
 
+RESOURCE_CALIBRATION_ENV = "ALGOBENCH_ML_RESOURCE_CALIBRATION"
+RESOURCE_CALIBRATION_SHA256_ENV = "ALGOBENCH_ML_RESOURCE_CALIBRATION_SHA256"
+
+
+@lru_cache(maxsize=4)
+def _load_calibrated_resource_policies(
+    path_text: str, expected_sha256: str,
+) -> Mapping[str, FamilyResourcePolicy]:
+    path = Path(path_text).resolve()
+    raw = path.read_bytes()
+    observed_sha256 = hashlib.sha256(raw).hexdigest()
+    if expected_sha256 and observed_sha256 != expected_sha256:
+        raise ContractError("resource-calibration artifact hash differs")
+    try:
+        document = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ContractError("resource-calibration artifact is invalid JSON") from exc
+    if (
+        not isinstance(document, Mapping)
+        or document.get("schema_version") != "intraday_ml_resource_calibration_v2"
+        or document.get("status") != "pass"
+        or document.get("synthetic_or_sampled_data_used") is not False
+    ):
+        raise ContractError("resource calibration is not an admitted real-data artifact")
+    rows = document.get("families")
+    if not isinstance(rows, Mapping):
+        raise ContractError("resource calibration has no family policy mapping")
+    policies: dict[str, FamilyResourcePolicy] = {}
+    for family, row in rows.items():
+        if not isinstance(row, Mapping):
+            raise ContractError("resource calibration family row is malformed")
+        try:
+            policy = FamilyResourcePolicy(
+                ResourceRequest(
+                    int(row["cpu_tokens"]), int(row["memory_token_bytes"]),
+                    int(row["gpu_tokens"]),
+                ),
+                int(row["max_concurrency"]),
+                float(row["measured_heaviest_unit_seconds"]),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ContractError("resource calibration family fields are incomplete") from exc
+        policy.validate()
+        policies[str(family)] = policy
+    return MappingProxyType(policies)
+
+
+def _active_resource_policies() -> Mapping[str, FamilyResourcePolicy] | None:
+    path = os.environ.get(RESOURCE_CALIBRATION_ENV, "")
+    if not path:
+        return None
+    return _load_calibrated_resource_policies(
+        path, os.environ.get(RESOURCE_CALIBRATION_SHA256_ENV, ""),
+    )
+
 
 def family_resource_policy(family: str) -> FamilyResourcePolicy:
-    policy = FAMILY_RESOURCE_POLICIES.get(family, _DEFAULT_POLICY)
+    calibrated = _active_resource_policies()
+    if calibrated is None:
+        # Retained only for terminated-study audit compatibility and unit tests.
+        policy = LEGACY_FAMILY_RESOURCE_POLICIES.get(family, _LEGACY_DEFAULT_POLICY)
+    else:
+        if family not in calibrated:
+            raise ContractError(f"calibrated resource policy is absent for {family}")
+        policy = calibrated[family]
     policy.validate()
     return policy
+
+
+def resource_policy_source_record() -> Mapping[str, Any]:
+    path = os.environ.get(RESOURCE_CALIBRATION_ENV, "")
+    return {
+        "source": "real_data_calibration_v2" if path else "legacy_v1_audit_default",
+        "path": str(Path(path).resolve()) if path else None,
+        "sha256": os.environ.get(RESOURCE_CALIBRATION_SHA256_ENV) if path else None,
+    }
 
 
 def cohort_resource_policy(families: Sequence[str]) -> FamilyResourcePolicy:

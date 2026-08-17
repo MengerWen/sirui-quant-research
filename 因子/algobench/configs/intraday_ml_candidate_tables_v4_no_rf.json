@@ -1,0 +1,78 @@
+{
+  "schema_version": "intraday_ml_candidate_tables_v4_no_rf",
+  "validator_policy": {
+    "extra_fields": "forbid",
+    "missing_required_field": "fail",
+    "unknown_enum": "fail",
+    "nonfinite_number": "fail"
+  },
+  "status": "approved_pending_implementation",
+  "supersedes": "intraday_ml_candidate_tables_v3_no_rf_for_new_no_rf_studies_only",
+  "base_candidate_table": "intraday_ml_candidate_tables_v2",
+  "excluded_families": ["random_forest"],
+  "required_family_inventory": [
+    "raw_ridge",
+    "raw_lasso",
+    "raw_elastic_net",
+    "adaptive_lasso",
+    "sparse_group_lasso",
+    "pcr_ridge",
+    "weighted_pls",
+    "regression_tree",
+    "pspline_gam",
+    "ae_ridge",
+    "raw_plus_ae_ridge",
+    "adaboost",
+    "hist_gbrt",
+    "lightgbm",
+    "xgboost"
+  ],
+  "non_boosting_candidate_semantics": "unchanged_from_v3_no_rf",
+  "boosting_candidate_axes": "unchanged_full_preregistered_axes_after_promotion",
+  "boosting_coarse_screen": {
+    "families": ["adaboost", "hist_gbrt", "lightgbm", "xgboost"],
+    "development_only": true,
+    "candidate_scope": "all_preregistered_base_config_checkpoint_pairs",
+    "context": "full_development_selection_context",
+    "inner_block": "largest_training_row_count_from_frozen_fold_inventory",
+    "half_life_H": 120,
+    "seed": 20260804,
+    "row_sampling": "forbidden_use_all_rows",
+    "metric": "mean_daily_rankic",
+    "promotion_rule": {
+      "kind": "existing_paired_one_se",
+      "multiplier": 1.0,
+      "selector_equality_atol": 1e-12,
+      "new_rule_forbidden": true
+    },
+    "promotion_unit": "base_config_checkpoint_pair",
+    "promoted_expansion": "all_frozen_context_folds_inner_folds_half_lives_and_existing_seed_promotion",
+    "empty_or_failed_screen_action": "stop_failed",
+    "audit": {
+      "retain_all_daily_rankic": true,
+      "retain_complete_ranking": true,
+      "retain_acceptance_set": true,
+      "retain_eliminated_candidates": true,
+      "retain_bootstrap_indices_and_hash": true,
+      "retain_task_and_input_hashes": true
+    },
+    "prohibited_uses": [
+      "outer_oof_metric",
+      "family_champion",
+      "cross_family_champion",
+      "report_metric"
+    ]
+  },
+  "existing_seed_promotion_after_full_expansion": {
+    "broad_seed": 20260804,
+    "all_seeds": [20260804, 20260817, 20260831],
+    "top_n": 5,
+    "paired_se_multiplier": 2.0,
+    "semantics": "unchanged"
+  },
+  "adaboost_hist_gbrt_scope_change": {
+    "automatic_substitution_or_grid_reduction": "forbidden",
+    "real_data_cost_share_required": true,
+    "user_decision_required_if_ten_hour_gate_fails": true
+  }
+}
