@@ -38,7 +38,7 @@ from algobench.ml.orchestration import render_stage_business_launcher
 from algobench.ml.runner import new_run_identity, register_terminated_run
 
 
-_ACTIVE_CHILD: subprocess.Popen[str] | None = None
+_ACTIVE_CHILDREN: dict[int, subprocess.Popen[str]] = {}
 _STOP_REQUESTED = False
 
 
@@ -63,9 +63,9 @@ def _read(path: Path) -> dict[str, Any]:
 def _signal_handler(signum: int, _frame: object) -> None:
     global _STOP_REQUESTED
     _STOP_REQUESTED = True
-    child = _ACTIVE_CHILD
-    if child is not None and child.poll() is None:
-        child.terminate()
+    for child in tuple(_ACTIVE_CHILDREN.values()):
+        if child.poll() is None:
+            child.terminate()
 
 
 def _identity(path: Path) -> dict[str, str]:
@@ -297,7 +297,7 @@ def _run_stage(
     context: Mapping[str, Any], progress_sequence: int,
     completed: list[str], failed: list[str],
 ) -> tuple[int, int]:
-    global _ACTIVE_CHILD
+    global _ACTIVE_CHILDREN
     context_path = run_root / "STAGE_CONTEXT.json"
     atomic_write_json(context_path, context)
     launcher_path = run_root / "business_launcher.sh"
@@ -309,7 +309,7 @@ def _run_stage(
         ["bash", str(launcher_path)], stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT, text=True, bufsize=1,
     )
-    _ACTIVE_CHILD = child
+    _ACTIVE_CHILDREN[child.pid] = child
     pump = threading.Thread(
         target=_pump_output, args=(child, run_root / "stage.log"), daemon=True,
     )
@@ -335,8 +335,32 @@ def _run_stage(
         except subprocess.TimeoutExpired:
             pass
     pump.join(timeout=5)
-    _ACTIVE_CHILD = None
+    _ACTIVE_CHILDREN.pop(child.pid, None)
     return int(child.returncode or 0), progress_sequence
+
+
+def _launch_stage(
+    *, context: Mapping[str, Any], run_root: Path,
+) -> tuple[subprocess.Popen[str], threading.Thread]:
+    """Launch one ready stage; the caller owns polling and finalization."""
+
+    context_path = run_root / "STAGE_CONTEXT.json"
+    atomic_write_json(context_path, context)
+    launcher_path = run_root / "business_launcher.sh"
+    launcher_path.write_text(render_stage_business_launcher(
+        context, context_path=context_path, repo_root=str(ROOT),
+    ), encoding="utf-8", newline="\n")
+    os.chmod(launcher_path, 0o755)
+    child = subprocess.Popen(
+        ["bash", str(launcher_path)], stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT, text=True, bufsize=1,
+    )
+    _ACTIVE_CHILDREN[child.pid] = child
+    pump = threading.Thread(
+        target=_pump_output, args=(child, run_root / "stage.log"), daemon=True,
+    )
+    pump.start()
+    return child, pump
 
 
 def main() -> int:
@@ -404,154 +428,220 @@ def main() -> int:
     performance: list[dict[str, Any]] = []
     _progress(contract, sequence=sequence, status="running", completed=completed, active=[], failed=failed)
 
-    for stage in dag.topological_stages:
+    data_stages = {
+        "protocol_core", "raw_linear", "structural_predictive", "nonlinear",
+        "advanced_sparse", "autoencoder", "structural_diagnosis",
+        "combinations_portfolios", "attribution",
+    }
+    topological_index = {
+        stage: index for index, stage in enumerate(dag.topological_stages)
+    }
+    pending = list(dag.topological_stages)
+    active: dict[str, dict[str, Any]] = {}
+    progress_last = 0.0
+    while pending or active:
         if _STOP_REQUESTED:
             raise ContractError("controller received SIGTERM")
         manifest = _read(manifest_path)
-        spec = dag.stage(stage)
-        parents: list[dict[str, Any]] = []
-        for role in spec.required_parent_roles:
-            item = manifest["active_artifacts"].get(role)
-            if not isinstance(item, dict):
-                raise ContractError(f"active parent artifact is absent: {stage}/{role}")
-            parents.append(item)
-        run_id, run_root = new_run_identity(study_root, stage=stage, revision=revision)
-        stage_scratch = scratch_root / run_id
-        run_root.mkdir()
-        output_root = run_root / "output"
-        stage_scratch.mkdir()
-        output_root.mkdir()
-        (run_root / "progress").mkdir()
-        review_path = study_root / f"reviews/AUTHORIZE_{run_id}.json"
-        _write_review(
-            review_path, study_id=str(contract["study_id"]), stage=stage,
-            run_id=run_id, revision=revision, parents=parents,
-        )
-        capabilities: list[dict[str, str]] = []
-        if stage in {"source_preflight", "dataset_build"}:
-            capabilities.append(_capability(
-                role="source_root", host_path=Path(contract["source_root"]),
-                virtual_path="/cap/x/source",
-                manifest_path=Path(contract["source_capability_manifest"]),
-            ))
-        data_stages = {
-            "protocol_core", "raw_linear", "structural_predictive", "nonlinear",
-            "advanced_sparse", "autoencoder", "structural_diagnosis",
-            "combinations_portfolios", "attribution",
-        }
-        if stage in data_stages:
-            if dataset_run_root is None or dataset_capability_manifest is None:
-                raise ContractError(f"dataset capability unavailable for {stage}")
-            capabilities.extend((
-                _capability(
-                    role="development_features",
-                    host_path=dataset_run_root / "output/dataset/features_same_day_robust_z_clip10",
-                    virtual_path="/cap/x/development_features",
-                    manifest_path=dataset_capability_manifest,
-                ),
-                _capability(
-                    role="development_labels",
-                    host_path=dataset_run_root / "output/dataset/labels_development",
-                    virtual_path="/cap/y/development_labels",
-                    manifest_path=dataset_capability_manifest,
-                ),
-            ))
-        source = None
-        if stage != "source_preflight":
-            if source_review_identity is None:
-                raise ContractError("approved source review is absent")
-            source = source_review_identity
-        context = {
-            "schema_version": "intraday_ml_stage_context_v2", "stage": stage,
-            "study_id": contract["study_id"], "study_root": str(study_root),
-            "run_id": run_id, "run_root": str(run_root),
-            "output_root": str(output_root), "scratch_root": str(stage_scratch),
-            "runtime_venv": contract["runtime_venv"], "expected_revision": revision,
-            "study_manifest": _identity(manifest_path),
-            "environment_manifest": _identity(Path(contract["environment_manifest"])),
-            "config_dir": str(config_dir),
-            "config": _identity(config_dir / "intraday_ml_open5m_total127_v1.yaml"),
-            "previous_step_review": _identity(review_path), "source_review": source,
-            "parents": [_parent_mount(item) for item in parents],
-            "capability_mounts": capabilities,
-            "stage_parameters": {},
-            "execution_policy": _execution_policy(contract),
-        }
-        start = time.monotonic()
-        usage_before = _child_usage()
-        sequence += 1
-        exit_code, sequence = _run_stage(
-            contract=contract, stage=stage, run_id=run_id, run_root=run_root,
-            context=context, progress_sequence=sequence, completed=completed, failed=failed,
-        )
-        usage_after = _child_usage()
-        wall = time.monotonic() - start
-        performance.append({
-            "stage": stage, "run_id": run_id, "wall_seconds": wall,
-            "cpu_user_seconds": usage_after[0] - usage_before[0],
-            "cpu_system_seconds": usage_after[1] - usage_before[1],
-            "max_rss_kib": usage_after[2],
-        })
-        if exit_code != 0:
-            failed.append(stage)
-            failure_path = output_root / "CONTROLLER_STAGE_FAILURE.json"
-            atomic_write_json(failure_path, {
-                "schema_version": "intraday_ml_controller_stage_failure_v1",
-                "status": "failed", "stage": stage, "run_id": run_id,
-                "exit_code": exit_code, "validator_passed": False,
-                "eligible_as_parent": False, "business_revision": revision,
-                "final_label_capability_open": False,
+        active_artifacts = manifest["active_artifacts"]
+        ready = [
+            stage for stage in pending
+            if all(
+                isinstance(active_artifacts.get(role), dict)
+                for role in dag.stage(stage).required_parent_roles
+            )
+            and (stage == "source_preflight" or source_review_identity is not None)
+            and (stage not in data_stages or dataset_capability_manifest is not None)
+        ]
+        for stage in ready:
+            spec = dag.stage(stage)
+            parents = [active_artifacts[role] for role in spec.required_parent_roles]
+            run_id, run_root = new_run_identity(
+                study_root, stage=stage, revision=revision,
+            )
+            stage_scratch = scratch_root / run_id
+            run_root.mkdir()
+            output_root = run_root / "output"
+            stage_scratch.mkdir()
+            output_root.mkdir()
+            (run_root / "progress").mkdir()
+            review_path = study_root / f"reviews/AUTHORIZE_{run_id}.json"
+            _write_review(
+                review_path, study_id=str(contract["study_id"]), stage=stage,
+                run_id=run_id, revision=revision, parents=parents,
+            )
+            capabilities: list[dict[str, str]] = []
+            if stage in {"source_preflight", "dataset_build"}:
+                capabilities.append(_capability(
+                    role="source_root", host_path=Path(contract["source_root"]),
+                    virtual_path="/cap/x/source",
+                    manifest_path=Path(contract["source_capability_manifest"]),
+                ))
+            if stage in data_stages:
+                assert dataset_run_root is not None
+                assert dataset_capability_manifest is not None
+                capabilities.extend((
+                    _capability(
+                        role="development_features",
+                        host_path=dataset_run_root / "output/dataset/features_same_day_robust_z_clip10",
+                        virtual_path="/cap/x/development_features",
+                        manifest_path=dataset_capability_manifest,
+                    ),
+                    _capability(
+                        role="development_labels",
+                        host_path=dataset_run_root / "output/dataset/labels_development",
+                        virtual_path="/cap/y/development_labels",
+                        manifest_path=dataset_capability_manifest,
+                    ),
+                ))
+            source = None if stage == "source_preflight" else source_review_identity
+            context = {
+                "schema_version": "intraday_ml_stage_context_v2", "stage": stage,
+                "study_id": contract["study_id"], "study_root": str(study_root),
+                "run_id": run_id, "run_root": str(run_root),
+                "output_root": str(output_root), "scratch_root": str(stage_scratch),
+                "runtime_venv": contract["runtime_venv"], "expected_revision": revision,
+                "study_manifest": _identity(manifest_path),
+                "environment_manifest": _identity(Path(contract["environment_manifest"])),
+                "config_dir": str(config_dir),
+                "config": _identity(config_dir / "intraday_ml_open5m_total127_v1.yaml"),
+                "previous_step_review": _identity(review_path), "source_review": source,
+                "parents": [_parent_mount(item) for item in parents],
+                "capability_mounts": capabilities, "stage_parameters": {},
+                "execution_policy": _execution_policy(contract),
+            }
+            child, pump = _launch_stage(context=context, run_root=run_root)
+            active[stage] = {
+                "run_id": run_id, "run_root": run_root,
+                "output_root": output_root, "parents": parents,
+                "child": child, "pump": pump, "started": time.monotonic(),
+                "usage_before": _child_usage(),
+                "progress_path": run_root / f"progress/{stage}.json",
+            }
+            pending.remove(stage)
+        if not active and pending:
+            raise ContractError("cross-stage ready queue cannot make progress")
+
+        current_progress: dict[str, Any] = {}
+        active_rows = []
+        for stage, state in active.items():
+            child = state["child"]
+            active_rows.append({
+                "stage": stage, "run_id": state["run_id"], "pid": child.pid,
             })
+            path = state["progress_path"]
+            if path.is_file():
+                try:
+                    current_progress[stage] = _read(path)
+                except (OSError, json.JSONDecodeError, ContractError):
+                    pass
+        now = time.monotonic()
+        if now - progress_last >= 1.0:
+            sequence += 1
+            _progress(
+                contract, sequence=sequence, status="running",
+                completed=completed, active=active_rows, failed=failed,
+                stage_progress={"stages": current_progress},
+            )
+            progress_last = now
+        finished = [
+            stage for stage, state in active.items()
+            if state["child"].poll() is not None
+        ]
+        if not finished:
+            time.sleep(0.25)
+            continue
+        for stage in sorted(finished, key=topological_index.__getitem__):
+            state = active.pop(stage)
+            child = state["child"]
+            state["pump"].join(timeout=5)
+            _ACTIVE_CHILDREN.pop(child.pid, None)
+            run_id = state["run_id"]
+            run_root = state["run_root"]
+            output_root = state["output_root"]
+            parents = state["parents"]
+            usage_after = _child_usage()
+            usage_before = state["usage_before"]
+            performance.append({
+                "stage": stage, "run_id": run_id,
+                "wall_seconds": time.monotonic() - state["started"],
+                "cpu_user_seconds": usage_after[0] - usage_before[0],
+                "cpu_system_seconds": usage_after[1] - usage_before[1],
+                "max_rss_kib": usage_after[2],
+                "concurrent_stage_count_at_launch": len(active) + 1,
+            })
+            exit_code = int(child.returncode or 0)
+            if exit_code != 0:
+                for other in active.values():
+                    if other["child"].poll() is None:
+                        other["child"].terminate()
+                failed.append(stage)
+                failure_path = output_root / "CONTROLLER_STAGE_FAILURE.json"
+                atomic_write_json(failure_path, {
+                    "schema_version": "intraday_ml_controller_stage_failure_v1",
+                    "status": "failed", "stage": stage, "run_id": run_id,
+                    "exit_code": exit_code, "validator_passed": False,
+                    "eligible_as_parent": False, "business_revision": revision,
+                    "final_label_capability_open": False,
+                })
+                register_terminated_run(
+                    study_root, expected_manifest_sha256=sha256_file(manifest_path),
+                    run_id=run_id, stage=stage, status="failed",
+                    result_path=failure_path, parent_artifacts=parents,
+                    artifacts=(), validator_passed=False,
+                )
+                _progress(
+                    contract, sequence=sequence + 1, status="failed",
+                    completed=completed, active=[], failed=failed,
+                )
+                atomic_write_json(study_root / "FAILURE_REVIEW.json", {
+                    "schema_version": "intraday_ml_development_failure_review_v1",
+                    "status": "failed", "failed_stage": stage,
+                    "failed_run_id": run_id, "exit_code": exit_code,
+                    "validator_passed": False, "eligible_as_parent": False,
+                    "final_label_capability_open": False,
+                })
+                return exit_code
+            artifacts = []
+            stage_plan = next(
+                row for row in plan["stages"] if row["stage"] == stage
+            )
+            for item in stage_plan["artifacts"]:
+                role = str(item["role"])
+                path = output_root / str(item["relative_path"])
+                if not path.is_file() or path.stat().st_size == 0:
+                    raise ContractError(
+                        f"stage artifact is absent/empty: {stage}/{role}"
+                    )
+                artifacts.append({
+                    "role": role, "producer_run_id": run_id,
+                    "path": str(path.resolve()), "sha256": sha256_file(path),
+                })
+            result_role = DEVELOPMENT_STAGE_RESULT_ROLES[stage]
+            result_path = next(
+                Path(item["path"]) for item in artifacts
+                if item["role"] == result_role
+            )
+            _validate_result(stage, result_path)
             register_terminated_run(
                 study_root, expected_manifest_sha256=sha256_file(manifest_path),
-                run_id=run_id, stage=stage, status="failed", result_path=failure_path,
-                parent_artifacts=parents, artifacts=(), validator_passed=False,
+                run_id=run_id, stage=stage, status="complete",
+                result_path=result_path, parent_artifacts=parents,
+                artifacts=artifacts, validator_passed=True,
             )
-            _progress(
-                contract, sequence=sequence + 1, status="failed", completed=completed,
-                active=[], failed=failed,
-            )
-            atomic_write_json(study_root / "FAILURE_REVIEW.json", {
-                "schema_version": "intraday_ml_development_failure_review_v1",
-                "status": "failed", "failed_stage": stage, "failed_run_id": run_id,
-                "exit_code": exit_code, "validator_passed": False,
-                "eligible_as_parent": False, "final_label_capability_open": False,
-            })
-            return exit_code
-        artifacts = []
-        stage_plan = next(row for row in plan["stages"] if row["stage"] == stage)
-        for item in stage_plan["artifacts"]:
-            role = str(item["role"])
-            path = output_root / str(item["relative_path"])
-            if not path.is_file() or path.stat().st_size == 0:
-                raise ContractError(f"stage artifact is absent/empty: {stage}/{role}")
-            artifacts.append({
-                "role": role, "producer_run_id": run_id,
-                "path": str(path.resolve()), "sha256": sha256_file(path),
-            })
-        result_role = DEVELOPMENT_STAGE_RESULT_ROLES[stage]
-        result_path = next(Path(item["path"]) for item in artifacts if item["role"] == result_role)
-        _validate_result(stage, result_path)
-        register_terminated_run(
-            study_root, expected_manifest_sha256=sha256_file(manifest_path),
-            run_id=run_id, stage=stage, status="complete", result_path=result_path,
-            parent_artifacts=parents, artifacts=artifacts, validator_passed=True,
-        )
-        if stage == "source_preflight":
-            review, sidecar = _source_review(result_path, study_root)
-            source_review_identity = {
-                **_identity(review), "sidecar_path": str(sidecar.resolve()),
-                "sidecar_sha256": sha256_file(sidecar),
-            }
-        if stage == "dataset_build":
-            dataset_run_root = run_root
-            dataset_capability_manifest = _dataset_capability_manifest(run_root, study_root)
-        completed.append(stage)
-        sequence += 1
-        _progress(
-            contract, sequence=sequence, status="running", completed=completed,
-            active=[], failed=failed,
-        )
+            if stage == "source_preflight":
+                review, sidecar = _source_review(result_path, study_root)
+                source_review_identity = {
+                    **_identity(review), "sidecar_path": str(sidecar.resolve()),
+                    "sidecar_sha256": sha256_file(sidecar),
+                }
+            if stage == "dataset_build":
+                dataset_run_root = run_root
+                dataset_capability_manifest = _dataset_capability_manifest(
+                    run_root, study_root,
+                )
+            completed.append(stage)
+            completed.sort(key=topological_index.__getitem__)
 
     final_manifest = _read(manifest_path)
     validation_artifact = final_manifest["active_artifacts"]["development_validation_result"]
