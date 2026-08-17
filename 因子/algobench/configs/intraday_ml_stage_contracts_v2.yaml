@@ -16,11 +16,11 @@ runtime_compute:
     torch_dataloader_workers: 0
   memory: {dispatch_budget: 72G, memory_high: 80G, memory_max: 96G, swap_max: 0}
   gpu:
-    allowed_families: []
-    workers: 0
-    device: cpu
-    memory_budget: 0G
-    exclusive_lock: none
+    allowed_families: [xgboost, lightgbm, ae_ridge, raw_plus_ae_ridge]
+    workers: 1
+    device: cuda:0
+    memory_budget: 40G
+    exclusive_lock: gpu0
   scheduler:
     backend: process
     upward_adaptation: forbidden_after_freeze
@@ -41,13 +41,14 @@ server_environment_baseline:
 environment_provisioning:
   shared_base_venv_policy: project_unified_install_then_stage_read_only
   resolver: uv_pip_shared_environment
-  binary_wheels_only: true
-  source_build_forbidden: true
+  binary_wheels_only_default: true
+  source_build_forbidden_except: [lightgbm_cuda]
+  lightgbm_cuda_source_build_exception: exact_tag_commit_toolchain_build_log_and_wheel_hash_bound
   approved_index: https://pypi.tuna.tsinghua.edu.cn/simple
   extra_indexes_forbidden: true
   cuda_capable_torch_environment_allowed: true
-  runtime_compute_device_remains: cpu_only_after_ae_gpu_numerical_equivalence_rejection
-  runtime_venv: ${SIRUI_VENV}
+  runtime_compute_device_remains: frozen_per_family_cpu_or_cuda_backend_no_cross_backend_equivalence_claim
+  runtime_venv: /tmp/sirui-ml-runtime
   direct_requirements: requirements/server-py314.in
   environment_audit: <STUDY_ROOT>/runtime/ENVIRONMENT_AUDIT.json
   install_mode: deployment_only_shared_environment

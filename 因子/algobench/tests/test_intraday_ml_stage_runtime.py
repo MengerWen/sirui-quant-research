@@ -45,9 +45,11 @@ def test_every_runtime_compute_leaf_has_one_executable_consumer_path() -> None:
     normalized = stage_runtime.resolve_runtime_compute({"runtime_compute": runtime})
     assert normalized["dispatch_slots"] == 12
     assert normalized["dispatch_budget_bytes"] == 72 * 1024**3
-    assert normalized["gpu_workers"] == 0
-    assert normalized["gpu_allowed_families"] == ()
-    assert normalized["gpu_device"] == "cpu"
+    assert normalized["gpu_workers"] == 1
+    assert normalized["gpu_allowed_families"] == (
+        "xgboost", "lightgbm", "ae_ridge", "raw_plus_ae_ridge",
+    )
+    assert normalized["gpu_device"] == "cuda:0"
     assert normalized["scheduler_backend"] == "process"
 
 

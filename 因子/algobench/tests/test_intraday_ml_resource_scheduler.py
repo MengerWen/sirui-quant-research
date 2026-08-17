@@ -200,7 +200,7 @@ def test_three_token_scheduler_preserves_input_order_and_exact_task_identity() -
     record = scheduler.contract_record()
     assert record["cpu_token_limit"] == 12
     assert record["memory_token_limit_bytes"] == 72 * 1024**3
-    assert record["gpu_token_limit"] == 0
+    assert record["gpu_token_limit"] == 1
     starts = {task.task_id: detail["pid"] for event, task, detail in events if event == "start"}
     assert set(starts) == {item.task_id for item in tasks}
     assert all(isinstance(pid, int) and pid != os.getpid() for pid in starts.values())
