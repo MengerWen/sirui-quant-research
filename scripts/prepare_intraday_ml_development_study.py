@@ -215,6 +215,7 @@ def main() -> int:
 
     config_dir = ROOT / "因子/algobench/configs"
     os.environ.update({
+        "ALGOBENCH_ML_V2_ACTIVATION": "formal",
         "ALGOBENCH_ML_PERFORMANCE_ADMISSION": str(args.performance_admission.resolve()),
         "ALGOBENCH_ML_RESOURCE_CALIBRATION": str(args.resource_calibration.resolve()),
         "ALGOBENCH_ML_BACKEND_FREEZE": str(args.backend_freeze.resolve()),

@@ -366,6 +366,7 @@ def render_launcher(
             "/app/repo/因子/factor_lab/src",
             "/app/repo/因子/algobench/src",
         )),
+        "--setenv", "ALGOBENCH_ML_V2_ACTIVATION", "formal",
         "--ro-bind", ctx["study_manifest"]["path"], "/app/study/STUDY_MANIFEST.json",
         "--ro-bind", ctx["previous_step_review"]["path"], "/app/study/PREVIOUS_STEP_REVIEW.json",
         "--ro-bind", str(context_path), "/app/context/STAGE_CONTEXT.json",

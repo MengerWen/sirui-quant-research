@@ -411,6 +411,7 @@ def main() -> int:
     revision = str(contract["business_revision"])
     config_dir = Path(contract["config_dir"])
     os.environ.update({
+        "ALGOBENCH_ML_V2_ACTIVATION": "formal",
         "ALGOBENCH_ML_PERFORMANCE_ADMISSION": str(contract["performance_admission"]),
         "ALGOBENCH_ML_RESOURCE_CALIBRATION": str(contract["resource_calibration"]),
         "ALGOBENCH_ML_BACKEND_FREEZE": str(contract["backend_freeze"]),

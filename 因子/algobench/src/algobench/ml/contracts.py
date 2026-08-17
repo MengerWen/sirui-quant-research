@@ -519,6 +519,14 @@ def load_no_rf_contract_bundle(config_dir: str | Path) -> NoRFContractBundle:
     activation = package.get("activation", {}) if isinstance(package, Mapping) else {}
     if not isinstance(activation, Mapping) or activation.get("formal_run_authorized") is not True:
         return runtime
+    activation_mode = os.environ.get("ALGOBENCH_ML_V2_ACTIVATION")
+    if activation_mode is None:
+        # The v1 loader remains available only for terminated-study audit and
+        # unit fixtures.  Formal entry points provide the explicit capability
+        # below together with all four immutable v2 evidence artifacts.
+        return runtime
+    if activation_mode != "formal":
+        raise ContractError("unknown no-RF v2 activation capability")
     if activation.get("formal_identity_generation_authorized") is not True:
         raise ContractError("no-RF v2 formal run is active without identity authorization")
     return _load_no_rf_contract_bundle_v2(root, package, runtime)
