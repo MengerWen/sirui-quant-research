@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Freeze one audited execution backend per no-RF Development family."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import subprocess
+import sys
+from typing import Any, Mapping
+
+
+CPU_FAMILIES = (
+    "raw_ridge", "raw_lasso", "raw_elastic_net", "adaptive_lasso",
+    "sparse_group_lasso", "pcr_ridge", "weighted_pls", "regression_tree",
+    "pspline_gam", "adaboost", "hist_gbrt",
+)
+GPU_FAMILIES = ("ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost")
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _read(path: Path) -> Mapping[str, Any]:
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, Mapping):
+        raise RuntimeError(f"JSON root is not a mapping: {path}")
+    return value
+
+
+def _evidence(path: Path) -> dict[str, str]:
+    return {"path": str(path.resolve()), "sha256": _sha256(path)}
+
+
+def _require_real_repeat_gate(path: Path, *, backend: str) -> Mapping[str, Any]:
+    row = _read(path)
+    if (
+        row.get("status") != "pass"
+        or row.get("synthetic_or_sampled_data_used") is not False
+        or row.get("same_backend_repeatability_bitwise") is not True
+        or row.get("cross_backend_equivalence_claimed") is not False
+        or row.get("backend") != backend
+        or int(row.get("training_rows", row.get("runs", [{}])[0].get("training_rows", 0)))
+        != 777_192
+    ):
+        raise RuntimeError(f"same-backend real-data gate is not admitted: {path}")
+    return row
+
+
+def _command(*argv: str) -> str:
+    return subprocess.check_output(argv, text=True, stderr=subprocess.STDOUT).strip()
+
+
+def _write_new(path: Path, payload: Mapping[str, Any]) -> None:
+    if path.exists():
+        raise RuntimeError(f"immutable backend freeze already exists: {path}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.tmp-{os.getpid()}")
+    temporary.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False)
+        + "\n",
+        encoding="utf-8",
+    )
+    os.replace(temporary, path)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--xgboost-gate", type=Path, required=True)
+    parser.add_argument("--autoencoder-gate", type=Path, required=True)
+    parser.add_argument("--lightgbm-gate", type=Path, required=True)
+    parser.add_argument("--pspline-gate", type=Path, required=True)
+    parser.add_argument("--lightgbm-wheel", type=Path, required=True)
+    parser.add_argument("--lightgbm-source-root", type=Path, required=True)
+    parser.add_argument("--lightgbm-cmake-cache", type=Path, required=True)
+    parser.add_argument("--lightgbm-build-log", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+
+    xgb = _require_real_repeat_gate(args.xgboost_gate, backend="cuda")
+    ae = _require_real_repeat_gate(args.autoencoder_gate, backend="cuda:0")
+    lgb = _require_real_repeat_gate(args.lightgbm_gate, backend="cuda")
+    pspline = _read(args.pspline_gate)
+    if (
+        pspline.get("status") != "pass"
+        or pspline.get("synthetic_or_sampled_data_used") is not False
+        or pspline.get("training_rows") != 777_192
+        or not all(
+            item.get("coefficient_close") is True
+            and item.get("prediction_close") is True
+            and item.get("daily_rankic_close") is True
+            for item in pspline.get("comparisons", ())
+        )
+    ):
+        raise RuntimeError("P-spline real-data equivalence gate is not admitted")
+
+    source_root = args.lightgbm_source_root.resolve()
+    source_commit = _command("git", "-C", str(source_root), "rev-parse", "HEAD")
+    source_tag = _command(
+        "git", "-C", str(source_root), "describe", "--tags", "--exact-match", "HEAD",
+    )
+    submodules = _command(
+        "git", "-C", str(source_root), "submodule", "status", "--recursive",
+    ).splitlines()
+    import lightgbm
+    import numpy
+    import sklearn
+    import torch
+    import xgboost
+
+    nvidia_rows = _command(
+        "nvidia-smi", "--query-gpu=name,uuid,driver_version,memory.total",
+        "--format=csv,noheader,nounits",
+    ).splitlines()
+    if len(nvidia_rows) != 1:
+        raise RuntimeError("backend freeze requires exactly one visible GPU")
+
+    gates = {
+        "xgboost": _evidence(args.xgboost_gate),
+        "autoencoder": _evidence(args.autoencoder_gate),
+        "lightgbm": _evidence(args.lightgbm_gate),
+        "pspline": _evidence(args.pspline_gate),
+    }
+    families = {
+        family: {
+            "backend": "cpu",
+            "thread_contract": "single_thread_v2",
+            "reason": (
+                "real_full_row_basis_and_statistics_dominate_small_dense_solve"
+                if family == "pspline_gam" else "frozen_cpu_sufficient_statistics_or_sklearn_backend"
+            ),
+            **({"evidence": gates["pspline"]} if family == "pspline_gam" else {}),
+        }
+        for family in CPU_FAMILIES
+    }
+    for family, evidence_key in (
+        ("ae_ridge", "autoencoder"),
+        ("raw_plus_ae_ridge", "autoencoder"),
+        ("lightgbm", "lightgbm"),
+        ("xgboost", "xgboost"),
+    ):
+        families[family] = {
+            "backend": "cuda:0" if family.startswith(("ae_", "raw_plus_")) else "cuda",
+            "same_backend_repeatability": "bitwise_identical",
+            "cross_cpu_gpu_equivalence": "not_required_and_not_claimed",
+            "evidence": gates[evidence_key],
+        }
+
+    payload = {
+        "schema_version": "intraday_ml_backend_freeze_v1",
+        "status": "pass",
+        "study_id": None,
+        "synthetic_or_sampled_data_used": False,
+        "cross_backend_equivalence_claimed": False,
+        "family_inventory_complete": set(families) == set(CPU_FAMILIES) | set(GPU_FAMILIES),
+        "families": families,
+        "real_data_gates": gates,
+        "environment": {
+            "hostname": platform.node(),
+            "platform": platform.platform(),
+            "python": sys.version,
+            "gpu_csv": nvidia_rows[0],
+            "libraries": {
+                "numpy": numpy.__version__, "scikit_learn": sklearn.__version__,
+                "torch": torch.__version__, "lightgbm": lightgbm.__version__,
+                "xgboost": xgboost.__version__,
+            },
+            "thread_contract": {
+                "OMP_NUM_THREADS": 1, "OPENBLAS_NUM_THREADS": 1,
+                "MKL_NUM_THREADS": 1, "NUMEXPR_NUM_THREADS": 1,
+                "torch_intraop_threads": 1, "torch_interop_threads": 1,
+                "tree_library_host_threads_per_task": 1,
+            },
+        },
+        "lightgbm_cuda_source_build_exception": {
+            "source_root": str(source_root),
+            "source_commit": source_commit,
+            "source_exact_tag": source_tag,
+            "recursive_submodule_status": submodules,
+            "cmake_flag": "-DUSE_CUDA=ON",
+            "cmake_cache": _evidence(args.lightgbm_cmake_cache),
+            "build_log": _evidence(args.lightgbm_build_log),
+            "wheel": _evidence(args.lightgbm_wheel),
+            "runtime_network_build_allowed": False,
+        },
+        "formal_development_started": False,
+        "bridge_freeze_final_authorized": False,
+    }
+    if not payload["family_inventory_complete"]:
+        raise RuntimeError("backend freeze family inventory differs")
+    _write_new(args.output, payload)
+    print(json.dumps({
+        "status": "pass", "output": str(args.output.resolve()),
+        "sha256": _sha256(args.output),
+    }, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
