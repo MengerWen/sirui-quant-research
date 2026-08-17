@@ -21,6 +21,13 @@ from algobench.ml.development_dag import (
     DEVELOPMENT_REQUIRED_STAGES, FORBIDDEN_DEVELOPMENT_STAGES,
     build_no_rf_development_dag,
 )
+from algobench.ml.formal_inputs import (
+    FORMAL_DAG_REVIEW_SCHEMA,
+    FORMAL_INPUT_REVIEW_SCHEMA,
+    FORMAL_WORKLOAD_SCHEMA,
+    build_dag_review_fields,
+    validate_prompt12_formal_inputs,
+)
 
 
 def _read(path: Path) -> dict[str, Any]:
@@ -77,6 +84,9 @@ def main() -> int:
     if (
         canary.get("status") != "pass"
         or canary.get("business_run_revision") != revision
+        or canary.get("DAG_TOPOLOGICAL_SORT_COMPLETE") is not True
+        or canary.get("DANGLING_PARENT_ROLE_COUNT") != 0
+        or canary.get("CYCLIC_DEPENDENCY_COUNT") != 0
         or canary.get("FINAL_LABEL_CAPABILITY_OPEN") is not False
         or tests.get("status") != "pass"
         or tests.get("full_intraday_ml_suite_passed") is not True
@@ -100,17 +110,10 @@ def main() -> int:
         "numerical_hash_unchanged": old_hashes.get("numerical") == bundle.logical_hashes["numerical"],
         "design_hash_unchanged": old_identity.get("design_logical_hash") == bundle.identity["design_logical_hash"],
         "selection_universe_hash_unchanged": old_identity.get("selection_universe_hash") == bundle.identity["selection_universe_hash"],
+        "protocol_hash_unchanged": old_hashes.get("protocol") == bundle.logical_hashes["protocol"],
     }
     if not all(stable_checks.values()):
         raise ContractError(f"scientific identity changed unexpectedly: {stable_checks}")
-    changed_checks = {
-        "protocol_hash_changed": old_hashes.get("protocol") != bundle.logical_hashes["protocol"],
-        "manifest_hash_changed": old_identity.get("manifest_hash") != bundle.identity["manifest_hash"],
-        "study_identity_changed": old_identity.get("study_identity") != bundle.identity["study_identity"],
-    }
-    if not all(changed_checks.values()):
-        raise ContractError(f"execution identity did not change: {changed_checks}")
-
     args.output_root.mkdir(parents=True)
     args.scratch_root.mkdir(parents=True)
     graph = build_no_rf_development_dag(bundle.required_families)
@@ -122,10 +125,47 @@ def main() -> int:
         "RF_PARENT_COUNT", "RF_OUTPUT_TARGET_COUNT",
     )):
         raise ContractError("DAG closure review counters differ")
+    if dag_validation["DAG_TOPOLOGICAL_SORT_COMPLETE"] is not True:
+        raise ContractError("DAG topological sort did not complete")
+    dag["validation"] = dict(dag_validation)
+    required_logical_hash = logical_hash(list(bundle.required_families))
+    excluded_logical_hash = logical_hash(["random_forest"])
+    runtime_manifest_hash = logical_hash({
+        "schema_version": FORMAL_WORKLOAD_SCHEMA,
+        "business_revision": revision,
+        "base_manifest_hash": bundle.identity["manifest_hash"],
+        "dag_logical_hash": dag["dag_logical_hash"],
+        "execution_contract_schema": "intraday_ml_no_rf_execution_stage_contract_v2_formal_input",
+        "progress_contract_schema": "formal_execution_progress_contract_v2_formal_input",
+        "required_inventory_schema": "intraday_ml_required_family_inventory_v3_formal_input",
+        "required_family_inventory_logical_hash": required_logical_hash,
+        "excluded_inventory_schema": "intraday_ml_excluded_family_inventory_v3_formal_input",
+        "excluded_family_inventory_logical_hash": excluded_logical_hash,
+    })
+    runtime_identity = {
+        "candidate_table_logical_hash": bundle.identity["candidate_table_logical_hash"],
+        "design_logical_hash": bundle.identity["design_logical_hash"],
+        "protocol_logical_hash": bundle.identity["protocol_logical_hash"],
+        "manifest_hash": runtime_manifest_hash,
+        "selection_universe_hash": bundle.identity["selection_universe_hash"],
+    }
+    runtime_identity["study_identity"] = logical_hash(runtime_identity)
+    changed_checks = {
+        "business_revision_changed": revision != args.base_sha,
+        "manifest_hash_changed": old_identity.get("manifest_hash") != runtime_manifest_hash,
+        "study_identity_changed": old_identity.get("study_identity") != runtime_identity["study_identity"],
+    }
+    if not all(changed_checks.values()):
+        raise ContractError(f"formal input execution identity did not change: {changed_checks}")
 
     progress_contract = {
-        "schema_version": "formal_execution_progress_contract_v1",
+        "schema_version": "formal_execution_progress_contract_v2_formal_input",
         "business_revision": revision,
+        "manifest_hash": runtime_manifest_hash,
+        "study_identity": runtime_identity["study_identity"],
+        "no_rf_contract_hash": bundle.logical_hashes["no_rf_contract"],
+        "selection_universe_hash": bundle.identity["selection_universe_hash"],
+        "dag_logical_hash": dag["dag_logical_hash"],
         "approved_by": "user",
         "watchdog": {
             "timeout_seconds": 7200, "check_interval_seconds": 30,
@@ -149,8 +189,11 @@ def main() -> int:
     atomic_write_json(research_contract_path, dict(bundle.no_rf))
 
     execution_contract = {
-        "schema_version": "intraday_ml_no_rf_execution_stage_contract_v1",
+        "schema_version": "intraday_ml_no_rf_execution_stage_contract_v2_formal_input",
         "business_revision": revision, "base_revision": args.base_sha,
+        "manifest_hash": runtime_manifest_hash,
+        "study_identity": runtime_identity["study_identity"],
+        "selection_universe_hash": bundle.identity["selection_universe_hash"],
         "no_rf_scientific_contract_hash": logical_hash(bundle.no_rf),
         "stage_overlay_schema_version": bundle.stages["schema_version"],
         "stage_execution_protocol_logical_hash": bundle.logical_hashes["protocol"],
@@ -175,21 +218,33 @@ def main() -> int:
     required_path = args.output_root / "REQUIRED_FAMILY_INVENTORY.json"
     excluded_path = args.output_root / "EXCLUDED_FAMILY_INVENTORY.json"
     atomic_write_json(required_path, {
-        "schema_version": "intraday_ml_required_family_inventory_v2_dag_closure",
+        "schema_version": "intraday_ml_required_family_inventory_v3_formal_input",
         "business_revision": revision, "families": list(bundle.required_families),
         "family_count": len(bundle.required_families),
         "inventory_logical_hash": logical_hash(list(bundle.required_families)),
+        "selection_universe_hash": bundle.identity["selection_universe_hash"],
+        "no_rf_contract_hash": bundle.logical_hashes["no_rf_contract"],
+        "manifest_hash": runtime_manifest_hash,
+        "study_identity": runtime_identity["study_identity"],
         "random_forest_required": False,
     })
     atomic_write_json(excluded_path, {
-        "schema_version": "intraday_ml_excluded_family_inventory_v2_dag_closure",
+        "schema_version": "intraday_ml_excluded_family_inventory_v3_formal_input",
         "business_revision": revision, "families": ["random_forest"],
+        "family_count": 1,
         "random_forest_status": "excluded_by_user_approved_contract",
         "inventory_logical_hash": logical_hash(["random_forest"]),
+        "selection_universe_hash": bundle.identity["selection_universe_hash"],
+        "no_rf_contract_hash": bundle.logical_hashes["no_rf_contract"],
+        "manifest_hash": runtime_manifest_hash,
+        "study_identity": runtime_identity["study_identity"],
     })
 
+    required_sha256 = sha256_file(required_path)
+    excluded_sha256 = sha256_file(excluded_path)
+
     workload = {
-        "schema_version": "intraday_ml_no_rf_development_workload_v2_dag_closure",
+        "schema_version": FORMAL_WORKLOAD_SCHEMA,
         "status": "frozen_pre_run", "business_revision": revision,
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "source_workload_path": str((args.base_contract_root / "WORKLOAD_MANIFEST.json").resolve()),
@@ -203,12 +258,20 @@ def main() -> int:
             ) if key in base_workload
         },
         "contract_hashes": dict(bundle.logical_hashes),
-        "study_identity": dict(bundle.identity),
+        "study_identity": runtime_identity,
         "dag_logical_hash": dag["dag_logical_hash"],
         "execution_stage_contract_sha256": sha256_file(execution_path),
         "formal_progress_contract_sha256": sha256_file(progress_path),
         "required_family_inventory": list(bundle.required_families),
+        "required_family_count": len(bundle.required_families),
+        "required_family_inventory_path": str(required_path.resolve()),
+        "required_family_inventory_sha256": required_sha256,
+        "required_family_inventory_logical_hash": required_logical_hash,
         "excluded_family_inventory": ["random_forest"],
+        "excluded_family_count": 1,
+        "excluded_family_inventory_path": str(excluded_path.resolve()),
+        "excluded_family_inventory_sha256": excluded_sha256,
+        "excluded_family_inventory_logical_hash": excluded_logical_hash,
         "formal_run_authorized": False,
         "final_label_capability_open": False,
     }
@@ -217,8 +280,12 @@ def main() -> int:
 
     resource = deepcopy(base_resource)
     resource.update({
-        "schema_version": "intraday_ml_no_rf_resource_plan_v2_dag_closure",
+        "schema_version": "intraday_ml_no_rf_resource_plan_v3_formal_input",
         "business_run_revision": revision,
+        "manifest_hash": runtime_manifest_hash,
+        "study_identity": runtime_identity["study_identity"],
+        "no_rf_contract_hash": bundle.logical_hashes["no_rf_contract"],
+        "selection_universe_hash": bundle.identity["selection_universe_hash"],
         "source_resource_plan_path": str((args.base_contract_root / "NO_RF_RESOURCE_PLAN.json").resolve()),
         "source_resource_plan_sha256": sha256_file(args.base_contract_root / "NO_RF_RESOURCE_PLAN.json"),
         "dag_logical_hash": dag["dag_logical_hash"],
@@ -229,13 +296,19 @@ def main() -> int:
         "watchdog_cpu_progress": True,
         "watchdog_cpu_min_delta_seconds": 1,
         "overall_wall_clock_limit_seconds": None,
+        "guard_memory_max": "100G",
     })
     resource_path = args.output_root / "NO_RF_RESOURCE_PLAN.json"
     atomic_write_json(resource_path, resource)
     cost = deepcopy(base_cost)
     cost.update({
-        "schema_version": "intraday_ml_no_rf_cost_model_v2_dag_closure",
+        "schema_version": "intraday_ml_no_rf_cost_model_v3_formal_input",
         "business_run_revision": revision,
+        "manifest_hash": runtime_manifest_hash,
+        "study_identity": runtime_identity["study_identity"],
+        "no_rf_contract_hash": bundle.logical_hashes["no_rf_contract"],
+        "selection_universe_hash": bundle.identity["selection_universe_hash"],
+        "dag_logical_hash": dag["dag_logical_hash"],
         "source_cost_model_path": str((args.base_contract_root / "NO_RF_COST_MODEL.json").resolve()),
         "source_cost_model_sha256": sha256_file(args.base_contract_root / "NO_RF_COST_MODEL.json"),
         "dag_closure_changes_cost_evidence": False,
@@ -244,27 +317,27 @@ def main() -> int:
     cost_path = args.output_root / "NO_RF_COST_MODEL.json"
     atomic_write_json(cost_path, cost)
 
+    dag_review_fields = build_dag_review_fields(dag_validation)
     review = {
-        "schema_version": "intraday_ml_no_rf_dag_closure_review_v1",
+        "schema_version": FORMAL_DAG_REVIEW_SCHEMA,
         "status": "complete", "business_revision": revision,
         "base_revision": args.base_sha,
-        "DAG_CLOSURE_REVIEW": "advance",
+        "dag_logical_hash": dag["dag_logical_hash"],
+        "manifest_hash": runtime_manifest_hash,
+        "study_identity": runtime_identity["study_identity"],
+        "no_rf_contract_hash": bundle.logical_hashes["no_rf_contract"],
+        "selection_universe_hash": bundle.identity["selection_universe_hash"],
+        **dag_review_fields,
         "PBO_INPUT_PRODUCER_PRESENT": True,
         "DEVELOPMENT_VALIDATOR_SCOPE_CORRECT": True,
         "FULL_LIFECYCLE_VALIDATOR_PRESERVED": True,
-        "DAG_TOPOLOGICAL_SORT_COMPLETE": True,
-        "DANGLING_PARENT_ROLE_COUNT": 0,
-        "RF_CANDIDATE_COUNT": 0, "RF_TASK_COUNT": 0,
-        "RF_DEPENDENCY_COUNT": 0, "RF_PARENT_COUNT": 0,
-        "RF_OUTPUT_TARGET_COUNT": 0,
-        "READY_FOR_PROMPT_12": True,
         "FORMAL_RUN_AUTHORIZED": False,
         "FINAL_LABEL_CAPABILITY_OPEN": False,
         "READY_FOR_WORKTREE_CLEANUP": False,
         "hashes_unchanged": stable_checks,
         "hashes_changed": changed_checks,
         "new_hashes": {
-            **dict(bundle.logical_hashes), **dict(bundle.identity),
+            **dict(bundle.logical_hashes), **runtime_identity,
             "dag_logical_hash": dag["dag_logical_hash"],
             "workload_manifest_sha256": sha256_file(workload_path),
             "execution_stage_contract_sha256": sha256_file(execution_path),
@@ -280,15 +353,61 @@ def main() -> int:
     }
     review_path = args.output_root / "DAG_CLOSURE_REVIEW.json"
     atomic_write_json(review_path, review)
+    exact_preflight = validate_prompt12_formal_inputs(
+        args.output_root,
+        expected_revision=revision,
+        expected_no_rf_contract_hash=bundle.logical_hashes["no_rf_contract"],
+        expected_selection_universe_hash=bundle.identity["selection_universe_hash"],
+        expected_dag_hash=dag["dag_logical_hash"],
+        expected_required_families=bundle.required_families,
+    )
+    exact_preflight_path = args.output_root / "PROMPT_12_EXACT_PREFLIGHT_RESULT.json"
+    atomic_write_json(exact_preflight_path, {
+        "schema_version": "intraday_ml_prompt12_exact_preflight_v1",
+        "status": "pass", "business_revision": revision,
+        "manifest_hash": runtime_manifest_hash,
+        "study_identity": runtime_identity["study_identity"],
+        **exact_preflight,
+        "DEVELOPMENT_STUDY_CREATED": False,
+        "REAL_MODEL_FITS_EXECUTED": 0,
+        "RF_FITS_EXECUTED": 0,
+    })
+    formal_input_review_path = args.output_root / "FORMAL_INPUT_CONTRACT_REVIEW.json"
+    atomic_write_json(formal_input_review_path, {
+        "schema_version": FORMAL_INPUT_REVIEW_SCHEMA,
+        "status": "complete", "business_revision": revision,
+        "manifest_hash": runtime_manifest_hash,
+        "study_identity": runtime_identity["study_identity"],
+        "FORMAL_INPUT_CONTRACT_REVIEW": "advance",
+        "INVENTORY_PATH_BINDING_COMPLETE": True,
+        "INVENTORY_SHA256_BINDING_COMPLETE": True,
+        "INVENTORY_CONTENT_MATCH": exact_preflight["INVENTORY_CONTENT_MATCH"],
+        "INVENTORY_REVISION_MATCH": exact_preflight["INVENTORY_REVISION_MATCH"],
+        "INVENTORY_SELECTION_UNIVERSE_MATCH": exact_preflight["INVENTORY_SELECTION_UNIVERSE_MATCH"],
+        **{key: exact_preflight[key] for key in (
+            "DAG_TOPOLOGICAL_SORT_COMPLETE", "DANGLING_PARENT_ROLE_COUNT",
+            "CYCLIC_DEPENDENCY_COUNT", "PROMPT_12_EXACT_PREFLIGHT",
+            "RF_CANDIDATE_COUNT", "RF_TASK_COUNT", "RF_DEPENDENCY_COUNT",
+            "RF_PARENT_COUNT", "RF_OUTPUT_TARGET_COUNT", "READY_FOR_PROMPT_12",
+            "FORMAL_RUN_AUTHORIZED", "FINAL_LABEL_CAPABILITY_OPEN",
+        )},
+        "READY_FOR_WORKTREE_CLEANUP": False,
+    })
     step_review = {
-        "schema_version": "intraday_ml_no_rf_step_review_v2_dag_closure",
+        "schema_version": "intraday_ml_no_rf_step_review_v3_formal_input",
         "status": "complete", "DAG_CLOSURE_REVIEW": "advance",
+        "business_revision": revision,
+        "manifest_hash": runtime_manifest_hash,
+        "study_identity": runtime_identity["study_identity"],
+        "FORMAL_INPUT_CONTRACT_REVIEW": "advance",
         "READY_FOR_PROMPT_12": True, "FORMAL_RUN_AUTHORIZED": False,
         "BRIDGE_AUTHORIZED": False, "FINAL_AUTHORIZED": False,
         "FINAL_LABEL_CAPABILITY_OPEN": False,
         "READY_FOR_WORKTREE_CLEANUP": False,
         "dag_closure_review_path": str(review_path.resolve()),
         "dag_closure_review_sha256": sha256_file(review_path),
+        "formal_input_contract_review_path": str(formal_input_review_path.resolve()),
+        "formal_input_contract_review_sha256": sha256_file(formal_input_review_path),
     }
     step_path = args.output_root / "STEP_REVIEW.json"
     atomic_write_json(step_path, step_review)
@@ -300,7 +419,8 @@ def main() -> int:
     evidence_files = [
         research_contract_path, execution_path, dag_path, workload_path,
         required_path, excluded_path,
-        resource_path, cost_path, progress_path, review_path, step_path,
+        resource_path, cost_path, progress_path, review_path,
+        exact_preflight_path, formal_input_review_path, step_path,
     ]
     evidence_root = args.output_root / "evidence"
     evidence_root.mkdir()
@@ -314,7 +434,8 @@ def main() -> int:
         "status": "pass", "DAG_CLOSURE_REVIEW": "advance",
         "business_revision": revision, "output_root": str(args.output_root.resolve()),
         "dag_logical_hash": dag["dag_logical_hash"],
-        "study_identity": bundle.identity["study_identity"],
+        "study_identity": runtime_identity["study_identity"],
+        "manifest_hash": runtime_manifest_hash,
         "formal_run_authorized": False, "final_label_capability_open": False,
     }, sort_keys=True))
     return 0
