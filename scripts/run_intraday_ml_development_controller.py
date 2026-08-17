@@ -379,6 +379,9 @@ def main() -> int:
         "watchdog_check_interval_seconds", "watchdog_cpu_progress",
         "watchdog_cpu_min_delta_seconds", "overall_wall_clock_limit_seconds",
         "guard_memory_max", "final_label_capability_open",
+        "resource_calibration", "resource_calibration_sha256",
+        "backend_freeze", "backend_freeze_sha256", "performance_admission",
+        "performance_admission_sha256",
     }
     if set(contract) != required_fields or contract.get("schema_version") != "intraday_ml_no_rf_development_controller_contract_v1":
         raise ContractError("controller contract fields/schema differ")
@@ -387,8 +390,18 @@ def main() -> int:
         or contract["excluded_family_inventory"] != ["random_forest"]
         or contract["watchdog_timeout_seconds"] != 7200
         or contract["guard_memory_max"] != "100G"
+        or contract["overall_wall_clock_limit_seconds"] != 36_000
     ):
         raise ContractError("controller RF/capability/resource contract differs")
+    for path_key in (
+        "resource_calibration", "backend_freeze", "performance_admission",
+    ):
+        artifact_path = Path(str(contract[path_key]))
+        if (
+            not artifact_path.is_file()
+            or sha256_file(artifact_path) != str(contract[f"{path_key}_sha256"])
+        ):
+            raise ContractError(f"controller admission artifact differs: {path_key}")
     study_root = Path(contract["study_root"])
     global_run_root = Path(contract["global_run_root"])
     scratch_root = Path(contract["scratch_root"])
@@ -426,6 +439,7 @@ def main() -> int:
     dataset_run_root: Path | None = None
     dataset_capability_manifest: Path | None = None
     performance: list[dict[str, Any]] = []
+    controller_started = time.monotonic()
     _progress(contract, sequence=sequence, status="running", completed=completed, active=[], failed=failed)
 
     data_stages = {
@@ -440,6 +454,11 @@ def main() -> int:
     active: dict[str, dict[str, Any]] = {}
     progress_last = 0.0
     while pending or active:
+        if time.monotonic() - controller_started > 36_000:
+            for state in active.values():
+                if state["child"].poll() is None:
+                    state["child"].terminate()
+            raise ContractError("formal Development exceeded the 10-hour wall-clock contract")
         if _STOP_REQUESTED:
             raise ContractError("controller received SIGTERM")
         manifest = _read(manifest_path)
@@ -471,6 +490,18 @@ def main() -> int:
                 run_id=run_id, revision=revision, parents=parents,
             )
             capabilities: list[dict[str, str]] = []
+            for role, path_key in (
+                ("resource_calibration", "resource_calibration"),
+                ("backend_freeze", "backend_freeze"),
+            ):
+                artifact_path = Path(str(contract[path_key]))
+                if sha256_file(artifact_path) != str(contract[f"{path_key}_sha256"]):
+                    raise ContractError(f"{role} identity differs before stage launch")
+                capabilities.append(_capability(
+                    role=role, host_path=artifact_path,
+                    virtual_path=f"/cap/contracts/{artifact_path.name}",
+                    manifest_path=artifact_path,
+                ))
             if stage in {"source_preflight", "dataset_build"}:
                 capabilities.append(_capability(
                     role="source_root", host_path=Path(contract["source_root"]),

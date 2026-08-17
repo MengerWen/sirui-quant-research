@@ -160,8 +160,27 @@ def main() -> int:
     parser.add_argument("--runtime-venv", type=Path, required=True)
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--initial-approved-revision", required=True)
+    parser.add_argument("--performance-admission", type=Path, required=True)
+    parser.add_argument("--resource-calibration", type=Path, required=True)
+    parser.add_argument("--backend-freeze", type=Path, required=True)
     parser.add_argument("--study-id")
     args = parser.parse_args()
+
+    performance_admission = _read(args.performance_admission.resolve())
+    resource_calibration = _read(args.resource_calibration.resolve())
+    backend_freeze = _read(args.backend_freeze.resolve())
+    if (
+        performance_admission.get("status") != "pass"
+        or performance_admission.get("verdict") != "pass"
+        or performance_admission.get("synthetic_or_sampled_data_used") is not False
+        or resource_calibration.get("schema_version") != "intraday_ml_resource_calibration_v2"
+        or resource_calibration.get("status") != "pass"
+        or resource_calibration.get("synthetic_or_sampled_data_used") is not False
+        or backend_freeze.get("schema_version") != "intraday_ml_backend_freeze_v1"
+        or backend_freeze.get("status") != "pass"
+        or backend_freeze.get("cross_backend_equivalence_claimed") is not False
+    ):
+        raise ContractError("performance/resource/backend admission artifacts are not passing")
 
     input_root = args.input_root.resolve()
     workload = _read(input_root / "WORKLOAD_MANIFEST.json")
@@ -280,6 +299,9 @@ def main() -> int:
         "hot_scratch_network_filesystem": False,
         "execution_runtime_filesystem": runtime_filesystem,
         "execution_runtime_network_filesystem": False,
+        "performance_admission_sha256": sha256_file(args.performance_admission),
+        "resource_calibration_sha256": sha256_file(args.resource_calibration),
+        "backend_freeze_sha256": sha256_file(args.backend_freeze),
         "final_label_capability_open": False,
     })
     source_root = Path(str(bundle.main["source"]["source_run_root"])).resolve()
@@ -330,9 +352,15 @@ def main() -> int:
         "watchdog_check_interval_seconds": 30,
         "watchdog_cpu_progress": True,
         "watchdog_cpu_min_delta_seconds": 1,
-        "overall_wall_clock_limit_seconds": None,
+        "overall_wall_clock_limit_seconds": 36_000,
         "guard_memory_max": "100G",
         "final_label_capability_open": False,
+        "resource_calibration": str(args.resource_calibration.resolve()),
+        "resource_calibration_sha256": sha256_file(args.resource_calibration),
+        "backend_freeze": str(args.backend_freeze.resolve()),
+        "backend_freeze_sha256": sha256_file(args.backend_freeze),
+        "performance_admission": str(args.performance_admission.resolve()),
+        "performance_admission_sha256": sha256_file(args.performance_admission),
     })
     launcher_path = run_root / "launcher.sh"
     launcher_path.write_text(render_global_launcher(

@@ -370,6 +370,24 @@ def render_launcher(
         "--ro-bind", ctx["previous_step_review"]["path"], "/app/study/PREVIOUS_STEP_REVIEW.json",
         "--ro-bind", str(context_path), "/app/context/STAGE_CONTEXT.json",
     ]
+    capability_by_role = {item["role"]: item for item in capabilities}
+    execution_contract_env = {
+        "resource_calibration": (
+            "ALGOBENCH_ML_RESOURCE_CALIBRATION",
+            "ALGOBENCH_ML_RESOURCE_CALIBRATION_SHA256",
+        ),
+        "backend_freeze": (
+            "ALGOBENCH_ML_BACKEND_FREEZE",
+            "ALGOBENCH_ML_BACKEND_FREEZE_SHA256",
+        ),
+    }
+    for role, (path_env, hash_env) in execution_contract_env.items():
+        item = capability_by_role.get(role)
+        if item is not None:
+            bwrap.extend((
+                "--setenv", path_env, item["virtual_path"],
+                "--setenv", hash_env, item["manifest_sha256"],
+            ))
     if stage in {"development_validate", "validate"}:
         bwrap.extend((
             "--ro-bind", str(PurePosixPath(ctx["study_root"]) / "registry.jsonl"),
