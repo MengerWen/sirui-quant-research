@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle, logical_hash
+from algobench.ml.contracts import (
+    ContractError, load_no_rf_contract_bundle, logical_hash, validate_source_review,
+)
 from algobench.ml.development_controller import (
     DEVELOPMENT_ARTIFACT_PATHS,
     bind_formal_development_authorization, build_controller_plan,
@@ -212,3 +214,35 @@ def test_controller_accepts_the_real_source_preflight_proposal_schema(tmp_path: 
     result.write_text(json.dumps(payload), encoding="utf-8")
     with pytest.raises(ContractError, match="status differs"):
         module._validate_result("source_preflight", result)
+
+
+def test_controller_builds_source_review_from_the_real_typed_proposal(tmp_path: Path) -> None:
+    proposal = tmp_path / "PREFLIGHT_PROPOSAL.json"
+    proposal.write_text(json.dumps({
+        "schema_version": "intraday_ml_preflight_proposal_v1",
+        "source_run_root": "/cap/x/source",
+        "formal_study_result_sha256": "a" * 64,
+        "interval_contract_sha256": "b" * 64,
+        "source_business_revision": "c" * 40,
+        "source_schema_version": "open5m_factor_blocks_v2",
+        "registry_sha256": "8e801248ca9fc013e2afa2c0902051bc1c038356f549e51a7a06c6e6dd2e0f01",
+        "registry_file_sha256": "d" * 64,
+        "accepted_date_count": 354,
+        "accepted_dates_logical_hash": "e" * 64,
+        "factor_manifest_logical_hash": "f" * 64,
+        "label_manifest_logical_hashes": {
+            "development": "1" * 64, "bridge": "2" * 64, "final": "3" * 64,
+        },
+        "selected_factor_count": 127,
+        "selected_factor_inventory_logical_hash": "4" * 64,
+        "development_label_values_opened": True,
+        "bridge_final_label_values_opened": False,
+        "verdict_proposal": "advance",
+    }), encoding="utf-8")
+    study = tmp_path / "study"
+    (study / "reviews").mkdir(parents=True)
+    module = _controller_script_module()
+    review, sidecar = module._source_review(proposal, study)
+    validated = validate_source_review(review, sidecar)
+    assert validated["registry_sha256"] == "8e801248ca9fc013e2afa2c0902051bc1c038356f549e51a7a06c6e6dd2e0f01"
+    assert validated["source_schema_version"] == "open5m_factor_blocks_v2"

@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.contracts import (
-    ContractError, StepReview, load_no_rf_contract_bundle,
+    ContractError, StepReview, load_no_rf_contract_bundle, validate_source_review,
 )
 from algobench.ml.development_controller import (
     DEVELOPMENT_ARTIFACT_PATHS, DEVELOPMENT_STAGE_RESULT_ROLES,
@@ -127,7 +127,12 @@ def _write_review(
 
 def _source_review(proposal_path: Path, study_root: Path) -> tuple[Path, Path]:
     proposal = _read(proposal_path)
-    if proposal.get("status") != "pass" or proposal.get("bridge_final_label_values_opened") is not False:
+    if (
+        proposal.get("schema_version") != "intraday_ml_preflight_proposal_v1"
+        or proposal.get("verdict_proposal") != "advance"
+        or proposal.get("development_label_values_opened") is not True
+        or proposal.get("bridge_final_label_values_opened") is not False
+    ):
         raise ContractError("source preflight proposal is not eligible for Development")
     path = study_root / "reviews/SOURCE_REVIEW.json"
     sidecar = study_root / "reviews/SOURCE_REVIEW.sha256"
@@ -137,14 +142,15 @@ def _source_review(proposal_path: Path, study_root: Path) -> tuple[Path, Path]:
         "formal_study_result_sha256": proposal["formal_study_result_sha256"],
         "interval_contract_sha256": proposal["interval_contract_sha256"],
         "source_business_revision": proposal["source_business_revision"],
-        "source_schema_version": "open5m_factor_blocks_v2",
-        "registry_sha256": proposal["registry_logical_hash"],
+        "source_schema_version": proposal["source_schema_version"],
+        "registry_sha256": proposal["registry_sha256"],
         "factor_manifest_logical_hash": proposal["factor_manifest_logical_hash"],
         "label_manifest_logical_hashes": proposal["label_manifest_logical_hashes"],
         "reviewer": "codex", "review_policy": "exact_allowlist_fail_closed",
         "reviewed_at_utc": _utc(), "verdict": "advance",
     })
     sidecar.write_text(f"{sha256_file(path)}  SOURCE_REVIEW.json\n", encoding="ascii")
+    validate_source_review(path, sidecar)
     return path, sidecar
 
 
