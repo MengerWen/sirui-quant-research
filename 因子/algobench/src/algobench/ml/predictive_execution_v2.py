@@ -668,9 +668,30 @@ def run_fine_predictive_batch_v2(
     selections_path = output_root / f"{prefix}_INNER_SELECTIONS.json"
     final_path = output_root / f"{prefix}_FINAL_CONFIG_SELECTIONS.json"
     failures_path = output_root / f"{prefix}_FAILURES.json"
+    candidate_failures = []
+    for task in graph.tasks:
+        if task.selection_context["phase"] not in {
+            "coarse_screen_fit", "inner_broad_fit", "promoted_seed_fit",
+        }:
+            continue
+        payload = json.loads(
+            (shard_root / task.task_id / "TASK_RESULT.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        candidate_failures.extend({
+            **dict(item), "task_id": task.task_id,
+            "task_phase": task.selection_context["phase"],
+            "context_fold": task.selection_context.get("context_fold"),
+            "inner_fold": task.inner_fold, "half_life_H": task.H,
+            "seed": task.seed,
+        } for item in payload.get("candidate_failures", ()))
     atomic_write_json(selections_path, {"schema_version": "intraday_ml_inner_selections_v2", "batch": batch, "selections": selections})
     atomic_write_json(final_path, {"schema_version": "intraday_ml_full_development_final_config_v2", "batch": batch, "selections": final_selections})
-    atomic_write_json(failures_path, {"schema_version": "intraday_ml_candidate_failures_v2", "batch": batch, "failures": []})
+    atomic_write_json(failures_path, {
+        "schema_version": "intraday_ml_candidate_failures_v2",
+        "batch": batch, "failures": candidate_failures,
+    })
     result = {
         "schema_version": "intraday_ml_development_result_v2", "status": "complete",
         "batch": batch, "development_complete": False, "completion_scope": "family_batch",
@@ -679,7 +700,7 @@ def run_fine_predictive_batch_v2(
             feature_hash=json.loads(dataset_manifest_path.read_text(encoding="utf-8"))["feature_inventory_logical_hash"],
         )),
         "prediction_row_count": len(predictions), "daily_rankic_row_count": len(daily),
-        "candidate_failure_count": 0,
+        "candidate_failure_count": len(candidate_failures),
         "predictions_path": str(prediction_path.resolve()), "predictions_sha256": sha256_file(prediction_path),
         "daily_rankic_path": str(daily_path.resolve()), "daily_rankic_sha256": sha256_file(daily_path),
         "seed_diagnostics_path": str(seed_path.resolve()), "seed_diagnostics_sha256": sha256_file(seed_path),
