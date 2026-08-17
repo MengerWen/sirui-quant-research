@@ -43,7 +43,7 @@
   "deferred_family_inventory": ["spike_and_slab"],
   "base_contracts": {
     "candidate_table_schema": "intraday_ml_candidate_tables_v2",
-    "candidate_table_logical_hash": "584195b66795b3d9b4c362b95399b95316ea1d98888ed491bb0b973c70e79f2c",
+    "candidate_table_logical_hash": "bf97758ecc7cd4b66aa564815187b5f57e0da352fb96d6fa8b3724cb964f5380",
     "stage_contract_schema": "intraday_ml_stage_contracts_v2",
     "stage_contract_logical_hash": "838103f702a9bf85731fb9be2dd66d43431f80533c5273b2d8baa5e916cf21e9"
   },
