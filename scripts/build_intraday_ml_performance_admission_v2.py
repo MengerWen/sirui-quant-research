@@ -392,7 +392,7 @@ def main() -> int:
             "nonmodel_seconds": nonmodel_seconds,
             "measured_cost_dag_critical_path_seconds": critical_path,
             "conservative_total_seconds": conservative,
-            "conservative_total_is_non_gating_lane_work": True,
+            "conservative_total_is_gating": True,
             "overlapped_schedule_seconds": overlapped,
         },
         "acceptance_checks": checks,
