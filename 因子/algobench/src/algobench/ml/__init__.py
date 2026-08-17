@@ -7,6 +7,7 @@ from .contracts import (
     logical_hash,
     load_contract_bundle,
     load_no_rf_contract_bundle,
+    load_no_rf_runtime_contract_bundle,
 )
 from .deterministic_reducer import DeterministicReducer, TaskShard
 from .execution_contracts import (
@@ -33,6 +34,7 @@ __all__ = [
     "logical_hash",
     "load_contract_bundle",
     "load_no_rf_contract_bundle",
+    "load_no_rf_runtime_contract_bundle",
     "DeterministicReducer",
     "ExecutionContext",
     "FamilyAdapter",

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file
-from algobench.ml.contracts import load_no_rf_contract_bundle, logical_hash
+from algobench.ml.contracts import load_no_rf_runtime_contract_bundle, logical_hash
 from algobench.ml.development import (
     build_predictive_task_graph, no_rf_predictive_batch_families,
     render_predictive_candidates,
@@ -138,7 +138,9 @@ def main() -> int:
     os.environ["ALGOBENCH_ML_BACKEND_FREEZE"] = str(args.backend_freeze.resolve())
     os.environ["ALGOBENCH_ML_BACKEND_FREEZE_SHA256"] = sha256_file(args.backend_freeze)
 
-    bundle = load_no_rf_contract_bundle(args.config_dir)
+    # Admission is an input to the activated v2 identity.  Build its frozen
+    # task graph from the audited runtime contract to avoid self-resolution.
+    bundle = load_no_rf_runtime_contract_bundle(args.config_dir)
     family_map = no_rf_predictive_batch_families(bundle.required_families)
     dataset_manifest = args.dataset_root / "dataset/MANIFEST.json"
     fold_manifest = args.dataset_root / "NESTED_FOLDS.json"

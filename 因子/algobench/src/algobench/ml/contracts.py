@@ -524,6 +524,19 @@ def load_no_rf_contract_bundle(config_dir: str | Path) -> NoRFContractBundle:
     return _load_no_rf_contract_bundle_v2(root, package, runtime)
 
 
+def load_no_rf_runtime_contract_bundle(config_dir: str | Path) -> NoRFContractBundle:
+    """Load the execution graph contract without resolving activated evidence.
+
+    This narrow entry point exists for the performance-admission builder.  The
+    admission artifact is itself an input to the activated scientific identity,
+    so attempting to load that identity while constructing the artifact would
+    create a circular dependency.  Formal execution must continue to use
+    :func:`load_no_rf_contract_bundle`.
+    """
+
+    return _load_no_rf_contract_bundle_v1(Path(config_dir))
+
+
 def _validate_main(doc: Mapping[str, Any]) -> None:
     source = _mapping(doc, "source")
     features = _mapping(doc, "features")
