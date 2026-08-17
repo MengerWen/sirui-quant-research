@@ -78,7 +78,9 @@ def _execution_devices(candidates: Sequence[PredictiveCandidate]) -> tuple[str, 
         if len(backends) != 1:
             raise ContractError("one booster task has different frozen backends")
         backend = backends.pop()
-        booster_device = "cuda" if backend in {"cuda", "cuda:0"} else "cpu"
+        booster_device = (
+            "cuda" if backend in {"cuda", "cuda:0"} else backend
+        )
     return ae_device, booster_device
 
 

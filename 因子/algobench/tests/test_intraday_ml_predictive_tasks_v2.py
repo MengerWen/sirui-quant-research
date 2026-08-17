@@ -214,6 +214,14 @@ def test_fine_executor_passes_frozen_cuda_backend_to_boosters(monkeypatch) -> No
     assert _execution_devices(_boosting_candidates()) == ("cpu", "cuda")
 
 
+def test_fine_executor_preserves_frozen_native_cpu_backend(monkeypatch) -> None:
+    monkeypatch.setattr(
+        "algobench.ml.predictive_execution_v2.family_backend",
+        lambda _family: "native_cpu",
+    )
+    assert _execution_devices(_boosting_candidates()) == ("cpu", "native_cpu")
+
+
 def test_fine_executor_emits_the_seven_frozen_phase_timings() -> None:
     phases = _phase_record({"solve": 1.25, "predict": 0.5})
     assert tuple(phases) == TASK_PHASES

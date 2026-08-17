@@ -39,7 +39,9 @@ def _load(path_text: str, expected_sha256: str) -> Mapping[str, str]:
         raise ContractError("backend freeze family mapping is absent")
     result: dict[str, str] = {}
     for family, row in families.items():
-        if not isinstance(row, Mapping) or row.get("backend") not in {"cpu", "cuda", "cuda:0"}:
+        if not isinstance(row, Mapping) or row.get("backend") not in {
+            "cpu", "native_cpu", "cuda", "cuda:0",
+        }:
             raise ContractError("backend freeze family row is malformed")
         result[str(family)] = str(row["backend"])
     return MappingProxyType(result)
