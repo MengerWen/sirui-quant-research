@@ -86,34 +86,153 @@ def _fit_predict_presorted(
     features: np.ndarray, target: np.ndarray, counts: np.ndarray,
     order: np.ndarray,
 ) -> tuple[np.ndarray, list[dict[str, float | int | None]]]:
-    nodes: list[dict[str, float | int | None]] = []
     minimum_leaf_weight = 0.001 * float(counts.sum())
+    rows, columns = features.shape
+    prefix_shape = (rows - 1, columns)
+    root_weight = np.empty(prefix_shape, dtype=np.float64, order="F")
+    root_y = np.empty(prefix_shape, dtype=np.float64, order="F")
+    root_y2 = np.empty(prefix_shape, dtype=np.float64, order="F")
 
-    def build(member: np.ndarray, depth: int) -> int:
-        node_weight = counts * member
-        value = float(node_weight @ target) / float(node_weight.sum())
-        node_id = len(nodes)
-        nodes.append({
-            "feature": None, "threshold": None, "left": None, "right": None,
-            "value": value,
-        })
-        split = None if depth == 2 else _best_split(
-            features, target, counts, order, member, minimum_leaf_weight,
+    def candidate(
+        total_weight: float, total_y: float, total_y2: float,
+        cumulative_weight: np.ndarray, cumulative_y: np.ndarray,
+        cumulative_y2: np.ndarray, values: np.ndarray, feature: int,
+    ) -> tuple[float, int, int] | None:
+        right_weight = total_weight - cumulative_weight
+        valid = (
+            (cumulative_weight >= minimum_leaf_weight)
+            & (right_weight >= minimum_leaf_weight)
+            & (values[:-1] + FEATURE_THRESHOLD < values[1:])
         )
-        if split is None:
-            return node_id
-        feature, threshold = split
-        left = member & (features[:, feature] <= threshold)
-        right = member & ~left
-        left_id = build(left, depth + 1)
-        right_id = build(right, depth + 1)
-        nodes[node_id].update({
-            "feature": feature, "threshold": threshold,
-            "left": left_id, "right": right_id,
-        })
-        return node_id
+        if not np.any(valid):
+            return None
+        with np.errstate(divide="ignore", invalid="ignore"):
+            loss = (
+                cumulative_y2
+                - np.square(cumulative_y) / cumulative_weight
+                + (total_y2 - cumulative_y2)
+                - np.square(total_y - cumulative_y) / right_weight
+            )
+        loss[~valid] = np.inf
+        position = int(np.argmin(loss))
+        return float(loss[position]), feature, position
 
-    build(np.ones(features.shape[0], dtype=bool), 0)
+    total_weight = float(counts.sum())
+    total_y = float(counts @ target)
+    total_y2 = float(counts @ np.square(target))
+    root_best: tuple[float, int, int] | None = None
+    for feature in range(columns):
+        indices = order[:, feature]
+        weight = counts[indices]
+        weighted_y = weight * target[indices]
+        root_weight[:, feature] = np.cumsum(weight)[:-1]
+        root_y[:, feature] = np.cumsum(weighted_y)[:-1]
+        root_y2[:, feature] = np.cumsum(weighted_y * target[indices])[:-1]
+        item = candidate(
+            total_weight, total_y, total_y2,
+            root_weight[:, feature], root_y[:, feature],
+            root_y2[:, feature], features[indices, feature], feature,
+        )
+        if item is not None and (root_best is None or item < root_best):
+            root_best = item
+    root_parent_sse = total_y2 - total_y * total_y / total_weight
+    if root_best is None or not root_best[0] < root_parent_sse:
+        nodes = [{
+            "feature": None, "threshold": None, "left": None, "right": None,
+            "value": total_y / total_weight,
+        }]
+        return _predict_nodes(features, nodes), nodes
+    _, root_feature, root_position = root_best
+    root_values = features[order[:, root_feature], root_feature]
+    root_threshold = float(
+        root_values[root_position] / 2.0
+        + root_values[root_position + 1] / 2.0
+    )
+    if (
+        not np.isfinite(root_threshold)
+        or root_threshold == float(root_values[root_position + 1])
+    ):
+        root_threshold = float(root_values[root_position])
+    left_member = features[:, root_feature] <= root_threshold
+    left_counts = counts * left_member
+    left_total_weight = float(left_counts.sum())
+    left_total_y = float(left_counts @ target)
+    left_total_y2 = float(left_counts @ np.square(target))
+    right_total_weight = total_weight - left_total_weight
+    right_total_y = total_y - left_total_y
+    right_total_y2 = total_y2 - left_total_y2
+    child_parent_sse = (
+        left_total_y2 - left_total_y * left_total_y / left_total_weight,
+        right_total_y2 - right_total_y * right_total_y / right_total_weight,
+    )
+    child_best: list[tuple[float, int, int] | None] = [None, None]
+    for feature in range(columns):
+        indices = order[:, feature]
+        weight = left_counts[indices]
+        weighted_y = weight * target[indices]
+        left_weight = np.cumsum(weight)[:-1]
+        left_y = np.cumsum(weighted_y)[:-1]
+        left_y2 = np.cumsum(weighted_y * target[indices])[:-1]
+        values = features[indices, feature]
+        candidates = (
+            candidate(
+                left_total_weight, left_total_y, left_total_y2,
+                left_weight, left_y, left_y2, values, feature,
+            ),
+            candidate(
+                right_total_weight, right_total_y, right_total_y2,
+                root_weight[:, feature] - left_weight,
+                root_y[:, feature] - left_y,
+                root_y2[:, feature] - left_y2,
+                values, feature,
+            ),
+        )
+        for side, item in enumerate(candidates):
+            if item is not None and (
+                child_best[side] is None or item < child_best[side]
+            ):
+                child_best[side] = item
+
+    nodes: list[dict[str, float | int | None]] = [{
+        "feature": root_feature, "threshold": root_threshold,
+        "left": 1, "right": None, "value": total_y / total_weight,
+    }]
+    for side, (member, side_weight, side_y) in enumerate((
+        (left_member, left_total_weight, left_total_y),
+        (~left_member, right_total_weight, right_total_y),
+    )):
+        child_id = len(nodes)
+        if side == 1:
+            nodes[0]["right"] = child_id
+        item = child_best[side]
+        if item is not None and not item[0] < child_parent_sse[side]:
+            item = None
+        if item is None:
+            nodes.append({
+                "feature": None, "threshold": None, "left": None,
+                "right": None, "value": side_y / side_weight,
+            })
+            continue
+        _, feature, position = item
+        values = features[order[:, feature], feature]
+        threshold = float(values[position] / 2.0 + values[position + 1] / 2.0)
+        if not np.isfinite(threshold) or threshold == float(values[position + 1]):
+            threshold = float(values[position])
+        grand_left = member & (features[:, feature] <= threshold)
+        grand_right = member & ~grand_left
+        left_id = child_id + 1
+        right_id = child_id + 2
+        nodes.append({
+            "feature": feature, "threshold": threshold,
+            "left": left_id, "right": right_id, "value": side_y / side_weight,
+        })
+        for leaf_member in (grand_left, grand_right):
+            leaf_counts = counts * leaf_member
+            nodes.append({
+                "feature": None, "threshold": None, "left": None,
+                "right": None,
+                "value": float(leaf_counts @ target) / float(leaf_counts.sum()),
+            })
     return _predict_nodes(features, nodes), nodes
 
 
