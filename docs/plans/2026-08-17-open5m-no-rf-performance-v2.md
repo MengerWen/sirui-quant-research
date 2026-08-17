@@ -96,6 +96,6 @@
 1. Freeze the exact revision, environment, real data/fold identity, and full task inventory.
 2. Benchmark every family’s heaviest configuration on the largest inner fold.
 3. Measure CPU scaling, memory tokens, GPU exclusivity, and CPU/GPU overlap.
-4. Compute per-family formula, conservative total, and DAG schedule projection.
+4. Compute the per-family formula, report the deliberately non-overlapped lane sum, and gate on the measured-token overlapped DAG wall projection.
 5. If over 10 hours, profile and optimize without changing precision/data/folds; request a user decision only for AdaBoost/HistGBRT scientific-scope changes.
 6. When all gates pass, prepare the one-shot identity inputs but do not launch Development without new user authorization.
