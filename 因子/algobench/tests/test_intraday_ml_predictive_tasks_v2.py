@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections import Counter
 from datetime import date, timedelta
 
 from algobench.ml.model_adapters import PredictiveCandidate
@@ -65,6 +66,19 @@ def test_fine_graph_has_context_inner_h_configuration_fit_units_and_reducers() -
     assert "outer_oof_reducer" in phases
     assert graph.total_estimated_cost > 0
     assert graph.topological()
+    broad_reducers = [
+        task for task in graph.tasks
+        if task.selection_context["phase"] == "broad_selection_reducer"
+    ]
+    dependency_use = Counter(
+        dependency for reducer in broad_reducers for dependency in reducer.dependencies
+    )
+    assert max(dependency_use.values()) > 1
+    assert all(
+        task.selection_context["context_fold"] == "shared_exact_inner_fold"
+        and "exact_fold_dates" in task.selection_context
+        for task in broad
+    )
 
 
 def test_boosting_coarse_screen_is_a_global_parent_of_full_grid_tasks() -> None:

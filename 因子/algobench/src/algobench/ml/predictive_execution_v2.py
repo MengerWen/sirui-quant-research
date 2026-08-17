@@ -141,6 +141,15 @@ def _full_inner_folds(manifest: Mapping[str, Any]) -> tuple[dict[str, Any], ...]
 def _fit_dates(task: TaskSpec, manifest: Mapping[str, Any], folds: Mapping[str, Any]) -> tuple[tuple[str, ...], tuple[str, ...], str]:
     phase = str(task.selection_context["phase"])
     context_id = str(task.selection_context["context_fold"])
+    explicit = task.selection_context.get("exact_fold_dates")
+    if explicit is not None:
+        if not isinstance(explicit, Mapping):
+            raise ContractError("shared exact-fold date inventory is malformed")
+        return (
+            tuple(str(item) for item in explicit["train_dates"]),
+            tuple(str(item) for item in explicit["validation_dates"]),
+            str(explicit["fold_identity"]),
+        )
     if phase == "outer_refit":
         outer = next(item for item in folds["outer_folds"] if str(item["fold_id"]) == context_id)
         return tuple(outer["train_dates"]), tuple(outer["validation_dates"]), context_id

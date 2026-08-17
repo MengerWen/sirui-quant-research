@@ -37,6 +37,12 @@
     "nested_scheduler": "forbidden",
     "autoencoder_unit": ["context_fold", "inner_fold", "half_life_H", "latent_dimension", "seed"],
     "autoencoder_shared_fit_heads": ["ae_ridge", "raw_plus_ae_ridge"],
+    "exact_inner_fold_fit_reuse": {
+      "key": ["exact_train_dates", "exact_validation_dates", "family", "half_life_H", "configuration_group", "seed"],
+      "context_name_excluded_from_key": true,
+      "shared_immutable_shard_required": true,
+      "different_dates_half_life_configuration_or_seed_reuse": "forbidden"
+    },
     "reducer_waits_for_complete_parent_inventory": true
   },
   "backend_contract": {
