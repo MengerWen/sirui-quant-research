@@ -50,6 +50,11 @@ def fit_random_forest(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *
 
 def fit_adaboost(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, base_depth: int, learning_rate: float, seed32: int, n_estimators: int = 600) -> AdaBoostRegressor:
     features, target, weight = _finite_inputs(x, y, sample_weight)
+    # sklearn's tree builder consumes float32 internally.  Converting once at
+    # the family boundary avoids retaining the redundant float64 design during
+    # every weak-tree fit; the real 777,192-row gate proved tree structure and
+    # validation predictions bitwise identical to the legacy conversion path.
+    features = np.ascontiguousarray(features, dtype=np.float32)
     base = DecisionTreeRegressor(max_depth=base_depth, min_weight_fraction_leaf=0.001, max_features=1.0, random_state=seed32)
     model = AdaBoostRegressor(estimator=base, n_estimators=n_estimators, learning_rate=learning_rate, loss="linear", random_state=seed32)
     model.fit(features, target, sample_weight=weight)

@@ -92,6 +92,24 @@ def test_adaboost_fits_once_and_uses_public_staged_predictions() -> None:
     assert model.estimator.min_weight_fraction_leaf == 0.001
 
 
+def test_adaboost_converts_the_sklearn_tree_input_once_to_float32(monkeypatch) -> None:
+    x, y, weight = data()
+    observed: list[np.dtype] = []
+
+    def capture(self, features, target, sample_weight):
+        observed.append(features.dtype)
+        return self
+
+    monkeypatch.setattr(
+        "algobench.ml.tree_models.AdaBoostRegressor.fit", capture,
+    )
+    fit_adaboost(
+        x, y, weight, base_depth=1, learning_rate=0.1,
+        seed32=8, n_estimators=20,
+    )
+    assert observed == [np.dtype(np.float32)]
+
+
 def test_adaboost_checkpoint_candidates_share_one_maximum_fit(monkeypatch) -> None:
     x, y, weight = data()
     calls: list[int] = []
