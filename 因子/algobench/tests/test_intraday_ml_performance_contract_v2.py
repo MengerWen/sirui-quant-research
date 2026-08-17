@@ -111,6 +111,11 @@ def test_stage_v5_requires_gpu_and_measured_resource_artifacts() -> None:
     assert exception["lightgbm_cuda"]["cmake_flag"] == "-DUSE_CUDA=ON"
     assert exception["lightgbm_cuda"]["exact_source_commit_required"] is True
     assert exception["lightgbm_cuda"]["built_wheel_sha256_required"] is True
+    lightgbm = stages["backend_contract"]["lightgbm"]
+    assert lightgbm["dataset_construct_device_type_must_match_booster"] is True
+    assert lightgbm["use_quantized_grad"] is True
+    assert lightgbm["num_grad_quant_bins"] == 256
+    assert lightgbm["stochastic_rounding"] is False
     assert environment["all_other_source_builds"] == "forbidden"
     assert environment["execution_runtime_environment"] == (
         "immutable_hash_verified_local_stage"

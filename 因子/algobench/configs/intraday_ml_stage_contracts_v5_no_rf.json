@@ -79,6 +79,12 @@
     },
     "lightgbm": {
       "device_type": "cuda",
+      "dataset_construct_device_type_must_match_booster": true,
+      "use_quantized_grad": true,
+      "num_grad_quant_bins": 256,
+      "stochastic_rounding": false,
+      "quant_train_renew_leaf": false,
+      "full_precision_cuda_histogram_forbidden_reason": "floating_atomic_histograms_failed_same_backend_bitwise_repeatability_on_largest_real_fold",
       "dataset_reuse_key": ["context_fold", "inner_fold", "half_life_H", "seed", "max_bin"],
       "source_build_exception": "lightgbm_cuda"
     },

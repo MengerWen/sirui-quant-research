@@ -96,6 +96,20 @@
     "immutable_input_identity_validation": "once_at_plan_boundary",
     "worker_repeated_full_finite_scan": "forbidden"
   },
+  "lightgbm_cuda": {
+    "algorithm": "cuda_histogram_with_integer_quantized_gradient_accumulation",
+    "use_quantized_grad": true,
+    "num_grad_quant_bins": 256,
+    "stochastic_rounding": false,
+    "quant_train_renew_leaf": false,
+    "device_type": "cuda",
+    "force_col_wise": false,
+    "force_row_wise": true,
+    "precision_change_is_explicit_algorithm_freeze_not_tolerance_relaxation": true,
+    "full_precision_comparison_on_largest_real_fold_required": true,
+    "candidate_ranking_and_paired_one_se_selection_stability_required": true,
+    "same_backend_bitwise_repeatability_required": true
+  },
   "pspline_gam": {
     "full_row_basis_sufficient_statistics": "required",
     "lambda_path_solver": "exact_dense_penalized_normal_equation_from_shared_small_matrices",

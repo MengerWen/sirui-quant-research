@@ -101,7 +101,11 @@ def render_lightgbm_config(
     output = {key: base[key] for key in required - {"id"}}
     output.update({
         "boosting_type": "gbdt", "objective": "regression_l2", "metric": "None", "device_type": device_type,
-        "deterministic": True, "force_col_wise": True, "force_row_wise": False, "num_threads": 1,
+        "deterministic": True,
+        "force_col_wise": device_type == "cpu", "force_row_wise": device_type == "cuda",
+        "use_quantized_grad": device_type == "cuda", "num_grad_quant_bins": 256,
+        "stochastic_rounding": False, "quant_train_renew_leaf": False,
+        "num_threads": 1,
         "max_bin": 255, "bagging_freq": 1 if base["bagging_fraction"] < 1 else 0,
         "feature_pre_filter": False, "boost_from_average": True, "verbosity": -1,
     })
