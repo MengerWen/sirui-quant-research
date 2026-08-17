@@ -384,6 +384,7 @@ def test_review_generator_writes_inventories_before_bound_manifest(
     assert spec is not None and spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "load_no_rf_contract_bundle", lambda _root: bundle)
     monkeypatch.setattr(
         module.subprocess,
         "check_output",
