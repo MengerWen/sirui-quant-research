@@ -97,6 +97,17 @@ def test_exact_duplicate_inner_dates_share_one_broad_fit_shard() -> None:
         dependency for reducer in broad_reducers for dependency in reducer.dependencies
     )
     assert max(dependency_use.values()) == 2
+    final_reducers = [
+        task for task in graph.tasks
+        if task.selection_context["phase"] == "final_selection_reducer"
+        and task.selection_context["context_fold"] in {"outer_01", "outer_02"}
+    ]
+    promoted_use = Counter(
+        dependency
+        for reducer in final_reducers
+        for dependency in reducer.dependencies[1:]
+    )
+    assert promoted_use and max(promoted_use.values()) == 2
 
 
 def test_boosting_coarse_screen_is_a_global_parent_of_full_grid_tasks() -> None:

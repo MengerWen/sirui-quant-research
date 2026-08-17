@@ -178,12 +178,15 @@ def _execute_fit(
 ) -> dict[str, Any]:
     phase = str(task.selection_context["phase"])
     active = list(candidates)
-    if phase == "inner_broad_fit" and bool(task.selection_context.get("execute_if_coarse_promoted")):
+    if bool(task.selection_context.get("execute_if_coarse_promoted")):
         dependency = str(task.selection_context["coarse_screen_artifact_dependency"])
         screen, _ = _load_shard(shard_root, dependency, specs)
         promoted = set(screen["promoted_signatures"])
         active = [item for item in active if _signature(item) in promoted]
-    if phase == "promoted_seed_fit":
+    if (
+        phase == "promoted_seed_fit"
+        and task.selection_context.get("promotion_artifact_dependency") is not None
+    ):
         dependency = str(task.selection_context["promotion_artifact_dependency"])
         promotion, _ = _load_shard(shard_root, dependency, specs)
         promoted = {

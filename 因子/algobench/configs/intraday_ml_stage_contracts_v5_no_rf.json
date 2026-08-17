@@ -41,6 +41,7 @@
       "key": ["exact_train_dates", "exact_validation_dates", "family", "half_life_H", "configuration_group", "seed"],
       "context_name_excluded_from_key": true,
       "shared_immutable_shard_required": true,
+      "promoted_seed_precompute_scope": "coarse_promoted_groups_or_all_autoencoder_groups_context_selector_consumes_only_its_own_broad_promotion",
       "different_dates_half_life_configuration_or_seed_reuse": "forbidden"
     },
     "reducer_waits_for_complete_parent_inventory": true

@@ -225,6 +225,9 @@ def build_fine_predictive_task_graph_v2(
     shared_broad_tasks: dict[
         tuple[tuple[str, ...], str, tuple[object, ...]], TaskSpec
     ] = {}
+    shared_promotion_tasks: dict[
+        tuple[tuple[str, ...], str, tuple[object, ...], int], TaskSpec
+    ] = {}
     for context_id, inner_folds, is_final in _contexts(dataset_manifest, fold_manifest):
         for family in families:
             if family in AE_FAMILIES and family == "raw_plus_ae_ridge":
@@ -242,7 +245,12 @@ def build_fine_predictive_task_graph_v2(
                 key=lambda item: item.request.memory_bytes,
             )
             broad_ids: list[str] = []
-            group_records: list[tuple[tuple[PredictiveCandidate, ...], str]] = []
+            group_records: list[
+                tuple[
+                    tuple[PredictiveCandidate, ...], str, tuple[str, ...],
+                    tuple[str, ...], str,
+                ]
+            ] = []
             for inner in inner_folds:
                 inner_id = str(inner["fold_id"])
                 train_dates = tuple(str(item) for item in inner["train_dates"])
@@ -303,7 +311,10 @@ def build_fine_predictive_task_graph_v2(
                         shared_broad_tasks[shared_key] = spec
                         order += 1
                     broad_ids.append(spec.task_id)
-                    group_records.append((group, inner_id))
+                    group_records.append((
+                        group, inner_id, train_dates, validation_dates,
+                        exact_fold_identity,
+                    ))
 
             reducer = make_task_spec(
                 order=order, stage=stage, family=family,
@@ -326,48 +337,72 @@ def build_fine_predictive_task_graph_v2(
 
             promotion_ids: list[str] = []
             if any(item in STOCHASTIC_FAMILIES for item in task_families):
-                for group, inner_id in group_records:
+                for (
+                    group, inner_id, train_dates, validation_dates,
+                    exact_fold_identity,
+                ) in group_records:
                     representative = group[0]
                     for seed in PROMOTION_SEEDS:
-                        spec = make_task_spec(
-                            order=order, stage=stage, family=representative.family,
-                            selection_context={
-                                "phase": "promoted_seed_fit",
-                                "context_fold": context_id,
-                                "candidate_ids": [item.candidate_id for item in group],
-                                "execute_if_promoted": True,
-                                "promotion_artifact_dependency": reducer.task_id,
-                                "shared_head_families": list(task_families),
-                            },
-                            outer_fold=None if is_final else context_id,
-                            inner_fold=inner_id, H=representative.half_life,
-                            base_config={
-                                "configuration_group": logical_hash(
-                                    [_configuration_group_key(item) for item in group]
-                                ),
-                            },
-                            base_config_path=base_config_path, seed=seed,
-                            checkpoint_group=logical_hash([
-                                context_id, inner_id,
-                                [_configuration_group_key(item) for item in group],
-                            ]),
-                            input_hashes=input_hashes,
-                            dependencies=(reducer.task_id,),
-                            resource_request=policy.request,
-                            estimated_cost=_fit_cost(
-                                group,
-                                len(next(
-                                    item["train_dates"] for item in inner_folds
-                                    if str(item["fold_id"]) == inner_id
-                                )),
-                            ),
-                            producer_revision=producer_revision,
-                            candidate="|".join(item.candidate_id for item in group),
-                            max_concurrency=policy.max_concurrency,
+                        configuration_key = tuple(
+                            _configuration_group_key(item) for item in group
                         )
-                        tasks.append(spec)
+                        shared_key = (
+                            tuple(task_families), exact_fold_identity,
+                            configuration_key, seed,
+                        )
+                        spec = shared_promotion_tasks.get(shared_key)
+                        if spec is None:
+                            group_id = logical_hash([
+                                "shared_exact_inner_fold_seed", exact_fold_identity,
+                                configuration_key, seed,
+                            ])
+                            coarse_dependency = coarse_reducers.get(family)
+                            spec = make_task_spec(
+                                order=order, stage=stage,
+                                family=representative.family,
+                                selection_context={
+                                    "phase": "promoted_seed_fit",
+                                    "context_fold": "shared_exact_inner_fold",
+                                    "exact_fold_dates": {
+                                        "fold_identity": exact_fold_identity,
+                                        "train_dates": list(train_dates),
+                                        "validation_dates": list(validation_dates),
+                                    },
+                                    "candidate_ids": [
+                                        item.candidate_id for item in group
+                                    ],
+                                    "execute_if_coarse_promoted": (
+                                        coarse_dependency is not None
+                                    ),
+                                    "coarse_screen_artifact_dependency": (
+                                        coarse_dependency
+                                    ),
+                                    "promotion_artifact_dependency": None,
+                                    "shared_head_families": list(task_families),
+                                },
+                                outer_fold=None,
+                                inner_fold=f"shared_{exact_fold_identity[:16]}",
+                                H=representative.half_life,
+                                base_config={"configuration_group": group_id},
+                                base_config_path=base_config_path, seed=seed,
+                                checkpoint_group=group_id,
+                                input_hashes=input_hashes,
+                                dependencies=(
+                                    (coarse_dependency,)
+                                    if coarse_dependency is not None else ()
+                                ),
+                                resource_request=policy.request,
+                                estimated_cost=_fit_cost(group, len(train_dates)),
+                                producer_revision=producer_revision,
+                                candidate="|".join(
+                                    item.candidate_id for item in group
+                                ),
+                                max_concurrency=policy.max_concurrency,
+                            )
+                            tasks.append(spec)
+                            shared_promotion_tasks[shared_key] = spec
+                            order += 1
                         promotion_ids.append(spec.task_id)
-                        order += 1
 
             selector = make_task_spec(
                 order=order, stage=stage, family=family,
