@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import statistics
 import subprocess
@@ -102,6 +103,10 @@ def main() -> int:
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--scratch-root", type=Path, required=True)
     parser.add_argument("--business-revision", required=True)
+    parser.add_argument("--performance-admission", type=Path, required=True)
+    parser.add_argument("--resource-calibration", type=Path, required=True)
+    parser.add_argument("--backend-freeze", type=Path, required=True)
+    parser.add_argument("--environment-manifest", type=Path, required=True)
     args = parser.parse_args()
 
     if args.output_root.exists() or args.scratch_root.exists():
@@ -138,6 +143,12 @@ def main() -> int:
     ):
         raise ContractError("frozen Development workload/fold inventory differs")
 
+    os.environ.update({
+        "ALGOBENCH_ML_PERFORMANCE_ADMISSION": str(args.performance_admission.resolve()),
+        "ALGOBENCH_ML_RESOURCE_CALIBRATION": str(args.resource_calibration.resolve()),
+        "ALGOBENCH_ML_BACKEND_FREEZE": str(args.backend_freeze.resolve()),
+        "ALGOBENCH_ML_ENVIRONMENT_MANIFEST": str(args.environment_manifest.resolve()),
+    })
     bundle = load_no_rf_contract_bundle(args.config_dir)
     args.output_root.mkdir(parents=True)
     args.scratch_root.mkdir(parents=True)

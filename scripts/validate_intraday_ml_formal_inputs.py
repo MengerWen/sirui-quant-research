@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -23,6 +24,10 @@ def main() -> int:
     parser.add_argument("--input-root", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--business-revision", required=True)
+    parser.add_argument("--performance-admission", type=Path, required=True)
+    parser.add_argument("--resource-calibration", type=Path, required=True)
+    parser.add_argument("--backend-freeze", type=Path, required=True)
+    parser.add_argument("--environment-manifest", type=Path, required=True)
     args = parser.parse_args()
     if args.output.exists():
         raise ContractError(f"canary output already exists: {args.output}")
@@ -34,6 +39,12 @@ def main() -> int:
     ).strip()
     if revision != args.business_revision or status:
         raise ContractError("formal-input canary checkout revision/cleanliness differs")
+    os.environ.update({
+        "ALGOBENCH_ML_PERFORMANCE_ADMISSION": str(args.performance_admission.resolve()),
+        "ALGOBENCH_ML_RESOURCE_CALIBRATION": str(args.resource_calibration.resolve()),
+        "ALGOBENCH_ML_BACKEND_FREEZE": str(args.backend_freeze.resolve()),
+        "ALGOBENCH_ML_ENVIRONMENT_MANIFEST": str(args.environment_manifest.resolve()),
+    })
     bundle = load_no_rf_contract_bundle(args.config_dir)
     dag = json.loads(
         (args.input_root / "DEVELOPMENT_DAG.json").read_text(encoding="utf-8")
