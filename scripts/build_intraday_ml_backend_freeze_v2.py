@@ -18,10 +18,10 @@ import zipfile
 CPU_FAMILIES = (
     "raw_ridge", "raw_lasso", "raw_elastic_net", "adaptive_lasso",
     "sparse_group_lasso", "pcr_ridge", "weighted_pls", "regression_tree",
-    "pspline_gam", "hist_gbrt",
+    "pspline_gam", "adaboost", "hist_gbrt",
 )
 GPU_FAMILIES = (
-    "adaboost", "ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost",
+    "ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost",
 )
 
 
@@ -116,6 +116,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xgboost-gate", type=Path, required=True)
     parser.add_argument("--adaboost-gate", type=Path, required=True)
+    parser.add_argument("--adaboost-native-build", type=Path, required=True)
     parser.add_argument("--autoencoder-gate", type=Path, required=True)
     parser.add_argument("--lightgbm-gate", type=Path, required=True)
     parser.add_argument("--pspline-gate", type=Path, required=True)
@@ -128,10 +129,28 @@ def main() -> int:
     args = parser.parse_args()
 
     xgb = _require_real_repeat_gate(args.xgboost_gate, backend="cuda")
-    ada = _require_real_repeat_gate(args.adaboost_gate, backend="cuda")
+    ada = _require_real_repeat_gate(
+        args.adaboost_gate, backend="native_cpu_presorted_exact_count",
+    )
     ae = _require_real_repeat_gate(args.autoencoder_gate, backend="cuda:0")
     lgb = _require_real_repeat_gate(args.lightgbm_gate, backend="cuda")
     pspline = _read(args.pspline_gate)
+    native_build = _read(args.adaboost_native_build)
+    native_library = Path(str(native_build.get("library", {}).get("path", "")))
+    native_source = Path(str(native_build.get("source", {}).get("path", "")))
+    if (
+        native_build.get("status") != "pass"
+        or native_build.get("source_build_exception")
+        != "adaboost_native_exact_presort"
+        or native_build.get("fast_math") is not False
+        or native_build.get("openmp") is not False
+        or native_build.get("runtime_threads") != 1
+        or not native_library.is_file()
+        or not native_source.is_file()
+        or _sha256(native_library) != native_build["library"]["sha256"]
+        or _sha256(native_source) != native_build["source"]["sha256"]
+    ):
+        raise RuntimeError("native Ada controlled build identity is not admitted")
     if (
         pspline.get("status") != "pass"
         or pspline.get("synthetic_or_sampled_data_used") is not False
@@ -196,7 +215,6 @@ def main() -> int:
         for family in CPU_FAMILIES
     }
     for family, evidence_key in (
-        ("adaboost", "adaboost"),
         ("ae_ridge", "autoencoder"),
         ("raw_plus_ae_ridge", "autoencoder"),
         ("lightgbm", "lightgbm"),
@@ -208,6 +226,24 @@ def main() -> int:
             "cross_cpu_gpu_equivalence": "not_required_and_not_claimed",
             "evidence": gates[evidence_key],
         }
+    families["adaboost"] = {
+        "backend": "native_cpu",
+        "algorithm": "adaboost_r2_exact_count_presorted_depth_1_or_2_cart",
+        "feature_dtype": "float32",
+        "split_statistics_dtype": "float64",
+        "thread_contract": "single_thread_v2",
+        "same_backend_repeatability": "bitwise_identical",
+        "cross_sklearn_or_cuda_equivalence": "not_required_and_not_claimed",
+        "evidence": gates["adaboost"],
+        "native_build": _evidence(args.adaboost_native_build),
+        "native_source": dict(native_build["source"]),
+        "native_library": dict(native_build["library"]),
+        "native_build_log": dict(native_build["build_log"]),
+        "compiler": native_build["compiler"],
+        "compiler_version": native_build["compiler_version"],
+        "compiler_flags": native_build["compiler_flags"],
+        "fast_math": False,
+    }
 
     payload = {
         "schema_version": "intraday_ml_backend_freeze_v1",
@@ -258,6 +294,17 @@ def main() -> int:
             ),
             "cross_build_binary_identity_required": False,
             "compiled_library_linked_libraries": linked_libraries.splitlines(),
+            "runtime_network_build_allowed": False,
+        },
+        "adaboost_native_source_build_exception": {
+            "build_manifest": _evidence(args.adaboost_native_build),
+            "source": dict(native_build["source"]),
+            "library": dict(native_build["library"]),
+            "build_log": dict(native_build["build_log"]),
+            "compiler": native_build["compiler"],
+            "compiler_version": native_build["compiler_version"],
+            "compiler_flags": native_build["compiler_flags"],
+            "fast_math": False, "openmp": False, "runtime_threads": 1,
             "runtime_network_build_allowed": False,
         },
         "formal_development_started": False,
