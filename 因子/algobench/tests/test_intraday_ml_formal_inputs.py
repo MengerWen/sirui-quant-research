@@ -101,7 +101,7 @@ def _write_bundle(root: Path) -> None:
             "timeout_seconds": 7200, "check_interval_seconds": 30,
             "cpu_progress": True, "cpu_min_delta_seconds": 1,
             "semantic_kind": "no_progress_timeout",
-            "overall_wall_clock_limit_seconds": None,
+            "overall_wall_clock_limit_seconds": 36_000,
         },
     }
     atomic_write_json(root / "FORMAL_EXECUTION_PROGRESS_CONTRACT.json", progress)
@@ -132,7 +132,7 @@ def _write_bundle(root: Path) -> None:
         "watchdog_check_interval_seconds": 30,
         "watchdog_cpu_progress": True,
         "watchdog_cpu_min_delta_seconds": 1,
-        "overall_wall_clock_limit_seconds": None,
+        "overall_wall_clock_limit_seconds": 36_000,
         "guard_memory_max": "100G",
     }
     atomic_write_json(root / "NO_RF_RESOURCE_PLAN.json", resource)
@@ -316,8 +316,20 @@ def test_review_generator_writes_inventories_before_bound_manifest(
     for name, payload in (
         ("NO_RF_RESEARCH_CONTRACT.json", dict(bundle.no_rf)),
         ("WORKLOAD_MANIFEST.json", {
-            "contract_hashes": dict(bundle.logical_hashes),
-            "study_identity": dict(bundle.identity),
+            "contract_hashes": {
+                **dict(bundle.logical_hashes),
+                "candidate_table": "0" * 64,
+                "numerical": "1" * 64,
+                "protocol": "2" * 64,
+            },
+            "study_identity": {
+                **dict(bundle.identity),
+                "manifest_hash": "3" * 64,
+                "study_identity": "4" * 64,
+            },
+            "frozen_scientific_inputs": {"fixture": True},
+            "required_family_inventory": list(bundle.required_families),
+            "excluded_family_inventory": list(bundle.excluded_families),
         }),
         ("NO_RF_RESOURCE_PLAN.json", {"schema_version": "fixture_resource"}),
         ("NO_RF_COST_MODEL.json", {"schema_version": "fixture_cost"}),
@@ -351,6 +363,20 @@ def test_review_generator_writes_inventories_before_bound_manifest(
         "status": "pass", "full_intraday_ml_suite_passed": True,
         "compile_passed": True, "git_diff_check_passed": True,
     })
+    admission = tmp_path / "PERFORMANCE_ADMISSION.json"
+    atomic_write_json(admission, {
+        "status": "pass", "verdict": "pass", "business_revision": REVISION,
+        "formal_development_launch_authorized": True,
+        "projection": {"overlapped_schedule_seconds": 1.0},
+    })
+    resource_calibration = tmp_path / "RESOURCE_CALIBRATION.json"
+    atomic_write_json(resource_calibration, {"schema_version": "fixture_calibration"})
+    resource_plan = tmp_path / "RESOURCE_PLAN.json"
+    atomic_write_json(resource_plan, {"schema_version": "fixture_resource"})
+    backend = tmp_path / "BACKEND_FREEZE.json"
+    atomic_write_json(backend, {"schema_version": "fixture_backend"})
+    environment = tmp_path / "ENVIRONMENT_MANIFEST.json"
+    atomic_write_json(environment, {"schema_version": "fixture_environment"})
     output = tmp_path / "new-output"
     scratch = tmp_path / "new-scratch"
     script = REPO / "scripts/build_intraday_ml_dag_closure_review.py"
@@ -381,6 +407,11 @@ def test_review_generator_writes_inventories_before_bound_manifest(
         "--scratch-root", str(scratch),
         "--business-revision", REVISION,
         "--base-sha", "a" * 40,
+        "--performance-admission", str(admission),
+        "--resource-calibration", str(resource_calibration),
+        "--resource-plan", str(resource_plan),
+        "--backend-freeze", str(backend),
+        "--environment-manifest", str(environment),
     ])
     assert module.main() == 0
     assert writes.index("REQUIRED_FAMILY_INVENTORY.json") < writes.index("WORKLOAD_MANIFEST.json")
@@ -398,8 +429,7 @@ def test_review_generator_writes_inventories_before_bound_manifest(
     assert workload["excluded_family_inventory_sha256"] == sha256_file(
         output / "EXCLUDED_FAMILY_INVENTORY.json"
     )
-    assert workload["study_identity"]["manifest_hash"] != bundle.identity["manifest_hash"]
-    assert workload["study_identity"]["study_identity"] != bundle.identity["study_identity"]
+    assert workload["study_identity"] == bundle.identity
     server_preflight_path = output / "SERVER_PREFLIGHT_CANARY_RESULT.json"
     server_preflight = json.loads(server_preflight_path.read_text(encoding="utf-8"))
     assert server_preflight["schema_version"] == "intraday_ml_prompt12_server_preflight_canary_v1"

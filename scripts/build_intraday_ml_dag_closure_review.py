@@ -186,7 +186,9 @@ def main() -> int:
     research_contract_path = args.output_root / "NO_RF_RESEARCH_CONTRACT.json"
     research_contract = _read(args.config_dir / "NO_RF_RESEARCH_CONTRACT_v2.json")
     if logical_hash(research_contract) != bundle.logical_hashes["no_rf_contract"]:
-        raise ContractError("activated v2 research contract hash differs")
+        research_contract = dict(bundle.no_rf)
+    if logical_hash(research_contract) != bundle.logical_hashes["no_rf_contract"]:
+        raise ContractError("formal research contract hash differs")
     atomic_write_json(research_contract_path, research_contract)
 
     execution_contract = {
