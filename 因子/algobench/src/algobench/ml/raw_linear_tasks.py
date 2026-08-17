@@ -186,12 +186,17 @@ def store_read_only_array(root: Path, values: np.ndarray) -> ReadOnlyArrayRef:
         finally:
             temporary.unlink(missing_ok=True)
     stored = np.load(path, mmap_mode="r", allow_pickle=False)
-    stored_digest, stored_order = _array_identity(stored)
-    if (
-        stored_digest != digest or stored.dtype != array.dtype
-        or stored.shape != array.shape or stored_order != order
-    ):
-        raise ContractError("content-addressed raw-linear array differs")
+    try:
+        stored_digest, stored_order = _array_identity(stored)
+        if (
+            stored_digest != digest or stored.dtype != array.dtype
+            or stored.shape != array.shape or stored_order != order
+        ):
+            raise ContractError("content-addressed raw-linear array differs")
+    finally:
+        mapped_file = getattr(stored, "_mmap", None)
+        if mapped_file is not None:
+            mapped_file.close()
     return ReadOnlyArrayRef(
         path.resolve(), digest, sha256_file(path), array.dtype.str,
         tuple(int(item) for item in array.shape), order,

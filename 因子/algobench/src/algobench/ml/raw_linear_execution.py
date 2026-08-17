@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from contextlib import ExitStack
 from copy import deepcopy
 from dataclasses import dataclass
 import hashlib
@@ -617,18 +616,21 @@ class RawLinearExecutionAdapter:
                 task_spec=task,
             ) for task in plan.graph.tasks
         )
-        # Pin every immutable array for the complete dispatch window.  Besides
-        # making scratch-lifetime ownership explicit, this prevents transient
-        # local temp cleanup from unlinking a file between task retries.
+        # Validate every immutable array before dispatch, but close each file
+        # immediately.  Keeping the complete inventory open exhausts the file
+        # descriptor budget for full Development plans.  Stage-owned scratch
+        # remains immutable for the run; workers mmap only their task-scoped
+        # references and the scheduler preserves task identity across retries.
         pin_events: list[dict[str, Any]] = []
-        with ExitStack() as pinned_arrays:
-            for path in _plan_array_paths(plan):
-                pinned_arrays.enter_context(_open_read_only_with_retry(
-                    path, retry_limit=self.retry_limit,
-                    retry_backoff_seconds=self.retry_backoff_seconds,
-                    events=pin_events,
-                ))
-            results = scheduler.run(scheduled, event_callback=event_callback)
+        array_paths = _plan_array_paths(plan)
+        for path in array_paths:
+            with _open_read_only_with_retry(
+                path, retry_limit=self.retry_limit,
+                retry_backoff_seconds=self.retry_backoff_seconds,
+                events=pin_events,
+            ):
+                pass
+        results = scheduler.run(scheduled, event_callback=event_callback)
         outputs: list[RawLinearTaskOutput] = []
         for result in results:
             if not isinstance(result.value, RawLinearTaskOutput) or result.value.task_id != result.task_id:
@@ -636,5 +638,11 @@ class RawLinearExecutionAdapter:
             outputs.append(result.value)
         return RawLinearExecutionRun(
             tuple(outputs), {item.task_id: item.attempts for item in results},
-            plan.inventory_record(), tuple((*pin_events, *scheduler.events)), 1,
+            {
+                **plan.inventory_record(),
+                "array_access_contract": "sequential_preflight_then_worker_scoped_mmap",
+                "array_preflight_count": len(array_paths),
+                "array_preflight_max_parent_fds": 1,
+            },
+            tuple((*pin_events, *scheduler.events)), 1,
         )

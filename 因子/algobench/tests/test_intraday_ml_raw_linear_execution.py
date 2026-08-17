@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 from threadpoolctl import threadpool_limits
 
-from algobench.ml import development, raw_linear_tasks
+from algobench.ml import development, raw_linear_execution, raw_linear_tasks
 from algobench.ml.contracts import ContractError, load_contract_bundle
 from algobench.ml.development import RawLinearCandidate, render_raw_linear_candidates
 from algobench.ml.linear_models import (
@@ -73,6 +73,51 @@ def test_array_pin_retries_transient_storage_open_with_frozen_identity(
         "event": "array_pin_retry", "artifact_id": "a" * 64,
         "attempt": 2, "backoff_seconds": 0.001,
     }]
+
+
+def test_adapter_validates_large_array_inventory_with_one_parent_fd_at_a_time(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    plan = build_raw_linear_selection_plan(
+        (_context("outer_01"),), _candidates(), array_root=tmp_path / "arrays",
+        producer_revision="a" * 40, input_hashes={"dataset": "b" * 64},
+    )
+    original_open = raw_linear_execution._open_read_only_with_retry
+    active = 0
+    peak = 0
+
+    class TrackedHandle:
+        def __init__(self, handle) -> None:
+            self.handle = handle
+
+        def __enter__(self):
+            nonlocal active, peak
+            active += 1
+            peak = max(peak, active)
+            return self.handle
+
+        def __exit__(self, exc_type, exc, traceback) -> None:
+            nonlocal active
+            try:
+                self.handle.close()
+            finally:
+                active -= 1
+
+    def tracked_open(path, **kwargs):
+        return TrackedHandle(original_open(path, **kwargs))
+
+    monkeypatch.setattr(raw_linear_execution, "_open_read_only_with_retry", tracked_open)
+    monkeypatch.setattr(raw_linear_execution.ResourceScheduler, "run", lambda *_args, **_kwargs: ())
+    adapter = RawLinearExecutionAdapter(
+        load_contract_bundle(CONFIG_DIR).stages["runtime_compute"], worker_count=2,
+        retry_limit=2, retry_backoff_seconds=0.001,
+    )
+    run = adapter.execute(plan)
+
+    assert len(raw_linear_execution._plan_array_paths(plan)) > 1
+    assert peak == 1
+    assert active == 0
+    assert run.inventory["array_access_contract"] == "sequential_preflight_then_worker_scoped_mmap"
 
 
 def _deterministic_contract_failure(payload):
