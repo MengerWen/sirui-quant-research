@@ -279,11 +279,15 @@ def test_cross_stage_kernel_lease_blocks_and_releases_all_three_tokens(
             target=_acquire_global_lease, args=(ready_queue, result_queue),
         )
         child.start()
-        assert ready_queue.get(timeout=2.0) is True
+        # ``spawn`` imports the full test module (including pandas/sklearn)
+        # before entering the helper.  The frozen server environment can take
+        # more than two seconds on a cold filesystem cache; this timeout is
+        # only process-startup slack and does not weaken the lease assertion.
+        assert ready_queue.get(timeout=15.0) is True
         time.sleep(0.15)
         with pytest.raises(queue.Empty):
             result_queue.get_nowait()
-    waited = result_queue.get(timeout=2.0)
-    child.join(timeout=2.0)
+    waited = result_queue.get(timeout=15.0)
+    child.join(timeout=15.0)
     assert child.exitcode == 0
     assert waited >= 0.10
