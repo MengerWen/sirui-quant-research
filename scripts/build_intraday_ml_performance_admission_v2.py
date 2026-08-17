@@ -214,6 +214,16 @@ def main() -> int:
                 "phase": task.selection_context["phase"],
                 "active_fit_equivalents": units,
                 "active_projected_work_seconds": active_work,
+                "projection_scope": (
+                    "worst_case_all_coarse_promoted_candidates_before_top5_union_2se_is_observed"
+                    if task.selection_context["phase"] == "promoted_seed_fit"
+                    else "frozen_static_or_coarse_observed"
+                ),
+                "promotion_selector_dependency_count": len(tuple(
+                    task.selection_context.get(
+                        "promotion_artifact_dependencies", ()
+                    )
+                )),
             })
 
     folds = _read(fold_manifest)
@@ -329,6 +339,16 @@ def main() -> int:
         "reducer_task_count": reducer_count,
         "boosting_promoted_signatures": {
             family: sorted(values) for family, values in promoted.items()
+        },
+        "seed_promotion_projection": {
+            "registered_rule": "single_seed_top5_union_within_2_paired_se",
+            "runtime_execution": (
+                "shared_exact_fold_task_executes_union_of_candidates_promoted_by_its_bound_context_reducers"
+            ),
+            "admission_bound": (
+                "charge_all_coarse_promoted_static_candidates_because_within_2se_can_legitimately_exceed_five"
+            ),
+            "silent_top5_only_cost_reduction": "forbidden",
         },
         "shared_autoencoder_task_count": shared_ae_tasks,
     }
