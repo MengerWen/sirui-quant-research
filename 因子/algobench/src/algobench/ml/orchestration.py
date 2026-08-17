@@ -54,7 +54,12 @@ STAGE_SPECS: Mapping[str, StageSpec] = {
     "structural_diagnosis": StageSpec("scripts/run_intraday_ml_development.py", ("--batch", "structural_diagnosis"), 7200),
     "combinations_portfolios": StageSpec("scripts/run_intraday_ml_development.py", ("--batch", "combinations_portfolios"), 3600),
     "attribution": StageSpec("scripts/run_intraday_ml_development.py", ("--batch", "attribution"), 7200),
+    "attribution_inputs": StageSpec("scripts/build_intraday_ml_attribution_inputs.py", (), 600),
+    "pbo_inputs": StageSpec("scripts/build_intraday_ml_pbo_inputs.py", (), 600),
     "pbo": StageSpec("scripts/build_intraday_ml_pbo.py", (), 1800),
+    "development_review": StageSpec("scripts/build_intraday_ml_development_review.py", (), 600),
+    "development_result_build": StageSpec("scripts/build_intraday_ml_development_result.py", (), 600),
+    "development_validate": StageSpec("scripts/validate_intraday_ml_development.py", (), 600),
     "freeze": StageSpec("scripts/freeze_intraday_ml_design.py", (), 600),
     "final_prediction": StageSpec("scripts/generate_intraday_ml_final_predictions.py", (), 7200),
     "final_evaluation": StageSpec("scripts/evaluate_intraday_ml_final_test.py", (), 1800),
@@ -104,7 +109,13 @@ def _mount(value: object, *, parent: bool) -> dict[str, str]:
 
 
 def _forbidden_capability(stage: str, virtual_path: str) -> bool:
-    if stage in {"protocol_core", "raw_linear", "structural_predictive", "nonlinear", "advanced_sparse", "autoencoder", "structural_diagnosis", "combinations_portfolios", "attribution", "pbo"}:
+    if stage in {
+        "protocol_core", "raw_linear", "structural_predictive", "nonlinear",
+        "advanced_sparse", "autoencoder", "structural_diagnosis",
+        "combinations_portfolios", "attribution_inputs", "attribution",
+        "pbo_inputs", "pbo", "development_review", "development_result_build",
+        "development_validate",
+    }:
         return virtual_path.startswith(("/cap/x/bridge", "/cap/y/bridge", "/cap/x/final", "/cap/y/final"))
     if stage == "freeze":
         return virtual_path.startswith(("/cap/x/bridge", "/cap/y/bridge", "/cap/x/final", "/cap/y/final"))
@@ -161,6 +172,10 @@ def validate_stage_context(raw: Mapping[str, Any]) -> dict[str, Any]:
     result["parents"] = [_mount(item, parent=True) for item in raw["parents"]]
     if len({item["role"] for item in result["parents"]}) != len(result["parents"]):
         raise ContractError("parent artifact roles must be unique")
+    if stage in {"final_prediction", "final_evaluation"} and any(
+        item["role"] == "development_validation_result" for item in result["parents"]
+    ):
+        raise ContractError("validated Development may only parent design freeze directly")
     if not isinstance(raw["capability_mounts"], Sequence) or isinstance(raw["capability_mounts"], (str, bytes)):
         raise ContractError("capability_mounts must be a list")
     result["capability_mounts"] = [_mount(item, parent=False) for item in raw["capability_mounts"]]
@@ -325,6 +340,11 @@ def render_launcher(context: Mapping[str, Any], *, context_path: str | Path, rep
         "--ro-bind", ctx["previous_step_review"]["path"], "/app/study/PREVIOUS_STEP_REVIEW.json",
         "--ro-bind", str(context_path), "/app/context/STAGE_CONTEXT.json",
     ]
+    if stage in {"development_validate", "validate"}:
+        bwrap.extend((
+            "--ro-bind", str(PurePosixPath(ctx["study_root"]) / "registry.jsonl"),
+            "/app/study/registry.jsonl",
+        ))
     if gpu_stage:
         for device_path in ("/dev/nvidia0", "/dev/nvidiactl", "/dev/nvidia-uvm", "/dev/nvidia-uvm-tools"):
             bwrap.extend(("--dev-bind-try", device_path, device_path))

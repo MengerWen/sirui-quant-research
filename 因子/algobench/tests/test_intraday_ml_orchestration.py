@@ -219,9 +219,11 @@ def test_launcher_renderer_is_allowlisted_guarded_and_capability_isolated(tmp_pa
     assert bad.returncode != 0
 
 
-def test_all_17_stages_have_exact_non_freeform_argv() -> None:
-    assert len(STAGE_SPECS) == 17
+def test_all_22_stages_have_exact_non_freeform_argv() -> None:
+    assert len(STAGE_SPECS) == 22
     assert STAGE_SPECS["freeze"].fixed_argv == ()
+    assert STAGE_SPECS["pbo_inputs"].script == "scripts/build_intraday_ml_pbo_inputs.py"
+    assert STAGE_SPECS["development_validate"].script == "scripts/validate_intraday_ml_development.py"
     assert STAGE_SPECS["protocol_core"].fixed_argv == ("--batch", "protocol_core")
     assert all(spec.script.startswith("scripts/") and spec.timeout > 0 for spec in STAGE_SPECS.values())
     for script in sorted({spec.script for spec in STAGE_SPECS.values()}):
@@ -241,6 +243,35 @@ def test_stage_context_rejects_missing_source_identity_and_forbidden_final_label
     }]
     with pytest.raises(ContractError, match="forbidden capability"):
         validate_stage_context(forbidden)
+    for stage in (
+        "attribution_inputs", "pbo_inputs", "pbo", "development_review",
+        "development_result_build", "development_validate",
+    ):
+        forbidden = stage_context(stage)
+        forbidden["capability_mounts"] = [{
+            "role": "final_labels", "host_path": "/secret/final",
+            "virtual_path": "/cap/y/final", "mode": "ro",
+            "manifest_path": "/secret/final.manifest.json",
+            "manifest_sha256": "b" * 64,
+        }]
+        with pytest.raises(ContractError, match="forbidden capability"):
+            validate_stage_context(forbidden)
+
+
+def test_development_validation_can_parent_freeze_but_not_final_directly() -> None:
+    direct = stage_context("final_prediction")
+    direct["parents"] = [{
+        "role": "development_validation_result",
+        "producer_run_id": "development_validate_run",
+        "host_path": "/study/DEVELOPMENT_VALIDATION_RESULT.json",
+        "virtual_path": "/app/parents/development_validation_result",
+        "mode": "ro", "sha256": "b" * 64,
+    }]
+    with pytest.raises(ContractError, match="design freeze directly"):
+        validate_stage_context(direct)
+    freeze = stage_context("freeze")
+    freeze["parents"] = direct["parents"]
+    validate_stage_context(freeze)
 
 
 def test_source_preflight_is_the_only_stage_that_can_start_without_source_review() -> None:

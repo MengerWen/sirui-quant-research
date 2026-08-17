@@ -1,0 +1,51 @@
+{
+  "schema_version": "intraday_ml_stage_contracts_v4_no_rf",
+  "validator_policy": {
+    "extra_fields": "forbid",
+    "missing_required_field": "fail",
+    "unknown_enum": "fail",
+    "nonfinite_number": "fail"
+  },
+  "derivation": "exact_v2_runtime_and_stages_plus_no_rf_admission_and_development_dag_closure",
+  "base_schema_version": "intraday_ml_stage_contracts_v2",
+  "base_logical_hash": "838103f702a9bf85731fb9be2dd66d43431f80533c5273b2d8baa5e916cf21e9",
+  "excluded_dispatch_families": ["random_forest"],
+  "required_family_inventory_source": "NO_RF_RESEARCH_CONTRACT.json",
+  "unexpected_rf_task_policy": "fail_before_executor_start",
+  "development_dag_schema_version": "intraday_ml_no_rf_development_dag_v1",
+  "development_required_stages": [
+    "source_preflight",
+    "dataset_build",
+    "protocol_core",
+    "raw_linear",
+    "structural_predictive",
+    "nonlinear",
+    "advanced_sparse",
+    "autoencoder",
+    "structural_diagnosis",
+    "combinations_portfolios",
+    "attribution_inputs",
+    "attribution",
+    "pbo_inputs",
+    "pbo",
+    "development_review",
+    "development_result_build",
+    "development_validate"
+  ],
+  "development_forbidden_stages": [
+    "freeze",
+    "bridge",
+    "final_prediction",
+    "final_evaluation",
+    "result_build"
+  ],
+  "artifact_role_contract": {
+    "producer_cardinality": "exactly_one",
+    "dangling_parent_policy": "fail_before_launch",
+    "external_parent_roles": []
+  },
+  "milestone_validators": {
+    "development": "intraday_ml_development_validation_result_v1",
+    "full_lifecycle": "intraday_ml_full_lifecycle_validation_v1"
+  }
+}

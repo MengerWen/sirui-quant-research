@@ -21,6 +21,7 @@ from .registry import _append_registry_event_unlocked, _exclusive_lock, write_re
 from .metrics import daily_rankic
 from .preprocessing import minimum_cross_section_count
 from .task_graph import TaskGraph
+from .development_dag import NO_RF_MODEL_STAGE_FAMILIES
 
 
 def execute_unified_development(*args: Any, **kwargs: Any):
@@ -35,17 +36,12 @@ DEVELOPMENT_BATCHES = (
     "protocol_core", "raw_linear", "structural_predictive", "nonlinear", "advanced_sparse",
     "autoencoder", "structural_diagnosis", "combinations_portfolios", "attribution", "pbo",
 )
-NO_RF_STAGE_FAMILIES = {
-    "raw_linear": ("raw_ridge", "raw_lasso", "raw_elastic_net"),
-    "structural_predictive": ("pcr_ridge", "weighted_pls"),
-    "nonlinear": (
-        "regression_tree", "pspline_gam", "adaboost", "hist_gbrt",
-        "lightgbm", "xgboost",
-    ),
-    "advanced_sparse": ("adaptive_lasso", "sparse_group_lasso"),
-    "autoencoder": ("ae_ridge", "raw_plus_ae_ridge"),
-}
+NO_RF_STAGE_FAMILIES = NO_RF_MODEL_STAGE_FAMILIES
 STAGES = ("development", "freeze", "final_prediction", "final_evaluation")
+DEVELOPMENT_INFRASTRUCTURE_STAGES = (
+    "source_preflight", "dataset_build", "attribution_inputs", "pbo_inputs", "development_review",
+    "development_result_build", "development_validate", "result_build", "validate",
+)
 
 
 def verified_task_shard_parents(
@@ -71,7 +67,11 @@ def verified_task_shard_parents(
 
 
 def new_run_identity(study_root: Path, *, stage: str, revision: str, now: datetime | None = None) -> tuple[str, Path]:
-    if stage not in STAGES and stage not in DEVELOPMENT_BATCHES:
+    if (
+        stage not in STAGES
+        and stage not in DEVELOPMENT_BATCHES
+        and stage not in DEVELOPMENT_INFRASTRUCTURE_STAGES
+    ):
         raise ContractError(f"unknown frozen stage/batch: {stage}")
     instant = (now or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
     run_id = f"{stage}_{instant}_{revision[:8]}"
@@ -106,6 +106,15 @@ def register_terminated_run(
         "result_sha256": sha256_file(result_path), "parent_artifacts": list(parent_artifacts),
         "artifacts": list(artifacts), "validator_passed": bool(validator_passed),
         "eligible_as_parent": status == "complete" and validator_passed,
+        "parent_eligibility_scope": (
+            "design_freeze_only" if stage == "development_validate"
+            else "development_internal_only" if stage in {
+                "source_preflight", "dataset_build", *DEVELOPMENT_BATCHES,
+                "attribution_inputs", "pbo_inputs",
+                "development_review", "development_result_build",
+            }
+            else "full_lifecycle_only"
+        ),
         "registered_at_utc": datetime.now(timezone.utc).isoformat(),
         "supersedes_run_id": supersedes_run_id, "supersede_reason": supersede_reason,
     }

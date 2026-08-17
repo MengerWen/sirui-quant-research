@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fail-closed validator for manifest-declared ML study outputs."""
+"""Fail-closed validator for the full lifecycle after Development validation."""
 
 from __future__ import annotations
 
@@ -13,6 +13,10 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file, verify_declared_artifact
 from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle
+from algobench.ml.development_dag import (
+    FULL_LIFECYCLE_REQUIRED_STAGES, validate_full_lifecycle_stage_runs,
+    validate_no_rf_study_manifest_identity,
+)
 from algobench.ml.no_rf_contract import contains_random_forest
 from algobench.ml.registry import validate_registry
 from algobench.ml.stage_runtime import Progress, add_common_stage_arguments, configure_stage_runtime, load_virtual_stage_context, parent_path
@@ -29,19 +33,28 @@ def main() -> int:
         progress = Progress(context, total_units=1)
         manifest_path = Path("/app/study/STUDY_MANIFEST.json")
         result_path = parent_path(context, "ml_study_result")
-        registry_path = parent_path(context, "study_registry")
+        registry_path = Path("/app/study/registry.jsonl")
+        development_validation_path = parent_path(context, "development_validation_result")
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         result = json.loads(result_path.read_text(encoding="utf-8"))
         bundle = load_no_rf_contract_bundle(args.config.parent)
+        validate_no_rf_study_manifest_identity(
+            manifest, identity=bundle.identity, required_families=bundle.required_families,
+        )
+        development_validation = json.loads(
+            development_validation_path.read_text(encoding="utf-8")
+        )
+        development_validation_sha256 = sha256_file(development_validation_path)
         if (
-            manifest.get("schema_version") != "intraday_ml_no_rf_study_manifest_v1"
-            or manifest.get("identities") != dict(bundle.identity)
-            or manifest.get("required_family_inventory") != list(bundle.required_families)
-            or manifest.get("excluded_family_inventory") != ["random_forest"]
-            or manifest.get("final_label_capability_open") is not False
+            result.get("schema_version") != "intraday_ml_full_lifecycle_study_result_v1"
+            or result.get("status") != "complete"
+            or result.get("study_id") != manifest.get("study_id")
+            or result.get("development_validation_sha256") != development_validation_sha256
+            or development_validation.get("schema_version")
+            != "intraday_ml_development_validation_result_v1"
+            or development_validation.get("status") != "pass"
+            or development_validation.get("PARENT_ELIGIBILITY_SCOPE") != "design_freeze_only"
         ):
-            raise ContractError("no-RF manifest contract/identity differs")
-        if result.get("status") != "complete" or result.get("study_id") != manifest.get("study_id"):
             raise ContractError("study result identity/status differs")
         included = list(result.get("included_run_ids", []))
         current_ids = [run["run_id"] for run in manifest["runs"]]
@@ -55,27 +68,10 @@ def main() -> int:
         included_runs = manifest["runs"][:len(included)]
         if contains_random_forest(included_runs) or contains_random_forest(result):
             raise ContractError("random_forest artifact/result appeared in no-RF study")
-        required = {
-            "source_preflight", "dataset_build", "protocol_core", "raw_linear", "structural_predictive",
-            "nonlinear", "advanced_sparse", "autoencoder", "structural_diagnosis", "combinations_portfolios",
-            "attribution", "pbo", "freeze", "final_prediction", "final_evaluation",
-        }
-        completed = {
-            run["stage"] for run in included_runs
-            if run.get("status") == "complete" and run.get("validator_passed") and not run.get("superseded_by_run_id")
-        }
-        if completed != required:
-            raise ContractError(f"validated terminal stage set differs: missing={sorted(required-completed)} extra={sorted(completed-required)}")
-        stage_position = {run["stage"]: index for index, run in enumerate(included_runs) if run["stage"] in required}
-        ordered_tail = ["freeze", "final_prediction", "final_evaluation"]
-        if [stage_position[item] for item in ordered_tail] != sorted(stage_position[item] for item in ordered_tail):
-            raise ContractError("freeze/prediction/evaluation temporal order differs")
-        observed_families = {
-            family for run in included_runs
-            for family in run.get("family_inventory", [])
-        }
-        if observed_families != set(bundle.required_families):
-            raise ContractError("no-RF required-family validator inventory differs")
+        semantics = validate_full_lifecycle_stage_runs(
+            manifest["runs"],
+            development_validation_sha256=development_validation_sha256,
+        )
         eligible_by_id = {
             run["run_id"]: run for run in manifest["runs"] if run.get("eligible_as_parent")
         }
@@ -93,13 +89,15 @@ def main() -> int:
         if event_count != len(manifest["runs"]):
             raise ContractError("registry event count differs from registered terminated runs")
         validation = {
-            "schema_version": "intraday_ml_completion_validation_v1", "status": "pass",
+            "schema_version": "intraday_ml_full_lifecycle_validation_v1", "status": "pass",
             "study_id": manifest["study_id"], "study_result_sha256": sha256_file(result_path),
             "current_manifest_sha256": sha256_file(manifest_path),
             "included_run_count": len(included), "registered_run_count": len(manifest["runs"]),
-            "registry_events": event_count, "required_stages": sorted(required),
+            "registry_events": event_count,
+            "required_stages": list(FULL_LIFECYCLE_REQUIRED_STAGES),
             "manifest_prefix_and_parent_chain_valid": True,
             "freeze_prediction_evaluation_order_valid": True,
+            **semantics,
             "required_family_inventory": list(bundle.required_families),
             "excluded_family_inventory": ["random_forest"],
             "random_forest_missing_semantics": "excluded_not_failed",

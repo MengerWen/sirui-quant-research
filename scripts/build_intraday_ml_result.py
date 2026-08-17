@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the final study result only from the sandboxed study manifest."""
+"""Build the full-lifecycle result from a validated Development parent."""
 
 from __future__ import annotations
 
@@ -13,14 +13,16 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle
-from algobench.ml.no_rf_contract import contains_random_forest
-from algobench.ml.stage_runtime import Progress, add_common_stage_arguments, configure_stage_runtime, load_virtual_stage_context
+from algobench.ml.development_dag import (
+    FULL_LIFECYCLE_REQUIRED_STAGES, validate_full_lifecycle_stage_runs,
+    validate_no_rf_study_manifest_identity,
+)
+from algobench.ml.stage_runtime import (
+    Progress, add_common_stage_arguments, configure_stage_runtime,
+    load_virtual_stage_context, parent_path,
+)
 
-REQUIRED_STAGES = {
-    "source_preflight", "dataset_build", "protocol_core", "raw_linear", "structural_predictive",
-    "nonlinear", "advanced_sparse", "autoencoder", "structural_diagnosis", "combinations_portfolios",
-    "attribution", "pbo", "freeze", "final_prediction", "final_evaluation",
-}
+REQUIRED_STAGES = set(FULL_LIFECYCLE_REQUIRED_STAGES)
 
 
 def main() -> int:
@@ -35,33 +37,40 @@ def main() -> int:
         manifest_path = Path("/app/study/STUDY_MANIFEST.json")
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         bundle = load_no_rf_contract_bundle(args.config.parent)
+        validate_no_rf_study_manifest_identity(
+            manifest, identity=bundle.identity, required_families=bundle.required_families,
+        )
+        development_validation_path = parent_path(context, "development_validation_result")
+        development_validation = json.loads(
+            development_validation_path.read_text(encoding="utf-8")
+        )
+        development_validation_sha256 = sha256_file(development_validation_path)
         if (
-            manifest.get("schema_version") != "intraday_ml_no_rf_study_manifest_v1"
-            or manifest.get("identities") != dict(bundle.identity)
-            or manifest.get("required_family_inventory") != list(bundle.required_families)
-            or manifest.get("excluded_family_inventory") != ["random_forest"]
-            or manifest.get("final_label_capability_open") is not False
-            or contains_random_forest(manifest.get("runs", []))
+            development_validation.get("schema_version")
+            != "intraday_ml_development_validation_result_v1"
+            or development_validation.get("status") != "pass"
+            or development_validation.get("study_id") != manifest["study_id"]
+            or development_validation.get("study_identity") != bundle.identity["study_identity"]
+            or development_validation.get("PARENT_ELIGIBILITY_SCOPE") != "design_freeze_only"
+            or development_validation.get("FINAL_LABEL_CAPABILITY_OPEN") is not False
         ):
-            raise ContractError("no-RF study manifest identity/family contract differs")
-        complete = {run["stage"] for run in manifest["runs"] if run.get("status") == "complete" and run.get("validator_passed")}
-        missing = sorted(REQUIRED_STAGES - complete)
-        if missing:
-            raise ContractError(f"required complete stages are absent: {missing}")
-        observed_families = {
-            family for run in manifest["runs"]
-            for family in run.get("family_inventory", [])
-        }
-        if observed_families != set(bundle.required_families):
-            raise ContractError("no-RF required-family completion inventory differs")
+            raise ContractError("validated Development parent identity/scope differs")
+        validate_full_lifecycle_stage_runs(
+            manifest["runs"],
+            development_validation_sha256=development_validation_sha256,
+            require_result_build=False,
+        )
         result = {
-            "schema_version": "intraday_ml_study_result_v1", "status": "complete",
+            "schema_version": "intraday_ml_full_lifecycle_study_result_v1", "status": "complete",
             "study_id": manifest["study_id"], "study_manifest_path": str(manifest_path),
             "input_study_manifest_sha256": sha256_file(manifest_path),
+            "development_validation_sha256": development_validation_sha256,
             "included_run_ids": [run["run_id"] for run in manifest["runs"]],
             "runs": manifest["runs"],
             "completion_definition": {
-                "required_stage_count": len(REQUIRED_STAGES),
+                "milestone": "full_lifecycle",
+                "required_stage_count": len(FULL_LIFECYCLE_REQUIRED_STAGES),
+                "required_stages_after_result_registration": list(FULL_LIFECYCLE_REQUIRED_STAGES),
                 "all_required_stages_complete_and_validated": True,
                 "manifest_parent_resolution_only": True,
                 "final_test_champion_rename_forbidden": True,
@@ -72,6 +81,9 @@ def main() -> int:
                 "random_forest_missing_semantics": "excluded_not_failed",
             },
             "study_identity": bundle.identity["study_identity"],
+            "DEVELOPMENT_COMPLETE": True,
+            "FULL_LIFECYCLE_COMPLETE": True,
+            "VALIDATOR_PASSED": False,
             "random_forest_artifact_count": 0,
             "final_label_capability_open": False,
         }

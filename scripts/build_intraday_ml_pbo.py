@@ -14,8 +14,11 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json
-from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle
+from algobench.ml.artifacts import sha256_file
+from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle, logical_hash
 from algobench.ml.pbo import compute_pbo, cpcv_status
+from algobench.ml.pbo_inputs import validate_pbo_input_bundle
+from algobench.ml.development_dag import validate_stage_parent_roles
 from algobench.ml.stage_runtime import Progress, add_common_stage_arguments, configure_stage_runtime, load_virtual_stage_context, parent_path
 
 
@@ -28,15 +31,21 @@ def main() -> int:
         context = load_virtual_stage_context(args.stage_context, stage="pbo")
         configure_stage_runtime(args, stage="pbo")
         progress = Progress(context, total_units=1)
-        matrix = np.load(parent_path(context, "pbo_daily_rankic_matrix"))
-        order_payload = json.loads(
-            parent_path(context, "pbo_pipeline_order").read_text(encoding="utf-8")
-        )
-        if not isinstance(order_payload, dict) or set(order_payload) != {
-            "pipeline_order", "pipeline_families", "selection_universe_hash"
-        }:
-            raise ContractError("no-RF PBO order metadata schema differs")
+        validate_stage_parent_roles("pbo", context["parents"])
+        matrix_path = parent_path(context, "pbo_daily_rankic_matrix")
+        order_path = parent_path(context, "pbo_pipeline_order")
+        input_manifest_path = parent_path(context, "pbo_input_manifest")
         bundle = load_no_rf_contract_bundle(args.config.parent)
+        study_manifest = json.loads(Path("/app/study/STUDY_MANIFEST.json").read_text(encoding="utf-8"))
+        order_payload = validate_pbo_input_bundle(
+            matrix_path, order_path, input_manifest_path,
+            selection_universe_hash=bundle.identity["selection_universe_hash"],
+            no_rf_contract_hash=logical_hash(bundle.no_rf),
+            producer_revision=context["expected_revision"],
+            study_id=context["study_id"],
+            study_identity=study_manifest["identities"]["study_identity"],
+        )
+        matrix = np.load(matrix_path, allow_pickle=False)
         if order_payload["selection_universe_hash"] != bundle.identity["selection_universe_hash"]:
             raise ContractError("no-RF PBO selection universe hash differs")
         result = {
@@ -47,6 +56,7 @@ def main() -> int:
             ),
             "cpcv": cpcv_status(),
             "selection_universe_hash": bundle.identity["selection_universe_hash"],
+            "pbo_input_manifest_sha256": sha256_file(input_manifest_path),
             "random_forest_artifact_count": 0,
         }
         path = args.output_root / "PBO_RESULT.json"

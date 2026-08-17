@@ -31,7 +31,7 @@ CONFIG_NAMES = (
 RF_SCREENING_CONFIG_NAME = "RF_SCREENING_CONTRACT.json"
 NO_RF_CONFIG_NAME = "NO_RF_RESEARCH_CONTRACT.json"
 NO_RF_CANDIDATE_OVERLAY_NAME = "intraday_ml_candidate_tables_v3_no_rf.json"
-NO_RF_STAGE_OVERLAY_NAME = "intraday_ml_stage_contracts_v3_no_rf.json"
+NO_RF_STAGE_OVERLAY_NAME = "intraday_ml_stage_contracts_v4_no_rf.json"
 SCHEMA_VERSIONS = tuple(name.removesuffix(".yaml") for name in CONFIG_NAMES)
 REVIEW_VERDICTS = frozenset({"advance", "repair_and_recheck", "stop_failed"})
 REPRESENTATION_ROLES = frozenset(
@@ -216,6 +216,9 @@ def load_no_rf_contract_bundle(config_dir: str | Path) -> NoRFContractBundle:
         "schema_version", "validator_policy", "derivation", "base_schema_version",
         "base_logical_hash", "excluded_dispatch_families",
         "required_family_inventory_source", "unexpected_rf_task_policy",
+        "development_dag_schema_version", "development_required_stages",
+        "development_forbidden_stages", "artifact_role_contract",
+        "milestone_validators",
     })
     from .no_rf_contract import NO_RF_FAMILY, validate_no_rf_contract
 
@@ -235,6 +238,27 @@ def load_no_rf_contract_bundle(config_dir: str | Path) -> NoRFContractBundle:
         or stage_overlay.get("base_schema_version") != base.stages.get("schema_version")
         or stage_overlay.get("base_logical_hash") != base_stage_hash
         or stage_overlay.get("excluded_dispatch_families") != [NO_RF_FAMILY]
+        or stage_overlay.get("development_dag_schema_version")
+        != "intraday_ml_no_rf_development_dag_v1"
+        or stage_overlay.get("development_required_stages") != [
+            "source_preflight", "dataset_build", "protocol_core", "raw_linear",
+            "structural_predictive", "nonlinear", "advanced_sparse", "autoencoder",
+            "structural_diagnosis", "combinations_portfolios", "attribution_inputs",
+            "attribution", "pbo_inputs", "pbo", "development_review",
+            "development_result_build", "development_validate",
+        ]
+        or stage_overlay.get("development_forbidden_stages") != [
+            "freeze", "bridge", "final_prediction", "final_evaluation", "result_build",
+        ]
+        or stage_overlay.get("artifact_role_contract") != {
+            "producer_cardinality": "exactly_one",
+            "dangling_parent_policy": "fail_before_launch",
+            "external_parent_roles": [],
+        }
+        or stage_overlay.get("milestone_validators") != {
+            "development": "intraday_ml_development_validation_result_v1",
+            "full_lifecycle": "intraday_ml_full_lifecycle_validation_v1",
+        }
     ):
         raise ContractError("no-RF overlay does not bind the exact frozen base contracts")
 
