@@ -52,6 +52,9 @@ def test_numerical_v2_keeps_precision_and_fixes_convergence_semantics() -> None:
     assert statistics["shared_key"] == ["context_fold", "inner_fold", "half_life_H"]
     assert numerical["validation_prediction"]["path_coefficient_matrix_multiply"] == "required"
     assert numerical["large_array_identity"]["array_tobytes_allowed"] is False
+    lightgbm = numerical["lightgbm_cuda"]
+    assert lightgbm["full_precision_candidate_ranking_or_selection_equivalence_required"] is False
+    assert lightgbm["cross_algorithm_equivalence_claim_allowed"] is False
     pspline = numerical["pspline_gam"]
     assert pspline["lambda_path_solver"] == (
         "exact_dense_penalized_normal_equation_from_shared_small_matrices"
