@@ -92,6 +92,7 @@ def load_frozen_family_table(config_path: Path, family_slug: str) -> dict[str, A
 
 def render_lightgbm_config(
     base: Mapping[str, Any], *, seed: int, device_type: str = "cpu",
+    data_random_seed: int | None = None,
 ) -> dict[str, Any]:
     required = {"id", "num_leaves", "max_depth", "min_data_in_leaf", "feature_fraction", "bagging_fraction", "learning_rate", "lambda_l1", "lambda_l2"}
     if set(base) != required:
@@ -111,6 +112,10 @@ def render_lightgbm_config(
     })
     for namespace, field in (("model", "seed"), ("data", "data_random_seed"), ("feature", "feature_fraction_seed"), ("bagging", "bagging_seed"), ("drop", "drop_seed")):
         output[field] = derive_seed(f"lightgbm_{namespace}", fold="runtime", candidate=str(base["id"]), replicate=seed, master_seed=seed).seed32
+    if data_random_seed is not None:
+        if not isinstance(data_random_seed, int) or isinstance(data_random_seed, bool) or data_random_seed <= 0:
+            raise ContractError("LightGBM shared data seed must be a positive integer")
+        output["data_random_seed"] = data_random_seed
     return output
 
 
@@ -145,6 +150,7 @@ def fit_lightgbm(
     x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *,
     base_config: Mapping[str, Any], seed: int, rounds: int = 1000,
     device_type: str = "cpu", dataset: Any | None = None,
+    data_random_seed: int | None = None,
 ):
     require_booster_dependencies("lightgbm")
     import lightgbm as lgb
@@ -152,7 +158,10 @@ def fit_lightgbm(
     features, target, weight = _finite_inputs(x, y, sample_weight)
     if rounds not in {200, 500, 1000}:
         raise ContractError("LightGBM rounds are outside the frozen checkpoints")
-    parameters = render_lightgbm_config(base_config, seed=seed, device_type=device_type)
+    parameters = render_lightgbm_config(
+        base_config, seed=seed, device_type=device_type,
+        data_random_seed=data_random_seed,
+    )
     training = dataset if dataset is not None else lgb.Dataset(
         features, label=target, weight=weight, free_raw_data=False,
         params={

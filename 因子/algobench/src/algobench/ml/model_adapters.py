@@ -11,6 +11,7 @@ import numpy as np
 
 from .autoencoders import fit_autoencoder
 from .backend_contract import family_backend
+from .bootstrap import derive_seed
 from .contracts import ContractError, logical_hash
 from .gam import (
     PSplineBackfitStatistics, PSplineDesign, build_pspline_design,
@@ -492,6 +493,7 @@ def fit_checkpoint_group_result(
     pspline_gram_row_block_size: int | None = None,
     ae_device: str = "cpu",
     booster_device: str | None = None,
+    booster_matrix_cache: dict[tuple[object, ...], object] | None = None,
     sparse_precompute_cache: SparsePrecomputeCache | None = None,
     compute_rf_oob_diagnostic: bool = True,
     rf_n_estimators: int = 500,
@@ -602,13 +604,60 @@ def fit_checkpoint_group_result(
         )
     if family in {"lightgbm", "xgboost"}:
         fit = fit_lightgbm if family == "lightgbm" else fit_xgboost
+        shared_matrix = None
+        data_random_seed = None
+        if booster_matrix_cache is not None:
+            if not fit_context_id:
+                raise ContractError("booster matrix cache requires a fit context id")
+            matrix_key = (
+                family, fit_context_id, candidates[0].half_life, seed,
+                resolved_booster_device,
+            )
+            shared_matrix = booster_matrix_cache.get(matrix_key)
+            if family == "lightgbm":
+                data_random_seed = derive_seed(
+                    "lightgbm_data", fold=fit_context_id,
+                    candidate=f"H{candidates[0].half_life}", replicate=seed,
+                    master_seed=seed,
+                ).seed32
+            if shared_matrix is None:
+                if family == "lightgbm":
+                    import lightgbm as lgb
+
+                    shared_matrix = lgb.Dataset(
+                        x, label=y, weight=sample_weight, free_raw_data=False,
+                        params={
+                            "device_type": "cuda" if resolved_booster_device == "cuda" else "cpu",
+                            "max_bin": 255,
+                            "data_random_seed": data_random_seed,
+                            "feature_pre_filter": False,
+                        },
+                    )
+                    shared_matrix.construct()
+                else:
+                    import xgboost as xgb
+
+                    shared_matrix = (
+                        xgb.QuantileDMatrix(
+                            x, label=y, weight=sample_weight, nthread=1, max_bin=256,
+                        )
+                        if resolved_booster_device == "cuda"
+                        else xgb.DMatrix(x, label=y, weight=sample_weight, nthread=1)
+                    )
+                booster_matrix_cache[matrix_key] = shared_matrix
         try:
             model = fit(
                 x, y, sample_weight, base_config=frozen_base_row, seed=seed,
                 rounds=maximum,
                 **(
-                    {"device_type": "cuda" if resolved_booster_device == "cuda" else "cpu"}
-                    if family == "lightgbm" else {"device": resolved_booster_device}
+                    {
+                        "device_type": "cuda" if resolved_booster_device == "cuda" else "cpu",
+                        "dataset": shared_matrix,
+                        "data_random_seed": data_random_seed,
+                    }
+                    if family == "lightgbm" else {
+                        "device": resolved_booster_device, "matrix": shared_matrix,
+                    }
                 ),
             )
         except Exception as exc:

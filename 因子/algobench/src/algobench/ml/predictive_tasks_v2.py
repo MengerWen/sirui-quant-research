@@ -39,6 +39,10 @@ def _configuration_group_key(candidate: PredictiveCandidate) -> tuple[object, ..
 
     hp = candidate.hyperparameters
     family = candidate.family
+    if family in {"lightgbm", "xgboost"}:
+        # One GPU token serializes these fits.  Keeping all base configs for a
+        # fold/H in one task lets every checkpoint group reuse one binned matrix.
+        return family, candidate.half_life, "shared_binned_dataset"
     if family in BOOSTING_FAMILIES:
         return family, candidate.half_life, candidate.base_id
     if family == "pspline_gam":

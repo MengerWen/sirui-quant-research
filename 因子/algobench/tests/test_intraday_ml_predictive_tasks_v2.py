@@ -89,6 +89,8 @@ def test_boosting_coarse_screen_is_a_global_parent_of_full_grid_tasks() -> None:
     ]
     assert broad and all(reducer.task_id in task.dependencies for task in broad)
     assert all(task.selection_context["execute_if_coarse_promoted"] for task in broad)
+    assert len(coarse) == 1
+    assert len(tuple(coarse[0].selection_context["candidate_ids"])) == 6
 
 
 def test_autoencoder_heads_share_each_fold_h_dimension_seed_fit_unit() -> None:
