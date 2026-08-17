@@ -267,9 +267,12 @@ def main() -> int:
         if family in GPU_FAMILIES:
             effective = 1.0
         else:
-            effective = measured_effective * min(
-                float(policy["max_concurrency"]) / slots, 1.0,
-            )
+            effective = float(policy.get(
+                "measured_effective_concurrency",
+                measured_effective * min(
+                    float(policy["max_concurrency"]) / slots, 1.0,
+                ),
+            ))
         frozen_work = float(work_seconds[family])
         projected = frozen_work / effective
         family_rows[family] = {

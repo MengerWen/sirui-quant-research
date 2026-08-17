@@ -128,6 +128,24 @@ def _boosting_coarse_seconds(row: Mapping[str, Any]) -> tuple[float, int]:
     )
 
 
+def _native_adaboost_seconds(row: Mapping[str, Any]) -> tuple[float, int]:
+    if row.get("backend") != "native_cpu_presorted_exact_count":
+        raise RuntimeError("Ada unit-cost artifact is not the frozen native backend")
+    if int(row.get("checkpoint", 0)) != 600:
+        raise RuntimeError("Ada unit-cost artifact is not the heaviest checkpoint 600")
+    runs = row.get("runs")
+    if not isinstance(runs, list) or not runs:
+        raise RuntimeError("native Ada unit-cost artifact has no run")
+    return (
+        max(
+            float(item["fit_seconds"])
+            + float(item["prediction_and_evaluation_seconds"])
+            for item in runs
+        ),
+        max(int(item["host_peak_rss_bytes"]) for item in runs),
+    )
+
+
 def _source(path: Path) -> dict[str, str]:
     return {"path": str(path.resolve()), "sha256": _sha256(path)}
 
@@ -152,8 +170,9 @@ def main() -> int:
     parser.add_argument("--fold-inventory", type=Path, required=True)
     for name in (
         "adaptive-lasso", "sparse-group-lasso", "pcr-ridge", "weighted-pls",
-        "regression-tree", "pspline-gam", "adaboost", "hist-gbrt",
-        "lightgbm", "xgboost", "autoencoder", "concurrency", "overlap",
+        "regression-tree", "pspline-gam", "adaboost-native-unit", "hist-gbrt",
+        "lightgbm", "xgboost", "autoencoder", "concurrency",
+        "adaboost-native-concurrency", "overlap",
     ):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
@@ -247,8 +266,12 @@ def main() -> int:
     unit["pspline_gam"] = (
         _phase_total(pspline), int(pspline["peak_rss_bytes"]), "pspline-gam",
     )
-    ada_seconds, ada_peak = _boosting_coarse_seconds(documents["adaboost"])
-    unit["adaboost"] = (ada_seconds, ada_peak, "adaboost")
+    ada_seconds, ada_peak = _native_adaboost_seconds(
+        documents["adaboost-native-unit"]
+    )
+    unit["adaboost"] = (
+        ada_seconds, ada_peak, "adaboost-native-unit",
+    )
     for family in ("lightgbm", "xgboost"):
         row = documents[family]
         unit[family] = (_booster_seconds(row), int(row["peak_rss_bytes"]), family)
@@ -263,19 +286,39 @@ def main() -> int:
         )
 
     families = {}
+    ada_concurrency = documents["adaboost-native-concurrency"]
+    ada_slots = int(ada_concurrency["selected_dispatch_slots"])
+    ada_effective = float(ada_concurrency["selected_effective_concurrency"])
+    if (
+        ada_slots not in [int(value) for value in ada_concurrency["worker_counts"]]
+        or ada_slots > selected_slots or ada_effective <= 0.0
+    ):
+        raise RuntimeError("native Ada concurrency calibration differs")
     for family, (seconds, peak, source_name) in sorted(unit.items()):
         memory_token = _ceil_memory(peak)
         memory_limit = max(1, (72 * GIB) // memory_token)
         gpu_tokens = int(family in GPU_FAMILIES)
+        measured_family_slots = ada_slots if family == "adaboost" else selected_slots
+        measured_family_effective = (
+            ada_effective if family == "adaboost" else selected_effective
+        )
         families[family] = {
             "cpu_tokens": 1,
             "gpu_tokens": gpu_tokens,
             "memory_token_bytes": memory_token,
-            "max_concurrency": 1 if gpu_tokens else min(selected_slots, memory_limit),
+            "max_concurrency": (
+                1 if gpu_tokens else min(measured_family_slots, memory_limit)
+            ),
+            "measured_effective_concurrency": measured_family_effective,
             "measured_heaviest_unit_seconds": seconds,
             "measured_peak_rss_bytes": peak,
             "memory_token_rule": "ceil_64MiB_of_1.25_times_measured_peak",
             "source_artifact": _source(paths[source_name]),
+            **({
+                "concurrency_artifact": _source(
+                    paths["adaboost-native-concurrency"]
+                ),
+            } if family == "adaboost" else {}),
         }
 
     checks = {
@@ -320,6 +363,9 @@ def main() -> int:
         "families": families,
         "concurrency": _source(paths["concurrency"]),
         "cpu_gpu_overlap": _source(paths["overlap"]),
+        "adaboost_native_concurrency": _source(
+            paths["adaboost-native-concurrency"]
+        ),
         "acceptance_checks": checks,
         "resource_contract_verdict": (
             "advance_exact_contract" if all(checks.values()) else "repair_and_recheck"
