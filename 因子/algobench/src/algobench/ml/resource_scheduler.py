@@ -269,8 +269,11 @@ class ResourceScheduler:
                     gpu_used -= request.gpu_tokens
                     try:
                         worker_pid, value = future.result()
-                    except Exception:
-                        if attempts <= self.retry_limit:
+                    except Exception as exc:
+                        # Contract/schema/hash/capability failures are deterministic
+                        # and must fail closed.  Only operational exceptions may use
+                        # the frozen transient retry allowance.
+                        if not isinstance(exc, ContractError) and attempts <= self.retry_limit:
                             marker.unlink(missing_ok=True)
                             announced.discard(task.task_id)
                             retry = executor.submit(

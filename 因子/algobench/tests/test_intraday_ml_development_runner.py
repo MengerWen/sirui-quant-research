@@ -11,6 +11,7 @@ import pandas as pd
 
 from algobench.ml import development
 from algobench.ml.development import DevelopmentDay, RawLinearCandidate, run_raw_linear
+from algobench.ml.raw_linear_runtime import run_raw_linear_scheduled
 from algobench.ml.linear_models import LinearFit
 from algobench.ml.contracts import ContractError, load_contract_bundle
 from algobench.ml.model_adapters import (
@@ -154,12 +155,45 @@ def test_raw_linear_entrypoint_keywords_match_runner_signature() -> None:
         node for node in ast.walk(tree)
         if isinstance(node, ast.Call)
         and isinstance(node.func, ast.Name)
-        and node.func.id == "run_raw_linear"
+        and node.func.id == "run_raw_linear_scheduled"
     ]
     assert len(calls) == 1
-    declared = set(inspect.signature(run_raw_linear).parameters)
+    declared = set(inspect.signature(run_raw_linear_scheduled).parameters)
     passed = {keyword.arg for keyword in calls[0].keywords if keyword.arg is not None}
     assert passed <= declared
+
+
+def test_formal_raw_linear_entrypoint_uses_frozen_process_scheduler() -> None:
+    """The formal stage must not fall back to the legacy one-process runner."""
+
+    script_path = Path(__file__).resolve().parents[3] / "scripts/run_intraday_ml_development.py"
+    tree = ast.parse(script_path.read_text(encoding="utf-8"))
+    calls = [
+        node.func.id
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id in {"run_raw_linear", "run_raw_linear_scheduled"}
+    ]
+    assert calls.count("run_raw_linear_scheduled") == 1
+    assert "run_raw_linear" not in calls
+
+    raw_branch = next(
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.If)
+        and any(
+            isinstance(item, ast.Call)
+            and isinstance(item.func, ast.Name)
+            and item.func.id == "run_raw_linear_scheduled"
+            for branch_item in node.body
+            for item in ast.walk(branch_item)
+        )
+    )
+    branch_names = {
+        item.id for item in ast.walk(raw_branch)
+        if isinstance(item, ast.Name)
+    }
+    assert {"runtime_compute", "scratch_root", "task_progress"}.issubset(branch_names)
 
 
 def test_all_predictive_batch_candidate_cross_products_are_typed_and_unique() -> None:

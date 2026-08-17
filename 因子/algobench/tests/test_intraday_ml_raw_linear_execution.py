@@ -4,10 +4,11 @@ import random
 from pathlib import Path
 
 import numpy as np
+import pytest
 from threadpoolctl import threadpool_limits
 
 from algobench.ml import development, raw_linear_tasks
-from algobench.ml.contracts import load_contract_bundle
+from algobench.ml.contracts import ContractError, load_contract_bundle
 from algobench.ml.development import RawLinearCandidate, render_raw_linear_candidates
 from algobench.ml.linear_models import (
     CoordinateDescentCandidateFailure,
@@ -42,6 +43,14 @@ from algobench.ml.raw_linear_tasks import (
 
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
+
+
+def _deterministic_contract_failure(payload):
+    if payload.task.order == 0:
+        attempts = payload.array_root / "contract-error-attempts"
+        attempts.write_text(attempts.read_text() + "x" if attempts.exists() else "x")
+        raise ContractError("deterministic schema/hash failure")
+    return execute_raw_linear_task(payload)
 
 
 def _fixture(seed: int = 20260813) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -256,6 +265,21 @@ def test_retry_reuses_static_task_identity_and_produces_exact_result(tmp_path: P
     assert retried.outputs == reference.outputs
     assert set(retried.attempts.values()) == {2}
     assert [item.task_id for item in retried.outputs] == list(plan.graph.task_ids)
+
+
+def test_contract_error_is_not_retried(tmp_path: Path) -> None:
+    candidates = _candidates()
+    plan = build_raw_linear_selection_plan(
+        (_context("outer_01"),), candidates, array_root=tmp_path / "arrays",
+        producer_revision="a" * 40, input_hashes={"dataset": "b" * 64},
+    )
+    adapter = RawLinearExecutionAdapter(
+        load_contract_bundle(CONFIG_DIR).stages["runtime_compute"], worker_count=2,
+        retry_limit=2,
+    )
+    with pytest.raises(ContractError, match="deterministic schema/hash failure"):
+        adapter.execute(plan, worker=_deterministic_contract_failure)
+    assert (tmp_path / "arrays/contract-error-attempts").read_text() == "x"
 
 
 def test_convergence_repair_keeps_strong_candidate_and_does_not_drop_it_on_later_fold(tmp_path: Path) -> None:
