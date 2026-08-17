@@ -26,6 +26,7 @@ from algobench.ml.development import (
 from algobench.ml.splits import inner_walk_forward
 from algobench.ml.tree_models import (
     fit_lightgbm, fit_xgboost, predict_lightgbm, predict_xgboost,
+    render_lightgbm_config,
 )
 
 
@@ -103,9 +104,16 @@ def main() -> int:
     else:
         import lightgbm as lgb
 
+        parameters = render_lightgbm_config(
+            base, seed=20260804, device_type="cuda",
+        )
         shared_matrix = lgb.Dataset(
             x, label=y, weight=weight, free_raw_data=False,
-            params={"max_bin": 255},
+            params={
+                "max_bin": int(parameters["max_bin"]),
+                "data_random_seed": int(parameters["data_random_seed"]),
+                "feature_pre_filter": False,
+            },
         )
         shared_matrix.construct()
     matrix_seconds = time.perf_counter() - started
