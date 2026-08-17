@@ -67,6 +67,22 @@ def test_formal_run_decision_preserves_initial_and_actual_revision_lineage() -> 
     assert decision["FINAL_LABEL_CAPABILITY_OPEN"] is False
 
 
+def test_formal_preparer_rejects_network_runtime_and_scratch_filesystems() -> None:
+    module = _study_preparer_module()
+
+    for filesystem in ("s3fs", "fuse.s3fs", "nfs4", "cifs", "sshfs"):
+        with pytest.raises(ContractError, match="must use a local filesystem"):
+            module._require_local_execution_filesystem(
+                Path("/execution/path"), role="execution runtime",
+                filesystem_resolver=lambda _path, value=filesystem: value,
+            )
+
+    assert module._require_local_execution_filesystem(
+        Path("/tmp/sirui-ml-scratch"), role="hot scratch",
+        filesystem_resolver=lambda _path: "tmpfs",
+    ) == "tmpfs"
+
+
 def test_formal_controller_plan_closes_every_typed_stage_and_artifact_role() -> None:
     dag = build_no_rf_development_dag(REQUIRED_FAMILIES)
     plan = build_controller_plan(dag, business_revision="a" * 40)

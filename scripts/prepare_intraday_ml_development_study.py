@@ -67,6 +67,29 @@ def _filesystem_type(path: Path) -> str:
     return max(rows)[1]
 
 
+def _require_local_execution_filesystem(
+    path: Path,
+    *,
+    role: str,
+    filesystem_resolver: object = _filesystem_type,
+) -> str:
+    """Reject lazy/network filesystems from the measured execution path."""
+
+    resolver = filesystem_resolver
+    if not callable(resolver):
+        raise ContractError("filesystem resolver is not callable")
+    filesystem = str(resolver(path))
+    if (
+        filesystem in NETWORK_SCRATCH_FILESYSTEMS
+        or filesystem.startswith("fuse.")
+    ):
+        raise ContractError(
+            f"formal {role} must use a local filesystem, not "
+            f"{filesystem}: {path}"
+        )
+    return filesystem
+
+
 def _read(path: Path) -> dict[str, object]:
     value = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(value, dict):
@@ -190,15 +213,15 @@ def main() -> int:
     study_id = args.study_id or f"mlnorf_development_{stamp}_{revision[:8]}"
     study_root = args.study_parent.resolve() / study_id
     scratch_root = args.scratch_parent.resolve() / study_id
-    scratch_filesystem = _filesystem_type(args.scratch_parent)
-    if (
-        scratch_filesystem in NETWORK_SCRATCH_FILESYSTEMS
-        or scratch_filesystem.startswith("fuse.")
-    ):
-        raise ContractError(
-            "formal hot scratch must use a local filesystem, not "
-            f"{scratch_filesystem}: {args.scratch_parent}"
-        )
+    scratch_filesystem = _require_local_execution_filesystem(
+        args.scratch_parent, role="hot scratch",
+    )
+    runtime_filesystem = _require_local_execution_filesystem(
+        args.runtime_venv, role="execution runtime",
+    )
+    runtime_python = args.runtime_venv.resolve() / "bin/python"
+    if not runtime_python.is_file():
+        raise ContractError(f"local execution runtime python is absent: {runtime_python}")
     if study_root.exists() or scratch_root.exists():
         raise ContractError("formal study/scratch identity must be new")
     create_no_rf_study_manifest(
@@ -255,6 +278,8 @@ def main() -> int:
         "packages": _package_versions(),
         "hot_scratch_filesystem": scratch_filesystem,
         "hot_scratch_network_filesystem": False,
+        "execution_runtime_filesystem": runtime_filesystem,
+        "execution_runtime_network_filesystem": False,
         "final_label_capability_open": False,
     })
     source_root = Path(str(bundle.main["source"]["source_run_root"])).resolve()
