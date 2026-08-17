@@ -173,7 +173,11 @@ def fit_lightgbm(
     )
     model = lgb.train(parameters, training, num_boost_round=rounds)
     if model.current_iteration() != rounds:
-        raise ContractError("LightGBM did not reach the frozen checkpoint")
+        raise ContractError(
+            "LightGBM did not reach the frozen checkpoint: "
+            f"requested={rounds}, reached={model.current_iteration()}, "
+            f"base_id={base_config['id']}"
+        )
     return model
 
 
