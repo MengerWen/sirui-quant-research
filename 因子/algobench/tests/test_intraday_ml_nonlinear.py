@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import hashlib
+import json
 import sys
 from types import SimpleNamespace
 
@@ -23,6 +25,7 @@ from algobench.ml.tree_models import (
 from algobench.ml.model_adapters import (
     AdaCheckpointPredictor, PredictiveCandidate, fit_checkpoint_group,
 )
+from algobench.ml.adaboost_native import _native_library_path
 
 
 CONFIG = Path(__file__).parents[1] / "configs" / "intraday_ml_candidate_tables_v1.yaml"
@@ -34,6 +37,28 @@ def data() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     y = np.sin(x[:, 0]) + x[:, 1] ** 2 + rng.normal(scale=0.1, size=300)
     weight = np.linspace(0.5, 1.5, 300)
     return x, y, weight
+
+
+def test_native_adaboost_library_is_hash_bound_to_backend_freeze(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    library = tmp_path / "libada.so"
+    library.write_bytes(b"frozen-native-library")
+    library_hash = hashlib.sha256(library.read_bytes()).hexdigest()
+    freeze = tmp_path / "BACKEND_FREEZE.json"
+    freeze.write_text(json.dumps({
+        "families": {"adaboost": {"native_library": {
+            "path": str(library), "sha256": library_hash,
+        }}},
+    }), encoding="utf-8")
+    freeze_hash = hashlib.sha256(freeze.read_bytes()).hexdigest()
+    monkeypatch.delenv("ALGOBENCH_ADABOOST_NATIVE_LIBRARY", raising=False)
+    monkeypatch.setenv("ALGOBENCH_ML_BACKEND_FREEZE", str(freeze))
+    monkeypatch.setenv("ALGOBENCH_ML_BACKEND_FREEZE_SHA256", freeze_hash)
+    assert _native_library_path() == library.resolve()
+    library.write_bytes(b"tampered")
+    with pytest.raises(ContractError, match="library hash differs"):
+        _native_library_path()
 
 
 def test_tree_and_rf_consume_weighted_leaf_contract() -> None:
