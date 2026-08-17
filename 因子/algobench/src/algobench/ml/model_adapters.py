@@ -146,6 +146,19 @@ class AdaCheckpointPredictor:
     checkpoint: int
 
     def predict(self, x: np.ndarray) -> np.ndarray:
+        if hasattr(self.model, "predict_checkpoint"):
+            return np.asarray(
+                self.model.predict_checkpoint(x, self.checkpoint),
+                dtype=np.float64,
+            )
+        if hasattr(self.model, "_get_median_predict"):
+            # The pinned sklearn implementation's checkpoint median is the
+            # exact final item of staged_predict without recomputing all prior
+            # medians for every validation day and candidate checkpoint.
+            return np.asarray(
+                self.model._get_median_predict(x, self.checkpoint),
+                dtype=np.float64,
+            )
         for iteration, prediction in enumerate(self.model.staged_predict(x), start=1):
             if iteration == self.checkpoint:
                 return np.asarray(prediction, dtype=np.float64)

@@ -20,7 +20,9 @@ from algobench.ml.tree_models import (
     render_xgboost_config,
     staged_predictions,
 )
-from algobench.ml.model_adapters import PredictiveCandidate, fit_checkpoint_group
+from algobench.ml.model_adapters import (
+    AdaCheckpointPredictor, PredictiveCandidate, fit_checkpoint_group,
+)
 
 
 CONFIG = Path(__file__).parents[1] / "configs" / "intraday_ml_candidate_tables_v1.yaml"
@@ -90,6 +92,17 @@ def test_adaboost_fits_once_and_uses_public_staged_predictions() -> None:
     prediction = staged_predictions(model, x, checkpoints=(5, 10, 20))
     assert list(prediction) == [5, 10, 20]
     assert model.estimator.min_weight_fraction_leaf == 0.001
+
+
+def test_adaboost_direct_checkpoint_prediction_is_bitwise_staged_result() -> None:
+    x, y, weight = data()
+    model = fit_adaboost(
+        x, y, weight, base_depth=1, learning_rate=0.1,
+        seed32=8, n_estimators=20,
+    )
+    staged = list(model.staged_predict(x))[9]
+    direct = AdaCheckpointPredictor(model, 10).predict(x)
+    assert np.array_equal(direct, staged)
 
 
 def test_adaboost_converts_the_sklearn_tree_input_once_to_float32(monkeypatch) -> None:
