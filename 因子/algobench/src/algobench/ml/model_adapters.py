@@ -619,18 +619,11 @@ def fit_checkpoint_group_result(
                 snapshots[int(checkpoint)] = copy.deepcopy(model)
         except Exception as exc:
             return _fit_failure_result(candidates, checkpoints, exc)
-        reached = (
-            int(model.current_iteration()) if family == "lightgbm" else maximum
-        )
-        termination_reason = (
-            "requested_maximum_reached" if reached == maximum
-            else "lightgbm_terminal_no_further_positive_gain"
-        )
         return CheckpointGroupResult(
             {item.candidate_id: snapshots[int(item.checkpoint)] for item in candidates},
             (), CheckpointGroupDiagnostics(
-                family, tuple(int(item) for item in checkpoints), reached,
-                tuple(int(item) for item in checkpoints), (), termination_reason,
+                family, tuple(int(item) for item in checkpoints), maximum,
+                tuple(int(item) for item in checkpoints), (), "requested_maximum_reached",
             ),
         )
     if family in {"lightgbm", "xgboost"}:
@@ -693,14 +686,21 @@ def fit_checkpoint_group_result(
             )
         except Exception as exc:
             return _fit_failure_result(candidates, checkpoints, exc)
+        reached = (
+            int(model.current_iteration()) if family == "lightgbm" else maximum
+        )
+        termination_reason = (
+            "requested_maximum_reached" if reached == maximum
+            else "lightgbm_terminal_no_further_positive_gain"
+        )
         return CheckpointGroupResult(
             {
                 item.candidate_id: BoosterPredictor(model, family, int(item.checkpoint))
                 for item in candidates
             },
             (), CheckpointGroupDiagnostics(
-                family, tuple(int(item) for item in checkpoints), maximum,
-                tuple(int(item) for item in checkpoints), (), "requested_maximum_reached",
+                family, tuple(int(item) for item in checkpoints), reached,
+                tuple(int(item) for item in checkpoints), (), termination_reason,
             ),
         )
     raise ContractError(f"family does not define checkpoint snapshots: {family}")
