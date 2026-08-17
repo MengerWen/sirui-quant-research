@@ -123,11 +123,40 @@ def _contexts(
 def _fit_cost(
     candidate_group: Sequence[PredictiveCandidate], train_date_count: int,
 ) -> float:
+    """Scale the measured heaviest real unit by this task's actual work axes."""
+
     representative = candidate_group[0]
     baseline = family_resource_policy(representative.family).estimated_cost
     row_scale = max(train_date_count / 260.0, 0.25)
-    candidate_scale = max(len(candidate_group), 1)
-    return float(baseline * row_scale * candidate_scale)
+    family = representative.family
+    hp = representative.hyperparameters
+    if family in {"lightgbm", "xgboost"}:
+        # Checkpoints share one fitted booster; each base ID is one fit and all
+        # bases share one binned matrix inside the task.
+        work_scale = len({item.base_id for item in candidate_group})
+    elif family == "regression_tree":
+        work_scale = max(float(hp["max_depth"]) / 6.0, 0.25)
+    elif family == "adaboost":
+        work_scale = max(float(hp["base_depth"]) / 2.0, 0.5)
+    elif family == "hist_gbrt":
+        depth = hp.get("max_depth")
+        leaves = hp.get("max_leaf_nodes")
+        work_scale = min(
+            max((float(depth) / 10.0) if depth is not None else 1.0,
+                (float(leaves) / 63.0) if leaves is not None else 0.25),
+            1.0,
+        )
+    elif family == "pspline_gam":
+        work_scale = max(float(hp["interior_knots"]) / 20.0, 0.25)
+    elif family in AE_FAMILIES:
+        work_scale = max(float(hp["dimension"]) / 40.0, 0.125)
+    elif family == "weighted_pls":
+        work_scale = max(float(hp["dimension"]) / 40.0, 0.125)
+    else:
+        # The calibrated unit for sparse paths and PCR already includes the
+        # complete cache-sharing path, so candidate count must not multiply it.
+        work_scale = 1.0
+    return float(baseline * row_scale * work_scale)
 
 
 def build_fine_predictive_task_graph_v2(
@@ -154,6 +183,10 @@ def build_fine_predictive_task_graph_v2(
     tasks = []
     reducer_request = ResourceRequest(1, 64 * 1024**2, 0)
     coarse_reducers: dict[str, str] = {}
+    outer_train_date_counts = {
+        str(item["fold_id"]): len(tuple(item["train_dates"]))
+        for item in fold_manifest["outer_folds"]
+    }
 
     full_inner_folds = _full_development_inner_folds(dataset_manifest)
     largest_inner = max(
@@ -445,7 +478,10 @@ def build_fine_predictive_task_graph_v2(
                         base_config_path=base_config_path, seed=seed,
                         checkpoint_group=None, input_hashes=input_hashes,
                         dependencies=(selector.task_id,), resource_request=policy.request,
-                        estimated_cost=policy.estimated_cost,
+                        estimated_cost=float(
+                            policy.estimated_cost
+                            * max(outer_train_date_counts[context_id] / 260.0, 0.25)
+                        ),
                         producer_revision=producer_revision,
                         candidate="selected_at_runtime",
                         max_concurrency=policy.max_concurrency,
