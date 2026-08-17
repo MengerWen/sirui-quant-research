@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 import os
 import json
+import time
 
 import pandas as pd
 
@@ -29,6 +30,16 @@ def _fail_once(marker: str, value: int) -> int:
     if not path.exists():
         path.write_text("failed-once\n", encoding="ascii")
         raise RuntimeError("injected recoverable failure")
+    return value
+
+
+def _fail_once_with_timestamps(marker: str, value: int) -> int:
+    path = Path(marker)
+    timestamps = [] if not path.exists() else json.loads(path.read_text(encoding="ascii"))
+    timestamps.append(time.monotonic())
+    path.write_text(json.dumps(timestamps), encoding="ascii")
+    if len(timestamps) == 1:
+        raise OSError(5, "injected transient storage read failure")
     return value
 
 
@@ -121,7 +132,7 @@ def test_production_predictive_wrapper_schedules_and_merges_in_frozen_order(
     monkeypatch.setattr(development, "_run_predictive_cohort", fake_cohort)
 
     class FakeScheduler:
-        def __init__(self, contract):
+        def __init__(self, contract, **kwargs):
             self.events = []
 
         def run(self, tasks, *, event_callback=None):
@@ -202,6 +213,30 @@ def test_worker_failure_retries_same_task_without_losing_completed_work(tmp_path
     assert [(item.task_id, item.value) for item in result] == [("stable", 9), ("retry", 7)]
     assert result[1].attempts == 2
     assert any(item["event"] == "retry" and item["task_id"] == "retry" for item in scheduler.events)
+
+
+def test_transient_retry_waits_for_the_frozen_backoff_without_changing_task_identity(
+    tmp_path: Path,
+) -> None:
+    marker = tmp_path / "attempts.json"
+    scheduler = ResourceScheduler(
+        _contract(), memory_reader=lambda: 0, retry_limit=2,
+        retry_backoff_seconds=0.05, poll_seconds=0.001,
+    )
+    task = ScheduledTask(
+        "immutable-io-task", "xgboost", ResourceRequest(1, 1024**2),
+        _fail_once_with_timestamps, (str(marker), 11),
+    )
+    result = scheduler.run((task,))
+    attempts = json.loads(marker.read_text(encoding="ascii"))
+    assert result[0].task_id == task.task_id
+    assert result[0].value == 11
+    assert result[0].attempts == 2
+    assert attempts[1] - attempts[0] >= 0.045
+    retry = next(item for item in scheduler.events if item["event"] == "retry")
+    assert retry["task_id"] == task.task_id
+    assert retry["backoff_seconds"] == 0.05
+    assert scheduler.contract_record()["retry_backoff_seconds"] == 0.05
 
 
 def test_memory_down_throttle_only_changes_dispatch_timing() -> None:

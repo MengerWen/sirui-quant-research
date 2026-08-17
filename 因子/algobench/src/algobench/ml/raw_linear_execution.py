@@ -7,6 +7,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 import hashlib
 from pathlib import Path
+import time
 from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
@@ -426,6 +427,25 @@ def _plan_array_paths(plan: RawLinearTaskPlan) -> tuple[Path, ...]:
     return tuple(sorted(paths, key=lambda item: str(item)))
 
 
+def _open_read_only_with_retry(
+    path: Path, *, retry_limit: int, retry_backoff_seconds: float,
+    events: list[dict[str, Any]],
+):
+    for attempt in range(1, retry_limit + 2):
+        try:
+            return path.open("rb")
+        except OSError:
+            if attempt > retry_limit:
+                raise
+            events.append({
+                "event": "array_pin_retry", "artifact_id": path.stem,
+                "attempt": attempt + 1,
+                "backoff_seconds": retry_backoff_seconds,
+            })
+            time.sleep(retry_backoff_seconds)
+    raise AssertionError("unreachable")
+
+
 def _ordered_outputs(
     plan: RawLinearTaskPlan, outputs: Sequence[RawLinearTaskOutput],
 ) -> tuple[tuple[TaskSpec, RawLinearTaskOutput], ...]:
@@ -560,7 +580,7 @@ class RawLinearExecutionAdapter:
 
     def __init__(
         self, stage_contract: Mapping[str, Any], *, worker_count: int,
-        retry_limit: int = 1,
+        retry_limit: int = 1, retry_backoff_seconds: float = 0.0,
     ) -> None:
         supplied = deepcopy(dict(stage_contract))
         contract = supplied if "runtime_compute" in supplied else {"runtime_compute": supplied}
@@ -577,6 +597,7 @@ class RawLinearExecutionAdapter:
         self.stage_contract = contract
         self.worker_count = worker_count
         self.retry_limit = retry_limit
+        self.retry_backoff_seconds = retry_backoff_seconds
 
     def execute(
         self, plan: RawLinearTaskPlan, *,
@@ -585,6 +606,7 @@ class RawLinearExecutionAdapter:
     ) -> RawLinearExecutionRun:
         scheduler = ResourceScheduler(
             self.stage_contract, retry_limit=self.retry_limit,
+            retry_backoff_seconds=self.retry_backoff_seconds,
         )
         scheduled = tuple(
             ScheduledTask(
@@ -598,9 +620,14 @@ class RawLinearExecutionAdapter:
         # Pin every immutable array for the complete dispatch window.  Besides
         # making scratch-lifetime ownership explicit, this prevents transient
         # local temp cleanup from unlinking a file between task retries.
+        pin_events: list[dict[str, Any]] = []
         with ExitStack() as pinned_arrays:
             for path in _plan_array_paths(plan):
-                pinned_arrays.enter_context(path.open("rb"))
+                pinned_arrays.enter_context(_open_read_only_with_retry(
+                    path, retry_limit=self.retry_limit,
+                    retry_backoff_seconds=self.retry_backoff_seconds,
+                    events=pin_events,
+                ))
             results = scheduler.run(scheduled, event_callback=event_callback)
         outputs: list[RawLinearTaskOutput] = []
         for result in results:
@@ -609,5 +636,5 @@ class RawLinearExecutionAdapter:
             outputs.append(result.value)
         return RawLinearExecutionRun(
             tuple(outputs), {item.task_id: item.attempts for item in results},
-            plan.inventory_record(), tuple(scheduler.events), 1,
+            plan.inventory_record(), tuple((*pin_events, *scheduler.events)), 1,
         )

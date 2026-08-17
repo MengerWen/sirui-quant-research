@@ -1977,6 +1977,8 @@ def run_predictive_batch(
     batch_families: Mapping[str, Sequence[str]] | None = None,
     no_rf_contract: Mapping[str, Any] | None = None,
     family_policy: Mapping[str, Any] | None = None,
+    retry_limit: int = 1,
+    retry_backoff_seconds: float = 0.0,
 ) -> dict[str, Any]:
     """Execute independent family cohorts under the frozen three-token scheduler."""
 
@@ -2053,7 +2055,10 @@ def run_predictive_batch(
     scheduler_contract = {"runtime_compute": runtime_compute}
     if family_policy is not None:
         scheduler_contract["family_policy"] = family_policy
-    scheduler = ResourceScheduler(scheduler_contract)
+    scheduler = ResourceScheduler(
+        scheduler_contract, retry_limit=retry_limit,
+        retry_backoff_seconds=retry_backoff_seconds,
+    )
     progress_active: set[str] = set()
 
     def scheduler_progress(

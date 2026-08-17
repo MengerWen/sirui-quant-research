@@ -39,6 +39,13 @@ def main() -> int:
     progress = None
     try:
         context = load_virtual_stage_context(args.stage_context, stage=args.batch)
+        stage_parameters = context.get("stage_parameters", {})
+        retry_limit = int(stage_parameters.get("max_transient_retries_per_task", -1))
+        retry_backoff_seconds = float(
+            stage_parameters.get("transient_retry_backoff_seconds", -1)
+        )
+        if retry_limit != 2 or retry_backoff_seconds != 30:
+            raise ContractError("formal transient retry contract must be exactly 2 retries with 30-second backoff")
         registry = {
             **family_adapter_registry_record(),
             "business_run_revision": context["expected_revision"],
@@ -135,7 +142,8 @@ def main() -> int:
                 business_revision=context["expected_revision"],
                 stage_contract=runtime_compute,
                 numerical_contract=bundle.numerical["numerical_contract"],
-                retry_limit=2,
+                retry_limit=retry_limit,
+                retry_backoff_seconds=retry_backoff_seconds,
                 task_callback=task_progress,
             )
             progress.update(
@@ -172,6 +180,8 @@ def main() -> int:
                 batch_families=predictive_families,
                 no_rf_contract=bundle.no_rf,
                 family_policy=bundle.stages["family_policy"],
+                retry_limit=retry_limit,
+                retry_backoff_seconds=retry_backoff_seconds,
             )
             progress.update(
                 status="complete", completed_units=progress.completed_units,

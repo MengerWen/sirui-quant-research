@@ -24,6 +24,7 @@ from algobench.ml.linear_models import (
 from algobench.ml.raw_linear_execution import (
     RawLinearExecutionAdapter,
     RawLinearRefitInput,
+    _open_read_only_with_retry,
     build_raw_linear_refit_plan,
     build_raw_linear_selection_plan,
     reduce_raw_linear_outputs,
@@ -43,6 +44,35 @@ from algobench.ml.raw_linear_tasks import (
 
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
+
+
+def test_array_pin_retries_transient_storage_open_with_frozen_identity(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    path = tmp_path / ("a" * 64 + ".npy")
+    path.write_bytes(b"immutable")
+    original_open = Path.open
+    attempts = 0
+
+    def transient_open(self, *args, **kwargs):
+        nonlocal attempts
+        if self == path and args == ("rb",):
+            attempts += 1
+            if attempts == 1:
+                raise OSError(5, "injected transient storage read failure")
+        return original_open(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", transient_open)
+    events: list[dict[str, object]] = []
+    with _open_read_only_with_retry(
+        path, retry_limit=2, retry_backoff_seconds=0.001, events=events,
+    ) as handle:
+        assert handle.read() == b"immutable"
+    assert attempts == 2
+    assert events == [{
+        "event": "array_pin_retry", "artifact_id": "a" * 64,
+        "attempt": 2, "backoff_seconds": 0.001,
+    }]
 
 
 def _deterministic_contract_failure(payload):

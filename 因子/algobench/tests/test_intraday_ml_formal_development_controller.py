@@ -103,6 +103,23 @@ def test_global_launcher_has_one_guard_and_no_stage_level_guard(tmp_path: Path) 
     assert "--lock-name heavy_task" in launcher
 
 
+def test_controller_binds_the_approved_transient_retry_policy_into_every_stage() -> None:
+    module = _controller_script_module()
+    contract = {
+        "max_transient_retries_per_task": 2,
+        "transient_retry_backoff_seconds": 30,
+    }
+    assert module._stage_parameters(contract) == contract
+    for key, value in (
+        ("max_transient_retries_per_task", 1),
+        ("transient_retry_backoff_seconds", 0),
+    ):
+        bad = dict(contract)
+        bad[key] = value
+        with pytest.raises(ContractError, match="retry contract"):
+            module._stage_parameters(bad)
+
+
 def test_controller_plan_fails_closed_on_forbidden_or_unmapped_stage() -> None:
     dag = build_no_rf_development_dag(REQUIRED_FAMILIES)
     plan = build_controller_plan(dag, business_revision="a" * 40)

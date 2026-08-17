@@ -81,6 +81,17 @@ def _parent_mount(item: Mapping[str, Any]) -> dict[str, str]:
     }
 
 
+def _stage_parameters(contract: Mapping[str, Any]) -> dict[str, int]:
+    retries = int(contract["max_transient_retries_per_task"])
+    backoff = int(contract["transient_retry_backoff_seconds"])
+    if retries != 2 or backoff != 30:
+        raise ContractError("formal transient retry contract differs from the approved values")
+    return {
+        "max_transient_retries_per_task": retries,
+        "transient_retry_backoff_seconds": backoff,
+    }
+
+
 def _capability(
     *, role: str, host_path: Path, virtual_path: str, manifest_path: Path,
 ) -> dict[str, str]:
@@ -408,7 +419,8 @@ def main() -> int:
             "config": _identity(config_dir / "intraday_ml_open5m_total127_v1.yaml"),
             "previous_step_review": _identity(review_path), "source_review": source,
             "parents": [_parent_mount(item) for item in parents],
-            "capability_mounts": capabilities, "stage_parameters": {},
+            "capability_mounts": capabilities,
+            "stage_parameters": _stage_parameters(contract),
         }
         start = time.monotonic()
         usage_before = _child_usage()

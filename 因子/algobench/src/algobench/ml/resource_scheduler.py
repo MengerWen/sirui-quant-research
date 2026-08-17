@@ -99,6 +99,7 @@ class ResourceScheduler:
         *,
         memory_reader: Callable[[], int] = current_cgroup_memory_bytes,
         retry_limit: int = 1,
+        retry_backoff_seconds: float = 0.0,
         poll_seconds: float = 0.1,
         heartbeat_seconds: float = 30.0,
     ) -> None:
@@ -114,6 +115,7 @@ class ResourceScheduler:
         self.safety_down_throttle = str(plan["safety_down_throttle"])
         self.memory_reader = memory_reader
         self.retry_limit = retry_limit
+        self.retry_backoff_seconds = retry_backoff_seconds
         self.poll_seconds = poll_seconds
         self.heartbeat_seconds = heartbeat_seconds
         policy = stage_contract.get("family_policy", {})
@@ -131,7 +133,10 @@ class ResourceScheduler:
             raise ContractError("no-RF scheduler admission policy differs")
         if self.backend != "process":
             raise ContractError("only the frozen process scheduler backend is implemented")
-        if retry_limit < 0 or poll_seconds <= 0 or heartbeat_seconds <= 0:
+        if (
+            retry_limit < 0 or retry_backoff_seconds < 0
+            or poll_seconds <= 0 or heartbeat_seconds <= 0
+        ):
             raise ContractError("scheduler retry/poll/heartbeat contract is invalid")
         self.events: list[dict[str, Any]] = []
 
@@ -168,6 +173,7 @@ class ResourceScheduler:
         if reachable != known_ids:
             raise ContractError("scheduled task dependency graph contains a cycle")
         pending = list(ordered)
+        retry_state: dict[str, tuple[int, float]] = {}
         inventory_order = {task.task_id: index for index, task in enumerate(ordered)}
         active: dict[Future[Any], tuple[ScheduledTask, int, float, Path]] = {}
         completed: dict[str, ScheduledResult] = {}
@@ -194,6 +200,7 @@ class ResourceScheduler:
                         (
                             task for task in pending
                             if set(task.dependencies).issubset(completed)
+                            and retry_state.get(task.task_id, (1, 0.0))[1] <= time.monotonic()
                         ),
                         key=lambda task: (
                             -task.estimated_cost, inventory_order[task.task_id], task.task_id,
@@ -211,7 +218,7 @@ class ResourceScheduler:
                             and family_active < task.family_concurrency
                         ):
                             pending.remove(task)
-                            attempts = 1
+                            attempts = retry_state.pop(task.task_id, (1, 0.0))[0]
                             # Task IDs are opaque identities, not path segments.
                             # Hashing also bounds filename length on every OS.
                             marker_name = hashlib.sha256(
@@ -276,15 +283,16 @@ class ResourceScheduler:
                         if not isinstance(exc, ContractError) and attempts <= self.retry_limit:
                             marker.unlink(missing_ok=True)
                             announced.discard(task.task_id)
-                            retry = executor.submit(
-                                _execute, task.function, task.args, dict(task.kwargs or {}),
-                                str(marker),
+                            retry_state[task.task_id] = (
+                                attempts + 1,
+                                time.monotonic() + self.retry_backoff_seconds,
                             )
-                            active[retry] = (task, attempts + 1, time.monotonic(), marker)
-                            cpu_used += request.cpu_tokens
-                            memory_used += request.memory_bytes
-                            gpu_used += request.gpu_tokens
-                            self.events.append({"event": "retry", "task_id": task.task_id, "attempt": attempts + 1})
+                            pending.append(task)
+                            self.events.append({
+                                "event": "retry", "task_id": task.task_id,
+                                "attempt": attempts + 1,
+                                "backoff_seconds": self.retry_backoff_seconds,
+                            })
                             if event_callback is not None:
                                 event_callback("retry", task, {"pid": None, "attempt": attempts + 1})
                             continue
@@ -313,6 +321,8 @@ class ResourceScheduler:
             "safety_down_throttle": self.safety_down_throttle,
             "dispatch_priority": "LPT_estimated_cost_desc_then_inventory_order",
             "heartbeat_seconds": self.heartbeat_seconds,
+            "retry_limit": self.retry_limit,
+            "retry_backoff_seconds": self.retry_backoff_seconds,
             "family_resource_policies": {
                 family: {
                     **family_resource_policy(family).request.to_dict(),

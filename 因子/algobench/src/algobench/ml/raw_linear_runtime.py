@@ -196,6 +196,7 @@ def run_raw_linear_scheduled(
     stage_contract: Mapping[str, Any],
     numerical_contract: Mapping[str, Any],
     retry_limit: int,
+    retry_backoff_seconds: float = 0.0,
     task_callback: SchedulerCallback | None = None,
 ) -> dict[str, Any]:
     """Run the unchanged raw-linear math through the approved process scheduler."""
@@ -213,6 +214,8 @@ def run_raw_linear_scheduled(
     worker_count = int(normalized_runtime["dispatch_slots"])
     if retry_limit != 2:
         raise ContractError("formal raw-linear transient retry limit must equal two")
+    if retry_backoff_seconds < 0:
+        raise ContractError("raw-linear retry backoff must be nonnegative")
     dataset = DevelopmentDataset(
         manifest, feature_root, label_root,
         shared_weight_cache_root=scratch_root / "assembly/weights",
@@ -250,9 +253,11 @@ def run_raw_linear_scheduled(
         "expected_total_units": expected_total,
         "worker_count": worker_count,
         "retry_limit": retry_limit,
+        "retry_backoff_seconds": retry_backoff_seconds,
     })
     adapter = RawLinearExecutionAdapter(
         stage_contract, worker_count=worker_count, retry_limit=retry_limit,
+        retry_backoff_seconds=retry_backoff_seconds,
     )
     selection_run = adapter.execute(
         selection_plan, event_callback=task_callback,
@@ -404,6 +409,7 @@ def run_raw_linear_scheduled(
         "worker_count": worker_count,
         "library_threads": selection_run.library_threads,
         "retry_limit": retry_limit,
+        "retry_backoff_seconds": retry_backoff_seconds,
         "selection_attempts": dict(selection_run.attempts),
         "refit_attempts": dict(refit_run.attempts),
         "selection_events": [dict(item) for item in selection_run.scheduler_events],
