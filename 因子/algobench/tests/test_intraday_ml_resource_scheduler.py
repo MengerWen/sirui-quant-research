@@ -49,7 +49,8 @@ def _fail_once_with_timestamps(marker: str, value: int) -> int:
     return value
 
 
-def _acquire_global_lease(result_queue) -> None:
+def _acquire_global_lease(ready_queue, result_queue) -> None:
+    ready_queue.put(True)
     started = time.monotonic()
     with _GlobalTokenLease(ResourceRequest(1, 64 * 1024**2, 1)):
         result_queue.put(time.monotonic() - started)
@@ -271,10 +272,14 @@ def test_cross_stage_kernel_lease_blocks_and_releases_all_three_tokens(
     monkeypatch.setenv(GLOBAL_MEMORY_CAPACITY_ENV, str(64 * 1024**2))
     monkeypatch.setenv(GLOBAL_GPU_CAPACITY_ENV, "1")
     process_context = multiprocessing.get_context("spawn")
+    ready_queue = process_context.Queue()
     result_queue = process_context.Queue()
     with _GlobalTokenLease(ResourceRequest(1, 64 * 1024**2, 1)):
-        child = process_context.Process(target=_acquire_global_lease, args=(result_queue,))
+        child = process_context.Process(
+            target=_acquire_global_lease, args=(ready_queue, result_queue),
+        )
         child.start()
+        assert ready_queue.get(timeout=2.0) is True
         time.sleep(0.15)
         with pytest.raises(queue.Empty):
             result_queue.get_nowait()
