@@ -217,7 +217,7 @@ def main() -> int:
         or measured_worker_counts != sorted(set(measured_worker_counts))
         or measured_worker_counts[0] != 1
         or selected_slots not in measured_worker_counts
-        or selected_slots > 32
+        or selected_slots > 16
         or selected_effective <= 0.0
         or float(overlap.get("overlap_efficiency", 0.0)) <= 1.0
     ):

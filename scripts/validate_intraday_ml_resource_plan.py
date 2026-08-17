@@ -61,7 +61,7 @@ def validate_documents(
         or not measured_worker_counts
         or measured_worker_counts[0] != 1
         or dispatch_slots not in measured_worker_counts
-        or dispatch_slots > 32
+        or dispatch_slots > 16
     ):
         raise ValueError("selected dispatch slots are not a measured calibration point")
     if plan.get("cpu") != {
