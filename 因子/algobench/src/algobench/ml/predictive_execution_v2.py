@@ -361,35 +361,51 @@ def _batched_ae_predictions(
         if not isinstance(predictor, AEPredictor):
             raise ContractError("batched AE prediction received a non-AE predictor")
         grouped.setdefault(id(predictor.autoencoder), []).append(candidate)
+    raw_by_date = {
+        date_value: np.asarray(
+            validation_days[date_value].features[
+                validation_days[date_value].prediction_mask
+            ],
+            dtype=np.float64,
+        )
+        for date_value in validation_dates
+    }
+    lengths = [len(raw_by_date[date_value]) for date_value in validation_dates]
+    offsets = np.cumsum([0, *lengths])
+    raw_all = np.concatenate(
+        [raw_by_date[date_value] for date_value in validation_dates], axis=0,
+    )
     output: dict[tuple[str, str], np.ndarray] = {}
-    for date_value in validation_dates:
-        day = validation_days[date_value]
-        raw = np.asarray(day.features[day.prediction_mask], dtype=np.float64)
-        for model_candidates in grouped.values():
-            representative = predictors[model_candidates[0].candidate_id]
-            latent = representative.encode(raw)
-            for raw_plus in (False, True):
-                subset = [
-                    item for item in model_candidates
-                    if predictors[item.candidate_id].raw_plus is raw_plus
-                ]
-                if not subset:
-                    continue
-                design = np.column_stack((raw, latent)) if raw_plus else latent
-                coefficients = np.column_stack([
-                    predictors[item.candidate_id].ridge.coefficient
-                    for item in subset
-                ])
-                intercepts = np.asarray([
-                    predictors[item.candidate_id].ridge.intercept
-                    for item in subset
-                ], dtype=np.float64)
-                matrix = np.asarray(
-                    design @ coefficients + intercepts[None, :],
-                    dtype=np.float64,
-                )
+    for model_candidates in grouped.values():
+        representative = predictors[model_candidates[0].candidate_id]
+        latent_all = representative.encode(raw_all)
+        for raw_plus in (False, True):
+            subset = [
+                item for item in model_candidates
+                if predictors[item.candidate_id].raw_plus is raw_plus
+            ]
+            if not subset:
+                continue
+            design = (
+                np.column_stack((raw_all, latent_all))
+                if raw_plus else latent_all
+            )
+            coefficients = np.column_stack([
+                predictors[item.candidate_id].ridge.coefficient
+                for item in subset
+            ])
+            intercepts = np.asarray([
+                predictors[item.candidate_id].ridge.intercept
+                for item in subset
+            ], dtype=np.float64)
+            matrix = np.asarray(
+                design @ coefficients + intercepts[None, :],
+                dtype=np.float64,
+            )
+            for date_index, date_value in enumerate(validation_dates):
+                block = matrix[offsets[date_index]:offsets[date_index + 1]]
                 for column, candidate in enumerate(subset):
-                    output[(candidate.candidate_id, date_value)] = matrix[:, column]
+                    output[(candidate.candidate_id, date_value)] = block[:, column]
     expected = {
         (candidate.candidate_id, date_value)
         for candidate in candidates for date_value in validation_dates

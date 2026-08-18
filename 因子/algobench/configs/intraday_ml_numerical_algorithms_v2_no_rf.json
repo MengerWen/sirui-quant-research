@@ -138,7 +138,7 @@
     "cross_backend_or_prior_batch_equivalence_claimed": false,
     "ridge_head_sufficient_statistics_backend": "cuda_float64_single_combined_raw_plus_latent_gram",
     "ridge_head_statistics_reuse": "one_combined_gram_supplies_all_nine_ae_ridge_and_all_nine_raw_plus_ae_ridge_lambdas",
-    "validation_prediction": "one_coefficient_matrix_gemm_per_representation_head_family_and_day",
+    "validation_prediction": "concatenate_each_validation_day_once_then_one_encoding_and_one_coefficient_matrix_gemm_per_representation_head_family",
     "ridge_head_cpu_reference_equivalence_required": true,
     "same_gpu_driver_library_seed_bitwise_repeatability_required": true
   },
