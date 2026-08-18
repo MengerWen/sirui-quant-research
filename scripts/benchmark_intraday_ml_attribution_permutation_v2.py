@@ -24,12 +24,37 @@ from algobench.ml.attribution import (
     _ensemble_affine_coefficient,
     date_balanced_attribution_sample,
     tree_shap_importance,
-    within_date_permutation,
+    within_date_permutation, within_date_permutation_reuse,
 )
 from algobench.ml.development import (
     DevelopmentDataset, _base_row, render_predictive_candidates,
 )
 from algobench.ml.model_adapters import fit_checkpoint_group
+from algobench.ml.structural import (
+    equal_date_structural_weights, weighted_correlation_clusters,
+)
+
+
+def _formal_metadata_groups(
+    feature_metadata: list[dict[str, object]],
+) -> dict[str, list[int]]:
+    groups: dict[str, list[int]] = {}
+    for index, row in enumerate(feature_metadata):
+        for field in (
+            "kind", "logical_factor_id", "source_scorer",
+            "source_specification_id",
+        ):
+            value = row.get(field)
+            if value is not None:
+                groups.setdefault(f"{field}:{value}", []).append(index)
+        if row.get("kind") == "algorithm_purpose":
+            logical = str(row.get("logical_factor_id", ""))
+            purpose = (
+                logical.split("_", 1)[1].split("_", 1)[0]
+                if "_" in logical else logical
+            )
+            groups.setdefault(f"purpose_family:{purpose}", []).append(index)
+    return groups
 
 
 def _numeric_frame_equal(left: pd.DataFrame, right: pd.DataFrame) -> bool:
@@ -52,6 +77,7 @@ def main() -> int:
         "--family", choices=("raw_ridge", "regression_tree", "xgboost"),
         required=True,
     )
+    parser.add_argument("--include-formal-group-inventory", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--include-shap", action="store_true")
     parser.add_argument(
@@ -135,6 +161,56 @@ def main() -> int:
     )
     optimized_seconds = time.perf_counter() - optimized_started
     equivalent = _numeric_frame_equal(reference, optimized)
+    formal_group_seconds = 0.0
+    formal_group_label_count = 0
+    formal_group_canonical_count = 0
+    formal_group_prediction_calls = 0
+    if args.include_formal_group_inventory:
+        date_values, date_codes = np.unique(
+            np.asarray(row_dates, dtype=str), return_inverse=True,
+        )
+        if len(date_values) != len(outer["train_dates"]):
+            raise RuntimeError("formal attribution training-date coverage differs")
+        clusters = weighted_correlation_clusters(
+            x_train, equal_date_structural_weights(date_codes),
+        )
+        layer_groups = {
+            "L1": list(range(0, 47)), "L2": list(range(47, 51)),
+            "L3": list(range(51, 79)), "L4": list(range(79, 91)),
+            "L5": list(range(91, 127)),
+        }
+        additional = {
+            **_formal_metadata_groups(manifest["feature_metadata"]),
+            **{
+                f"cluster:{name}": list(values)
+                for name, values in clusters.items() if len(values) >= 2
+            },
+        }
+        calls = 0
+
+        def counted_predict(values):
+            nonlocal calls
+            calls += 1
+            return predict(values)
+
+        formal_started = time.perf_counter()
+        formal = within_date_permutation_reuse(
+            counted_predict, x, y, dates,
+            requests={
+                "single_factor": (groups, 30),
+                "layer": (layer_groups, 100),
+                "metadata_or_train_only_cluster": (additional, 100),
+            },
+            affine_coefficient=coefficient,
+        )
+        formal_group_seconds = time.perf_counter() - formal_started
+        formal_group_prediction_calls = calls
+        formal_group_label_count = sum(len(frame) for frame in formal.values())
+        formal_group_canonical_count = len({
+            tuple(sorted(int(value) for value in columns))
+            for request in (groups, layer_groups, additional)
+            for columns in request.values()
+        })
     shap_seconds = 0.0
     shap_values = None
     if args.include_shap:
@@ -170,6 +246,11 @@ def main() -> int:
         "reference_seconds": reference_seconds,
         "optimized_seconds": optimized_seconds,
         "speedup": reference_seconds / optimized_seconds,
+        "formal_group_inventory_measured": args.include_formal_group_inventory,
+        "formal_group_seconds": formal_group_seconds,
+        "formal_group_output_label_count": formal_group_label_count,
+        "formal_group_canonical_intervention_count": formal_group_canonical_count,
+        "formal_group_prediction_calls": formal_group_prediction_calls,
         "shap_required": args.include_shap,
         "shap_feature_perturbation": args.shap_feature_perturbation,
         "shap_seconds": shap_seconds,
