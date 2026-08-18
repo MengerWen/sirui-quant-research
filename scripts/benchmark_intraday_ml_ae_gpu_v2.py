@@ -137,6 +137,7 @@ def run(args: argparse.Namespace) -> int:
         "schema_version": "intraday_ml_real_ae_gpu_gate_v2",
         "status": "pass" if exact else "fail",
         "backend": "cuda:0",
+        "backend": "cuda:0",
         "same_backend_repeatability_bitwise": exact,
         "cross_backend_equivalence_claimed": False,
         "synthetic_or_sampled_data_used": False,
