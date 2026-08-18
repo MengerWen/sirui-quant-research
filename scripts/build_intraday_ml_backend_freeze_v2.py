@@ -220,7 +220,7 @@ def main() -> int:
         }
         if evidence_key == "autoencoder":
             families[family]["numerical_execution_contract"] = {
-                "batch_size": 131072,
+                "batch_size": 262144,
                 "optimizer": "AdamW",
                 "cuda_fused_optimizer": True,
                 "epochs": 100,
