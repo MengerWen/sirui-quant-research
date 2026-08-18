@@ -225,6 +225,9 @@ def main() -> int:
                 "cuda_fused_optimizer": True,
                 "epochs": 100,
                 "latent_dimensions": [5, 10, 20, 40],
+                "ridge_head_statistics_backend": "cuda_float64",
+                "ridge_head_statistics_layout": "one_combined_raw_plus_latent_gram",
+                "ridge_head_path_reuse": "all_18_registered_heads",
                 "all_dimensions_same_backend_bitwise_repeat_pass": True,
             }
     payload = {

@@ -136,6 +136,9 @@
     "precision_relaxation": false,
     "contract_change_reason": "real_largest_fold_measurement_showed_dimension_scaling_was_invalid_and_batch_8192_could_not_support_the_three_hour_full_development_gate",
     "cross_backend_or_prior_batch_equivalence_claimed": false,
+    "ridge_head_sufficient_statistics_backend": "cuda_float64_single_combined_raw_plus_latent_gram",
+    "ridge_head_statistics_reuse": "one_combined_gram_supplies_all_nine_ae_ridge_and_all_nine_raw_plus_ae_ridge_lambdas",
+    "ridge_head_cpu_reference_equivalence_required": true,
     "same_gpu_driver_library_seed_bitwise_repeatability_required": true
   },
   "pspline_gam": {

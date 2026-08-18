@@ -25,6 +25,7 @@ from .development import (
 from .execution_contracts import TaskSpec
 from .metrics import daily_rankic
 from .linear_models import (
+    WeightedSufficientStatistics,
     fit_weighted_ridge_from_statistics,
     prepare_weighted_sufficient_statistics,
 )
@@ -178,6 +179,84 @@ def _dataset(manifest: Mapping[str, Any], feature_root: Path, label_root: Path, 
     )
 
 
+def _prepare_ae_cuda_statistics(
+    raw_x: np.ndarray,
+    latent: Any,
+    y: np.ndarray,
+    weight: np.ndarray,
+    *,
+    device: str,
+) -> dict[str, WeightedSufficientStatistics]:
+    """Build both AE Ridge sufficient statistics in one deterministic FP64 GEMM."""
+
+    import torch
+
+    if device != "cuda:0" or str(latent.device) != device:
+        raise ContractError("AE CUDA statistics require the frozen cuda:0 backend")
+    rows = len(raw_x)
+    raw = torch.tensor(
+        np.asarray(raw_x), dtype=torch.float64, device=device,
+    )
+    encoded = latent.to(dtype=torch.float64)
+    target = torch.tensor(
+        np.asarray(y), dtype=torch.float64, device=device,
+    )
+    weights = torch.tensor(
+        np.asarray(weight), dtype=torch.float64, device=device,
+    )
+    if (
+        raw.ndim != 2 or raw.shape != (rows, 127)
+        or encoded.ndim != 2 or encoded.shape[0] != rows
+        or target.shape != (rows,) or weights.shape != (rows,)
+    ):
+        raise ContractError("AE CUDA sufficient-statistic arrays are unaligned")
+    combined = torch.cat((raw, encoded), dim=1)
+    total = weights.sum()
+    x_mean = (weights[:, None] * combined).sum(dim=0) / total
+    y_mean = (weights * target).sum() / total
+    centered_x = combined - x_mean
+    centered_y = target - y_mean
+    gram = centered_x.T @ (weights[:, None] * centered_x) / total
+    gram = 0.5 * (gram + gram.T)
+    rhs = centered_x.T @ (weights * centered_y) / total
+    y_quadratic = (weights * centered_y * centered_y).sum() / total
+    torch.cuda.synchronize()
+    combined_mean = x_mean.cpu().numpy()
+    combined_gram = gram.cpu().numpy()
+    combined_rhs = rhs.cpu().numpy()
+    y_mean_value = float(y_mean.cpu())
+    y_quadratic_value = max(0.0, float(y_quadratic.cpu()))
+    total_value = float(total.cpu())
+    latent_dimension = int(encoded.shape[1])
+    raw_plus = WeightedSufficientStatistics(
+        total_weight=total_value, row_count=rows,
+        feature_count=127 + latent_dimension,
+        x_mean=combined_mean, y_mean=y_mean_value,
+        gram=combined_gram, rhs=combined_rhs,
+        y_quadratic=y_quadratic_value,
+    )
+    latent_only = WeightedSufficientStatistics(
+        total_weight=total_value, row_count=rows,
+        feature_count=latent_dimension,
+        x_mean=combined_mean[-latent_dimension:], y_mean=y_mean_value,
+        gram=combined_gram[-latent_dimension:, -latent_dimension:],
+        rhs=combined_rhs[-latent_dimension:],
+        y_quadratic=y_quadratic_value,
+    )
+    if not all(
+        np.isfinite(value).all()
+        for value in (
+            raw_plus.x_mean, raw_plus.gram, raw_plus.rhs,
+            latent_only.x_mean, latent_only.gram, latent_only.rhs,
+        )
+    ):
+        raise ContractError("AE CUDA sufficient statistics are nonfinite")
+    return {
+        "ae_ridge": latent_only,
+        "raw_plus_ae_ridge": raw_plus,
+    }
+
+
 def _fit_shared_ae_candidates(
     candidates: Sequence[PredictiveCandidate],
     fit_data: Mapping[int, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]],
@@ -228,17 +307,23 @@ def _fit_shared_ae_candidates(
 
         model.eval()
         with torch.no_grad():
-            latent = model.encoder(
+            latent_tensor = model.encoder(
                 torch.from_numpy(np.asarray(x, dtype=np.float32)).to(device),
-            ).cpu().numpy().astype(np.float64)
-        stats_by_family = {
-            "ae_ridge": prepare_weighted_sufficient_statistics(
-                latent, y, weight,
-            ),
-            "raw_plus_ae_ridge": prepare_weighted_sufficient_statistics(
-                np.column_stack((x, latent)), y, weight,
-            ),
-        }
+            )
+        if device == "cuda:0":
+            stats_by_family = _prepare_ae_cuda_statistics(
+                x, latent_tensor, y, weight, device=device,
+            )
+        else:
+            latent = latent_tensor.cpu().numpy().astype(np.float64)
+            stats_by_family = {
+                "ae_ridge": prepare_weighted_sufficient_statistics(
+                    latent, y, weight,
+                ),
+                "raw_plus_ae_ridge": prepare_weighted_sufficient_statistics(
+                    np.column_stack((x, latent)), y, weight,
+                ),
+            }
         statistics_seconds += time.perf_counter() - started
 
         started = time.perf_counter()
