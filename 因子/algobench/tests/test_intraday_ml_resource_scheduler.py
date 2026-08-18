@@ -280,7 +280,7 @@ def test_transient_retry_waits_for_the_frozen_backoff_without_changing_task_iden
 
 
 def test_memory_down_throttle_only_changes_dispatch_timing() -> None:
-    values = iter((81 * 1024**3, 71 * 1024**3, 0, 0, 0))
+    values = iter((93 * 1024**3, 71 * 1024**3, 0, 0, 0))
     scheduler = ResourceScheduler(
         _contract(), memory_reader=lambda: next(values, 0), poll_seconds=0.001,
     )
