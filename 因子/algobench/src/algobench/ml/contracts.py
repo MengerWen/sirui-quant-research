@@ -744,8 +744,8 @@ def _validate_stages(doc: Mapping[str, Any]) -> None:
         raise ContractError("runtime GPU contract differs")
     scheduler = _mapping(runtime, "scheduler")
     if scheduler != {
-        "backend": "process", "gpu_executor": "dedicated_single_process",
-        "gpu_worker_process_affinity": "stable_within_stage",
+        "backend": "process", "gpu_executor": "dedicated_single_process_per_family",
+        "gpu_worker_process_affinity": "stable_within_family_and_stage",
         "upward_adaptation": "forbidden_after_freeze",
         "safety_down_throttle": "allowed_and_logged",
     }:

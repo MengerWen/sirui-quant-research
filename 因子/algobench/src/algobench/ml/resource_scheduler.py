@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 import hashlib
@@ -478,6 +478,9 @@ class ResourceScheduler:
         throttled = False
         announced: set[str] = set()
         last_heartbeat = time.monotonic()
+        gpu_families = tuple(sorted({
+            task.family for task in ordered if task.request.gpu_tokens
+        }))
         with (
             tempfile.TemporaryDirectory(prefix="algobench-scheduler-") as marker_root,
             ProcessPoolExecutor(
@@ -485,13 +488,23 @@ class ResourceScheduler:
                 initializer=self.worker_initializer,
                 initargs=self.worker_initargs,
             ) as cpu_executor,
-            ProcessPoolExecutor(
-                max_workers=1,
-                initializer=self.worker_initializer,
-                initargs=self.worker_initargs,
-            ) as gpu_executor,
+            ExitStack() as gpu_executor_stack,
             _GlobalGpuHostReservation() as gpu_host_reservation,
         ):
+            # Native GPU runtimes are safe and cache-efficient within one
+            # family, but loading LightGBM-CUDA and XGBoost-CUDA in the same
+            # long-lived Python worker can terminate the process below the
+            # Python exception boundary.  Keep one lazy single-process pool
+            # per family.  The global GPU token still makes device execution
+            # mutually exclusive, so this changes process isolation only.
+            gpu_executors = {
+                family: gpu_executor_stack.enter_context(ProcessPoolExecutor(
+                    max_workers=1,
+                    initializer=self.worker_initializer,
+                    initargs=self.worker_initargs,
+                ))
+                for family in gpu_families
+            }
             while pending or active:
                 observed_memory = self.memory_reader()
                 if observed_memory >= self.terminate_bytes:
@@ -585,7 +598,8 @@ class ResourceScheduler:
                             ).hexdigest()
                             marker = Path(marker_root) / f"{marker_name}.pid"
                             executor = (
-                                gpu_executor if request.gpu_tokens else cpu_executor
+                                gpu_executors[task.family]
+                                if request.gpu_tokens else cpu_executor
                             )
                             try:
                                 future = executor.submit(
@@ -745,6 +759,6 @@ class ResourceScheduler:
             "gpu_starvation_prevention": (
                 "kernel_host_reservation_then_atomic_cpu_gpu_admission"
             ),
-            "gpu_executor": "dedicated_single_process",
-            "gpu_worker_process_affinity": "stable_within_stage",
+            "gpu_executor": "dedicated_single_process_per_family",
+            "gpu_worker_process_affinity": "stable_within_family_and_stage",
         }

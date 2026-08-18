@@ -99,8 +99,8 @@ def resolve_runtime_compute(stage_contract: Mapping[str, Any]) -> Mapping[str, A
         raise ContractError("enabled GPU runtime contract is inconsistent")
     if (
         scheduler_backend != "process"
-        or gpu_executor != "dedicated_single_process"
-        or gpu_worker_process_affinity != "stable_within_stage"
+        or gpu_executor != "dedicated_single_process_per_family"
+        or gpu_worker_process_affinity != "stable_within_family_and_stage"
         or upward_adaptation != "forbidden_after_freeze"
         or safety_down_throttle != "allowed_and_logged"
     ):
