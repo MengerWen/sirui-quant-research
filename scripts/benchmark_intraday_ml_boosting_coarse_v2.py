@@ -31,6 +31,7 @@ from algobench.ml.model_adapters import (
     BoosterPredictor, fit_checkpoint_group_result,
 )
 from algobench.ml.splits import inner_walk_forward
+from algobench.ml.tree_models import GPU_BOOSTER_HOST_THREADS
 
 
 FAMILIES = ("hist_gbrt", "lightgbm", "xgboost")
@@ -75,7 +76,10 @@ def _fit_groups(
         import xgboost as xgb
 
         xgboost_validation_matrices = {
-            value: xgb.DMatrix(day.features[day.prediction_mask], nthread=1)
+            value: xgb.DMatrix(
+                day.features[day.prediction_mask],
+                nthread=GPU_BOOSTER_HOST_THREADS,
+            )
             for value, day in validation_days.items()
         }
     booster_cache: dict[tuple[object, ...], object] = {}
@@ -83,7 +87,10 @@ def _fit_groups(
     for candidate_ids in grouped_candidate_ids:
         candidates = tuple(candidate_map[item] for item in candidate_ids)
         started = time.perf_counter()
-        with threadpool_limits(limits=1):
+        with threadpool_limits(
+            limits=(GPU_BOOSTER_HOST_THREADS if device == "cuda" else 1),
+            user_api=("openmp" if device == "cuda" else None),
+        ):
             result = fit_checkpoint_group_result(
                 candidates, x, y, weight, row_dates=row_dates, seed=20260804,
                 frozen_base_row=_base_row(table, candidates[0]),
