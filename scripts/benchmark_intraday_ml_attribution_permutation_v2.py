@@ -92,6 +92,10 @@ def main() -> int:
         ),
     )
     parser.add_argument(
+        "--skip-permutation-equivalence", action="store_true",
+        help="Skip the separately gated legacy permutation reference.",
+    )
+    parser.add_argument(
         "--correlation-clusters", type=Path,
         help="Frozen TRAIN_ONLY_CORRELATION_CLUSTERS.json from structural diagnosis.",
     )
@@ -103,12 +107,19 @@ def main() -> int:
         default=TREE_SHAP_FEATURE_PERTURBATION,
     )
     args = parser.parse_args()
+    skip_permutation_equivalence = (
+        args.formal_lofo_only or args.skip_permutation_equivalence
+    )
     if args.formal_lofo_only and (
         not args.include_formal_lofo or args.correlation_clusters is None
     ):
         raise RuntimeError(
             "formal LOFO-only measurement requires LOFO and frozen clusters"
         )
+    if args.skip_permutation_equivalence and not (
+        args.include_formal_lofo or args.include_formal_group_inventory
+    ):
+        raise RuntimeError("skipped permutation gate has no formal work to measure")
 
     manifest_path = args.dataset_root / "dataset/MANIFEST.json"
     folds_path = args.dataset_root / "NESTED_FOLDS.json"
@@ -187,7 +198,7 @@ def main() -> int:
     optimized_seconds = 0.0
     coefficient = None
     equivalent: bool | None = None
-    if not args.formal_lofo_only:
+    if not skip_permutation_equivalence:
         reference_started = time.perf_counter()
         reference = within_date_permutation(
             predict, x, y, dates, groups, repeats=30,
@@ -365,17 +376,17 @@ def main() -> int:
         "candidate_order": candidate.order,
         "half_life_H": candidate.half_life,
         "fit_seconds": fit_seconds,
-        "permutation_equivalence_measured": not args.formal_lofo_only,
-        "reference_prediction_calls": 0 if args.formal_lofo_only else 1 + 127 * 30,
+        "permutation_equivalence_measured": not skip_permutation_equivalence,
+        "reference_prediction_calls": 0 if skip_permutation_equivalence else 1 + 127 * 30,
         "optimized_prediction_calls": (
-            0 if args.formal_lofo_only else (
+            0 if skip_permutation_equivalence else (
                 1 if coefficient is not None else 1 + 127
             )
         ),
         "reference_seconds": reference_seconds,
         "optimized_seconds": optimized_seconds,
         "speedup": (
-            None if args.formal_lofo_only
+            None if skip_permutation_equivalence
             else reference_seconds / optimized_seconds
         ),
         "formal_group_inventory_measured": args.include_formal_group_inventory,
