@@ -77,6 +77,12 @@ class _GlobalTokenLease:
             acquired: list[Any] = []
             try:
                 for kind, capacity, count in inventory:
+                    # A zero request consumes no capacity.  Opening the first
+                    # token would turn ``locked`` into one and make a valid
+                    # zero-GPU CPU task wait until another process happened to
+                    # own the physical GPU token.
+                    if count == 0:
+                        continue
                     locked = 0
                     for index in range(capacity):
                         handle = (root / f"{kind}.{index:04d}.token").open("a+b")
@@ -118,6 +124,8 @@ class _GlobalTokenLease:
         acquired: list[Any] = []
         try:
             for kind, capacity, count in self._inventory():
+                if count == 0:
+                    continue
                 locked = 0
                 for index in range(capacity):
                     handle = (root / f"{kind}.{index:04d}.token").open("a+b")
@@ -311,6 +319,7 @@ class ResourceScheduler:
         ):
             raise ContractError("scheduler retry/poll/heartbeat contract is invalid")
         self.events: list[dict[str, Any]] = []
+        self.global_admission_miss_count = 0
 
     def run(
         self, tasks: Sequence[ScheduledTask],
@@ -382,6 +391,11 @@ class ResourceScheduler:
                     throttled = False
                     self.events.append({"event": "resume", "memory_bytes": observed_memory})
                 dispatched = False
+                # Capacity is immutable during one scheduling pass.  Once one
+                # request shape misses the cross-stage pool, repeating the
+                # identical token-file scan for every pending task of that
+                # shape can only waste coordinator CPU and starve workers.
+                global_request_misses: set[ResourceRequest] = set()
                 if not throttled:
                     ready = sorted(
                         (
@@ -395,6 +409,8 @@ class ResourceScheduler:
                     )
                     for task in ready:
                         request = task.request
+                        if request in global_request_misses:
+                            continue
                         family_active = sum(
                             item.family == task.family for item, _, _, _, _ in active.values()
                         )
@@ -406,6 +422,8 @@ class ResourceScheduler:
                         ):
                             global_lease = _GlobalTokenLease(request)
                             if not global_lease.try_acquire():
+                                global_request_misses.add(request)
+                                self.global_admission_miss_count += 1
                                 continue
                             pending.remove(task)
                             attempts = retry_state.pop(task.task_id, (1, 0.0))[0]
@@ -558,6 +576,8 @@ class ResourceScheduler:
             "cross_stage_global_token_root": os.environ.get(GLOBAL_TOKEN_ROOT_ENV),
             "cross_stage_global_tokens_active": _GlobalTokenLease.enabled(),
             "cross_stage_admission_point": "parent_before_executor_submit",
+            "cross_stage_zero_request_dimensions": "skipped_without_token_file_access",
+            "cross_stage_global_admission_miss_count": self.global_admission_miss_count,
             "gpu_executor": "dedicated_single_process",
             "gpu_worker_process_affinity": "stable_within_stage",
         }

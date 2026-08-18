@@ -368,6 +368,64 @@ def test_cross_stage_lease_can_reject_before_executor_submission(
     contender.__exit__(None, None, None)
 
 
+def test_cross_stage_lease_skips_zero_request_dimensions(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    if os.name == "nt":
+        pytest.skip("formal global leases use POSIX flock")
+    monkeypatch.setenv(GLOBAL_TOKEN_ROOT_ENV, str(tmp_path / "tokens"))
+    monkeypatch.setenv(GLOBAL_CPU_CAPACITY_ENV, "2")
+    monkeypatch.setenv(GLOBAL_MEMORY_CAPACITY_ENV, str(2 * 64 * 1024**2))
+    # A positive physical GPU capacity with a zero task request is the formal
+    # CPU-task case. It must not touch or depend on the GPU token.
+    monkeypatch.setenv(GLOBAL_GPU_CAPACITY_ENV, "1")
+    first = _GlobalTokenLease(ResourceRequest(1, 64 * 1024**2, 0))
+    second = _GlobalTokenLease(ResourceRequest(1, 64 * 1024**2, 0))
+    assert first.try_acquire() is True
+    assert second.try_acquire() is True
+    assert all(
+        "gpu." not in str(handle.name)
+        for handle in (*first.handles, *second.handles)
+    )
+    first.__exit__(None, None, None)
+    second.__exit__(None, None, None)
+
+
+def test_scheduler_memoizes_same_request_global_miss_per_pass(
+    monkeypatch,
+) -> None:
+    import algobench.ml.resource_scheduler as scheduler_module
+
+    calls = 0
+
+    class FakeLease:
+        def __init__(self, _request) -> None:
+            pass
+
+        def try_acquire(self) -> bool:
+            nonlocal calls
+            calls += 1
+            return calls > 1
+
+        def __exit__(self, *_args) -> None:
+            pass
+
+    monkeypatch.setattr(scheduler_module, "_GlobalTokenLease", FakeLease)
+    request = ResourceRequest(1, 64 * 1024**2, 0)
+    tasks = (
+        ScheduledTask("first", "regression_tree", request, _square, (2,)),
+        ScheduledTask("second", "regression_tree", request, _square, (3,)),
+    )
+    scheduler = ResourceScheduler(
+        _contract(), memory_reader=lambda: 0, poll_seconds=0.001,
+    )
+    results = scheduler.run(tasks)
+    dispatches = [item for item in scheduler.events if item["event"] == "dispatch"]
+    assert [item["task_id"] for item in dispatches] == ["first", "second"]
+    assert [item.value for item in results] == [4, 9]
+    assert scheduler.global_admission_miss_count == 1
+
+
 def test_direct_family_lease_is_reentrant_and_scheduler_execution_suppresses_it(
     tmp_path: Path, monkeypatch,
 ) -> None:

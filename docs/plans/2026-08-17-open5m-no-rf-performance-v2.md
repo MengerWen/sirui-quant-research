@@ -56,6 +56,9 @@
 2. Externalize resource policy and reject missing calibration.
 3. Add phase timings and measured cost features.
 4. Replace stage barriers with the global parent-ready queue.
+   Skip zero-demand token dimensions without file access, and attempt a failed
+   resource-request shape at most once per scheduler pass so admission work
+   scales with resource shapes rather than pending task count.
 5. Benchmark worker counts 1/2/4/6/8/10/12 on real tasks and freeze SMT-adjusted resources.
 6. At controller start, measure finite ancestor-cgroup headroom, apply the audited downward-only 8-GiB/25% reserve rule, and reject a capacity below the largest calibrated family token.
 7. Verify inventory/progress/ETA cost consistency; commit and push the verified unit, then continue.
