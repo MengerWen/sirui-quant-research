@@ -13,6 +13,7 @@ import time
 
 import numpy as np
 import pandas as pd
+from threadpoolctl import threadpool_limits
 import yaml
 
 
@@ -225,8 +226,16 @@ def main() -> int:
     groups = {
         name: [index] for index, name in enumerate(manifest["feature_ids"])
     }
-    predict = lambda values: np.mean(
-        [item.predict(values) for item in models], axis=0,
+    def predict_with_workers(values, workers):
+        if args.family in {"regression_tree", "hist_gbrt"}:
+            with threadpool_limits(limits=workers, user_api="openmp"):
+                return np.mean(
+                    [item.predict(values) for item in models], axis=0,
+                )
+        return np.mean([item.predict(values) for item in models], axis=0)
+
+    predict = lambda values: predict_with_workers(
+        values, args.cpu_prediction_workers,
     )
     reference_seconds = 0.0
     optimized_seconds = 0.0
@@ -326,7 +335,7 @@ def main() -> int:
             },
             affine_coefficient=coefficient,
             additive_component_scores=additive_component_scores,
-            prediction_workers=args.cpu_prediction_workers,
+            prediction_workers=1,
         )
         formal_group_seconds = time.perf_counter() - formal_started
         formal_group_prediction_calls = calls
@@ -340,7 +349,7 @@ def main() -> int:
         ):
             serial_started = time.perf_counter()
             serial = within_date_permutation_reuse(
-                predict, x, y, dates,
+                lambda values: predict_with_workers(values, 1), x, y, dates,
                 requests={
                     "single_factor": (groups, 30),
                     "layer": (layer_groups, 100),

@@ -12,6 +12,7 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
+from threadpoolctl import threadpool_limits
 
 from .artifacts import atomic_write_json, sha256_file
 from .contracts import ContractError, logical_hash
@@ -819,7 +820,20 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
         x = sampled[list(feature_names)].to_numpy(dtype=np.float64)
         y = sampled["raw_return"].to_numpy(dtype=np.float64)
         dates = sampled["date"].astype(str).to_numpy()
-        predict = lambda values, ensemble=models: np.mean([model.predict(values) for model in ensemble], axis=0)
+        family = str(unit["candidate"]["family"])
+        prediction_workers = _attribution_prediction_workers(family)
+
+        def predict(values, ensemble=models):
+            if family in {"regression_tree", "hist_gbrt"}:
+                with threadpool_limits(
+                    limits=prediction_workers, user_api="openmp",
+                ):
+                    return np.mean(
+                        [model.predict(values) for model in ensemble], axis=0,
+                    )
+            return np.mean(
+                [model.predict(values) for model in ensemble], axis=0,
+            )
         affine_coefficient = _ensemble_affine_coefficient(
             models, feature_count=len(feature_names),
         )
@@ -830,9 +844,6 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
         additional_groups = unit.get("permutation_groups", {})
         if not additional_groups:
             raise ContractError(f"metadata/cluster permutation groups absent: {unit['unit_id']}")
-        prediction_workers = _attribution_prediction_workers(
-            str(unit["candidate"]["family"]),
-        )
         permutation_sets = within_date_permutation_reuse(
             predict, x, y, dates,
             requests={
@@ -842,7 +853,7 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
             },
             affine_coefficient=affine_coefficient,
             additive_component_scores=additive_component_scores,
-            prediction_workers=prediction_workers,
+            prediction_workers=1,
         )
         permutation = permutation_sets["single_factor"]
         permutation["unit_id"] = unit["unit_id"]
@@ -976,7 +987,7 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
             "layer_permutation_count": len(layers), "shap_status": shap_status,
             "metadata_cluster_permutation_count": len(grouped),
             "lofo_group_count": len(lofo_groups),
-            "permutation_prediction_workers": prediction_workers,
+            "permutation_native_prediction_threads": prediction_workers,
         })
     permutation_path = output_root / "PERMUTATION_ATTRIBUTION.parquet"
     native_path = output_root / "NATIVE_IMPORTANCE.parquet"
