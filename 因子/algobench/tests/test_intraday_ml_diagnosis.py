@@ -3,7 +3,10 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from algobench.ml.autoencoders import conditional_ae_architecture, conditional_ae_artifact
+from algobench.ml.autoencoders import (
+    conditional_ae_architecture, conditional_ae_artifact,
+    fit_conditional_autoencoder, prepare_conditional_ae_data,
+)
 from algobench.ml.contracts import ContractError
 from algobench.ml.ipca import fit_ipca, prepare_ipca_statistics
 from algobench.ml.structural import (
@@ -70,6 +73,25 @@ def test_conditional_ae_is_reconstruction_only() -> None:
     assert "predictions" not in artifact and "portfolio" not in artifact
     with pytest.raises(ContractError):
         conditional_ae_architecture(4)
+
+
+def test_conditional_ae_reuses_preindexed_panel_without_numeric_change() -> None:
+    rng = np.random.default_rng(20260818)
+    codes = np.repeat(np.arange(10), 7)
+    x = rng.normal(size=(len(codes), 127))
+    returns = rng.normal(size=len(codes))
+    direct = fit_conditional_autoencoder(
+        x, returns, codes, latent_dimension=1, seed=20260804,
+        max_epochs=2,
+    )
+    panel = prepare_conditional_ae_data(x, returns, codes, device="cpu")
+    reused = fit_conditional_autoencoder(
+        x, returns, codes, latent_dimension=1, seed=20260804,
+        max_epochs=2, prepared=panel,
+    )
+    np.testing.assert_array_equal(reused["beta"], direct["beta"])
+    np.testing.assert_array_equal(reused["factors"], direct["factors"])
+    np.testing.assert_array_equal(reused["reconstruction"], direct["reconstruction"])
 
 
 @pytest.mark.parametrize("representation", ["ica", "ipca", "conditional_autoencoder"])

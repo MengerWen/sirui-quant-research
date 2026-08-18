@@ -51,7 +51,9 @@ from .random_forest_screening import (
 from .orchestration import materialize_task_inventory
 from .splits import Fold, inner_walk_forward, outer_walk_forward, validate_accepted_dates
 from .weights import date_balanced_decay_weights
-from .autoencoders import fit_conditional_autoencoder
+from .autoencoders import (
+    fit_conditional_autoencoder, prepare_conditional_ae_data,
+)
 from .ipca import fit_ipca, prepare_ipca_statistics
 from .structural import (
     align_components, equal_date_structural_weights, fit_structural_ica,
@@ -2447,21 +2449,30 @@ def run_structural_diagnosis(
             "path": str(path.resolve()), "sha256": sha256_file(path),
         })
     cae_records: list[dict[str, Any]] = []
-    for dimension in (1, 2, 3, 5, 8, 10):
-        for seed in MODEL_SEEDS:
-            fit = fit_conditional_autoencoder(
-                x, raw_return, date_codes, latent_dimension=dimension, seed=seed,
-            )
-            path = output_root / f"diagnostics/CAE_K{dimension}_SEED{seed}.npz"
-            atomic_write_npz(
-                path, beta=fit["beta"], factors=fit["factors"],
-                reconstruction=fit["reconstruction"], objective_history=np.asarray(fit["objective_history"]),
-            )
-            cae_records.append({
-                "dimension": dimension, "seed": seed, "epochs": fit["epochs"],
-                "role": fit["role"], "prediction_eligible": fit["prediction_eligible"],
-                "path": str(path.resolve()), "sha256": sha256_file(path),
-            })
+    from .execution_contracts import ResourceRequest
+    from .resource_scheduler import _GlobalTokenLease
+
+    with _GlobalTokenLease(ResourceRequest(1, 8 * 1024**3, 1)):
+        cae_data = prepare_conditional_ae_data(
+            x, raw_return, date_codes, device="cuda:0",
+        )
+        for dimension in (1, 2, 3, 5, 8, 10):
+            for seed in MODEL_SEEDS:
+                fit = fit_conditional_autoencoder(
+                    x, raw_return, date_codes, latent_dimension=dimension,
+                    seed=seed, device="cuda:0", prepared=cae_data,
+                )
+                path = output_root / f"diagnostics/CAE_K{dimension}_SEED{seed}.npz"
+                atomic_write_npz(
+                    path, beta=fit["beta"], factors=fit["factors"],
+                    reconstruction=fit["reconstruction"], objective_history=np.asarray(fit["objective_history"]),
+                )
+                cae_records.append({
+                    "dimension": dimension, "seed": seed, "epochs": fit["epochs"],
+                    "role": fit["role"], "prediction_eligible": fit["prediction_eligible"],
+                    "device": fit["device"],
+                    "path": str(path.resolve()), "sha256": sha256_file(path),
+                })
     summary = {
         "schema_version": "intraday_ml_structural_diagnosis_v1", "status": "complete",
         "row_count": len(x), "date_count": int(np.unique(date_codes).size),

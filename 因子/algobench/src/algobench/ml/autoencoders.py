@@ -351,23 +351,25 @@ def conditional_ae_artifact(*, beta: np.ndarray, factors: np.ndarray, reconstruc
     }
 
 
-def fit_conditional_autoencoder(
-    x: np.ndarray,
-    raw_return: np.ndarray,
-    date_codes: np.ndarray,
-    *,
-    latent_dimension: int,
-    seed: int,
-    max_epochs: int = 200,
-) -> dict[str, Any]:
-    """Fit a historical-reconstruction-only beta network and daily latent factors."""
+@dataclass(frozen=True)
+class ConditionalAEData:
+    features: Any
+    returns: Any
+    codes: Any
+    date_rows: tuple[Any, ...]
+    unique_dates: np.ndarray
+    device: str
+
+
+def prepare_conditional_ae_data(
+    x: np.ndarray, raw_return: np.ndarray, date_codes: np.ndarray, *,
+    device: str,
+) -> ConditionalAEData:
+    """Validate and transfer the immutable reconstruction panel exactly once."""
+
     require_torch()
     import torch
-    from torch import nn
 
-    conditional_ae_architecture(latent_dimension)
-    if seed not in AE_SEEDS or max_epochs < 1 or max_epochs > 200:
-        raise ContractError("Conditional AE seed/epoch contract differs")
     features = np.asarray(x, dtype=np.float32)
     returns = np.asarray(raw_return, dtype=np.float32)
     codes = np.asarray(date_codes, dtype=np.int64)
@@ -377,19 +379,70 @@ def fit_conditional_autoencoder(
         or returns.shape != (features.shape[0],) or codes.shape != returns.shape
         or not np.isfinite(features).all() or not np.isfinite(returns).all()
         or not np.array_equal(unique, np.arange(unique.size))
+        or device not in {"cpu", "cuda:0"}
+        or (device == "cuda:0" and not torch.cuda.is_available())
     ):
-        raise ContractError("Conditional AE arrays/date codes are invalid")
+        raise ContractError("Conditional AE arrays/date codes/device are invalid")
+    target = torch.device(device)
+    code_tensor = torch.from_numpy(codes).to(target)
+    date_rows = tuple(
+        torch.from_numpy(np.flatnonzero(codes == day)).to(target)
+        for day in unique
+    )
+    return ConditionalAEData(
+        torch.from_numpy(features).to(target),
+        torch.from_numpy(returns).to(target),
+        code_tensor, date_rows, unique, device,
+    )
+
+
+def fit_conditional_autoencoder(
+    x: np.ndarray,
+    raw_return: np.ndarray,
+    date_codes: np.ndarray,
+    *,
+    latent_dimension: int,
+    seed: int,
+    max_epochs: int = 200,
+    device: str = "cpu",
+    prepared: ConditionalAEData | None = None,
+) -> dict[str, Any]:
+    """Fit a historical-reconstruction-only beta network and daily latent factors."""
+    require_torch()
+    import torch
+    from torch import nn
+
+    conditional_ae_architecture(latent_dimension)
+    if seed not in AE_SEEDS or max_epochs < 1 or max_epochs > 200:
+        raise ContractError("Conditional AE seed/epoch contract differs")
+    data = (
+        prepare_conditional_ae_data(
+            x, raw_return, date_codes, device=device,
+        )
+        if prepared is None else prepared
+    )
+    if data.device != device:
+        raise ContractError("Conditional AE prepared backend differs")
+    unique = data.unique_dates
+    target_device = torch.device(device)
     torch.manual_seed(seed)
-    beta_encoder = nn.Sequential(nn.Linear(127, 64), nn.SiLU(), nn.Linear(64, latent_dimension)).cpu().float()
-    factor_embedding = nn.Embedding(unique.size, latent_dimension).cpu().float()
+    if target_device.type == "cuda":
+        torch.cuda.manual_seed_all(seed)
+        torch.use_deterministic_algorithms(True)
+    beta_encoder = nn.Sequential(
+        nn.Linear(127, 64), nn.SiLU(), nn.Linear(64, latent_dimension),
+    ).to(target_device).float()
+    factor_embedding = nn.Embedding(
+        unique.size, latent_dimension,
+    ).to(target_device).float()
     nn.init.xavier_uniform_(factor_embedding.weight)
     optimizer = torch.optim.AdamW(
         [*beta_encoder.parameters(), *factor_embedding.parameters()],
         lr=0.001, weight_decay=0.0001, betas=(0.9, 0.999), eps=1e-8,
     )
-    x_tensor = torch.from_numpy(features)
-    y_tensor = torch.from_numpy(returns)
-    code_tensor = torch.from_numpy(codes)
+    x_tensor = data.features
+    y_tensor = data.returns
+    code_tensor = data.codes
     history: list[float] = []
     best, stale = float("inf"), 0
     for epoch in range(1, max_epochs + 1):
@@ -399,18 +452,25 @@ def fit_conditional_autoencoder(
         losses: list[float] = []
         for start in range(0, unique.size, 8):
             selected = order[start:start + 8]
-            mask_np = np.isin(codes, selected)
-            mask = torch.from_numpy(mask_np)
+            rows = torch.cat(tuple(data.date_rows[int(day)] for day in selected))
             optimizer.zero_grad(set_to_none=True)
-            beta = beta_encoder(x_tensor[mask])
-            factors = factor_embedding(code_tensor[mask])
+            batch_codes = code_tensor.index_select(0, rows)
+            beta = beta_encoder(x_tensor.index_select(0, rows))
+            factors = factor_embedding(batch_codes)
             prediction = torch.sum(beta * factors, dim=1)
-            day_losses = [torch.mean((prediction[code_tensor[mask] == int(day)] - y_tensor[mask][code_tensor[mask] == int(day)]) ** 2) for day in selected]
-            loss = torch.stack(day_losses).mean()
+            squared = (
+                prediction - y_tensor.index_select(0, rows)
+            ).square()
+            lengths = [int(data.date_rows[int(day)].numel()) for day in selected]
+            offsets = np.cumsum([0, *lengths])
+            loss = torch.stack([
+                squared[int(offsets[index]):int(offsets[index + 1])].mean()
+                for index in range(len(selected))
+            ]).mean()
             loss.backward()
             torch.nn.utils.clip_grad_norm_([*beta_encoder.parameters(), *factor_embedding.parameters()], 5.0)
             optimizer.step()
-            losses.append(float(loss.detach()))
+            losses.append(float(loss.detach().cpu()))
         observed = float(np.mean(losses))
         history.append(observed)
         required = 1e-5 * max(1.0, abs(best)) if np.isfinite(best) else 0.0
@@ -422,12 +482,16 @@ def fit_conditional_autoencoder(
             break
     beta_encoder.eval()
     with torch.no_grad():
-        beta = beta_encoder(x_tensor).numpy().astype(np.float64)
-        factors_by_date = factor_embedding.weight.numpy().astype(np.float64)
-    reconstruction = np.sum(beta * factors_by_date[codes], axis=1)
+        beta = beta_encoder(x_tensor).detach().cpu().numpy().astype(np.float64)
+        factors_by_date = (
+            factor_embedding.weight.detach().cpu().numpy().astype(np.float64)
+        )
+    codes_cpu = data.codes.detach().cpu().numpy()
+    reconstruction = np.sum(beta * factors_by_date[codes_cpu], axis=1)
     if not np.isfinite(reconstruction).all():
         raise ContractError("Conditional AE reconstruction is nonfinite")
     return {
         **conditional_ae_artifact(beta=beta, factors=factors_by_date, reconstruction=reconstruction),
         "objective_history": history, "epochs": len(history), "seed": seed,
+        "device": device, "shared_panel_transfer": prepared is not None,
     }

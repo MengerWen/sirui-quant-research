@@ -378,6 +378,7 @@ def render_launcher(
         runtime, capability_by_role,
     )
     gpu_stage = stage in {"nonlinear", "autoencoder", "final_prediction"}
+    gpu_device_stage = gpu_stage or stage == "structural_diagnosis"
     lock_name = str(gpu["exclusive_lock"]) if gpu_stage else "heavy_task"
     global_token_root = str(
         PurePosixPath(ctx["scratch_root"]).parent / "global_scheduler"
@@ -498,7 +499,7 @@ def render_launcher(
         ))
     if stage == "development_validate":
         bwrap.extend(("--ro-bind", ctx["study_root"], "/app/study_tree"))
-    if gpu_stage:
+    if gpu_device_stage:
         bwrap.extend((
             "--setenv", "LD_LIBRARY_PATH", ":".join(CUDA_WHEEL_LIBRARY_PATHS),
         ))
