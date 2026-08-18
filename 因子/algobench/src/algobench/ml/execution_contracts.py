@@ -95,6 +95,7 @@ class FamilyResourcePolicy:
     shared_incremental_seconds_per_base: float = 0.0
     shared_group_base_count: int = 0
     ae_dimension_seconds: tuple[tuple[int, float], ...] = ()
+    shared_binary_load_seconds: float = 0.0
 
     def validate(self) -> None:
         self.request.validate()
@@ -123,6 +124,8 @@ class FamilyResourcePolicy:
             )
             or len({dimension for dimension, _ in self.ae_dimension_seconds})
             != len(self.ae_dimension_seconds)
+            or not math.isfinite(self.shared_binary_load_seconds)
+            or self.shared_binary_load_seconds < 0
         ):
             raise ContractError("family resource policy is invalid")
 
@@ -188,6 +191,7 @@ def _load_calibrated_resource_policies(
                         "measured_seconds_by_latent_dimension", {}
                     ).items()
                 )),
+                float(row.get("shared_binary_load_seconds", 0.0)),
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise ContractError("resource calibration family fields are incomplete") from exc
@@ -249,6 +253,9 @@ def cohort_resource_policy(families: Sequence[str]) -> FamilyResourcePolicy:
         shared_group_base_count=max(item.shared_group_base_count for item in policies),
         ae_dimension_seconds=max(
             (item.ae_dimension_seconds for item in policies), key=len,
+        ),
+        shared_binary_load_seconds=max(
+            item.shared_binary_load_seconds for item in policies
         ),
     )
 

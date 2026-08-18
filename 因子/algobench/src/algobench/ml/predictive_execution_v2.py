@@ -515,7 +515,7 @@ def _execute_fit(
                 result = fit_checkpoint_group_result(
                     group, x, y, weight, row_dates=row_dates, seed=task.seed,
                     frozen_base_row=_base_row(candidate_table, representative),
-                    fit_context_id=f"{task.selection_context['context_fold']}:{fold_id}:H{half_life}",
+                    fit_context_id=f"{fold_id}:H{half_life}",
                     ae_representation_cache=ae_cache, pca_representation_cache=pca_cache,
                     pspline_design_cache=pspline_cache, sparse_precompute_cache=sparse_cache,
                     booster_matrix_cache=booster_cache,

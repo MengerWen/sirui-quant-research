@@ -148,7 +148,11 @@ def _fit_cost(
         })
         if base_count > 1 and policy.shared_group_base_count:
             return float(row_scale * (
-                policy.shared_matrix_seconds
+                (
+                    policy.shared_binary_load_seconds
+                    if family == "lightgbm" and policy.shared_binary_load_seconds
+                    else policy.shared_matrix_seconds
+                )
                 + policy.shared_incremental_seconds_per_base * base_count
             ))
         work_scale = 1.0
@@ -216,6 +220,9 @@ def build_fine_predictive_task_graph_v2(
         str(item["fold_id"]): len(tuple(item["train_dates"]))
         for item in fold_manifest["outer_folds"]
     }
+    outer_folds_by_id = {
+        str(item["fold_id"]): item for item in fold_manifest["outer_folds"]
+    }
 
     full_inner_folds = _full_development_inner_folds(dataset_manifest)
     largest_inner = max(
@@ -246,6 +253,14 @@ def build_fine_predictive_task_graph_v2(
                     "candidate_orders": [item.order for item in group],
                     "configuration_group": group_id,
                     "promotion_signature_fields": ["base_id", "checkpoint"],
+                    "exact_fold_dates": {
+                        "fold_identity": logical_hash({
+                            "train_dates": list(largest_inner["train_dates"]),
+                            "validation_dates": list(largest_inner["validation_dates"]),
+                        }),
+                        "train_dates": list(largest_inner["train_dates"]),
+                        "validation_dates": list(largest_inner["validation_dates"]),
+                    },
                 },
                 outer_fold=None, inner_fold=str(largest_inner["fold_id"]), H=120,
                 base_config={"configuration_group": group_id},
@@ -505,6 +520,22 @@ def build_fine_predictive_task_graph_v2(
                             "context_fold": context_id,
                             "selected_candidate_artifact_dependency": selector.task_id,
                             "shared_head_families": list(task_families),
+                            "exact_fold_dates": {
+                                "fold_identity": logical_hash({
+                                    "train_dates": list(
+                                        outer_folds_by_id[context_id]["train_dates"]
+                                    ),
+                                    "validation_dates": list(
+                                        outer_folds_by_id[context_id]["validation_dates"]
+                                    ),
+                                }),
+                                "train_dates": list(
+                                    outer_folds_by_id[context_id]["train_dates"]
+                                ),
+                                "validation_dates": list(
+                                    outer_folds_by_id[context_id]["validation_dates"]
+                                ),
+                            },
                         },
                         outer_fold=context_id, inner_fold=None, H=None,
                         base_config={"candidate": "selected_at_runtime"},

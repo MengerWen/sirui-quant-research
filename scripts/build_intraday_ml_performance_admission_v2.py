@@ -126,6 +126,15 @@ def _active_task_work_seconds(
         return 0.0
     cost = float(task.estimated_cost)
     if phase == "outer_refit" or task.family not in BOOSTING:
+        if phase == "outer_refit" and task.family == "lightgbm":
+            matrix_seconds = float(policy.get("shared_matrix_seconds", 0.0))
+            load_seconds = float(
+                policy.get("shared_binary_load_seconds", matrix_seconds)
+            )
+            unit_seconds = float(policy["measured_heaviest_unit_seconds"])
+            if matrix_seconds > load_seconds and unit_seconds > matrix_seconds:
+                row_scale = cost / unit_seconds
+                return cost - row_scale * (matrix_seconds - load_seconds)
         return cost
     ids = tuple(str(item) for item in task.selection_context.get("candidate_ids", ()))
     candidates = [candidate_map[item] for item in ids]
@@ -145,18 +154,24 @@ def _active_task_work_seconds(
     for item in active:
         active_by_base.setdefault(_booster_fit_key(item), []).append(item)
     matrix_seconds = float(policy.get("shared_matrix_seconds", 0.0))
+    charged_matrix_seconds = (
+        float(policy.get("shared_binary_load_seconds", matrix_seconds))
+        if task.family == "lightgbm" else matrix_seconds
+    )
     incremental = float(
         policy.get("shared_incremental_seconds_per_base", 0.0)
     )
     if matrix_seconds and incremental and len(all_by_base) > 1:
-        calibrated_full = matrix_seconds + incremental * len(all_by_base)
+        calibrated_full = charged_matrix_seconds + incremental * len(all_by_base)
         row_scale = cost / calibrated_full
         base_equivalents = sum(
             max(int(item.checkpoint) for item in values)
             / max(int(item.checkpoint) for item in all_by_base[base_id])
             for base_id, values in active_by_base.items()
         )
-        return row_scale * (matrix_seconds + incremental * base_equivalents)
+        return row_scale * (
+            charged_matrix_seconds + incremental * base_equivalents
+        )
     per_base_cost = cost / len(all_by_base)
     work = 0.0
     for base_id, values in active_by_base.items():
@@ -188,13 +203,17 @@ def _promotion_marginals(
     for item in active:
         active_by_base.setdefault(_booster_fit_key(item), []).append(item)
     matrix_seconds = float(policy.get("shared_matrix_seconds", 0.0))
+    charged_matrix_seconds = (
+        float(policy.get("shared_binary_load_seconds", matrix_seconds))
+        if task.family == "lightgbm" else matrix_seconds
+    )
     incremental = float(
         policy.get("shared_incremental_seconds_per_base", 0.0)
     )
     if not matrix_seconds or not incremental or len(all_by_base) <= 1:
         per_base = float(task.estimated_cost) / len(all_by_base)
         return sorted((per_base for _ in active_by_base), reverse=True)
-    calibrated_full = matrix_seconds + incremental * len(all_by_base)
+    calibrated_full = charged_matrix_seconds + incremental * len(all_by_base)
     row_scale = float(task.estimated_cost) / calibrated_full
     ratios = sorted((
         max(int(item.checkpoint) for item in values)
@@ -206,7 +225,7 @@ def _promotion_marginals(
     # The first selected base activates the task's one shared matrix.  Later
     # selected bases pay only their measured incremental fit/predict cost.
     return [
-        row_scale * (matrix_seconds + incremental * ratios[0]),
+        row_scale * (charged_matrix_seconds + incremental * ratios[0]),
         *(row_scale * incremental * ratio for ratio in ratios[1:]),
     ]
 
@@ -350,6 +369,7 @@ def main() -> int:
     deferred_promotions: dict[
         tuple[str, str, int], list[tuple[float, int, int]]
     ] = {}
+    lightgbm_cache_miss_seconds: dict[str, float] = {}
     for batch in family_map:
         graph = build_predictive_task_graph(
             batch, dataset_manifest, fold_manifest, bundle.candidates,
@@ -370,9 +390,32 @@ def main() -> int:
             active_work = 0.0 if deferred else _active_task_work_seconds(
                 task, candidate_map, promoted, policies[task.family]
             )
+            lightgbm_fold_identity = None
+            lightgbm_miss_seconds = 0.0
+            if task.family == "lightgbm" and phase in FIT_PHASES:
+                exact = task.selection_context.get("exact_fold_dates")
+                if not isinstance(exact, Mapping):
+                    raise RuntimeError(
+                        "LightGBM task lacks exact-fold binary-cache identity"
+                    )
+                lightgbm_fold_identity = str(exact["fold_identity"])
+                matrix_seconds = float(
+                    policies[task.family]["shared_matrix_seconds"]
+                )
+                load_seconds = float(
+                    policies[task.family]["shared_binary_load_seconds"]
+                )
+                lightgbm_miss_seconds = (
+                    len(tuple(exact["train_dates"])) / 260.0
+                    * (matrix_seconds - load_seconds)
+                )
             if units and not deferred:
                 counts[task.family] += units
                 work_seconds[task.family] += active_work
+                if lightgbm_fold_identity is not None:
+                    lightgbm_cache_miss_seconds.setdefault(
+                        lightgbm_fold_identity, lightgbm_miss_seconds,
+                    )
             elif phase not in FIT_PHASES:
                 reducer_count += 1
             inventory_row = {
@@ -386,6 +429,8 @@ def main() -> int:
                     else "frozen_static_or_coarse_observed"
                 ),
                 "promotion_selector_dependency_count": dependency_count,
+                "lightgbm_binary_cache_fold_identity": lightgbm_fold_identity,
+                "lightgbm_binary_cache_miss_seconds": lightgbm_miss_seconds,
             }
             inventory_rows.append(inventory_row)
             if deferred:
@@ -420,6 +465,22 @@ def main() -> int:
             inventory_rows[row_index]["active_projected_work_seconds"] = row_work
             counts[family] += row_units
             work_seconds[family] += row_work
+            if family == "lightgbm":
+                fold_identity = inventory_rows[row_index][
+                    "lightgbm_binary_cache_fold_identity"
+                ]
+                if not fold_identity:
+                    raise RuntimeError(
+                        "active LightGBM promotion lacks binary-cache identity"
+                    )
+                lightgbm_cache_miss_seconds.setdefault(
+                    str(fold_identity),
+                    float(inventory_rows[row_index][
+                        "lightgbm_binary_cache_miss_seconds"
+                    ]),
+                )
+
+    work_seconds["lightgbm"] += sum(lightgbm_cache_miss_seconds.values())
 
     folds = _read(fold_manifest)
     inner_context_count = len(folds["inner_folds"]) + 3
@@ -576,6 +637,13 @@ def main() -> int:
             "silent_top5_only_cost_reduction": "forbidden",
         },
         "shared_autoencoder_task_count": shared_ae_tasks,
+        "lightgbm_binary_cache": {
+            "unique_exact_fold_count": len(lightgbm_cache_miss_seconds),
+            "one_build_miss_seconds_by_exact_fold": dict(sorted(
+                lightgbm_cache_miss_seconds.items()
+            )),
+            "all_other_active_tasks_charge_measured_binary_load": True,
+        },
     }
     payload = {
         "schema_version": "intraday_ml_performance_admission_result_v2",

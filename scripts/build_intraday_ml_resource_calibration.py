@@ -172,6 +172,7 @@ def main() -> int:
         "adaptive-lasso", "sparse-group-lasso", "pcr-ridge", "weighted-pls",
         "regression-tree", "pspline-gam", "hist-gbrt",
         "lightgbm", "xgboost", "lightgbm-coarse", "xgboost-coarse",
+        "lightgbm-binary-cache",
         "autoencoder-k5", "autoencoder-k10", "autoencoder-k20",
         "autoencoder-k40", "concurrency",
         "overlap",
@@ -275,6 +276,16 @@ def main() -> int:
         dimension: documents[f"autoencoder-k{dimension}"]
         for dimension in (5, 10, 20, 40)
     }
+    lightgbm_binary = documents["lightgbm-binary-cache"]
+    if (
+        lightgbm_binary.get("cross_seed_tree_structure_and_prediction_bitwise")
+        is not True
+        or lightgbm_binary.get("binary_reload_model_and_prediction_bitwise")
+        is not True
+        or lightgbm_binary.get("all_fit_rows_binned") is not True
+        or float(lightgbm_binary.get("cache_load_seconds", 0.0)) <= 0.0
+    ):
+        raise RuntimeError("LightGBM real binary-cache gate did not pass")
     if any(
         any(int(run.get("latent_dimension", 0)) != dimension for run in row["runs"])
         for dimension, row in ae_by_dimension.items()
@@ -347,6 +358,21 @@ def main() -> int:
                 "shared_group_measured_seconds": group_seconds,
                 "shared_group_source_artifact": _source(paths[coarse_name]),
             })
+            if family == "lightgbm":
+                families[family].update({
+                    "shared_binary_load_seconds": float(
+                        lightgbm_binary["cache_load_seconds"]
+                    ),
+                    "shared_binary_build_seconds": float(
+                        lightgbm_binary["cache_build_seconds"]
+                    ),
+                    "shared_binary_cache_source_artifact": _source(
+                        paths["lightgbm-binary-cache"]
+                    ),
+                    "shared_binary_reuse_scope": (
+                        "exact_fold_across_half_lives_and_seeds"
+                    ),
+                })
         if family in {"ae_ridge", "raw_plus_ae_ridge"}:
             families[family].update({
                 "measured_seconds_by_latent_dimension": {
