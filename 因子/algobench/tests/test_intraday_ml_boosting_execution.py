@@ -28,7 +28,9 @@ from algobench.ml.model_adapters import (
     CheckpointGroupResult, PredictiveCandidate, fit_checkpoint_group,
     fit_checkpoint_group_result, is_registered_adaboost_checkpoint_unreachable,
 )
-from algobench.ml.tree_models import render_lightgbm_config, render_xgboost_config
+from algobench.ml.tree_models import (
+    predict_xgboost, render_lightgbm_config, render_xgboost_config,
+)
 
 
 class _Predictor:
@@ -42,6 +44,28 @@ class _Predictor:
 class _FailingPredictor:
     def predict(self, x: np.ndarray) -> np.ndarray:
         raise RuntimeError("injected late prediction failure")
+
+
+class _InplaceBooster:
+    def __init__(self) -> None:
+        self.calls = []
+
+    def inplace_predict(self, values, **kwargs):
+        self.calls.append((values, kwargs))
+        return np.arange(len(values), dtype=np.float32)
+
+
+def test_xgboost_prediction_uses_bitwise_gated_inplace_backend() -> None:
+    model = _InplaceBooster()
+    values = np.arange(12, dtype=np.float32).reshape(4, 3)
+    prediction = predict_xgboost(model, values, checkpoint=500)
+    assert prediction.dtype == np.float64
+    assert prediction.tolist() == [0.0, 1.0, 2.0, 3.0]
+    passed, kwargs = model.calls[0]
+    assert passed.dtype == np.float64
+    assert kwargs == {
+        "iteration_range": (0, 500), "validate_features": True,
+    }
 
 
 def _group_result(candidates, predictors, failures=()):

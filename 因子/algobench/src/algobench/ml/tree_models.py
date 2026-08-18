@@ -283,10 +283,10 @@ def fit_xgboost(
 
 
 def predict_xgboost(model: Any, x: np.ndarray, *, checkpoint: int) -> np.ndarray:
-    import xgboost as xgb
-
-    matrix = xgb.DMatrix(np.asarray(x, dtype=np.float64), nthread=1)
-    prediction = np.asarray(model.predict(matrix, iteration_range=(0, checkpoint)), dtype=np.float64)
+    prediction = np.asarray(model.inplace_predict(
+        np.asarray(x, dtype=np.float64),
+        iteration_range=(0, checkpoint), validate_features=True,
+    ), dtype=np.float64)
     if not np.isfinite(prediction).all():
         raise ContractError("XGBoost prediction is nonfinite")
     return prediction

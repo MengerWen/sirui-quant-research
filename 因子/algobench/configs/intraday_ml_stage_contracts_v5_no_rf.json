@@ -82,6 +82,8 @@
       "device": "cuda",
       "tree_method": "hist",
       "matrix": "QuantileDMatrix",
+      "prediction_backend": "inplace_predict_numpy",
+      "prediction_backend_real_outer_fold_bitwise_equivalence_required": true,
       "reuse_key": ["context_fold", "inner_fold", "half_life_H", "seed", "max_bin"],
       "validation_ref_training_matrix": true
     },
