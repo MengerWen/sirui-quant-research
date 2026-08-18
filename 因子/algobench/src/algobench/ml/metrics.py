@@ -40,8 +40,27 @@ def daily_rankic(scores: Iterable[float], raw_returns: Iterable[float], *, minim
         raise ContractError("data-valid date contains missing/nonfinite prediction or return")
     if np.ptp(score) <= 1.0e-12:
         raise ContractError("data-valid date contains a constant candidate score")
-    score_rank = average_rank(score)
     return_rank = average_rank(returns)
+    return daily_rankic_against_ranked_returns(
+        score, return_rank, minimum_count=minimum_count,
+    )
+
+
+def daily_rankic_against_ranked_returns(
+    scores: Iterable[float], return_rank: Iterable[float], *, minimum_count: int = 1000,
+) -> float:
+    """Compute RankIC while reusing one immutable return rank per date."""
+
+    score = np.asarray(tuple(scores), dtype=np.float64)
+    ranked_returns = np.asarray(tuple(return_rank), dtype=np.float64)
+    if score.shape != ranked_returns.shape or score.size < minimum_count:
+        raise ContractError("daily RankIC ranked inputs are incomplete or below the frozen minimum")
+    if not np.isfinite(score).all() or not np.isfinite(ranked_returns).all():
+        raise ContractError("data-valid date contains missing/nonfinite prediction or return rank")
+    if np.ptp(score) <= 1.0e-12:
+        raise ContractError("data-valid date contains a constant candidate score")
+    score_rank = average_rank(score)
+    return_rank = ranked_returns
     if np.ptp(return_rank) <= 1.0e-12:
         raise ContractError("data-valid date contains a constant raw-return rank")
     return float(np.corrcoef(score_rank, return_rank)[0, 1])

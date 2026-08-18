@@ -10,7 +10,10 @@ from algobench.ml.bootstrap import derive_seed, mbb_indices, paired_one_se, prom
 from algobench.ml.contracts import ContractError
 from algobench.ml.development import build_nested_fold_manifest, build_weight_audit
 from algobench.ml.freeze import CapabilityError, authorize_label_role, build_design_freeze
-from algobench.ml.metrics import average_rank, daily_rankic, data_validity, equal_date_losses
+from algobench.ml.metrics import (
+    average_rank, daily_rankic, daily_rankic_against_ranked_returns,
+    data_validity, equal_date_losses,
+)
 from algobench.ml.registry import append_registry_event, validate_registry
 from algobench.ml.splits import inner_walk_forward, outer_walk_forward, validate_label_horizon
 from algobench.ml.weights import date_balanced_decay_weights, normalized_weighted_loss, sklearn_ridge_raw_alpha
@@ -80,6 +83,11 @@ def test_validity_rank_average_ties_and_candidate_failures() -> None:
     assert data_validity(n_prediction=1500, n_evaluation=1000, x_valid=True, target_valid=True) == (True, 1000)
     score = np.arange(1000, dtype=float)
     assert daily_rankic(score, score[::-1]) == pytest.approx(-1.0)
+    tied_returns = np.repeat(np.arange(500, dtype=np.float64), 2)
+    tied_score = np.sin(np.arange(1000, dtype=np.float64))
+    assert daily_rankic_against_ranked_returns(
+        tied_score, average_rank(tied_returns),
+    ) == daily_rankic(tied_score, tied_returns)
     with pytest.raises(ContractError, match="constant candidate"):
         daily_rankic(np.ones(1000), score)
     with pytest.raises(ContractError, match="nonfinite"):

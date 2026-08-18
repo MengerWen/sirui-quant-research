@@ -23,7 +23,7 @@ from .development import (
     _parse_dates, _rankics_from_scores, render_predictive_candidates,
 )
 from .execution_contracts import TaskSpec
-from .metrics import daily_rankic
+from .metrics import average_rank, daily_rankic, daily_rankic_against_ranked_returns
 from .linear_models import (
     WeightedSufficientStatistics,
     fit_weighted_ridge_from_statistics,
@@ -554,6 +554,15 @@ def _execute_fit(
             validation_dates,
         )
         predict_seconds += time.perf_counter() - started_predict
+    evaluation_return_ranks = {
+        date_value: average_rank(
+            validation_days[date_value].raw_return[
+                validation_days[date_value].evaluation_mask
+            ]
+        )
+        for date_value in validation_dates
+        if validation_days[date_value].data_valid
+    }
     for candidate in active:
         daily_values = []
         keys: dict[str, str] = {}
@@ -585,8 +594,8 @@ def _execute_fit(
                     raise ContractError(
                         f"candidate score failed on data-valid date {day.value}"
                     )
-                value = daily_rankic(
-                    evaluation, day.raw_return[day.evaluation_mask]
+                value = daily_rankic_against_ranked_returns(
+                    evaluation, evaluation_return_ranks[date_value]
                 )
             else:
                 value = np.nan

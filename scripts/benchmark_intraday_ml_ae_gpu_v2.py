@@ -23,7 +23,9 @@ from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.autoencoders import AEContract, fit_autoencoder
 from algobench.ml.development import DevelopmentDataset, _fold_payload, _parse_dates
 from algobench.ml.linear_models import RIDGE_LAMBDAS
-from algobench.ml.metrics import daily_rankic
+from algobench.ml.metrics import (
+    average_rank, daily_rankic_against_ranked_returns,
+)
 from algobench.ml.model_adapters import PredictiveCandidate
 from algobench.ml.predictive_execution_v2 import (
     _batched_ae_predictions, _fit_shared_ae_candidates,
@@ -176,6 +178,12 @@ def complete(args: argparse.Namespace) -> int:
     validation_days = {
         value: dataset.day(value) for value in validation_dates
     }
+    validation_return_ranks = {
+        value: average_rank(
+            day.raw_return[day.evaluation_mask]
+        )
+        for value, day in validation_days.items() if day.data_valid
+    }
     candidates = tuple(
         PredictiveCandidate(
             candidate_id=f"{family}:K{args.latent_dimension}:L{index}",
@@ -220,9 +228,9 @@ def complete(args: argparse.Namespace) -> int:
                     candidate.candidate_id, date_value
                 ]
                 rankics[candidate.candidate_id, date_value] = (
-                    daily_rankic(
+                    daily_rankic_against_ranked_returns(
                         score[day.evaluation_mask],
-                        day.raw_return[day.evaluation_mask],
+                        validation_return_ranks[date_value],
                     )
                     if day.data_valid else np.nan
                 )
