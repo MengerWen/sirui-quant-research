@@ -16,7 +16,11 @@ from .bootstrap import derive_seed
 from .contracts import ContractError, canonical_json_bytes
 
 
-GPU_BOOSTER_HOST_THREADS = 8
+# The real largest-fold thread sweep makes 8 threads the fastest isolated
+# booster, but it consumes two thirds of the 12-token controller and starves
+# ready CPU work. Four threads are the measured whole-pipeline optimum: the
+# isolated booster penalty is small while eight CPU tokens remain available.
+GPU_BOOSTER_HOST_THREADS = 4
 
 
 def _finite_inputs(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:

@@ -10,6 +10,12 @@ from pathlib import Path
 import sys
 
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "因子/algobench/src"))
+
+from algobench.ml.tree_models import GPU_BOOSTER_HOST_THREADS
+
+
 GIB = 1024**3
 REQUIRED_FAMILIES = {
     "raw_ridge", "raw_lasso", "raw_elastic_net", "adaptive_lasso",
@@ -67,8 +73,8 @@ def validate_documents(
     if plan.get("cpu") != {
         "scope_quota_cores": dispatch_slots, "dispatch_slots": dispatch_slots,
         "per_model_library_threads": 1,
-        "gpu_booster_host_threads": 8,
-        "gpu_booster_cpu_tokens": 8,
+        "gpu_booster_host_threads": GPU_BOOSTER_HOST_THREADS,
+        "gpu_booster_cpu_tokens": GPU_BOOSTER_HOST_THREADS,
         "thread_counts_are_part_of_numerical_identity": True,
         "structural_diagnosis_cpu_workers": 8,
     }:

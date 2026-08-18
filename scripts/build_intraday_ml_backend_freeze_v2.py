@@ -15,6 +15,12 @@ from typing import Any, Mapping
 import zipfile
 
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "因子/algobench/src"))
+
+from algobench.ml.tree_models import GPU_BOOSTER_HOST_THREADS
+
+
 CPU_FAMILIES = (
     "raw_ridge", "raw_lasso", "raw_elastic_net", "adaptive_lasso",
     "sparse_group_lasso", "pcr_ridge", "weighted_pls", "regression_tree",
@@ -53,7 +59,8 @@ def _require_real_repeat_gate(path: Path, *, backend: str) -> Mapping[str, Any]:
         row.get("same_backend_repeatability_bitwise") is True
         or (
             thread_grid
-            and int(row.get("selected_host_threads", 0)) == 8
+            and int(row.get("selected_host_threads", 0))
+            == GPU_BOOSTER_HOST_THREADS
             and row.get(
                 "same_backend_same_thread_seed_repeatability_bitwise"
             ) is True
@@ -236,7 +243,7 @@ def main() -> int:
         }
         if family in {"lightgbm", "xgboost"}:
             families[family]["thread_contract"] = (
-                "gpu_booster_host_threads_8_v1"
+                f"gpu_booster_host_threads_{GPU_BOOSTER_HOST_THREADS}_v2"
             )
         if evidence_key == "autoencoder":
             families[family]["numerical_execution_contract"] = {
@@ -278,8 +285,8 @@ def main() -> int:
                 "MKL_NUM_THREADS": 1, "NUMEXPR_NUM_THREADS": 1,
                 "torch_intraop_threads": 1, "torch_interop_threads": 1,
                 "cpu_tree_library_threads_per_task": 1,
-                "gpu_booster_host_threads_per_task": 8,
-                "gpu_booster_cpu_tokens": 8,
+                "gpu_booster_host_threads_per_task": GPU_BOOSTER_HOST_THREADS,
+                "gpu_booster_cpu_tokens": GPU_BOOSTER_HOST_THREADS,
             },
         },
         "lightgbm_cuda_source_build_exception": {

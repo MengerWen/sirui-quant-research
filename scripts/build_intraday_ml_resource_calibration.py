@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.splits import inner_walk_forward
+from algobench.ml.tree_models import GPU_BOOSTER_HOST_THREADS
 
 
 MIB64 = 64 * 1024**2
@@ -119,7 +120,7 @@ def _selected_booster_measurement(
         item for item in grid if int(item.get("host_threads", 0)) == selected_threads
     ] if isinstance(grid, list) else []
     if (
-        selected_threads != 8 or len(matches) != 1
+        selected_threads != GPU_BOOSTER_HOST_THREADS or len(matches) != 1
         or row.get("same_backend_same_thread_seed_repeatability_bitwise")
         is not True
         or matches[0].get("same_thread_repeatability_bitwise") is not True
@@ -340,7 +341,10 @@ def main() -> int:
         measured_family_slots = selected_slots
         measured_family_effective = selected_effective
         families[family] = {
-            "cpu_tokens": 8 if family in {"lightgbm", "xgboost"} else 1,
+            "cpu_tokens": (
+                GPU_BOOSTER_HOST_THREADS
+                if family in {"lightgbm", "xgboost"} else 1
+            ),
             "gpu_tokens": gpu_tokens,
             "memory_token_bytes": memory_token,
             "max_concurrency": (
@@ -512,8 +516,8 @@ def main() -> int:
             "scope_quota_cores": selected_slots,
             "dispatch_slots": selected_slots,
             "per_model_library_threads": 1,
-            "gpu_booster_host_threads": 8,
-            "gpu_booster_cpu_tokens": 8,
+            "gpu_booster_host_threads": GPU_BOOSTER_HOST_THREADS,
+            "gpu_booster_cpu_tokens": GPU_BOOSTER_HOST_THREADS,
             "thread_counts_are_part_of_numerical_identity": True,
             "structural_diagnosis_cpu_workers": 8,
         },

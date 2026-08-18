@@ -125,8 +125,8 @@
     "torch_intraop_threads": 1,
     "torch_interop_threads": 1,
     "cpu_family_library_threads_per_task": 1,
-    "gpu_booster_host_threads_per_task": 8,
-    "gpu_booster_host_threads_calibration": "largest_real_fold_thread_sweep_1_2_4_8_same_backend_repeatability_passed",
+    "gpu_booster_host_threads_per_task": 4,
+    "gpu_booster_host_threads_calibration": "largest_real_fold_thread_sweep_1_2_4_8_same_backend_repeatability_passed_and_four_threads_selected_for_measured_cpu_gpu_pipeline_overlap",
     "runtime_threadpool_audit_required": true
   },
   "resource_contract": {
