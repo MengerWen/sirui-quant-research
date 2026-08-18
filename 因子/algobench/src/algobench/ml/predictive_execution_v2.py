@@ -855,7 +855,7 @@ def _reduce_oof(
         ]
         ensemble = _ensemble_seed_scores(seed_maps)
         for date_value, score in ensemble.items():
-            day = dataset.day(date_value)
+            day = dataset.metadata(date_value)
             if day.data_valid:
                 seed_rankics = [
                     daily_rankic(item[date_value][day.evaluation_mask], day.raw_return[day.evaluation_mask])

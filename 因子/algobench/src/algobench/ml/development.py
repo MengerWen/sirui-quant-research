@@ -244,6 +244,17 @@ class DevelopmentDay:
     alpha_feature_valid_count: np.ndarray
 
 
+@dataclass(frozen=True)
+class DevelopmentDayMetadata:
+    value: str
+    codes: np.ndarray
+    raw_return: np.ndarray
+    prediction_mask: np.ndarray
+    evaluation_mask: np.ndarray
+    data_valid: bool
+    alpha_feature_valid_count: np.ndarray
+
+
 @contextmanager
 def _portable_file_lock(path: Path):
     """Serialize one immutable cache fill on both server and contract-test hosts."""
@@ -286,6 +297,7 @@ class DevelopmentDataset:
         self.shared_weight_cache_root = shared_weight_cache_root
         self.shared_fit_cache_root = shared_fit_cache_root
         self._cache: dict[str, DevelopmentDay] = {}
+        self._metadata_cache: dict[str, DevelopmentDayMetadata] = {}
         self._weight_cache: dict[tuple[str, int], np.ndarray] = {}
         self._fit_array_cache: OrderedDict[
             str, tuple[np.ndarray, np.ndarray, np.ndarray]
@@ -388,6 +400,50 @@ class DevelopmentDataset:
         )
         self._cache[value] = day
         return day
+
+    def metadata(self, value: str) -> DevelopmentDayMetadata:
+        """Read only keys, returns, and masks for reducers/portfolios."""
+
+        if value in self._metadata_cache:
+            return self._metadata_cache[value]
+        x = pd.read_parquet(_virtual_shard(self.feature_root, value), columns=[
+            "date", "code", "alpha_feature_valid_count",
+            "all_alpha_features_missing", "feature_cross_section_valid",
+        ])
+        y = pd.read_parquet(_virtual_shard(self.label_root, value), columns=[
+            "date", "code", "raw_return", "label_valid",
+            "target_cross_section_valid",
+        ])
+        if x.duplicated(["date", "code"]).any() or y.duplicated(["date", "code"]).any():
+            raise ContractError(f"duplicate Development metadata keys: {value}")
+        if not x[["date", "code"]].equals(y[["date", "code"]]):
+            order = x[["date", "code"]].merge(
+                y[["date", "code"]].reset_index(names="_y_index"),
+                on=["date", "code"], how="left", validate="one_to_one",
+            )["_y_index"]
+            if order.isna().any() or len(order) != len(y):
+                raise ContractError(f"Development metadata keys differ: {value}")
+            y = y.iloc[order.astype(int).to_numpy()].reset_index(drop=True)
+        raw_return = y["raw_return"].to_numpy(dtype=np.float64, copy=True)
+        prediction_mask = ~x["all_alpha_features_missing"].to_numpy(dtype=bool)
+        evaluation_mask = (
+            prediction_mask & y["label_valid"].to_numpy(dtype=bool)
+            & np.isfinite(raw_return)
+        )
+        n_prediction = int(prediction_mask.sum())
+        data_valid = (
+            bool(x["feature_cross_section_valid"].all())
+            and bool(y["target_cross_section_valid"].all())
+            and int(evaluation_mask.sum())
+            >= max(1000, int(np.ceil(0.5 * n_prediction)))
+        )
+        result = DevelopmentDayMetadata(
+            value, x["code"].astype(str).to_numpy(), raw_return,
+            prediction_mask, evaluation_mask, data_valid,
+            x["alpha_feature_valid_count"].to_numpy(dtype=np.int16),
+        )
+        self._metadata_cache[value] = result
+        return result
 
     def fit_data(self, dates: Sequence[str], half_life: int) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
         fold_dates_hash = logical_hash(list(dates))
@@ -1028,7 +1084,7 @@ def _ensemble_seed_scores(seed_scores: Sequence[Mapping[str, np.ndarray]]) -> Ma
 def _rankics_from_scores(dataset: DevelopmentDataset, scores: Mapping[str, np.ndarray]) -> list[float]:
     values: list[float] = []
     for value, score in scores.items():
-        day = dataset.day(value)
+        day = dataset.metadata(value)
         if day.data_valid:
             evaluation = score[day.evaluation_mask]
             if not np.isfinite(evaluation).all() or np.ptp(evaluation) <= 1e-12:
@@ -2511,59 +2567,73 @@ def run_combinations_portfolios(
 ) -> dict[str, Any]:
     manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
     dataset = DevelopmentDataset(manifest, feature_root, label_root)
-    frames = [pd.read_parquet(path) for path in prediction_paths]
-    if not frames:
+    if not prediction_paths:
         raise ContractError("portfolio batch requires manifest-declared OOF predictions")
-    predictions = pd.concat(frames, ignore_index=True)
     required = {"date", "code", "pipeline_id", "continuous_score", "prediction_valid"}
-    if required - set(predictions) or predictions.duplicated(["date", "code", "pipeline_id"]).any():
-        raise ContractError("OOF prediction schema/keys are invalid for portfolios")
+    records: list[dict[str, Any]] = []
+    previous_weights: dict[str, dict[str, float]] = {}
+    observed_families: list[str] = []
+    for prediction_path in prediction_paths:
+        predictions = pd.read_parquet(
+            prediction_path, columns=sorted(required),
+        )
+        if (
+            required - set(predictions)
+            or predictions.duplicated(["date", "code", "pipeline_id"]).any()
+        ):
+            raise ContractError("OOF prediction schema/keys are invalid for portfolios")
+        observed_families.extend(
+            str(value).split("__", 1)[0]
+            for value in predictions["pipeline_id"].drop_duplicates()
+        )
+        for (value, pipeline), frame in predictions.groupby(
+            ["date", "pipeline_id"], sort=True,
+        ):
+            day = dataset.metadata(str(value))
+            if not day.data_valid:
+                continue
+            label = pd.DataFrame({
+                "code": day.codes, "raw_return": day.raw_return,
+                "label_valid": day.evaluation_mask,
+            })
+            joined = frame.merge(label, on="code", how="left", validate="one_to_one")
+            if joined["raw_return"].isna().all():
+                raise ContractError(f"portfolio label join failed: {value}/{pipeline}")
+            prediction_universe = joined["prediction_valid"].astype(bool) & np.isfinite(joined["continuous_score"])
+            evaluation = prediction_universe & joined["label_valid"].fillna(False)
+            scores = joined.loc[evaluation, "continuous_score"].to_numpy(dtype=np.float64)
+            returns = joined.loc[evaluation, "raw_return"].to_numpy(dtype=np.float64)
+            deciles = decile_returns(scores, returns)
+            all_scores = joined.loc[prediction_universe, "continuous_score"].to_numpy(dtype=np.float64)
+            all_codes = joined.loc[prediction_universe, "code"].astype(str).to_numpy()
+            weights = continuous_rank_weights(all_scores)
+            valid_return = joined.loc[prediction_universe, "raw_return"].to_numpy(dtype=np.float64)
+            valid_mask = joined.loc[prediction_universe, "label_valid"].fillna(False).to_numpy(dtype=bool)
+            gross = gross_signal_return(weights, np.where(valid_mask, valid_return, np.nan))
+            current = {code: float(weight) for code, weight in zip(all_codes, weights, strict=True)}
+            previous = previous_weights.get(str(pipeline), {})
+            records.append({
+                "date": str(value), "pipeline_id": str(pipeline),
+                "n_prediction": int(prediction_universe.sum()), "n_evaluation": int(evaluation.sum()),
+                "q10_minus_q1_raw": deciles["raw_q10_minus_q1"],
+                "q10_minus_q1_gross1": deciles["gross1_q10_minus_q1"],
+                "continuous_gross_return": gross["gross_return"],
+                "missing_label_weight_mass": gross["unobserved_absolute_weight"],
+                "cross_day_weight_churn": cross_day_weight_churn(previous, current) if previous else None,
+                "intraday_round_trip_gross_turnover": intraday_round_trip_gross_turnover(weights),
+                "tradable_or_net_fields_created": False,
+            })
+            previous_weights[str(pipeline)] = current
+        del predictions
     if no_rf_contract is not None:
         from .no_rf_contract import NO_RF_FAMILY, validate_no_rf_family_universe
 
-        families = tuple(dict.fromkeys(
-            str(value).split("__", 1)[0] for value in predictions["pipeline_id"]
-        ))
+        families = tuple(dict.fromkeys(observed_families))
         if NO_RF_FAMILY in families:
             raise ContractError("random_forest is forbidden in no-RF portfolio inputs")
         validate_no_rf_family_universe(
             families, no_rf_contract, purpose="combinations_portfolios",
         )
-    records: list[dict[str, Any]] = []
-    previous_weights: dict[str, dict[str, float]] = {}
-    for (value, pipeline), frame in predictions.groupby(["date", "pipeline_id"], sort=True):
-        day = dataset.day(str(value))
-        if not day.data_valid:
-            continue
-        label = pd.DataFrame({"code": day.codes, "raw_return": day.raw_return, "label_valid": day.evaluation_mask})
-        joined = frame.merge(label, on="code", how="left", validate="one_to_one")
-        if joined["raw_return"].isna().all():
-            raise ContractError(f"portfolio label join failed: {value}/{pipeline}")
-        prediction_universe = joined["prediction_valid"].astype(bool) & np.isfinite(joined["continuous_score"])
-        evaluation = prediction_universe & joined["label_valid"].fillna(False)
-        scores = joined.loc[evaluation, "continuous_score"].to_numpy(dtype=np.float64)
-        returns = joined.loc[evaluation, "raw_return"].to_numpy(dtype=np.float64)
-        deciles = decile_returns(scores, returns)
-        all_scores = joined.loc[prediction_universe, "continuous_score"].to_numpy(dtype=np.float64)
-        all_codes = joined.loc[prediction_universe, "code"].astype(str).to_numpy()
-        weights = continuous_rank_weights(all_scores)
-        valid_return = joined.loc[prediction_universe, "raw_return"].to_numpy(dtype=np.float64)
-        valid_mask = joined.loc[prediction_universe, "label_valid"].fillna(False).to_numpy(dtype=bool)
-        gross = gross_signal_return(weights, np.where(valid_mask, valid_return, np.nan))
-        current = {code: float(weight) for code, weight in zip(all_codes, weights, strict=True)}
-        previous = previous_weights.get(str(pipeline), {})
-        records.append({
-            "date": str(value), "pipeline_id": str(pipeline),
-            "n_prediction": int(prediction_universe.sum()), "n_evaluation": int(evaluation.sum()),
-            "q10_minus_q1_raw": deciles["raw_q10_minus_q1"],
-            "q10_minus_q1_gross1": deciles["gross1_q10_minus_q1"],
-            "continuous_gross_return": gross["gross_return"],
-            "missing_label_weight_mass": gross["unobserved_absolute_weight"],
-            "cross_day_weight_churn": cross_day_weight_churn(previous, current) if previous else None,
-            "intraday_round_trip_gross_turnover": intraday_round_trip_gross_turnover(weights),
-            "tradable_or_net_fields_created": False,
-        })
-        previous_weights[str(pipeline)] = current
     result_frame = pd.DataFrame(records)
     path = output_root / "PORTFOLIO_DIAGNOSTICS.parquet"
     result_frame.to_parquet(path, index=False)
