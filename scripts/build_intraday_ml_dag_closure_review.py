@@ -51,6 +51,16 @@ def _verify_sha256s(path: Path, *, relative_root: Path | None = None) -> None:
             raise ContractError(f"SHA256SUMS entry differs: {target}")
 
 
+def _excluded_family_baseline(
+    families: tuple[str, ...], *, adaboost_excluded: bool,
+) -> tuple[str, ...]:
+    """Normalize both the first Ada exclusion and later identity refreshes."""
+
+    if adaboost_excluded and "adaboost" not in families:
+        return (*families, "adaboost")
+    return families
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config-dir", type=Path, required=True)
@@ -145,10 +155,10 @@ def main() -> int:
             == bundle.required_families
         ),
         "excluded_family_inventory_binding": (
-            tuple((*base_workload.get("excluded_family_inventory", ()), "adaboost"))
-            == bundle.excluded_families
-            if adaboost_excluded else
-            tuple(base_workload.get("excluded_family_inventory", ()))
+            _excluded_family_baseline(
+                tuple(base_workload.get("excluded_family_inventory", ())),
+                adaboost_excluded=adaboost_excluded,
+            )
             == bundle.excluded_families
         ),
     }

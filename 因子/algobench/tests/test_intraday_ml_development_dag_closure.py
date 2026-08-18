@@ -313,3 +313,18 @@ def test_dag_closure_review_resolves_relative_sha256sum_paths(tmp_path: Path) ->
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     module._verify_sha256s(sums, relative_root=tmp_path)
+
+
+def test_dag_closure_review_exclusion_refresh_is_idempotent() -> None:
+    script = REPO / "scripts/build_intraday_ml_dag_closure_review.py"
+    spec = importlib.util.spec_from_file_location("dag_closure_review_exclusions", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    expected = ("random_forest", "adaboost")
+    assert module._excluded_family_baseline(
+        ("random_forest",), adaboost_excluded=True,
+    ) == expected
+    assert module._excluded_family_baseline(
+        expected, adaboost_excluded=True,
+    ) == expected
