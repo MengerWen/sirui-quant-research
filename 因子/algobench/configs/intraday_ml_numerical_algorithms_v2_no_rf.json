@@ -104,6 +104,7 @@
     "lofo_booster_matrix_lifetime": "one_group_in_memory_shared_across_three_seeds_then_explicitly_released",
     "lofo_one_use_binary_matrix_cache": "forbidden",
     "development_factor_sign_rankic": "one_exact_stable_column_sort_per_day_for_all_127_factors_with_tie_repair",
+    "development_factor_sign_workers": 4,
     "tree_shap_algorithm": "exact_tree_path_dependent",
     "tree_shap_feature_perturbation": "tree_path_dependent",
     "tree_shap_model_output": "raw",

@@ -6,6 +6,7 @@ import gc
 import hashlib
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
@@ -28,6 +29,7 @@ from .linear_models import (
 
 
 TREE_SHAP_FEATURE_PERTURBATION = "tree_path_dependent"
+FACTOR_SIGN_WORKERS = 4
 
 
 def shared_hash_sample(keys: Sequence[tuple[str, str]], *, salt: str, sample_size: int) -> np.ndarray:
@@ -579,17 +581,23 @@ def build_attribution_work_manifest(
         })
     if not mandatory_lofo:
         raise ContractError("attribution unit specs contain no mandatory LOFO work")
-    factor_daily: dict[str, list[float]] = {name: [] for name in feature_names}
-    for value in manifest["development_dates"]:
+    def factor_day(value: str) -> np.ndarray | None:
         day = dataset.day(value)
         if not day.data_valid:
-            continue
+            return None
         mask = day.evaluation_mask
-        rankic = daily_rankic_columns_against_ranked_returns(
+        return daily_rankic_columns_against_ranked_returns(
             day.features[mask], average_rank(day.raw_return[mask]),
         )
-        for index, name in enumerate(feature_names):
-            factor_daily[name].append(float(rankic[index]))
+
+    factor_daily: dict[str, list[float]] = {name: [] for name in feature_names}
+    with ThreadPoolExecutor(max_workers=FACTOR_SIGN_WORKERS) as executor:
+        daily_values = executor.map(factor_day, manifest["development_dates"])
+        for rankic in daily_values:
+            if rankic is None:
+                continue
+            for index, name in enumerate(feature_names):
+                factor_daily[name].append(float(rankic[index]))
     factor_signs = {
         name: development_sign(float(np.mean(values))) for name, values in factor_daily.items()
     }
