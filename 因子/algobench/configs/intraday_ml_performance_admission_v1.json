@@ -65,7 +65,10 @@
     "cpu_lane_seconds": "sum_cpu_family_projected_seconds",
     "gpu_lane_seconds": "sum_gpu_family_projected_seconds",
     "dag_critical_path_seconds": "measured_cost_discrete_event_simulation_with_frozen_tokens",
-    "non_model_seconds": "measured_real_data_assembly_hash_prediction_reduce_and_publication_seconds",
+    "non_model_seconds": "measured_per_stage_real_data_assembly_hash_reduce_structural_attribution_pbo_review_result_and_validation_seconds",
+    "stage_coverage": "all_17_development_stages_required_no_fixed_reserve_allowed",
+    "structural_diagnosis": "full_real_stage_wall_with_all_12_ica_6_ipca_and_18_cuda_conditional_ae_units",
+    "gpu_booster_cpu_reservation": "eight_host_cpu_tokens_removed_from_concurrent_cpu_lane_capacity",
     "conservative_total_seconds": "reported_non_gating_sum_that_deliberately_disables_the_required_cpu_gpu_overlap",
     "overlapped_schedule_seconds": "max_cpu_gpu_and_dag_critical_path_plus_non_model_seconds",
     "admit_when_overlapped_wall_estimate_passes": true,
@@ -96,6 +99,8 @@
     "backend_freeze_hash_bound": true,
     "environment_manifest_hash_bound": true,
     "equivalence_artifacts_hash_bound": true,
+    "complete_17_stage_overhead_timing_hash_bound": true,
+    "structural_diagnosis_timing_and_repeatability_hash_bound": true,
     "verdict_enum": ["pass", "repair_and_recheck", "stop_failed"]
   },
   "optimization_loop": {

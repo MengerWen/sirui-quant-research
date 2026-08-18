@@ -159,6 +159,12 @@ def test_performance_admission_is_real_data_only_and_at_most_three_hours() -> No
         "measured_unit_seconds * frozen_task_count / measured_effective_concurrency"
     )
     assert formula["admit_when_seconds_lte"] == 10_800
+    assert formula["stage_coverage"] == (
+        "all_17_development_stages_required_no_fixed_reserve_allowed"
+    )
+    assert formula["gpu_booster_cpu_reservation"] == (
+        "eight_host_cpu_tokens_removed_from_concurrent_cpu_lane_capacity"
+    )
     assert gate["formal_development_launch_without_pass"] == "forbidden"
     equivalence = gate["real_data_equivalence"]
     assert equivalence["gram_vs_design_matrix"]["selected_candidate"] == "exact_same_id"

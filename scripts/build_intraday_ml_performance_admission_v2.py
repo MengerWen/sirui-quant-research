@@ -11,6 +11,8 @@ from pathlib import Path
 import sys
 from typing import Any, Mapping
 
+import numpy as np
+
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
@@ -21,6 +23,8 @@ from algobench.ml.development import (
     build_predictive_task_graph, no_rf_predictive_batch_families,
     render_predictive_candidates,
 )
+from algobench.ml.development_dag import DEVELOPMENT_STAGE_SPECS
+from algobench.ml.tree_models import GPU_BOOSTER_HOST_THREADS
 
 
 FIT_PHASES = {
@@ -29,6 +33,12 @@ FIT_PHASES = {
 BOOSTING = {"hist_gbrt", "lightgbm", "xgboost"}
 GPU_FAMILIES = {"ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost"}
 GIB = 1024**3
+MODEL_STAGES = {
+    "raw_linear", "structural_predictive", "nonlinear",
+    "advanced_sparse", "autoencoder",
+}
+PREMODEL_STAGES = ("source_preflight", "dataset_build", "protocol_core")
+ALL_DEVELOPMENT_STAGES = tuple(item.stage for item in DEVELOPMENT_STAGE_SPECS)
 
 
 def _read(path: Path) -> Mapping[str, Any]:
@@ -230,6 +240,29 @@ def _promotion_marginals(
     ]
 
 
+def _tail_critical_path_seconds(stage_seconds: Mapping[str, float]) -> float:
+    """Resolve the measured post-model DAG tail without serial-stage inflation."""
+
+    producer = {
+        role: spec.stage
+        for spec in DEVELOPMENT_STAGE_SPECS
+        for role in spec.produced_artifact_roles
+    }
+    completed: dict[str, float] = {
+        stage: 0.0 for stage in (*PREMODEL_STAGES, *MODEL_STAGES)
+    }
+    for spec in DEVELOPMENT_STAGE_SPECS:
+        if spec.stage in completed:
+            continue
+        dependencies = [
+            completed[producer[role]] for role in spec.required_parent_roles
+        ]
+        completed[spec.stage] = max(dependencies, default=0.0) + float(
+            stage_seconds[spec.stage]
+        )
+    return completed["development_validate"]
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset-root", type=Path, required=True)
@@ -247,7 +280,8 @@ def main() -> int:
         parser.add_argument(
             f"--autoencoder-k{dimension}-repeat", type=Path, required=True,
         )
-    parser.add_argument("--nonmodel-timing", type=Path, required=True)
+    parser.add_argument("--pipeline-overhead-timing", type=Path, required=True)
+    parser.add_argument("--structural-diagnosis-timing", type=Path, required=True)
     for family in sorted(BOOSTING):
         parser.add_argument(f"--{family.replace('_', '-')}-coarse", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -514,6 +548,15 @@ def main() -> int:
     cpu_seconds = 0.0
     gpu_seconds = 0.0
     slots = int(calibration["selected_dispatch_slots"])
+    gpu_booster_cpu_tokens = max(
+        int(policies[family]["cpu_tokens"])
+        for family in ("lightgbm", "xgboost")
+    )
+    if gpu_booster_cpu_tokens != GPU_BOOSTER_HOST_THREADS:
+        raise RuntimeError("GPU booster CPU tokens differ from frozen host threads")
+    overlap_cpu_slots = slots - gpu_booster_cpu_tokens
+    if overlap_cpu_slots < 1:
+        raise RuntimeError("GPU booster reservation leaves no CPU overlap capacity")
     general_concurrency = runtime_concurrency
     effective_memory = int(adaptation["effective_capacity_bytes"])
     largest_gpu_memory = max(
@@ -533,7 +576,7 @@ def main() -> int:
             measured_workers = 1
         else:
             capacity = min(
-                slots, int(policy["max_concurrency"]),
+                overlap_cpu_slots, int(policy["max_concurrency"]),
                 cpu_overlap_memory // int(policy["memory_token_bytes"]),
             )
             if capacity < 1:
@@ -562,20 +605,56 @@ def main() -> int:
         else:
             cpu_seconds += projected
 
-    nonmodel = _require_real_pass(args.nonmodel_timing)
+    overhead = _require_real_pass(args.pipeline_overhead_timing)
     if (
-        nonmodel.get("schema_version") != "intraday_ml_real_nonmodel_timing_v2"
-        or nonmodel.get("dataset_manifest_sha256") != dataset_manifest_hash
-        or int(nonmodel.get("development_date_count", 0)) != len(manifest["development_dates"])
-        or nonmodel.get("all_rows_used") is not True
+        overhead.get("schema_version")
+        != "intraday_ml_real_pipeline_overhead_timing_v3"
+        or overhead.get("dataset_manifest_sha256") != dataset_manifest_hash
+        or int(overhead.get("development_date_count", 0))
+        != len(manifest["development_dates"])
+        or overhead.get("all_rows_used") is not True
+        or tuple(overhead.get("covered_development_stages", ()))
+        != ALL_DEVELOPMENT_STAGES
+        or overhead.get("model_fit_prediction_evaluation_double_counted") is not False
+        or float(overhead.get("fixed_reserve_seconds", -1.0)) != 0.0
     ):
-        raise RuntimeError("nonmodel timing is not bound to the frozen full real dataset")
-    measured_nonmodel = float(nonmodel["premodel_wall_seconds"])
-    publication_reserve = 600.0
-    nonmodel_seconds = measured_nonmodel + publication_reserve
-    conservative = cpu_seconds + gpu_seconds + nonmodel_seconds
-    critical_path = max(cpu_seconds, gpu_seconds)
-    overlapped = critical_path + nonmodel_seconds
+        raise RuntimeError("pipeline overhead is not a complete frozen-real 17-stage pass")
+    measured_stage_seconds = {
+        str(key): float(value)
+        for key, value in overhead.get("stage_nonfit_overhead_seconds", {}).items()
+    }
+    if set(measured_stage_seconds) != set(ALL_DEVELOPMENT_STAGES) or any(
+        not np.isfinite(value) or value < 0.0
+        for value in measured_stage_seconds.values()
+    ):
+        raise RuntimeError("pipeline overhead stage coverage/values differ")
+    structural = _require_real_pass(args.structural_diagnosis_timing)
+    if (
+        structural.get("schema_version")
+        != "intraday_ml_real_structural_diagnosis_timing_v2"
+        or structural.get("dataset_manifest_sha256") != dataset_manifest_hash
+        or int(structural.get("development_date_count", 0))
+        != len(manifest["development_dates"])
+        or structural.get("all_rows_used") is not True
+        or structural.get("same_backend_repeatability_bitwise") is not True
+    ):
+        raise RuntimeError("structural diagnosis timing/repeatability evidence differs")
+    structural_seconds = float(structural["maximum_wall_seconds"])
+    measured_stage_seconds["structural_diagnosis"] = structural_seconds
+    premodel_seconds = sum(
+        measured_stage_seconds[stage] for stage in PREMODEL_STAGES
+    )
+    model_finalize_seconds = max(
+        measured_stage_seconds[stage] for stage in MODEL_STAGES
+    )
+    model_critical_path = max(cpu_seconds, gpu_seconds)
+    tail_critical_path = _tail_critical_path_seconds(measured_stage_seconds)
+    measured_nonmodel = sum(measured_stage_seconds.values())
+    conservative = cpu_seconds + gpu_seconds + measured_nonmodel
+    overlapped = (
+        premodel_seconds + model_critical_path
+        + model_finalize_seconds + tail_critical_path
+    )
     limit = 10_800.0
 
     linear = evidence["linear_equivalence"]
@@ -612,6 +691,11 @@ def main() -> int:
         "resource_and_backend_bound": True,
         "coarse_screen_backends_and_dataset_bound": True,
         "conservative_lane_sum_reported": conservative > 0.0,
+        "all_17_stage_overhead_measured_without_fixed_reserve": True,
+        "gpu_booster_cpu_tokens_reserved_during_overlap": (
+            gpu_booster_cpu_tokens == GPU_BOOSTER_HOST_THREADS
+        ),
+        "structural_diagnosis_full_real_repeat_pass": True,
         "overlapped_schedule_lte_3h": overlapped <= limit,
     }
     passed = all(checks.values())
@@ -678,6 +762,7 @@ def main() -> int:
         "runtime_resource_adaptation": _source(args.runtime_resource_adaptation),
         "runtime_concurrency": _source(args.runtime_concurrency),
         "backend_freeze": _source(args.backend_freeze),
+        "structural_diagnosis_timing": _source(args.structural_diagnosis_timing),
         "equivalence_evidence": {
             name: _source(path) for name, path in evidence_paths.items()
         },
@@ -687,11 +772,18 @@ def main() -> int:
         "projection": {
             "cpu_lane_seconds": cpu_seconds,
             "gpu_lane_seconds": gpu_seconds,
-            "measured_full_real_premodel_seconds": measured_nonmodel,
-            "nonmodel_timing_evidence": _source(args.nonmodel_timing),
-            "publication_and_reduce_reserve_seconds": publication_reserve,
-            "nonmodel_seconds": nonmodel_seconds,
-            "measured_cost_dag_critical_path_seconds": critical_path,
+            "measured_full_real_premodel_seconds": premodel_seconds,
+            "pipeline_overhead_timing_evidence": _source(
+                args.pipeline_overhead_timing
+            ),
+            "fixed_reserve_seconds": 0.0,
+            "measured_stage_nonfit_overhead_seconds": measured_stage_seconds,
+            "gpu_booster_cpu_tokens": gpu_booster_cpu_tokens,
+            "cpu_overlap_slots": overlap_cpu_slots,
+            "model_lane_critical_path_seconds": model_critical_path,
+            "model_stage_finalize_critical_seconds": model_finalize_seconds,
+            "postmodel_dag_tail_critical_path_seconds": tail_critical_path,
+            "measured_cost_dag_critical_path_seconds": overlapped,
             "conservative_total_seconds": conservative,
             "conservative_total_is_gating": False,
             "overlapped_schedule_seconds": overlapped,
