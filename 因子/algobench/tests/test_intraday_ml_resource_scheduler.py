@@ -35,6 +35,18 @@ def _pid() -> int:
     return os.getpid()
 
 
+_WORKER_INITIALIZED_VALUE = 0
+
+
+def _initialize_worker_value(value: int) -> None:
+    global _WORKER_INITIALIZED_VALUE
+    _WORKER_INITIALIZED_VALUE = value
+
+
+def _worker_value() -> int:
+    return _WORKER_INITIALIZED_VALUE
+
+
 def _fail_once(marker: str, value: int) -> int:
     path = Path(marker)
     if not path.exists():
@@ -241,6 +253,21 @@ def test_gpu_tasks_keep_one_stage_worker_while_cpu_uses_a_separate_pool() -> Non
     record = scheduler.contract_record()
     assert record["gpu_executor"] == "dedicated_single_process"
     assert record["gpu_worker_process_affinity"] == "stable_within_stage"
+
+
+def test_worker_read_only_context_is_initialized_once_per_process() -> None:
+    scheduler = ResourceScheduler(
+        _contract(), memory_reader=lambda: 0,
+        worker_initializer=_initialize_worker_value, worker_initargs=(37,),
+    )
+    result = scheduler.run((ScheduledTask(
+        "initialized", "raw_ridge", ResourceRequest(1, 1024**2),
+        _worker_value,
+    ),))
+    assert result[0].value == 37
+    assert scheduler.contract_record()[
+        "worker_read_only_context_initialized_once"
+    ] is True
 
 
 def test_worker_failure_retries_same_task_without_losing_completed_work(tmp_path: Path) -> None:

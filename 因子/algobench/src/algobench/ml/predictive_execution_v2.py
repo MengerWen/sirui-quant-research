@@ -48,6 +48,51 @@ TASK_PHASES = (
     "assembly", "statistics", "solve", "predict", "evaluate", "serialize", "reduce",
 )
 
+_PREDICTIVE_WORKER_CONTEXT: dict[str, Any] | None = None
+
+
+def _initialize_predictive_worker(
+    all_specs: Sequence[TaskSpec],
+    indirect_dependencies: Mapping[str, Sequence[str]],
+    dataset_manifest_path: Path,
+    fold_manifest_path: Path,
+    candidate_table: Mapping[str, Any],
+    selected_families: Sequence[str],
+    feature_root: Path,
+    label_root: Path,
+    shared_root: Path,
+    shard_root: Path,
+    pspline_row_block_size: int,
+    business_revision: str,
+) -> None:
+    """Install immutable task-graph context once per CPU/GPU worker."""
+
+    global _PREDICTIVE_WORKER_CONTEXT
+    manifest = json.loads(Path(dataset_manifest_path).read_text(encoding="utf-8"))
+    folds = json.loads(Path(fold_manifest_path).read_text(encoding="utf-8"))
+    rendered = render_predictive_candidates(
+        candidate_table, tuple(selected_families),
+        feature_hash=manifest["feature_inventory_logical_hash"],
+    )
+    _PREDICTIVE_WORKER_CONTEXT = {
+        "specs": {item.task_id: item for item in all_specs},
+        "indirect_dependencies": {
+            str(key): tuple(value)
+            for key, value in indirect_dependencies.items()
+        },
+        "dataset_manifest_path": Path(dataset_manifest_path),
+        "manifest": manifest,
+        "folds": folds,
+        "candidate_table": candidate_table,
+        "candidate_map": {item.candidate_id: item for item in rendered},
+        "feature_root": Path(feature_root),
+        "label_root": Path(label_root),
+        "shared_root": Path(shared_root),
+        "shard_root": Path(shard_root),
+        "pspline_row_block_size": int(pspline_row_block_size),
+        "business_revision": str(business_revision),
+    }
+
 
 def _phase_record(values: Mapping[str, float] | None = None) -> dict[str, float]:
     source = {} if values is None else values
@@ -902,20 +947,24 @@ def _reduce_oof(
 
 
 def _execute_task(
-    task: TaskSpec, all_specs: Sequence[TaskSpec], indirect_dependencies: Mapping[str, Sequence[str]],
-    dataset_manifest_path: Path, fold_manifest_path: Path, candidate_table: Mapping[str, Any],
-    selected_families: Sequence[str], feature_root: Path, label_root: Path,
-    shared_root: Path, shard_root: Path, pspline_row_block_size: int,
-    business_revision: str,
+    task: TaskSpec,
 ) -> dict[str, Any]:
-    specs = {item.task_id: item for item in all_specs}
-    manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
-    folds = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
-    rendered = render_predictive_candidates(
-        candidate_table, tuple(selected_families),
-        feature_hash=manifest["feature_inventory_logical_hash"],
-    )
-    candidate_map = {item.candidate_id: item for item in rendered}
+    if _PREDICTIVE_WORKER_CONTEXT is None:
+        raise ContractError("predictive worker immutable context is absent")
+    context = _PREDICTIVE_WORKER_CONTEXT
+    specs = context["specs"]
+    indirect_dependencies = context["indirect_dependencies"]
+    dataset_manifest_path = context["dataset_manifest_path"]
+    manifest = context["manifest"]
+    folds = context["folds"]
+    candidate_table = context["candidate_table"]
+    candidate_map = context["candidate_map"]
+    feature_root = context["feature_root"]
+    label_root = context["label_root"]
+    shared_root = context["shared_root"]
+    shard_root = context["shard_root"]
+    pspline_row_block_size = context["pspline_row_block_size"]
+    business_revision = context["business_revision"]
     phase = str(task.selection_context["phase"])
     if phase in {"coarse_screen_fit", "inner_broad_fit", "promoted_seed_fit"}:
         ids = tuple(str(item) for item in task.selection_context["candidate_ids"])
@@ -984,13 +1033,7 @@ def run_fine_predictive_batch_v2(
     }
     tasks = tuple(ScheduledTask(
         task.task_id, task.family, task.resource_request, _execute_task,
-        (
-            task, graph.tasks,
-            {dependency: indirect[dependency] for dependency in task.dependencies},
-            dataset_manifest_path, fold_manifest_path, candidate_table,
-            tuple(selected_families), feature_root, label_root, shared_root,
-            shard_root, pspline_row_block_size, business_revision,
-        ),
+        (task,),
         estimated_cost=task.estimated_cost, dependencies=task.dependencies,
         max_concurrency=task.max_concurrency, task_spec=task,
     ) for task in graph.tasks)
@@ -1000,6 +1043,12 @@ def run_fine_predictive_batch_v2(
     scheduler = ResourceScheduler(
         scheduler_contract, retry_limit=retry_limit,
         retry_backoff_seconds=retry_backoff_seconds,
+        worker_initializer=_initialize_predictive_worker,
+        worker_initargs=(
+            graph.tasks, indirect, dataset_manifest_path, fold_manifest_path,
+            candidate_table, tuple(selected_families), feature_root, label_root,
+            shared_root, shard_root, pspline_row_block_size, business_revision,
+        ),
     )
 
     def progress(event, task, detail):

@@ -236,6 +236,8 @@ class ResourceScheduler:
         retry_backoff_seconds: float = 0.0,
         poll_seconds: float = 0.1,
         heartbeat_seconds: float = 30.0,
+        worker_initializer: Callable[..., None] | None = None,
+        worker_initargs: tuple[Any, ...] = (),
     ) -> None:
         plan = resolve_runtime_compute(stage_contract)
         self.cpu_limit = int(plan["dispatch_slots"])
@@ -252,6 +254,8 @@ class ResourceScheduler:
         self.retry_backoff_seconds = retry_backoff_seconds
         self.poll_seconds = poll_seconds
         self.heartbeat_seconds = heartbeat_seconds
+        self.worker_initializer = worker_initializer
+        self.worker_initargs = tuple(worker_initargs)
         policy = stage_contract.get("family_policy", {})
         if not isinstance(policy, Mapping):
             raise ContractError("scheduler family policy must be a mapping")
@@ -325,8 +329,16 @@ class ResourceScheduler:
         last_heartbeat = time.monotonic()
         with (
             tempfile.TemporaryDirectory(prefix="algobench-scheduler-") as marker_root,
-            ProcessPoolExecutor(max_workers=self.cpu_limit) as cpu_executor,
-            ProcessPoolExecutor(max_workers=1) as gpu_executor,
+            ProcessPoolExecutor(
+                max_workers=self.cpu_limit,
+                initializer=self.worker_initializer,
+                initargs=self.worker_initargs,
+            ) as cpu_executor,
+            ProcessPoolExecutor(
+                max_workers=1,
+                initializer=self.worker_initializer,
+                initargs=self.worker_initargs,
+            ) as gpu_executor,
         ):
             while pending or active:
                 observed_memory = self.memory_reader()
@@ -487,6 +499,9 @@ class ResourceScheduler:
             "heartbeat_seconds": self.heartbeat_seconds,
             "retry_limit": self.retry_limit,
             "retry_backoff_seconds": self.retry_backoff_seconds,
+            "worker_read_only_context_initialized_once": (
+                self.worker_initializer is not None
+            ),
             "family_resource_policies": {
                 family: {
                     **family_resource_policy(family).request.to_dict(),
