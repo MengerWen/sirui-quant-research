@@ -136,7 +136,11 @@ def main() -> int:
         model = fit_lightgbm(
             x, y, weight, base_config=base, seed=20260817, rounds=1000,
             device_type="cuda", dataset=matrix,
-            data_random_seed=fixed_data_seed,
+            data_random_seed=(
+                legacy_promotion_data_seed
+                if mode == "independent_promotion_data_seed"
+                else fixed_data_seed
+            ),
         )
         fit_seconds = time.perf_counter() - started
         started = time.perf_counter()
