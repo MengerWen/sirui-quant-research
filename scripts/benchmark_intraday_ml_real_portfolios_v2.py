@@ -34,6 +34,7 @@ def main() -> int:
     parser.add_argument("--dataset-root", type=Path, required=True)
     parser.add_argument("--config-dir", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--reference-portfolio", type=Path)
     args = parser.parse_args()
     args.output_root.mkdir(parents=True, exist_ok=True)
     manifest_path = args.dataset_root / "dataset/MANIFEST.json"
@@ -99,10 +100,23 @@ def main() -> int:
         no_rf_contract=no_rf_contract,
     )
     portfolio_seconds = time.perf_counter() - started
+    output_portfolio = Path(result["portfolio_path"])
+    equivalence = None
+    if args.reference_portfolio is not None:
+        reference_frame = pd.read_parquet(args.reference_portfolio)
+        output_frame = pd.read_parquet(output_portfolio)
+        try:
+            pd.testing.assert_frame_equal(
+                reference_frame, output_frame,
+                check_exact=True, check_like=False,
+            )
+            equivalence = True
+        except AssertionError:
+            equivalence = False
     proxy_path.unlink()
     payload = {
         "schema_version": "intraday_ml_real_portfolio_overhead_gate_v2",
-        "status": "pass",
+        "status": "pass" if equivalence is not False else "fail",
         "synthetic_or_sampled_data_used": False,
         "all_rows_used": True,
         "real_values_used": (
@@ -121,6 +135,13 @@ def main() -> int:
         "proxy_deleted_after_measurement": True,
         "portfolio_stage_seconds": portfolio_seconds,
         "portfolio_result": result,
+        "reference_portfolio_sha256": (
+            None if args.reference_portfolio is None
+            else sha256_file(args.reference_portfolio)
+        ),
+        "output_portfolio_sha256": sha256_file(output_portfolio),
+        "legacy_merge_equivalence_measured": equivalence is not None,
+        "legacy_merge_frame_exact": equivalence,
         "dataset_manifest_sha256": sha256_file(manifest_path),
         "peak_rss_bytes": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024),
         "formal_development_started": False,
@@ -128,7 +149,7 @@ def main() -> int:
     }
     atomic_write_json(args.output_root / "PORTFOLIO_OVERHEAD.json", payload)
     print(json.dumps(payload, sort_keys=True))
-    return 0
+    return 0 if payload["status"] == "pass" else 2
 
 
 if __name__ == "__main__":

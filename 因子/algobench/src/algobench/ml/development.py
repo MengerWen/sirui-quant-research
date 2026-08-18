@@ -2693,23 +2693,29 @@ def run_combinations_portfolios(
             day = dataset.metadata(str(value))
             if not day.data_valid:
                 continue
-            label = pd.DataFrame({
-                "code": day.codes, "raw_return": day.raw_return,
-                "label_valid": day.evaluation_mask,
-            })
-            joined = frame.merge(label, on="code", how="left", validate="one_to_one")
-            if joined["raw_return"].isna().all():
+            positions = pd.Index(day.codes.astype(str)).get_indexer(
+                frame["code"].astype(str)
+            )
+            if np.any(positions < 0):
                 raise ContractError(f"portfolio label join failed: {value}/{pipeline}")
-            prediction_universe = joined["prediction_valid"].astype(bool) & np.isfinite(joined["continuous_score"])
-            evaluation = prediction_universe & joined["label_valid"].fillna(False)
-            scores = joined.loc[evaluation, "continuous_score"].to_numpy(dtype=np.float64)
-            returns = joined.loc[evaluation, "raw_return"].to_numpy(dtype=np.float64)
+            raw_return = day.raw_return[positions]
+            label_valid = day.evaluation_mask[positions]
+            continuous_score = frame["continuous_score"].to_numpy(
+                dtype=np.float64
+            )
+            prediction_universe = (
+                frame["prediction_valid"].to_numpy(dtype=bool)
+                & np.isfinite(continuous_score)
+            )
+            evaluation = prediction_universe & label_valid
+            scores = continuous_score[evaluation]
+            returns = raw_return[evaluation]
             deciles = decile_returns(scores, returns)
-            all_scores = joined.loc[prediction_universe, "continuous_score"].to_numpy(dtype=np.float64)
-            all_codes = joined.loc[prediction_universe, "code"].astype(str).to_numpy()
+            all_scores = continuous_score[prediction_universe]
+            all_codes = frame["code"].astype(str).to_numpy()[prediction_universe]
             weights = continuous_rank_weights(all_scores)
-            valid_return = joined.loc[prediction_universe, "raw_return"].to_numpy(dtype=np.float64)
-            valid_mask = joined.loc[prediction_universe, "label_valid"].fillna(False).to_numpy(dtype=bool)
+            valid_return = raw_return[prediction_universe]
+            valid_mask = label_valid[prediction_universe]
             gross = gross_signal_return(weights, np.where(valid_mask, valid_return, np.nan))
             current = {code: float(weight) for code, weight in zip(all_codes, weights, strict=True)}
             previous = previous_weights.get(str(pipeline), {})

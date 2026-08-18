@@ -123,6 +123,11 @@
     "immutable_input_identity_validation": "once_at_plan_boundary",
     "worker_repeated_full_finite_scan": "forbidden"
   },
+  "portfolio_diagnostics": {
+    "label_alignment": "immutable_day_code_indexer_once_per_pipeline_group",
+    "per_group_dataframe_merge": "forbidden",
+    "real_full_cardinality_equivalence": "required"
+  },
   "lightgbm_cuda": {
     "algorithm": "cuda_histogram_with_integer_quantized_gradient_accumulation_and_all_fit_row_bin_construction",
     "use_quantized_grad": true,
