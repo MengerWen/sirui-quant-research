@@ -382,8 +382,8 @@ def test_library_booster_rendering_keeps_one_model_thread() -> None:
         "subsample": 1.0, "colsample_bytree": 1.0, "eta": 0.05,
         "reg_lambda": 10,
     }, seed=20260804, base_score=0.0)
-    assert lightgbm["num_threads"] == 1
-    assert xgboost["nthread"] == 1
+    assert lightgbm["num_threads"] == 8
+    assert xgboost["nthread"] == 8
 
 
 def test_partial_adaboost_group_retains_reached_candidate(monkeypatch) -> None:

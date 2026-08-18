@@ -319,7 +319,7 @@ def main() -> int:
         measured_family_slots = selected_slots
         measured_family_effective = selected_effective
         families[family] = {
-            "cpu_tokens": 1,
+            "cpu_tokens": 8 if family in {"lightgbm", "xgboost"} else 1,
             "gpu_tokens": gpu_tokens,
             "memory_token_bytes": memory_token,
             "max_concurrency": (

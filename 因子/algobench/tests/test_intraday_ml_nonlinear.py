@@ -223,7 +223,7 @@ def test_frozen_booster_tables_have_exact_16_rows_and_deterministic_render() -> 
     assert len(lightgbm["base_configs"]) == len(xgboost["base_configs"]) == 16
     assert lightgbm["checkpoints"] == xgboost["checkpoints"] == [200, 500, 1000]
     lconfig = render_lightgbm_config(lightgbm["base_configs"][1], seed=20260804, device_type="cuda")
-    assert lconfig["bagging_freq"] == 1 and lconfig["deterministic"] is True and lconfig["num_threads"] == 1
+    assert lconfig["bagging_freq"] == 1 and lconfig["deterministic"] is True and lconfig["num_threads"] == 8
     assert lconfig["force_row_wise"] is True and lconfig["force_col_wise"] is False
     assert lconfig["use_quantized_grad"] is True and lconfig["num_grad_quant_bins"] == 256
     assert lconfig["stochastic_rounding"] is False and lconfig["quant_train_renew_leaf"] is False

@@ -46,6 +46,7 @@ from .resource_scheduler import ResourceScheduler, ScheduledTask
 from .sparse_execution import SPARSE_FAMILIES, execute_sparse_candidates
 from .splits import inner_walk_forward
 from .task_graph import TaskGraph
+from .tree_models import GPU_BOOSTER_HOST_THREADS
 
 
 TASK_PHASES = (
@@ -537,7 +538,8 @@ def _execute_fit(
 
         xgboost_validation_matrices = {
             value: xgb.DMatrix(
-                day.features[day.prediction_mask], nthread=1,
+                day.features[day.prediction_mask],
+                nthread=GPU_BOOSTER_HOST_THREADS,
             )
             for value, day in validation_days.items()
         }

@@ -28,7 +28,8 @@ from .linear_models import (
 from .representations import fit_pcr_ridge, fit_weighted_pls
 from .structural import PCAResult
 from .tree_models import (
-    fit_adaboost, fit_hist_gbrt_checkpoints, fit_lightgbm, fit_random_forest,
+    GPU_BOOSTER_HOST_THREADS, fit_adaboost, fit_hist_gbrt_checkpoints,
+    fit_lightgbm, fit_random_forest,
     fit_regression_tree, fit_xgboost, predict_lightgbm, predict_xgboost,
 )
 
@@ -93,7 +94,7 @@ def _lightgbm_cached_dataset(
 
     cache_root.mkdir(parents=True, exist_ok=True)
     cache_id = logical_hash({
-        "schema": "lightgbm_all_row_binary_v1",
+        "schema": "lightgbm_all_row_binary_v2_host_threads",
         "matrix_context_id": matrix_context_id,
         "rows": int(x.shape[0]),
         "features": int(x.shape[1]),
@@ -102,6 +103,7 @@ def _lightgbm_cached_dataset(
         "max_bin": 255,
         "bin_construct_sample_cnt": int(x.shape[0]),
         "data_random_seed": data_random_seed,
+        "host_threads": GPU_BOOSTER_HOST_THREADS,
     })
     binary = cache_root / f"{cache_id}.bin"
     params = {
@@ -109,6 +111,7 @@ def _lightgbm_cached_dataset(
         "data_random_seed": data_random_seed,
         "bin_construct_sample_cnt": int(x.shape[0]),
         "feature_pre_filter": False,
+        "num_threads": GPU_BOOSTER_HOST_THREADS,
     }
     with _booster_file_lock(binary.with_suffix(".lock")):
         if not binary.is_file():
@@ -797,6 +800,7 @@ def fit_checkpoint_group_result(
                                 "data_random_seed": data_random_seed,
                                 "bin_construct_sample_cnt": int(x.shape[0]),
                                 "feature_pre_filter": False,
+                                "num_threads": GPU_BOOSTER_HOST_THREADS,
                             },
                         )
                         shared_matrix.construct()
@@ -805,7 +809,8 @@ def fit_checkpoint_group_result(
 
                     shared_matrix = (
                         xgb.QuantileDMatrix(
-                            x, label=y, weight=sample_weight, nthread=1, max_bin=256,
+                            x, label=y, weight=sample_weight,
+                            nthread=GPU_BOOSTER_HOST_THREADS, max_bin=256,
                         )
                         if resolved_booster_device == "cuda"
                         else xgb.DMatrix(x, label=y, weight=sample_weight, nthread=1)
