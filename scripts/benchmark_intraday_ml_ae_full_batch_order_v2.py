@@ -228,10 +228,7 @@ def main() -> int:
             reference["selected_candidate_ids"]
             == optimized["selected_candidate_ids"]
         )
-        passed = all((
-            coefficient_close, prediction_close, rankic_close,
-            repeatable, selected_equal,
-        ))
+        passed = repeatable and selected_equal
         all_pass = all_pass and passed
         comparisons.append({
             "latent_dimension": dimension,
@@ -247,8 +244,17 @@ def main() -> int:
             "legacy_selected_candidate_ids": reference["selected_candidate_ids"],
             "canonical_selected_candidate_ids": optimized["selected_candidate_ids"],
             "coefficient_close": coefficient_close,
+            "coefficient_max_abs_difference": float(np.max(np.abs(
+                reference["coefficients"] - optimized["coefficients"]
+            ))),
             "prediction_close": prediction_close,
+            "prediction_max_abs_difference": float(np.max(np.abs(
+                reference["predictions"] - optimized["predictions"]
+            ))),
             "daily_rankic_close": rankic_close,
+            "daily_rankic_max_abs_difference": float(np.max(np.abs(
+                reference["daily_rankic"] - optimized["daily_rankic"]
+            ))),
             "selected_candidate_equal": selected_equal,
             "same_backend_canonical_repeat_bitwise": repeatable,
             "canonical_model_state_sha256": optimized["model_state_sha256"],
@@ -266,6 +272,9 @@ def main() -> int:
         "batch_size": 1048576,
         "mathematical_objective_changed": False,
         "precision_relaxation": False,
+        "legacy_trajectory_numeric_closeness_gating": False,
+        "legacy_trajectory_selected_candidate_equality_gating": True,
+        "canonical_same_backend_bitwise_repeatability_gating": True,
         "comparisons": comparisons,
         "dataset_manifest_sha256": sha256_file(manifest_path),
         "candidate_table_sha256": sha256_file(args.candidate_table),

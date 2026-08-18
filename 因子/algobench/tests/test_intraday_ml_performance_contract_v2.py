@@ -61,6 +61,10 @@ def test_numerical_v2_keeps_precision_and_fixes_convergence_semantics() -> None:
     assert autoencoder["full_batch_row_order"] == (
         "canonical_input_order_no_value_neutral_shuffle"
     )
+    assert autoencoder["legacy_full_batch_shuffle_comparison"] == (
+        "diagnostic_numeric_differences_retained_but_not_cross_trajectory_equivalence; "
+        "exact_selected_candidate_equality_and_canonical_same_backend_bitwise_repeatability_required"
+    )
     assert autoencoder["precision_relaxation"] is False
     pspline = numerical["pspline_gam"]
     assert pspline["lambda_path_solver"] == (

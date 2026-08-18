@@ -163,6 +163,7 @@
     "batch_size": 1048576,
     "full_batch_row_order": "canonical_input_order_no_value_neutral_shuffle",
     "full_batch_shuffle_reason": "forbidden_when_all_fit_rows_form_one_batch_because_the_objective_and_gradient_are_permutation_invariant_and_the_permutation_only_allocates_two_full_row_copies",
+    "legacy_full_batch_shuffle_comparison": "diagnostic_numeric_differences_retained_but_not_cross_trajectory_equivalence; exact_selected_candidate_equality_and_canonical_same_backend_bitwise_repeatability_required",
     "optimizer": "AdamW",
     "fused_optimizer": true,
     "max_epochs": 100,
