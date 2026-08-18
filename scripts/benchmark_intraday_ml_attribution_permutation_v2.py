@@ -88,7 +88,7 @@ def main() -> int:
         booster_matrix_cache_root=(
             args.dataset_root / ".performance_cache/booster_matrices"
         ),
-        booster_device="cuda:0" if args.family == "xgboost" else "cpu",
+        booster_device="cuda" if args.family == "xgboost" else "cpu",
         inputs_prevalidated=True,
     )[candidate.candidate_id]
     fit_seconds = time.perf_counter() - fit_started
