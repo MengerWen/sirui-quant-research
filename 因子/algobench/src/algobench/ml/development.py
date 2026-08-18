@@ -3,14 +3,17 @@
 from __future__ import annotations
 
 from collections import OrderedDict
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from contextlib import contextmanager
 import ctypes
 from datetime import date
 import gc
 import json
+import multiprocessing as mp
 import os
 from pathlib import Path
 from dataclasses import dataclass
+import time
 from typing import Any, Callable, Mapping, Sequence
 
 import numpy as np
@@ -66,6 +69,43 @@ from .portfolio import (
 
 
 HALF_LIVES = (120, 60, 40, 20)
+
+
+# Forked structural-diagnosis workers read these immutable arrays copy-on-write.
+# The production host is frozen to Linux; the thread fallback keeps unit tests
+# and diagnostic use portable without serializing an 800 MiB panel per task.
+_STRUCTURAL_FEATURES: np.ndarray | None = None
+_STRUCTURAL_RETURNS: np.ndarray | None = None
+_STRUCTURAL_DATE_CODES: np.ndarray | None = None
+_STRUCTURAL_ICA_WHITENED: np.ndarray | None = None
+_STRUCTURAL_IPCA_STATISTICS: Any | None = None
+
+
+def _fit_structural_cpu_unit(kind: str, dimension: int, seed: int | None) -> Any:
+    started = time.perf_counter()
+    features = _STRUCTURAL_FEATURES
+    returns = _STRUCTURAL_RETURNS
+    codes = _STRUCTURAL_DATE_CODES
+    if features is None or returns is None or codes is None:
+        raise ContractError("structural worker immutable panel is absent")
+    if kind == "ica":
+        if seed is None or _STRUCTURAL_ICA_WHITENED is None:
+            raise ContractError("structural ICA worker inputs are absent")
+        result = fit_structural_ica(
+            features, codes, dimension=dimension, seed=seed,
+            whitened_features=_STRUCTURAL_ICA_WHITENED,
+            return_sources=False,
+        )
+    elif kind == "ipca":
+        if seed is not None or _STRUCTURAL_IPCA_STATISTICS is None:
+            raise ContractError("structural IPCA worker inputs differ")
+        result = fit_ipca(
+            features, returns, codes, dimension=dimension,
+            statistics=_STRUCTURAL_IPCA_STATISTICS,
+        )
+    else:
+        raise ContractError(f"unknown structural CPU work kind: {kind}")
+    return result, time.perf_counter() - started
 
 
 def _parse_dates(values: Sequence[str]) -> tuple[date, ...]:
@@ -2440,10 +2480,15 @@ def run_structural_diagnosis(
     label_root: Path,
     output_root: Path,
 ) -> dict[str, Any]:
+    stage_started = time.perf_counter()
+    phase_seconds: dict[str, float] = {}
     manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
     folds = json.loads(fold_manifest_path.read_text(encoding="utf-8"))
     dataset = DevelopmentDataset(manifest, feature_root, label_root)
+    started = time.perf_counter()
     x, raw_return, date_codes = _diagnosis_arrays(dataset, manifest["development_dates"])
+    phase_seconds["assembly"] = time.perf_counter() - started
+    started = time.perf_counter()
     weights = equal_date_structural_weights(date_codes)
     pca = weighted_pca(x, weights)
     ica_whitened = pca.transform(x, n_components=40) / np.sqrt(
@@ -2453,6 +2498,8 @@ def run_structural_diagnosis(
     atomic_write_npz(
         pca_path, mean=pca.mean, eigenvalues=pca.eigenvalues, components=pca.components,
     )
+    phase_seconds["pca_and_ica_whitening"] = time.perf_counter() - started
+    started = time.perf_counter()
     cluster_folds: dict[str, dict[str, list[int]]] = {}
     for outer in folds["outer_folds"]:
         fold_x, _, fold_dates = _diagnosis_arrays(dataset, outer["train_dates"])
@@ -2466,14 +2513,79 @@ def run_structural_diagnosis(
         "distance": "1-abs(weighted_corr)", "linkage": "average", "cut_distance": 0.30,
         "folds": cluster_folds,
     })
+    phase_seconds["correlation_clusters"] = time.perf_counter() - started
+    started = time.perf_counter()
+    ipca_statistics = prepare_ipca_statistics(x, raw_return, date_codes)
+    phase_seconds["ipca_statistics"] = time.perf_counter() - started
+
+    global _STRUCTURAL_FEATURES, _STRUCTURAL_RETURNS, _STRUCTURAL_DATE_CODES
+    global _STRUCTURAL_ICA_WHITENED, _STRUCTURAL_IPCA_STATISTICS
+    _STRUCTURAL_FEATURES = x
+    _STRUCTURAL_RETURNS = raw_return
+    _STRUCTURAL_DATE_CODES = date_codes
+    _STRUCTURAL_ICA_WHITENED = ica_whitened
+    _STRUCTURAL_IPCA_STATISTICS = ipca_statistics
+    cpu_workers = int(os.environ.get("ALGOBENCH_ML_STRUCTURAL_CPU_WORKERS", "1"))
+    if cpu_workers < 1 or cpu_workers > 16:
+        raise ContractError("structural CPU workers must be real-data calibrated in [1,16]")
+    cpu_units = tuple(
+        [("ica", dimension, seed) for dimension in (5, 10, 20, 40) for seed in MODEL_SEEDS]
+        + [("ipca", dimension, None) for dimension in (1, 2, 3, 5, 8, 10)]
+    )
+    executor_type: Any
+    executor_kwargs: dict[str, Any] = {"max_workers": cpu_workers}
+    if os.name == "posix" and "fork" in mp.get_all_start_methods():
+        executor_type = ProcessPoolExecutor
+        executor_kwargs["mp_context"] = mp.get_context("fork")
+    else:  # pragma: no cover - formal execution is the frozen Linux host.
+        executor_type = ThreadPoolExecutor
+    cpu_started = time.perf_counter()
+    executor = executor_type(**executor_kwargs)
+    futures = {
+        unit: executor.submit(_fit_structural_cpu_unit, *unit)
+        for unit in cpu_units
+    }
+    cae_records: list[dict[str, Any]] = []
+    from .execution_contracts import ResourceRequest
+    from .resource_scheduler import _GlobalTokenLease
+
+    cae_started = time.perf_counter()
+    try:
+        with _GlobalTokenLease(ResourceRequest(1, 8 * 1024**3, 1)):
+            cae_data = prepare_conditional_ae_data(
+                x, raw_return, date_codes, device="cuda:0",
+            )
+            for dimension in (1, 2, 3, 5, 8, 10):
+                for seed in MODEL_SEEDS:
+                    fit = fit_conditional_autoencoder(
+                        x, raw_return, date_codes, latent_dimension=dimension,
+                        seed=seed, device="cuda:0", prepared=cae_data,
+                    )
+                    path = output_root / f"diagnostics/CAE_K{dimension}_SEED{seed}.npz"
+                    atomic_write_npz(
+                        path, beta=fit["beta"], factors=fit["factors"],
+                        reconstruction=fit["reconstruction"], objective_history=np.asarray(fit["objective_history"]),
+                    )
+                    cae_records.append({
+                        "dimension": dimension, "seed": seed, "epochs": fit["epochs"],
+                        "role": fit["role"], "prediction_eligible": fit["prediction_eligible"],
+                        "device": fit["device"],
+                        "path": str(path.resolve()), "sha256": sha256_file(path),
+                    })
+        phase_seconds["conditional_autoencoder_gpu"] = time.perf_counter() - cae_started
+        fitted_cpu = {unit: futures[unit].result() for unit in cpu_units}
+    finally:
+        executor.shutdown(wait=True, cancel_futures=True)
+    phase_seconds["ica_ipca_cpu_overlapped_wall"] = time.perf_counter() - cpu_started
+    phase_seconds["ica_ipca_cpu_work"] = sum(
+        float(record[1]) for record in fitted_cpu.values()
+    )
+
     ica_records: list[dict[str, Any]] = []
     for dimension in (5, 10, 20, 40):
         reference = None
         for seed in MODEL_SEEDS:
-            fit = fit_structural_ica(
-                x, date_codes, dimension=dimension, seed=seed,
-                whitened_features=ica_whitened, return_sources=False,
-            )
+            fit, unit_seconds = fitted_cpu[("ica", dimension, seed)]
             components = np.asarray(fit["components"], dtype=np.float64).T
             if reference is None:
                 reference = components
@@ -2484,16 +2596,13 @@ def run_structural_diagnosis(
             path = output_root / f"diagnostics/ICA_K{dimension}_SEED{seed}.npz"
             atomic_write_npz(path, components=aligned, alignment_order=order)
             ica_records.append({
-                "dimension": dimension, "seed": seed, "iterations": int(fit["iterations"]),
+                "dimension": dimension, "seed": seed,
+                "iterations": int(fit["iterations"]), "wall_seconds": unit_seconds,
                 "path": str(path.resolve()), "sha256": sha256_file(path),
             })
     ipca_records: list[dict[str, Any]] = []
-    ipca_statistics = prepare_ipca_statistics(x, raw_return, date_codes)
     for dimension in (1, 2, 3, 5, 8, 10):
-        fit = fit_ipca(
-            x, raw_return, date_codes, dimension=dimension,
-            statistics=ipca_statistics,
-        )
+        fit, unit_seconds = fitted_cpu[("ipca", dimension, None)]
         path = output_root / f"diagnostics/IPCA_K{dimension}.npz"
         atomic_write_npz(
             path, gamma=fit.gamma, factors=fit.factors, intercepts=fit.intercepts,
@@ -2502,33 +2611,10 @@ def run_structural_diagnosis(
         ipca_records.append({
             "dimension": dimension, "iterations": len(fit.objective_history),
             "final_objective": fit.objective_history[-1], "role": fit.role,
+            "wall_seconds": unit_seconds,
             "path": str(path.resolve()), "sha256": sha256_file(path),
         })
-    cae_records: list[dict[str, Any]] = []
-    from .execution_contracts import ResourceRequest
-    from .resource_scheduler import _GlobalTokenLease
-
-    with _GlobalTokenLease(ResourceRequest(1, 8 * 1024**3, 1)):
-        cae_data = prepare_conditional_ae_data(
-            x, raw_return, date_codes, device="cuda:0",
-        )
-        for dimension in (1, 2, 3, 5, 8, 10):
-            for seed in MODEL_SEEDS:
-                fit = fit_conditional_autoencoder(
-                    x, raw_return, date_codes, latent_dimension=dimension,
-                    seed=seed, device="cuda:0", prepared=cae_data,
-                )
-                path = output_root / f"diagnostics/CAE_K{dimension}_SEED{seed}.npz"
-                atomic_write_npz(
-                    path, beta=fit["beta"], factors=fit["factors"],
-                    reconstruction=fit["reconstruction"], objective_history=np.asarray(fit["objective_history"]),
-                )
-                cae_records.append({
-                    "dimension": dimension, "seed": seed, "epochs": fit["epochs"],
-                    "role": fit["role"], "prediction_eligible": fit["prediction_eligible"],
-                    "device": fit["device"],
-                    "path": str(path.resolve()), "sha256": sha256_file(path),
-                })
+    phase_seconds["stage_wall_seconds"] = time.perf_counter() - stage_started
     summary = {
         "schema_version": "intraday_ml_structural_diagnosis_v1", "status": "complete",
         "row_count": len(x), "date_count": int(np.unique(date_codes).size),
@@ -2539,6 +2625,7 @@ def run_structural_diagnosis(
             "cumulative_dimensions": pca.cumulative_dimensions,
         },
         "ica": ica_records, "ipca": ipca_records, "conditional_autoencoder": cae_records,
+        "cpu_workers": cpu_workers, "phase_seconds": phase_seconds,
         "prediction_artifacts_created": False,
         "correlation_clusters_path": str(cluster_path.resolve()),
         "correlation_clusters_sha256": sha256_file(cluster_path),
