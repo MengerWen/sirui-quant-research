@@ -9,6 +9,7 @@ from algobench.ml.attribution import (
     _subset_sufficient_statistics,
     benjamini_yekutieli, date_balanced_attribution_sample, development_sign,
     require_attribution_coverage, shared_hash_sample, within_date_permutation,
+    native_model_importance,
 )
 from algobench.ml.linear_models import prepare_weighted_sufficient_statistics
 from algobench.ml.contracts import ContractError
@@ -173,6 +174,31 @@ def test_batched_daily_rankic_reuses_target_ranks_without_changing_statistics() 
     ])
     optimized = _mean_daily_rankic_columns(scores, ranked_targets)
     np.testing.assert_allclose(reference, optimized, rtol=0.0, atol=1e-15)
+
+
+def test_ae_native_importance_uses_the_predictor_device() -> None:
+    torch = pytest.importorskip("torch")
+    from algobench.ml.linear_models import LinearFit
+    from algobench.ml.model_adapters import AEPredictor
+
+    class Encoder(torch.nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.encoder = torch.nn.Linear(127, 3, bias=False)
+
+    autoencoder = Encoder().to("cpu")
+    ridge = LinearFit(
+        family="ae_ridge", coefficient=np.ones(3), intercept=0.0,
+        normalized_lambda=1.0, raw_alpha=1.0, converged=True,
+        iterations=None, dual_gap=None, residual=0.0, nonzero_count=3,
+    )
+    predictor = AEPredictor(autoencoder, ridge, False, "cpu")
+    importance = native_model_importance(
+        predictor, [f"f{index}" for index in range(127)],
+        np.ones((16, 127)),
+    )
+    assert len(importance) == 127
+    assert np.isfinite(list(importance.values())).all()
 
 
 def test_lofo_gram_submatrix_equals_direct_reduced_statistics() -> None:

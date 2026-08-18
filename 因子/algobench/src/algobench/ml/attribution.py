@@ -266,17 +266,25 @@ def native_model_importance(model: Any, feature_names: Sequence[str], x: np.ndar
         if x is None:
             raise ContractError("AE native Jacobian importance requires an attribution sample")
         import torch
-        sample = torch.tensor(np.asarray(x[: min(512, len(x))], dtype=np.float32), requires_grad=True)
+        device = str(getattr(model, "device", "cpu"))
+        sample = torch.tensor(
+            np.asarray(x[: min(512, len(x))], dtype=np.float32),
+            device=device, requires_grad=True,
+        )
         latent = model.autoencoder.encoder(sample)
         coefficient = np.asarray(model.ridge.coefficient, dtype=np.float32)
         if model.raw_plus:
-            raw = torch.from_numpy(coefficient[:len(feature_names)])
-            latent_weight = torch.from_numpy(coefficient[len(feature_names):])
+            raw = torch.from_numpy(coefficient[:len(feature_names)]).to(device)
+            latent_weight = torch.from_numpy(
+                coefficient[len(feature_names):]
+            ).to(device)
             output = sample @ raw + latent @ latent_weight
         else:
-            output = latent @ torch.from_numpy(coefficient)
+            output = latent @ torch.from_numpy(coefficient).to(device)
         gradient = torch.autograd.grad(output.sum(), sample)[0]
-        values = gradient.detach().abs().mean(dim=0).numpy().astype(np.float64)
+        values = (
+            gradient.detach().abs().mean(dim=0).cpu().numpy().astype(np.float64)
+        )
     elif hasattr(model, "coefficients") and len(model.coefficients) == len(feature_names):
         values = np.asarray([np.linalg.norm(value) for value in model.coefficients], dtype=np.float64)
     elif hasattr(model, "coef_"):
