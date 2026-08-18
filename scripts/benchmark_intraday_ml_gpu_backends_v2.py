@@ -113,6 +113,7 @@ def main() -> int:
                 "device_type": "cuda",
                 "max_bin": int(parameters["max_bin"]),
                 "data_random_seed": int(parameters["data_random_seed"]),
+                "bin_construct_sample_cnt": int(x.shape[0]),
                 "feature_pre_filter": False,
             },
         )

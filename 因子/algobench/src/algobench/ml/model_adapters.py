@@ -672,6 +672,7 @@ def fit_checkpoint_group_result(
                             "device_type": "cuda" if resolved_booster_device == "cuda" else "cpu",
                             "max_bin": 255,
                             "data_random_seed": data_random_seed,
+                            "bin_construct_sample_cnt": int(x.shape[0]),
                             "feature_pre_filter": False,
                         },
                     )
