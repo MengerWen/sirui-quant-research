@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import json
 from pathlib import Path
 import resource
@@ -18,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file
+from algobench.ml.contracts import load_no_rf_runtime_contract_bundle
 from algobench.ml.development import DevelopmentDataset, run_combinations_portfolios
 
 
@@ -39,19 +41,19 @@ def main() -> int:
     args.output_root.mkdir(parents=True, exist_ok=True)
     manifest_path = args.dataset_root / "dataset/MANIFEST.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-    no_rf_contract = json.loads(
-        (args.config_dir / "NO_RF_RESEARCH_CONTRACT_v2.json").read_text(
-            encoding="utf-8"
-        )
-    )
+    no_rf_contract = deepcopy(dict(
+        load_no_rf_runtime_contract_bundle(args.config_dir).no_rf
+    ))
+    no_rf_contract["required_family_inventory"] = list(FAMILIES)
     no_rf_contract["excluded_family_inventory"] = [
         {
             "family": str(family),
             "status": "excluded_by_user_approved_contract",
             "reason": "User explicitly excluded this family from future research",
         }
-        for family in no_rf_contract["excluded_family_inventory"]
+        for family in ("random_forest", "adaboost")
     ]
+    no_rf_contract["adaboost"] = deepcopy(no_rf_contract["random_forest"])
     dataset = DevelopmentDataset(
         manifest,
         args.dataset_root / "dataset/features_same_day_robust_z_clip10",
