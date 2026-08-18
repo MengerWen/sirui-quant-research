@@ -134,8 +134,13 @@ def main() -> int:
     old_identity = base_workload.get("study_identity", {})
     stable_checks = {
         "frozen_data_source_retained": bool(base_workload.get("frozen_scientific_inputs")),
-        "required_family_inventory_unchanged": tuple(base_workload.get("required_family_inventory", ())) == bundle.required_families,
-        "excluded_family_inventory_unchanged": tuple(base_workload.get("excluded_family_inventory", ())) == bundle.excluded_families,
+        "adaboost_removed_from_required_inventory": tuple(
+            family for family in base_workload.get("required_family_inventory", ())
+            if family != "adaboost"
+        ) == bundle.required_families,
+        "adaboost_added_to_excluded_inventory": tuple(
+            (*base_workload.get("excluded_family_inventory", ()), "adaboost")
+        ) == bundle.excluded_families,
     }
     if not all(stable_checks.values()):
         raise ContractError(f"v2 frozen data/family binding differs: {stable_checks}")
@@ -148,13 +153,16 @@ def main() -> int:
         "DANGLING_PARENT_ROLE_COUNT", "CYCLIC_DEPENDENCY_COUNT",
         "RF_CANDIDATE_COUNT", "RF_TASK_COUNT", "RF_DEPENDENCY_COUNT",
         "RF_PARENT_COUNT", "RF_OUTPUT_TARGET_COUNT",
+        "ADABOOST_CANDIDATE_COUNT", "ADABOOST_TASK_COUNT",
+        "ADABOOST_DEPENDENCY_COUNT", "ADABOOST_PARENT_COUNT",
+        "ADABOOST_OUTPUT_TARGET_COUNT",
     )):
         raise ContractError("DAG closure review counters differ")
     if dag_validation["DAG_TOPOLOGICAL_SORT_COMPLETE"] is not True:
         raise ContractError("DAG topological sort did not complete")
     dag["validation"] = dict(dag_validation)
     required_logical_hash = logical_hash(list(bundle.required_families))
-    excluded_logical_hash = logical_hash(["random_forest"])
+    excluded_logical_hash = logical_hash(list(bundle.excluded_families))
     runtime_identity = dict(bundle.identity)
     runtime_manifest_hash = runtime_identity["manifest_hash"]
     changed_checks = {
@@ -162,7 +170,7 @@ def main() -> int:
         "manifest_hash_changed": old_identity.get("manifest_hash") != runtime_manifest_hash,
         "study_identity_changed": old_identity.get("study_identity") != runtime_identity["study_identity"],
         "candidate_table_hash_changed": old_hashes.get("candidate_table") != bundle.logical_hashes["candidate_table"],
-        "numerical_hash_changed": old_hashes.get("numerical") != bundle.logical_hashes["numerical"],
+        "numerical_hash_retained": old_hashes.get("numerical") == bundle.logical_hashes["numerical"],
         "protocol_hash_changed": old_hashes.get("protocol") != bundle.logical_hashes["protocol"],
     }
     if not all(changed_checks.values()):
@@ -242,13 +250,15 @@ def main() -> int:
         "manifest_hash": runtime_manifest_hash,
         "study_identity": runtime_identity["study_identity"],
         "random_forest_required": False,
+        "adaboost_required": False,
     })
     atomic_write_json(excluded_path, {
         "schema_version": "intraday_ml_excluded_family_inventory_v3_formal_input",
-        "business_revision": revision, "families": ["random_forest"],
-        "family_count": 1,
+        "business_revision": revision, "families": list(bundle.excluded_families),
+        "family_count": len(bundle.excluded_families),
         "random_forest_status": "excluded_by_user_approved_contract",
-        "inventory_logical_hash": logical_hash(["random_forest"]),
+        "adaboost_status": "excluded_by_user_approved_contract",
+        "inventory_logical_hash": logical_hash(list(bundle.excluded_families)),
         "selection_universe_hash": bundle.identity["selection_universe_hash"],
         "no_rf_contract_hash": bundle.logical_hashes["no_rf_contract"],
         "manifest_hash": runtime_manifest_hash,
@@ -282,8 +292,8 @@ def main() -> int:
         "required_family_inventory_path": str(required_path.resolve()),
         "required_family_inventory_sha256": required_sha256,
         "required_family_inventory_logical_hash": required_logical_hash,
-        "excluded_family_inventory": ["random_forest"],
-        "excluded_family_count": 1,
+        "excluded_family_inventory": list(bundle.excluded_families),
+        "excluded_family_count": len(bundle.excluded_families),
         "excluded_family_inventory_path": str(excluded_path.resolve()),
         "excluded_family_inventory_sha256": excluded_sha256,
         "excluded_family_inventory_logical_hash": excluded_logical_hash,
@@ -386,18 +396,20 @@ def main() -> int:
         "DEVELOPMENT_STUDY_CREATED": False,
         "REAL_MODEL_FITS_EXECUTED": 0,
         "RF_FITS_EXECUTED": 0,
+        "ADABOOST_FITS_EXECUTED": 0,
     })
     server_preflight_path = args.output_root / "SERVER_PREFLIGHT_CANARY_RESULT.json"
     atomic_write_json(server_preflight_path, {
         "schema_version": "intraday_ml_prompt12_server_preflight_canary_v1",
         "status": "pass", "business_revision": revision,
         **exact_preflight,
-        "EXCLUDED_FAMILIES": "random_forest",
+        "EXCLUDED_FAMILIES": "random_forest,adaboost",
         "BRIDGE_AUTHORIZED": False,
         "FINAL_AUTHORIZED": False,
         "DEVELOPMENT_STUDY_CREATED": False,
         "REAL_MODEL_FITS_EXECUTED": 0,
         "RF_FITS_EXECUTED": 0,
+        "ADABOOST_FITS_EXECUTED": 0,
         "FORMAL_RESULTS_LINKS": "none",
         "READY_FOR_WORKTREE_CLEANUP": False,
         "server_checkout_clean": True,
@@ -419,6 +431,9 @@ def main() -> int:
             "CYCLIC_DEPENDENCY_COUNT", "PROMPT_12_EXACT_PREFLIGHT",
             "RF_CANDIDATE_COUNT", "RF_TASK_COUNT", "RF_DEPENDENCY_COUNT",
             "RF_PARENT_COUNT", "RF_OUTPUT_TARGET_COUNT", "READY_FOR_PROMPT_12",
+            "ADABOOST_CANDIDATE_COUNT", "ADABOOST_TASK_COUNT",
+            "ADABOOST_DEPENDENCY_COUNT", "ADABOOST_PARENT_COUNT",
+            "ADABOOST_OUTPUT_TARGET_COUNT",
             "FORMAL_RUN_AUTHORIZED", "FINAL_LABEL_CAPABILITY_OPEN",
         )},
         "READY_FOR_WORKTREE_CLEANUP": False,

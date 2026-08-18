@@ -71,26 +71,11 @@
       "pcr_ridge",
       "weighted_pls",
       "regression_tree",
-      "adaboost",
       "hist_gbrt"
     ],
     "gpu_required_families": ["xgboost", "ae_ridge", "raw_plus_ae_ridge", "lightgbm"],
     "gpu_device": "cuda:0",
     "gpu_exclusive_token": {"name": "gpu0", "capacity": 1},
-    "adaboost": {
-      "device": "native_cpu",
-      "algorithm": "adaboost_r2_linear_loss_with_exact_presorted_depth_1_or_2_cart",
-      "weighted_bootstrap": "same_seed_stream_multiset_represented_by_exact_integer_counts",
-      "split_statistics_dtype": "float64",
-      "feature_dtype": "float32_matching_pinned_sklearn_tree_input",
-      "row_sampling": "forbidden_all_rows",
-      "same_native_build_bitwise_repeatability_required": true,
-      "identity_fields": ["source_sha256", "compiler_version", "compiler_flags", "library_sha256", "seed", "thread_contract"],
-      "real_max_fold_prediction_and_daily_rankic_finite_required": true,
-      "cross_sklearn_or_cuda_equivalence_required": false,
-      "cross_backend_bitwise_equivalence_required": false,
-      "fallback_after_identity": "forbidden"
-    },
     "xgboost": {
       "device": "cuda",
       "tree_method": "hist",
@@ -206,19 +191,6 @@
         "cmake_cuda_architectures_required": true,
         "build_log_sha256_required": true,
         "built_wheel_sha256_required": true,
-        "environment_manifest_binding_required": true,
-        "network_access_during_runtime": false
-      },
-      "adaboost_native_exact_presort": {
-        "package": "checked_in_cpp_shared_library",
-        "scope": "single_controlled_deployment_build",
-        "source_sha256_required": true,
-        "compiler_version_required": true,
-        "compiler_flags": ["-O3", "-std=c++20", "-fPIC", "-shared", "-Wall", "-Wextra", "-Werror"],
-        "fast_math_forbidden": true,
-        "openmp_forbidden": true,
-        "build_log_sha256_required": true,
-        "shared_library_sha256_required": true,
         "environment_manifest_binding_required": true,
         "network_access_during_runtime": false
       }

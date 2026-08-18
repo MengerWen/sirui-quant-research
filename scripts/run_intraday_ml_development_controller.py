@@ -33,7 +33,7 @@ from algobench.ml.development_controller import (
 from algobench.ml.development_dag import (
     build_no_rf_development_dag, validate_no_rf_study_manifest_identity,
 )
-from algobench.ml.no_rf_contract import contains_random_forest
+from algobench.ml.no_rf_contract import contains_adaboost, contains_random_forest
 from algobench.ml.orchestration import render_stage_business_launcher
 from algobench.ml.runtime_resources import (
     runtime_compute_from_evidence, runtime_memory_down_throttle,
@@ -255,8 +255,8 @@ def _validate_result(stage: str, path: Path) -> None:
         valid_status = payload.get("status") in allowed_status
     if not valid_status:
         raise ContractError(f"stage result status differs: {stage}")
-    if contains_random_forest(payload):
-        raise ContractError(f"stage result contains random_forest: {stage}")
+    if contains_random_forest(payload) or contains_adaboost(payload):
+        raise ContractError(f"stage result contains a user-excluded family: {stage}")
     if payload.get("restricted_label_roles_opened", []) != []:
         raise ContractError(f"stage opened restricted label roles: {stage}")
     if stage == "development_validate" and not (
@@ -391,7 +391,7 @@ def main() -> int:
         raise ContractError("controller contract fields/schema differ")
     if (
         contract["final_label_capability_open"] is not False
-        or contract["excluded_family_inventory"] != ["random_forest"]
+        or contract["excluded_family_inventory"] != ["random_forest", "adaboost"]
         or contract["watchdog_timeout_seconds"] != 7200
         or contract["guard_memory_max"] != "100G"
         or contract["overall_wall_clock_limit_seconds"] != 36_000
@@ -408,17 +408,6 @@ def main() -> int:
         ):
             raise ContractError(f"controller admission artifact differs: {path_key}")
     backend_freeze = _read(Path(str(contract["backend_freeze"])))
-    try:
-        native_library_row = backend_freeze["families"]["adaboost"]["native_library"]
-        native_library_path = Path(str(native_library_row["path"]))
-        native_library_sha256 = str(native_library_row["sha256"])
-    except (KeyError, TypeError) as exc:
-        raise ContractError("frozen native Ada library identity is absent") from exc
-    if (
-        not native_library_path.is_file()
-        or sha256_file(native_library_path) != native_library_sha256
-    ):
-        raise ContractError("frozen native Ada library identity differs")
     study_root = Path(contract["study_root"])
     resource_calibration = _read(Path(str(contract["resource_calibration"])))
     runtime_compute = runtime_compute_from_evidence(
@@ -555,13 +544,6 @@ def main() -> int:
                 virtual_path="/cap/contracts/RUNTIME_RESOURCE_ADAPTATION.json",
                 manifest_path=resource_adaptation_path,
             ))
-            if stage == "nonlinear":
-                capabilities.append(_capability(
-                    role="adaboost_native_library",
-                    host_path=native_library_path,
-                    virtual_path="/cap/native/libalgobench_adaboost_presort.so",
-                    manifest_path=Path(str(contract["backend_freeze"])),
-                ))
             if stage in {"source_preflight", "dataset_build"}:
                 capabilities.append(_capability(
                     role="source_root", host_path=Path(contract["source_root"]),

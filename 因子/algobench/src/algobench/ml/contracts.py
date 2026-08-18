@@ -420,8 +420,26 @@ def _load_no_rf_contract_bundle_v2(
         raise ContractError("activated no-RF v2 real-data admission binding differs")
     research = loaded["research_contract"]
     required = tuple(str(item) for item in research["required_family_inventory"])
+    excluded = tuple(str(item) for item in research["excluded_family_inventory"])
+    expected_excluded = ("random_forest", "adaboost")
+    permission_row = {
+        "status": "excluded_by_user_approved_contract",
+        "real_data_fit_allowed": False,
+        "task_dispatch_allowed": False,
+        "parent_eligible": False,
+        "required_for_development": False,
+        "required_for_freeze": False,
+        "required_for_bridge": False,
+        "required_for_final": False,
+    }
     if (
-        required != runtime.required_families
+        required != tuple(
+            family for family in runtime.required_families
+            if family not in expected_excluded
+        )
+        or excluded != expected_excluded
+        or research.get("random_forest") != permission_row
+        or research.get("adaboost") != permission_row
         or research.get("authorization", {}).get("formal_development") is not True
         or any(
             research.get("authorization", {}).get(key) is not False
@@ -431,6 +449,12 @@ def _load_no_rf_contract_bundle_v2(
         raise ContractError("activated no-RF v2 research authorization differs")
 
     candidates = deepcopy(dict(runtime.candidates))
+    candidates["families"] = [
+        deepcopy(item) for item in runtime.candidates["families"]
+        if str(item["family_slug"]) not in excluded
+    ]
+    candidates["required_family_inventory"] = list(required)
+    candidates["excluded_family_inventory"] = list(excluded)
     candidates["schema_version"] = str(loaded["candidate_table"]["schema_version"])
     candidates["v2_contract"] = deepcopy(loaded["candidate_table"])
     numerical = deepcopy(dict(runtime.numerical))
@@ -438,8 +462,26 @@ def _load_no_rf_contract_bundle_v2(
     stages = deepcopy(dict(runtime.stages))
     stages["schema_version"] = str(loaded["stage_protocol"]["schema_version"])
     stages["v2_contract"] = deepcopy(loaded["stage_protocol"])
+    stages["family_policy"] = {
+        "required_families": list(required),
+        "excluded_families": list(excluded),
+        "unexpected_excluded_task_policy": "fail_before_executor_start",
+        "random_forest_worker_allocation": 0,
+        "adaboost_worker_allocation": 0,
+    }
     from .runtime_resources import runtime_compute_from_evidence
     stages["runtime_compute"] = runtime_compute_from_evidence(resource, backend)
+    no_rf = deepcopy(dict(runtime.no_rf))
+    no_rf["required_family_inventory"] = list(required)
+    no_rf["excluded_family_inventory"] = [
+        {
+            "family": family,
+            "status": "excluded_by_user_approved_contract",
+            "reason": "User explicitly excluded this family from future research",
+        }
+        for family in excluded
+    ]
+    no_rf["adaboost"] = deepcopy(permission_row)
 
     artifact_hashes = {
         "performance_admission": sha256_file(admission_path),
@@ -501,8 +543,8 @@ def _load_no_rf_contract_bundle_v2(
     }
     identity["study_identity"] = logical_hash(identity)
     return NoRFContractBundle(
-        runtime.main, candidates, numerical, stages, runtime.no_rf,
-        required, runtime.excluded_families, hashes, identity,
+        runtime.main, candidates, numerical, stages, no_rf,
+        required, excluded, hashes, identity,
     )
 
 

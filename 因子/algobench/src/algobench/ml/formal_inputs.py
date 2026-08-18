@@ -28,6 +28,13 @@ _RF_FIELDS = (
     "RF_PARENT_COUNT",
     "RF_OUTPUT_TARGET_COUNT",
 )
+_ADABOOST_FIELDS = (
+    "ADABOOST_CANDIDATE_COUNT",
+    "ADABOOST_TASK_COUNT",
+    "ADABOOST_DEPENDENCY_COUNT",
+    "ADABOOST_PARENT_COUNT",
+    "ADABOOST_OUTPUT_TARGET_COUNT",
+)
 _BOUND_CONTRACTS = {
     "NO_RF_EXECUTION_STAGE_CONTRACT.json": (
         "intraday_ml_no_rf_execution_stage_contract_v2_formal_input", "business_revision",
@@ -61,13 +68,19 @@ def _is_digest(value: object) -> bool:
 def build_dag_review_fields(validation: Mapping[str, Any]) -> dict[str, Any]:
     """Copy the verified DAG counters into a fail-closed review gate."""
 
-    missing = [key for key in (*_TOPOLOGY_FIELDS, *_RF_FIELDS) if key not in validation]
+    missing = [
+        key for key in (*_TOPOLOGY_FIELDS, *_RF_FIELDS, *_ADABOOST_FIELDS)
+        if key not in validation
+    ]
     if missing:
         raise ContractError(f"DAG validation record lacks required fields: {missing}")
     topological = validation["DAG_TOPOLOGICAL_SORT_COMPLETE"]
     dangling = validation["DANGLING_PARENT_ROLE_COUNT"]
     cyclic = validation["CYCLIC_DEPENDENCY_COUNT"]
-    counters = {key: validation[key] for key in (*_TOPOLOGY_FIELDS[1:], *_RF_FIELDS)}
+    counters = {
+        key: validation[key]
+        for key in (*_TOPOLOGY_FIELDS[1:], *_RF_FIELDS, *_ADABOOST_FIELDS)
+    }
     if topological not in (True, False) or any(
         isinstance(value, bool) or not isinstance(value, int) or value < 0
         for value in counters.values()
@@ -77,13 +90,16 @@ def build_dag_review_fields(validation: Mapping[str, Any]) -> dict[str, Any]:
         topological is True
         and dangling == 0
         and cyclic == 0
-        and all(validation[key] == 0 for key in _RF_FIELDS)
+        and all(
+            validation[key] == 0 for key in (*_RF_FIELDS, *_ADABOOST_FIELDS)
+        )
     )
     return {
         "DAG_TOPOLOGICAL_SORT_COMPLETE": topological,
         "DANGLING_PARENT_ROLE_COUNT": dangling,
         "CYCLIC_DEPENDENCY_COUNT": cyclic,
         **{key: validation[key] for key in _RF_FIELDS},
+        **{key: validation[key] for key in _ADABOOST_FIELDS},
         "DAG_CLOSURE_REVIEW": "advance" if ready else "repair_and_recheck",
         "READY_FOR_PROMPT_12": ready,
     }
@@ -259,7 +275,7 @@ def validate_prompt12_formal_inputs(
         workload=workload,
         prefix="excluded",
         filename="EXCLUDED_FAMILY_INVENTORY.json",
-        expected_families=(NO_RF_FAMILY,),
+        expected_families=(NO_RF_FAMILY, "adaboost"),
         expected_revision=expected_revision,
         expected_no_rf_contract_hash=expected_no_rf_contract_hash,
         expected_selection_universe_hash=expected_selection_universe_hash,
@@ -296,8 +312,11 @@ def validate_prompt12_formal_inputs(
         "INVENTORY_REVISION_MATCH": True,
         "INVENTORY_SELECTION_UNIVERSE_MATCH": True,
         "REQUIRED_FAMILY_COUNT": len(tuple(expected_required_families)),
-        "EXCLUDED_FAMILIES": NO_RF_FAMILY,
-        **{key: expected_review_fields[key] for key in (*_TOPOLOGY_FIELDS, *_RF_FIELDS)},
+        "EXCLUDED_FAMILIES": f"{NO_RF_FAMILY},adaboost",
+        **{
+            key: expected_review_fields[key]
+            for key in (*_TOPOLOGY_FIELDS, *_RF_FIELDS, *_ADABOOST_FIELDS)
+        },
         "PROMPT_12_EXACT_PREFLIGHT": "pass",
         "READY_FOR_PROMPT_12": True,
         "FORMAL_RUN_AUTHORIZED": False,

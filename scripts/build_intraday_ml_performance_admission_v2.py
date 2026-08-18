@@ -26,7 +26,7 @@ from algobench.ml.development import (
 FIT_PHASES = {
     "coarse_screen_fit", "inner_broad_fit", "promoted_seed_fit", "outer_refit",
 }
-BOOSTING = {"adaboost", "hist_gbrt", "lightgbm", "xgboost"}
+BOOSTING = {"hist_gbrt", "lightgbm", "xgboost"}
 GPU_FAMILIES = {"ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost"}
 GIB = 1024**3
 
@@ -210,7 +210,7 @@ def main() -> int:
     }
     coarse = {family: _require_real_pass(path) for family, path in coarse_paths.items()}
     expected_coarse_backends = {
-        "adaboost": "native_cpu", "hist_gbrt": "cpu",
+        "hist_gbrt": "cpu",
         "lightgbm": "cuda", "xgboost": "cuda",
     }
     if any(
@@ -218,13 +218,6 @@ def main() -> int:
         for family, expected in expected_coarse_backends.items()
     ):
         raise RuntimeError("boosting coarse-screen backend differs from freeze")
-    if (
-        coarse["adaboost"].get("backend_identity", {}).get("library_sha256")
-        != backend.get("families", {}).get("adaboost", {}).get(
-            "native_library", {}
-        ).get("sha256")
-    ):
-        raise RuntimeError("native Ada coarse-screen library differs from freeze")
     promoted = {
         family: set(str(item) for item in row["promoted_signatures"])
         for family, row in coarse.items()
@@ -357,8 +350,6 @@ def main() -> int:
             if capacity < 1:
                 raise RuntimeError(f"runtime capacity cannot admit CPU family {family}")
             concurrency = general_concurrency
-            if family == "adaboost":
-                _, concurrency = _bound_source(policy["concurrency_artifact"])
             measured_workers, effective = _measured_effective_at_capacity(
                 concurrency, capacity,
             )
@@ -394,7 +385,7 @@ def main() -> int:
     linear = evidence["linear_equivalence"]
     pspline = evidence["pspline_equivalence"]
     checks = {
-        "all_15_family_unit_costs": set(family_rows) == set(bundle.required_families),
+        "all_14_required_family_unit_costs": set(family_rows) == set(bundle.required_families),
         "all_rows_largest_fold": all(
             _training_rows(row) == 777_192 for row in evidence.values()
         ),
@@ -466,6 +457,15 @@ def main() -> int:
         },
         "family_unit_cost_and_projection": family_rows,
         "frozen_task_inventory": task_inventory,
+        "excluded_family_zero_counts": {
+            family: {
+                "candidate_count": 0, "task_count": 0,
+                "dependency_count": 0, "dispatched_count": 0,
+                "artifact_count": 0, "parent_count": 0,
+                "output_target_count": 0,
+            }
+            for family in ("random_forest", "adaboost")
+        },
         "frozen_task_inventory_logical_hash": logical_hash(task_inventory),
         "resource_calibration": _source(args.resource_calibration),
         "runtime_resource_adaptation": _source(args.runtime_resource_adaptation),

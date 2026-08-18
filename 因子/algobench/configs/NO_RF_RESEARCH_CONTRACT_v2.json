@@ -18,6 +18,16 @@
     "required_for_bridge": false,
     "required_for_final": false
   },
+  "adaboost": {
+    "status": "excluded_by_user_approved_contract",
+    "real_data_fit_allowed": false,
+    "task_dispatch_allowed": false,
+    "parent_eligible": false,
+    "required_for_development": false,
+    "required_for_freeze": false,
+    "required_for_bridge": false,
+    "required_for_final": false
+  },
   "required_family_inventory": [
     "raw_ridge",
     "raw_lasso",
@@ -30,12 +40,11 @@
     "pspline_gam",
     "ae_ridge",
     "raw_plus_ae_ridge",
-    "adaboost",
     "hist_gbrt",
     "lightgbm",
     "xgboost"
   ],
-  "excluded_family_inventory": ["random_forest"],
+  "excluded_family_inventory": ["random_forest", "adaboost"],
   "deferred_family_inventory": ["spike_and_slab"],
   "component_contracts": {
     "numerical": "intraday_ml_numerical_algorithms_v2_no_rf",

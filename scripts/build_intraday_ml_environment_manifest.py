@@ -110,7 +110,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--uv", type=Path, required=True)
-    parser.add_argument("--adaboost-native-build", type=Path, required=True)
     args = parser.parse_args()
     output_root = args.output_root.resolve()
     freeze_path = output_root / "UV_PIP_FREEZE.txt"
@@ -145,26 +144,6 @@ def main() -> int:
         ROOT / "requirements/intraday-ml-py314.in",
     ]
     cgroup = _cgroup_boundaries()
-    native_build_path = args.adaboost_native_build.resolve()
-    native_build = json.loads(native_build_path.read_text(encoding="utf-8"))
-    native_source = Path(str(native_build.get("source", {}).get("path", "")))
-    native_library = Path(str(native_build.get("library", {}).get("path", "")))
-    native_log = Path(str(native_build.get("build_log", {}).get("path", "")))
-    if (
-        native_build.get("status") != "pass"
-        or native_build.get("source_build_exception")
-        != "adaboost_native_exact_presort"
-        or native_build.get("fast_math") is not False
-        or native_build.get("openmp") is not False
-        or native_build.get("runtime_threads") != 1
-        or any(not path.is_file() for path in (
-            native_source, native_library, native_log,
-        ))
-        or _sha256(native_source) != native_build["source"]["sha256"]
-        or _sha256(native_library) != native_build["library"]["sha256"]
-        or _sha256(native_log) != native_build["build_log"]["sha256"]
-    ):
-        raise RuntimeError("native Ada build identity differs")
     manifest: dict[str, Any] = {
         "schema_version": "intraday_ml_environment_manifest_v1", "study_id": None,
         "repo_revision": _run(["git", "-C", str(ROOT), "rev-parse", "HEAD"]).strip(),
@@ -188,17 +167,9 @@ def main() -> int:
         "distributions": distributions, "cuda_transitive_distributions": cuda_distributions,
         "retained_cuda_wheels": [{"path": value, "sha256": _sha256(Path(value))} for value in retained_wheels],
         "retained_wheel_absence_is_not_distribution_identity": not retained_wheels,
-        "native_adaboost": {
-            "build_manifest": {
-                "path": str(native_build_path), "sha256": _sha256(native_build_path),
-            },
-            "source": native_build["source"],
-            "library": native_build["library"],
-            "build_log": native_build["build_log"],
-            "compiler": native_build["compiler"],
-            "compiler_version": native_build["compiler_version"],
-            "compiler_flags": native_build["compiler_flags"],
-            "fast_math": False, "openmp": False, "runtime_threads": 1,
+        "excluded_families": {
+            "random_forest": "excluded_by_user_approved_contract",
+            "adaboost": "excluded_by_user_approved_contract",
         },
     }
     payload = json.dumps(manifest, ensure_ascii=False, indent=2, sort_keys=True, allow_nan=False) + "\n"

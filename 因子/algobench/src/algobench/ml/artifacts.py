@@ -168,7 +168,7 @@ def create_no_rf_study_manifest(
     excluded = tuple(str(value) for value in excluded_families)
     if required != tuple(no_rf_contract["required_family_inventory"]):
         raise ContractError("no-RF manifest required-family inventory differs")
-    if excluded != (NO_RF_FAMILY,):
+    if excluded not in ((NO_RF_FAMILY,), (NO_RF_FAMILY, "adaboost")):
         raise ContractError("no-RF manifest excluded-family inventory differs")
     if study_root.exists():
         raise ContractError("STUDY_ROOT must not exist before the unique study is created")
@@ -187,6 +187,9 @@ def create_no_rf_study_manifest(
         "legacy_parent_reuse": "forbidden",
         "two_stage_rf_parent_reuse": "forbidden",
         "random_forest_missing_semantics": "excluded_not_failed",
+        "adaboost_missing_semantics": (
+            "excluded_not_failed" if "adaboost" in excluded else "required"
+        ),
         "old_random_forest_artifacts_parent_eligible": False,
         "conclusion_scope": "no_rf_universe_only",
         "final_label_capability_open": False,

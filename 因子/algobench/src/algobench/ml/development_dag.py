@@ -7,14 +7,14 @@ from types import MappingProxyType
 from typing import Any, Mapping, Sequence
 
 from .contracts import ContractError, logical_hash
-from .no_rf_contract import NO_RF_FAMILY, contains_random_forest
+from .no_rf_contract import NO_RF_FAMILY, contains_adaboost, contains_random_forest
 
 
 NO_RF_MODEL_STAGE_FAMILIES: Mapping[str, tuple[str, ...]] = MappingProxyType({
     "raw_linear": ("raw_ridge", "raw_lasso", "raw_elastic_net"),
     "structural_predictive": ("pcr_ridge", "weighted_pls"),
     "nonlinear": (
-        "regression_tree", "pspline_gam", "adaboost", "hist_gbrt",
+        "regression_tree", "pspline_gam", "hist_gbrt",
         "lightgbm", "xgboost",
     ),
     "advanced_sparse": ("adaptive_lasso", "sparse_group_lasso"),
@@ -267,6 +267,15 @@ class DevelopmentDag:
             role for row in rows for role in row["produced_artifact_roles"]
             if role == NO_RF_FAMILY or role.startswith(f"{NO_RF_FAMILY}:")
         ]
+        ada_specs = [row for row in rows if "adaboost" in row["families"]]
+        ada_parents = [
+            role for row in rows for role in row["required_parent_roles"]
+            if role == "adaboost" or role.startswith("adaboost:")
+        ]
+        ada_outputs = [
+            role for row in rows for role in row["produced_artifact_roles"]
+            if role == "adaboost" or role.startswith("adaboost:")
+        ]
         return {
             "DAG_TOPOLOGICAL_SORT_COMPLETE": len(self.topological_stages) == len(self.specs),
             "DANGLING_PARENT_ROLE_COUNT": 0,
@@ -276,6 +285,11 @@ class DevelopmentDag:
             "RF_DEPENDENCY_COUNT": len(rf_parents),
             "RF_PARENT_COUNT": len(rf_parents),
             "RF_OUTPUT_TARGET_COUNT": len(rf_outputs),
+            "ADABOOST_CANDIDATE_COUNT": int("adaboost" in self.required_families),
+            "ADABOOST_TASK_COUNT": len(ada_specs),
+            "ADABOOST_DEPENDENCY_COUNT": len(ada_parents),
+            "ADABOOST_PARENT_COUNT": len(ada_parents),
+            "ADABOOST_OUTPUT_TARGET_COUNT": len(ada_outputs),
             "FREEZE_STAGE_IN_DEVELOPMENT_GRAPH": "freeze" in self._by_stage,
             "FINAL_STAGE_IN_DEVELOPMENT_GRAPH": any(
                 item in self._by_stage for item in ("bridge", "final_prediction", "final_evaluation")
@@ -324,17 +338,22 @@ def validate_no_rf_study_manifest_identity(
             if key != "study_identity"
         })
         or manifest.get("required_family_inventory") != list(required_families)
-        or manifest.get("excluded_family_inventory") != [NO_RF_FAMILY]
+        or manifest.get("excluded_family_inventory")
+        != [NO_RF_FAMILY, "adaboost"]
         or manifest.get("final_label_capability_open") is not False
         or contains_random_forest(manifest.get("runs", ()))
+        or contains_adaboost(manifest.get("runs", ()))
     ):
         raise ContractError("no-RF study manifest identity/family/capability differs")
 
 
 def _active_runs(runs: Sequence[Mapping[str, Any]]) -> tuple[Mapping[str, Any], ...]:
     active = tuple(item for item in runs if not item.get("superseded_by_run_id"))
-    if any(contains_random_forest(item) for item in active):
-        raise ContractError("random_forest run/artifact is forbidden")
+    if any(
+        contains_random_forest(item) or contains_adaboost(item)
+        for item in active
+    ):
+        raise ContractError("user-excluded family run/artifact is forbidden")
     return active
 
 

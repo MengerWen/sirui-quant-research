@@ -17,7 +17,7 @@ from algobench.ml.development_dag import (
     FULL_LIFECYCLE_REQUIRED_STAGES, validate_full_lifecycle_stage_runs,
     validate_no_rf_study_manifest_identity,
 )
-from algobench.ml.no_rf_contract import contains_random_forest
+from algobench.ml.no_rf_contract import contains_adaboost, contains_random_forest
 from algobench.ml.registry import validate_registry
 from algobench.ml.stage_runtime import Progress, add_common_stage_arguments, configure_stage_runtime, load_virtual_stage_context, parent_path
 
@@ -66,8 +66,11 @@ def main() -> int:
         if trailing[0].get("result_sha256") != sha256_file(result_path):
             raise ContractError("registered result-build hash differs from the declared study result")
         included_runs = manifest["runs"][:len(included)]
-        if contains_random_forest(included_runs) or contains_random_forest(result):
-            raise ContractError("random_forest artifact/result appeared in no-RF study")
+        if any(
+            contains_random_forest(value) or contains_adaboost(value)
+            for value in (included_runs, result)
+        ):
+            raise ContractError("user-excluded artifact/result appeared in study")
         semantics = validate_full_lifecycle_stage_runs(
             manifest["runs"],
             development_validation_sha256=development_validation_sha256,
@@ -99,10 +102,13 @@ def main() -> int:
             "freeze_prediction_evaluation_order_valid": True,
             **semantics,
             "required_family_inventory": list(bundle.required_families),
-            "excluded_family_inventory": ["random_forest"],
+            "excluded_family_inventory": list(bundle.excluded_families),
             "random_forest_missing_semantics": "excluded_not_failed",
             "random_forest_artifact_count": 0,
             "random_forest_parent_artifact_count": 0,
+            "adaboost_missing_semantics": "excluded_not_failed",
+            "adaboost_artifact_count": 0,
+            "adaboost_parent_artifact_count": 0,
             "study_identity": bundle.identity["study_identity"],
             "final_label_capability_open": False,
         }

@@ -60,7 +60,7 @@ def main() -> int:
             "included_run_ids": [run["run_id"] for run in manifest["runs"]],
             "required_stages_after_result_registration": list(DEVELOPMENT_REQUIRED_STAGES),
             "required_family_inventory": list(bundle.required_families),
-            "excluded_family_inventory": ["random_forest"],
+            "excluded_family_inventory": list(bundle.excluded_families),
             "DEVELOPMENT_STAGES_COMPLETE": True,
             "DEVELOPMENT_COMPLETE": False,
             "FULL_LIFECYCLE_COMPLETE": False,
@@ -73,6 +73,12 @@ def main() -> int:
             "FINAL_AUTHORIZED": False,
             "FINAL_LABEL_CAPABILITY_OPEN": False,
             "random_forest_artifact_count": 0,
+            "adaboost_candidate_count": 0,
+            "adaboost_task_count": 0,
+            "adaboost_dispatched_count": 0,
+            "adaboost_artifact_count": 0,
+            "adaboost_parent_count": 0,
+            "adaboost_output_target_count": 0,
             "restricted_label_roles_opened": [],
         }
         path = args.output_root / "DEVELOPMENT_STUDY_RESULT.json"

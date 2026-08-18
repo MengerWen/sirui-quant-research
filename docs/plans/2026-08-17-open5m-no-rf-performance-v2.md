@@ -99,5 +99,5 @@
 3. Measure CPU scaling, memory tokens, GPU exclusivity, and CPU/GPU overlap.
 4. Include the live parent-cgroup headroom artifact and the measured throughput at its effective worker range; parent reclaim throttling is a failed gate, not useful concurrency.
 5. Compute the per-family formula, report the deliberately non-overlapped lane sum, and gate on the measured-token overlapped DAG wall projection.
-6. If over 10 hours, profile and optimize without changing precision/data/folds; request a user decision only for AdaBoost/HistGBRT scientific-scope changes.
+6. If over 10 hours, profile and optimize without changing precision/data/folds. AdaBoost is excluded by the user's 2026-08-18 contract amendment; any HistGBRT scientific-scope change still requires a user decision.
 7. When all gates pass, prepare the one-shot identity inputs but do not launch Development without new user authorization.

@@ -77,14 +77,16 @@ def main() -> int:
                 "spike_and_slab_status": "deferred",
                 "model_level_cpcv_status": "deferred",
                 "required_family_inventory": list(bundle.required_families),
-                "excluded_family_inventory": ["random_forest"],
+                "excluded_family_inventory": list(bundle.excluded_families),
                 "random_forest_missing_semantics": "excluded_not_failed",
+                "adaboost_missing_semantics": "excluded_not_failed",
             },
             "study_identity": bundle.identity["study_identity"],
             "DEVELOPMENT_COMPLETE": True,
             "FULL_LIFECYCLE_COMPLETE": True,
             "VALIDATOR_PASSED": False,
             "random_forest_artifact_count": 0,
+            "adaboost_artifact_count": 0,
             "final_label_capability_open": False,
         }
         path = args.output_root / "ML_STUDY_RESULT.json"

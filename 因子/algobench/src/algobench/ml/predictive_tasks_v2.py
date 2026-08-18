@@ -24,13 +24,13 @@ from .task_graph import TaskGraph
 BROAD_SEED = 20260804
 PROMOTION_SEEDS = (20260817, 20260831)
 STOCHASTIC_FAMILIES = frozenset({
-    "adaboost", "lightgbm", "xgboost", "ae_ridge", "raw_plus_ae_ridge",
+    "lightgbm", "xgboost", "ae_ridge", "raw_plus_ae_ridge",
 })
 BOOSTING_FAMILIES = frozenset({
     "regression_tree", "adaboost", "hist_gbrt", "lightgbm", "xgboost",
 })
 COARSE_SCREEN_FAMILIES = frozenset({
-    "adaboost", "hist_gbrt", "lightgbm", "xgboost",
+    "hist_gbrt", "lightgbm", "xgboost",
 })
 AE_FAMILIES = frozenset({"ae_ridge", "raw_plus_ae_ridge"})
 

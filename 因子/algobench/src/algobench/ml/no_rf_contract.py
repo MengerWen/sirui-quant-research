@@ -8,6 +8,7 @@ from .contracts import ContractError
 
 
 NO_RF_FAMILY = "random_forest"
+USER_EXCLUDED_FAMILIES = ("random_forest", "adaboost")
 NO_RF_STATUS = "excluded_by_user_approved_contract"
 
 
@@ -23,6 +24,21 @@ def contains_random_forest(value: Any) -> bool:
         )
     if isinstance(value, (list, tuple, set, frozenset)):
         return any(contains_random_forest(item) for item in value)
+    return False
+
+
+def contains_adaboost(value: Any) -> bool:
+    """Detect explicit AdaBoost family identities in future-study artifacts."""
+
+    if isinstance(value, Mapping):
+        return any(
+            (str(key) in {"family", "family_slug", "model_family"}
+             and str(item) == "adaboost")
+            or contains_adaboost(item)
+            for key, item in value.items()
+        )
+    if isinstance(value, (list, tuple, set, frozenset)):
+        return any(contains_adaboost(item) for item in value)
     return False
 
 
@@ -56,8 +72,10 @@ def validate_no_rf_contract(contract: Mapping[str, Any]) -> None:
     )
     if not required or len(required) != len(set(required)) or NO_RF_FAMILY in required:
         raise ContractError("no-RF required-family inventory is invalid")
-    if excluded != (NO_RF_FAMILY,):
-        raise ContractError("no-RF excluded-family inventory must contain only random_forest")
+    if excluded not in ((NO_RF_FAMILY,), USER_EXCLUDED_FAMILIES):
+        raise ContractError("user-excluded family inventory differs")
+    if excluded == USER_EXCLUDED_FAMILIES and contract.get("adaboost") != rf:
+        raise ContractError("adaboost user-exclusion permission contract differs")
     compatibility = contract.get("compatibility", {})
     if (
         compatibility.get("compatible_with_intraday_ml_exact_contract_v1") is not False
@@ -81,10 +99,17 @@ def _validate_records(
 ) -> dict[str, Any]:
     validate_no_rf_contract(contract)
     rows = tuple(records)
-    rf = tuple(item for item in rows if _family(item) == NO_RF_FAMILY)
-    if rf:
-        raise ContractError(f"unexpected random_forest {kind} in no-RF study")
-    return {f"rf_{kind}_count": 0, f"{kind}_count": len(rows)}
+    excluded = {
+        str(item["family"]) for item in contract["excluded_family_inventory"]
+    }
+    rejected = tuple(item for item in rows if _family(item) in excluded)
+    if rejected:
+        raise ContractError(f"unexpected user-excluded family in {kind}")
+    return {
+        f"rf_{kind}_count": 0,
+        f"adaboost_{kind}_count": 0,
+        f"{kind}_count": len(rows),
+    }
 
 
 def validate_no_rf_task_inventory(
@@ -119,8 +144,11 @@ def validate_no_rf_family_universe(
     ordered = tuple(str(item) for item in families)
     if not purpose or not ordered or len(ordered) != len(set(ordered)):
         raise ContractError(f"{purpose or 'no-RF'} family universe is empty or duplicated")
-    if NO_RF_FAMILY in ordered:
-        raise ContractError(f"random_forest is forbidden in no-RF {purpose} universe")
+    excluded = {
+        str(item["family"]) for item in contract["excluded_family_inventory"]
+    }
+    if set(ordered) & excluded:
+        raise ContractError(f"user-excluded family is forbidden in {purpose} universe")
     required = tuple(str(item) for item in contract["required_family_inventory"])
     unknown = set(ordered) - set(required)
     if unknown:
@@ -132,6 +160,7 @@ def validate_no_rf_family_universe(
         "family_count": len(ordered),
         "families": list(ordered),
         "rf_count": 0,
+        "adaboost_count": 0,
         "random_forest_status": NO_RF_STATUS,
     }
 

@@ -9,7 +9,7 @@
   "status": "approved_pending_implementation",
   "supersedes": "intraday_ml_candidate_tables_v3_no_rf_for_new_no_rf_studies_only",
   "base_candidate_table": "intraday_ml_candidate_tables_v2",
-  "excluded_families": ["random_forest"],
+  "excluded_families": ["random_forest", "adaboost"],
   "required_family_inventory": [
     "raw_ridge",
     "raw_lasso",
@@ -22,7 +22,6 @@
     "pspline_gam",
     "ae_ridge",
     "raw_plus_ae_ridge",
-    "adaboost",
     "hist_gbrt",
     "lightgbm",
     "xgboost"
@@ -30,7 +29,7 @@
   "non_boosting_candidate_semantics": "unchanged_from_v3_no_rf",
   "boosting_candidate_axes": "unchanged_full_preregistered_axes_after_promotion",
   "boosting_coarse_screen": {
-    "families": ["adaboost", "hist_gbrt", "lightgbm", "xgboost"],
+    "families": ["hist_gbrt", "lightgbm", "xgboost"],
     "development_only": true,
     "candidate_scope": "all_preregistered_base_config_checkpoint_pairs",
     "context": "full_development_selection_context",
@@ -48,17 +47,6 @@
     "promotion_unit": "base_config_checkpoint_pair",
     "promoted_expansion": "all_frozen_context_folds_inner_folds_half_lives_and_existing_seed_promotion",
     "empty_or_failed_screen_action": "stop_failed",
-    "algorithmically_unreachable_candidate_policy": {
-      "scope": "adaboost_registered_checkpoint_after_executed_base_fit",
-      "allowed_terminal_reasons": [
-        "perfect_fit_zero_weighted_error",
-        "next_weak_learner_weighted_error_at_least_half"
-      ],
-      "inventory_semantics": "candidate_remains_registered_with_explicit_failed_status_and_full_diagnostics",
-      "selection_semantics": "failed_candidate_is_ineligible_and_never_silently_removed_from_audit_inventory",
-      "all_other_fit_or_numerical_failures": "stop_failed",
-      "selected_outer_refit_unreachable": "stop_failed"
-    },
     "audit": {
       "retain_all_daily_rankic": true,
       "retain_complete_ranking": true,
@@ -81,7 +69,7 @@
     "paired_se_multiplier": 2.0,
     "semantics": "unchanged"
   },
-  "adaboost_hist_gbrt_scope_change": {
+  "hist_gbrt_scope_change": {
     "automatic_substitution_or_grid_reduction": "forbidden",
     "real_data_cost_share_required": true,
     "continue_optimization_until_ten_hour_gate_passes": true

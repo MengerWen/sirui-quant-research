@@ -51,12 +51,12 @@ class FamilyAdapterRegistration:
             return family_resource_policy(self.family)
         except ContractError as exc:
             if (
-                self.family == "random_forest"
+                self.family in {"random_forest", "adaboost"}
                 and str(exc)
-                == "calibrated resource policy is absent for random_forest"
+                == f"calibrated resource policy is absent for {self.family}"
             ):
-                # The no-RF contract keeps the legacy adapter importable for
-                # terminated-study audit, but deliberately gives it no
+                # The user-exclusion contract keeps legacy adapters importable
+                # for terminated-study audit, but deliberately gives them no
                 # dispatch policy.  Any attempted RF task still fails when it
                 # requests a scheduler policy.
                 return None

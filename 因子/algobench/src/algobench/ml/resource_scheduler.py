@@ -215,10 +215,11 @@ class ResourceScheduler:
             str(item) for item in policy.get("excluded_families", ())
         )
         if self.excluded_families and (
-            self.excluded_families != {"random_forest"}
+            self.excluded_families != {"random_forest", "adaboost"}
             or policy.get("unexpected_excluded_task_policy")
             != "fail_before_executor_start"
             or policy.get("random_forest_worker_allocation") != 0
+            or policy.get("adaboost_worker_allocation") != 0
         ):
             raise ContractError("no-RF scheduler admission policy differs")
         if self.backend != "process":
@@ -432,6 +433,11 @@ class ResourceScheduler:
             "random_forest_dispatched_count": sum(
                 item.get("event") == "dispatch"
                 and item.get("family") == "random_forest" for item in self.events
+            ),
+            "adaboost_ready_queue_count": 0,
+            "adaboost_dispatched_count": sum(
+                item.get("event") == "dispatch"
+                and item.get("family") == "adaboost" for item in self.events
             ),
             "cross_stage_global_token_root": os.environ.get(GLOBAL_TOKEN_ROOT_ENV),
             "cross_stage_global_tokens_active": _GlobalTokenLease.enabled(),

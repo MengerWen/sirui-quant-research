@@ -49,7 +49,7 @@ def main() -> int:
             "business_revision": context["expected_revision"],
             "required_stages": list(DEVELOPMENT_WORK_STAGES),
             "required_family_inventory": list(bundle.required_families),
-            "excluded_family_inventory": ["random_forest"],
+            "excluded_family_inventory": list(bundle.excluded_families),
             **summary,
             "development_work_complete": True,
             "ready_for_development_result_build": True,
@@ -61,6 +61,11 @@ def main() -> int:
             "random_forest_task_count": 0,
             "random_forest_parent_count": 0,
             "random_forest_artifact_count": 0,
+            "adaboost_candidate_count": 0,
+            "adaboost_task_count": 0,
+            "adaboost_parent_count": 0,
+            "adaboost_artifact_count": 0,
+            "adaboost_output_target_count": 0,
             "restricted_label_roles_opened": [],
         }
         path = args.output_root / "DEVELOPMENT_REVIEW.json"
