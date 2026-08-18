@@ -583,11 +583,12 @@ def build_attribution_work_manifest(
         day = dataset.day(value)
         if not day.data_valid:
             continue
+        mask = day.evaluation_mask
+        rankic = daily_rankic_columns_against_ranked_returns(
+            day.features[mask], average_rank(day.raw_return[mask]),
+        )
         for index, name in enumerate(feature_names):
-            factor_daily[name].append(daily_rankic(
-                day.features[day.evaluation_mask, index],
-                day.raw_return[day.evaluation_mask],
-            ))
+            factor_daily[name].append(float(rankic[index]))
     factor_signs = {
         name: development_sign(float(np.mean(values))) for name, values in factor_daily.items()
     }
