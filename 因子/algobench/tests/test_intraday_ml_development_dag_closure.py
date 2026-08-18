@@ -248,11 +248,22 @@ def test_registered_development_validation_parent_scope_is_design_freeze_only(tm
 
 
 def test_failed_nonlinear_run_filters_explicitly_excluded_adaboost(tmp_path: Path) -> None:
-    research = json.loads(
-        (CONFIGS / "NO_RF_RESEARCH_CONTRACT_v2.json").read_text(encoding="utf-8")
+    legacy = _bundle()
+    research = json.loads(json.dumps(legacy.no_rf))
+    required = tuple(
+        family for family in legacy.required_families if family != "adaboost"
     )
-    required = tuple(research["required_family_inventory"])
-    excluded = tuple(research["excluded_family_inventory"])
+    excluded = ("random_forest", "adaboost")
+    research["required_family_inventory"] = list(required)
+    research["excluded_family_inventory"] = [
+        {
+            "family": family,
+            "status": "excluded_by_user_approved_contract",
+            "reason": "User explicitly excluded this family from future research",
+        }
+        for family in excluded
+    ]
+    research["adaboost"] = dict(research["random_forest"])
     assert "adaboost" not in required
     assert "adaboost" in excluded
     identity = {
