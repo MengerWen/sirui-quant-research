@@ -347,6 +347,58 @@ def _fit_shared_ae_candidates(
     return predictors, diagnostics, solve_seconds, statistics_seconds
 
 
+def _batched_ae_predictions(
+    candidates: Sequence[PredictiveCandidate],
+    predictors: Mapping[str, AEPredictor],
+    validation_days: Mapping[str, Any],
+    validation_dates: Sequence[str],
+) -> dict[tuple[str, str], np.ndarray]:
+    """Predict every Ridge head with one GEMM per representation/head family."""
+
+    grouped: dict[int, list[PredictiveCandidate]] = {}
+    for candidate in candidates:
+        predictor = predictors.get(candidate.candidate_id)
+        if not isinstance(predictor, AEPredictor):
+            raise ContractError("batched AE prediction received a non-AE predictor")
+        grouped.setdefault(id(predictor.autoencoder), []).append(candidate)
+    output: dict[tuple[str, str], np.ndarray] = {}
+    for date_value in validation_dates:
+        day = validation_days[date_value]
+        raw = np.asarray(day.features[day.prediction_mask], dtype=np.float64)
+        for model_candidates in grouped.values():
+            representative = predictors[model_candidates[0].candidate_id]
+            latent = representative.encode(raw)
+            for raw_plus in (False, True):
+                subset = [
+                    item for item in model_candidates
+                    if predictors[item.candidate_id].raw_plus is raw_plus
+                ]
+                if not subset:
+                    continue
+                design = np.column_stack((raw, latent)) if raw_plus else latent
+                coefficients = np.column_stack([
+                    predictors[item.candidate_id].ridge.coefficient
+                    for item in subset
+                ])
+                intercepts = np.asarray([
+                    predictors[item.candidate_id].ridge.intercept
+                    for item in subset
+                ], dtype=np.float64)
+                matrix = np.asarray(
+                    design @ coefficients + intercepts[None, :],
+                    dtype=np.float64,
+                )
+                for column, candidate in enumerate(subset):
+                    output[(candidate.candidate_id, date_value)] = matrix[:, column]
+    expected = {
+        (candidate.candidate_id, date_value)
+        for candidate in candidates for date_value in validation_dates
+    }
+    if set(output) != expected:
+        raise ContractError("batched AE prediction lost a registered candidate/date")
+    return output
+
+
 def _execute_fit(
     task: TaskSpec, candidates: Sequence[PredictiveCandidate], manifest: Mapping[str, Any],
     folds: Mapping[str, Any], candidate_table: Mapping[str, Any], feature_root: Path,
@@ -466,10 +518,26 @@ def _execute_fit(
                 predictors.update(result.predictors)
         phase_seconds["solve"] = time.perf_counter() - started_fit
     score_arrays: dict[str, np.ndarray] = {}
-    ae_latent_by_model_and_date: dict[tuple[int, str], np.ndarray] = {}
     records = []
     predict_seconds = 0.0
     evaluate_seconds = 0.0
+    ae_batched_predictions: dict[tuple[str, str], np.ndarray] = {}
+    ae_candidates = tuple(
+        item for item in active
+        if isinstance(predictors[item.candidate_id], AEPredictor)
+    )
+    if ae_candidates:
+        started_predict = time.perf_counter()
+        ae_batched_predictions = _batched_ae_predictions(
+            ae_candidates,
+            {
+                item.candidate_id: predictors[item.candidate_id]
+                for item in ae_candidates
+            },
+            validation_days,
+            validation_dates,
+        )
+        predict_seconds += time.perf_counter() - started_predict
     for candidate in active:
         daily_values = []
         keys: dict[str, str] = {}
@@ -484,14 +552,9 @@ def _execute_fit(
                     iteration_range=(0, predictor.checkpoint),
                 )
             elif isinstance(predictor, AEPredictor):
-                ae_key = (id(predictor.autoencoder), date_value)
-                latent = ae_latent_by_model_and_date.get(ae_key)
-                if latent is None:
-                    latent = predictor.encode(day.features[day.prediction_mask])
-                    ae_latent_by_model_and_date[ae_key] = latent
-                predicted = predictor.predict_from_latent(
-                    day.features[day.prediction_mask], latent,
-                )
+                predicted = ae_batched_predictions[
+                    (candidate.candidate_id, date_value)
+                ]
             else:
                 predicted = predictor.predict(day.features[day.prediction_mask])
             predicted = np.asarray(predicted, dtype=np.float64)

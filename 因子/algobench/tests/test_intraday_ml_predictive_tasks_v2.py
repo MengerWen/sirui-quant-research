@@ -5,8 +5,8 @@ from datetime import date, timedelta
 
 from algobench.ml.model_adapters import PredictiveCandidate
 from algobench.ml.predictive_execution_v2 import (
-    TASK_PHASES, _execution_devices, _fit_shared_ae_candidates, _phase_record,
-    _ranking, _signature,
+    TASK_PHASES, _batched_ae_predictions, _execution_devices,
+    _fit_shared_ae_candidates, _phase_record, _ranking, _signature,
 )
 from algobench.ml.predictive_tasks_v2 import build_fine_predictive_task_graph_v2
 
@@ -108,6 +108,21 @@ def test_fine_executor_fits_one_ae_and_two_statistics_for_all_shared_heads(
     assert len(diagnostics) == len(candidates)
     assert solve_seconds >= 0.0
     assert statistics_seconds >= 0.0
+
+    from types import SimpleNamespace
+
+    day = SimpleNamespace(
+        features=x[:13], prediction_mask=np.ones(13, dtype=bool),
+    )
+    batched = _batched_ae_predictions(
+        candidates, predictors, {"2025-01-02": day}, ("2025-01-02",),
+    )
+    for candidate in candidates:
+        expected = predictors[candidate.candidate_id].predict(x[:13])
+        np.testing.assert_allclose(
+            batched[(candidate.candidate_id, "2025-01-02")],
+            expected, rtol=1e-14, atol=1e-14,
+        )
 
 
 def test_fine_graph_has_context_inner_h_configuration_fit_units_and_reducers() -> None:
