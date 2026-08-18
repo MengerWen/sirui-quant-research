@@ -328,3 +328,22 @@ def test_dag_closure_review_exclusion_refresh_is_idempotent() -> None:
     assert module._excluded_family_baseline(
         expected, adaboost_excluded=True,
     ) == expected
+
+
+def test_dag_closure_review_allows_execution_only_identity_refresh() -> None:
+    script = REPO / "scripts/build_intraday_ml_dag_closure_review.py"
+    spec = importlib.util.spec_from_file_location("dag_closure_review_identity", script)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    checks = {
+        "business_revision_changed": True,
+        "manifest_hash_changed": True,
+        "study_identity_changed": True,
+        "candidate_table_hash_changed": False,
+        "numerical_identity_changed": False,
+        "protocol_hash_changed": True,
+    }
+    assert module._execution_identity_rotated(checks) is True
+    checks["protocol_hash_changed"] = False
+    assert module._execution_identity_rotated(checks) is False

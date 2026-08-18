@@ -61,6 +61,18 @@ def _excluded_family_baseline(
     return families
 
 
+def _execution_identity_rotated(changed_checks: dict[str, bool]) -> bool:
+    """Return whether a formal-input refresh has a genuinely new execution identity."""
+
+    required = (
+        "business_revision_changed",
+        "manifest_hash_changed",
+        "study_identity_changed",
+        "protocol_hash_changed",
+    )
+    return all(changed_checks[key] for key in required)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config-dir", type=Path, required=True)
@@ -203,7 +215,13 @@ def main() -> int:
         ),
         "protocol_hash_changed": old_hashes.get("protocol") != bundle.logical_hashes["protocol"],
     }
-    if not all(changed_checks.values()):
+    # A later execution-only refresh must rotate the execution identity without
+    # pretending that the already-frozen scientific search space changed.  The
+    # candidate and numerical hashes are therefore audit fields, not mandatory
+    # changes on every regeneration.  Protocol, manifest and study identity do
+    # have to move with the business revision so stale formal inputs cannot be
+    # reused under a new runtime implementation.
+    if not _execution_identity_rotated(changed_checks):
         raise ContractError(f"formal input execution identity did not change: {changed_checks}")
 
     progress_contract = {
