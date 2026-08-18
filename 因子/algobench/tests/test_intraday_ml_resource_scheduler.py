@@ -232,7 +232,7 @@ def test_scheduler_treats_task_ids_as_opaque_not_filesystem_paths() -> None:
     assert result[0].value == 16
 
 
-def test_gpu_tasks_keep_one_family_worker_and_isolate_native_backends() -> None:
+def test_gpu_tasks_recycle_processes_and_isolate_native_backends() -> None:
     scheduler = ResourceScheduler(_contract(), memory_reader=lambda: 0)
     tasks = (
         ScheduledTask(
@@ -252,12 +252,14 @@ def test_gpu_tasks_keep_one_family_worker_and_isolate_native_backends() -> None:
     )
     results = scheduler.run(tasks)
     by_id = {item.task_id: item.value for item in results}
-    assert by_id["gpu-1"] == by_id["gpu-2"]
+    assert by_id["gpu-1"] != by_id["gpu-2"]
     assert by_id["cpu"] != by_id["gpu-1"]
     assert by_id["gpu-other-family"] != by_id["gpu-1"]
     record = scheduler.contract_record()
-    assert record["gpu_executor"] == "dedicated_single_process_per_family"
-    assert record["gpu_worker_process_affinity"] == "stable_within_family_and_stage"
+    assert record["gpu_executor"] == "dedicated_fresh_process_per_gpu_task"
+    assert record["gpu_worker_process_affinity"] == (
+        "one_task_per_process_with_family_executor_isolation"
+    )
 
 
 def test_ready_gpu_lane_reserves_host_tokens_before_higher_cost_cpu_lpt() -> None:

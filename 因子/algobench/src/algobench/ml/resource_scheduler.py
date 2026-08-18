@@ -491,17 +491,19 @@ class ResourceScheduler:
             ExitStack() as gpu_executor_stack,
             _GlobalGpuHostReservation() as gpu_host_reservation,
         ):
-            # Native GPU runtimes are safe and cache-efficient within one
-            # family, but loading LightGBM-CUDA and XGBoost-CUDA in the same
-            # long-lived Python worker can terminate the process below the
-            # Python exception boundary.  Keep one lazy single-process pool
-            # per family.  The global GPU token still makes device execution
-            # mutually exclusive, so this changes process isolation only.
+            # Native CUDA contexts are isolated by family and by task.  A real
+            # formal LightGBM run reached a native quantized-gradient illegal
+            # memory access only after earlier GPU tasks, while the exact same
+            # 192-candidate task and task sequence passed in fresh diagnostic
+            # processes.  Recycling after every task releases all driver and
+            # library state without changing candidates, seeds, or numerics.
+            # Disk-backed LightGBM bins retain the expensive safe cache.
             gpu_executors = {
                 family: gpu_executor_stack.enter_context(ProcessPoolExecutor(
                     max_workers=1,
                     initializer=self.worker_initializer,
                     initargs=self.worker_initargs,
+                    max_tasks_per_child=1,
                 ))
                 for family in gpu_families
             }
@@ -759,6 +761,8 @@ class ResourceScheduler:
             "gpu_starvation_prevention": (
                 "kernel_host_reservation_then_atomic_cpu_gpu_admission"
             ),
-            "gpu_executor": "dedicated_single_process_per_family",
-            "gpu_worker_process_affinity": "stable_within_family_and_stage",
+            "gpu_executor": "dedicated_fresh_process_per_gpu_task",
+            "gpu_worker_process_affinity": (
+                "one_task_per_process_with_family_executor_isolation"
+            ),
         }

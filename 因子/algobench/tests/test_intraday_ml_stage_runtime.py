@@ -55,8 +55,10 @@ def test_every_runtime_compute_leaf_has_one_executable_consumer_path() -> None:
     )
     assert normalized["gpu_device"] == "cuda:0"
     assert normalized["scheduler_backend"] == "process"
-    assert normalized["gpu_executor"] == "dedicated_single_process_per_family"
-    assert normalized["gpu_worker_process_affinity"] == "stable_within_family_and_stage"
+    assert normalized["gpu_executor"] == "dedicated_fresh_process_per_gpu_task"
+    assert normalized["gpu_worker_process_affinity"] == (
+        "one_task_per_process_with_family_executor_isolation"
+    )
 
 
 def test_real_evidence_overrides_legacy_runtime_compute() -> None:

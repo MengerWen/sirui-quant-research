@@ -80,8 +80,10 @@ def runtime_compute_from_evidence(
         },
         "scheduler": {
             "backend": "process",
-            "gpu_executor": "dedicated_single_process_per_family",
-            "gpu_worker_process_affinity": "stable_within_family_and_stage",
+            "gpu_executor": "dedicated_fresh_process_per_gpu_task",
+            "gpu_worker_process_affinity": (
+                "one_task_per_process_with_family_executor_isolation"
+            ),
             "upward_adaptation": "forbidden_after_freeze",
             "safety_down_throttle": "allowed_and_logged",
         },

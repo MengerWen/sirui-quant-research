@@ -177,8 +177,8 @@
   },
   "scheduler_contract": {
     "kind": "cross_stage_global_ready_queue",
-    "stage_gpu_executor": "dedicated_single_process_per_family",
-    "gpu_worker_process_affinity": "stable_within_family_and_stage",
+    "stage_gpu_executor": "dedicated_fresh_process_per_gpu_task",
+    "gpu_worker_process_affinity": "one_task_per_process_with_family_executor_isolation",
     "cross_stage_gpu_mutual_exclusion": "global_gpu0_file_lock",
     "direct_unscheduled_gpu_fit_and_prediction": "must_acquire_the_same_calibrated_global_family_lease",
     "scheduler_worker_nested_lease": "suppressed_by_process_local_managed_lease_context",
