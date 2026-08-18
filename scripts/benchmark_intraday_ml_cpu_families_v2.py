@@ -30,7 +30,7 @@ from algobench.ml.splits import inner_walk_forward
 
 FAMILIES = (
     "adaptive_lasso", "sparse_group_lasso", "pcr_ridge", "weighted_pls",
-    "regression_tree", "adaboost", "hist_gbrt",
+    "regression_tree", "hist_gbrt",
 )
 
 
@@ -46,8 +46,6 @@ def _complexity(item):
         return (int(hp["dimension"]),)
     if item.family == "regression_tree":
         return (int(hp["max_depth"]), -float(hp["min_weight_fraction_leaf"]))
-    if item.family == "adaboost":
-        return (int(item.checkpoint or 0), int(hp["base_depth"]), float(hp["learning_rate"]))
     return (
         int(item.checkpoint or 0),
         int(hp.get("max_leaf_nodes") or 2 ** int(hp.get("max_depth") or 1)),

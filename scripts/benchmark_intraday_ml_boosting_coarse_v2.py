@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import ProcessPoolExecutor
 import json
-import os
 from pathlib import Path
 import resource
 import sys
@@ -30,12 +29,11 @@ from algobench.ml.development import (
 from algobench.ml.metrics import daily_rankic
 from algobench.ml.model_adapters import (
     BoosterPredictor, fit_checkpoint_group_result,
-    is_registered_adaboost_checkpoint_unreachable,
 )
 from algobench.ml.splits import inner_walk_forward
 
 
-FAMILIES = ("adaboost", "hist_gbrt", "lightgbm", "xgboost")
+FAMILIES = ("hist_gbrt", "lightgbm", "xgboost")
 
 
 def _inputs(dataset_root: Path) -> tuple[dict[str, Any], dict[str, Any], DevelopmentDataset]:
@@ -97,14 +95,10 @@ def _fit_groups(
                 pspline_gram_row_block_size=50_000,
             )
         fit_seconds = time.perf_counter() - started
-        fatal = tuple(
-            item for item in result.failures
-            if not is_registered_adaboost_checkpoint_unreachable(item)
-        )
-        if fatal:
+        if result.failures:
             raise RuntimeError("; ".join(
                 f"{item.candidate_id}:{item.reason}:{item.error}"
-                for item in fatal
+                for item in result.failures
             ))
         failed_candidate_ids = {
             item.candidate_id for item in result.failures
@@ -167,9 +161,6 @@ def main() -> int:
     parser.add_argument("--candidate-table", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--cpu-workers", type=int, default=4)
-    parser.add_argument(
-        "--adaboost-device", choices=("cpu", "native_cpu"), default="cpu",
-    )
     args = parser.parse_args()
     manifest, fold, _dataset = _inputs(args.dataset_root)
     table = yaml.safe_load(args.candidate_table.read_text(encoding="utf-8"))
@@ -178,10 +169,7 @@ def main() -> int:
     ) if item.half_life == 120)
     groups = _candidate_groups(candidates)
     group_ids = tuple(tuple(item.candidate_id for item in group) for group in groups)
-    device = (
-        "cuda" if args.family in {"lightgbm", "xgboost"}
-        else args.adaboost_device if args.family == "adaboost" else "cpu"
-    )
+    device = "cuda" if args.family in {"lightgbm", "xgboost"} else "cpu"
     started = time.perf_counter()
     if device in {"cpu", "native_cpu"}:
         workers = min(args.cpu_workers, len(group_ids))
@@ -229,14 +217,6 @@ def main() -> int:
     })
     seed = selector["seed"]
     backend_identity = None
-    if device == "native_cpu":
-        library = Path(os.environ.get("ALGOBENCH_ADABOOST_NATIVE_LIBRARY", ""))
-        if not library.is_file():
-            raise RuntimeError("native Ada coarse screen library identity is absent")
-        backend_identity = {
-            "library_path": str(library.resolve()),
-            "library_sha256": sha256_file(library),
-        }
     payload = {
         "schema_version": "intraday_ml_boosting_coarse_real_v2",
         "status": "pass", "synthetic_or_sampled_data_used": False,
