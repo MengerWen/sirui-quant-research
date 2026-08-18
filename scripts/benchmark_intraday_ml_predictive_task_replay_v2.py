@@ -123,7 +123,10 @@ def main() -> int:
         "--lightgbm-gradient-mode", choices=("quantized", "full_precision"),
         default="quantized",
     )
+    parser.add_argument("--repeat-count", type=int, default=1)
     args = parser.parse_args()
+    if args.repeat_count <= 0:
+        raise RuntimeError("repeat count must be positive")
 
     if any(os.environ.get(key) != "1" for key in (
         "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
@@ -173,15 +176,23 @@ def main() -> int:
     started = time.perf_counter()
     status = "pass"
     error = None
-    result = None
-    try:
-        result = _execute_task(task)
-    except BaseException as exc:
-        status = "fail"
-        error = {
-            "type": type(exc).__name__, "message": str(exc),
-            "traceback": traceback.format_exc(),
-        }
+    results = []
+    repeat_seconds = []
+    for repeat_index in range(args.repeat_count):
+        if repeat_index:
+            shutil.rmtree(shard_root / task.task_id, ignore_errors=True)
+        repeat_started = time.perf_counter()
+        try:
+            results.append(_execute_task(task))
+        except BaseException as exc:
+            status = "fail"
+            error = {
+                "repeat_index": repeat_index, "type": type(exc).__name__,
+                "message": str(exc), "traceback": traceback.format_exc(),
+            }
+            break
+        finally:
+            repeat_seconds.append(time.perf_counter() - repeat_started)
     elapsed = time.perf_counter() - started
     payload = {
         "schema_version": "intraday_ml_predictive_task_real_replay_v2",
@@ -191,18 +202,23 @@ def main() -> int:
         "source_task_id": original.task_id, "replay_task_id": task.task_id,
         "family": task.family, "half_life_filter": args.half_life,
         "gradient_mode": args.lightgbm_gradient_mode,
+        "requested_repeat_count": args.repeat_count,
+        "completed_repeat_count": len(results),
+        "repeat_seconds": repeat_seconds,
         "candidate_count_before_promotion": len(
             task.selection_context["candidate_ids"]
         ),
         "dataset_manifest_sha256": sha256_file(args.dataset_manifest),
         "task_inventory_sha256": sha256_file(args.task_inventory),
-        "elapsed_seconds": elapsed, "result": result, "error": error,
+        "elapsed_seconds": elapsed, "results": results, "error": error,
     }
     atomic_write_json(args.output, payload)
     print(json.dumps({
         "status": status, "source_task_id": original.task_id,
         "replay_task_id": task.task_id, "half_life_filter": args.half_life,
         "gradient_mode": args.lightgbm_gradient_mode,
+        "requested_repeat_count": args.repeat_count,
+        "completed_repeat_count": len(results),
         "candidate_count_before_promotion": payload[
             "candidate_count_before_promotion"
         ],
