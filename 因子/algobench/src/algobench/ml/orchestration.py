@@ -365,6 +365,7 @@ def render_launcher(
     capability_by_role = {item["role"]: item for item in capabilities}
     runtime = _runtime_compute(ctx["config_dir"], capabilities)
     cpu = runtime["cpu"]
+    memory = runtime["memory"]
     gpu = runtime["gpu"]
     global_memory_capacity_bytes = _effective_global_memory_capacity_bytes(
         runtime, capability_by_role,

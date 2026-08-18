@@ -294,9 +294,13 @@ def test_launcher_applies_hash_bound_downward_memory_capacity(
         "mode": "ro", "manifest_path": str(adaptation),
         "manifest_sha256": sha256_file(adaptation),
     }]
+    context_path = tmp_path / "STAGE_CONTEXT.json"
+    context_path.write_text(
+        json.dumps(value, sort_keys=True) + "\n", encoding="utf-8",
+    )
 
     rendered = render_stage_business_launcher(
-        value, context_path=tmp_path / "STAGE_CONTEXT.json",
+        value, context_path=context_path,
     )
 
     assert "ALGOBENCH_ML_GLOBAL_MEMORY_CAPACITY_BYTES" in rendered
