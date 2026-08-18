@@ -146,6 +146,9 @@
   },
   "scheduler_contract": {
     "kind": "cross_stage_global_ready_queue",
+    "stage_gpu_executor": "dedicated_single_process",
+    "gpu_worker_process_affinity": "stable_within_stage",
+    "cross_stage_gpu_mutual_exclusion": "global_gpu0_file_lock",
     "readiness": "all_dag_parent_roles_complete_and_validated",
     "ordering": "measured_longest_processing_time_first",
     "cost_features": [

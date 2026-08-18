@@ -67,6 +67,8 @@ def runtime_compute_from_evidence(
         },
         "scheduler": {
             "backend": "process",
+            "gpu_executor": "dedicated_single_process",
+            "gpu_worker_process_affinity": "stable_within_stage",
             "upward_adaptation": "forbidden_after_freeze",
             "safety_down_throttle": "allowed_and_logged",
         },

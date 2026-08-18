@@ -277,7 +277,11 @@ class ResourceScheduler:
         throttled = False
         announced: set[str] = set()
         last_heartbeat = time.monotonic()
-        with tempfile.TemporaryDirectory(prefix="algobench-scheduler-") as marker_root, ProcessPoolExecutor(max_workers=self.cpu_limit) as executor:
+        with (
+            tempfile.TemporaryDirectory(prefix="algobench-scheduler-") as marker_root,
+            ProcessPoolExecutor(max_workers=self.cpu_limit) as cpu_executor,
+            ProcessPoolExecutor(max_workers=1) as gpu_executor,
+        ):
             while pending or active:
                 observed_memory = self.memory_reader()
                 if observed_memory >= self.terminate_bytes:
@@ -321,6 +325,9 @@ class ResourceScheduler:
                                 task.task_id.encode("utf-8")
                             ).hexdigest()
                             marker = Path(marker_root) / f"{marker_name}.pid"
+                            executor = (
+                                gpu_executor if request.gpu_tokens else cpu_executor
+                            )
                             future = executor.submit(
                                 _execute, task.function, task.args, dict(task.kwargs or {}),
                                 str(marker), request,
@@ -446,4 +453,6 @@ class ResourceScheduler:
             ),
             "cross_stage_global_token_root": os.environ.get(GLOBAL_TOKEN_ROOT_ENV),
             "cross_stage_global_tokens_active": _GlobalTokenLease.enabled(),
+            "gpu_executor": "dedicated_single_process",
+            "gpu_worker_process_affinity": "stable_within_stage",
         }

@@ -28,7 +28,9 @@ RUNTIME_COMPUTE_CONSUMPTION_PATHS = frozenset({
     "cpu.torch_num_threads", "cpu.torch_num_interop_threads", "cpu.torch_dataloader_workers",
     "memory.dispatch_budget", "memory.memory_high", "memory.memory_max", "memory.swap_max",
     "gpu.allowed_families", "gpu.workers", "gpu.device", "gpu.memory_budget", "gpu.exclusive_lock",
-    "scheduler.backend", "scheduler.upward_adaptation", "scheduler.safety_down_throttle",
+    "scheduler.backend", "scheduler.gpu_executor",
+    "scheduler.gpu_worker_process_affinity", "scheduler.upward_adaptation",
+    "scheduler.safety_down_throttle",
 })
 _THREADPOOL_LIMITER: Any | None = None
 
@@ -69,6 +71,8 @@ def resolve_runtime_compute(stage_contract: Mapping[str, Any]) -> Mapping[str, A
         gpu_memory_budget = _resource_bytes(gpu["memory_budget"], field="gpu.memory_budget")
         gpu_lock = str(gpu["exclusive_lock"])
         scheduler_backend = str(scheduler["backend"])
+        gpu_executor = str(scheduler["gpu_executor"])
+        gpu_worker_process_affinity = str(scheduler["gpu_worker_process_affinity"])
         upward_adaptation = str(scheduler["upward_adaptation"])
         safety_down_throttle = str(scheduler["safety_down_throttle"])
     except (KeyError, TypeError, ValueError) as exc:
@@ -92,6 +96,8 @@ def resolve_runtime_compute(stage_contract: Mapping[str, Any]) -> Mapping[str, A
         raise ContractError("enabled GPU runtime contract is inconsistent")
     if (
         scheduler_backend != "process"
+        or gpu_executor != "dedicated_single_process"
+        or gpu_worker_process_affinity != "stable_within_stage"
         or upward_adaptation != "forbidden_after_freeze"
         or safety_down_throttle != "allowed_and_logged"
     ):
@@ -106,6 +112,8 @@ def resolve_runtime_compute(stage_contract: Mapping[str, Any]) -> Mapping[str, A
         "gpu_allowed_families": allowed_families, "gpu_workers": gpu_workers,
         "gpu_device": gpu_device, "gpu_memory_budget_bytes": gpu_memory_budget,
         "gpu_exclusive_lock": gpu_lock, "scheduler_backend": scheduler_backend,
+        "gpu_executor": gpu_executor,
+        "gpu_worker_process_affinity": gpu_worker_process_affinity,
         "upward_adaptation": upward_adaptation,
         "safety_down_throttle": safety_down_throttle,
     }

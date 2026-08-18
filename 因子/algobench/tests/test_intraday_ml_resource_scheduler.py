@@ -31,6 +31,10 @@ def _square(value: int) -> int:
     return value * value
 
 
+def _pid() -> int:
+    return os.getpid()
+
+
 def _fail_once(marker: str, value: int) -> int:
     path = Path(marker)
     if not path.exists():
@@ -214,6 +218,29 @@ def test_scheduler_treats_task_ids_as_opaque_not_filesystem_paths() -> None:
     ),))
     assert result[0].task_id == task_id
     assert result[0].value == 16
+
+
+def test_gpu_tasks_keep_one_stage_worker_while_cpu_uses_a_separate_pool() -> None:
+    scheduler = ResourceScheduler(_contract(), memory_reader=lambda: 0)
+    tasks = (
+        ScheduledTask(
+            "gpu-1", "xgboost", ResourceRequest(1, 1024**2, 1), _pid,
+        ),
+        ScheduledTask(
+            "cpu", "raw_ridge", ResourceRequest(1, 1024**2, 0), _pid,
+        ),
+        ScheduledTask(
+            "gpu-2", "xgboost", ResourceRequest(1, 1024**2, 1), _pid,
+            dependencies=("gpu-1",),
+        ),
+    )
+    results = scheduler.run(tasks)
+    by_id = {item.task_id: item.value for item in results}
+    assert by_id["gpu-1"] == by_id["gpu-2"]
+    assert by_id["cpu"] != by_id["gpu-1"]
+    record = scheduler.contract_record()
+    assert record["gpu_executor"] == "dedicated_single_process"
+    assert record["gpu_worker_process_affinity"] == "stable_within_stage"
 
 
 def test_worker_failure_retries_same_task_without_losing_completed_work(tmp_path: Path) -> None:
