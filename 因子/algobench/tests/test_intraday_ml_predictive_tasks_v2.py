@@ -5,7 +5,8 @@ from datetime import date, timedelta
 
 from algobench.ml.model_adapters import PredictiveCandidate
 from algobench.ml.predictive_execution_v2 import (
-    TASK_PHASES, _execution_devices, _phase_record, _ranking, _signature,
+    TASK_PHASES, _execution_devices, _fit_shared_ae_candidates, _phase_record,
+    _ranking, _signature,
 )
 from algobench.ml.predictive_tasks_v2 import build_fine_predictive_task_graph_v2
 
@@ -42,6 +43,71 @@ def _boosting_candidates() -> tuple[PredictiveCandidate, ...]:
                 ))
                 order += 1
     return tuple(rows)
+
+
+def test_fine_executor_fits_one_ae_and_two_statistics_for_all_shared_heads(
+    monkeypatch,
+) -> None:
+    import numpy as np
+    import pytest
+
+    torch = pytest.importorskip("torch")
+    import algobench.ml.predictive_execution_v2 as execution
+
+    class FakeAutoencoder(torch.nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.encoder = torch.nn.Linear(127, 5, bias=False)
+            torch.nn.init.constant_(self.encoder.weight, 0.01)
+
+    fit_calls = 0
+    statistics_calls = 0
+
+    def fake_fit(*args, **kwargs):
+        nonlocal fit_calls
+        fit_calls += 1
+        return FakeAutoencoder().to(kwargs["device"]), {"selected_epoch": 1}
+
+    original_statistics = execution.prepare_weighted_sufficient_statistics
+
+    def counted_statistics(*args, **kwargs):
+        nonlocal statistics_calls
+        statistics_calls += 1
+        return original_statistics(*args, **kwargs)
+
+    monkeypatch.setattr(execution, "fit_autoencoder", fake_fit)
+    monkeypatch.setattr(
+        execution, "prepare_weighted_sufficient_statistics", counted_statistics,
+    )
+    candidates = tuple(
+        PredictiveCandidate(
+            f"{family}-{value}", family, f"{family}-{value}", 120,
+            {"dimension": 5, "normalized_lambda": value}, None, order,
+        )
+        for order, (family, value) in enumerate((
+            ("ae_ridge", 1.0), ("ae_ridge", 0.1),
+            ("raw_plus_ae_ridge", 1.0),
+            ("raw_plus_ae_ridge", 0.1),
+        ))
+    )
+    rng = np.random.default_rng(20260818)
+    x = rng.normal(size=(48, 127))
+    y = rng.normal(size=48)
+    weight = np.linspace(0.5, 1.5, 48)
+    predictors, diagnostics, solve_seconds, statistics_seconds = (
+        _fit_shared_ae_candidates(
+            candidates, {120: (x, y, weight, np.arange(48))},
+            seed=20260804, fit_context_id="outer_01:inner_01", device="cpu",
+        )
+    )
+
+    assert fit_calls == 1
+    assert statistics_calls == 2
+    assert set(predictors) == {item.candidate_id for item in candidates}
+    assert len({id(item.autoencoder) for item in predictors.values()}) == 1
+    assert len(diagnostics) == len(candidates)
+    assert solve_seconds >= 0.0
+    assert statistics_seconds >= 0.0
 
 
 def test_fine_graph_has_context_inner_h_configuration_fit_units_and_reducers() -> None:

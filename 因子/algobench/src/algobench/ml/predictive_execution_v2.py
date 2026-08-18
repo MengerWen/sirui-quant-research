@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from .artifacts import atomic_write_json, sha256_file
+from .autoencoders import fit_autoencoder
 from .backend_contract import family_backend
 from .bootstrap import paired_one_se
 from .contracts import ContractError, logical_hash
@@ -23,8 +24,13 @@ from .development import (
 )
 from .execution_contracts import TaskSpec
 from .metrics import daily_rankic
+from .linear_models import (
+    fit_weighted_ridge_from_statistics,
+    prepare_weighted_sufficient_statistics,
+)
 from .model_adapters import (
-    AEPredictor, BoosterPredictor, PredictiveCandidate, fit_checkpoint_group_result,
+    AEPredictor, BoosterPredictor, CheckpointGroupDiagnostics,
+    PredictiveCandidate, fit_checkpoint_group_result,
     is_registered_adaboost_checkpoint_unreachable,
 )
 from .orchestration import materialize_task_inventory
@@ -172,6 +178,90 @@ def _dataset(manifest: Mapping[str, Any], feature_root: Path, label_root: Path, 
     )
 
 
+def _fit_shared_ae_candidates(
+    candidates: Sequence[PredictiveCandidate],
+    fit_data: Mapping[int, tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]],
+    *,
+    seed: int,
+    fit_context_id: str,
+    device: str,
+) -> tuple[dict[str, AEPredictor], list[dict[str, Any]], float, float]:
+    """Fit each shared ``(H, K, seed)`` AE once and reuse two Ridge statistics.
+
+    The immutable task inventory already groups all nine AE-only and all nine
+    raw-plus-AE Ridge heads for one representation.  The old executor undid
+    that grouping through the generic one-candidate checkpoint adapter: it
+    encoded the complete training fold and rebuilt a weighted Gram once per
+    head.  This path retains every registered candidate while making the
+    execution boundary match the frozen task boundary.
+    """
+
+    if not fit_context_id:
+        raise ContractError("shared AE fit context must be nonempty")
+    if not candidates or any(
+        item.family not in {"ae_ridge", "raw_plus_ae_ridge"}
+        for item in candidates
+    ):
+        raise ContractError("shared AE fit requires only registered AE Ridge heads")
+    grouped: dict[tuple[int, int], list[PredictiveCandidate]] = {}
+    for candidate in candidates:
+        grouped.setdefault(
+            (candidate.half_life, int(candidate.hyperparameters["dimension"])),
+            [],
+        ).append(candidate)
+
+    predictors: dict[str, AEPredictor] = {}
+    diagnostics: list[dict[str, Any]] = []
+    solve_seconds = 0.0
+    statistics_seconds = 0.0
+    for (half_life, dimension), group in grouped.items():
+        x, y, weight, row_dates = fit_data[half_life]
+        started = time.perf_counter()
+        model, _ = fit_autoencoder(
+            x, row_dates, weight, latent_dimension=dimension, seed=seed,
+            device=device,
+        )
+        solve_seconds += time.perf_counter() - started
+
+        started = time.perf_counter()
+        import torch
+
+        model.eval()
+        with torch.no_grad():
+            latent = model.encoder(
+                torch.from_numpy(np.asarray(x, dtype=np.float32)).to(device),
+            ).cpu().numpy().astype(np.float64)
+        stats_by_family = {
+            "ae_ridge": prepare_weighted_sufficient_statistics(
+                latent, y, weight,
+            ),
+            "raw_plus_ae_ridge": prepare_weighted_sufficient_statistics(
+                np.column_stack((x, latent)), y, weight,
+            ),
+        }
+        statistics_seconds += time.perf_counter() - started
+
+        started = time.perf_counter()
+        for candidate in sorted(group, key=lambda item: (item.order, item.candidate_id)):
+            ridge = fit_weighted_ridge_from_statistics(
+                stats_by_family[candidate.family],
+                normalized_lambda=float(
+                    candidate.hyperparameters["normalized_lambda"]
+                ),
+            )
+            predictors[candidate.candidate_id] = AEPredictor(
+                model, ridge, candidate.family == "raw_plus_ae_ridge", device,
+            )
+            diagnostics.append(CheckpointGroupDiagnostics(
+                candidate.family, (), None, (), (), "not_checkpointed",
+            ).to_dict())
+        solve_seconds += time.perf_counter() - started
+
+    if set(predictors) != {item.candidate_id for item in candidates}:
+        raise ContractError("shared AE fit lost a registered Ridge head")
+    return predictors, diagnostics, solve_seconds, statistics_seconds
+
+
 def _execute_fit(
     task: TaskSpec, candidates: Sequence[PredictiveCandidate], manifest: Mapping[str, Any],
     folds: Mapping[str, Any], candidate_table: Mapping[str, Any], feature_root: Path,
@@ -240,36 +330,56 @@ def _execute_fit(
             for value, day in validation_days.items()
         }
     phase_seconds["assembly"] = time.perf_counter() - started_assembly
-    started_fit = time.perf_counter()
-    for half_life in sorted(fit_data):
-        x, y, weight, row_dates = fit_data[half_life]
-        subset = tuple(item for item in active if item.half_life == half_life)
-        for group in _candidate_groups(subset):
-            representative = group[0]
-            result = fit_checkpoint_group_result(
-                group, x, y, weight, row_dates=row_dates, seed=task.seed,
-                frozen_base_row=_base_row(candidate_table, representative),
-                fit_context_id=f"{task.selection_context['context_fold']}:{fold_id}:H{half_life}",
-                ae_representation_cache=ae_cache, pca_representation_cache=pca_cache,
-                pspline_design_cache=pspline_cache, sparse_precompute_cache=sparse_cache,
-                booster_matrix_cache=booster_cache,
-                pspline_gram_row_block_size=pspline_row_block_size,
-                ae_device=ae_device, booster_device=booster_device,
-            )
-            fatal = tuple(
-                item for item in result.failures
-                if not is_registered_adaboost_checkpoint_unreachable(item)
-            )
-            if fatal or (result.failures and phase == "outer_refit"):
-                detail = (fatal or result.failures)[0]
-                raise ContractError(
-                    f"fine task candidate failure is not silently removable: "
-                    f"{detail.candidate_id}: {detail.reason}: {detail.error}"
+    if active and all(
+        item.family in {"ae_ridge", "raw_plus_ae_ridge"} for item in active
+    ):
+        (
+            ae_predictors,
+            ae_diagnostics,
+            ae_solve_seconds,
+            ae_statistics_seconds,
+        ) = _fit_shared_ae_candidates(
+            active, fit_data, seed=task.seed,
+            fit_context_id=(
+                f"{task.selection_context['context_fold']}:{fold_id}"
+            ),
+            device=ae_device,
+        )
+        predictors.update(ae_predictors)
+        checkpoint_diagnostics.extend(ae_diagnostics)
+        phase_seconds["solve"] = ae_solve_seconds
+        phase_seconds["statistics"] = ae_statistics_seconds
+    else:
+        started_fit = time.perf_counter()
+        for half_life in sorted(fit_data):
+            x, y, weight, row_dates = fit_data[half_life]
+            subset = tuple(item for item in active if item.half_life == half_life)
+            for group in _candidate_groups(subset):
+                representative = group[0]
+                result = fit_checkpoint_group_result(
+                    group, x, y, weight, row_dates=row_dates, seed=task.seed,
+                    frozen_base_row=_base_row(candidate_table, representative),
+                    fit_context_id=f"{task.selection_context['context_fold']}:{fold_id}:H{half_life}",
+                    ae_representation_cache=ae_cache, pca_representation_cache=pca_cache,
+                    pspline_design_cache=pspline_cache, sparse_precompute_cache=sparse_cache,
+                    booster_matrix_cache=booster_cache,
+                    pspline_gram_row_block_size=pspline_row_block_size,
+                    ae_device=ae_device, booster_device=booster_device,
                 )
-            candidate_failures.extend(item.to_dict() for item in result.failures)
-            checkpoint_diagnostics.append(result.diagnostics.to_dict())
-            predictors.update(result.predictors)
-    phase_seconds["solve"] = time.perf_counter() - started_fit
+                fatal = tuple(
+                    item for item in result.failures
+                    if not is_registered_adaboost_checkpoint_unreachable(item)
+                )
+                if fatal or (result.failures and phase == "outer_refit"):
+                    detail = (fatal or result.failures)[0]
+                    raise ContractError(
+                        f"fine task candidate failure is not silently removable: "
+                        f"{detail.candidate_id}: {detail.reason}: {detail.error}"
+                    )
+                candidate_failures.extend(item.to_dict() for item in result.failures)
+                checkpoint_diagnostics.append(result.diagnostics.to_dict())
+                predictors.update(result.predictors)
+        phase_seconds["solve"] = time.perf_counter() - started_fit
     score_arrays: dict[str, np.ndarray] = {}
     ae_latent_by_model_and_date: dict[tuple[int, str], np.ndarray] = {}
     records = []
