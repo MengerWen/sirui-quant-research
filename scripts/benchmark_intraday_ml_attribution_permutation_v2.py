@@ -130,7 +130,18 @@ def main() -> int:
         )
         if item.half_life == 20
     )
-    candidate = max(candidates, key=lambda item: item.order)
+    heaviest_gpu_base = {"xgboost": "X16", "lightgbm": "L01"}.get(
+        args.family
+    )
+    candidate = max(
+        (
+            item for item in candidates
+            if heaviest_gpu_base is None or item.base_id == heaviest_gpu_base
+        ),
+        key=lambda item: (
+            -1 if item.checkpoint is None else int(item.checkpoint), item.order
+        ),
+    )
     x_train, y_train, weight, row_dates = dataset.fit_data(
         outer["train_dates"], candidate.half_life,
     )
