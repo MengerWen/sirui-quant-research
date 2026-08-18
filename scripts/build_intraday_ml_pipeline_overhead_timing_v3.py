@@ -184,17 +184,23 @@ def _attribution_projection(
             "fold_projection": fold_rows,
         }
 
-    # run_attribution_work_manifest currently executes its immutable units in
-    # manifest order.  Report both lanes for diagnosis, but gate the present
-    # implementation on their sum; no unimplemented CPU/GPU overlap is claimed.
+    # run_attribution_work_manifest partitions immutable units into one CPU
+    # process lane and one exclusive-GPU process lane.  The two futures run at
+    # the same time and are merged back in frozen unit order.  Their sum is
+    # useful total-work sensitivity, but wall-clock admission must use the
+    # slower lane.  Charging the sum here double-counted 1,280 seconds of real
+    # CPU work after the overlap implementation was activated.
     serial = lane_seconds["cpu"] + lane_seconds["gpu"]
-    return serial, {
+    overlapped = max(lane_seconds.values())
+    return overlapped, {
         "family_projection": family_rows,
         "cpu_lane_seconds": lane_seconds["cpu"],
         "gpu_lane_seconds": lane_seconds["gpu"],
-        "unit_scheduler": "current_manifest_order_serial",
-        "cpu_gpu_overlap_credited": False,
-        "gating_seconds": serial,
+        "serial_sensitivity_seconds": serial,
+        "unit_scheduler": "deterministic_cpu_and_single_gpu_process_lanes",
+        "merge_order": "original_frozen_unit_order",
+        "cpu_gpu_overlap_credited": True,
+        "gating_seconds": overlapped,
     }
 
 
