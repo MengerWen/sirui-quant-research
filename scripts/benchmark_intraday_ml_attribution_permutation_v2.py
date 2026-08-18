@@ -130,7 +130,10 @@ def main() -> int:
         )
         if item.half_life == 20
     )
-    heaviest_gpu_base = {"xgboost": "X16", "lightgbm": "L01"}.get(
+    # L01 is the slowest LightGBM coarse fit but is constant on the frozen
+    # outer-06 attribution sample, so it cannot become an OOF champion or
+    # trigger LOFO. L10 is the next-slowest registered full-fold base.
+    heaviest_gpu_base = {"xgboost": "X16", "lightgbm": "L10"}.get(
         args.family
     )
     candidate = max(
