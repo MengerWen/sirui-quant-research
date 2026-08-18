@@ -244,11 +244,20 @@ def read_factor_day(source_root: str | Path, value: str, selected_factor_ids: Se
         pieces.append(piece)
     if not pieces:
         raise ContractError(f"no selected factors found on {value}")
-    merged = pieces[0]
-    for piece in pieces[1:]:
-        merged = merged.merge(piece, on=["date", "code"], how="outer", validate="one_to_one", indicator=True)
-        if not merged.pop("_merge").eq("both").all():
-            raise ContractError(f"factor block key drift on {value}")
+    key_columns = ["date", "code"]
+    base_keys = pd.MultiIndex.from_frame(pieces[0][key_columns])
+    columns = [pieces[0][key_columns].reset_index(drop=True)]
+    for piece in pieces:
+        keys = pd.MultiIndex.from_frame(piece[key_columns])
+        if keys.equals(base_keys):
+            aligned = piece
+        else:
+            indexer = keys.get_indexer(base_keys)
+            if len(keys) != len(base_keys) or (indexer < 0).any():
+                raise ContractError(f"factor block key drift on {value}")
+            aligned = piece.iloc[indexer]
+        columns.append(aligned.drop(columns=key_columns).reset_index(drop=True))
+    merged = pd.concat(columns, axis=1, copy=False)
     if list(merged.columns[2:]) != list(selected_factor_ids):
         raise ContractError(f"selected factor order differs on {value}")
     return merged
@@ -266,12 +275,22 @@ def read_development_label_day(source_root: str | Path, value: str) -> pd.DataFr
 def join_development_day(features: pd.DataFrame, labels: pd.DataFrame, *, value: str) -> tuple[pd.DataFrame, dict[str, int]]:
     validate_unique_keys(features, expected_date=value)
     validate_unique_keys(labels, expected_date=value)
-    outer = features.merge(labels, on=["date", "code"], how="outer", validate="one_to_one", indicator=True)
-    counts = outer["_merge"].value_counts().to_dict()
-    audit = {"inner": int(counts.get("both", 0)), "left_only": int(counts.get("left_only", 0)), "right_only": int(counts.get("right_only", 0))}
-    if audit["left_only"] or audit["right_only"]:
+    key_columns = ["date", "code"]
+    feature_keys = pd.MultiIndex.from_frame(features[key_columns])
+    label_keys = pd.MultiIndex.from_frame(labels[key_columns])
+    indexer = label_keys.get_indexer(feature_keys)
+    exact = len(feature_keys) == len(label_keys) and not (indexer < 0).any()
+    audit = {
+        "inner": int((indexer >= 0).sum()),
+        "left_only": int((indexer < 0).sum()),
+        "right_only": int(max(0, len(label_keys) - (indexer >= 0).sum())),
+    }
+    if not exact:
         raise ContractError(f"Development join mismatch on {value}: {audit}")
-    return outer.drop(columns="_merge"), audit
+    aligned_labels = labels.iloc[indexer].drop(columns=key_columns).reset_index(drop=True)
+    return pd.concat(
+        [features.reset_index(drop=True), aligned_labels], axis=1, copy=False,
+    ), audit
 
 
 def atomic_write_parquet(frame: pd.DataFrame, path: str | Path) -> None:
@@ -290,7 +309,7 @@ def build_raw_development_dataset(
 ) -> dict[str, Any]:
     root = Path(output_root)
     joins: list[dict[str, Any]] = []
-    feature_shards: list[dict[str, Any]] = []
+    feature_source_references: list[dict[str, Any]] = []
     transformed_feature_shards: list[dict[str, Any]] = []
     development_label_shards: list[dict[str, Any]] = []
     feature_telemetry: list[dict[str, Any]] = []
@@ -298,9 +317,14 @@ def build_raw_development_dataset(
     for value in preflight.accepted_dates:
         features = read_factor_day(preflight.source_run_root, value, preflight.selected_factor_ids)
         phase = phase_for_date(value)
-        x_path = root / f"dataset/features_raw/date={value}.parquet"
-        atomic_write_parquet(features, x_path)
-        feature_shards.append({"date": value, "path": str(x_path.resolve()), "sha256": sha256_file(x_path), "rows": len(features)})
+        source_manifest = (
+            Path(preflight.source_run_root)
+            / f"output/panel_win0930_0935/factor_blocks/date={value}/manifest.json"
+        )
+        feature_source_references.append({
+            "date": value, "manifest_path": str(source_manifest.resolve()),
+            "manifest_sha256": sha256_file(source_manifest), "rows": len(features),
+        })
         raw_x = features.loc[:, list(preflight.selected_factor_ids)].to_numpy(dtype=np.float64, copy=True)
         transformed = transform_feature_day(raw_x)
         transformed_frame = pd.concat(
@@ -327,7 +351,7 @@ def build_raw_development_dataset(
             feature_telemetry.append({"date": value, "factor_id": factor_id, **telemetry_record(item)})
         if phase == "precalibration_backcast":
             labels = read_development_label_day(preflight.source_run_root, value)
-            joined, audit = join_development_day(features, labels, value=value)
+            _, audit = join_development_day(features, labels, value=value)
             target = transform_target_day(labels["raw_return"].to_numpy(dtype=np.float64), n_source_x_rows=len(features))
             labels = labels.assign(
                 target_mad_z=target.values,
@@ -370,7 +394,8 @@ def build_raw_development_dataset(
         "factor_manifest_logical_hash": preflight.factor_manifest_logical_hash,
         "label_manifest_logical_hashes": dict(preflight.label_manifest_logical_hashes),
         "development_join_audit": joins,
-        "feature_shards": feature_shards,
+        "raw_feature_payload_materialized": False,
+        "feature_source_references": feature_source_references,
         "transformed_feature_shards": transformed_feature_shards,
         "development_label_shards": development_label_shards,
         "feature_transform_telemetry": {

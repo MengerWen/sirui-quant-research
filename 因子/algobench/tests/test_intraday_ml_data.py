@@ -144,7 +144,9 @@ def test_build_separates_x_development_and_sealed_pointer(tmp_path: Path) -> Non
     output = tmp_path / "output"
     manifest = build_raw_development_dataset(evidence, output)
     assert manifest["final_label_values_materialized"] is False
-    assert (output / "dataset/features_raw/date=2026-03-30.parquet").is_file()
+    assert manifest["raw_feature_payload_materialized"] is False
+    assert len(manifest["feature_source_references"]) == 2
+    assert not (output / "dataset/features_raw").exists()
     assert (output / "dataset/features_same_day_robust_z_clip10/date=2026-03-30.parquet").is_file()
     assert (output / "dataset/labels_development/date=2026-03-20.parquet").is_file()
     assert not (output / "dataset/labels_development/date=2026-03-30.parquet").exists()
