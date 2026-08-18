@@ -9,8 +9,8 @@ import joblib
 from algobench.ml.model_adapters import PredictiveCandidate
 from algobench.ml.predictive_execution_v2 import (
     TASK_PHASES, _batched_ae_predictions, _execution_devices,
-    _dump_outer_refit_models, _fit_shared_ae_candidates, _phase_record,
-    _ranking, _signature,
+    _dump_outer_refit_models, _fit_dates, _fit_shared_ae_candidates,
+    _phase_record, _ranking, _signature,
 )
 from algobench.ml.predictive_tasks_v2 import build_fine_predictive_task_graph_v2
 
@@ -324,3 +324,26 @@ def test_outer_refit_model_bundle_creates_task_shard_directory(tmp_path: Path) -
     assert model_path == task_root / "OUTER_REFIT_MODELS.joblib"
     assert model_path.is_file()
     assert joblib.load(model_path) == predictors
+
+
+def test_outer_refit_exact_dates_keep_outer_context_as_score_key() -> None:
+    folds = _folds()
+    manifest = {"development_dates": _dates()}
+    graph = build_fine_predictive_task_graph_v2(
+        stage="nonlinear", dataset_manifest=manifest,
+        fold_manifest=folds, candidates=_boosting_candidates(),
+        input_hashes={"dataset": "a" * 64}, producer_revision="b" * 40,
+        base_config_path="candidate_table.yaml",
+    )
+    outer_refit = next(
+        task for task in graph.tasks
+        if task.selection_context["phase"] == "outer_refit"
+    )
+
+    train_dates, validation_dates, score_fold_id = _fit_dates(
+        outer_refit, manifest, folds,
+    )
+
+    assert train_dates == tuple(folds["outer_folds"][0]["train_dates"])
+    assert validation_dates == tuple(folds["outer_folds"][0]["validation_dates"])
+    assert score_fold_id == outer_refit.outer_fold == "outer_01"

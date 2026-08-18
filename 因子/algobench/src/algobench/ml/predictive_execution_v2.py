@@ -227,7 +227,11 @@ def _fit_dates(task: TaskSpec, manifest: Mapping[str, Any], folds: Mapping[str, 
         return (
             tuple(str(item) for item in explicit["train_dates"]),
             tuple(str(item) for item in explicit["validation_dates"]),
-            str(explicit["fold_identity"]),
+            (
+                context_id
+                if phase == "outer_refit"
+                else str(explicit["fold_identity"])
+            ),
         )
     if phase == "outer_refit":
         outer = next(item for item in folds["outer_folds"] if str(item["fold_id"]) == context_id)
