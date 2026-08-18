@@ -5,8 +5,11 @@ import pytest
 
 from algobench.ml.autoencoders import conditional_ae_architecture, conditional_ae_artifact
 from algobench.ml.contracts import ContractError
-from algobench.ml.ipca import fit_ipca
-from algobench.ml.structural import fit_structural_ica, representation_artifact
+from algobench.ml.ipca import fit_ipca, prepare_ipca_statistics
+from algobench.ml.structural import (
+    equal_date_structural_weights, fit_structural_ica, representation_artifact,
+    weighted_pca,
+)
 
 
 def test_ica_is_structural_and_seed_alignable() -> None:
@@ -33,6 +36,31 @@ def test_ipca_recovers_synthetic_historical_reconstruction_only() -> None:
     assert fit.role == "historical_structure_reconstruction"
     assert np.corrcoef(fit.reconstruct(z, codes), returns)[0, 1] > 0.95
     assert all(a >= b for a, b in zip(fit.objective_history, fit.objective_history[1:]))
+
+
+def test_structural_sufficient_statistics_and_whitening_are_reusable() -> None:
+    rng = np.random.default_rng(20260818)
+    days, rows, p = 14, 30, 7
+    z = rng.laplace(size=(days * rows, 5)) @ rng.normal(size=(5, p))
+    codes = np.repeat(np.arange(days), rows)
+    returns = rng.normal(size=len(z))
+    statistics = prepare_ipca_statistics(z, returns, codes)
+    direct = fit_ipca(z, returns, codes, dimension=2, max_iter=100)
+    reused = fit_ipca(
+        z, returns, codes, dimension=2, max_iter=100,
+        statistics=statistics,
+    )
+    np.testing.assert_array_equal(reused.gamma, direct.gamma)
+    np.testing.assert_array_equal(reused.factors, direct.factors)
+    pca = weighted_pca(z, equal_date_structural_weights(codes))
+    whitened = pca.transform(z, n_components=5) / np.sqrt(
+        np.maximum(pca.eigenvalues[:5], 1e-12)
+    )
+    ica = fit_structural_ica(
+        z, codes, dimension=5, seed=20260804,
+        whitened_features=whitened, return_sources=False,
+    )
+    assert ica["sources"] is None and np.isfinite(ica["components"]).all()
 
 
 def test_conditional_ae_is_reconstruction_only() -> None:

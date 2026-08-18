@@ -52,7 +52,7 @@ from .orchestration import materialize_task_inventory
 from .splits import Fold, inner_walk_forward, outer_walk_forward, validate_accepted_dates
 from .weights import date_balanced_decay_weights
 from .autoencoders import fit_conditional_autoencoder
-from .ipca import fit_ipca
+from .ipca import fit_ipca, prepare_ipca_statistics
 from .structural import (
     align_components, equal_date_structural_weights, fit_structural_ica,
     weighted_correlation_clusters, weighted_pca,
@@ -2388,6 +2388,9 @@ def run_structural_diagnosis(
     x, raw_return, date_codes = _diagnosis_arrays(dataset, manifest["development_dates"])
     weights = equal_date_structural_weights(date_codes)
     pca = weighted_pca(x, weights)
+    ica_whitened = pca.transform(x, n_components=40) / np.sqrt(
+        np.maximum(pca.eigenvalues[:40], 1e-12)
+    )
     pca_path = output_root / "diagnostics/STRUCTURAL_PCA.npz"
     atomic_write_npz(
         pca_path, mean=pca.mean, eigenvalues=pca.eigenvalues, components=pca.components,
@@ -2409,7 +2412,10 @@ def run_structural_diagnosis(
     for dimension in (5, 10, 20, 40):
         reference = None
         for seed in MODEL_SEEDS:
-            fit = fit_structural_ica(x, date_codes, dimension=dimension, seed=seed)
+            fit = fit_structural_ica(
+                x, date_codes, dimension=dimension, seed=seed,
+                whitened_features=ica_whitened, return_sources=False,
+            )
             components = np.asarray(fit["components"], dtype=np.float64).T
             if reference is None:
                 reference = components
@@ -2424,8 +2430,12 @@ def run_structural_diagnosis(
                 "path": str(path.resolve()), "sha256": sha256_file(path),
             })
     ipca_records: list[dict[str, Any]] = []
+    ipca_statistics = prepare_ipca_statistics(x, raw_return, date_codes)
     for dimension in (1, 2, 3, 5, 8, 10):
-        fit = fit_ipca(x, raw_return, date_codes, dimension=dimension)
+        fit = fit_ipca(
+            x, raw_return, date_codes, dimension=dimension,
+            statistics=ipca_statistics,
+        )
         path = output_root / f"diagnostics/IPCA_K{dimension}.npz"
         atomic_write_npz(
             path, gamma=fit.gamma, factors=fit.factors, intercepts=fit.intercepts,

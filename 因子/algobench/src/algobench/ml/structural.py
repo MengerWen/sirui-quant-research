@@ -124,27 +124,46 @@ def representation_artifact(role: str, *, representation: str, payload: dict[str
     return {"representation": representation, "role": role, **payload}
 
 
-def fit_structural_ica(x: np.ndarray, date_index: np.ndarray, *, dimension: int, seed: int) -> dict[str, np.ndarray | int | bool]:
+def fit_structural_ica(
+    x: np.ndarray, date_index: np.ndarray, *, dimension: int, seed: int,
+    whitened_features: np.ndarray | None = None,
+    return_sources: bool = True,
+) -> dict[str, np.ndarray | int | bool | None]:
     if dimension not in {5, 10, 20, 40} or seed not in {20260804, 20260817, 20260831}:
         raise ContractError("ICA dimension or seed is outside the frozen table")
     features = np.asarray(x, dtype=np.float64)
-    equal_weights = equal_date_structural_weights(date_index)
-    pca = weighted_pca(features, equal_weights)
-    whitened = pca.transform(features, n_components=dimension) / np.sqrt(np.maximum(pca.eigenvalues[:dimension], 1e-12))
+    if whitened_features is None:
+        equal_weights = equal_date_structural_weights(date_index)
+        pca = weighted_pca(features, equal_weights)
+        whitened = pca.transform(
+            features, n_components=dimension,
+        ) / np.sqrt(np.maximum(pca.eigenvalues[:dimension], 1e-12))
+    else:
+        shared = np.asarray(whitened_features, dtype=np.float64)
+        if shared.shape[0] != len(features) or shared.shape[1] < dimension:
+            raise ContractError("shared ICA whitening does not align")
+        whitened = shared[:, :dimension]
     rng = np.random.Generator(np.random.PCG64DXSM(seed))
     initial, _ = np.linalg.qr(rng.normal(size=(dimension, dimension)))
     estimator = FastICA(
-        n_components=dimension, algorithm="parallel", whiten="unit-variance", whiten_solver="svd",
+        n_components=None, algorithm="parallel", whiten=False,
         fun="logcosh", fun_args={"alpha": 1.0}, tol=1e-6, max_iter=2000,
         w_init=initial, random_state=seed,
     )
-    sources = estimator.fit_transform(whitened)
-    if estimator.n_iter_ >= 2000 or not np.isfinite(sources).all():
+    if return_sources:
+        sources = estimator.fit_transform(whitened)
+    else:
+        estimator.fit(whitened)
+        sources = None
+    if estimator.n_iter_ >= 2000 or (
+        sources is not None and not np.isfinite(sources).all()
+    ):
         raise ContractError("ICA did not converge")
     components = estimator.components_.copy()
     for index in range(dimension):
         pivot = int(np.argmax(np.abs(components[index])))
         if components[index, pivot] < 0:
             components[index] *= -1
-            sources[:, index] *= -1
+            if sources is not None:
+                sources[:, index] *= -1
     return {"sources": sources, "components": components, "iterations": int(estimator.n_iter_), "converged": True}
