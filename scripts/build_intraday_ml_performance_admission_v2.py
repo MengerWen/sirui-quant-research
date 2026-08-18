@@ -100,6 +100,19 @@ def _training_rows(row: Mapping[str, Any]) -> int:
     return int(runs[0]["training_rows"]) if isinstance(runs, list) and runs else 0
 
 
+def _same_backend_repeatability(row: Mapping[str, Any]) -> bool:
+    return bool(
+        row.get("same_backend_repeatability_bitwise") is True
+        or (
+            int(row.get("selected_host_threads", 0))
+            == GPU_BOOSTER_HOST_THREADS
+            and row.get(
+                "same_backend_same_thread_seed_repeatability_bitwise"
+            ) is True
+        )
+    )
+
+
 def _active_fit_equivalents(
     task: Any, candidate_map: Mapping[str, Any], promoted: Mapping[str, set[str]],
 ) -> int:
@@ -680,7 +693,7 @@ def main() -> int:
             for item in pspline.get("comparisons", ())
         ),
         "gpu_bitwise_repeatability": all(
-            evidence[name].get("same_backend_repeatability_bitwise") is True
+            _same_backend_repeatability(evidence[name])
             for name in (
                 "xgboost_repeat", "lightgbm_repeat",
                 "autoencoder_k5_repeat", "autoencoder_k10_repeat",

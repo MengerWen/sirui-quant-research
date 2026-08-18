@@ -99,12 +99,33 @@ def _phase_total(row: Mapping[str, Any]) -> float:
 
 
 def _booster_seconds(row: Mapping[str, Any]) -> float:
-    runs = row.get("runs")
+    selected = _selected_booster_measurement(row)
+    runs = selected.get("runs")
     if not isinstance(runs, list) or not runs:
         raise RuntimeError("booster unit-cost artifact has no repetitions")
-    return float(row["matrix_build_seconds"]) + max(
+    return float(selected["matrix_build_seconds"]) + max(
         float(item["fit_seconds"]) + float(item["predict_seconds"]) for item in runs
     )
+
+
+def _selected_booster_measurement(
+    row: Mapping[str, Any],
+) -> Mapping[str, Any]:
+    if row.get("schema_version") != "intraday_ml_real_gpu_host_thread_grid_v2":
+        return row
+    grid = row.get("grid")
+    selected_threads = int(row.get("selected_host_threads", 0))
+    matches = [
+        item for item in grid if int(item.get("host_threads", 0)) == selected_threads
+    ] if isinstance(grid, list) else []
+    if (
+        selected_threads != 8 or len(matches) != 1
+        or row.get("same_backend_same_thread_seed_repeatability_bitwise")
+        is not True
+        or matches[0].get("same_thread_repeatability_bitwise") is not True
+    ):
+        raise RuntimeError("GPU booster selected host-thread evidence differs")
+    return matches[0]
 
 
 def _ae_seconds(row: Mapping[str, Any]) -> float:
@@ -344,7 +365,9 @@ def main() -> int:
                 raise RuntimeError(
                     f"{family} shared-group calibration inventory differs"
                 )
-            matrix_seconds = float(repeat["matrix_build_seconds"])
+            matrix_seconds = float(
+                _selected_booster_measurement(repeat)["matrix_build_seconds"]
+            )
             group_seconds = float(coarse["wall_seconds"])
             incremental = (group_seconds - matrix_seconds) / len(groups)
             if matrix_seconds <= 0 or incremental <= 0:
