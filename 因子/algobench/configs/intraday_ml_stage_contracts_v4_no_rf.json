@@ -8,7 +8,7 @@
   },
   "derivation": "exact_v2_runtime_and_stages_plus_no_rf_admission_and_development_dag_closure",
   "base_schema_version": "intraday_ml_stage_contracts_v2",
-  "base_logical_hash": "80b0f403a22025946cebba3b33dbd37afa6b32190cfb647f9882dcbce931b3b9",
+  "base_logical_hash": "a41116a59dd8f513a20fa2d6e9e1984e882865192f0b159e7dd7ecb8582f3f9e",
   "excluded_dispatch_families": ["random_forest"],
   "required_family_inventory_source": "NO_RF_RESEARCH_CONTRACT.json",
   "unexpected_rf_task_policy": "fail_before_executor_start",
