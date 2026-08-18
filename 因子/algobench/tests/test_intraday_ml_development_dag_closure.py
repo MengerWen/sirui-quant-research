@@ -248,14 +248,26 @@ def test_registered_development_validation_parent_scope_is_design_freeze_only(tm
 
 
 def test_failed_nonlinear_run_filters_explicitly_excluded_adaboost(tmp_path: Path) -> None:
-    bundle = _bundle()
-    assert "adaboost" not in bundle.required_families
-    assert "adaboost" in bundle.excluded_families
+    research = json.loads(
+        (CONFIGS / "NO_RF_RESEARCH_CONTRACT_v2.json").read_text(encoding="utf-8")
+    )
+    required = tuple(research["required_family_inventory"])
+    excluded = tuple(research["excluded_family_inventory"])
+    assert "adaboost" not in required
+    assert "adaboost" in excluded
+    identity = {
+        "candidate_table_logical_hash": "1" * 64,
+        "design_logical_hash": "2" * 64,
+        "protocol_logical_hash": "3" * 64,
+        "manifest_hash": "4" * 64,
+        "selection_universe_hash": "5" * 64,
+        "study_identity": "6" * 64,
+    }
     study = tmp_path / "study"
     create_no_rf_study_manifest(
-        study, "study", REVISION, no_rf_contract=bundle.no_rf,
-        identity=bundle.identity, required_families=bundle.required_families,
-        excluded_families=bundle.excluded_families,
+        study, "study", REVISION, no_rf_contract=research,
+        identity=identity, required_families=required,
+        excluded_families=excluded,
     )
     result_path = tmp_path / "NONLINEAR_FAILURE.json"
     atomic_write_json(result_path, {
