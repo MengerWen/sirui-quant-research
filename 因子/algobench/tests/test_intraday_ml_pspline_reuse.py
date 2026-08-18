@@ -11,7 +11,7 @@ from algobench.ml.contracts import ContractError, load_contract_bundle, logical_
 from algobench.ml.development import _pspline_gram_row_block_size
 from algobench.ml.gam import (
     PSPLINE_LINEAR_SYSTEM_RELATIVE_JITTER, PSplineFit, build_pspline_design,
-    fit_pspline_gam, second_difference_penalty,
+    fit_pspline_gam, predict_pspline_path, second_difference_penalty,
 )
 from algobench.ml.model_adapters import PredictiveCandidate
 
@@ -117,6 +117,26 @@ def test_preallocated_cached_pspline_design_is_bitwise_equivalent() -> None:
         reused_prediction = reused.predict(prediction_x)
         assert np.array_equal(reused_prediction, reference_prediction)
         assert _array_hash(reused_prediction) == _array_hash(reference_prediction)
+
+
+def test_pspline_path_prediction_reuses_basis_without_changing_values() -> None:
+    rng = np.random.default_rng(20260818)
+    x = rng.standard_normal((400, 5))
+    y = np.sin(x[:, 0]) + rng.normal(scale=0.1, size=len(x))
+    weight = np.linspace(0.5, 1.5, len(x))
+    design = build_pspline_design(x, interior_knots=4)
+    fits = tuple(
+        fit_pspline_gam(
+            x, y, weight, interior_knots=4, smoothness_lambda=value,
+            design=design,
+        )
+        for value in (100.0, 10.0, 1.0, 0.1)
+    )
+    validation = rng.standard_normal((73, 5))
+    expected = np.column_stack([fit.predict(validation) for fit in fits])
+    np.testing.assert_allclose(
+        predict_pspline_path(fits, validation), expected, rtol=0.0, atol=1e-14,
+    )
 
 
 def test_chunked_gram_matches_approved_pspline_only_tolerances() -> None:

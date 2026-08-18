@@ -23,6 +23,7 @@ from .development import (
     _parse_dates, _rankics_from_scores, render_predictive_candidates,
 )
 from .execution_contracts import TaskSpec
+from .gam import PSplineFit, predict_pspline_path
 from .metrics import (
     average_rank, daily_rankic, daily_rankic_against_ranked_returns,
     daily_rankic_columns_against_ranked_returns,
@@ -571,6 +572,26 @@ def _execute_fit(
             validation_dates,
         )
         predict_seconds += time.perf_counter() - started_predict
+    pspline_candidates = tuple(
+        item for item in active
+        if isinstance(predictors[item.candidate_id], PSplineFit)
+    )
+    pspline_batched_predictions: dict[tuple[str, str], np.ndarray] = {}
+    if pspline_candidates:
+        started_predict = time.perf_counter()
+        fits = tuple(
+            predictors[item.candidate_id] for item in pspline_candidates
+        )
+        for date_value in validation_dates:
+            day = validation_days[date_value]
+            matrix = predict_pspline_path(
+                fits, day.features[day.prediction_mask],
+            )
+            for column, candidate in enumerate(pspline_candidates):
+                pspline_batched_predictions[candidate.candidate_id, date_value] = (
+                    matrix[:, column]
+                )
+        predict_seconds += time.perf_counter() - started_predict
     started_batched_evaluate = time.perf_counter()
     evaluation_return_ranks = {
         date_value: average_rank(
@@ -617,6 +638,10 @@ def _execute_fit(
                 )
             elif isinstance(predictor, AEPredictor):
                 predicted = ae_batched_predictions[
+                    (candidate.candidate_id, date_value)
+                ]
+            elif isinstance(predictor, PSplineFit):
+                predicted = pspline_batched_predictions[
                     (candidate.candidate_id, date_value)
                 ]
             else:

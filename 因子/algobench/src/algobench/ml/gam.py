@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
+from scipy.linalg import cho_factor, cho_solve
 from sklearn.preprocessing import SplineTransformer
 
 from .contracts import ContractError
@@ -42,7 +43,6 @@ class PSplineBackfitStatistics:
     design: PSplineDesign
     basis_means: tuple[np.ndarray, ...]
     block_slices: tuple[slice, ...]
-    block_grams: tuple[np.ndarray, ...]
     penalties: tuple[np.ndarray, ...]
     gram: np.ndarray
     rhs: np.ndarray
@@ -123,19 +123,14 @@ def prepare_pspline_backfit_statistics(
     y_mean = float(np.average(target, weights=weight))
     basis_means: list[np.ndarray] = []
     block_slices: list[slice] = []
-    block_grams: list[np.ndarray] = []
     penalties: list[np.ndarray] = []
     offset = 0
     for width in design.block_widths:
         block_slice = slice(offset, offset + width)
         block = design.raw_design[:, block_slice]
         mean = np.average(block, axis=0, weights=weight)
-        raw_gram = block.T @ (weight[:, None] * block)
-        centered_gram = raw_gram - total * np.outer(mean, mean)
-        centered_gram = 0.5 * (centered_gram + centered_gram.T)
         basis_means.append(mean)
         block_slices.append(block_slice)
-        block_grams.append(centered_gram)
         penalties.append(second_difference_penalty(width))
         offset += width
     centered_target = target - y_mean
@@ -152,7 +147,6 @@ def prepare_pspline_backfit_statistics(
         design=design,
         basis_means=tuple(basis_means),
         block_slices=tuple(block_slices),
-        block_grams=tuple(block_grams),
         penalties=tuple(penalties),
         gram=gram,
         rhs=rhs,
@@ -216,14 +210,17 @@ def fit_pspline_gam_backfit(
     stabilized = system + (
         PSPLINE_LINEAR_SYSTEM_RELATIVE_JITTER * diagonal_scale
     ) * np.eye(system.shape[0])
-    coefficient = np.linalg.solve(stabilized, prepared.rhs)
+    factor = cho_factor(stabilized, lower=True, check_finite=False)
+    coefficient = cho_solve(factor, prepared.rhs, check_finite=False)
     residual = float(
         np.linalg.norm(stabilized @ coefficient - prepared.rhs)
         / max(1.0, np.linalg.norm(prepared.rhs))
     )
     if not np.isfinite(coefficient).all() or residual > 1.0e-8:
         raise ContractError(f"P-spline sufficient-statistic solve failed: {residual}")
-    edf = float(np.trace(np.linalg.solve(stabilized, prepared.gram)))
+    edf = float(np.trace(cho_solve(
+        factor, prepared.gram, check_finite=False,
+    )))
     coefficients = tuple(np.split(coefficient, np.cumsum(widths)[:-1]))
     return PSplineFit(
         prepared.design.transformers,
@@ -232,6 +229,53 @@ def fit_pspline_gam_backfit(
         prepared.y_mean,
         edf,
     )
+
+
+def predict_pspline_path(
+    fits: tuple[PSplineFit, ...], x: np.ndarray,
+) -> np.ndarray:
+    """Predict a common P-spline lambda path with one basis transform.
+
+    All fits in a production task share the exact fold/H/knot statistics.  The
+    legacy candidate loop transformed every feature once per lambda; this
+    routine transforms it once and multiplies all registered coefficients.
+    """
+
+    if not fits:
+        raise ContractError("P-spline prediction path is empty")
+    features = np.asarray(x, dtype=np.float64)
+    reference = fits[0]
+    if features.ndim != 2 or features.shape[1] != len(reference.transformers):
+        raise ContractError("P-spline path prediction shape differs")
+    for fit in fits[1:]:
+        if (
+            len(fit.transformers) != len(reference.transformers)
+            or any(
+                left is not right
+                for left, right in zip(
+                    fit.transformers, reference.transformers, strict=True,
+                )
+            )
+            or any(
+                not np.array_equal(left, right)
+                for left, right in zip(
+                    fit.basis_means, reference.basis_means, strict=True,
+                )
+            )
+        ):
+            raise ContractError("P-spline path does not share one frozen basis")
+    prediction = np.broadcast_to(
+        np.asarray([fit.intercept for fit in fits], dtype=np.float64),
+        (features.shape[0], len(fits)),
+    ).copy()
+    for index, transformer in enumerate(reference.transformers):
+        basis = transformer.transform(features[:, [index]])
+        basis -= reference.basis_means[index]
+        coefficients = np.column_stack([
+            fit.coefficients[index] for fit in fits
+        ])
+        prediction += basis @ coefficients
+    return prediction
 
 
 def _basis_means_exact(
