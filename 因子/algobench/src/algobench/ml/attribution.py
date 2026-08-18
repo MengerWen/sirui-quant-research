@@ -83,6 +83,7 @@ def within_date_permutation(
     *,
     repeats: int,
     seed: int = 20260804,
+    affine_coefficient: np.ndarray | None = None,
 ) -> pd.DataFrame:
     features = np.asarray(x, dtype=np.float64)
     target = np.asarray(raw_return, dtype=np.float64)
@@ -92,6 +93,14 @@ def within_date_permutation(
     baseline = np.asarray(predict(features), dtype=np.float64)
     if baseline.shape != target.shape or not np.isfinite(baseline).all():
         raise ContractError("permutation baseline prediction is invalid")
+    coefficient = None
+    if affine_coefficient is not None:
+        coefficient = np.asarray(affine_coefficient, dtype=np.float64)
+        if (
+            coefficient.shape != (features.shape[1],)
+            or not np.isfinite(coefficient).all()
+        ):
+            raise ContractError("affine permutation coefficient is invalid")
     rows_by_date = _date_row_indices(day)
     baseline_rankic = _mean_daily_rankic_rows(baseline, target, rows_by_date)
     rng = np.random.Generator(np.random.PCG64DXSM(seed))
@@ -106,7 +115,14 @@ def within_date_permutation(
             for rows in rows_by_date:
                 order = rng.permutation(rows)
                 permuted[np.ix_(rows, indices)] = features[np.ix_(order, indices)]
-            score = np.asarray(predict(permuted), dtype=np.float64)
+            if coefficient is None:
+                score = np.asarray(predict(permuted), dtype=np.float64)
+            else:
+                # For an affine ensemble, only the permuted columns can change
+                # the score. Avoid thousands of redundant full-model calls.
+                score = baseline + (
+                    permuted[:, indices] - features[:, indices]
+                ) @ coefficient[indices]
             deltas.append(
                 baseline_rankic
                 - _mean_daily_rankic_rows(score, target, rows_by_date)
@@ -121,6 +137,37 @@ def within_date_permutation(
             "sign_stability": float(np.mean(np.asarray(deltas) > 0)),
         })
     return pd.DataFrame(records)
+
+
+def _ensemble_affine_coefficient(
+    models: Sequence[Any], *, feature_count: int,
+) -> np.ndarray | None:
+    """Return the exact raw-feature slope for a wholly affine ensemble."""
+
+    from .linear_models import LinearFit, SparseGroupFit
+    from .representations import PCRFit, WeightedPLSFit
+
+    coefficients: list[np.ndarray] = []
+    for model in models:
+        if isinstance(model, (LinearFit, SparseGroupFit, WeightedPLSFit)):
+            coefficient = np.asarray(model.coefficient, dtype=np.float64)
+        elif isinstance(model, PCRFit):
+            coefficient = np.asarray(
+                model.pca.components[:, :model.dimension]
+                @ model.ridge.coefficient,
+                dtype=np.float64,
+            )
+        else:
+            return None
+        if (
+            coefficient.shape != (feature_count,)
+            or not np.isfinite(coefficient).all()
+        ):
+            raise ContractError("affine attribution coefficient coverage differs")
+        coefficients.append(coefficient)
+    if not coefficients:
+        raise ContractError("attribution ensemble is empty")
+    return np.mean(np.stack(coefficients), axis=0)
 
 
 def native_model_importance(model: Any, feature_names: Sequence[str], x: np.ndarray | None = None) -> Mapping[str, float]:
@@ -430,18 +477,30 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
         y = sampled["raw_return"].to_numpy(dtype=np.float64)
         dates = sampled["date"].astype(str).to_numpy()
         predict = lambda values, ensemble=models: np.mean([model.predict(values) for model in ensemble], axis=0)
+        affine_coefficient = _ensemble_affine_coefficient(
+            models, feature_count=len(feature_names),
+        )
         single = {name: [index] for index, name in enumerate(feature_names)}
-        permutation = within_date_permutation(predict, x, y, dates, single, repeats=30)
+        permutation = within_date_permutation(
+            predict, x, y, dates, single, repeats=30,
+            affine_coefficient=affine_coefficient,
+        )
         permutation["unit_id"] = unit["unit_id"]
         permutation["group_type"] = "single_factor"
-        layers = within_date_permutation(predict, x, y, dates, layer_groups, repeats=100)
+        layers = within_date_permutation(
+            predict, x, y, dates, layer_groups, repeats=100,
+            affine_coefficient=affine_coefficient,
+        )
         layers["unit_id"] = unit["unit_id"]
         layers["group_type"] = "layer"
         all_permutation.extend([permutation, layers])
         additional_groups = unit.get("permutation_groups", {})
         if not additional_groups:
             raise ContractError(f"metadata/cluster permutation groups absent: {unit['unit_id']}")
-        grouped = within_date_permutation(predict, x, y, dates, additional_groups, repeats=100)
+        grouped = within_date_permutation(
+            predict, x, y, dates, additional_groups, repeats=100,
+            affine_coefficient=affine_coefficient,
+        )
         grouped["unit_id"] = unit["unit_id"]
         grouped["group_type"] = "metadata_or_train_only_cluster"
         all_permutation.append(grouped)

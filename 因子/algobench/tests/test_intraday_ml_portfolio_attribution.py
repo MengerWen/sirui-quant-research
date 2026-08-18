@@ -85,6 +85,37 @@ def test_date_balanced_sample_and_joint_within_date_permutation() -> None:
     assert abs(result.loc["noise", "delta_mean_daily_rankic"]) < 0.05
 
 
+def test_affine_permutation_delta_matches_full_prediction_path() -> None:
+    rng = np.random.default_rng(17)
+    x = rng.normal(size=(480, 6))
+    dates = np.repeat(["d1", "d2", "d3", "d4"], 120)
+    coefficient = np.asarray([1.2, -0.8, 0.0, 0.3, -0.2, 0.7])
+    y = x @ coefficient + rng.normal(scale=0.1, size=len(x))
+    groups = {"a": [0], "b": [1, 3], "c": [2, 4, 5]}
+    predict = lambda values: 0.25 + values @ coefficient
+    reference = within_date_permutation(
+        predict, x, y, dates, groups, repeats=20,
+    )
+    optimized = within_date_permutation(
+        predict, x, y, dates, groups, repeats=20,
+        affine_coefficient=coefficient,
+    )
+    assert reference[["group_id", "column_count", "repeats"]].equals(
+        optimized[["group_id", "column_count", "repeats"]]
+    )
+    np.testing.assert_allclose(
+        reference[[
+            "delta_mean_daily_rankic", "delta_p025", "delta_p975",
+            "sign_stability",
+        ]],
+        optimized[[
+            "delta_mean_daily_rankic", "delta_p025", "delta_p975",
+            "sign_stability",
+        ]],
+        rtol=0.0, atol=1e-15,
+    )
+
+
 def test_formal_by_127_and_frozen_development_sign() -> None:
     p_values = {f"f{i:03d}": (i + 1) / 1000 for i in range(127)}
     result = benjamini_yekutieli(p_values)
