@@ -14,7 +14,7 @@
       "path": "intraday_ml_numerical_algorithms_v2_no_rf.json",
       "schema_version": "intraday_ml_numerical_algorithms_v2_no_rf",
       "sha256": "3ec1f913621ccbd62b5bac49f9899947d5904f52f3227e49984206c5e3c51b52",
-      "logical_hash": "b637d6bbd874aa79985dbe9e5477d1ce2fba2edceac2325e7841c93b32fac13d"
+      "logical_hash": "0c4408449cb3faa97be97b87815cc720c08ee608ef0517a4b20ed9b665767cd1"
     },
     {
       "role": "candidate_table",
