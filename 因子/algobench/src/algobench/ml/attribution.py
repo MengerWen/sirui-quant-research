@@ -14,7 +14,9 @@ import pandas as pd
 from .artifacts import atomic_write_json, sha256_file
 from .contracts import ContractError, logical_hash
 from .data import atomic_write_parquet
-from .metrics import daily_rankic
+from .metrics import (
+    average_rank, daily_rankic, daily_rankic_columns_against_ranked_returns,
+)
 from .model_adapters import PredictiveCandidate, fit_checkpoint_group
 from .development import DevelopmentDataset
 from .linear_models import (
@@ -79,6 +81,23 @@ def _mean_daily_rankic_rows(
     ]))
 
 
+def _mean_daily_rankic_columns(
+    scores: np.ndarray,
+    ranked_targets_by_date: Sequence[tuple[np.ndarray, np.ndarray]],
+) -> np.ndarray:
+    """Evaluate every repeat column while reusing immutable daily target ranks."""
+
+    matrix = np.asarray(scores, dtype=np.float64)
+    if matrix.ndim != 2 or matrix.shape[0] < 1:
+        raise ContractError("permutation score batch is invalid")
+    daily = []
+    for rows, return_rank in ranked_targets_by_date:
+        daily.append(daily_rankic_columns_against_ranked_returns(
+            matrix[:, rows].T, return_rank, minimum_count=2,
+        ))
+    return np.mean(np.stack(daily), axis=0)
+
+
 def within_date_permutation(
     predict: Callable[[np.ndarray], np.ndarray],
     x: np.ndarray,
@@ -109,6 +128,9 @@ def within_date_permutation(
             raise ContractError("affine permutation coefficient is invalid")
     rows_by_date = _date_row_indices(day)
     baseline_rankic = _mean_daily_rankic_rows(baseline, target, rows_by_date)
+    ranked_targets_by_date = tuple(
+        (rows, average_rank(target[rows])) for rows in rows_by_date
+    )
     rng = np.random.Generator(np.random.PCG64DXSM(seed))
     batch_repeats = (
         repeats if prediction_batch_repeats is None
@@ -156,11 +178,10 @@ def within_date_permutation(
                 or not np.isfinite(scores).all()
             ):
                 raise ContractError("batched permutation prediction is invalid")
-            for score in scores.reshape(count, len(features)):
-                deltas.append(
-                    baseline_rankic
-                    - _mean_daily_rankic_rows(score, target, rows_by_date)
-                )
+            batch_rankic = _mean_daily_rankic_columns(
+                scores.reshape(count, len(features)), ranked_targets_by_date,
+            )
+            deltas.extend((baseline_rankic - batch_rankic).tolist())
         records.append({
             "group_id": str(group_id), "column_count": len(indices), "repeats": repeats,
             "delta_mean_daily_rankic": float(np.mean(deltas)),

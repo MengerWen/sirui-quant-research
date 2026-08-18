@@ -4,12 +4,14 @@ import numpy as np
 import pytest
 
 from algobench.ml.attribution import (
+    _date_row_indices, _mean_daily_rankic_columns, _mean_daily_rankic_rows,
     _subset_sufficient_statistics,
     benjamini_yekutieli, date_balanced_attribution_sample, development_sign,
     require_attribution_coverage, shared_hash_sample, within_date_permutation,
 )
 from algobench.ml.linear_models import prepare_weighted_sufficient_statistics
 from algobench.ml.contracts import ContractError
+from algobench.ml.metrics import average_rank
 from algobench.ml.portfolio import (
     continuous_rank_weights,
     cross_day_weight_churn,
@@ -152,6 +154,23 @@ def test_nonaffine_permutation_batches_model_calls_without_changing_result() -> 
         reference[pd_columns], batched[pd_columns], rtol=0.0, atol=0.0,
     )
     assert calls == {"reference": 25, "batched": 3}
+
+
+def test_batched_daily_rankic_reuses_target_ranks_without_changing_statistics() -> None:
+    rng = np.random.default_rng(31)
+    dates = np.repeat(["d1", "d2", "d3", "d4"], 96)
+    target = rng.normal(size=len(dates))
+    scores = rng.normal(size=(17, len(dates)))
+    rows_by_date = _date_row_indices(dates)
+    ranked_targets = tuple(
+        (rows, average_rank(target[rows])) for rows in rows_by_date
+    )
+    reference = np.asarray([
+        _mean_daily_rankic_rows(score, target, rows_by_date)
+        for score in scores
+    ])
+    optimized = _mean_daily_rankic_columns(scores, ranked_targets)
+    np.testing.assert_allclose(reference, optimized, rtol=0.0, atol=1e-15)
 
 
 def test_lofo_gram_submatrix_equals_direct_reduced_statistics() -> None:
