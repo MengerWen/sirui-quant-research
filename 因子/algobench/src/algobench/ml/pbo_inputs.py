@@ -62,12 +62,14 @@ def _validated_daily_frames(
             parsed = pd.to_datetime(frame["date"], format="%Y-%m-%d", errors="raise")
         except (TypeError, ValueError) as exc:
             raise ContractError(f"PBO daily RankIC date is invalid: {role}") from exc
+        expected_families = set(allowed_families).intersection(required_families)
         if (
             frame.empty
             or frame[["date", "fold_id", "family", "candidate_id"]].eq("").any().any()
             or frame.duplicated(["date", "fold_id", "family"]).any()
             or frame.duplicated(["date", "family"]).any()
-            or set(frame["family"]) != set(allowed_families)
+            or not expected_families
+            or set(frame["family"]) != expected_families
             or not set(frame["family"]).issubset(required_families)
             or NO_RF_FAMILY in set(frame["family"])
         ):
@@ -106,7 +108,11 @@ def build_pbo_inputs(
     known = set().union(*PBO_DAILY_PARENT_FAMILIES.values())
     if (
         not families or len(families) != len(set(families))
-        or set(families) != known or NO_RF_FAMILY in families
+        or not set(families).issubset(known) or NO_RF_FAMILY in families
+        or any(
+            not set(values).intersection(families)
+            for values in PBO_DAILY_PARENT_FAMILIES.values()
+        )
         or HEX64.fullmatch(selection_universe_hash) is None
         or HEX64.fullmatch(no_rf_contract_hash) is None
         or HEX40.fullmatch(producer_revision) is None
