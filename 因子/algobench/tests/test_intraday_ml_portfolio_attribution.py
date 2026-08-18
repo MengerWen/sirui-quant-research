@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 
 from algobench.ml.attribution import (
-    _merge_attribution_lanes,
+    _merge_attribution_lanes, GPU_ATTRIBUTION_FAMILIES,
     TREE_SHAP_FEATURE_PERTURBATION,
     _date_row_indices, _mean_daily_rankic_columns, _mean_daily_rankic_lofo,
     _mean_daily_rankic_rows,
@@ -26,6 +26,13 @@ from algobench.ml.portfolio import (
     intraday_round_trip_gross_turnover,
     require_approved_combination,
 )
+
+
+def test_lightgbm_attribution_uses_cpu_lane() -> None:
+    assert "lightgbm" not in GPU_ATTRIBUTION_FAMILIES
+    assert GPU_ATTRIBUTION_FAMILIES == {
+        "ae_ridge", "raw_plus_ae_ridge", "xgboost",
+    }
 
 
 def test_only_four_frozen_combinations_are_allowed() -> None:

@@ -36,7 +36,7 @@ ATTRIBUTION_CPU_PREDICTION_WORKERS_ENV = (
     "ALGOBENCH_ML_GLOBAL_CPU_CAPACITY"
 )
 GPU_ATTRIBUTION_FAMILIES = frozenset({
-    "ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost",
+    "ae_ridge", "raw_plus_ae_ridge", "xgboost",
 })
 ATTRIBUTION_CPU_LANE_CAPACITY = 8
 

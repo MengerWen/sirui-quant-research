@@ -30,7 +30,7 @@ GROUP_EVIDENCE_FAMILIES = (
 )
 LOFO_FAMILIES = ("raw_ridge", "raw_elastic_net")
 GPU_ATTRIBUTION_FAMILIES = {
-    "ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost",
+    "ae_ridge", "raw_plus_ae_ridge", "xgboost",
 }
 
 

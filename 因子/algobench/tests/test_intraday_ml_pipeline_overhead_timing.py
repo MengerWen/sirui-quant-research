@@ -18,6 +18,7 @@ def _module():
 
 def test_attribution_gate_uses_overlapped_cpu_gpu_wall_clock() -> None:
     module = _module()
+    assert "lightgbm" not in module.GPU_ATTRIBUTION_FAMILIES
     outers = []
     fit_rows: dict[str, int] = {}
     for index in range(1, 6):
