@@ -658,7 +658,10 @@ def fit_checkpoint_group_result(
         if booster_matrix_cache is not None:
             if not fit_context_id:
                 raise ContractError("booster matrix cache requires a fit context id")
-            matrix_context_id = fit_context_id.rsplit(":H", 1)[0]
+            matrix_context_id = (
+                fit_context_id.rsplit(":H", 1)[0]
+                if family == "lightgbm" else fit_context_id
+            )
             matrix_key = (
                 family, matrix_context_id, seed, resolved_booster_device,
             )
@@ -696,10 +699,9 @@ def fit_checkpoint_group_result(
                     )
                 booster_matrix_cache[matrix_key] = shared_matrix
             else:
-                # Binning depends only on the immutable X for this exact fold.
-                # H changes weights, not rows or features; update supervised
-                # metadata before each H-specific fit while retaining the one
-                # constructed matrix/cut inventory.
+                # Update supervised metadata on every cache reuse.  LightGBM
+                # may reuse its all-row bins across H after real-fold bitwise
+                # equivalence; XGBoost's weighted cuts retain H in the key.
                 if family == "lightgbm":
                     shared_matrix.set_label(y)
                     shared_matrix.set_weight(sample_weight)

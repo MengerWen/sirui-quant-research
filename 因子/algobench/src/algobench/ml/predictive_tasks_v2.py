@@ -40,10 +40,14 @@ def _configuration_group_key(candidate: PredictiveCandidate) -> tuple[object, ..
 
     hp = candidate.hyperparameters
     family = candidate.family
-    if family in {"lightgbm", "xgboost"}:
+    if family == "lightgbm":
         # One GPU token serializes these fits.  Keeping all base configs for a
         # fold in one task lets every H/base/checkpoint group reuse one binned X.
         return family, "shared_all_half_lives_binned_dataset"
+    if family == "xgboost":
+        # Weighted QuantileDMatrix cuts differ by H, so XGBoost may share only
+        # within an exact fold/H.
+        return family, candidate.half_life, "shared_binned_dataset"
     if family in BOOSTING_FAMILIES:
         return family, candidate.half_life, candidate.base_id
     if family == "pspline_gam":
@@ -77,7 +81,7 @@ def group_predictive_candidates_v2(
     output = tuple(tuple(group) for group in groups.values())
     if any(
         (
-            group[0].family not in {"lightgbm", "xgboost"}
+            group[0].family != "lightgbm"
             and len({item.half_life for item in group}) != 1
         )
         or [item.order for item in group] != sorted(item.order for item in group)
