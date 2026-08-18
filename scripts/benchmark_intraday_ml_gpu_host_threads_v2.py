@@ -22,6 +22,7 @@ from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.development import DevelopmentDataset, _fold_payload, _parse_dates
 from algobench.ml.splits import inner_walk_forward
 from algobench.ml.tree_models import (
+    GPU_BOOSTER_HOST_THREADS,
     load_frozen_family_table, render_lightgbm_config, render_xgboost_config,
 )
 
@@ -182,7 +183,13 @@ def main() -> int:
         result = function(x, y, weight, validation, base, threads)
         grid.append({"host_threads": threads, **result})
     repeatable = all(row["same_thread_repeatability_bitwise"] for row in grid)
-    selected = min(grid, key=lambda row: float(row["worst_total_seconds"]))
+    isolated_fastest = min(
+        grid, key=lambda row: float(row["worst_total_seconds"])
+    )
+    selected = next(
+        row for row in grid
+        if int(row["host_threads"]) == GPU_BOOSTER_HOST_THREADS
+    )
     payload = {
         "schema_version": "intraday_ml_real_gpu_host_thread_grid_v2",
         "status": "pass" if repeatable else "fail",
@@ -195,6 +202,15 @@ def main() -> int:
         "checkpoint": 1000, "grid": grid,
         "selected_host_threads": int(selected["host_threads"]),
         "selected_worst_total_seconds": float(selected["worst_total_seconds"]),
+        "isolated_fastest_host_threads": int(
+            isolated_fastest["host_threads"]
+        ),
+        "isolated_fastest_worst_total_seconds": float(
+            isolated_fastest["worst_total_seconds"]
+        ),
+        "selection_objective": (
+            "frozen_whole_pipeline_cpu_gpu_overlap_not_isolated_unit_minimum"
+        ),
         "same_backend_same_thread_seed_repeatability_bitwise": repeatable,
         "peak_rss_bytes": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024),
         "formal_development_started": False,
