@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
@@ -60,6 +61,19 @@ def _mean_daily_rankic(score: np.ndarray, target: np.ndarray, dates: np.ndarray)
     return float(np.mean(values))
 
 
+def _date_row_indices(dates: np.ndarray) -> tuple[np.ndarray, ...]:
+    return tuple(np.flatnonzero(dates == value) for value in np.unique(dates))
+
+
+def _mean_daily_rankic_rows(
+    score: np.ndarray, target: np.ndarray, rows_by_date: Sequence[np.ndarray],
+) -> float:
+    return float(np.mean([
+        daily_rankic(score[rows], target[rows], minimum_count=2)
+        for rows in rows_by_date
+    ]))
+
+
 def within_date_permutation(
     predict: Callable[[np.ndarray], np.ndarray],
     x: np.ndarray,
@@ -78,22 +92,27 @@ def within_date_permutation(
     baseline = np.asarray(predict(features), dtype=np.float64)
     if baseline.shape != target.shape or not np.isfinite(baseline).all():
         raise ContractError("permutation baseline prediction is invalid")
-    baseline_rankic = _mean_daily_rankic(baseline, target, day)
+    rows_by_date = _date_row_indices(day)
+    baseline_rankic = _mean_daily_rankic_rows(baseline, target, rows_by_date)
     rng = np.random.Generator(np.random.PCG64DXSM(seed))
     records: list[dict[str, Any]] = []
+    permuted = features.copy()
     for group_id, columns in groups.items():
         indices = np.asarray(columns, dtype=np.int64)
         if indices.size == 0 or indices.min() < 0 or indices.max() >= features.shape[1]:
             raise ContractError(f"permutation group indices invalid: {group_id}")
         deltas = []
         for repeat in range(repeats):
-            permuted = features.copy()
-            for value in np.unique(day):
-                rows = np.flatnonzero(day == value)
+            for rows in rows_by_date:
                 order = rng.permutation(rows)
                 permuted[np.ix_(rows, indices)] = features[np.ix_(order, indices)]
             score = np.asarray(predict(permuted), dtype=np.float64)
-            deltas.append(baseline_rankic - _mean_daily_rankic(score, target, day))
+            deltas.append(
+                baseline_rankic
+                - _mean_daily_rankic_rows(score, target, rows_by_date)
+            )
+            for rows in rows_by_date:
+                permuted[np.ix_(rows, indices)] = features[np.ix_(rows, indices)]
         records.append({
             "group_id": str(group_id), "column_count": len(indices), "repeats": repeats,
             "delta_mean_daily_rankic": float(np.mean(deltas)),
@@ -204,11 +223,23 @@ def build_attribution_work_manifest(
     feature_names = tuple(manifest.get("feature_ids", []))
     if len(feature_names) != 127:
         raise ContractError("attribution unit feature inventory differs")
-    dataset = DevelopmentDataset(manifest, feature_root, label_root)
+    shared_root = Path(os.environ.get(
+        "ALGOBENCH_ML_STUDY_SHARED_CACHE_ROOT",
+        str(output_root / "attribution_cache"),
+    ))
+    dataset = DevelopmentDataset(
+        manifest, feature_root, label_root,
+        shared_weight_cache_root=shared_root / "weights",
+        shared_fit_cache_root=shared_root / "fit_arrays",
+    )
     work_root = output_root / "attribution_work"
     work_root.mkdir(parents=True, exist_ok=True)
     work_units: list[dict[str, Any]] = []
     mandatory_lofo: list[str] = []
+    validation_artifacts: dict[
+        str, tuple[Path, str, Path, str]
+    ] = {}
+    training_artifacts: dict[str, tuple[Path, str]] = {}
     for raw in specs["units"]:
         candidate_raw = raw["candidate"]
         candidate = PredictiveCandidate(
@@ -232,38 +263,68 @@ def build_attribution_work_manifest(
         unit_root = work_root / unit_id
         unit_root.mkdir(parents=True, exist_ok=False)
         model_path = unit_root / "models.joblib"
-        joblib.dump(models, model_path, compress=3)
-        train_frame = pd.DataFrame(x_train, columns=feature_names)
-        train_frame.insert(0, "date", [str(value) for value in row_dates])
-        train_frame["target_mad_z"] = y_train
-        train_frame["sample_weight"] = weight
-        train_path = unit_root / "train.parquet"
-        atomic_write_parquet(train_frame, train_path)
-        feature_parts: list[pd.DataFrame] = []
-        label_parts: list[pd.DataFrame] = []
-        for value in validation_dates:
-            day = dataset.day(value)
-            mask = day.evaluation_mask
-            feature_parts.append(pd.DataFrame({
-                "date": value, "code": day.codes[mask],
-                **{name: day.features[mask, index] for index, name in enumerate(feature_names)},
-            }))
-            label_parts.append(pd.DataFrame({
-                "date": value, "code": day.codes[mask], "raw_return": day.raw_return[mask],
-            }))
-        feature_path = unit_root / "validation_features.parquet"
-        label_path = unit_root / "validation_labels.parquet"
-        atomic_write_parquet(pd.concat(feature_parts, ignore_index=True), feature_path)
-        atomic_write_parquet(pd.concat(label_parts, ignore_index=True), label_path)
+        joblib.dump(models, model_path, compress=0)
+        validation_key = logical_hash(list(validation_dates))
+        validation_artifact = validation_artifacts.get(validation_key)
+        if validation_artifact is None:
+            validation_root = work_root / "shared_validation" / validation_key
+            feature_parts: list[pd.DataFrame] = []
+            label_parts: list[pd.DataFrame] = []
+            for value in validation_dates:
+                day = dataset.day(value)
+                mask = day.evaluation_mask
+                feature_parts.append(pd.DataFrame({
+                    "date": value, "code": day.codes[mask],
+                    **{
+                        name: day.features[mask, index]
+                        for index, name in enumerate(feature_names)
+                    },
+                }))
+                label_parts.append(pd.DataFrame({
+                    "date": value, "code": day.codes[mask],
+                    "raw_return": day.raw_return[mask],
+                }))
+            feature_path = validation_root / "features.parquet"
+            label_path = validation_root / "labels.parquet"
+            atomic_write_parquet(
+                pd.concat(feature_parts, ignore_index=True), feature_path,
+            )
+            atomic_write_parquet(
+                pd.concat(label_parts, ignore_index=True), label_path,
+            )
+            validation_artifact = (
+                feature_path, sha256_file(feature_path),
+                label_path, sha256_file(label_path),
+            )
+            validation_artifacts[validation_key] = validation_artifact
+        feature_path, feature_sha, label_path, label_sha = validation_artifact
         lofo_groups = dict(raw.get("lofo_groups", {}))
+        training_fields: dict[str, str] = {}
         if lofo_groups:
             mandatory_lofo.append(unit_id)
+            train_key = logical_hash({
+                "train_dates": list(train_dates), "H": candidate.half_life,
+            })
+            training_artifact = training_artifacts.get(train_key)
+            if training_artifact is None:
+                train_frame = pd.DataFrame(x_train, columns=feature_names)
+                train_frame.insert(0, "date", [str(value) for value in row_dates])
+                train_frame["target_mad_z"] = y_train
+                train_frame["sample_weight"] = weight
+                train_path = work_root / "shared_training" / f"{train_key}.parquet"
+                atomic_write_parquet(train_frame, train_path)
+                training_artifact = (train_path, sha256_file(train_path))
+                training_artifacts[train_key] = training_artifact
+            training_fields = {
+                "train_path": str(training_artifact[0].resolve()),
+                "train_sha256": training_artifact[1],
+            }
         work_units.append({
             "unit_id": unit_id, "family": candidate.family,
             "model_path": str(model_path.resolve()), "model_sha256": sha256_file(model_path),
-            "feature_path": str(feature_path.resolve()), "feature_sha256": sha256_file(feature_path),
-            "label_path": str(label_path.resolve()), "label_sha256": sha256_file(label_path),
-            "train_path": str(train_path.resolve()), "train_sha256": sha256_file(train_path),
+            "feature_path": str(feature_path.resolve()), "feature_sha256": feature_sha,
+            "label_path": str(label_path.resolve()), "label_sha256": label_sha,
+            **training_fields,
             "candidate": dict(candidate_raw), "base_config": dict(raw["base_config"]),
             "seeds": list(seeds), "shap_required": bool(raw.get("shap_required")),
             "lofo_groups": lofo_groups,
@@ -349,7 +410,14 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
         models = models if isinstance(models, list) else [models]
         features = pd.read_parquet(unit["feature_path"])
         labels = pd.read_parquet(unit["label_path"], columns=["date", "code", "raw_return"])
-        joined = features.merge(labels, on=["date", "code"], how="inner", validate="one_to_one")
+        if not features[["date", "code"]].equals(labels[["date", "code"]]):
+            raise ContractError(
+                f"attribution feature/label key order differs: {unit['unit_id']}"
+            )
+        joined = pd.concat(
+            [features.reset_index(drop=True), labels[["raw_return"]].reset_index(drop=True)],
+            axis=1, copy=False,
+        )
         keys = list(zip(joined["date"].astype(str), joined["code"].astype(str), strict=True))
         sample = date_balanced_attribution_sample(keys)
         sampled = joined.iloc[sample].reset_index(drop=True)
