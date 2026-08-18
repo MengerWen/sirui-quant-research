@@ -27,7 +27,7 @@ class AEContract:
     weight_decay: float = 0.0001
     betas: tuple[float, float] = (0.9, 0.999)
     epsilon: float = 1e-8
-    batch_size: int = 262144
+    batch_size: int = 1048576
     max_epochs: int = 100
     patience: int = 10
     relative_min_delta: float = 1e-5
