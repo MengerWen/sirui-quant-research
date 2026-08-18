@@ -89,7 +89,7 @@ def test_preallocated_cached_pspline_design_is_bitwise_equivalent() -> None:
     y = np.sin(x[:, 0]) + x[:, 1] ** 2 + rng.normal(scale=0.05, size=320)
     prediction_x = rng.standard_normal((41, 4))
     design = build_pspline_design(x, interior_knots=8)
-    assert design.raw_design.shape == (320, 44)
+    assert design.shape == (320, 44)
     assert design.block_widths == (11, 11, 11, 11)
     for weight, smoothness_lambda in (
         (np.linspace(0.5, 1.5, 320), 100.0),

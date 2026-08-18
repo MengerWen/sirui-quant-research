@@ -33,9 +33,13 @@ class PSplineFit:
 @dataclass(frozen=True)
 class PSplineDesign:
     transformers: tuple[SplineTransformer, ...]
-    raw_design: np.ndarray
+    features: np.ndarray
     block_widths: tuple[int, ...]
     interior_knots: int
+
+    @property
+    def shape(self) -> tuple[int, int]:
+        return self.features.shape[0], sum(self.block_widths)
 
 
 @dataclass(frozen=True)
@@ -67,29 +71,21 @@ def build_pspline_design(x: np.ndarray, *, interior_knots: int) -> PSplineDesign
     ):
         raise ContractError("P-spline design inputs are invalid")
     width = interior_knots + 3
-    raw_design = np.empty(
-        (features.shape[0], features.shape[1] * width), dtype=np.float64,
-        order="F",
-    )
     transformers: list[SplineTransformer] = []
     block_widths: list[int] = []
-    offset = 0
     for column in range(features.shape[1]):
         transformer = SplineTransformer(
             n_knots=interior_knots + 2, degree=3, knots="quantile",
             extrapolation="constant", include_bias=False,
         )
-        basis = transformer.fit_transform(features[:, [column]])
-        block_width = basis.shape[1]
+        transformer.fit(features[:, [column]])
+        block_width = int(transformer.n_features_out_)
         if block_width != width:
             raise ContractError("P-spline basis width differs from the frozen formula")
-        raw_design[:, offset:offset + block_width] = basis
         transformers.append(transformer)
         block_widths.append(block_width)
-        offset += block_width
-    raw_design.setflags(write=False)
     return PSplineDesign(
-        tuple(transformers), raw_design, tuple(block_widths), interior_knots,
+        tuple(transformers), features, tuple(block_widths), interior_knots,
     )
 
 
@@ -111,7 +107,7 @@ def prepare_pspline_backfit_statistics(
     target = np.asarray(y, dtype=np.float64)
     weight = np.asarray(sample_weight, dtype=np.float64)
     if (
-        target.shape != (design.raw_design.shape[0],)
+        target.shape != (design.features.shape[0],)
         or weight.shape != target.shape
         or not np.isfinite(target).all()
         or not np.isfinite(weight).all()
@@ -121,31 +117,25 @@ def prepare_pspline_backfit_statistics(
         raise ContractError("P-spline backfit inputs are invalid")
     total = float(weight.sum())
     y_mean = float(np.average(target, weights=weight))
-    basis_means: list[np.ndarray] = []
     block_slices: list[slice] = []
     penalties: list[np.ndarray] = []
     offset = 0
     for width in design.block_widths:
         block_slice = slice(offset, offset + width)
-        block = design.raw_design[:, block_slice]
-        mean = np.average(block, axis=0, weights=weight)
-        basis_means.append(mean)
         block_slices.append(block_slice)
         penalties.append(second_difference_penalty(width))
         offset += width
-    centered_target = target - y_mean
-    gram, rhs = _chunked_gram_rhs(
+    gram, rhs, basis_means = _chunked_gram_rhs(
         design,
-        tuple(basis_means),
         tuple(block_slices),
         weight,
-        centered_target,
+        target,
         row_block_size=row_block_size,
     )
     gram = 0.5 * (gram + gram.T)
     return PSplineBackfitStatistics(
         design=design,
-        basis_means=tuple(basis_means),
+        basis_means=basis_means,
         block_slices=tuple(block_slices),
         penalties=tuple(penalties),
         gram=gram,
@@ -278,67 +268,41 @@ def predict_pspline_path(
     return prediction
 
 
-def _basis_means_exact(
-    design: PSplineDesign, weight: np.ndarray,
-) -> tuple[tuple[np.ndarray, ...], tuple[slice, ...]]:
-    means: list[np.ndarray] = []
-    slices: list[slice] = []
-    offset = 0
-    for width in design.block_widths:
-        block_slice = slice(offset, offset + width)
-        # SplineTransformer returns each standalone basis Fortran-contiguous.
-        # Preserve that layout so NumPy takes the same weighted-reduction path.
-        block = np.array(design.raw_design[:, block_slice], copy=True, order="F")
-        means.append(np.average(block, axis=0, weights=weight))
-        slices.append(block_slice)
-        offset += width
-    return tuple(means), tuple(slices)
-
-
-def _centered_design_exact(
-    design: PSplineDesign,
-    basis_means: tuple[np.ndarray, ...],
-    block_slices: tuple[slice, ...],
-) -> np.ndarray:
-    # np.column_stack of the frozen Fortran-contiguous basis blocks produced a
-    # Fortran-contiguous wide design.  Keep that layout because BLAS GEMV for
-    # the RHS otherwise changes its last bits even when every design value is
-    # identical.
-    centered = np.empty(design.raw_design.shape, dtype=np.float64, order="F")
-    for basis_mean, block_slice in zip(basis_means, block_slices, strict=True):
-        block = np.array(design.raw_design[:, block_slice], copy=True, order="F")
-        block -= basis_mean
-        centered[:, block_slice] = block
-    return centered
-
-
 def _chunked_gram_rhs(
     design: PSplineDesign,
-    basis_means: tuple[np.ndarray, ...],
     block_slices: tuple[slice, ...],
     weight: np.ndarray,
-    centered_target: np.ndarray,
+    target: np.ndarray,
     *,
     row_block_size: int,
-) -> tuple[np.ndarray, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, tuple[np.ndarray, ...]]:
     if row_block_size < 1:
         raise ContractError("P-spline Gram row block size must be positive")
-    width = design.raw_design.shape[1]
+    width = design.shape[1]
     gram = np.zeros((width, width), dtype=np.float64)
     rhs = np.zeros(width, dtype=np.float64)
-    for start in range(0, design.raw_design.shape[0], row_block_size):
-        stop = min(start + row_block_size, design.raw_design.shape[0])
-        # Preserve the frozen full-design column-major layout inside every
-        # row block.  For the weakly penalized systems, switching the block to
-        # row-major selects a materially different BLAS accumulation kernel
-        # and amplifies rounding through an ill-conditioned solve.
-        chunk = np.array(design.raw_design[start:stop], copy=True, order="F")
-        for basis_mean, block_slice in zip(basis_means, block_slices, strict=True):
-            chunk[:, block_slice] -= basis_mean
+    weighted_sum = np.zeros(width, dtype=np.float64)
+    weighted_target_sum = float(weight @ target)
+    total_weight = float(weight.sum())
+    for start in range(0, design.features.shape[0], row_block_size):
+        stop = min(start + row_block_size, design.features.shape[0])
+        chunk = np.empty((stop - start, width), dtype=np.float64, order="F")
+        for column, (transformer, block_slice) in enumerate(zip(
+            design.transformers, block_slices, strict=True,
+        )):
+            chunk[:, block_slice] = transformer.transform(
+                design.features[start:stop, column:column + 1],
+            )
         chunk_weight = weight[start:stop]
-        gram += chunk.T @ (chunk_weight[:, None] * chunk)
-        rhs += chunk.T @ (chunk_weight * centered_target[start:stop])
-    return gram, rhs
+        weighted_sum += chunk.T @ chunk_weight
+        rhs += chunk.T @ (chunk_weight * target[start:stop])
+        # Reuse the only wide temporary for the weighted Gram.
+        chunk *= np.sqrt(chunk_weight)[:, None]
+        gram += chunk.T @ chunk
+    mean = weighted_sum / total_weight
+    gram -= total_weight * np.outer(mean, mean)
+    rhs -= mean * weighted_target_sum
+    return gram, rhs, tuple(np.split(mean, np.cumsum(design.block_widths)[:-1]))
 
 
 def fit_pspline_gam(
@@ -358,49 +322,19 @@ def fit_pspline_gam(
         raise ContractError("P-spline inputs are invalid")
     if interior_knots not in {4, 6, 8} or smoothness_lambda not in {100.0, 10.0, 1.0, 0.1}:
         raise ContractError("P-spline hyperparameters are outside the frozen table")
-    y_mean = float(np.average(target, weights=weight))
     design_value = build_pspline_design(
         features, interior_knots=interior_knots,
     ) if design is None else design
     if (
         design_value.interior_knots != interior_knots
-        or design_value.raw_design.shape[0] != features.shape[0]
+        or design_value.features.shape != features.shape
         or len(design_value.block_widths) != features.shape[1]
     ):
         raise ContractError("cached P-spline design does not align with fit inputs")
-    basis_means, block_slices = _basis_means_exact(design_value, weight)
-    penalties: list[np.ndarray] = []
-    for width in design_value.block_widths:
-        penalties.append(second_difference_penalty(width))
-    penalty = np.zeros((design_value.raw_design.shape[1], design_value.raw_design.shape[1]))
-    offset = 0
-    for block_penalty in penalties:
-        width = block_penalty.shape[0]
-        penalty[offset:offset + width, offset:offset + width] = smoothness_lambda * block_penalty
-        offset += width
-    centered_target = target - y_mean
-    if gram_row_block_size is None:
-        centered_design = _centered_design_exact(
-            design_value, basis_means, block_slices,
-        )
-        gram = centered_design.T @ (weight[:, None] * centered_design)
-        rhs = centered_design.T @ (weight * centered_target)
-    else:
-        gram, rhs = _chunked_gram_rhs(
-            design_value, basis_means, block_slices, weight, centered_target,
-            row_block_size=gram_row_block_size,
-        )
-    system = gram + weight.sum() * penalty
-    diagonal_scale = float(np.trace(system) / system.shape[0])
-    if not np.isfinite(diagonal_scale) or diagonal_scale <= 0.0:
-        raise ContractError("P-spline linear system has invalid diagonal scale")
-    stabilized_system = system + (
-        PSPLINE_LINEAR_SYSTEM_RELATIVE_JITTER * diagonal_scale
-    ) * np.eye(system.shape[0])
-    coefficient = np.linalg.solve(stabilized_system, rhs)
-    edf = float(np.trace(np.linalg.solve(stabilized_system, gram)))
-    split = np.cumsum(design_value.block_widths)[:-1]
-    return PSplineFit(
-        design_value.transformers, basis_means,
-        tuple(np.split(coefficient, split)), y_mean, edf,
+    prepared = prepare_pspline_backfit_statistics(
+        design_value, target, weight,
+        row_block_size=(50_000 if gram_row_block_size is None else gram_row_block_size),
+    )
+    return fit_pspline_gam_backfit(
+        prepared, smoothness_lambda=smoothness_lambda,
     )

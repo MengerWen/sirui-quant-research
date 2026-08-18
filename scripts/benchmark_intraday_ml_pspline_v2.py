@@ -142,7 +142,7 @@ def main() -> int:
         "training_rows": int(x.shape[0]),
         "feature_count": int(x.shape[1]),
         "interior_knots": 8,
-        "basis_width": int(design.raw_design.shape[1]),
+        "basis_width": int(design.shape[1]),
         "phase_seconds": phase,
         "selected_candidate_optimized": selected_new,
         "selected_candidate_reference": selected_reference,
