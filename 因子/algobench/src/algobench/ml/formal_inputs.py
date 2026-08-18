@@ -87,14 +87,17 @@ def build_dag_review_fields(validation: Mapping[str, Any]) -> dict[str, Any]:
         for value in counters.values()
     ):
         raise ContractError("DAG validation topology/RF counter types differ")
+    adaboost_ready = (
+        not ada_present
+        or validation.get("ADABOOST_CANDIDATE_COUNT") == 1
+        or all(validation.get(key, 0) == 0 for key in _ADABOOST_FIELDS)
+    )
     ready = bool(
         topological is True
         and dangling == 0
         and cyclic == 0
-        and all(
-            validation.get(key, 0) == 0
-            for key in (*_RF_FIELDS, *_ADABOOST_FIELDS)
-        )
+        and all(validation.get(key, 0) == 0 for key in _RF_FIELDS)
+        and adaboost_ready
     )
     return {
         "DAG_TOPOLOGICAL_SORT_COMPLETE": topological,
