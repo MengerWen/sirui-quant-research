@@ -44,9 +44,14 @@ def _source(path: Path) -> dict[str, str]:
 
 def _real_pass(path: Path) -> Mapping[str, Any]:
     value = _read(path)
+    real_only = value.get("synthetic_or_sampled_data_used") is False or (
+        value.get("synthetic_data_used") is False
+        and value.get("performance_only_row_sampling_used") is False
+        and value.get("all_training_rows_used") is True
+    )
     if (
         value.get("status") != "pass"
-        or value.get("synthetic_or_sampled_data_used") is not False
+        or not real_only
     ):
         raise RuntimeError(f"source is not a frozen-real pass: {path}")
     return value
