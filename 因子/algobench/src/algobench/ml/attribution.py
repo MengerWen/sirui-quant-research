@@ -84,6 +84,7 @@ def within_date_permutation(
     repeats: int,
     seed: int = 20260804,
     affine_coefficient: np.ndarray | None = None,
+    prediction_batch_repeats: int | None = None,
 ) -> pd.DataFrame:
     features = np.asarray(x, dtype=np.float64)
     target = np.asarray(raw_return, dtype=np.float64)
@@ -104,31 +105,57 @@ def within_date_permutation(
     rows_by_date = _date_row_indices(day)
     baseline_rankic = _mean_daily_rankic_rows(baseline, target, rows_by_date)
     rng = np.random.Generator(np.random.PCG64DXSM(seed))
+    batch_repeats = (
+        repeats if prediction_batch_repeats is None
+        else int(prediction_batch_repeats)
+    )
+    if batch_repeats < 1 or batch_repeats > repeats:
+        raise ContractError("permutation prediction repeat batch is invalid")
     records: list[dict[str, Any]] = []
-    permuted = features.copy()
     for group_id, columns in groups.items():
         indices = np.asarray(columns, dtype=np.int64)
         if indices.size == 0 or indices.min() < 0 or indices.max() >= features.shape[1]:
             raise ContractError(f"permutation group indices invalid: {group_id}")
         deltas = []
-        for repeat in range(repeats):
-            for rows in rows_by_date:
-                order = rng.permutation(rows)
-                permuted[np.ix_(rows, indices)] = features[np.ix_(order, indices)]
+        for start in range(0, repeats, batch_repeats):
+            count = min(batch_repeats, repeats - start)
             if coefficient is None:
-                score = np.asarray(predict(permuted), dtype=np.float64)
+                permuted = np.tile(features, (count, 1))
+            else:
+                permuted_columns = np.tile(features[:, indices], (count, 1))
+            for local_repeat in range(count):
+                offset = local_repeat * len(features)
+                for rows in rows_by_date:
+                    order = rng.permutation(rows)
+                    target_rows = offset + rows
+                    if coefficient is None:
+                        permuted[np.ix_(target_rows, indices)] = features[
+                            np.ix_(order, indices)
+                        ]
+                    else:
+                        permuted_columns[target_rows] = features[
+                            np.ix_(order, indices)
+                        ]
+            if coefficient is None:
+                scores = np.asarray(predict(permuted), dtype=np.float64)
             else:
                 # For an affine ensemble, only the permuted columns can change
-                # the score. Avoid thousands of redundant full-model calls.
-                score = baseline + (
-                    permuted[:, indices] - features[:, indices]
+                # the score. Avoid both full matrices and full-model calls.
+                scores = np.tile(baseline, count) + (
+                    permuted_columns - np.tile(
+                        features[:, indices], (count, 1)
+                    )
                 ) @ coefficient[indices]
-            deltas.append(
-                baseline_rankic
-                - _mean_daily_rankic_rows(score, target, rows_by_date)
-            )
-            for rows in rows_by_date:
-                permuted[np.ix_(rows, indices)] = features[np.ix_(rows, indices)]
+            if (
+                scores.shape != (count * len(features),)
+                or not np.isfinite(scores).all()
+            ):
+                raise ContractError("batched permutation prediction is invalid")
+            for score in scores.reshape(count, len(features)):
+                deltas.append(
+                    baseline_rankic
+                    - _mean_daily_rankic_rows(score, target, rows_by_date)
+                )
         records.append({
             "group_id": str(group_id), "column_count": len(indices), "repeats": repeats,
             "delta_mean_daily_rankic": float(np.mean(deltas)),
