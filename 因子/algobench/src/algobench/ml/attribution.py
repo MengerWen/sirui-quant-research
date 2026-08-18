@@ -341,9 +341,13 @@ def build_attribution_work_manifest(
     validation_artifacts: dict[
         str, tuple[Path, str, Path, str]
     ] = {}
-    training_artifacts: dict[str, tuple[Path, str]] = {}
     model_index: dict[str, tuple[str, Any]] = {}
+    model_bundle_sources: list[dict[str, str]] = []
     for bundle_path in outer_refit_model_bundles:
+        model_bundle_sources.append({
+            "path": str(bundle_path.resolve()),
+            "sha256": sha256_file(bundle_path),
+        })
         bundle = joblib.load(bundle_path)
         if (
             not isinstance(bundle, Mapping)
@@ -375,7 +379,7 @@ def build_attribution_work_manifest(
         train_dates = tuple(str(value) for value in raw["train_dates"])
         validation_dates = tuple(str(value) for value in raw["validation_dates"])
         seeds = tuple(int(seed) for seed in raw["seeds"])
-        models = []
+        model_keys = []
         for seed in seeds:
             key = f"{raw['fold_id']}|{candidate.family}|{seed}"
             registered = model_index.get(key)
@@ -383,12 +387,8 @@ def build_attribution_work_manifest(
                 raise ContractError(
                     f"outer-refit model selection differs: {raw['unit_id']}/{seed}"
                 )
-            models.append(registered[1])
+            model_keys.append(key)
         unit_id = str(raw["unit_id"])
-        unit_root = work_root / unit_id
-        unit_root.mkdir(parents=True, exist_ok=False)
-        model_path = unit_root / "models.joblib"
-        joblib.dump(models, model_path, compress=0)
         validation_key = logical_hash(list(validation_dates))
         validation_artifact = validation_artifacts.get(validation_key)
         if validation_artifact is None:
@@ -424,32 +424,15 @@ def build_attribution_work_manifest(
             validation_artifacts[validation_key] = validation_artifact
         feature_path, feature_sha, label_path, label_sha = validation_artifact
         lofo_groups = dict(raw.get("lofo_groups", {}))
-        training_fields: dict[str, str] = {}
+        training_fields: dict[str, Any] = {}
         if lofo_groups:
             mandatory_lofo.append(unit_id)
-            x_train, y_train, weight, row_dates = dataset.fit_data(
-                train_dates, candidate.half_life,
-            )
-            train_key = logical_hash({
-                "train_dates": list(train_dates), "H": candidate.half_life,
-            })
-            training_artifact = training_artifacts.get(train_key)
-            if training_artifact is None:
-                train_frame = pd.DataFrame(x_train, columns=feature_names)
-                train_frame.insert(0, "date", [str(value) for value in row_dates])
-                train_frame["target_mad_z"] = y_train
-                train_frame["sample_weight"] = weight
-                train_path = work_root / "shared_training" / f"{train_key}.parquet"
-                atomic_write_parquet(train_frame, train_path)
-                training_artifact = (train_path, sha256_file(train_path))
-                training_artifacts[train_key] = training_artifact
             training_fields = {
-                "train_path": str(training_artifact[0].resolve()),
-                "train_sha256": training_artifact[1],
+                "train_dates": list(train_dates),
             }
         work_units.append({
             "unit_id": unit_id, "family": candidate.family,
-            "model_path": str(model_path.resolve()), "model_sha256": sha256_file(model_path),
+            "model_keys": model_keys,
             "feature_path": str(feature_path.resolve()), "feature_sha256": feature_sha,
             "label_path": str(label_path.resolve()), "label_sha256": label_sha,
             **training_fields,
@@ -488,9 +471,14 @@ def build_attribution_work_manifest(
         },
     })
     work = {
-        "schema_version": "intraday_ml_attribution_work_v1", "feature_names": list(feature_names),
+        "schema_version": "intraday_ml_attribution_work_v2", "feature_names": list(feature_names),
         "layer_groups": specs["layer_groups"], "mandatory_lofo_unit_ids": mandatory_lofo,
         "units": work_units, "selection_eligible": False,
+        "dataset_manifest_path": str(dataset_manifest_path.resolve()),
+        "dataset_manifest_sha256": sha256_file(dataset_manifest_path),
+        "feature_root": str(feature_root.resolve()),
+        "label_root": str(label_root.resolve()),
+        "outer_refit_model_bundles": model_bundle_sources,
         "factor_signs_path": str(factor_sign_path.resolve()),
         "factor_signs_sha256": sha256_file(factor_sign_path),
     }
@@ -509,7 +497,7 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
     import joblib
 
     manifest = json.loads(work_manifest_path.read_text(encoding="utf-8"))
-    if manifest.get("schema_version") != "intraday_ml_attribution_work_v1" or not manifest.get("units"):
+    if manifest.get("schema_version") != "intraday_ml_attribution_work_v2" or not manifest.get("units"):
         raise ContractError("attribution work manifest schema/units invalid")
     feature_names = tuple(manifest.get("feature_names", []))
     if len(feature_names) != 127:
@@ -526,16 +514,55 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
     mandatory_lofo = set(manifest.get("mandatory_lofo_unit_ids", []))
     if not mandatory_lofo:
         raise ContractError("attribution work manifest lacks mandatory LOFO units")
+    dataset_manifest_path = Path(str(manifest.get("dataset_manifest_path", "")))
+    if (
+        not dataset_manifest_path.is_file()
+        or sha256_file(dataset_manifest_path)
+        != manifest.get("dataset_manifest_sha256")
+    ):
+        raise ContractError("attribution dataset manifest identity differs")
+    dataset_manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
+    shared_root = Path(os.environ.get(
+        "ALGOBENCH_ML_STUDY_SHARED_CACHE_ROOT",
+        str(Path(work_manifest_path).parent / "attribution_cache"),
+    ))
+    dataset = DevelopmentDataset(
+        dataset_manifest, Path(manifest["feature_root"]),
+        Path(manifest["label_root"]),
+        shared_weight_cache_root=shared_root / "weights",
+        shared_fit_cache_root=shared_root / "fit_arrays",
+    )
+    persisted_models: dict[str, tuple[str, Any]] = {}
+    for source in manifest.get("outer_refit_model_bundles", ()):
+        bundle_path = Path(str(source.get("path", "")))
+        if (
+            not bundle_path.is_file()
+            or sha256_file(bundle_path) != source.get("sha256")
+        ):
+            raise ContractError("attribution outer-refit bundle identity differs")
+        bundle = joblib.load(bundle_path)
+        records = {str(item["key"]): item for item in bundle["records"]}
+        if set(records) != set(bundle["models"]):
+            raise ContractError("attribution outer-refit bundle coverage differs")
+        for key, model in bundle["models"].items():
+            if key in persisted_models:
+                raise ContractError("attribution outer-refit bundle key duplicated")
+            persisted_models[key] = (str(records[key]["candidate_id"]), model)
     for unit in manifest["units"]:
-        for field in ("model_path", "model_sha256", "feature_path", "feature_sha256", "label_path", "label_sha256"):
+        for field in ("model_keys", "feature_path", "feature_sha256", "label_path", "label_sha256"):
             if field not in unit:
                 raise ContractError(f"attribution unit missing {field}")
-        for path_field, hash_field in (("model_path", "model_sha256"), ("feature_path", "feature_sha256"), ("label_path", "label_sha256")):
+        for path_field, hash_field in (("feature_path", "feature_sha256"), ("label_path", "label_sha256")):
             path = Path(unit[path_field])
             if not path.is_file() or sha256_file(path) != unit[hash_field]:
                 raise ContractError(f"attribution unit artifact differs: {unit.get('unit_id')}/{path_field}")
-        models = joblib.load(unit["model_path"])
-        models = models if isinstance(models, list) else [models]
+        candidate_id = str(unit["candidate"]["candidate_id"])
+        models = []
+        for key in unit["model_keys"]:
+            registered = persisted_models.get(str(key))
+            if registered is None or registered[0] != candidate_id:
+                raise ContractError("attribution persisted model selection differs")
+            models.append(registered[1])
         features = pd.read_parquet(unit["feature_path"])
         labels = pd.read_parquet(unit["label_path"], columns=["date", "code", "raw_return"])
         if not features[["date", "code"]].equals(labels[["date", "code"]]):
@@ -600,17 +627,10 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
         lofo_groups = unit.get("lofo_groups", {})
         if unit["unit_id"] in mandatory_lofo:
             required_training = {
-                "train_path", "train_sha256", "candidate", "base_config", "seeds",
+                "train_dates", "candidate", "base_config", "seeds",
             }
             if required_training - set(unit) or not lofo_groups:
                 raise ContractError(f"mandatory LOFO work is incomplete: {unit['unit_id']}")
-            train_path = Path(unit["train_path"])
-            if not train_path.is_file() or sha256_file(train_path) != unit["train_sha256"]:
-                raise ContractError(f"LOFO train artifact differs: {unit['unit_id']}")
-            train = pd.read_parquet(train_path)
-            required_columns = {"date", "target_mad_z", "sample_weight", *feature_names}
-            if required_columns - set(train):
-                raise ContractError(f"LOFO train columns differ: {unit['unit_id']}")
             candidate_raw = unit["candidate"]
             candidate = PredictiveCandidate(
                 str(candidate_raw["candidate_id"]), str(candidate_raw["family"]),
@@ -619,10 +639,10 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
                 None if candidate_raw.get("checkpoint") is None else int(candidate_raw["checkpoint"]),
                 int(candidate_raw["candidate_order"]),
             )
-            full_x = train[list(feature_names)].to_numpy(dtype=np.float64)
-            train_y = train["target_mad_z"].to_numpy(dtype=np.float64)
-            train_weight = train["sample_weight"].to_numpy(dtype=np.float64)
-            train_dates = train["date"].astype(str).to_numpy()
+            full_x, train_y, train_weight, train_dates = dataset.fit_data(
+                tuple(str(value) for value in unit["train_dates"]),
+                candidate.half_life,
+            )
             full_statistics = (
                 prepare_weighted_sufficient_statistics(
                     full_x, train_y, train_weight,
