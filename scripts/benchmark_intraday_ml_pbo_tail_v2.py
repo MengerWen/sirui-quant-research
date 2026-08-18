@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from copy import deepcopy
 import json
 from pathlib import Path
 import resource
@@ -44,11 +45,28 @@ def main() -> int:
     manifest = json.loads(dataset_manifest.read_text(encoding="utf-8"))
     folds = json.loads(fold_manifest.read_text(encoding="utf-8"))
     bundle = load_no_rf_runtime_contract_bundle(args.config_dir)
-    families = tuple(bundle.no_rf["required_family_inventory"])
+    research = json.loads(
+        (args.config_dir / "NO_RF_RESEARCH_CONTRACT_v2.json").read_text(
+            encoding="utf-8",
+        )
+    )
+    families = tuple(research["required_family_inventory"])
     if len(families) != 14 or set(families) != set(bundle.required_families) - {
         "random_forest", "adaboost",
     }:
         raise RuntimeError("PBO real-tail family inventory differs")
+    permission = deepcopy(research["random_forest"])
+    no_rf_contract = deepcopy(dict(bundle.no_rf))
+    no_rf_contract["required_family_inventory"] = list(families)
+    no_rf_contract["excluded_family_inventory"] = [
+        {
+            "family": family,
+            "status": "excluded_by_user_approved_contract",
+            "reason": "User explicitly excluded this family from future research",
+        }
+        for family in ("random_forest", "adaboost")
+    ]
+    no_rf_contract["adaboost"] = permission
     diagnostics = pd.read_parquet(args.portfolio_diagnostics)
     required = {"date", "pipeline_id", "continuous_gross_return"}
     if required - set(diagnostics) or len(diagnostics) != 292 * 14:
@@ -127,7 +145,7 @@ def main() -> int:
         pbo = compute_pbo(
             matrix, order["pipeline_order"],
             pipeline_families=order["pipeline_families"],
-            no_rf_contract=bundle.no_rf,
+            no_rf_contract=no_rf_contract,
         )
         pbo_seconds = time.perf_counter() - started
         if pbo.get("status") != "complete" or int(pbo["split_count"]) != 70:
