@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import copy
+from contextlib import contextmanager
+import os
+from pathlib import Path
 from typing import Any, Mapping, MutableMapping, Protocol, Sequence
 import warnings
 
@@ -43,6 +46,93 @@ class PredictiveCandidate:
     hyperparameters: Mapping[str, Any]
     checkpoint: int | None
     order: int
+
+
+@contextmanager
+def _booster_file_lock(path: Path):
+    """Serialize one immutable booster-cache fill across stage workers."""
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = path.open("a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+
+            if path.stat().st_size == 0:
+                handle.write(b"\0")
+                handle.flush()
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+        else:
+            import fcntl
+
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        yield
+    finally:
+        if os.name == "nt":
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        handle.close()
+
+
+def _lightgbm_cached_dataset(
+    x: np.ndarray,
+    y: np.ndarray,
+    sample_weight: np.ndarray,
+    *,
+    cache_root: Path,
+    matrix_context_id: str,
+    device: str,
+    data_random_seed: int,
+) -> Any:
+    """Load/build one all-row binned Dataset for an exact frozen fold."""
+
+    import lightgbm as lgb
+
+    cache_root.mkdir(parents=True, exist_ok=True)
+    cache_id = logical_hash({
+        "schema": "lightgbm_all_row_binary_v1",
+        "matrix_context_id": matrix_context_id,
+        "rows": int(x.shape[0]),
+        "features": int(x.shape[1]),
+        "dtype": np.asarray(x).dtype.str,
+        "device": device,
+        "max_bin": 255,
+        "bin_construct_sample_cnt": int(x.shape[0]),
+        "data_random_seed": data_random_seed,
+    })
+    binary = cache_root / f"{cache_id}.bin"
+    params = {
+        "device_type": device, "max_bin": 255,
+        "data_random_seed": data_random_seed,
+        "bin_construct_sample_cnt": int(x.shape[0]),
+        "feature_pre_filter": False,
+    }
+    with _booster_file_lock(binary.with_suffix(".lock")):
+        if not binary.is_file():
+            built = lgb.Dataset(
+                x, label=y, weight=sample_weight, free_raw_data=False,
+                params=params,
+            )
+            built.construct()
+            temporary = binary.with_name(f".{binary.name}.tmp-{os.getpid()}")
+            if temporary.exists():
+                temporary.unlink()
+            built.save_binary(str(temporary))
+            with temporary.open("r+b") as handle:
+                os.fsync(handle.fileno())
+            os.replace(temporary, binary)
+            dataset = built
+        else:
+            dataset = lgb.Dataset(str(binary), free_raw_data=False, params=params)
+            dataset.construct()
+        dataset.set_label(y)
+        dataset.set_weight(sample_weight)
+    if dataset.num_data() != x.shape[0] or dataset.num_feature() != x.shape[1]:
+        raise ContractError("LightGBM cached Dataset shape differs")
+    return dataset
 
 
 @dataclass(frozen=True)
@@ -543,6 +633,7 @@ def fit_checkpoint_group_result(
     ae_device: str = "cpu",
     booster_device: str | None = None,
     booster_matrix_cache: dict[tuple[object, ...], object] | None = None,
+    booster_matrix_cache_root: Path | None = None,
     sparse_precompute_cache: SparsePrecomputeCache | None = None,
     compute_rf_oob_diagnostic: bool = True,
     rf_n_estimators: int = 500,
@@ -662,31 +753,41 @@ def fit_checkpoint_group_result(
                 fit_context_id.rsplit(":H", 1)[0]
                 if family == "lightgbm" else fit_context_id
             )
-            matrix_key = (
-                family, matrix_context_id, seed, resolved_booster_device,
-            )
+            matrix_key = (family, matrix_context_id, resolved_booster_device)
             shared_matrix = booster_matrix_cache.get(matrix_key)
             if family == "lightgbm":
                 data_random_seed = derive_seed(
                     "lightgbm_data", fold=matrix_context_id,
-                    candidate="shared_all_half_lives", replicate=seed,
-                    master_seed=seed,
+                    candidate="shared_all_rows_all_seeds", replicate=20260804,
+                    master_seed=20260804,
                 ).seed32
             if shared_matrix is None:
                 if family == "lightgbm":
                     import lightgbm as lgb
 
-                    shared_matrix = lgb.Dataset(
-                        x, label=y, weight=sample_weight, free_raw_data=False,
-                        params={
-                            "device_type": "cuda" if resolved_booster_device == "cuda" else "cpu",
-                            "max_bin": 255,
-                            "data_random_seed": data_random_seed,
-                            "bin_construct_sample_cnt": int(x.shape[0]),
-                            "feature_pre_filter": False,
-                        },
+                    device_type = (
+                        "cuda" if resolved_booster_device == "cuda" else "cpu"
                     )
-                    shared_matrix.construct()
+                    if booster_matrix_cache_root is not None:
+                        shared_matrix = _lightgbm_cached_dataset(
+                            x, y, sample_weight,
+                            cache_root=booster_matrix_cache_root,
+                            matrix_context_id=matrix_context_id,
+                            device=device_type,
+                            data_random_seed=data_random_seed,
+                        )
+                    else:
+                        shared_matrix = lgb.Dataset(
+                            x, label=y, weight=sample_weight,
+                            free_raw_data=False,
+                            params={
+                                "device_type": device_type, "max_bin": 255,
+                                "data_random_seed": data_random_seed,
+                                "bin_construct_sample_cnt": int(x.shape[0]),
+                                "feature_pre_filter": False,
+                            },
+                        )
+                        shared_matrix.construct()
                 else:
                     import xgboost as xgb
 

@@ -519,6 +519,7 @@ def _execute_fit(
                     ae_representation_cache=ae_cache, pca_representation_cache=pca_cache,
                     pspline_design_cache=pspline_cache, sparse_precompute_cache=sparse_cache,
                     booster_matrix_cache=booster_cache,
+                    booster_matrix_cache_root=shared_root / "booster_matrices",
                     pspline_gram_row_block_size=pspline_row_block_size,
                     ae_device=ae_device, booster_device=booster_device,
                 )

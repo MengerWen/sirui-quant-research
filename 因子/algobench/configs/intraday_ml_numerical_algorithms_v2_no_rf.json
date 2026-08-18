@@ -104,6 +104,8 @@
     "quant_train_renew_leaf": false,
     "bin_construct_sample_cnt": "all_fit_rows",
     "cross_half_life_bin_reuse": "allowed_only_with_original_H_specific_weights_after_real_fold_bitwise_equivalence",
+    "cross_seed_bin_reuse": "same_exact_fold_binary_dataset_with_one_broad_seed_derived_data_random_seed_after_real_fold_bitwise_equivalence",
+    "binary_cache_publication": "atomic_locked_write_then_shape_validated_load",
     "device_type": "cuda",
     "force_col_wise": false,
     "force_row_wise": true,

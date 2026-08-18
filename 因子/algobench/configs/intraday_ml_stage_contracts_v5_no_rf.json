@@ -94,7 +94,9 @@
       "bin_construct_sample_cnt": "all_fit_rows",
       "sampled_bin_construction_forbidden_reason": "largest_real_weighted_fold_L01_produced_a_constant_data_valid_cross_section_at_checkpoint_200_under_the_default_200000_row_bin_sample",
       "full_precision_cuda_histogram_forbidden_reason": "floating_atomic_histograms_failed_same_backend_bitwise_repeatability_on_largest_real_fold",
-      "dataset_reuse_key": ["context_fold", "inner_fold", "seed", "max_bin", "fit_row_count"],
+      "dataset_reuse_key": ["exact_fold_identity", "max_bin", "fit_row_count", "feature_dtype", "backend"],
+      "data_random_seed": "one_broad_seed_derived_value_per_exact_fold_because_all_fit_rows_are_binned",
+      "cross_seed_binary_dataset_reuse": "required_after_real_largest_fold_bitwise_gate",
       "cross_half_life_weight_update": "set_original_H_specific_weight_before_each_fit",
       "real_fold_independent_vs_shared_prediction_hash_required": true,
       "source_build_exception": "lightgbm_cuda"
