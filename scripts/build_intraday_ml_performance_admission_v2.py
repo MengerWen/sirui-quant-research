@@ -284,6 +284,7 @@ def main() -> int:
     parser.add_argument("--resource-calibration", type=Path, required=True)
     parser.add_argument("--runtime-resource-adaptation", type=Path, required=True)
     parser.add_argument("--runtime-concurrency", type=Path, required=True)
+    parser.add_argument("--runtime-overlap", type=Path, required=True)
     parser.add_argument("--backend-freeze", type=Path, required=True)
     parser.add_argument("--linear-equivalence", type=Path, required=True)
     parser.add_argument("--pspline-equivalence", type=Path, required=True)
@@ -312,6 +313,25 @@ def main() -> int:
         or runtime_concurrency.get("family") != "regression_tree"
     ):
         raise RuntimeError("runtime concurrency is not the real largest-fold grid")
+    runtime_overlap = _require_real_pass(args.runtime_overlap)
+    if (
+        runtime_overlap.get("schema_version")
+        != "intraday_ml_real_cpu_gpu_overlap_v2"
+        or _training_rows(runtime_overlap) != 777_192
+        or int(runtime_overlap.get("feature_count", 0)) != 127
+        or runtime_overlap.get("cpu_family") != "regression_tree"
+        or runtime_overlap.get("gpu_family") != "xgboost"
+        or int(runtime_overlap.get("cpu_workers", 0)) != 8
+        or int(runtime_overlap.get("gpu_booster_host_threads", 0))
+        != GPU_BOOSTER_HOST_THREADS
+        or int(runtime_overlap.get("total_reserved_cpu_tokens", 0)) != 16
+        or float(runtime_overlap.get("overlap_efficiency", 0.0)) <= 1.0
+        or float(runtime_overlap.get("concurrent", {}).get("wall_seconds", 0.0))
+        >= float(runtime_overlap.get("serial", {}).get("wall_seconds", 0.0))
+        or runtime_overlap.get("formal_development_started") is not False
+        or runtime_overlap.get("bridge_final_label_values_opened") is not False
+    ):
+        raise RuntimeError("runtime CPU/GPU overlap is not a bound real-data pass")
     adaptation = _read(args.runtime_resource_adaptation)
     if (
         adaptation.get("schema_version")
@@ -401,6 +421,8 @@ def main() -> int:
         raise RuntimeError("boosting coarse-screen frozen dataset differs")
     if runtime_concurrency.get("dataset_manifest_sha256") != dataset_manifest_hash:
         raise RuntimeError("runtime concurrency frozen dataset differs")
+    if runtime_overlap.get("dataset_manifest_sha256") != dataset_manifest_hash:
+        raise RuntimeError("runtime CPU/GPU overlap frozen dataset differs")
     candidate_map = {
         item.candidate_id: item for item in render_predictive_candidates(
             bundle.candidates,
@@ -708,6 +730,11 @@ def main() -> int:
         "gpu_booster_cpu_tokens_reserved_during_overlap": (
             gpu_booster_cpu_tokens == GPU_BOOSTER_HOST_THREADS
         ),
+        "full_real_cpu_gpu_overlap_observed": (
+            float(runtime_overlap["overlap_efficiency"]) > 1.0
+            and float(runtime_overlap["concurrent"]["wall_seconds"])
+            < float(runtime_overlap["serial"]["wall_seconds"])
+        ),
         "structural_diagnosis_full_real_repeat_pass": True,
         "overlapped_schedule_lte_3h": overlapped <= limit,
     }
@@ -774,6 +801,7 @@ def main() -> int:
         "resource_calibration": _source(args.resource_calibration),
         "runtime_resource_adaptation": _source(args.runtime_resource_adaptation),
         "runtime_concurrency": _source(args.runtime_concurrency),
+        "runtime_cpu_gpu_overlap": _source(args.runtime_overlap),
         "backend_freeze": _source(args.backend_freeze),
         "structural_diagnosis_timing": _source(args.structural_diagnosis_timing),
         "equivalence_evidence": {

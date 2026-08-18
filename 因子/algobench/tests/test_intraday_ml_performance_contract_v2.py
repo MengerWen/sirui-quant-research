@@ -188,6 +188,12 @@ def test_performance_admission_is_real_data_only_and_at_most_three_hours() -> No
     assert unit["feature_count"] == 127
     assert unit["every_required_family"] is True
     assert unit["heaviest_configuration"] == "required"
+    concurrency = gate["effective_concurrency_benchmark"]
+    assert concurrency["cpu_gpu_overlap_measurement_required"] is True
+    assert concurrency["cpu_gpu_overlap_artifact_hash_bound"] is True
+    assert concurrency[
+        "cpu_gpu_overlap_static_formula_without_observed_overlap"
+    ] == "forbidden"
     formula = gate["admission_formula"]
     assert formula["per_family"] == (
         "measured_unit_seconds * frozen_task_count / measured_effective_concurrency"
@@ -200,6 +206,9 @@ def test_performance_admission_is_real_data_only_and_at_most_three_hours() -> No
         "eight_host_cpu_tokens_removed_from_concurrent_cpu_lane_capacity"
     )
     assert gate["formal_development_launch_without_pass"] == "forbidden"
+    assert gate["required_artifact"][
+        "full_real_cpu_gpu_overlap_hash_bound"
+    ] is True
     equivalence = gate["real_data_equivalence"]
     assert equivalence["gram_vs_design_matrix"]["selected_candidate"] == "exact_same_id"
     assert equivalence["gram_vs_design_matrix"]["nonzero_support"] == "exact_same_set"

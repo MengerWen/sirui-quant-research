@@ -52,7 +52,9 @@
     "measure_aggregate_throughput_divided_by_single_worker_throughput": true,
     "record_cpu_affinity_and_smt_sibling_topology": true,
     "gpu_concurrency": 1,
-    "cpu_gpu_overlap_measurement_required": true
+    "cpu_gpu_overlap_measurement_required": true,
+    "cpu_gpu_overlap_artifact_hash_bound": true,
+    "cpu_gpu_overlap_static_formula_without_observed_overlap": "forbidden"
   },
   "frozen_task_inventory": {
     "exact_task_count_per_family_required": true,
@@ -98,6 +100,7 @@
     "resource_calibration_hash_bound": true,
     "backend_freeze_hash_bound": true,
     "environment_manifest_hash_bound": true,
+    "full_real_cpu_gpu_overlap_hash_bound": true,
     "equivalence_artifacts_hash_bound": true,
     "complete_17_stage_overhead_timing_hash_bound": true,
     "structural_diagnosis_timing_and_repeatability_hash_bound": true,

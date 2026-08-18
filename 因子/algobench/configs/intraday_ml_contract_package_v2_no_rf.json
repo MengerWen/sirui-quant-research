@@ -34,8 +34,8 @@
       "role": "performance_admission",
       "path": "intraday_ml_performance_admission_v1.json",
       "schema_version": "intraday_ml_performance_admission_v1",
-      "sha256": "d690cba754ac682adb23b398260841541e6f643092752df96f1e0dbf737679ff",
-      "logical_hash": "97f454685a42f015e08d0cb2a745a22b991278622bd23d2cb6134a294fd60fa8"
+      "sha256": "4cc4e0e0cc77685531c13ebf21252f48df024769c883934da6268617e98346de",
+      "logical_hash": "662c2c8476ceb05aff101aa08cc465e20f3bb82bd273c6cdeafa4f82d2e18435"
     },
     {
       "role": "research_contract",
