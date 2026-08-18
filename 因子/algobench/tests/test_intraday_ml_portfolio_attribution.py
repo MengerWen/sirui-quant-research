@@ -182,6 +182,7 @@ def test_nonaffine_permutation_batches_model_calls_without_changing_result() -> 
     batched = within_date_permutation(
         batched_predict, x, y, dates, groups, repeats=12,
         prediction_batch_repeats=12,
+        prediction_workers=2,
     )
     pd_columns = [
         "delta_mean_daily_rankic", "delta_p025", "delta_p975",

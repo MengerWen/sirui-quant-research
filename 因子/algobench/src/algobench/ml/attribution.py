@@ -30,6 +30,9 @@ from .linear_models import (
 
 TREE_SHAP_FEATURE_PERTURBATION = "tree_path_dependent"
 FACTOR_SIGN_WORKERS = 4
+ATTRIBUTION_CPU_PREDICTION_WORKERS_ENV = (
+    "ALGOBENCH_ML_GLOBAL_CPU_CAPACITY"
+)
 
 
 def shared_hash_sample(keys: Sequence[tuple[str, str]], *, salt: str, sample_size: int) -> np.ndarray:
@@ -136,6 +139,7 @@ def within_date_permutation(
     affine_coefficient: np.ndarray | None = None,
     additive_component_scores: np.ndarray | None = None,
     prediction_batch_repeats: int | None = None,
+    prediction_workers: int = 1,
 ) -> pd.DataFrame:
     return within_date_permutation_reuse(
         predict, x, raw_return, dates,
@@ -143,6 +147,7 @@ def within_date_permutation(
         affine_coefficient=affine_coefficient,
         additive_component_scores=additive_component_scores,
         prediction_batch_repeats=prediction_batch_repeats,
+        prediction_workers=prediction_workers,
     )["result"]
 
 
@@ -183,6 +188,7 @@ def within_date_permutation_reuse(
     affine_coefficient: np.ndarray | None = None,
     additive_component_scores: np.ndarray | None = None,
     prediction_batch_repeats: int | None = None,
+    prediction_workers: int = 1,
 ) -> dict[str, pd.DataFrame]:
     """Evaluate canonical column interventions once and retain every alias."""
 
@@ -218,6 +224,12 @@ def within_date_permutation_reuse(
     )
     if not requests:
         raise ContractError("permutation request inventory is empty")
+    if (
+        not isinstance(prediction_workers, int)
+        or isinstance(prediction_workers, bool)
+        or prediction_workers < 1
+    ):
+        raise ContractError("permutation prediction workers are invalid")
     canonical_repeats: dict[tuple[int, ...], int] = {}
     request_rows: dict[str, list[tuple[str, tuple[int, ...], int]]] = {}
     for request_id, (groups, repeats) in requests.items():
@@ -241,8 +253,10 @@ def within_date_permutation_reuse(
             rows.append((str(group_id), canonical, repeat_count))
         request_rows[str(request_id)] = rows
 
-    delta_cache: dict[tuple[int, ...], np.ndarray] = {}
-    for canonical, repeats in canonical_repeats.items():
+    def evaluate_intervention(
+        item: tuple[tuple[int, ...], int],
+    ) -> tuple[tuple[int, ...], np.ndarray]:
+        canonical, repeats = item
         indices = np.asarray(canonical, dtype=np.int64)
         batch_repeats = (
             repeats if prediction_batch_repeats is None
@@ -300,7 +314,20 @@ def within_date_permutation_reuse(
                 scores.reshape(count, len(features)), ranked_targets_by_date,
             )
             deltas.extend((baseline_rankic - batch_rankic).tolist())
-        delta_cache[canonical] = np.asarray(deltas, dtype=np.float64)
+        return canonical, np.asarray(deltas, dtype=np.float64)
+
+    inventory = tuple(canonical_repeats.items())
+    if prediction_workers == 1 or len(inventory) == 1:
+        evaluated = map(evaluate_intervention, inventory)
+        delta_cache = dict(evaluated)
+    else:
+        with ThreadPoolExecutor(
+            max_workers=min(prediction_workers, len(inventory)),
+            thread_name_prefix="attribution-predict",
+        ) as executor:
+            # executor.map retains frozen inventory order even though the
+            # independent interventions finish in a different order.
+            delta_cache = dict(executor.map(evaluate_intervention, inventory))
     return {
         request_id: pd.DataFrame([
             _permutation_record(
@@ -373,6 +400,22 @@ def _ensemble_additive_component_scores(
     if not ensembles:
         raise ContractError("attribution ensemble is empty")
     return np.mean(np.stack(ensembles), axis=0)
+
+
+def _attribution_prediction_workers(family: str) -> int:
+    """Use the externally frozen CPU capacity only for CPU tree inference."""
+
+    if family not in {"regression_tree", "hist_gbrt"}:
+        return 1
+    try:
+        workers = int(os.environ.get(
+            ATTRIBUTION_CPU_PREDICTION_WORKERS_ENV, "1",
+        ))
+    except ValueError as exc:
+        raise ContractError("attribution CPU capacity is invalid") from exc
+    if workers < 1:
+        raise ContractError("attribution CPU capacity is invalid")
+    return workers
 
 
 def _subset_sufficient_statistics(
@@ -787,6 +830,9 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
         additional_groups = unit.get("permutation_groups", {})
         if not additional_groups:
             raise ContractError(f"metadata/cluster permutation groups absent: {unit['unit_id']}")
+        prediction_workers = _attribution_prediction_workers(
+            str(unit["candidate"]["family"]),
+        )
         permutation_sets = within_date_permutation_reuse(
             predict, x, y, dates,
             requests={
@@ -796,6 +842,7 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
             },
             affine_coefficient=affine_coefficient,
             additive_component_scores=additive_component_scores,
+            prediction_workers=prediction_workers,
         )
         permutation = permutation_sets["single_factor"]
         permutation["unit_id"] = unit["unit_id"]
@@ -929,6 +976,7 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
             "layer_permutation_count": len(layers), "shap_status": shap_status,
             "metadata_cluster_permutation_count": len(grouped),
             "lofo_group_count": len(lofo_groups),
+            "permutation_prediction_workers": prediction_workers,
         })
     permutation_path = output_root / "PERMUTATION_ATTRIBUTION.parquet"
     native_path = output_root / "NATIVE_IMPORTANCE.parquet"

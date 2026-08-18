@@ -113,6 +113,7 @@ def main() -> int:
     )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--include-shap", action="store_true")
+    parser.add_argument("--cpu-prediction-workers", type=int, default=1)
     parser.add_argument(
         "--formal-ensemble", action="store_true",
         help="Measure the exact three-seed attribution ensemble prediction path.",
@@ -320,6 +321,7 @@ def main() -> int:
             },
             affine_coefficient=coefficient,
             additive_component_scores=additive_component_scores,
+            prediction_workers=args.cpu_prediction_workers,
         )
         formal_group_seconds = time.perf_counter() - formal_started
         formal_group_prediction_calls = calls
@@ -442,6 +444,7 @@ def main() -> int:
         "formal_group_output_label_count": formal_group_label_count,
         "formal_group_canonical_intervention_count": formal_group_canonical_count,
         "formal_group_prediction_calls": formal_group_prediction_calls,
+        "formal_group_prediction_workers": args.cpu_prediction_workers,
         "formal_lofo_measured": args.include_formal_lofo,
         "formal_lofo_seconds": lofo_seconds,
         "formal_lofo_group_seconds": lofo_group_seconds,
