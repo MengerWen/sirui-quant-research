@@ -60,6 +60,7 @@
       "cuda_runtime",
       "library_versions",
       "library_build_hashes",
+      "cuda_dynamic_library_path",
       "seed",
       "thread_contract"
     ],
@@ -188,6 +189,14 @@
     "hot_scratch_on_s3fs_fuse_or_network_filesystem": "forbidden",
     "durable_output_may_use_s3fs": true,
     "runtime_environment_read_only": true,
+    "sandbox_cuda_dynamic_library_path": [
+      "/app/runtime/venv/site-packages/nvidia/cu13/lib",
+      "/app/runtime/venv/site-packages/nvidia/cudnn/lib",
+      "/app/runtime/venv/site-packages/nvidia/cusparselt/lib",
+      "/app/runtime/venv/site-packages/nvidia/nccl/lib",
+      "/app/runtime/venv/site-packages/nvidia/nvshmem/lib"
+    ],
+    "sandbox_cuda_dynamic_library_path_frozen_in_numerical_identity": true,
     "binary_wheels_only_default": true,
     "source_build_exceptions": {
       "lightgbm_cuda": {

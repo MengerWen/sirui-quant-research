@@ -17,7 +17,8 @@ from algobench.ml.artifacts import (
 from algobench.ml.contracts import ContractError
 from algobench.ml.freeze import CapabilityError
 from algobench.ml.orchestration import (
-    STAGE_SPECS, render_stage_business_launcher, validate_stage_context,
+    CUDA_WHEEL_LIBRARY_PATHS, STAGE_SPECS, render_launcher,
+    render_stage_business_launcher, validate_stage_context,
 )
 from algobench.ml.runner import (
     evaluate_final_test,
@@ -230,6 +231,23 @@ def test_launcher_renderer_is_allowlisted_guarded_and_capability_isolated(tmp_pa
     assert "validate_intraday_ml_stage_context.py" in text
     bad = subprocess.run([sys.executable, str(ROOT / "scripts/render_intraday_ml_launcher.py"), "--stage", "free_shell", "--stage-context", str(context), "--output", str(tmp_path / "bad")], capture_output=True, text=True)
     assert bad.returncode != 0
+
+
+def test_gpu_launcher_exports_frozen_cuda_wheel_library_paths(tmp_path: Path) -> None:
+    context_value = stage_context("nonlinear")
+    context_path = tmp_path / "STAGE_CONTEXT.json"
+    context_path.write_text(
+        json.dumps(context_value, sort_keys=True) + "\n", encoding="utf-8",
+    )
+
+    text = render_launcher(
+        context_value, context_path=context_path,
+    )
+
+    expected = ":".join(CUDA_WHEEL_LIBRARY_PATHS)
+    assert "LD_LIBRARY_PATH" in text
+    assert expected in text
+    assert "/app/runtime/venv/site-packages/nvidia/nccl/lib" in text
 
 
 def test_nonlinear_launcher_mounts_hash_bound_native_adaboost_library(

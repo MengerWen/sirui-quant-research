@@ -18,6 +18,13 @@ from .task_graph import TaskGraph
 
 HEX40 = re.compile(r"[0-9a-f]{40}")
 HEX64 = re.compile(r"[0-9a-f]{64}")
+CUDA_WHEEL_LIBRARY_PATHS = (
+    "/app/runtime/venv/site-packages/nvidia/cu13/lib",
+    "/app/runtime/venv/site-packages/nvidia/cudnn/lib",
+    "/app/runtime/venv/site-packages/nvidia/cusparselt/lib",
+    "/app/runtime/venv/site-packages/nvidia/nccl/lib",
+    "/app/runtime/venv/site-packages/nvidia/nvshmem/lib",
+)
 
 
 def materialize_task_inventory(graph: TaskGraph, output_root: Path) -> dict[str, Any]:
@@ -487,6 +494,9 @@ def render_launcher(
     if stage == "development_validate":
         bwrap.extend(("--ro-bind", ctx["study_root"], "/app/study_tree"))
     if gpu_stage:
+        bwrap.extend((
+            "--setenv", "LD_LIBRARY_PATH", ":".join(CUDA_WHEEL_LIBRARY_PATHS),
+        ))
         for device_path in ("/dev/nvidia0", "/dev/nvidiactl", "/dev/nvidia-uvm", "/dev/nvidia-uvm-tools"):
             bwrap.extend(("--dev-bind-try", device_path, device_path))
     virtual_parent_dirs: set[str] = set()
