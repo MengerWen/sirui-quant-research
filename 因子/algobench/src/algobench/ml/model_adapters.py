@@ -230,9 +230,16 @@ class BoosterPredictor:
     checkpoint: int
 
     def predict(self, x: np.ndarray) -> np.ndarray:
-        if self.family == "lightgbm":
-            return predict_lightgbm(self.model, x, checkpoint=self.checkpoint)
-        return predict_xgboost(self.model, x, checkpoint=self.checkpoint)
+        from .resource_scheduler import global_family_lease_if_unmanaged
+
+        with global_family_lease_if_unmanaged(self.family):
+            if self.family == "lightgbm":
+                return predict_lightgbm(
+                    self.model, x, checkpoint=self.checkpoint,
+                )
+            return predict_xgboost(
+                self.model, x, checkpoint=self.checkpoint,
+            )
 
 
 @dataclass
@@ -269,10 +276,12 @@ class AEPredictor:
 
     def encode(self, x: np.ndarray) -> np.ndarray:
         import torch
+        from .resource_scheduler import global_family_lease_if_unmanaged
 
         values = np.asarray(x, dtype=np.float32)
         self.autoencoder.eval()
-        with torch.no_grad():
+        family = "raw_plus_ae_ridge" if self.raw_plus else "ae_ridge"
+        with global_family_lease_if_unmanaged(family), torch.no_grad():
             return self.autoencoder.encoder(
                 torch.from_numpy(values).to(self.device)
             ).cpu().numpy().astype(np.float64)
@@ -621,7 +630,7 @@ def _adaboost_termination_reason(
     return "sklearn_next_weak_learner_weighted_error_at_least_half"
 
 
-def fit_checkpoint_group_result(
+def _fit_checkpoint_group_result_unleased(
     candidates: Sequence[PredictiveCandidate],
     x: np.ndarray,
     y: np.ndarray,
@@ -861,6 +870,25 @@ def fit_checkpoint_group_result(
             ),
         )
     raise ContractError(f"family does not define checkpoint snapshots: {family}")
+
+
+def fit_checkpoint_group_result(
+    candidates: Sequence[PredictiveCandidate],
+    x: np.ndarray,
+    y: np.ndarray,
+    sample_weight: np.ndarray,
+    **kwargs: Any,
+) -> CheckpointGroupResult:
+    """Fit under the calibrated global lease unless a scheduler owns it."""
+
+    if not candidates:
+        raise ContractError("checkpoint fit group is empty")
+    from .resource_scheduler import global_family_lease_if_unmanaged
+
+    with global_family_lease_if_unmanaged(candidates[0].family):
+        return _fit_checkpoint_group_result_unleased(
+            candidates, x, y, sample_weight, **kwargs,
+        )
 
 
 def fit_checkpoint_group(

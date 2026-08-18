@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 import hashlib
 import math
@@ -22,6 +24,9 @@ GLOBAL_CPU_CAPACITY_ENV = "ALGOBENCH_ML_GLOBAL_CPU_CAPACITY"
 GLOBAL_MEMORY_CAPACITY_ENV = "ALGOBENCH_ML_GLOBAL_MEMORY_CAPACITY_BYTES"
 GLOBAL_GPU_CAPACITY_ENV = "ALGOBENCH_ML_GLOBAL_GPU_CAPACITY"
 GLOBAL_MEMORY_TOKEN_BYTES = 64 * 1024**2
+_MANAGED_GLOBAL_LEASE_DEPTH: ContextVar[int] = ContextVar(
+    "algobench_managed_global_lease_depth", default=0,
+)
 
 
 class _GlobalTokenLease:
@@ -148,6 +153,23 @@ class _GlobalTokenLease:
         self.handles.clear()
 
 
+@contextmanager
+def global_family_lease_if_unmanaged(family: str):
+    """Lease calibrated cross-stage tokens for direct, unscheduled calls."""
+
+    depth = _MANAGED_GLOBAL_LEASE_DEPTH.get()
+    if depth > 0 or not _GlobalTokenLease.enabled():
+        yield
+        return
+    request = family_resource_policy(family).request
+    token = _MANAGED_GLOBAL_LEASE_DEPTH.set(depth + 1)
+    try:
+        with _GlobalTokenLease(request):
+            yield
+    finally:
+        _MANAGED_GLOBAL_LEASE_DEPTH.reset(token)
+
+
 @dataclass(frozen=True)
 class ScheduledTask:
     task_id: str
@@ -207,7 +229,13 @@ def _execute(
     temporary = marker.with_name(f".{marker.name}.{os.getpid()}.tmp")
     temporary.write_text(str(os.getpid()), encoding="ascii")
     os.replace(temporary, marker)
-    return os.getpid(), function(*args, **kwargs)
+    token = _MANAGED_GLOBAL_LEASE_DEPTH.set(
+        _MANAGED_GLOBAL_LEASE_DEPTH.get() + 1,
+    )
+    try:
+        return os.getpid(), function(*args, **kwargs)
+    finally:
+        _MANAGED_GLOBAL_LEASE_DEPTH.reset(token)
 
 
 def current_cgroup_memory_bytes() -> int:

@@ -366,3 +366,51 @@ def test_cross_stage_lease_can_reject_before_executor_submission(
         assert time.monotonic() - started < 0.10
     assert contender.try_acquire() is True
     contender.__exit__(None, None, None)
+
+
+def test_direct_family_lease_is_reentrant_and_scheduler_execution_suppresses_it(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    import algobench.ml.resource_scheduler as scheduler_module
+
+    events: list[str] = []
+
+    class FakeLease:
+        def __init__(self, request) -> None:
+            assert request == ResourceRequest(8, 512 * 1024**2, 1)
+
+        @staticmethod
+        def enabled() -> bool:
+            return True
+
+        def __enter__(self):
+            events.append("enter")
+            return self
+
+        def __exit__(self, *_args) -> None:
+            events.append("exit")
+
+    policy = type("Policy", (), {
+        "request": ResourceRequest(8, 512 * 1024**2, 1),
+    })()
+    monkeypatch.setattr(scheduler_module, "_GlobalTokenLease", FakeLease)
+    monkeypatch.setattr(
+        scheduler_module, "family_resource_policy", lambda family: policy,
+    )
+
+    with scheduler_module.global_family_lease_if_unmanaged("xgboost"):
+        with scheduler_module.global_family_lease_if_unmanaged("xgboost"):
+            pass
+    assert events == ["enter", "exit"]
+
+    events.clear()
+
+    def direct_call() -> int:
+        with scheduler_module.global_family_lease_if_unmanaged("xgboost"):
+            return 7
+
+    pid, value = scheduler_module._execute(
+        direct_call, (), {}, str(tmp_path / "worker.pid"),
+    )
+    assert pid == os.getpid() and value == 7
+    assert events == []
