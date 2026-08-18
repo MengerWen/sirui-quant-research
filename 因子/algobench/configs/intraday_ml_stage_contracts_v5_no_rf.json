@@ -130,6 +130,14 @@
   "resource_contract": {
     "calibration_artifact": "RESOURCE_CALIBRATION.json",
     "resource_plan_artifact": "RESOURCE_PLAN.json",
+    "global_guard_memory": {
+      "dispatch_budget": "72G",
+      "memory_high": "92G",
+      "memory_max": "100G",
+      "swap_max": 0,
+      "calibration_basis": "2026-08-18_failed_formal_scope_peak_85906305024_bytes_without_oom_or_swap",
+      "policy": "sustained_high_must_exceed_measured_five_stage_overlap_peak_with_margin_and_remain_below_hard_max"
+    },
     "hard_coded_family_memory_tokens_forbidden": true,
     "hard_coded_family_concurrency_forbidden": true,
     "formal_launch_without_calibration": "forbidden",

@@ -135,7 +135,7 @@ def test_global_launcher_has_one_guard_and_no_stage_level_guard(tmp_path: Path) 
     assert launcher.count("scripts/run_guarded.py") == 1
     assert "scripts/run_intraday_ml_development_controller.py" in launcher
     assert "--memory-max 100G" in launcher
-    assert "--memory-high 80G" in launcher
+    assert "--memory-high 92G" in launcher
     assert "--memory-swap-max 0" in launcher
     assert "--cpu-quota 1600%" in launcher
     assert "--watchdog-timeout 7200" in launcher

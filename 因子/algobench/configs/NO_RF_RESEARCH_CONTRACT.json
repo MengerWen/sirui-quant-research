@@ -45,7 +45,7 @@
     "candidate_table_schema": "intraday_ml_candidate_tables_v2",
     "candidate_table_logical_hash": "584195b66795b3d9b4c362b95399b95316ea1d98888ed491bb0b973c70e79f2c",
     "stage_contract_schema": "intraday_ml_stage_contracts_v2",
-    "stage_contract_logical_hash": "132a512d31b26bba36d520f2264fe83cee58a8667e5eeecef81a284e75fdf912"
+    "stage_contract_logical_hash": "96b9f22aa428cc77de31957253c93412217d9f0aaf124ae937b6ae2839758e40"
   },
   "compatibility": {
     "compatible_with_intraday_ml_exact_contract_v1": false,

@@ -57,8 +57,8 @@ def runtime_compute_from_evidence(
             "torch_num_interop_threads": 1, "torch_dataloader_workers": 0,
         },
         "memory": {
-            "dispatch_budget": "72G", "memory_high": "80G",
-            "memory_max": "96G", "swap_max": 0,
+            "dispatch_budget": "72G", "memory_high": "92G",
+            "memory_max": "100G", "swap_max": 0,
         },
         "gpu": {
             "allowed_families": list(allowed_gpu), "workers": 1,

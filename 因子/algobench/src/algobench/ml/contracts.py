@@ -727,8 +727,8 @@ def _validate_stages(doc: Mapping[str, Any]) -> None:
         raise ContractError("runtime CPU contract differs")
     memory = _mapping(runtime, "memory")
     if memory != {
-        "dispatch_budget": "72G", "memory_high": "80G",
-        "memory_max": "96G", "swap_max": 0,
+        "dispatch_budget": "72G", "memory_high": "92G",
+        "memory_max": "100G", "swap_max": 0,
     }:
         raise ContractError("runtime memory contract differs")
     gpu = _mapping(runtime, "gpu")
