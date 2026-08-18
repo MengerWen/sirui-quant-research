@@ -126,6 +126,39 @@ def test_affine_permutation_delta_matches_full_prediction_path() -> None:
     )
 
 
+def test_additive_component_permutation_matches_full_prediction_path() -> None:
+    rng = np.random.default_rng(19)
+    x = rng.normal(size=(360, 5))
+    dates = np.repeat(["d1", "d2", "d3"], 120)
+    components = np.column_stack([
+        np.sin(x[:, 0]), x[:, 1] ** 2, np.exp(-x[:, 2] ** 2),
+        np.tanh(x[:, 3]), 0.25 * x[:, 4],
+    ])
+    y = components.sum(axis=1) + rng.normal(scale=0.05, size=len(x))
+    groups = {"a": [0], "b": [1, 3], "c": [2, 4]}
+    predict = lambda values: (
+        np.sin(values[:, 0]) + values[:, 1] ** 2
+        + np.exp(-values[:, 2] ** 2) + np.tanh(values[:, 3])
+        + 0.25 * values[:, 4]
+    )
+    reference = within_date_permutation(
+        predict, x, y, dates, groups, repeats=20,
+        prediction_batch_repeats=1,
+    )
+    optimized = within_date_permutation(
+        predict, x, y, dates, groups, repeats=20,
+        additive_component_scores=components,
+        prediction_batch_repeats=20,
+    )
+    columns = [
+        "delta_mean_daily_rankic", "delta_p025", "delta_p975",
+        "sign_stability",
+    ]
+    np.testing.assert_allclose(
+        reference[columns], optimized[columns], rtol=0.0, atol=1e-15,
+    )
+
+
 def test_nonaffine_permutation_batches_model_calls_without_changing_result() -> None:
     rng = np.random.default_rng(23)
     x = rng.normal(size=(240, 4))

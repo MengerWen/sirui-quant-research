@@ -24,6 +24,7 @@ from algobench.ml.attribution import (
     TREE_SHAP_FEATURE_PERTURBATION,
     _mean_daily_rankic,
     _mean_daily_rankic_lofo,
+    _ensemble_additive_component_scores,
     _ensemble_affine_coefficient,
     date_balanced_attribution_sample,
     tree_shap_importance,
@@ -227,6 +228,7 @@ def main() -> int:
     reference_seconds = 0.0
     optimized_seconds = 0.0
     coefficient = None
+    additive_component_scores = None
     equivalent: bool | None = None
     if not skip_permutation_equivalence:
         reference_started = time.perf_counter()
@@ -238,10 +240,14 @@ def main() -> int:
         coefficient = _ensemble_affine_coefficient(
             models, feature_count=x.shape[1],
         )
+        additive_component_scores = _ensemble_additive_component_scores(
+            models, x,
+        )
         optimized_started = time.perf_counter()
         optimized = within_date_permutation(
             predict, x, y, dates, groups, repeats=30,
             affine_coefficient=coefficient,
+            additive_component_scores=additive_component_scores,
             prediction_batch_repeats=30,
         )
         optimized_seconds = time.perf_counter() - optimized_started
@@ -281,6 +287,10 @@ def main() -> int:
                 x_train, equal_date_structural_weights(date_codes),
             )
     if args.include_formal_group_inventory:
+        if additive_component_scores is None:
+            additive_component_scores = _ensemble_additive_component_scores(
+                models, x,
+            )
         layer_groups = {
             "L1": list(range(0, 47)), "L2": list(range(47, 51)),
             "L3": list(range(51, 79)), "L4": list(range(79, 91)),
@@ -309,6 +319,7 @@ def main() -> int:
                 "metadata_or_train_only_cluster": (additional, 100),
             },
             affine_coefficient=coefficient,
+            additive_component_scores=additive_component_scores,
         )
         formal_group_seconds = time.perf_counter() - formal_started
         formal_group_prediction_calls = calls
@@ -446,6 +457,7 @@ def main() -> int:
         "shap_seconds": shap_seconds,
         "shap_feature_count": 0 if shap_values is None else len(shap_values),
         "coefficient_fast_path": coefficient is not None,
+        "additive_component_fast_path": additive_component_scores is not None,
         "permutation_statistics_equal_atol_1e_15": equivalent,
         "dataset_manifest_sha256": sha256_file(manifest_path),
         "fold_inventory_sha256": sha256_file(folds_path),

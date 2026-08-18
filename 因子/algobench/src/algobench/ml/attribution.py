@@ -134,12 +134,14 @@ def within_date_permutation(
     repeats: int,
     seed: int = 20260804,
     affine_coefficient: np.ndarray | None = None,
+    additive_component_scores: np.ndarray | None = None,
     prediction_batch_repeats: int | None = None,
 ) -> pd.DataFrame:
     return within_date_permutation_reuse(
         predict, x, raw_return, dates,
         requests={"result": (groups, repeats)}, seed=seed,
         affine_coefficient=affine_coefficient,
+        additive_component_scores=additive_component_scores,
         prediction_batch_repeats=prediction_batch_repeats,
     )["result"]
 
@@ -179,6 +181,7 @@ def within_date_permutation_reuse(
     ],
     seed: int = 20260804,
     affine_coefficient: np.ndarray | None = None,
+    additive_component_scores: np.ndarray | None = None,
     prediction_batch_repeats: int | None = None,
 ) -> dict[str, pd.DataFrame]:
     """Evaluate canonical column interventions once and retain every alias."""
@@ -199,6 +202,15 @@ def within_date_permutation_reuse(
             or not np.isfinite(coefficient).all()
         ):
             raise ContractError("affine permutation coefficient is invalid")
+    components = None
+    if additive_component_scores is not None:
+        components = np.asarray(additive_component_scores, dtype=np.float64)
+        if (
+            components.shape != features.shape
+            or not np.isfinite(components).all()
+            or coefficient is not None
+        ):
+            raise ContractError("additive permutation component scores are invalid")
     rows_by_date = _date_row_indices(day)
     baseline_rankic = _mean_daily_rankic_rows(baseline, target, rows_by_date)
     ranked_targets_by_date = tuple(
@@ -244,33 +256,41 @@ def within_date_permutation_reuse(
         deltas = []
         for start in range(0, repeats, batch_repeats):
             count = min(batch_repeats, repeats - start)
-            if coefficient is None:
+            if coefficient is None and components is None:
                 permuted = np.tile(features, (count, 1))
             else:
-                permuted_columns = np.tile(features[:, indices], (count, 1))
+                source = features if components is None else components
+                permuted_columns = np.tile(source[:, indices], (count, 1))
             for local_repeat in range(count):
                 offset = local_repeat * len(features)
                 for rows in rows_by_date:
                     order = rng.permutation(rows)
                     target_rows = offset + rows
-                    if coefficient is None:
+                    if coefficient is None and components is None:
                         permuted[np.ix_(target_rows, indices)] = features[
                             np.ix_(order, indices)
                         ]
                     else:
-                        permuted_columns[target_rows] = features[
+                        source = features if components is None else components
+                        permuted_columns[target_rows] = source[
                             np.ix_(order, indices)
                         ]
-            if coefficient is None:
+            if coefficient is None and components is None:
                 scores = np.asarray(predict(permuted), dtype=np.float64)
             else:
-                # For an affine ensemble, only the permuted columns can change
-                # the score. Avoid both full matrices and full-model calls.
-                scores = np.tile(baseline, count) + (
+                # Affine and additive ensembles change only through the
+                # permuted columns. Reuse frozen per-row contributions.
+                source = features if components is None else components
+                difference = (
                     permuted_columns - np.tile(
-                        features[:, indices], (count, 1)
+                        source[:, indices], (count, 1)
                     )
-                ) @ coefficient[indices]
+                )
+                delta = (
+                    difference @ coefficient[indices]
+                    if components is None else difference.sum(axis=1)
+                )
+                scores = np.tile(baseline, count) + delta
             if (
                 scores.shape != (count * len(features),)
                 or not np.isfinite(scores).all()
@@ -321,6 +341,38 @@ def _ensemble_affine_coefficient(
     if not coefficients:
         raise ContractError("attribution ensemble is empty")
     return np.mean(np.stack(coefficients), axis=0)
+
+
+def _ensemble_additive_component_scores(
+    models: Sequence[Any], features: np.ndarray,
+) -> np.ndarray | None:
+    """Return raw-column contribution scores for additive ensembles."""
+
+    from .gam import PSplineFit
+
+    x = np.asarray(features, dtype=np.float64)
+    if x.ndim != 2:
+        raise ContractError("additive attribution features are invalid")
+    ensembles: list[np.ndarray] = []
+    for model in models:
+        if not isinstance(model, PSplineFit):
+            return None
+        if len(model.transformers) != x.shape[1]:
+            raise ContractError("additive attribution feature coverage differs")
+        components = np.empty_like(x)
+        for index, (transformer, basis_mean, coefficient) in enumerate(zip(
+            model.transformers, model.basis_means, model.coefficients,
+            strict=True,
+        )):
+            components[:, index] = (
+                transformer.transform(x[:, [index]]) - basis_mean
+            ) @ coefficient
+        if not np.isfinite(components).all():
+            raise ContractError("additive attribution component is nonfinite")
+        ensembles.append(components)
+    if not ensembles:
+        raise ContractError("attribution ensemble is empty")
+    return np.mean(np.stack(ensembles), axis=0)
 
 
 def _subset_sufficient_statistics(
@@ -728,6 +780,9 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
         affine_coefficient = _ensemble_affine_coefficient(
             models, feature_count=len(feature_names),
         )
+        additive_component_scores = _ensemble_additive_component_scores(
+            models, x,
+        )
         single = {name: [index] for index, name in enumerate(feature_names)}
         additional_groups = unit.get("permutation_groups", {})
         if not additional_groups:
@@ -740,6 +795,7 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
                 "metadata_or_train_only_cluster": (additional_groups, 100),
             },
             affine_coefficient=affine_coefficient,
+            additive_component_scores=additive_component_scores,
         )
         permutation = permutation_sets["single_factor"]
         permutation["unit_id"] = unit["unit_id"]
