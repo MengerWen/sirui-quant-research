@@ -99,6 +99,13 @@ def main() -> int:
         "--correlation-clusters", type=Path,
         help="Frozen TRAIN_ONLY_CORRELATION_CLUSTERS.json from structural diagnosis.",
     )
+    parser.add_argument(
+        "--base-id",
+        help=(
+            "Optional registered base ID for a frozen promoted-set cost gate; "
+            "the default remains the conservative family-heavy base."
+        ),
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--include-shap", action="store_true")
     parser.add_argument(
@@ -146,9 +153,9 @@ def main() -> int:
     # L01 is the slowest LightGBM coarse fit but is constant on the frozen
     # outer-06 attribution sample, so it cannot become an OOF champion or
     # trigger LOFO. L10 is the next-slowest registered full-fold base.
-    heaviest_gpu_base = {"xgboost": "X16", "lightgbm": "L10"}.get(
-        args.family
-    )
+    heaviest_gpu_base = args.base_id or {
+        "xgboost": "X16", "lightgbm": "L10",
+    }.get(args.family)
     candidate = max(
         (
             item for item in candidates
