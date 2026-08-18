@@ -159,14 +159,18 @@ def main() -> int:
     graph = build_no_rf_development_dag(bundle.required_families)
     dag = graph.inventory_record()
     dag_validation = graph.validation_record()
-    if any(dag_validation[key] != 0 for key in (
+    zero_counters = [
         "DANGLING_PARENT_ROLE_COUNT", "CYCLIC_DEPENDENCY_COUNT",
         "RF_CANDIDATE_COUNT", "RF_TASK_COUNT", "RF_DEPENDENCY_COUNT",
         "RF_PARENT_COUNT", "RF_OUTPUT_TARGET_COUNT",
-        "ADABOOST_CANDIDATE_COUNT", "ADABOOST_TASK_COUNT",
-        "ADABOOST_DEPENDENCY_COUNT", "ADABOOST_PARENT_COUNT",
-        "ADABOOST_OUTPUT_TARGET_COUNT",
-    )):
+    ]
+    if adaboost_excluded:
+        zero_counters.extend((
+            "ADABOOST_CANDIDATE_COUNT", "ADABOOST_TASK_COUNT",
+            "ADABOOST_DEPENDENCY_COUNT", "ADABOOST_PARENT_COUNT",
+            "ADABOOST_OUTPUT_TARGET_COUNT",
+        ))
+    if any(dag_validation[key] != 0 for key in zero_counters):
         raise ContractError("DAG closure review counters differ")
     if dag_validation["DAG_TOPOLOGICAL_SORT_COMPLETE"] is not True:
         raise ContractError("DAG topological sort did not complete")
@@ -264,14 +268,16 @@ def main() -> int:
         "manifest_hash": runtime_manifest_hash,
         "study_identity": runtime_identity["study_identity"],
         "random_forest_required": False,
-        "adaboost_required": False,
+        "adaboost_required": not adaboost_excluded,
     })
     atomic_write_json(excluded_path, {
         "schema_version": "intraday_ml_excluded_family_inventory_v3_formal_input",
         "business_revision": revision, "families": list(bundle.excluded_families),
         "family_count": len(bundle.excluded_families),
         "random_forest_status": "excluded_by_user_approved_contract",
-        "adaboost_status": "excluded_by_user_approved_contract",
+        **({
+            "adaboost_status": "excluded_by_user_approved_contract",
+        } if adaboost_excluded else {}),
         "inventory_logical_hash": logical_hash(list(bundle.excluded_families)),
         "selection_universe_hash": bundle.identity["selection_universe_hash"],
         "no_rf_contract_hash": bundle.logical_hashes["no_rf_contract"],
