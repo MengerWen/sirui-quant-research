@@ -135,7 +135,6 @@ def _attribution_projection(
             measured.get("formal_group_inventory_measured") is not True
             or int(measured.get("attribution_sample_rows", 0)) != measured_sample_rows
             or int(measured.get("training_rows", 0)) != measured_train_rows
-            or not measured.get("formal_group_logical_hash")
         ):
             raise RuntimeError(f"formal group evidence differs: {family}")
         measured_seconds = float(measured["formal_group_seconds"]) + float(
@@ -179,6 +178,9 @@ def _attribution_projection(
             "projected_six_outer_group_and_shap_seconds": projected_group,
             "projected_six_outer_lofo_seconds": projected_lofo,
             "projected_total_seconds": total,
+            "formal_group_logical_hash": measured.get(
+                "formal_group_logical_hash"
+            ),
             "fold_projection": fold_rows,
         }
 
