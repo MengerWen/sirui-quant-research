@@ -53,6 +53,11 @@ def main() -> int:
     )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--include-shap", action="store_true")
+    parser.add_argument(
+        "--shap-feature-perturbation",
+        choices=("interventional", "tree_path_dependent"),
+        default="interventional",
+    )
     args = parser.parse_args()
 
     manifest_path = args.dataset_root / "dataset/MANIFEST.json"
@@ -138,6 +143,7 @@ def main() -> int:
         shap_values = tree_shap_importance(
             model, x, manifest["feature_ids"],
             keys=[keys[index] for index in selected],
+            feature_perturbation=args.shap_feature_perturbation,
         )
         shap_seconds = time.perf_counter() - shap_started
     payload = {
@@ -164,6 +170,7 @@ def main() -> int:
         "optimized_seconds": optimized_seconds,
         "speedup": reference_seconds / optimized_seconds,
         "shap_required": args.include_shap,
+        "shap_feature_perturbation": args.shap_feature_perturbation,
         "shap_seconds": shap_seconds,
         "shap_feature_count": 0 if shap_values is None else len(shap_values),
         "coefficient_fast_path": coefficient is not None,

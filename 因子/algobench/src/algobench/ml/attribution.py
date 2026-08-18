@@ -295,6 +295,7 @@ def native_model_importance(model: Any, feature_names: Sequence[str], x: np.ndar
 def tree_shap_importance(
     model: Any, x: np.ndarray, feature_names: Sequence[str], *,
     keys: Sequence[tuple[str, str]], background_rows: int = 512,
+    feature_perturbation: str = "interventional",
 ) -> Mapping[str, float]:
     if hasattr(model, "model") and hasattr(model, "checkpoint"):
         wrapper = model
@@ -312,14 +313,22 @@ def tree_shap_importance(
     values = np.asarray(x, dtype=np.float64)
     if len(keys) != len(values):
         raise ContractError("SHAP sample keys do not align")
-    background_index = date_balanced_attribution_sample(
-        keys, salt="shap_background", per_date_cap=background_rows,
-        total_cap=min(background_rows, len(values)),
-    )
-    explainer = shap.TreeExplainer(
-        model, data=values[background_index], feature_perturbation="interventional",
-        model_output="raw",
-    )
+    if feature_perturbation == "interventional":
+        background_index = date_balanced_attribution_sample(
+            keys, salt="shap_background", per_date_cap=background_rows,
+            total_cap=min(background_rows, len(values)),
+        )
+        explainer = shap.TreeExplainer(
+            model, data=values[background_index],
+            feature_perturbation=feature_perturbation, model_output="raw",
+        )
+    elif feature_perturbation == "tree_path_dependent":
+        explainer = shap.TreeExplainer(
+            model, feature_perturbation=feature_perturbation,
+            model_output="raw",
+        )
+    else:
+        raise ContractError("SHAP feature perturbation backend is unsupported")
     explained = np.asarray(explainer.shap_values(values, check_additivity=True), dtype=np.float64)
     if explained.shape != values.shape or not np.isfinite(explained).all():
         raise ContractError("SHAP explanation coverage/values differ")
