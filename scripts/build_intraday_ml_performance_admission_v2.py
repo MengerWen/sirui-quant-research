@@ -155,6 +155,7 @@ def main() -> int:
     parser.add_argument("--business-revision", required=True)
     parser.add_argument("--resource-calibration", type=Path, required=True)
     parser.add_argument("--runtime-resource-adaptation", type=Path, required=True)
+    parser.add_argument("--runtime-concurrency", type=Path, required=True)
     parser.add_argument("--backend-freeze", type=Path, required=True)
     parser.add_argument("--linear-equivalence", type=Path, required=True)
     parser.add_argument("--pspline-equivalence", type=Path, required=True)
@@ -172,6 +173,13 @@ def main() -> int:
         raise RuntimeError("business revision must be a lowercase 40-character git SHA")
 
     calibration = _require_real_pass(args.resource_calibration)
+    runtime_concurrency = _require_real_pass(args.runtime_concurrency)
+    if (
+        _training_rows(runtime_concurrency) != 777_192
+        or int(runtime_concurrency.get("feature_count", 0)) != 127
+        or runtime_concurrency.get("family") != "regression_tree"
+    ):
+        raise RuntimeError("runtime concurrency is not the real largest-fold grid")
     adaptation = _read(args.runtime_resource_adaptation)
     if (
         adaptation.get("schema_version")
@@ -245,6 +253,8 @@ def main() -> int:
         for row in coarse.values()
     ):
         raise RuntimeError("boosting coarse-screen frozen dataset differs")
+    if runtime_concurrency.get("dataset_manifest_sha256") != dataset_manifest_hash:
+        raise RuntimeError("runtime concurrency frozen dataset differs")
     candidate_map = {
         item.candidate_id: item for item in render_predictive_candidates(
             bundle.candidates,
@@ -322,7 +332,7 @@ def main() -> int:
     gpu_seconds = 0.0
     slots = int(calibration["selected_dispatch_slots"])
     policies = calibration["families"]
-    _, general_concurrency = _bound_source(calibration["concurrency"])
+    general_concurrency = runtime_concurrency
     effective_memory = int(adaptation["effective_capacity_bytes"])
     largest_gpu_memory = max(
         int(policies[family]["memory_token_bytes"])
@@ -459,6 +469,7 @@ def main() -> int:
         "frozen_task_inventory_logical_hash": logical_hash(task_inventory),
         "resource_calibration": _source(args.resource_calibration),
         "runtime_resource_adaptation": _source(args.runtime_resource_adaptation),
+        "runtime_concurrency": _source(args.runtime_concurrency),
         "backend_freeze": _source(args.backend_freeze),
         "equivalence_evidence": {
             name: _source(path) for name, path in evidence_paths.items()
