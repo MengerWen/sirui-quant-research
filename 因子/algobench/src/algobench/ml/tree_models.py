@@ -125,8 +125,13 @@ def render_lightgbm_config(
         "boosting_type": "gbdt", "objective": "regression_l2", "metric": "None", "device_type": device_type,
         "deterministic": True,
         "force_col_wise": device_type == "cpu", "force_row_wise": device_type == "cuda",
-        "use_quantized_grad": device_type == "cuda", "num_grad_quant_bins": 256,
-        "stochastic_rounding": False, "quant_train_renew_leaf": False,
+        # CUDA histogram construction is the frozen GPU backend, but LightGBM's
+        # optional quantized-gradient approximation is deliberately disabled.
+        # On the largest real weighted fold it collapsed L01 to one repeatedly
+        # split feature and produced a constant cross-section at checkpoint 200.
+        # Full-precision CUDA used all 127 features without relaxing any solver
+        # or validation tolerance.
+        "use_quantized_grad": False,
         "num_threads": 1,
         "max_bin": 255, "bagging_freq": 1 if base["bagging_fraction"] < 1 else 0,
         "feature_pre_filter": False, "boost_from_average": True, "verbosity": -1,

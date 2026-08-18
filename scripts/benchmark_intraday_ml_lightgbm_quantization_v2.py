@@ -121,8 +121,13 @@ def main() -> int:
                 base, seed=20260804, device_type="cuda",
             )
             parameters["data_random_seed"] = data_seed
-            if mode == "full_precision":
-                parameters["use_quantized_grad"] = False
+            if mode == "quantized_256_deterministic":
+                parameters.update({
+                    "use_quantized_grad": True,
+                    "num_grad_quant_bins": 256,
+                    "stochastic_rounding": False,
+                    "quant_train_renew_leaf": False,
+                })
             started = time.perf_counter()
             model = lgb.train(parameters, shared_dataset, num_boost_round=1000)
             fit_seconds = time.perf_counter() - started
@@ -194,7 +199,8 @@ def main() -> int:
             "selected_candidate_exact": exact_selected,
             "equivalence_required": False,
             "cross_algorithm_equivalence_claimed": False,
-            "formal_algorithm": "quantized_256_deterministic",
+            "formal_algorithm": "full_precision",
+            "quantized_gradient_rejected": True,
             "difference_evidence_retained": True,
         },
         "peak_rss_bytes": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024),

@@ -53,7 +53,8 @@ def test_numerical_v2_keeps_precision_and_fixes_convergence_semantics() -> None:
     assert numerical["validation_prediction"]["path_coefficient_matrix_multiply"] == "required"
     assert numerical["large_array_identity"]["array_tobytes_allowed"] is False
     lightgbm = numerical["lightgbm_cuda"]
-    assert lightgbm["full_precision_candidate_ranking_or_selection_equivalence_required"] is False
+    assert lightgbm["use_quantized_grad"] is False
+    assert lightgbm["largest_real_fold_failure_evidence_required"] is True
     assert lightgbm["cross_algorithm_equivalence_claim_allowed"] is False
     pspline = numerical["pspline_gam"]
     assert pspline["lambda_path_solver"] == (
@@ -125,9 +126,8 @@ def test_stage_v5_requires_gpu_and_measured_resource_artifacts() -> None:
     assert exception["adaboost_native_exact_presort"]["fast_math_forbidden"] is True
     lightgbm = stages["backend_contract"]["lightgbm"]
     assert lightgbm["dataset_construct_device_type_must_match_booster"] is True
-    assert lightgbm["use_quantized_grad"] is True
-    assert lightgbm["num_grad_quant_bins"] == 256
-    assert lightgbm["stochastic_rounding"] is False
+    assert lightgbm["use_quantized_grad"] is False
+    assert lightgbm["full_precision_cuda_histogram_required"] is True
     assert environment["all_other_source_builds"] == "forbidden"
     assert environment["execution_runtime_environment"] == (
         "immutable_hash_verified_local_stage"

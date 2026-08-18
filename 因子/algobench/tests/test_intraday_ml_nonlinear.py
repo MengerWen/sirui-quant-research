@@ -225,8 +225,10 @@ def test_frozen_booster_tables_have_exact_16_rows_and_deterministic_render() -> 
     lconfig = render_lightgbm_config(lightgbm["base_configs"][1], seed=20260804, device_type="cuda")
     assert lconfig["bagging_freq"] == 1 and lconfig["deterministic"] is True and lconfig["num_threads"] == 1
     assert lconfig["force_row_wise"] is True and lconfig["force_col_wise"] is False
-    assert lconfig["use_quantized_grad"] is True and lconfig["num_grad_quant_bins"] == 256
-    assert lconfig["stochastic_rounding"] is False and lconfig["quant_train_renew_leaf"] is False
+    assert lconfig["use_quantized_grad"] is False
+    assert "num_grad_quant_bins" not in lconfig
+    assert "stochastic_rounding" not in lconfig
+    assert "quant_train_renew_leaf" not in lconfig
     shared = render_lightgbm_config(
         lightgbm["base_configs"][0], seed=20260804, device_type="cuda",
         data_random_seed=314159,

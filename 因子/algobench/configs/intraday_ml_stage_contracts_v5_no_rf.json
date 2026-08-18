@@ -101,11 +101,9 @@
     "lightgbm": {
       "device_type": "cuda",
       "dataset_construct_device_type_must_match_booster": true,
-      "use_quantized_grad": true,
-      "num_grad_quant_bins": 256,
-      "stochastic_rounding": false,
-      "quant_train_renew_leaf": false,
-      "full_precision_cuda_histogram_forbidden_reason": "floating_atomic_histograms_failed_same_backend_bitwise_repeatability_on_largest_real_fold",
+      "use_quantized_grad": false,
+      "quantized_gradient_forbidden_reason": "largest_real_weighted_fold_L01_used_only_one_feature_and_produced_a_constant_data_valid_cross_section_at_checkpoint_200",
+      "full_precision_cuda_histogram_required": true,
       "dataset_reuse_key": ["context_fold", "inner_fold", "half_life_H", "seed", "max_bin"],
       "source_build_exception": "lightgbm_cuda"
     },

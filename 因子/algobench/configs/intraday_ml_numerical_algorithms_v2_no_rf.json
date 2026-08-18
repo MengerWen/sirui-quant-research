@@ -97,18 +97,14 @@
     "worker_repeated_full_finite_scan": "forbidden"
   },
   "lightgbm_cuda": {
-    "algorithm": "cuda_histogram_with_integer_quantized_gradient_accumulation",
-    "use_quantized_grad": true,
-    "num_grad_quant_bins": 256,
-    "stochastic_rounding": false,
-    "quant_train_renew_leaf": false,
+    "algorithm": "full_precision_cuda_histogram",
+    "use_quantized_grad": false,
     "device_type": "cuda",
     "force_col_wise": false,
     "force_row_wise": true,
-    "precision_change_is_explicit_algorithm_freeze_not_tolerance_relaxation": true,
-    "full_precision_comparison_on_largest_real_fold_required_as_difference_evidence": true,
-    "full_precision_candidate_ranking_or_selection_equivalence_required": false,
-    "non_equivalence_reason": "full_precision_cuda_histogram_failed_same_backend_bitwise_repeatability_and_the_largest_real_fold_comparison_selected_a_different_candidate; deterministic_quantized_cuda_is_frozen_as_an_explicit_distinct_formal_algorithm",
+    "quantized_gradient_rejection_is_explicit_algorithm_correction_not_tolerance_relaxation": true,
+    "largest_real_fold_failure_evidence_required": true,
+    "quantized_gradient_rejection_reason": "weighted_L01_checkpoint_200_produced_a_constant_data_valid_cross_section_and_used_only_one_of_127_features",
     "cross_algorithm_equivalence_claim_allowed": false,
     "same_backend_bitwise_repeatability_required": true,
     "terminal_checkpoint_semantics": {
