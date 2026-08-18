@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from algobench.ml.attribution import (
+    TREE_SHAP_FEATURE_PERTURBATION,
     _date_row_indices, _mean_daily_rankic_columns, _mean_daily_rankic_rows,
     _subset_sufficient_statistics,
     benjamini_yekutieli, date_balanced_attribution_sample, development_sign,
@@ -58,6 +59,7 @@ def test_cross_day_churn_uses_union() -> None:
 
 
 def test_shared_hash_sample_and_all_attribution_keys() -> None:
+    assert TREE_SHAP_FEATURE_PERTURBATION == "tree_path_dependent"
     keys = [("2025-01-02", f"c{i:03d}") for i in range(100)]
     first = shared_hash_sample(keys, salt="attribution-v1", sample_size=32)
     second = shared_hash_sample(keys, salt="attribution-v1", sample_size=32)

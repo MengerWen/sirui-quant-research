@@ -20,6 +20,7 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.attribution import (
+    TREE_SHAP_FEATURE_PERTURBATION,
     _ensemble_affine_coefficient,
     date_balanced_attribution_sample,
     tree_shap_importance,
@@ -56,7 +57,7 @@ def main() -> int:
     parser.add_argument(
         "--shap-feature-perturbation",
         choices=("interventional", "tree_path_dependent"),
-        default="interventional",
+        default=TREE_SHAP_FEATURE_PERTURBATION,
     )
     args = parser.parse_args()
 

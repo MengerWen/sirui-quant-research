@@ -26,6 +26,9 @@ from .linear_models import (
 )
 
 
+TREE_SHAP_FEATURE_PERTURBATION = "tree_path_dependent"
+
+
 def shared_hash_sample(keys: Sequence[tuple[str, str]], *, salt: str, sample_size: int) -> np.ndarray:
     if sample_size < 1:
         raise ContractError("attribution sample size must be positive")
@@ -295,7 +298,7 @@ def native_model_importance(model: Any, feature_names: Sequence[str], x: np.ndar
 def tree_shap_importance(
     model: Any, x: np.ndarray, feature_names: Sequence[str], *,
     keys: Sequence[tuple[str, str]], background_rows: int = 512,
-    feature_perturbation: str = "interventional",
+    feature_perturbation: str = TREE_SHAP_FEATURE_PERTURBATION,
 ) -> Mapping[str, float]:
     if hasattr(model, "model") and hasattr(model, "checkpoint"):
         wrapper = model
@@ -772,6 +775,8 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
         "lofo_path": str(lofo_path.resolve()), "lofo_sha256": sha256_file(lofo_path),
         "factor_signs_path": manifest["factor_signs_path"],
         "factor_signs_sha256": manifest["factor_signs_sha256"],
+        "tree_shap_feature_perturbation": TREE_SHAP_FEATURE_PERTURBATION,
+        "tree_shap_exact_additivity_check": True,
         "selection_eligible": False, "restricted_label_roles_opened": [],
     }
     atomic_write_json(output_root / "DEVELOPMENT_RESULT.json", result)

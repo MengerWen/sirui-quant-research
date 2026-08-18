@@ -87,6 +87,18 @@
     "candidate_by_candidate_design_matrix_reread": "forbidden",
     "daily_rankic_semantics": "unchanged"
   },
+  "attribution": {
+    "permutation_prediction": "repeat_batched_with_daily_target_rank_reuse",
+    "permutation_statistics_equivalence_atol": 1e-15,
+    "tree_shap_algorithm": "exact_tree_path_dependent",
+    "tree_shap_feature_perturbation": "tree_path_dependent",
+    "tree_shap_model_output": "raw",
+    "tree_shap_check_additivity": true,
+    "tree_shap_sample": "full_frozen_date_balanced_attribution_sample",
+    "background_row_sampling": "not_applicable_tree_path_distribution_comes_from_frozen_training_tree_node_coverage",
+    "contract_change_reason": "largest_real_outer_fold_xgboost_gate_measured_0.722_seconds_for_exact_tree_path_dependent_versus_59.112_seconds_for_512_background_interventional; no attribution rows, factors, trees, seeds, or additivity checks are removed",
+    "cross_perturbation_equivalence_claimed": false
+  },
   "large_array_identity": {
     "hash_algorithm": "sha256",
     "streaming_chunked_hash_required": true,

@@ -3,9 +3,10 @@
 ## Scope
 
 Create a new versioned formal intraday-ML study contract that excludes the
-`random_forest` family by explicit user approval. Preserve all historical RF
-code and artifacts for audit. Do not execute real-data RF training and do not
-change any non-RF candidate, fold, seed, numerical tolerance, or label boundary.
+`random_forest` and `adaboost` families by explicit user approval. Preserve
+their historical code and artifacts for audit. Do not execute their real-data
+training and do not silently change any remaining candidate, fold, seed,
+numerical tolerance, or label boundary.
 
 ## Contract model
 
@@ -49,7 +50,24 @@ one non-RF task is renderable, old RF parents are rejected, and Final labels
 remain unavailable. Any resource canary, if needed, is restricted to non-RF
 families and remains a canary rather than a formal study.
 
-Historical RF-only outputs and scratch are retained as audit-only redundant
-artifacts. Mixed evidence roots remain intact because their non-RF measurements
-may still be usable; only their RF children are excluded from the new cost
-model and parent set.
+Historical excluded-family outputs are audit-only and may be removed when they
+are failed, redundant, and no longer bound by the active evidence set. Mixed
+evidence roots remain usable only for measurements whose exact source hashes
+are retained; excluded-family children never enter the cost model or parent set.
+
+## Performance-contract revision
+
+The active Development limit is three hours for all 17 stages and the 14
+remaining model families. The final revision must pass a frozen-real-data cost
+admission before launch; synthetic data cannot support throughput, concurrency,
+memory-token, or formal-correctness claims.
+
+Tree attribution freezes exact tree-path-dependent TreeSHAP with raw model
+output and additivity checking. Its dependency distribution is defined by the
+frozen fitted tree's node coverage, so it needs no sampled background matrix.
+This is an explicit scientific-definition change from the earlier
+512-background interventional calculation, not an approximation or row
+reduction. On the largest real outer fold and the complete formal attribution
+sample it measured 0.722 seconds versus 59.112 seconds. No attribution row,
+factor, fitted tree, seed, or additivity check is removed, and no equality
+between the two perturbation definitions is claimed.
