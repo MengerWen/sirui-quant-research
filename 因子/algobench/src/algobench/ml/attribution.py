@@ -254,10 +254,15 @@ def build_attribution_work_manifest(
         x_train, y_train, weight, row_dates = dataset.fit_data(train_dates, candidate.half_life)
         seeds = tuple(int(seed) for seed in raw["seeds"])
         models = []
+        booster_matrix_cache: dict[tuple[object, ...], object] = {}
         for seed in seeds:
             models.append(fit_checkpoint_group(
                 (candidate,), x_train, y_train, weight, row_dates=row_dates,
                 seed=seed, frozen_base_row=raw["base_config"],
+                fit_context_id=f"attribution:{raw['unit_id']}:champion",
+                booster_matrix_cache=booster_matrix_cache,
+                booster_matrix_cache_root=shared_root / "booster_matrices",
+                inputs_prevalidated=True,
             )[candidate.candidate_id])
         unit_id = str(raw["unit_id"])
         unit_root = work_root / unit_id
@@ -490,10 +495,24 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
                 if not removed.size or len(keep) == 0:
                     raise ContractError(f"LOFO group invalid: {unit['unit_id']}/{group_id}")
                 predictors = []
+                reduced_x = np.ascontiguousarray(full_x[:, keep])
+                lofo_booster_cache: dict[tuple[object, ...], object] = {}
+                lofo_context = logical_hash({
+                    "unit_id": unit["unit_id"], "group_id": str(group_id),
+                    "kept_columns": keep.tolist(),
+                })
                 for seed in unit["seeds"]:
                     fitted = fit_checkpoint_group(
-                        (candidate,), full_x[:, keep], train_y, train_weight,
-                        row_dates=train_dates, seed=int(seed), frozen_base_row=unit["base_config"],
+                        (candidate,), reduced_x, train_y, train_weight,
+                        row_dates=train_dates, seed=int(seed),
+                        frozen_base_row=unit["base_config"],
+                        fit_context_id=f"attribution_lofo:{lofo_context}",
+                        booster_matrix_cache=lofo_booster_cache,
+                        booster_matrix_cache_root=(
+                            Path(work_manifest_path).parent
+                            / "attribution_cache/booster_matrices"
+                        ),
+                        inputs_prevalidated=True,
                     )
                     predictors.append(fitted[candidate.candidate_id])
                 score = np.mean([model.predict(x[:, keep]) for model in predictors], axis=0)
