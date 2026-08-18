@@ -75,8 +75,15 @@ def commit_task_shard(
     return TaskShard(task.task_id, root, manifest_path, digest, files)
 
 
-def load_task_shard(root: Path, task: TaskSpec) -> TaskShard:
-    """Load only a complete, identity-matching, fully hashed task shard."""
+def load_task_shard(
+    root: Path, task: TaskSpec, *, required_files: tuple[str, ...] | None = None,
+) -> TaskShard:
+    """Load a complete identity-matching shard and verify consumed files.
+
+    ``required_files=None`` retains the full audit verification.  Reducers that
+    consume only metadata may name that metadata file and avoid re-reading a
+    large score payload that a later OOF reducer will verify before use.
+    """
 
     import json
 
@@ -106,7 +113,13 @@ def load_task_shard(root: Path, task: TaskSpec) -> TaskShard:
     ):
         raise ContractError("task shard completion identity differs")
     files = {str(name): str(digest) for name, digest in payload["files"].items()}
-    for relative, digest in files.items():
+    selected = files if required_files is None else {
+        relative: files[relative] for relative in required_files
+        if relative in files
+    }
+    if required_files is not None and set(selected) != set(required_files):
+        raise ContractError("required task shard file is absent")
+    for relative, digest in selected.items():
         path = root / relative
         try:
             path.resolve().relative_to(root.resolve())

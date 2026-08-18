@@ -9,7 +9,8 @@ import pytest
 from algobench.ml.contracts import ContractError, load_contract_bundle
 from algobench.ml.artifacts import atomic_write_json
 from algobench.ml.deterministic_reducer import (
-    DeterministicReducer, load_task_shard, write_json_task_shard,
+    DeterministicReducer, commit_task_shard, load_task_shard,
+    write_json_task_shard,
 )
 from algobench.ml.execution_contracts import (
     ExecutionContext, FunctionFamilyAdapter, ResourceRequest, TaskSpec,
@@ -178,6 +179,21 @@ def test_atomic_task_shard_rejects_interrupted_or_changed_content(tmp_path: Path
     (complete / "payload.json").write_text('{"answer": 43}\n', encoding="utf-8")
     with pytest.raises(ContractError, match="hash differs"):
         load_task_shard(complete, task)
+
+
+def test_metadata_reducer_defers_unconsumed_score_verification(tmp_path: Path) -> None:
+    task = _task("metadata-only", 0)
+    root = tmp_path / "metadata-only"
+    root.mkdir()
+    (root / "TASK_RESULT.json").write_text('{"answer":42}\n', encoding="utf-8")
+    (root / "SCORES.npz").write_bytes(b"large-score-payload")
+    commit_task_shard(root, task)
+    (root / "SCORES.npz").write_bytes(b"changed-score-payload")
+    assert load_task_shard(
+        root, task, required_files=("TASK_RESULT.json",),
+    ).task_id == task.task_id
+    with pytest.raises(ContractError, match="hash differs"):
+        load_task_shard(root, task)
 
 
 def test_stable_family_adapter_api_preserves_task_identity(tmp_path: Path) -> None:

@@ -120,27 +120,31 @@ def _write_shard(root: Path, task: TaskSpec, payload: Mapping[str, Any], scores:
     phases = _phase_record(document.get("phase_seconds"))
     document["phase_seconds"] = phases
     started = time.perf_counter()
-    atomic_write_json(root / "TASK_RESULT.json", document)
     if scores:
         with (root / "SCORES.npz").open("wb") as handle:
             np.savez(handle, **{key: np.asarray(value, dtype=np.float64) for key, value in scores.items()})
             handle.flush()
             os.fsync(handle.fileno())
     phases["serialize"] += time.perf_counter() - started
-    # The timing is part of the immutable task payload, so publish the final
-    # payload once more before the shard manifest is committed.
+    # Serialize the immutable JSON once.  Score serialization is timed; timing
+    # the JSON by writing it twice doubled durable metadata I/O without adding
+    # scientific information.
     atomic_write_json(root / "TASK_RESULT.json", document)
     shard = commit_task_shard(root, task, result={"payload": "TASK_RESULT.json"})
     return {"task_root": str(root.resolve()), "shard_sha256": shard.manifest_sha256}
 
 
-def _load_shard(shard_root: Path, task_id: str, specs: Mapping[str, TaskSpec]) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
+def _load_shard(
+    shard_root: Path, task_id: str, specs: Mapping[str, TaskSpec],
+    *, load_scores: bool = True,
+) -> tuple[dict[str, Any], dict[str, np.ndarray]]:
     root = shard_root / task_id
-    load_task_shard(root, specs[task_id])
+    score_path = root / "SCORES.npz"
+    required = ("TASK_RESULT.json", "SCORES.npz") if load_scores and score_path.is_file() else ("TASK_RESULT.json",)
+    load_task_shard(root, specs[task_id], required_files=required)
     payload = json.loads((root / "TASK_RESULT.json").read_text(encoding="utf-8"))
     scores: dict[str, np.ndarray] = {}
-    score_path = root / "SCORES.npz"
-    if score_path.is_file():
+    if load_scores and score_path.is_file():
         with np.load(score_path, allow_pickle=False) as stored:
             scores = {key: np.asarray(stored[key], dtype=np.float64).copy() for key in stored.files}
     return payload, scores
@@ -428,7 +432,7 @@ def _execute_fit(
     active = list(candidates)
     if bool(task.selection_context.get("execute_if_coarse_promoted")):
         dependency = str(task.selection_context["coarse_screen_artifact_dependency"])
-        screen, _ = _load_shard(shard_root, dependency, specs)
+        screen, _ = _load_shard(shard_root, dependency, specs, load_scores=False)
         promoted = set(screen["promoted_signatures"])
         active = [item for item in active if _signature(item) in promoted]
     if phase == "promoted_seed_fit":
@@ -441,7 +445,9 @@ def _execute_fit(
             )
         promoted: set[str] = set()
         for dependency in dependencies:
-            promotion, _ = _load_shard(shard_root, dependency, specs)
+            promotion, _ = _load_shard(
+                shard_root, dependency, specs, load_scores=False,
+            )
             promoted.update(
                 candidate_id
                 for values in promotion[
@@ -538,6 +544,13 @@ def _execute_fit(
                 predictors.update(result.predictors)
         phase_seconds["solve"] = time.perf_counter() - started_fit
     score_arrays: dict[str, np.ndarray] = {}
+    retain_scores = (
+        phase in {"promoted_seed_fit", "outer_refit"}
+        or (
+            phase == "inner_broad_fit"
+            and any(item.family in STOCHASTIC_FAMILIES for item in active)
+        )
+    )
     records = []
     predict_seconds = 0.0
     evaluate_seconds = 0.0
@@ -630,9 +643,10 @@ def _execute_fit(
             else:
                 value = np.nan
             evaluate_seconds += time.perf_counter() - started_evaluate
-            key = f"s{len(score_arrays):06d}"
-            score_arrays[key] = score
-            keys[date_value] = key
+            if retain_scores:
+                key = f"s{len(score_arrays):06d}"
+                score_arrays[key] = score
+                keys[date_value] = key
             if day.data_valid:
                 daily_values.append(value)
         records.append({
@@ -659,7 +673,9 @@ def _reduce_coarse(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpe
     daily: dict[str, list[float]] = {}
     failures: list[dict[str, Any]] = []
     for dependency in task.dependencies:
-        payload, _ = _load_shard(shard_root, dependency, specs)
+        payload, _ = _load_shard(
+            shard_root, dependency, specs, load_scores=False,
+        )
         failures.extend(payload.get("candidate_failures", ()))
         for row in payload["candidate_results"]:
             rows[row["candidate_id"]] = row
@@ -695,7 +711,9 @@ def _reduce_broad(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpec
     daily: dict[str, list[float]] = {}
     failures: list[dict[str, Any]] = []
     for dependency in task.dependencies:
-        payload, _ = _load_shard(shard_root, dependency, specs)
+        payload, _ = _load_shard(
+            shard_root, dependency, specs, load_scores=False,
+        )
         if payload["status"] == "skipped":
             continue
         failures.extend(payload.get("candidate_failures", ()))
@@ -891,7 +909,9 @@ def _execute_task(
             specs, indirect_dependencies, candidate_map,
         )
     if phase == "outer_refit":
-        selector, _ = _load_shard(shard_root, task.dependencies[0], specs)
+        selector, _ = _load_shard(
+            shard_root, task.dependencies[0], specs, load_scores=False,
+        )
         selected = tuple(
             candidate_map[row["candidate_id"]]
             for row in selector["selected_by_family"].values()
@@ -900,7 +920,9 @@ def _execute_task(
             task, selected, manifest, folds, candidate_table, feature_root,
             label_root, shared_root, shard_root, specs, pspline_row_block_size,
         )
-        payload, _ = _load_shard(shard_root, task.task_id, specs)
+        payload, _ = _load_shard(
+            shard_root, task.task_id, specs, load_scores=False,
+        )
         payload["selected_by_family"] = selector["selected_by_family"]
         # Republish after adding the selection identity; remove the first manifest.
         (shard_root / task.task_id / "SHARD_COMPLETE.json").unlink()
