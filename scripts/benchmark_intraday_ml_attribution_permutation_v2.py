@@ -386,6 +386,7 @@ def main() -> int:
         })
     lofo_seconds = 0.0
     lofo_group_seconds: dict[str, float] = {}
+    lofo_deltas: dict[str, float] = {}
     lofo_group_count = 0
     lofo_fit_count = 0
     lofo_rankic_finite = True
@@ -500,6 +501,7 @@ def main() -> int:
             )
             lofo_constant_prediction_days += constant_days
             delta = baseline_rankic - lofo_mean
+            lofo_deltas[str(group_id)] = float(delta)
             lofo_rankic_finite = lofo_rankic_finite and bool(np.isfinite(delta))
             lofo_group_seconds[group_id] = time.perf_counter() - group_started
             del score, predictors, cache
@@ -579,6 +581,9 @@ def main() -> int:
         ),
         "formal_lofo_measured": args.include_formal_lofo,
         "formal_lofo_seconds": lofo_seconds,
+        "formal_lofo_delta_logical_hash": (
+            logical_hash(lofo_deltas) if lofo_deltas else None
+        ),
         "formal_lofo_seed_fit_workers": (
             3 if args.parallel_lofo_seeds and args.family in {"lightgbm", "xgboost"}
             else 1
