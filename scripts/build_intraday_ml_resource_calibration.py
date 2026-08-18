@@ -128,24 +128,6 @@ def _boosting_coarse_seconds(row: Mapping[str, Any]) -> tuple[float, int]:
     )
 
 
-def _native_adaboost_seconds(row: Mapping[str, Any]) -> tuple[float, int]:
-    if row.get("backend") != "native_cpu_presorted_exact_count":
-        raise RuntimeError("Ada unit-cost artifact is not the frozen native backend")
-    if int(row.get("checkpoint", 0)) != 600:
-        raise RuntimeError("Ada unit-cost artifact is not the heaviest checkpoint 600")
-    runs = row.get("runs")
-    if not isinstance(runs, list) or not runs:
-        raise RuntimeError("native Ada unit-cost artifact has no run")
-    return (
-        max(
-            float(item["fit_seconds"])
-            + float(item["prediction_and_evaluation_seconds"])
-            for item in runs
-        ),
-        max(int(item["host_peak_rss_bytes"]) for item in runs),
-    )
-
-
 def _source(path: Path) -> dict[str, str]:
     return {"path": str(path.resolve()), "sha256": _sha256(path)}
 
@@ -450,6 +432,7 @@ def main() -> int:
 
     limits = {
         family: {
+            "cpu_tokens": int(row["cpu_tokens"]),
             "max_concurrency": int(row["max_concurrency"]),
             "memory_token_bytes": int(row["memory_token_bytes"]),
             "gpu_tokens": int(row["gpu_tokens"]),
@@ -466,6 +449,9 @@ def main() -> int:
             "scope_quota_cores": selected_slots,
             "dispatch_slots": selected_slots,
             "per_model_library_threads": 1,
+            "gpu_booster_host_threads": 8,
+            "gpu_booster_cpu_tokens": 8,
+            "thread_counts_are_part_of_numerical_identity": True,
         },
         "memory": {
             "dispatch_budget_bytes": 72 * GIB, "pause_dispatch_bytes": 80 * GIB,

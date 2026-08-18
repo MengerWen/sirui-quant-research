@@ -14,7 +14,7 @@ GIB = 1024**3
 REQUIRED_FAMILIES = (
     "raw_ridge", "raw_lasso", "raw_elastic_net", "adaptive_lasso",
     "sparse_group_lasso", "pcr_ridge", "weighted_pls", "regression_tree",
-    "pspline_gam", "ae_ridge", "raw_plus_ae_ridge", "adaboost",
+    "pspline_gam", "ae_ridge", "raw_plus_ae_ridge",
     "hist_gbrt", "lightgbm", "xgboost",
 )
 GPU_FAMILIES = {"ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost"}
@@ -40,7 +40,7 @@ def _documents(calibration_path: Path):
         "measured_worker_counts": [1, 4, 8, 12],
         "families": {
             family: {
-                "cpu_tokens": 1,
+                "cpu_tokens": 8 if family in {"lightgbm", "xgboost"} else 1,
                 "memory_token_bytes": 512 * 1024**2,
                 "gpu_tokens": int(family in GPU_FAMILIES),
                 "max_concurrency": 1 if family in GPU_FAMILIES else 8,
@@ -58,7 +58,13 @@ def _documents(calibration_path: Path):
             "sha256": hashlib.sha256(calibration_path.read_bytes()).hexdigest(),
         },
         "resource_contract_verdict": "advance_exact_contract",
-        "cpu": {"scope_quota_cores": 8, "dispatch_slots": 8, "per_model_library_threads": 1},
+        "cpu": {
+            "scope_quota_cores": 8, "dispatch_slots": 8,
+            "per_model_library_threads": 1,
+            "gpu_booster_host_threads": 8,
+            "gpu_booster_cpu_tokens": 8,
+            "thread_counts_are_part_of_numerical_identity": True,
+        },
         "memory": {
             "dispatch_budget_bytes": 72 * GIB, "pause_dispatch_bytes": 80 * GIB,
             "resume_dispatch_bytes": 72 * GIB, "hard_terminate_bytes": 96 * GIB,
@@ -70,6 +76,7 @@ def _documents(calibration_path: Path):
         },
         "family_limits": {
             family: {
+                "cpu_tokens": 8 if family in {"lightgbm", "xgboost"} else 1,
                 "max_concurrency": 1 if family in GPU_FAMILIES else 8,
                 "memory_token_bytes": 512 * 1024**2,
                 "gpu_tokens": int(family in GPU_FAMILIES),

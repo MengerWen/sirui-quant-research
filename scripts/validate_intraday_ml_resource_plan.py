@@ -14,7 +14,7 @@ GIB = 1024**3
 REQUIRED_FAMILIES = {
     "raw_ridge", "raw_lasso", "raw_elastic_net", "adaptive_lasso",
     "sparse_group_lasso", "pcr_ridge", "weighted_pls", "regression_tree",
-    "pspline_gam", "ae_ridge", "raw_plus_ae_ridge", "adaboost",
+    "pspline_gam", "ae_ridge", "raw_plus_ae_ridge",
     "hist_gbrt", "lightgbm", "xgboost",
 }
 GPU_FAMILIES = {"ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost"}
@@ -67,6 +67,9 @@ def validate_documents(
     if plan.get("cpu") != {
         "scope_quota_cores": dispatch_slots, "dispatch_slots": dispatch_slots,
         "per_model_library_threads": 1,
+        "gpu_booster_host_threads": 8,
+        "gpu_booster_cpu_tokens": 8,
+        "thread_counts_are_part_of_numerical_identity": True,
     }:
         raise ValueError("resource plan CPU limits differ")
     if plan.get("memory") != {
@@ -98,6 +101,7 @@ def validate_documents(
         ):
             raise ValueError(f"resource calibration policy is invalid: {family}")
         expected_limits[family] = {
+            "cpu_tokens": int(row["cpu_tokens"]),
             "max_concurrency": int(row["max_concurrency"]),
             "memory_token_bytes": int(row["memory_token_bytes"]),
             "gpu_tokens": gpu_tokens,
