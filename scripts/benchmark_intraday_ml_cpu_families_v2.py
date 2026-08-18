@@ -20,11 +20,14 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.development import (
-    DevelopmentDataset, _base_row, _candidate_groups, _fold_payload,
+    DevelopmentDataset, _base_row, _fold_payload,
     _parse_dates, render_predictive_candidates,
 )
 from algobench.ml.metrics import daily_rankic
 from algobench.ml.model_adapters import fit_checkpoint_group_result
+from algobench.ml.predictive_tasks_v2 import group_predictive_candidates_v2
+from algobench.ml.representations import fit_pcr_ridge_path, fit_weighted_pls_path
+from algobench.ml.sparse_execution import execute_sparse_candidates
 from algobench.ml.splits import inner_walk_forward
 
 
@@ -81,29 +84,82 @@ def main() -> int:
         table, (args.family,), feature_hash=manifest["feature_inventory_logical_hash"],
     )
     heaviest = max(candidates, key=_complexity)
-    group = next(group for group in _candidate_groups(candidates) if heaviest in group)
-    # A checkpoint group is one scientific fit; all staged snapshots are kept.
-    if heaviest.checkpoint is not None:
-        group = tuple(group)
-    else:
-        group = (heaviest,)
+    group = next(
+        group for group in group_predictive_candidates_v2(candidates)
+        if heaviest in group
+    )
+    # Measure the exact production cache-sharing unit, not one artificially
+    # isolated candidate.  Sparse/PCR/PLS tasks solve a full shared path.
+    group = tuple(group)
     started = time.perf_counter()
     with threadpool_limits(limits=1):
-        result = fit_checkpoint_group_result(
-            group, x, y, weight, row_dates=row_dates,
-            seed=20260804, frozen_base_row=_base_row(table, heaviest),
-            fit_context_id=f"performance:{fold['fold_id']}",
-            ae_device="cpu", booster_device="cpu",
-            ae_representation_cache={}, pca_representation_cache={},
-            pspline_design_cache={}, sparse_precompute_cache={},
-            pspline_gram_row_block_size=50_000,
-        )
+        if args.family in {"adaptive_lasso", "sparse_group_lasso"}:
+            sparse = execute_sparse_candidates(
+                f"performance:{fold['fold_id']}:H20", group, x, y,
+                {20: weight},
+                groups=tuple(
+                    np.asarray(item, dtype=np.int64)
+                    for item in np.array_split(np.arange(x.shape[1]), [47, 51, 79, 91])
+                ),
+                attempt_lambda_warm_start=True,
+            )
+            failed = tuple(item for item in sparse.outcomes if not item.succeeded)
+            if failed:
+                raise RuntimeError(f"sparse production path failed: {failed[0].error}")
+            predictors = {
+                item.candidate_id: item.predictor for item in sparse.outcomes
+            }
+            failures = ()
+        elif args.family == "pcr_ridge":
+            path = fit_pcr_ridge_path(
+                x, y, weight,
+                dimensions=tuple(
+                    int(item.hyperparameters["dimension"]) for item in group
+                ),
+                normalized_lambdas=tuple(
+                    float(item.hyperparameters["normalized_lambda"]) for item in group
+                ),
+            )
+            predictors = {
+                item.candidate_id: path[
+                    int(item.hyperparameters["dimension"]),
+                    float(item.hyperparameters["normalized_lambda"]),
+                ]
+                for item in group
+            }
+            failures = ()
+        elif args.family == "weighted_pls":
+            path = fit_weighted_pls_path(
+                x, y, weight,
+                dimensions=tuple(
+                    int(item.hyperparameters["dimension"]) for item in group
+                ),
+            )
+            predictors = {
+                item.candidate_id: path[
+                    int(item.hyperparameters["dimension"])
+                ]
+                for item in group
+            }
+            failures = ()
+        else:
+            result = fit_checkpoint_group_result(
+                group, x, y, weight, row_dates=row_dates,
+                seed=20260804, frozen_base_row=_base_row(table, heaviest),
+                fit_context_id=f"performance:{fold['fold_id']}",
+                ae_device="cpu", booster_device="cpu",
+                ae_representation_cache={}, pca_representation_cache={},
+                pspline_design_cache={}, sparse_precompute_cache={},
+                pspline_gram_row_block_size=50_000,
+            )
+            predictors = result.predictors
+            failures = result.failures
     fit_seconds = time.perf_counter() - started
-    if result.failures or heaviest.candidate_id not in result.predictors:
+    if failures or heaviest.candidate_id not in predictors:
         raise RuntimeError(
-            "; ".join(item.error for item in result.failures) or "heaviest predictor missing"
+            "; ".join(item.error for item in failures) or "heaviest predictor missing"
         )
-    predictor = result.predictors[heaviest.candidate_id]
+    predictor = predictors[heaviest.candidate_id]
     rankics = []
     started = time.perf_counter()
     for value in fold["validation_dates"]:
