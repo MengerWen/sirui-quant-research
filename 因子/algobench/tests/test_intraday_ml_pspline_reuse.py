@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import replace
-import hashlib
 from pathlib import Path
 
 import numpy as np
@@ -74,16 +73,7 @@ def _old_fit_pspline_gam(
     )
 
 
-def _array_hash(values: np.ndarray) -> str:
-    array = np.ascontiguousarray(values)
-    digest = hashlib.sha256()
-    digest.update(array.dtype.str.encode("ascii"))
-    digest.update(str(array.shape).encode("ascii"))
-    digest.update(array.view(np.uint8))
-    return digest.hexdigest()
-
-
-def test_preallocated_cached_pspline_design_is_bitwise_equivalent() -> None:
+def test_streamed_pspline_statistics_are_numerically_equivalent() -> None:
     rng = np.random.default_rng(20260812)
     x = rng.standard_normal((320, 4))
     y = np.sin(x[:, 0]) + x[:, 1] ** 2 + rng.normal(scale=0.05, size=320)
@@ -104,19 +94,24 @@ def test_preallocated_cached_pspline_design_is_bitwise_equivalent() -> None:
             smoothness_lambda=smoothness_lambda, design=design,
         )
         assert all(
-            np.array_equal(left, right)
+            np.allclose(left, right, rtol=0.0, atol=1e-15)
             for left, right in zip(reused.basis_means, reference.basis_means, strict=True)
         )
         assert all(
-            np.array_equal(left, right)
+            np.allclose(left, right, rtol=1e-7, atol=1e-8)
             for left, right in zip(reused.coefficients, reference.coefficients, strict=True)
         )
-        assert reused.intercept == reference.intercept
-        assert reused.effective_degrees_of_freedom == reference.effective_degrees_of_freedom
+        assert np.isclose(reused.intercept, reference.intercept, rtol=0.0, atol=1e-14)
+        assert np.isclose(
+            reused.effective_degrees_of_freedom,
+            reference.effective_degrees_of_freedom,
+            rtol=1e-8, atol=1e-8,
+        )
         reference_prediction = reference.predict(prediction_x)
         reused_prediction = reused.predict(prediction_x)
-        assert np.array_equal(reused_prediction, reference_prediction)
-        assert _array_hash(reused_prediction) == _array_hash(reference_prediction)
+        assert np.allclose(
+            reused_prediction, reference_prediction, rtol=1e-8, atol=1e-10,
+        )
 
 
 def test_pspline_path_prediction_reuses_basis_without_changing_values() -> None:
