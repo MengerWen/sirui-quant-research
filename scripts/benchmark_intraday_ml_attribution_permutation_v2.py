@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Benchmark exact formal attribution permutation on the largest real outer fold."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import resource
+import sys
+import time
+
+import numpy as np
+import pandas as pd
+import yaml
+
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "因子/algobench/src"))
+
+from algobench.ml.artifacts import atomic_write_json, sha256_file
+from algobench.ml.attribution import (
+    _ensemble_affine_coefficient,
+    date_balanced_attribution_sample,
+    within_date_permutation,
+)
+from algobench.ml.development import (
+    DevelopmentDataset, _base_row, render_predictive_candidates,
+)
+from algobench.ml.model_adapters import fit_checkpoint_group
+
+
+def _numeric_frame_equal(left: pd.DataFrame, right: pd.DataFrame) -> bool:
+    identity = ["group_id", "column_count", "repeats"]
+    values = [
+        "delta_mean_daily_rankic", "delta_p025", "delta_p975",
+        "sign_stability",
+    ]
+    return left[identity].equals(right[identity]) and bool(np.allclose(
+        left[values].to_numpy(), right[values].to_numpy(),
+        rtol=0.0, atol=1e-15,
+    ))
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--dataset-root", type=Path, required=True)
+    parser.add_argument("--candidate-table", type=Path, required=True)
+    parser.add_argument(
+        "--family", choices=("raw_ridge", "regression_tree", "xgboost"),
+        required=True,
+    )
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+
+    manifest_path = args.dataset_root / "dataset/MANIFEST.json"
+    folds_path = args.dataset_root / "NESTED_FOLDS.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    folds = json.loads(folds_path.read_text(encoding="utf-8"))
+    outer = max(
+        folds["outer_folds"], key=lambda row: len(row["train_dates"]),
+    )
+    dataset = DevelopmentDataset(
+        manifest,
+        args.dataset_root / "dataset/features_same_day_robust_z_clip10",
+        args.dataset_root / "dataset/labels_development",
+        shared_weight_cache_root=args.dataset_root / ".performance_cache/weights",
+        shared_fit_cache_root=args.dataset_root / ".performance_cache/fits",
+    )
+    table = yaml.safe_load(args.candidate_table.read_text(encoding="utf-8"))
+    candidates = tuple(
+        item for item in render_predictive_candidates(
+            table, (args.family,),
+            feature_hash=manifest["feature_inventory_logical_hash"],
+        )
+        if item.half_life == 20
+    )
+    candidate = max(candidates, key=lambda item: item.order)
+    x_train, y_train, weight, row_dates = dataset.fit_data(
+        outer["train_dates"], candidate.half_life,
+    )
+    fit_started = time.perf_counter()
+    model = fit_checkpoint_group(
+        (candidate,), x_train, y_train, weight, row_dates=row_dates,
+        seed=20260804, frozen_base_row=_base_row(table, candidate),
+        fit_context_id=f"attribution_permutation_gate:{args.family}",
+        booster_matrix_cache={},
+        booster_matrix_cache_root=(
+            args.dataset_root / ".performance_cache/booster_matrices"
+        ),
+        booster_device="cuda:0" if args.family == "xgboost" else "cpu",
+        inputs_prevalidated=True,
+    )[candidate.candidate_id]
+    fit_seconds = time.perf_counter() - fit_started
+
+    rows = []
+    for value in outer["validation_dates"]:
+        day = dataset.day(value)
+        mask = day.evaluation_mask
+        rows.extend(zip(
+            np.repeat(value, int(mask.sum())), day.codes[mask],
+            day.features[mask], day.raw_return[mask], strict=True,
+        ))
+    keys = [(str(value), str(code)) for value, code, _, _ in rows]
+    selected = date_balanced_attribution_sample(keys)
+    x = np.asarray([rows[index][2] for index in selected], dtype=np.float64)
+    y = np.asarray([rows[index][3] for index in selected], dtype=np.float64)
+    dates = np.asarray([rows[index][0] for index in selected], dtype=str)
+    groups = {
+        name: [index] for index, name in enumerate(manifest["feature_ids"])
+    }
+    predict = model.predict
+    reference_started = time.perf_counter()
+    reference = within_date_permutation(
+        predict, x, y, dates, groups, repeats=30,
+        prediction_batch_repeats=1,
+    )
+    reference_seconds = time.perf_counter() - reference_started
+    coefficient = _ensemble_affine_coefficient(
+        [model], feature_count=x.shape[1],
+    )
+    optimized_started = time.perf_counter()
+    optimized = within_date_permutation(
+        predict, x, y, dates, groups, repeats=30,
+        affine_coefficient=coefficient,
+        prediction_batch_repeats=30,
+    )
+    optimized_seconds = time.perf_counter() - optimized_started
+    equivalent = _numeric_frame_equal(reference, optimized)
+    payload = {
+        "schema_version": "intraday_ml_real_attribution_permutation_gate_v2",
+        "status": "pass" if equivalent else "failed",
+        "synthetic_data_used": False,
+        "performance_only_row_sampling_used": False,
+        "formal_attribution_date_balanced_sample_contract_used": True,
+        "all_training_rows_used": True,
+        "training_rows": len(x_train), "feature_count": x_train.shape[1],
+        "outer_fold_id": outer["fold_id"],
+        "train_date_count": len(outer["train_dates"]),
+        "validation_date_count": len(outer["validation_dates"]),
+        "attribution_sample_rows": len(x),
+        "family": args.family, "candidate_id": candidate.candidate_id,
+        "candidate_order": candidate.order,
+        "half_life_H": candidate.half_life,
+        "fit_seconds": fit_seconds,
+        "reference_prediction_calls": 1 + 127 * 30,
+        "optimized_prediction_calls": (
+            1 if coefficient is not None else 1 + 127
+        ),
+        "reference_seconds": reference_seconds,
+        "optimized_seconds": optimized_seconds,
+        "speedup": reference_seconds / optimized_seconds,
+        "coefficient_fast_path": coefficient is not None,
+        "permutation_statistics_equal_atol_1e_15": equivalent,
+        "dataset_manifest_sha256": sha256_file(manifest_path),
+        "fold_inventory_sha256": sha256_file(folds_path),
+        "candidate_table_sha256": sha256_file(args.candidate_table),
+        "peak_rss_bytes": resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024,
+        "formal_development_started": False,
+        "bridge_freeze_final_authorized": False,
+    }
+    atomic_write_json(args.output, payload)
+    print(json.dumps(payload, sort_keys=True))
+    return 0 if equivalent else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
