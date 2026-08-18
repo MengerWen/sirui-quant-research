@@ -128,6 +128,10 @@ def main() -> int:
         help="Fit the three formal booster seeds concurrently within one GPU task.",
     )
     parser.add_argument(
+        "--parallel-ensemble-predictions", action="store_true",
+        help="Predict the formal GPU ensemble members concurrently.",
+    )
+    parser.add_argument(
         "--formal-ensemble", action="store_true",
         help="Measure the exact three-seed attribution ensemble prediction path.",
     )
@@ -236,13 +240,23 @@ def main() -> int:
     groups = {
         name: [index] for index, name in enumerate(manifest["feature_ids"])
     }
+    ensemble_executor = (
+        ThreadPoolExecutor(max_workers=len(models))
+        if args.parallel_ensemble_predictions and len(models) > 1 else None
+    )
+
     def predict_with_workers(values, workers):
         if args.family == "hist_gbrt":
             with threadpool_limits(limits=workers, user_api="openmp"):
                 return np.mean(
                     [item.predict(values) for item in models], axis=0,
                 )
-        return np.mean([item.predict(values) for item in models], axis=0)
+        predictions = (
+            list(ensemble_executor.map(lambda item: item.predict(values), models))
+            if ensemble_executor is not None
+            else [item.predict(values) for item in models]
+        )
+        return np.mean(predictions, axis=0)
 
     predict = lambda values: predict_with_workers(
         values, args.cpu_prediction_workers,
@@ -526,6 +540,8 @@ def main() -> int:
             for name in manifest["feature_ids"]
         }
         shap_seconds = time.perf_counter() - shap_started
+    if ensemble_executor is not None:
+        ensemble_executor.shutdown(wait=True)
     payload = {
         "schema_version": "intraday_ml_real_attribution_permutation_gate_v2",
         "status": (
@@ -547,6 +563,9 @@ def main() -> int:
         "attribution_sample_rows": len(x),
         "family": args.family, "candidate_id": candidate.candidate_id,
         "formal_seed_count": len(formal_seeds),
+        "formal_ensemble_prediction_workers": (
+            len(models) if args.parallel_ensemble_predictions else 1
+        ),
         "formal_seed_values": list(formal_seeds),
         "candidate_order": candidate.order,
         "half_life_H": candidate.half_life,
