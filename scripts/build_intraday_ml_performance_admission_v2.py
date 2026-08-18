@@ -327,7 +327,7 @@ def main() -> int:
             * counts[family]
         )
 
-    if set(counts) != set(bundle.required_families) - {"raw_plus_ae_ridge"}:
+    if set(counts) != set(required_families) - {"raw_plus_ae_ridge"}:
         raise RuntimeError(f"active task-count family inventory differs: {sorted(counts)}")
     # raw_plus_ae_ridge is a second head of every AE-owned fit task and never
     # causes another encoder fit.  Keep explicit participation without double
@@ -350,7 +350,7 @@ def main() -> int:
     cpu_overlap_memory = effective_memory - largest_gpu_memory
     if cpu_overlap_memory <= 0:
         raise RuntimeError("runtime capacity cannot overlap CPU and GPU tasks")
-    for family in bundle.required_families:
+    for family in required_families:
         policy = policies[family]
         task_count = int(counts[family])
         unit_seconds = float(policy["measured_heaviest_unit_seconds"])
@@ -401,7 +401,7 @@ def main() -> int:
     linear = evidence["linear_equivalence"]
     pspline = evidence["pspline_equivalence"]
     checks = {
-        "all_14_required_family_unit_costs": set(family_rows) == set(bundle.required_families),
+        "all_14_required_family_unit_costs": set(family_rows) == set(required_families),
         "all_rows_largest_fold": all(
             _training_rows(row) == 777_192 for row in evidence.values()
         ),
