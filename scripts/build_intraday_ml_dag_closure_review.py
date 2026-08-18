@@ -423,7 +423,9 @@ def main() -> int:
         "schema_version": "intraday_ml_prompt12_server_preflight_canary_v1",
         "status": "pass", "business_revision": revision,
         **exact_preflight,
-        "EXCLUDED_FAMILIES": "random_forest,adaboost",
+        "EXCLUDED_FAMILIES": (
+            "random_forest,adaboost" if adaboost_excluded else "random_forest"
+        ),
         "BRIDGE_AUTHORIZED": False,
         "FINAL_AUTHORIZED": False,
         "DEVELOPMENT_STUDY_CREATED": False,
@@ -451,11 +453,13 @@ def main() -> int:
             "CYCLIC_DEPENDENCY_COUNT", "PROMPT_12_EXACT_PREFLIGHT",
             "RF_CANDIDATE_COUNT", "RF_TASK_COUNT", "RF_DEPENDENCY_COUNT",
             "RF_PARENT_COUNT", "RF_OUTPUT_TARGET_COUNT", "READY_FOR_PROMPT_12",
+            "FORMAL_RUN_AUTHORIZED", "FINAL_LABEL_CAPABILITY_OPEN",
+        )},
+        **({key: exact_preflight[key] for key in (
             "ADABOOST_CANDIDATE_COUNT", "ADABOOST_TASK_COUNT",
             "ADABOOST_DEPENDENCY_COUNT", "ADABOOST_PARENT_COUNT",
             "ADABOOST_OUTPUT_TARGET_COUNT",
-            "FORMAL_RUN_AUTHORIZED", "FINAL_LABEL_CAPABILITY_OPEN",
-        )},
+        )} if adaboost_excluded else {}),
         "READY_FOR_WORKTREE_CLEANUP": False,
     })
     step_review = {
