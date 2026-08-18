@@ -29,7 +29,7 @@ from .metrics import (
     daily_rankic_columns_against_ranked_returns,
 )
 from .linear_models import (
-    WeightedSufficientStatistics,
+    LinearFit, SparseGroupFit, WeightedSufficientStatistics,
     fit_weighted_ridge_from_statistics,
     prepare_weighted_sufficient_statistics,
 )
@@ -38,7 +38,9 @@ from .model_adapters import (
     PredictiveCandidate, fit_checkpoint_group_result,
     is_registered_adaboost_checkpoint_unreachable,
 )
-from .representations import fit_pcr_ridge_path, fit_weighted_pls_path
+from .representations import (
+    WeightedPLSFit, fit_pcr_ridge_path, fit_weighted_pls_path,
+)
 from .orchestration import materialize_task_inventory
 from .resource_scheduler import ResourceScheduler, ScheduledTask
 from .sparse_execution import SPARSE_FAMILIES, execute_sparse_candidates
@@ -713,6 +715,40 @@ def _execute_fit(
                     matrix[:, column]
                 )
         predict_seconds += time.perf_counter() - started_predict
+    affine_candidates = tuple(
+        item for item in active
+        if isinstance(
+            predictors[item.candidate_id],
+            (LinearFit, SparseGroupFit, WeightedPLSFit),
+        )
+    )
+    affine_prediction_matrices: dict[str, np.ndarray] = {}
+    affine_candidate_columns = {
+        candidate.candidate_id: column
+        for column, candidate in enumerate(affine_candidates)
+    }
+    if affine_candidates:
+        coefficients = []
+        intercepts = []
+        for candidate in affine_candidates:
+            predictor = predictors[candidate.candidate_id]
+            coefficients.append(np.asarray(predictor.coefficient, dtype=np.float64))
+            if isinstance(predictor, WeightedPLSFit):
+                intercepts.append(float(
+                    predictor.y_mean - predictor.x_mean @ predictor.coefficient
+                ))
+            else:
+                intercepts.append(float(predictor.intercept))
+        coefficient_matrix = np.column_stack(coefficients)
+        intercept_vector = np.asarray(intercepts, dtype=np.float64)
+        started_predict = time.perf_counter()
+        for date_value in validation_dates:
+            day = validation_days[date_value]
+            affine_prediction_matrices[date_value] = (
+                day.features[day.prediction_mask] @ coefficient_matrix
+                + intercept_vector
+            )
+        predict_seconds += time.perf_counter() - started_predict
     started_batched_evaluate = time.perf_counter()
     evaluation_return_ranks = {
         date_value: average_rank(
@@ -743,6 +779,23 @@ def _execute_fit(
                 (candidate.candidate_id, date_value): float(values[index])
                 for index, candidate in enumerate(ae_candidates)
             })
+    affine_batched_rankics: dict[tuple[str, str], float] = {}
+    if affine_candidates:
+        for date_value in validation_dates:
+            day = validation_days[date_value]
+            if not day.data_valid:
+                continue
+            evaluation_within_prediction = day.evaluation_mask[day.prediction_mask]
+            score_matrix = affine_prediction_matrices[date_value][
+                evaluation_within_prediction
+            ]
+            values = daily_rankic_columns_against_ranked_returns(
+                score_matrix, evaluation_return_ranks[date_value],
+            )
+            affine_batched_rankics.update({
+                (candidate.candidate_id, date_value): float(values[index])
+                for index, candidate in enumerate(affine_candidates)
+            })
     evaluate_seconds += time.perf_counter() - started_batched_evaluate
     for candidate in active:
         daily_values = []
@@ -765,6 +818,10 @@ def _execute_fit(
                 predicted = pspline_batched_predictions[
                     (candidate.candidate_id, date_value)
                 ]
+            elif isinstance(predictor, (LinearFit, SparseGroupFit, WeightedPLSFit)):
+                predicted = affine_prediction_matrices[date_value][
+                    :, affine_candidate_columns[candidate.candidate_id]
+                ]
             else:
                 predicted = predictor.predict(day.features[day.prediction_mask])
             predicted = np.asarray(predicted, dtype=np.float64)
@@ -782,6 +839,10 @@ def _execute_fit(
                 value = (
                     ae_batched_rankics[candidate.candidate_id, date_value]
                     if isinstance(predictor, AEPredictor)
+                    else affine_batched_rankics[candidate.candidate_id, date_value]
+                    if isinstance(
+                        predictor, (LinearFit, SparseGroupFit, WeightedPLSFit)
+                    )
                     else daily_rankic_against_ranked_returns(
                         evaluation, evaluation_return_ranks[date_value]
                     )
