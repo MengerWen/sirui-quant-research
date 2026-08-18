@@ -99,6 +99,8 @@
     "permutation_repeat_inventory_unchanged": true,
     "lofo_constant_refit_daily_rankic": "exact_constant_prediction_is_zero_skill_and_day_count_is_persisted",
     "lofo_constant_rule_scope": "attribution_only_never_candidate_selection_or_oof_metrics",
+    "lofo_booster_matrix_lifetime": "one_group_in_memory_shared_across_three_seeds_then_explicitly_released",
+    "lofo_one_use_binary_matrix_cache": "forbidden",
     "development_factor_sign_rankic": "one_exact_stable_column_sort_per_day_for_all_127_factors_with_tie_repair",
     "tree_shap_algorithm": "exact_tree_path_dependent",
     "tree_shap_feature_perturbation": "tree_path_dependent",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import hashlib
 import json
 import os
@@ -836,10 +837,6 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
                             frozen_base_row=unit["base_config"],
                             fit_context_id=f"attribution_lofo:{lofo_context}",
                             booster_matrix_cache=lofo_booster_cache,
-                            booster_matrix_cache_root=(
-                                Path(work_manifest_path).parent
-                                / "attribution_cache/booster_matrices"
-                            ),
                             inputs_prevalidated=True,
                         )
                         predictors.append(fitted[candidate.candidate_id])
@@ -854,6 +851,10 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
                     "constant_prediction_day_count": constant_days,
                     "inner_selection_repeated": False,
                 })
+                if candidate.family in {"lightgbm", "xgboost"}:
+                    del fitted, lofo_booster_cache
+                del score, predictors, reduced_x
+                gc.collect()
         coverage.append({
             "unit_id": unit["unit_id"], "sample_rows": len(sampled),
             "sample_key_logical_hash": logical_hash([keys[index] for index in sample]),

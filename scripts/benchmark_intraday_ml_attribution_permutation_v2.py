@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import gc
 import json
 from pathlib import Path
 import resource
@@ -318,10 +319,6 @@ def main() -> int:
                         f"attribution_lofo_gate:{args.family}:{group_id}"
                     ),
                     booster_matrix_cache=cache,
-                    booster_matrix_cache_root=(
-                        args.dataset_root
-                        / ".performance_cache/attribution_lofo_booster_matrices"
-                    ),
                     booster_device="cuda", inputs_prevalidated=True,
                 )
                 predictors.append(fitted[candidate.candidate_id])
@@ -336,6 +333,8 @@ def main() -> int:
             delta = baseline_rankic - lofo_mean
             lofo_rankic_finite = lofo_rankic_finite and bool(np.isfinite(delta))
             lofo_group_seconds[group_id] = time.perf_counter() - group_started
+            del score, predictors, fitted, reduced_x, cache
+            gc.collect()
         lofo_seconds = time.perf_counter() - lofo_started
         lofo_group_count = len(lofo_groups)
     shap_seconds = 0.0
