@@ -40,19 +40,19 @@ FAMILIES = (
 def _complexity(item):
     hp = item.hyperparameters
     if item.family == "adaptive_lasso":
-        return (float(hp["gamma"]), -float(hp["lambda_max_fraction"]))
+        return (float(hp["gamma"]), -float(hp["lambda_max_fraction"]), -item.half_life)
     if item.family == "sparse_group_lasso":
-        return (float(hp["l1_mix"]), -float(hp["lambda_max_fraction"]))
+        return (float(hp["l1_mix"]), -float(hp["lambda_max_fraction"]), -item.half_life)
     if item.family == "pcr_ridge":
-        return (int(hp["dimension"]), -float(hp["normalized_lambda"]))
+        return (int(hp["dimension"]), -float(hp["normalized_lambda"]), -item.half_life)
     if item.family == "weighted_pls":
-        return (int(hp["dimension"]),)
+        return (int(hp["dimension"]), -item.half_life)
     if item.family == "regression_tree":
-        return (int(hp["max_depth"]), -float(hp["min_weight_fraction_leaf"]))
+        return (int(hp["max_depth"]), -float(hp["min_weight_fraction_leaf"]), -item.half_life)
     return (
         int(item.checkpoint or 0),
         int(hp.get("max_leaf_nodes") or 2 ** int(hp.get("max_depth") or 1)),
-        int(hp.get("max_depth") or 0),
+        int(hp.get("max_depth") or 0), -item.half_life,
     )
 
 
@@ -77,13 +77,15 @@ def main() -> int:
         shared_fit_cache_root=args.dataset_root / ".performance_cache/fits",
     )
     started = time.perf_counter()
-    x, y, weight, row_dates = dataset.fit_data(fold["train_dates"], 20)
-    assembly = time.perf_counter() - started
     table = yaml.safe_load(args.candidate_table.read_text(encoding="utf-8"))
     candidates = render_predictive_candidates(
         table, (args.family,), feature_hash=manifest["feature_inventory_logical_hash"],
     )
     heaviest = max(candidates, key=_complexity)
+    x, y, weight, row_dates = dataset.fit_data(
+        fold["train_dates"], heaviest.half_life,
+    )
+    assembly = time.perf_counter() - started
     group = next(
         group for group in group_predictive_candidates_v2(candidates)
         if heaviest in group
@@ -95,8 +97,8 @@ def main() -> int:
     with threadpool_limits(limits=1):
         if args.family in {"adaptive_lasso", "sparse_group_lasso"}:
             sparse = execute_sparse_candidates(
-                f"performance:{fold['fold_id']}:H20", group, x, y,
-                {20: weight},
+                f"performance:{fold['fold_id']}:H{heaviest.half_life}",
+                group, x, y, {heaviest.half_life: weight},
                 groups=tuple(
                     np.asarray(item, dtype=np.int64)
                     for item in np.array_split(np.arange(x.shape[1]), [47, 51, 79, 91])
@@ -182,6 +184,7 @@ def main() -> int:
         "feature_count": int(x.shape[1]),
         "candidate_id": heaviest.candidate_id,
         "base_id": heaviest.base_id,
+        "half_life_H": heaviest.half_life,
         "checkpoint_group_candidate_count": len(group),
         "phase_seconds": {
             "assembly": assembly, "fit": fit_seconds, "validation_prediction_and_evaluation": predict_seconds,
