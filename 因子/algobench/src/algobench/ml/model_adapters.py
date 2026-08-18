@@ -356,6 +356,7 @@ def fit_predictive_candidate(
     sparse_precompute_cache: SparsePrecomputeCache | None = None,
     compute_rf_oob_diagnostic: bool = True,
     rf_n_estimators: int = 500,
+    inputs_prevalidated: bool = False,
 ) -> Predictor:
     hp = candidate.hyperparameters
     family = candidate.family
@@ -448,6 +449,7 @@ def fit_predictive_candidate(
         return fit_regression_tree(
             x, y, sample_weight, max_depth=int(hp["max_depth"]),
             min_weight_fraction_leaf=float(hp["min_weight_fraction_leaf"]), seed32=seed,
+            inputs_prevalidated=inputs_prevalidated,
         )
     if family == "random_forest":
         if rf_n_estimators not in {100, 500}:
@@ -637,6 +639,7 @@ def fit_checkpoint_group_result(
     sparse_precompute_cache: SparsePrecomputeCache | None = None,
     compute_rf_oob_diagnostic: bool = True,
     rf_n_estimators: int = 500,
+    inputs_prevalidated: bool = False,
 ) -> CheckpointGroupResult:
     """Fit once and return reachable predictors plus candidate-local failures."""
     if not candidates or len({checkpoint_group_key(item) for item in candidates}) != 1:
@@ -664,6 +667,7 @@ def fit_checkpoint_group_result(
                 sparse_precompute_cache=sparse_precompute_cache,
                 compute_rf_oob_diagnostic=compute_rf_oob_diagnostic,
                 rf_n_estimators=rf_n_estimators,
+                inputs_prevalidated=inputs_prevalidated,
             )
         except Exception as exc:
             return _fit_failure_result(candidates, (), exc)
@@ -728,11 +732,19 @@ def fit_checkpoint_group_result(
                     model, _ = fit_hist_gbrt_checkpoints(
                         x, y, sample_weight, config=hp, seed32=seed,
                         checkpoints=(int(checkpoint),),
+                        retain_training_predictions=False,
+                        inputs_prevalidated=inputs_prevalidated,
                     )
                 else:
                     model.set_params(max_iter=int(checkpoint))
                     model.fit(x, y, sample_weight=sample_weight)
-                snapshots[int(checkpoint)] = copy.deepcopy(model)
+                # Warm-start only appends immutable fitted trees.  A shallow
+                # estimator snapshot with an independent predictor list keeps
+                # checkpoint semantics without copying every prior tree at
+                # every checkpoint (quadratic model memory/serialization).
+                snapshot = copy.copy(model)
+                snapshot._predictors = list(model._predictors)
+                snapshots[int(checkpoint)] = snapshot
         except Exception as exc:
             return _fit_failure_result(candidates, checkpoints, exc)
         return CheckpointGroupResult(
@@ -812,6 +824,7 @@ def fit_checkpoint_group_result(
             model = fit(
                 x, y, sample_weight, base_config=frozen_base_row, seed=seed,
                 rounds=maximum,
+                inputs_prevalidated=inputs_prevalidated,
                 **(
                     {
                         "device_type": "cuda" if resolved_booster_device == "cuda" else "cpu",

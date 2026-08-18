@@ -295,6 +295,18 @@ def test_hist_gbrt_snapshots_continue_the_same_warm_fit(monkeypatch) -> None:
     assert previous_iterations == [0, 5, 10]
     assert [predictors[item.candidate_id].max_iter for item in candidates] == [5, 10, 20]
     assert len({id(predictors[item.candidate_id]) for item in candidates}) == 3
+    final = predictors[candidates[-1].candidate_id]
+    for item in candidates[:-1]:
+        snapshot = predictors[item.candidate_id]
+        assert len(snapshot._predictors) == int(item.checkpoint)
+        assert all(
+            left is right
+            for left, right in zip(
+                snapshot._predictors,
+                final._predictors[:int(item.checkpoint)],
+                strict=True,
+            )
+        )
 
 
 @pytest.mark.parametrize("family", ("lightgbm", "xgboost"))

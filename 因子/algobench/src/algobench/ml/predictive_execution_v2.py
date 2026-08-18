@@ -649,6 +649,7 @@ def _execute_fit(
                     booster_matrix_cache_root=shared_root / "booster_matrices",
                     pspline_gram_row_block_size=pspline_row_block_size,
                     ae_device=ae_device, booster_device=booster_device,
+                    inputs_prevalidated=True,
                 )
                 fatal = tuple(
                     item for item in result.failures

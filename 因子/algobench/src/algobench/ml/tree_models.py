@@ -25,8 +25,28 @@ def _finite_inputs(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray) -> t
     return features, target, weight
 
 
-def fit_regression_tree(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, max_depth: int, min_weight_fraction_leaf: float, seed32: int) -> DecisionTreeRegressor:
-    features, target, weight = _finite_inputs(x, y, sample_weight)
+def _aligned_inputs(
+    x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray,
+    *, inputs_prevalidated: bool,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    if not inputs_prevalidated:
+        return _finite_inputs(x, y, sample_weight)
+    features = np.asarray(x, dtype=np.float64)
+    target = np.asarray(y, dtype=np.float64)
+    weight = np.asarray(sample_weight, dtype=np.float64)
+    if (
+        features.ndim != 2
+        or target.shape != (features.shape[0],)
+        or weight.shape != target.shape
+    ):
+        raise ContractError("prevalidated nonlinear fit inputs are unaligned")
+    return features, target, weight
+
+
+def fit_regression_tree(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, max_depth: int, min_weight_fraction_leaf: float, seed32: int, inputs_prevalidated: bool = False) -> DecisionTreeRegressor:
+    features, target, weight = _aligned_inputs(
+        x, y, sample_weight, inputs_prevalidated=inputs_prevalidated,
+    )
     model = DecisionTreeRegressor(
         criterion="squared_error", splitter="best", max_features=1.0,
         min_samples_split=2, min_samples_leaf=1, min_weight_fraction_leaf=min_weight_fraction_leaf,
@@ -88,8 +108,10 @@ def staged_predictions(model: AdaBoostRegressor, x: np.ndarray, checkpoints: Seq
     return output
 
 
-def fit_hist_gbrt_checkpoints(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, config: Mapping[str, Any], seed32: int, checkpoints: Sequence[int] = (100, 300, 600, 1000)) -> tuple[HistGradientBoostingRegressor, dict[int, np.ndarray]]:
-    features, target, weight = _finite_inputs(x, y, sample_weight)
+def fit_hist_gbrt_checkpoints(x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *, config: Mapping[str, Any], seed32: int, checkpoints: Sequence[int] = (100, 300, 600, 1000), retain_training_predictions: bool = True, inputs_prevalidated: bool = False) -> tuple[HistGradientBoostingRegressor, dict[int, np.ndarray]]:
+    features, target, weight = _aligned_inputs(
+        x, y, sample_weight, inputs_prevalidated=inputs_prevalidated,
+    )
     model = HistGradientBoostingRegressor(
         loss="squared_error", max_features=1.0, max_bins=255, early_stopping=False, warm_start=True,
         max_depth=config["max_depth"], max_leaf_nodes=config["max_leaf_nodes"], min_samples_leaf=config["min_samples_leaf"],
@@ -99,7 +121,8 @@ def fit_hist_gbrt_checkpoints(x: np.ndarray, y: np.ndarray, sample_weight: np.nd
     for checkpoint in checkpoints:
         model.set_params(max_iter=checkpoint)
         model.fit(features, target, sample_weight=weight)
-        predictions[checkpoint] = model.predict(features).copy()
+        if retain_training_predictions:
+            predictions[checkpoint] = model.predict(features).copy()
     return model, predictions
 
 
@@ -176,11 +199,14 @@ def fit_lightgbm(
     base_config: Mapping[str, Any], seed: int, rounds: int = 1000,
     device_type: str = "cpu", dataset: Any | None = None,
     data_random_seed: int | None = None,
+    inputs_prevalidated: bool = False,
 ):
     require_booster_dependencies("lightgbm")
     import lightgbm as lgb
 
-    features, target, weight = _finite_inputs(x, y, sample_weight)
+    features, target, weight = _aligned_inputs(
+        x, y, sample_weight, inputs_prevalidated=inputs_prevalidated,
+    )
     if rounds not in {200, 500, 1000}:
         raise ContractError("LightGBM rounds are outside the frozen checkpoints")
     parameters = render_lightgbm_config(
@@ -219,11 +245,14 @@ def fit_xgboost(
     x: np.ndarray, y: np.ndarray, sample_weight: np.ndarray, *,
     base_config: Mapping[str, Any], seed: int, rounds: int = 1000,
     device: str = "cpu", matrix: Any | None = None,
+    inputs_prevalidated: bool = False,
 ):
     require_booster_dependencies("xgboost")
     import xgboost as xgb
 
-    features, target, weight = _finite_inputs(x, y, sample_weight)
+    features, target, weight = _aligned_inputs(
+        x, y, sample_weight, inputs_prevalidated=inputs_prevalidated,
+    )
     if rounds not in {200, 500, 1000}:
         raise ContractError("XGBoost rounds are outside the frozen checkpoints")
     base_score = float(np.average(target, weights=weight))
