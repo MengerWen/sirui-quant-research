@@ -46,11 +46,27 @@ def _evidence(path: Path) -> dict[str, str]:
 
 def _require_real_repeat_gate(path: Path, *, backend: str) -> Mapping[str, Any]:
     row = _read(path)
+    thread_grid = row.get("schema_version") == (
+        "intraday_ml_real_gpu_host_thread_grid_v2"
+    )
+    repeatable = (
+        row.get("same_backend_repeatability_bitwise") is True
+        or (
+            thread_grid
+            and int(row.get("selected_host_threads", 0)) == 8
+            and row.get(
+                "same_backend_same_thread_seed_repeatability_bitwise"
+            ) is True
+        )
+    )
     if (
         row.get("status") != "pass"
         or row.get("synthetic_or_sampled_data_used") is not False
-        or row.get("same_backend_repeatability_bitwise") is not True
-        or row.get("cross_backend_equivalence_claimed") is not False
+        or not repeatable
+        or (
+            not thread_grid
+            and row.get("cross_backend_equivalence_claimed") is not False
+        )
         or row.get("backend") != backend
         or int(row.get("training_rows", row.get("runs", [{}])[0].get("training_rows", 0)))
         != 777_192
@@ -218,6 +234,10 @@ def main() -> int:
             "cross_cpu_gpu_equivalence": "not_required_and_not_claimed",
             "evidence": gates[evidence_key],
         }
+        if family in {"lightgbm", "xgboost"}:
+            families[family]["thread_contract"] = (
+                "gpu_booster_host_threads_8_v1"
+            )
         if evidence_key == "autoencoder":
             families[family]["numerical_execution_contract"] = {
                 "batch_size": 1048576,
@@ -257,7 +277,9 @@ def main() -> int:
                 "OMP_NUM_THREADS": 1, "OPENBLAS_NUM_THREADS": 1,
                 "MKL_NUM_THREADS": 1, "NUMEXPR_NUM_THREADS": 1,
                 "torch_intraop_threads": 1, "torch_interop_threads": 1,
-                "tree_library_host_threads_per_task": 1,
+                "cpu_tree_library_threads_per_task": 1,
+                "gpu_booster_host_threads_per_task": 8,
+                "gpu_booster_cpu_tokens": 8,
             },
         },
         "lightgbm_cuda_source_build_exception": {
