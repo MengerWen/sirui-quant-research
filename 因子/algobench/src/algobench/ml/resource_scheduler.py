@@ -24,9 +24,119 @@ GLOBAL_CPU_CAPACITY_ENV = "ALGOBENCH_ML_GLOBAL_CPU_CAPACITY"
 GLOBAL_MEMORY_CAPACITY_ENV = "ALGOBENCH_ML_GLOBAL_MEMORY_CAPACITY_BYTES"
 GLOBAL_GPU_CAPACITY_ENV = "ALGOBENCH_ML_GLOBAL_GPU_CAPACITY"
 GLOBAL_MEMORY_TOKEN_BYTES = 64 * 1024**2
+GLOBAL_ADMISSION_GATE_NAME = "admission.gate"
+GLOBAL_GPU_HOST_RESERVATION_PREFIX = "gpu_host_reservation"
 _MANAGED_GLOBAL_LEASE_DEPTH: ContextVar[int] = ContextVar(
     "algobench_managed_global_lease_depth", default=0,
 )
+
+
+@contextmanager
+def _global_admission_gate(root: Path):
+    """Serialize the tiny cross-process token admission transaction."""
+
+    import fcntl
+
+    handle = (root / GLOBAL_ADMISSION_GATE_NAME).open("a+b")
+    try:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+        yield
+    finally:
+        fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        handle.close()
+
+
+def _locked_gpu_host_reservations(root: Path, cpu_capacity: int) -> int:
+    """Count kernel-held reservation tokens while admission is gated."""
+
+    import fcntl
+
+    locked = 0
+    for index in range(cpu_capacity):
+        handle = (
+            root / f"{GLOBAL_GPU_HOST_RESERVATION_PREFIX}.{index:04d}.token"
+        ).open("a+b")
+        try:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            locked += 1
+        else:
+            fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        finally:
+            handle.close()
+    return locked
+
+
+class _GlobalGpuHostReservation:
+    """Fail-safe host-token reservation for a ready single-GPU task."""
+
+    def __init__(self) -> None:
+        self.cpu_tokens = 0
+        self.handles: list[Any] = []
+
+    def __enter__(self) -> "_GlobalGpuHostReservation":
+        return self
+
+    def ensure(self, cpu_tokens: int) -> bool:
+        if cpu_tokens <= 0:
+            raise ContractError("GPU host reservation must be positive")
+        if self.cpu_tokens == cpu_tokens and (
+            self.handles or not _GlobalTokenLease.enabled()
+        ):
+            return True
+        self.release()
+        if not _GlobalTokenLease.enabled():
+            self.cpu_tokens = cpu_tokens
+            return True
+        if os.name == "nt":  # pragma: no cover - formal execution is Linux.
+            raise ContractError("global resource reservations require POSIX flock")
+        import fcntl
+
+        try:
+            capacity = int(os.environ[GLOBAL_CPU_CAPACITY_ENV])
+        except (KeyError, ValueError) as exc:
+            raise ContractError("global CPU token environment is incomplete") from exc
+        if cpu_tokens > capacity:
+            raise ContractError("GPU host reservation exceeds global CPU capacity")
+        root = Path(os.environ[GLOBAL_TOKEN_ROOT_ENV])
+        root.mkdir(parents=True, exist_ok=True)
+        acquired: list[Any] = []
+        with _global_admission_gate(root):
+            try:
+                for index in range(cpu_tokens):
+                    handle = (
+                        root
+                        / f"{GLOBAL_GPU_HOST_RESERVATION_PREFIX}.{index:04d}.token"
+                    ).open("a+b")
+                    try:
+                        fcntl.flock(
+                            handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB,
+                        )
+                    except BlockingIOError:
+                        handle.close()
+                        raise
+                    acquired.append(handle)
+            except BlockingIOError:
+                for handle in reversed(acquired):
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+                    handle.close()
+                return False
+        self.cpu_tokens = cpu_tokens
+        self.handles = acquired
+        return True
+
+    def release(self) -> None:
+        if self.handles:
+            import fcntl
+
+            for handle in reversed(self.handles):
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+                handle.close()
+        self.handles.clear()
+        self.cpu_tokens = 0
+
+    def __exit__(self, _type, _value, _traceback) -> None:
+        self.release()
 
 
 class _GlobalTokenLease:
@@ -68,42 +178,9 @@ class _GlobalTokenLease:
             return self
         if os.name == "nt":  # pragma: no cover - formal execution is Linux.
             raise ContractError("global resource leases require POSIX flock")
-        import fcntl
-
-        root = Path(os.environ[GLOBAL_TOKEN_ROOT_ENV])
-        root.mkdir(parents=True, exist_ok=True)
-        inventory = self._inventory()
-        while True:
-            acquired: list[Any] = []
-            try:
-                for kind, capacity, count in inventory:
-                    # A zero request consumes no capacity.  Opening the first
-                    # token would turn ``locked`` into one and make a valid
-                    # zero-GPU CPU task wait until another process happened to
-                    # own the physical GPU token.
-                    if count == 0:
-                        continue
-                    locked = 0
-                    for index in range(capacity):
-                        handle = (root / f"{kind}.{index:04d}.token").open("a+b")
-                        try:
-                            fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-                        except BlockingIOError:
-                            handle.close()
-                            continue
-                        acquired.append(handle)
-                        locked += 1
-                        if locked == count:
-                            break
-                    if locked != count:
-                        raise BlockingIOError
-                self.handles = acquired
-                return self
-            except BlockingIOError:
-                for handle in reversed(acquired):
-                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-                    handle.close()
-                time.sleep(0.05)
+        while not self.try_acquire():
+            time.sleep(0.05)
+        return self
 
     def try_acquire(self) -> bool:
         """Acquire every requested global token without blocking.
@@ -122,31 +199,37 @@ class _GlobalTokenLease:
         root = Path(os.environ[GLOBAL_TOKEN_ROOT_ENV])
         root.mkdir(parents=True, exist_ok=True)
         acquired: list[Any] = []
-        try:
-            for kind, capacity, count in self._inventory():
-                if count == 0:
-                    continue
-                locked = 0
-                for index in range(capacity):
-                    handle = (root / f"{kind}.{index:04d}.token").open("a+b")
-                    try:
-                        fcntl.flock(
-                            handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB,
-                        )
-                    except BlockingIOError:
-                        handle.close()
+        with _global_admission_gate(root):
+            try:
+                for kind, capacity, count in self._inventory():
+                    if count == 0:
                         continue
-                    acquired.append(handle)
-                    locked += 1
-                    if locked == count:
-                        break
-                if locked != count:
-                    raise BlockingIOError
-        except BlockingIOError:
-            for handle in reversed(acquired):
-                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-                handle.close()
-            return False
+                    effective_capacity = capacity
+                    if kind == "cpu" and self.request.gpu_tokens == 0:
+                        effective_capacity -= _locked_gpu_host_reservations(
+                            root, capacity,
+                        )
+                    locked = 0
+                    for index in range(max(0, effective_capacity)):
+                        handle = (root / f"{kind}.{index:04d}.token").open("a+b")
+                        try:
+                            fcntl.flock(
+                                handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB,
+                            )
+                        except BlockingIOError:
+                            handle.close()
+                            continue
+                        acquired.append(handle)
+                        locked += 1
+                        if locked == count:
+                            break
+                    if locked != count:
+                        raise BlockingIOError
+            except BlockingIOError:
+                for handle in reversed(acquired):
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+                    handle.close()
+                return False
         self.handles = acquired
         return True
 
@@ -172,8 +255,13 @@ def global_family_lease_if_unmanaged(family: str):
     request = family_resource_policy(family).request
     token = _MANAGED_GLOBAL_LEASE_DEPTH.set(depth + 1)
     try:
-        with _GlobalTokenLease(request):
-            yield
+        with _GlobalGpuHostReservation() as reservation:
+            if request.gpu_tokens:
+                while not reservation.ensure(request.cpu_tokens):
+                    time.sleep(0.05)
+            with _GlobalTokenLease(request):
+                reservation.release()
+                yield
     finally:
         _MANAGED_GLOBAL_LEASE_DEPTH.reset(token)
 
@@ -320,6 +408,7 @@ class ResourceScheduler:
             raise ContractError("scheduler retry/poll/heartbeat contract is invalid")
         self.events: list[dict[str, Any]] = []
         self.global_admission_miss_count = 0
+        self.gpu_host_reservation_count = 0
 
     def run(
         self, tasks: Sequence[ScheduledTask],
@@ -376,6 +465,7 @@ class ResourceScheduler:
                 initializer=self.worker_initializer,
                 initargs=self.worker_initargs,
             ) as gpu_executor,
+            _GlobalGpuHostReservation() as gpu_host_reservation,
         ):
             while pending or active:
                 observed_memory = self.memory_reader()
@@ -397,14 +487,45 @@ class ResourceScheduler:
                 # shape can only waste coordinator CPU and starve workers.
                 global_request_misses: set[ResourceRequest] = set()
                 if not throttled:
-                    ready = sorted(
+                    ready_unordered = tuple(
                         (
                             task for task in pending
                             if set(task.dependencies).issubset(completed)
                             and retry_state.get(task.task_id, (1, 0.0))[1] <= time.monotonic()
-                        ),
+                        )
+                    )
+                    ready_gpu = sorted(
+                        (task for task in ready_unordered if task.request.gpu_tokens),
                         key=lambda task: (
                             -task.estimated_cost, inventory_order[task.task_id], task.task_id,
+                        ),
+                    )
+                    reserve_local_cpu = 0
+                    if gpu_used == 0 and ready_gpu:
+                        reserve_local_cpu = ready_gpu[0].request.cpu_tokens
+                        prior_reservation = gpu_host_reservation.cpu_tokens
+                        if gpu_host_reservation.ensure(reserve_local_cpu):
+                            if prior_reservation == 0:
+                                self.gpu_host_reservation_count += 1
+                                self.events.append({
+                                    "event": "gpu_host_reservation",
+                                    "active": True,
+                                    "cpu_tokens": reserve_local_cpu,
+                                })
+                        else:
+                            reserve_local_cpu = 0
+                    else:
+                        gpu_host_reservation.release()
+                    # GPU and CPU work have different bottlenecks.  Establish
+                    # the single GPU lane before measured LPT fills the host
+                    # tokens required by that lane; preserve LPT within each
+                    # lane.
+                    ready = sorted(
+                        ready_unordered,
+                        key=lambda task: (
+                            0 if task.request.gpu_tokens else 1,
+                            -task.estimated_cost,
+                            inventory_order[task.task_id], task.task_id,
                         ),
                     )
                     for task in ready:
@@ -414,8 +535,11 @@ class ResourceScheduler:
                         family_active = sum(
                             item.family == task.family for item, _, _, _, _ in active.values()
                         )
+                        cpu_ceiling = self.cpu_limit
+                        if request.gpu_tokens == 0 and gpu_used == 0:
+                            cpu_ceiling -= reserve_local_cpu
                         if (
-                            cpu_used + request.cpu_tokens <= self.cpu_limit
+                            cpu_used + request.cpu_tokens <= cpu_ceiling
                             and memory_used + request.memory_bytes <= self.memory_limit
                             and gpu_used + request.gpu_tokens <= self.gpu_limit
                             and family_active < task.family_concurrency
@@ -452,6 +576,13 @@ class ResourceScheduler:
                             cpu_used += request.cpu_tokens
                             memory_used += request.memory_bytes
                             gpu_used += request.gpu_tokens
+                            if request.gpu_tokens:
+                                gpu_host_reservation.release()
+                                self.events.append({
+                                    "event": "gpu_host_reservation",
+                                    "active": False,
+                                    "cpu_tokens": request.cpu_tokens,
+                                })
                             self.events.append({
                                 "event": "dispatch", "task_id": task.task_id,
                                 "family": task.family,
@@ -460,6 +591,8 @@ class ResourceScheduler:
                                 "gpu_tokens": request.gpu_tokens,
                             })
                             dispatched = True
+                else:
+                    gpu_host_reservation.release()
                 if not active:
                     if pending and not dispatched:
                         if not any(set(task.dependencies).issubset(completed) for task in pending):
@@ -541,7 +674,9 @@ class ResourceScheduler:
             "hard_terminate_bytes": self.terminate_bytes,
             "upward_adaptation": self.upward_adaptation,
             "safety_down_throttle": self.safety_down_throttle,
-            "dispatch_priority": "LPT_estimated_cost_desc_then_inventory_order",
+            "dispatch_priority": (
+                "gpu_lane_first_then_LPT_estimated_cost_desc_then_inventory_order"
+            ),
             "heartbeat_seconds": self.heartbeat_seconds,
             "retry_limit": self.retry_limit,
             "retry_backoff_seconds": self.retry_backoff_seconds,
@@ -578,6 +713,10 @@ class ResourceScheduler:
             "cross_stage_admission_point": "parent_before_executor_submit",
             "cross_stage_zero_request_dimensions": "skipped_without_token_file_access",
             "cross_stage_global_admission_miss_count": self.global_admission_miss_count,
+            "cross_stage_gpu_host_reservation_count": self.gpu_host_reservation_count,
+            "gpu_starvation_prevention": (
+                "kernel_host_reservation_then_atomic_cpu_gpu_admission"
+            ),
             "gpu_executor": "dedicated_single_process",
             "gpu_worker_process_affinity": "stable_within_stage",
         }

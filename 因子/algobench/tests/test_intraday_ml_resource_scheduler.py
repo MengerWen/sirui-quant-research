@@ -15,7 +15,7 @@ from algobench.ml.resource_scheduler import (
     GLOBAL_CPU_CAPACITY_ENV, GLOBAL_GPU_CAPACITY_ENV,
     GLOBAL_MEMORY_CAPACITY_ENV, GLOBAL_TOKEN_ROOT_ENV,
     ResourceRequest, ResourceScheduler, ScheduledResult, ScheduledTask,
-    _GlobalTokenLease,
+    _GlobalGpuHostReservation, _GlobalTokenLease,
 )
 from algobench.ml.development import (
     PREDICTIVE_BATCH_FAMILIES, _predictive_family_cohorts, _predictive_resource_request,
@@ -255,6 +255,39 @@ def test_gpu_tasks_keep_one_stage_worker_while_cpu_uses_a_separate_pool() -> Non
     assert record["gpu_worker_process_affinity"] == "stable_within_stage"
 
 
+def test_ready_gpu_lane_reserves_host_tokens_before_higher_cost_cpu_lpt() -> None:
+    scheduler = ResourceScheduler(_contract(), memory_reader=lambda: 0)
+    gpu = ScheduledTask(
+        "gpu", "xgboost", ResourceRequest(8, 1024**2, 1), _pid,
+        estimated_cost=1.0,
+    )
+    cpu = tuple(
+        ScheduledTask(
+            f"cpu-{index:02d}", "regression_tree",
+            ResourceRequest(1, 1024**2, 0), _square, (index,),
+            estimated_cost=100.0,
+        )
+        for index in range(12)
+    )
+    scheduler.run((*cpu, gpu))
+    events = scheduler.events
+    dispatches = [item for item in events if item["event"] == "dispatch"]
+    assert dispatches[0]["task_id"] == "gpu"
+    sixth_dispatch = next(
+        index for index, item in enumerate(events)
+        if item["event"] == "dispatch" and item["task_id"] == "cpu-04"
+    )
+    gpu_complete = next(
+        index for index, item in enumerate(events)
+        if item["event"] == "complete" and item["task_id"] == "gpu"
+    )
+    assert gpu_complete < sixth_dispatch
+    record = scheduler.contract_record()
+    assert record["dispatch_priority"].startswith("gpu_lane_first")
+    assert record["cross_stage_gpu_host_reservation_count"] >= 1
+    assert record["gpu_starvation_prevention"].startswith("kernel_host_reservation")
+
+
 def test_worker_read_only_context_is_initialized_once_per_process() -> None:
     scheduler = ResourceScheduler(
         _contract(), memory_reader=lambda: 0,
@@ -389,6 +422,28 @@ def test_cross_stage_lease_skips_zero_request_dimensions(
     )
     first.__exit__(None, None, None)
     second.__exit__(None, None, None)
+
+
+def test_cross_stage_gpu_waiter_reserves_host_capacity(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    if os.name == "nt":
+        pytest.skip("formal global leases use POSIX flock")
+    monkeypatch.setenv(GLOBAL_TOKEN_ROOT_ENV, str(tmp_path / "tokens"))
+    monkeypatch.setenv(GLOBAL_CPU_CAPACITY_ENV, "4")
+    monkeypatch.setenv(GLOBAL_MEMORY_CAPACITY_ENV, str(8 * 64 * 1024**2))
+    monkeypatch.setenv(GLOBAL_GPU_CAPACITY_ENV, "1")
+    with _GlobalGpuHostReservation() as reservation:
+        assert reservation.ensure(3) is True
+        cpu = _GlobalTokenLease(ResourceRequest(1, 64 * 1024**2, 0))
+        blocked_cpu = _GlobalTokenLease(ResourceRequest(1, 64 * 1024**2, 0))
+        gpu = _GlobalTokenLease(ResourceRequest(3, 64 * 1024**2, 1))
+        assert cpu.try_acquire() is True
+        assert blocked_cpu.try_acquire() is False
+        assert gpu.try_acquire() is True
+        reservation.release()
+        gpu.__exit__(None, None, None)
+        cpu.__exit__(None, None, None)
 
 
 def test_scheduler_memoizes_same_request_global_miss_per_pass(
