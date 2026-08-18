@@ -236,7 +236,23 @@ def main() -> int:
     # Admission is an input to the activated v2 identity.  Build its frozen
     # task graph from the audited runtime contract to avoid self-resolution.
     bundle = load_no_rf_runtime_contract_bundle(args.config_dir)
-    family_map = no_rf_predictive_batch_families(bundle.required_families)
+    research_contract = _read(args.config_dir / "NO_RF_RESEARCH_CONTRACT_v2.json")
+    required_families = tuple(
+        str(item) for item in research_contract["required_family_inventory"]
+    )
+    excluded_families = tuple(
+        str(item) for item in research_contract["excluded_family_inventory"]
+    )
+    if (
+        excluded_families != ("random_forest", "adaboost")
+        or required_families
+        != tuple(
+            family for family in bundle.required_families
+            if family not in excluded_families
+        )
+    ):
+        raise RuntimeError("v2 performance-admission family universe differs")
+    family_map = no_rf_predictive_batch_families(required_families)
     dataset_manifest = args.dataset_root / "dataset/MANIFEST.json"
     fold_manifest = args.dataset_root / "NESTED_FOLDS.json"
     manifest = _read(dataset_manifest)
