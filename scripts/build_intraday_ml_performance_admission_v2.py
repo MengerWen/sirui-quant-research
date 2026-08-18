@@ -113,6 +113,7 @@ def _active_fit_equivalents(
 
 def _active_task_work_seconds(
     task: Any, candidate_map: Mapping[str, Any], promoted: Mapping[str, set[str]],
+    policy: Mapping[str, Any],
 ) -> float:
     """Return measured-axis work for one frozen fit task before lane division."""
 
@@ -139,6 +140,19 @@ def _active_task_work_seconds(
         all_by_base.setdefault(str(item.base_id), []).append(item)
     for item in active:
         active_by_base.setdefault(str(item.base_id), []).append(item)
+    matrix_seconds = float(policy.get("shared_matrix_seconds", 0.0))
+    incremental = float(
+        policy.get("shared_incremental_seconds_per_base", 0.0)
+    )
+    if matrix_seconds and incremental and len(all_by_base) > 1:
+        calibrated_full = matrix_seconds + incremental * len(all_by_base)
+        row_scale = cost / calibrated_full
+        base_equivalents = sum(
+            max(int(item.checkpoint) for item in values)
+            / max(int(item.checkpoint) for item in all_by_base[base_id])
+            for base_id, values in active_by_base.items()
+        )
+        return row_scale * (matrix_seconds + incremental * base_equivalents)
     per_base_cost = cost / len(all_by_base)
     work = 0.0
     for base_id, values in active_by_base.items():
@@ -146,6 +160,51 @@ def _active_task_work_seconds(
         registered_max = max(int(item.checkpoint) for item in all_by_base[base_id])
         work += per_base_cost * active_max / registered_max
     return work
+
+
+def _promotion_marginals(
+    task: Any,
+    candidate_map: Mapping[str, Any],
+    coarse_promoted: set[str],
+    policy: Mapping[str, Any],
+) -> list[float]:
+    """Return worst-first incremental costs for one dynamic promotion task."""
+
+    if task.family not in BOOSTING:
+        return [float(task.estimated_cost)]
+    ids = tuple(str(item) for item in task.selection_context.get("candidate_ids", ()))
+    candidates = [candidate_map[item] for item in ids]
+    active = [item for item in candidates if _signature(item) in coarse_promoted]
+    if not active:
+        return []
+    all_by_base: dict[str, list[Any]] = {}
+    active_by_base: dict[str, list[Any]] = {}
+    for item in candidates:
+        all_by_base.setdefault(str(item.base_id), []).append(item)
+    for item in active:
+        active_by_base.setdefault(str(item.base_id), []).append(item)
+    matrix_seconds = float(policy.get("shared_matrix_seconds", 0.0))
+    incremental = float(
+        policy.get("shared_incremental_seconds_per_base", 0.0)
+    )
+    if not matrix_seconds or not incremental or len(all_by_base) <= 1:
+        per_base = float(task.estimated_cost) / len(all_by_base)
+        return sorted((per_base for _ in active_by_base), reverse=True)
+    calibrated_full = matrix_seconds + incremental * len(all_by_base)
+    row_scale = float(task.estimated_cost) / calibrated_full
+    ratios = sorted((
+        max(int(item.checkpoint) for item in values)
+        / max(int(item.checkpoint) for item in all_by_base[base_id])
+        for base_id, values in active_by_base.items()
+    ), reverse=True)
+    if not ratios:
+        return []
+    # The first selected base activates the task's one shared matrix.  Later
+    # selected bases pay only their measured incremental fit/predict cost.
+    return [
+        row_scale * (matrix_seconds + incremental * ratios[0]),
+        *(row_scale * incremental * ratio for ratio in ratios[1:]),
+    ]
 
 
 def main() -> int:
@@ -275,6 +334,10 @@ def main() -> int:
     work_seconds: Counter[str] = Counter()
     reducer_count = 0
     inventory_rows = []
+    policies = calibration["families"]
+    deferred_promotions: dict[
+        tuple[str, str, int], list[tuple[float, int, int]]
+    ] = {}
     for batch in family_map:
         graph = build_predictive_task_graph(
             batch, dataset_manifest, fold_manifest, bundle.candidates,
@@ -284,29 +347,67 @@ def main() -> int:
             batch_families=family_map, no_rf_contract=bundle.no_rf,
         )
         for task in graph.tasks:
-            units = _active_fit_equivalents(task, candidate_map, promoted)
-            active_work = _active_task_work_seconds(task, candidate_map, promoted)
-            if units:
+            phase = str(task.selection_context["phase"])
+            dependency_count = len(tuple(task.selection_context.get(
+                "promotion_artifact_dependencies", ()
+            )))
+            deferred = phase == "promoted_seed_fit"
+            units = 0 if deferred else _active_fit_equivalents(
+                task, candidate_map, promoted
+            )
+            active_work = 0.0 if deferred else _active_task_work_seconds(
+                task, candidate_map, promoted, policies[task.family]
+            )
+            if units and not deferred:
                 counts[task.family] += units
                 work_seconds[task.family] += active_work
-            elif task.selection_context["phase"] not in FIT_PHASES:
+            elif phase not in FIT_PHASES:
                 reducer_count += 1
-            inventory_rows.append({
+            inventory_row = {
                 "task_id": task.task_id, "batch": batch, "family": task.family,
-                "phase": task.selection_context["phase"],
+                "phase": phase,
                 "active_fit_equivalents": units,
                 "active_projected_work_seconds": active_work,
                 "projection_scope": (
-                    "worst_case_all_coarse_promoted_candidates_before_top5_union_2se_is_observed"
-                    if task.selection_context["phase"] == "promoted_seed_fit"
+                    "registered_paired_one_se_top5_union_upper_bound"
+                    if deferred
                     else "frozen_static_or_coarse_observed"
                 ),
-                "promotion_selector_dependency_count": len(tuple(
-                    task.selection_context.get(
-                        "promotion_artifact_dependencies", ()
-                    )
-                )),
-            })
+                "promotion_selector_dependency_count": dependency_count,
+            }
+            inventory_rows.append(inventory_row)
+            if deferred:
+                if dependency_count <= 0:
+                    raise RuntimeError("promotion task has no selector dependency")
+                key = (task.family, str(task.inner_fold), int(task.seed))
+                row_index = len(inventory_rows) - 1
+                for marginal in _promotion_marginals(
+                    task, candidate_map, promoted.get(task.family, set()),
+                    policies[task.family],
+                ):
+                    deferred_promotions.setdefault(key, []).append((
+                        float(marginal), row_index, dependency_count,
+                    ))
+
+    # Static promotion tasks are deliberate audit-safe superset inventory.
+    # Runtime executes the union of at most five candidate IDs from each bound
+    # broad selector.  Charge the most expensive feasible marginals for that
+    # exact fold/seed; leave every uncharged static task in the inventory.
+    for (family, _inner_fold, _seed), marginals in deferred_promotions.items():
+        dependency_counts = {item[2] for item in marginals}
+        if len(dependency_counts) != 1:
+            raise RuntimeError("shared promotion task dependency counts differ")
+        limit = 5 * next(iter(dependency_counts))
+        selected = sorted(marginals, key=lambda item: item[0], reverse=True)[:limit]
+        by_row: dict[int, tuple[int, float]] = {}
+        for value, row_index, _ in selected:
+            prior_units, prior_work = by_row.get(row_index, (0, 0.0))
+            by_row[row_index] = (prior_units + 1, prior_work + value)
+        for row_index, (row_units, row_work) in by_row.items():
+            inventory_rows[row_index]["active_fit_equivalents"] = row_units
+            inventory_rows[row_index]["active_projected_work_seconds"] = row_work
+            counts[family] += row_units
+            work_seconds[family] += row_work
 
     folds = _read(fold_manifest)
     inner_context_count = len(folds["inner_folds"]) + 3
@@ -340,7 +441,6 @@ def main() -> int:
     cpu_seconds = 0.0
     gpu_seconds = 0.0
     slots = int(calibration["selected_dispatch_slots"])
-    policies = calibration["families"]
     general_concurrency = runtime_concurrency
     effective_memory = int(adaptation["effective_capacity_bytes"])
     largest_gpu_memory = max(
