@@ -127,14 +127,22 @@ def _fit_cost(
     """Scale the measured heaviest real unit by this task's actual work axes."""
 
     representative = candidate_group[0]
-    baseline = family_resource_policy(representative.family).estimated_cost
+    policy = family_resource_policy(representative.family)
+    baseline = policy.estimated_cost
     row_scale = max(train_date_count / 260.0, 0.25)
     family = representative.family
     hp = representative.hyperparameters
     if family in {"lightgbm", "xgboost"}:
         # Checkpoints share one fitted booster; each base ID is one fit and all
-        # bases share one binned matrix inside the task.
-        work_scale = len({item.base_id for item in candidate_group})
+        # bases share one binned matrix inside the task.  A calibrated shared
+        # group therefore pays matrix construction once, not once per base.
+        base_count = len({item.base_id for item in candidate_group})
+        if base_count > 1 and policy.shared_group_base_count:
+            return float(row_scale * (
+                policy.shared_matrix_seconds
+                + policy.shared_incremental_seconds_per_base * base_count
+            ))
+        work_scale = 1.0
     elif family == "regression_tree":
         work_scale = max(float(hp["max_depth"]) / 6.0, 0.25)
     elif family == "adaboost":

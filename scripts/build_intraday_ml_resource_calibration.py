@@ -171,7 +171,8 @@ def main() -> int:
     for name in (
         "adaptive-lasso", "sparse-group-lasso", "pcr-ridge", "weighted-pls",
         "regression-tree", "pspline-gam", "hist-gbrt",
-        "lightgbm", "xgboost", "autoencoder", "concurrency",
+        "lightgbm", "xgboost", "lightgbm-coarse", "xgboost-coarse",
+        "autoencoder", "concurrency",
         "overlap",
     ):
         parser.add_argument(f"--{name}", type=Path, required=True)
@@ -299,6 +300,33 @@ def main() -> int:
             "memory_token_rule": "ceil_64MiB_of_1.25_times_measured_peak",
             "source_artifact": _source(paths[source_name]),
         }
+        if family in {"lightgbm", "xgboost"}:
+            repeat = documents[family]
+            coarse_name = f"{family}-coarse"
+            coarse = documents[coarse_name]
+            groups = coarse.get("group_records")
+            if (
+                not isinstance(groups, list)
+                or len(groups) != 16
+                or int(coarse.get("candidate_count", 0)) != 48
+            ):
+                raise RuntimeError(
+                    f"{family} shared-group calibration inventory differs"
+                )
+            matrix_seconds = float(repeat["matrix_build_seconds"])
+            group_seconds = float(coarse["wall_seconds"])
+            incremental = (group_seconds - matrix_seconds) / len(groups)
+            if matrix_seconds <= 0 or incremental <= 0:
+                raise RuntimeError(
+                    f"{family} shared-group calibration timings are invalid"
+                )
+            families[family].update({
+                "shared_matrix_seconds": matrix_seconds,
+                "shared_incremental_seconds_per_base": incremental,
+                "shared_group_base_count": len(groups),
+                "shared_group_measured_seconds": group_seconds,
+                "shared_group_source_artifact": _source(paths[coarse_name]),
+            })
 
     checks = {
         "all_14_required_families_measured": len(families) == 14,

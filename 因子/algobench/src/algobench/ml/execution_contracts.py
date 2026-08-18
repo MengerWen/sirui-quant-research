@@ -91,6 +91,9 @@ class FamilyResourcePolicy:
     request: ResourceRequest
     max_concurrency: int
     estimated_cost: float
+    shared_matrix_seconds: float = 0.0
+    shared_incremental_seconds_per_base: float = 0.0
+    shared_group_base_count: int = 0
 
     def validate(self) -> None:
         self.request.validate()
@@ -100,6 +103,18 @@ class FamilyResourcePolicy:
             or self.max_concurrency <= 0
             or not math.isfinite(self.estimated_cost)
             or self.estimated_cost <= 0
+            or not math.isfinite(self.shared_matrix_seconds)
+            or self.shared_matrix_seconds < 0
+            or not math.isfinite(self.shared_incremental_seconds_per_base)
+            or self.shared_incremental_seconds_per_base < 0
+            or not isinstance(self.shared_group_base_count, int)
+            or isinstance(self.shared_group_base_count, bool)
+            or self.shared_group_base_count < 0
+            or bool(self.shared_group_base_count)
+            != bool(
+                self.shared_matrix_seconds
+                and self.shared_incremental_seconds_per_base
+            )
         ):
             raise ContractError("family resource policy is invalid")
 
@@ -156,6 +171,9 @@ def _load_calibrated_resource_policies(
                 ),
                 int(row["max_concurrency"]),
                 float(row["measured_heaviest_unit_seconds"]),
+                float(row.get("shared_matrix_seconds", 0.0)),
+                float(row.get("shared_incremental_seconds_per_base", 0.0)),
+                int(row.get("shared_group_base_count", 0)),
             )
         except (KeyError, TypeError, ValueError) as exc:
             raise ContractError("resource calibration family fields are incomplete") from exc
@@ -210,6 +228,11 @@ def cohort_resource_policy(families: Sequence[str]) -> FamilyResourcePolicy:
         request=request,
         max_concurrency=min(item.max_concurrency for item in policies),
         estimated_cost=max(item.estimated_cost for item in policies),
+        shared_matrix_seconds=max(item.shared_matrix_seconds for item in policies),
+        shared_incremental_seconds_per_base=max(
+            item.shared_incremental_seconds_per_base for item in policies
+        ),
+        shared_group_base_count=max(item.shared_group_base_count for item in policies),
     )
 
 
