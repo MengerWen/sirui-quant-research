@@ -63,7 +63,7 @@ def _configuration_group_key(candidate: PredictiveCandidate) -> tuple[object, ..
 def group_predictive_candidates_v2(
     candidates: Sequence[PredictiveCandidate],
 ) -> tuple[tuple[PredictiveCandidate, ...], ...]:
-    """Group candidates in frozen inventory order without crossing fit contexts."""
+    """Group candidates in frozen order at their smallest cache-sharing scope."""
 
     if not candidates:
         raise ContractError("fine predictive candidate inventory is empty")
@@ -76,7 +76,10 @@ def group_predictive_candidates_v2(
         groups.setdefault(_configuration_group_key(candidate), []).append(candidate)
     output = tuple(tuple(group) for group in groups.values())
     if any(
-        len({item.half_life for item in group}) != 1
+        (
+            group[0].family not in {"lightgbm", "xgboost"}
+            and len({item.half_life for item in group}) != 1
+        )
         or [item.order for item in group] != sorted(item.order for item in group)
         for group in output
     ):
