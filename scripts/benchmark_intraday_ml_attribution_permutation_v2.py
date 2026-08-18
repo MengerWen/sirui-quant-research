@@ -113,6 +113,10 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--include-shap", action="store_true")
     parser.add_argument(
+        "--formal-ensemble", action="store_true",
+        help="Measure the exact three-seed attribution ensemble prediction path.",
+    )
+    parser.add_argument(
         "--shap-feature-perturbation",
         choices=("interventional", "tree_path_dependent"),
         default=TREE_SHAP_FEATURE_PERTURBATION,
@@ -173,24 +177,32 @@ def main() -> int:
         outer["train_dates"], candidate.half_life,
     )
     fit_started = time.perf_counter()
-    model = fit_checkpoint_group(
-        (candidate,), x_train, y_train, weight, row_dates=row_dates,
-        seed=20260804, frozen_base_row=_base_row(table, candidate),
-        fit_context_id=f"attribution_permutation_gate:{args.family}",
-        booster_matrix_cache={},
-        booster_matrix_cache_root=(
-            args.dataset_root / ".performance_cache/booster_matrices"
-        ),
-        ae_device=(
-            "cuda:0" if args.family in {
-                "ae_ridge", "raw_plus_ae_ridge",
-            } else "cpu"
-        ),
-        booster_device=(
-            "cuda" if args.family in {"lightgbm", "xgboost"} else "cpu"
-        ),
-        inputs_prevalidated=True,
-    )[candidate.candidate_id]
+    formal_seeds = (
+        (20260804, 20260817, 20260831)
+        if args.formal_ensemble else (20260804,)
+    )
+    models = []
+    shared_booster_cache: dict[tuple[object, ...], object] = {}
+    for seed in formal_seeds:
+        models.append(fit_checkpoint_group(
+            (candidate,), x_train, y_train, weight, row_dates=row_dates,
+            seed=seed, frozen_base_row=_base_row(table, candidate),
+            fit_context_id=f"attribution_permutation_gate:{args.family}",
+            booster_matrix_cache=shared_booster_cache,
+            booster_matrix_cache_root=(
+                args.dataset_root / ".performance_cache/booster_matrices"
+            ),
+            ae_device=(
+                "cuda:0" if args.family in {
+                    "ae_ridge", "raw_plus_ae_ridge",
+                } else "cpu"
+            ),
+            booster_device=(
+                "cuda" if args.family in {"lightgbm", "xgboost"} else "cpu"
+            ),
+            inputs_prevalidated=True,
+        )[candidate.candidate_id])
+    model = models[0]
     fit_seconds = time.perf_counter() - fit_started
 
     rows = []
@@ -209,7 +221,9 @@ def main() -> int:
     groups = {
         name: [index] for index, name in enumerate(manifest["feature_ids"])
     }
-    predict = model.predict
+    predict = lambda values: np.mean(
+        [item.predict(values) for item in models], axis=0,
+    )
     reference_seconds = 0.0
     optimized_seconds = 0.0
     coefficient = None
@@ -222,7 +236,7 @@ def main() -> int:
         )
         reference_seconds = time.perf_counter() - reference_started
         coefficient = _ensemble_affine_coefficient(
-            [model], feature_count=x.shape[1],
+            models, feature_count=x.shape[1],
         )
         optimized_started = time.perf_counter()
         optimized = within_date_permutation(
@@ -370,11 +384,15 @@ def main() -> int:
         if args.family == "raw_ridge":
             raise RuntimeError("SHAP gate requires a tree family")
         shap_started = time.perf_counter()
-        shap_values = tree_shap_importance(
-            model, x, manifest["feature_ids"],
+        shap_rows = [tree_shap_importance(
+            item, x, manifest["feature_ids"],
             keys=[keys[index] for index in selected],
             feature_perturbation=args.shap_feature_perturbation,
-        )
+        ) for item in models]
+        shap_values = {
+            name: float(np.mean([row[name] for row in shap_rows]))
+            for name in manifest["feature_ids"]
+        }
         shap_seconds = time.perf_counter() - shap_started
     payload = {
         "schema_version": "intraday_ml_real_attribution_permutation_gate_v2",
@@ -390,6 +408,8 @@ def main() -> int:
         "validation_date_count": len(outer["validation_dates"]),
         "attribution_sample_rows": len(x),
         "family": args.family, "candidate_id": candidate.candidate_id,
+        "formal_seed_count": len(formal_seeds),
+        "formal_seed_values": list(formal_seeds),
         "candidate_order": candidate.order,
         "half_life_H": candidate.half_life,
         "fit_seconds": fit_seconds,
