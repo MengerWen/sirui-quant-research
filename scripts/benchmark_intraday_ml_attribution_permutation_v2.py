@@ -28,6 +28,7 @@ from algobench.ml.attribution import (
     _mean_daily_rankic_lofo,
     _ensemble_additive_component_scores,
     _ensemble_affine_coefficient,
+    _subset_sufficient_statistics,
     date_balanced_attribution_sample,
     tree_shap_importance,
     within_date_permutation, within_date_permutation_reuse,
@@ -36,6 +37,10 @@ from algobench.ml.development import (
     DevelopmentDataset, _base_row, render_predictive_candidates,
 )
 from algobench.ml.model_adapters import fit_checkpoint_group
+from algobench.ml.linear_models import (
+    fit_coordinate_descent_path, fit_weighted_ridge_from_statistics,
+    prepare_coordinate_descent, prepare_weighted_sufficient_statistics,
+)
 from algobench.ml.structural import (
     equal_date_structural_weights, weighted_correlation_clusters,
 )
@@ -377,19 +382,42 @@ def main() -> int:
     lofo_rankic_finite = True
     lofo_constant_prediction_days = 0
     if args.include_formal_lofo:
-        if args.family not in {"lightgbm", "xgboost"}:
-            raise RuntimeError("formal LOFO benchmark requires a GPU booster")
-        lofo_groups = {
+        layer_lofo = {
             "layer:L1": list(range(0, 47)),
             "layer:L2": list(range(47, 51)),
             "layer:L3": list(range(51, 79)),
             "layer:L4": list(range(79, 91)),
             "layer:L5": list(range(91, 127)),
-            **{
-                f"cluster:{name}": list(values)
-                for name, values in clusters.items() if len(values) >= 2
-            },
         }
+        if args.family == "raw_ridge":
+            lofo_groups = {
+                **{
+                    f"factor:{name}": [index]
+                    for index, name in enumerate(manifest["feature_ids"])
+                },
+                **layer_lofo,
+                **{
+                    f"cluster:{name}": list(values)
+                    for name, values in clusters.items() if len(values) >= 2
+                },
+            }
+        elif args.family == "raw_elastic_net":
+            lofo_groups = layer_lofo
+        elif args.family in {"lightgbm", "xgboost"}:
+            lofo_groups = {
+                **layer_lofo,
+                **{
+                    f"cluster:{name}": list(values)
+                    for name, values in clusters.items() if len(values) >= 2
+                },
+            }
+        else:
+            raise RuntimeError("formal LOFO benchmark family is unsupported")
+        full_statistics = (
+            prepare_weighted_sufficient_statistics(x_train, y_train, weight)
+            if args.family in {"raw_ridge", "raw_elastic_net"}
+            else None
+        )
         baseline_rankic = _mean_daily_rankic(
             np.asarray(predict(x)), y, dates,
         )
@@ -400,22 +428,52 @@ def main() -> int:
                 np.arange(x_train.shape[1]),
                 np.asarray(columns, dtype=np.int64),
             )
-            reduced_x = np.ascontiguousarray(x_train[:, keep])
-            cache: dict[tuple[object, ...], object] = {}
+            reduced_x = None
             predictors = []
-            for seed in (20260804, 20260817, 20260831):
-                fitted = fit_checkpoint_group(
-                    (candidate,), reduced_x, y_train, weight,
-                    row_dates=row_dates, seed=seed,
-                    frozen_base_row=_base_row(table, candidate),
-                    fit_context_id=(
-                        f"attribution_lofo_gate:{args.family}:{group_id}"
-                    ),
-                    booster_matrix_cache=cache,
-                    booster_device="cuda", inputs_prevalidated=True,
-                )
-                predictors.append(fitted[candidate.candidate_id])
+            cache: dict[tuple[object, ...], object] = {}
+            if full_statistics is not None:
+                subset = _subset_sufficient_statistics(full_statistics, keep)
+                if args.family == "raw_ridge":
+                    predictors.append(fit_weighted_ridge_from_statistics(
+                        subset,
+                        normalized_lambda=float(
+                            candidate.hyperparameters["normalized_lambda"]
+                        ),
+                    ))
+                else:
+                    ratio = float(candidate.hyperparameters["l1_ratio"])
+                    fraction = float(
+                        candidate.hyperparameters["lambda_max_fraction"]
+                    )
+                    prepared = prepare_coordinate_descent(
+                        np.empty((0, len(keep))), np.empty(0), np.empty(0),
+                        l1_ratio=ratio, statistics=subset,
+                    )
+                    placeholder = np.broadcast_to(
+                        np.zeros((1, len(keep)), dtype=np.float64),
+                        (subset.row_count, len(keep)),
+                    )
+                    predictors.append(fit_coordinate_descent_path(
+                        placeholder, y_train, weight,
+                        family="raw_elastic_net", fractions=(fraction,),
+                        l1_ratio=ratio, precomputed=prepared,
+                    )[0])
                 lofo_fit_count += 1
+            else:
+                reduced_x = np.ascontiguousarray(x_train[:, keep])
+                for seed in (20260804, 20260817, 20260831):
+                    fitted = fit_checkpoint_group(
+                        (candidate,), reduced_x, y_train, weight,
+                        row_dates=row_dates, seed=seed,
+                        frozen_base_row=_base_row(table, candidate),
+                        fit_context_id=(
+                            f"attribution_lofo_gate:{args.family}:{group_id}"
+                        ),
+                        booster_matrix_cache=cache,
+                        booster_device="cuda", inputs_prevalidated=True,
+                    )
+                    predictors.append(fitted[candidate.candidate_id])
+                    lofo_fit_count += 1
             score = np.mean(
                 [fitted.predict(x[:, keep]) for fitted in predictors], axis=0,
             )
@@ -426,7 +484,11 @@ def main() -> int:
             delta = baseline_rankic - lofo_mean
             lofo_rankic_finite = lofo_rankic_finite and bool(np.isfinite(delta))
             lofo_group_seconds[group_id] = time.perf_counter() - group_started
-            del score, predictors, fitted, reduced_x, cache
+            del score, predictors, cache
+            if reduced_x is not None:
+                del reduced_x
+            if full_statistics is None:
+                del fitted
             gc.collect()
         lofo_seconds = time.perf_counter() - lofo_started
         lofo_group_count = len(lofo_groups)
