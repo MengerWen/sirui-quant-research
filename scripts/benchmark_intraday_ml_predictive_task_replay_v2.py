@@ -75,7 +75,7 @@ def _narrow_half_life(
     narrowed = tuple(item for item in ids if by_id[item].half_life == half_life)
     if not narrowed:
         raise RuntimeError(f"task has no candidates for H={half_life}")
-    context = dict(task.selection_context)
+    context = dict(task.identity_payload()["selection_context"])
     context["candidate_ids"] = list(narrowed)
     context["candidate_orders"] = [by_id[item].order for item in narrowed]
     context["diagnostic_parent_task_id"] = task.task_id
