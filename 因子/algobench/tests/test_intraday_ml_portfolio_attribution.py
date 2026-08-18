@@ -1,9 +1,11 @@
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from algobench.ml.attribution import (
+    _merge_attribution_lanes,
     TREE_SHAP_FEATURE_PERTURBATION,
     _date_row_indices, _mean_daily_rankic_columns, _mean_daily_rankic_lofo,
     _mean_daily_rankic_rows,
@@ -316,3 +318,39 @@ def test_formal_by_127_and_frozen_development_sign() -> None:
     assert development_sign(0.0) == 1 and development_sign(-0.01) == -1
     with pytest.raises(ContractError, match="127"):
         benjamini_yekutieli({"f": 0.01})
+
+
+def test_attribution_lane_merge_restores_manifest_unit_order(tmp_path) -> None:
+    lane_results = {}
+    for lane, unit_id in (("cpu", "unit_b"), ("gpu", "unit_a")):
+        root = tmp_path / lane
+        root.mkdir()
+        paths = {}
+        for name in ("permutation", "native", "shap", "lofo"):
+            path = root / f"{name}.parquet"
+            pd.DataFrame({"unit_id": [unit_id], "value": [lane]}).to_parquet(
+                path, index=False,
+            )
+            paths[f"{name}_path"] = str(path)
+        lane_results[lane] = {
+            **paths, "coverage": [{"unit_id": unit_id, "sample_rows": 1}],
+        }
+    manifest = {
+        "units": [
+            {"unit_id": "unit_a", "candidate": {"family": "xgboost"}},
+            {"unit_id": "unit_b", "candidate": {"family": "raw_ridge"}},
+        ],
+        "factor_signs_path": "/frozen/factor_signs.json",
+        "factor_signs_sha256": "a" * 64,
+    }
+    result = _merge_attribution_lanes(
+        manifest, tmp_path / "merged", lane_results,
+    )
+    assert result["execution_lanes"]["overlapped"] is True
+    assert [row["unit_id"] for row in result["coverage"]] == [
+        "unit_a", "unit_b",
+    ]
+    for name in ("permutation", "native", "shap", "lofo"):
+        assert pd.read_parquet(result[f"{name}_path"])["unit_id"].tolist() == [
+            "unit_a", "unit_b",
+        ]

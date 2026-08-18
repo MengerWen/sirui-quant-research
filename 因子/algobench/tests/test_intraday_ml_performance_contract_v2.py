@@ -66,6 +66,11 @@ def test_numerical_v2_keeps_precision_and_fixes_convergence_semantics() -> None:
     assert attribution["boosted_refit_lofo_removal_scope"].startswith(
         "attribution_outputs_only"
     )
+    assert attribution["execution_lanes"].startswith(
+        "deterministic_cpu_and_single_gpu"
+    )
+    assert attribution["cpu_lane_capacity_threads"] == 8
+    assert attribution["gpu_lane_token_count"] == 1
     lightgbm = numerical["lightgbm_cuda"]
     assert lightgbm["use_quantized_grad"] is True
     assert lightgbm["bin_construct_sample_cnt"] == "all_fit_rows"

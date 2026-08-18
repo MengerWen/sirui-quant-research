@@ -5,8 +5,9 @@ from __future__ import annotations
 import gc
 import hashlib
 import json
+import multiprocessing as mp
 import os
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Iterable, Mapping, Sequence
 
@@ -34,6 +35,10 @@ FACTOR_SIGN_WORKERS = 4
 ATTRIBUTION_CPU_PREDICTION_WORKERS_ENV = (
     "ALGOBENCH_ML_GLOBAL_CPU_CAPACITY"
 )
+GPU_ATTRIBUTION_FAMILIES = frozenset({
+    "ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost",
+})
+ATTRIBUTION_CPU_LANE_CAPACITY = 8
 
 
 def shared_hash_sample(keys: Sequence[tuple[str, str]], *, salt: str, sample_size: int) -> np.ndarray:
@@ -576,12 +581,14 @@ def build_attribution_work_manifest(
         str, tuple[Path, str, Path, str]
     ] = {}
     model_index: dict[str, tuple[str, Any]] = {}
+    model_source_index: dict[str, dict[str, str]] = {}
     model_bundle_sources: list[dict[str, str]] = []
     for bundle_path in outer_refit_model_bundles:
-        model_bundle_sources.append({
+        source_record = {
             "path": str(bundle_path.resolve()),
             "sha256": sha256_file(bundle_path),
-        })
+        }
+        model_bundle_sources.append(source_record)
         bundle = joblib.load(bundle_path)
         if (
             not isinstance(bundle, Mapping)
@@ -599,6 +606,7 @@ def build_attribution_work_manifest(
             if key in model_index:
                 raise ContractError("outer-refit model key is duplicated across bundles")
             model_index[key] = (str(records[key]["candidate_id"]), model)
+            model_source_index[key] = source_record
     if not model_index:
         raise ContractError("outer-refit model bundles are absent")
     for raw in specs["units"]:
@@ -667,6 +675,10 @@ def build_attribution_work_manifest(
         work_units.append({
             "unit_id": unit_id, "family": candidate.family,
             "model_keys": model_keys,
+            "model_bundle_sources": list({
+                source["path"]: source
+                for source in (model_source_index[key] for key in model_keys)
+            }.values()),
             "feature_path": str(feature_path.resolve()), "feature_sha256": feature_sha,
             "label_path": str(label_path.resolve()), "label_sha256": label_sha,
             **training_fields,
@@ -728,6 +740,170 @@ def build_attribution_work_manifest(
     return path
 
 
+def _run_attribution_lane(
+    manifest_path: Path, output_root: Path, lane: str,
+) -> dict[str, Any]:
+    if lane == "cpu":
+        os.environ[ATTRIBUTION_CPU_PREDICTION_WORKERS_ENV] = str(
+            ATTRIBUTION_CPU_LANE_CAPACITY
+        )
+    return run_attribution_work_manifest(manifest_path, output_root)
+
+
+def _merge_attribution_lanes(
+    manifest: Mapping[str, Any], output_root: Path,
+    lane_results: Mapping[str, Mapping[str, Any]],
+) -> dict[str, Any]:
+    output_root.mkdir(parents=True, exist_ok=True)
+    unit_order = {
+        str(unit["unit_id"]): index
+        for index, unit in enumerate(manifest["units"])
+    }
+
+    def merge(name: str, *, columns: Sequence[str] = ()) -> pd.DataFrame:
+        frames = [
+            pd.read_parquet(str(result[f"{name}_path"]))
+            for result in lane_results.values()
+        ]
+        frame = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(
+            columns=columns
+        )
+        if not frame.empty:
+            frame["__unit_order"] = frame["unit_id"].map(unit_order)
+            if frame["__unit_order"].isna().any():
+                raise ContractError("attribution lane produced an unknown unit")
+            frame = frame.sort_values("__unit_order", kind="stable").drop(
+                columns="__unit_order"
+            ).reset_index(drop=True)
+        return frame
+
+    frames = {
+        "permutation": merge("permutation"),
+        "native": merge("native"),
+        "shap": merge("shap", columns=(
+            "unit_id", "seed_index", "factor_id", "mean_abs_shap",
+        )),
+        "lofo": merge("lofo", columns=(
+            "unit_id", "group_id", "removed_column_count",
+            "delta_mean_daily_rankic", "constant_prediction_day_count",
+            "inner_selection_repeated",
+        )),
+    }
+    paths = {
+        "permutation": output_root / "PERMUTATION_ATTRIBUTION.parquet",
+        "native": output_root / "NATIVE_IMPORTANCE.parquet",
+        "shap": output_root / "SHAP_IMPORTANCE.parquet",
+        "lofo": output_root / "LOFO_ATTRIBUTION.parquet",
+    }
+    for name, frame in frames.items():
+        atomic_write_parquet(frame, paths[name])
+    coverage_by_id = {
+        str(row["unit_id"]): row
+        for result in lane_results.values()
+        for row in result["coverage"]
+    }
+    if set(coverage_by_id) != set(unit_order):
+        raise ContractError("attribution lane coverage differs")
+    coverage = [
+        coverage_by_id[str(unit["unit_id"])] for unit in manifest["units"]
+    ]
+    result = {
+        "schema_version": "intraday_ml_attribution_result_v1",
+        "status": "complete", "development_complete": False,
+        "completion_scope": "attribution_batch", "unit_count": len(coverage),
+        "coverage": coverage,
+        **{
+            f"{name}_path": str(path.resolve())
+            for name, path in paths.items()
+        },
+        **{
+            f"{name}_sha256": sha256_file(path)
+            for name, path in paths.items()
+        },
+        "factor_signs_path": manifest["factor_signs_path"],
+        "factor_signs_sha256": manifest["factor_signs_sha256"],
+        "tree_shap_feature_perturbation": TREE_SHAP_FEATURE_PERTURBATION,
+        "tree_shap_exact_additivity_check": True,
+        "selection_eligible": False, "restricted_label_roles_opened": [],
+        "execution_lanes": {
+            "cpu": {
+                "unit_count": sum(
+                    str(unit["candidate"]["family"])
+                    not in GPU_ATTRIBUTION_FAMILIES
+                    for unit in manifest["units"]
+                ),
+                "capacity": ATTRIBUTION_CPU_LANE_CAPACITY,
+            },
+            "gpu": {
+                "unit_count": sum(
+                    str(unit["candidate"]["family"])
+                    in GPU_ATTRIBUTION_FAMILIES
+                    for unit in manifest["units"]
+                ),
+                "gpu_tokens": 1,
+            },
+            "overlapped": True,
+        },
+    }
+    atomic_write_json(output_root / "DEVELOPMENT_RESULT.json", result)
+    return result
+
+
+def _run_attribution_parallel_lanes(
+    manifest: Mapping[str, Any], work_manifest_path: Path, output_root: Path,
+) -> dict[str, Any]:
+    lane_units = {
+        "cpu": [
+            unit for unit in manifest["units"]
+            if str(unit["candidate"]["family"])
+            not in GPU_ATTRIBUTION_FAMILIES
+        ],
+        "gpu": [
+            unit for unit in manifest["units"]
+            if str(unit["candidate"]["family"])
+            in GPU_ATTRIBUTION_FAMILIES
+        ],
+    }
+    if any(not units for units in lane_units.values()):
+        raise ContractError("attribution CPU/GPU lane inventory is incomplete")
+    lane_root = output_root / ".lanes"
+    lane_root.mkdir(parents=True, exist_ok=True)
+    lane_specs: dict[str, tuple[Path, Path]] = {}
+    mandatory = set(str(value) for value in manifest["mandatory_lofo_unit_ids"])
+    for lane, units in lane_units.items():
+        sources = {
+            str(source["path"]): dict(source)
+            for unit in units
+            for source in unit.get("model_bundle_sources", ())
+        }
+        if not sources:
+            raise ContractError(f"attribution {lane} lane has no bound model sources")
+        lane_manifest = {
+            **manifest,
+            "units": units,
+            "mandatory_lofo_unit_ids": [
+                str(unit["unit_id"]) for unit in units
+                if str(unit["unit_id"]) in mandatory
+            ],
+            "outer_refit_model_bundles": list(sources.values()),
+            "execution_partition": lane,
+        }
+        lane_output = lane_root / lane
+        lane_manifest_path = lane_root / f"{lane}.json"
+        atomic_write_json(lane_manifest_path, lane_manifest)
+        lane_specs[lane] = lane_manifest_path, lane_output
+    context = mp.get_context("spawn")
+    with ProcessPoolExecutor(max_workers=2, mp_context=context) as executor:
+        futures = {
+            lane: executor.submit(
+                _run_attribution_lane, manifest_path, lane_output, lane,
+            )
+            for lane, (manifest_path, lane_output) in lane_specs.items()
+        }
+        results = {lane: future.result() for lane, future in futures.items()}
+    return _merge_attribution_lanes(manifest, output_root, results)
+
+
 def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -> dict[str, Any]:
     """Execute a manifest of already-frozen OOF model/sample attribution units.
 
@@ -747,13 +923,23 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
     if sorted(sum((list(value) for value in layer_groups.values()), [])) != list(range(127)):
         raise ContractError("attribution layer groups are not exhaustive")
     output_root.mkdir(parents=True, exist_ok=True)
+    if (
+        "execution_partition" not in manifest
+        and all(unit.get("model_bundle_sources") for unit in manifest["units"])
+    ):
+        return _run_attribution_parallel_lanes(
+            manifest, work_manifest_path, output_root,
+        )
     all_permutation: list[pd.DataFrame] = []
     native_records: list[dict[str, Any]] = []
     shap_records: list[dict[str, Any]] = []
     lofo_records: list[dict[str, Any]] = []
     coverage: list[dict[str, Any]] = []
     mandatory_lofo = set(manifest.get("mandatory_lofo_unit_ids", []))
-    if not mandatory_lofo:
+    if (
+        not mandatory_lofo
+        and manifest.get("execution_partition") != "gpu"
+    ):
         raise ContractError("attribution work manifest lacks mandatory LOFO units")
     dataset_manifest_path = Path(str(manifest.get("dataset_manifest_path", "")))
     if (
@@ -998,7 +1184,11 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
     atomic_write_parquet(pd.DataFrame(shap_records, columns=[
         "unit_id", "seed_index", "factor_id", "mean_abs_shap",
     ]), shap_path)
-    atomic_write_parquet(pd.DataFrame(lofo_records), lofo_path)
+    atomic_write_parquet(pd.DataFrame(lofo_records, columns=[
+        "unit_id", "group_id", "removed_column_count",
+        "delta_mean_daily_rankic", "constant_prediction_day_count",
+        "inner_selection_repeated",
+    ]), lofo_path)
     result = {
         "schema_version": "intraday_ml_attribution_result_v1", "status": "complete",
         "development_complete": False, "completion_scope": "attribution_batch",
