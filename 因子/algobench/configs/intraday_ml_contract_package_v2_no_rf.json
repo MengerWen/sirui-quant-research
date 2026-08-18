@@ -34,7 +34,7 @@
       "role": "performance_admission",
       "path": "intraday_ml_performance_admission_v1.json",
       "schema_version": "intraday_ml_performance_admission_v1",
-      "sha256": "4cc4e0e0cc77685531c13ebf21252f48df024769c883934da6268617e98346de",
+      "sha256": "0550a2a389a051c563d08e5c555f00e42b5d0aef3a8a890ee376b887a1b8fbaf",
       "logical_hash": "662c2c8476ceb05aff101aa08cc465e20f3bb82bd273c6cdeafa4f82d2e18435"
     },
     {
