@@ -100,6 +100,7 @@ def worker(args: argparse.Namespace) -> int:
         "torch_version": torch.__version__,
         "compiled_cuda": torch.version.cuda,
         "deterministic_algorithms": bool(torch.are_deterministic_algorithms_enabled()),
+        "float32_matmul_precision": torch.get_float32_matmul_precision(),
     }
     atomic_write_json(args.output, payload)
     print(json.dumps(payload, sort_keys=True))

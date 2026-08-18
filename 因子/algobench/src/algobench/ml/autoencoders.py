@@ -14,6 +14,7 @@ from .bootstrap import derive_seed
 
 AE_DIMENSIONS = (5, 10, 20, 40)
 AE_SEEDS = (20260804, 20260817, 20260831)
+AE_MATMUL_PRECISION_ENV = "ALGOBENCH_ML_AE_MATMUL_PRECISION"
 
 
 @dataclass(frozen=True)
@@ -54,6 +55,7 @@ def ae_architecture(latent_dimension: int) -> dict[str, Any]:
 
 
 def _configure_torch_backend(device: str, *, seed: int) -> Any:
+    import os
     import torch
 
     if device != "cpu" and device != "cuda:0":
@@ -64,7 +66,10 @@ def _configure_torch_backend(device: str, *, seed: int) -> Any:
     torch.backends.cudnn.benchmark = False
     torch.backends.cudnn.deterministic = True
     torch.backends.mkldnn.enabled = True
-    torch.set_float32_matmul_precision("highest")
+    matmul_precision = os.environ.get(AE_MATMUL_PRECISION_ENV, "highest")
+    if matmul_precision not in {"highest", "high"}:
+        raise ContractError("AE float32 matmul precision must be highest or high")
+    torch.set_float32_matmul_precision(matmul_precision)
     torch.manual_seed(seed)
     if device.startswith("cuda"):
         torch.cuda.manual_seed_all(seed)
@@ -341,7 +346,7 @@ def _fit_autoencoder_impl(
             row_loss = torch.mean((reconstruction - batch_x) ** 2, dim=1)
             loss = torch.sum(batch_weight * row_loss) / torch.sum(batch_weight)
             loss.backward(); torch.nn.utils.clip_grad_norm_(full.parameters(), 5.0); optimizer.step()
-    return full, {"selected_epoch": best_epoch, "monitor_dates": tuple(monitor_dates), "monitor_losses": monitor_losses, "full_refit_from_scratch": True, "device": device, "batch_size": batch_size, "canonical_full_batch_order": canonical_full_batch_order, "deterministic_algorithms": torch.are_deterministic_algorithms_enabled()}
+    return full, {"selected_epoch": best_epoch, "monitor_dates": tuple(monitor_dates), "monitor_losses": monitor_losses, "full_refit_from_scratch": True, "device": device, "batch_size": batch_size, "canonical_full_batch_order": canonical_full_batch_order, "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(), "float32_matmul_precision": torch.get_float32_matmul_precision()}
 
 
 def conditional_ae_architecture(latent_dimension: int) -> dict[str, Any]:
