@@ -610,7 +610,10 @@ def main() -> int:
                 except (OSError, json.JSONDecodeError, ContractError):
                     pass
         now = time.monotonic()
-        if now - progress_last >= 1.0:
+        # Stage processes publish their own detailed task heartbeat.  The
+        # global controller only needs a durable cross-stage snapshot every ten
+        # seconds; one-second rewrites created avoidable S3FS metadata traffic.
+        if now - progress_last >= 10.0:
             sequence += 1
             _progress(
                 contract, sequence=sequence, status="running",
@@ -623,7 +626,7 @@ def main() -> int:
             if state["child"].poll() is not None
         ]
         if not finished:
-            time.sleep(0.25)
+            time.sleep(1.0)
             continue
         for stage in sorted(finished, key=topological_index.__getitem__):
             state = active.pop(stage)

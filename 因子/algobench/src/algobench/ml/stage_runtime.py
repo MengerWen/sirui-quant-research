@@ -302,6 +302,9 @@ class Progress:
         self.started = datetime.now(timezone.utc).isoformat()
         self.started_monotonic = time.monotonic()
         self.started_cpu = time.process_time()
+        self._output_bytes = 0
+        self._output_bytes_scanned_at = float("-inf")
+        self._output_scan_interval_seconds = 30.0
         self.update(status="running", completed_units=0)
 
     def update(
@@ -340,8 +343,26 @@ class Progress:
             elif usage is not None:
                 item["rss_bytes"] = int(usage.ru_maxrss) * (1024 if os.name != "darwin" else 1)
             rendered_active.append(item)
+        # Output-size telemetry is not a scientific input.  Recursively walking
+        # a growing result tree at every task start/finish made metadata work
+        # quadratic in fine-task count.  Refresh it periodically and always at
+        # a terminal state; progress identity and task completion remain eager.
         output_root = self.output_root
-        output_bytes = sum(item.stat().st_size for item in output_root.rglob("*") if item.is_file()) if output_root.exists() else 0
+        now_monotonic = time.monotonic()
+        if (
+            status in {"complete", "failed"}
+            or now_monotonic - self._output_bytes_scanned_at
+            >= self._output_scan_interval_seconds
+        ):
+            self._output_bytes = (
+                sum(
+                    item.stat().st_size
+                    for item in output_root.rglob("*")
+                    if item.is_file()
+                )
+                if output_root.exists() else 0
+            )
+            self._output_bytes_scanned_at = now_monotonic
         if self.unit_costs:
             completed_cost = float(sum(self.unit_costs[item] for item in self.completed_task_ids))
         else:
@@ -367,7 +388,7 @@ class Progress:
             "active_units": rendered_active, "last_completed_artifact": last_completed_artifact,
             "cpu_seconds": max(0.0, time.process_time() - self.started_cpu),
             "rss_bytes": 0 if usage is None else int(usage.ru_maxrss) * (1024 if os.name != "darwin" else 1),
-            "output_bytes": output_bytes, "error_code": error_code,
+            "output_bytes": self._output_bytes, "error_code": error_code,
         }
         atomic_write_json(self.path, payload)
 
