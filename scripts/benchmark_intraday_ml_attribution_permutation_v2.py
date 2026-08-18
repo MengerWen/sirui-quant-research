@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.attribution import (
     TREE_SHAP_FEATURE_PERTURBATION,
+    _mean_daily_rankic,
     _ensemble_affine_coefficient,
     date_balanced_attribution_sample,
     tree_shap_importance,
@@ -74,10 +75,13 @@ def main() -> int:
     parser.add_argument("--dataset-root", type=Path, required=True)
     parser.add_argument("--candidate-table", type=Path, required=True)
     parser.add_argument(
-        "--family", choices=("raw_ridge", "regression_tree", "xgboost"),
+        "--family", choices=(
+            "raw_ridge", "regression_tree", "lightgbm", "xgboost",
+        ),
         required=True,
     )
     parser.add_argument("--include-formal-group-inventory", action="store_true")
+    parser.add_argument("--include-formal-lofo", action="store_true")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--include-shap", action="store_true")
     parser.add_argument(
@@ -122,7 +126,9 @@ def main() -> int:
         booster_matrix_cache_root=(
             args.dataset_root / ".performance_cache/booster_matrices"
         ),
-        booster_device="cuda" if args.family == "xgboost" else "cpu",
+        booster_device=(
+            "cuda" if args.family in {"lightgbm", "xgboost"} else "cpu"
+        ),
         inputs_prevalidated=True,
     )[candidate.candidate_id]
     fit_seconds = time.perf_counter() - fit_started
@@ -165,7 +171,8 @@ def main() -> int:
     formal_group_label_count = 0
     formal_group_canonical_count = 0
     formal_group_prediction_calls = 0
-    if args.include_formal_group_inventory:
+    clusters: dict[str, list[int]] = {}
+    if args.include_formal_group_inventory or args.include_formal_lofo:
         date_values, date_codes = np.unique(
             np.asarray(row_dates, dtype=str), return_inverse=True,
         )
@@ -174,6 +181,7 @@ def main() -> int:
         clusters = weighted_correlation_clusters(
             x_train, equal_date_structural_weights(date_codes),
         )
+    if args.include_formal_group_inventory:
         layer_groups = {
             "L1": list(range(0, 47)), "L2": list(range(47, 51)),
             "L3": list(range(51, 79)), "L4": list(range(79, 91)),
@@ -211,6 +219,63 @@ def main() -> int:
             for request in (groups, layer_groups, additional)
             for columns in request.values()
         })
+    lofo_seconds = 0.0
+    lofo_group_seconds: dict[str, float] = {}
+    lofo_group_count = 0
+    lofo_fit_count = 0
+    lofo_rankic_finite = True
+    if args.include_formal_lofo:
+        if args.family not in {"lightgbm", "xgboost"}:
+            raise RuntimeError("formal LOFO benchmark requires a GPU booster")
+        lofo_groups = {
+            "layer:L1": list(range(0, 47)),
+            "layer:L2": list(range(47, 51)),
+            "layer:L3": list(range(51, 79)),
+            "layer:L4": list(range(79, 91)),
+            "layer:L5": list(range(91, 127)),
+            **{
+                f"cluster:{name}": list(values)
+                for name, values in clusters.items() if len(values) >= 2
+            },
+        }
+        baseline_rankic = _mean_daily_rankic(
+            np.asarray(predict(x)), y, dates,
+        )
+        lofo_started = time.perf_counter()
+        for group_id, columns in lofo_groups.items():
+            group_started = time.perf_counter()
+            keep = np.setdiff1d(
+                np.arange(x_train.shape[1]),
+                np.asarray(columns, dtype=np.int64),
+            )
+            reduced_x = np.ascontiguousarray(x_train[:, keep])
+            cache: dict[tuple[object, ...], object] = {}
+            predictors = []
+            for seed in (20260804, 20260817, 20260831):
+                fitted = fit_checkpoint_group(
+                    (candidate,), reduced_x, y_train, weight,
+                    row_dates=row_dates, seed=seed,
+                    frozen_base_row=_base_row(table, candidate),
+                    fit_context_id=(
+                        f"attribution_lofo_gate:{args.family}:{group_id}"
+                    ),
+                    booster_matrix_cache=cache,
+                    booster_matrix_cache_root=(
+                        args.dataset_root
+                        / ".performance_cache/attribution_lofo_booster_matrices"
+                    ),
+                    booster_device="cuda", inputs_prevalidated=True,
+                )
+                predictors.append(fitted[candidate.candidate_id])
+                lofo_fit_count += 1
+            score = np.mean(
+                [fitted.predict(x[:, keep]) for fitted in predictors], axis=0,
+            )
+            delta = baseline_rankic - _mean_daily_rankic(score, y, dates)
+            lofo_rankic_finite = lofo_rankic_finite and bool(np.isfinite(delta))
+            lofo_group_seconds[group_id] = time.perf_counter() - group_started
+        lofo_seconds = time.perf_counter() - lofo_started
+        lofo_group_count = len(lofo_groups)
     shap_seconds = 0.0
     shap_values = None
     if args.include_shap:
@@ -251,6 +316,12 @@ def main() -> int:
         "formal_group_output_label_count": formal_group_label_count,
         "formal_group_canonical_intervention_count": formal_group_canonical_count,
         "formal_group_prediction_calls": formal_group_prediction_calls,
+        "formal_lofo_measured": args.include_formal_lofo,
+        "formal_lofo_seconds": lofo_seconds,
+        "formal_lofo_group_seconds": lofo_group_seconds,
+        "formal_lofo_group_count": lofo_group_count,
+        "formal_lofo_fit_count": lofo_fit_count,
+        "formal_lofo_rankic_finite": lofo_rankic_finite,
         "shap_required": args.include_shap,
         "shap_feature_perturbation": args.shap_feature_perturbation,
         "shap_seconds": shap_seconds,
