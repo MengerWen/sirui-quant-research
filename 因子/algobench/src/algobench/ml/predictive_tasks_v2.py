@@ -55,6 +55,8 @@ def _configuration_group_key(candidate: PredictiveCandidate) -> tuple[object, ..
     if family == "pcr_ridge":
         # One weighted PCA decomposition supplies every dimension/lambda.
         return family, candidate.half_life, "shared_weighted_pca"
+    if family == "weighted_pls":
+        return family, candidate.half_life, "shared_deflation_path"
     if family in AE_FAMILIES:
         return "autoencoder_shared_heads", candidate.half_life, int(hp["dimension"])
     if family == "adaptive_lasso":

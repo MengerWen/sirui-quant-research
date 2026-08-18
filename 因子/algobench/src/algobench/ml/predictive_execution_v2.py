@@ -38,6 +38,7 @@ from .model_adapters import (
     PredictiveCandidate, fit_checkpoint_group_result,
     is_registered_adaboost_checkpoint_unreachable,
 )
+from .representations import fit_pcr_ridge_path, fit_weighted_pls_path
 from .orchestration import materialize_task_inventory
 from .resource_scheduler import ResourceScheduler, ScheduledTask
 from .splits import inner_walk_forward
@@ -562,6 +563,39 @@ def _execute_fit(
         for half_life in sorted(fit_data):
             x, y, weight, row_dates = fit_data[half_life]
             subset = tuple(item for item in active if item.half_life == half_life)
+            if subset and all(item.family == "pcr_ridge" for item in subset):
+                path = fit_pcr_ridge_path(
+                    x, y, weight,
+                    dimensions=tuple(
+                        int(item.hyperparameters["dimension"]) for item in subset
+                    ),
+                    normalized_lambdas=tuple(
+                        float(item.hyperparameters["normalized_lambda"])
+                        for item in subset
+                    ),
+                )
+                predictors.update({
+                    item.candidate_id: path[
+                        int(item.hyperparameters["dimension"]),
+                        float(item.hyperparameters["normalized_lambda"]),
+                    ]
+                    for item in subset
+                })
+                continue
+            if subset and all(item.family == "weighted_pls" for item in subset):
+                path = fit_weighted_pls_path(
+                    x, y, weight,
+                    dimensions=tuple(
+                        int(item.hyperparameters["dimension"]) for item in subset
+                    ),
+                )
+                predictors.update({
+                    item.candidate_id: path[
+                        int(item.hyperparameters["dimension"])
+                    ]
+                    for item in subset
+                })
+                continue
             for group in _candidate_groups(subset):
                 representative = group[0]
                 result = fit_checkpoint_group_result(
