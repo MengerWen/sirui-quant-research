@@ -51,7 +51,7 @@ def _one_real_xgboost(dataset_root_text: str, candidate_table_text: str) -> dict
         table, ("xgboost",), feature_hash=manifest["feature_inventory_logical_hash"],
     )
     group = tuple(
-        item for item in candidates if item.base_id == "X15" and item.half_life == 20
+        item for item in candidates if item.base_id == "X16" and item.half_life == 20
     )
     x, y, weight, row_dates = dataset.fit_data(fold["train_dates"], 20)
     started = time.perf_counter()

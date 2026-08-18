@@ -175,7 +175,9 @@ def main() -> int:
         ROOT / "因子/algobench/configs/intraday_ml_candidate_tables_v2.yaml",
         args.family,
     )
-    base_id = "X15" if args.family == "xgboost" else "L15"
+    # Full real coarse-screen timings, not grid order, identify the heaviest
+    # registered 1,000-round bases used by the admission unit table.
+    base_id = "X16" if args.family == "xgboost" else "L01"
     base = next(dict(row) for row in table["base_configs"] if row["id"] == base_id)
     function = _xgboost if args.family == "xgboost" else _lightgbm
     grid = []
