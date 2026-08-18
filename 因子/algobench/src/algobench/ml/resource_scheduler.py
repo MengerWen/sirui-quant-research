@@ -77,15 +77,19 @@ class _GlobalGpuHostReservation:
     def __enter__(self) -> "_GlobalGpuHostReservation":
         return self
 
+    @staticmethod
+    def enabled() -> bool:
+        return bool(os.environ.get(GLOBAL_TOKEN_ROOT_ENV))
+
     def ensure(self, cpu_tokens: int) -> bool:
         if cpu_tokens <= 0:
             raise ContractError("GPU host reservation must be positive")
         if self.cpu_tokens == cpu_tokens and (
-            self.handles or not _GlobalTokenLease.enabled()
+            self.handles or not self.enabled()
         ):
             return True
         self.release()
-        if not _GlobalTokenLease.enabled():
+        if not self.enabled():
             self.cpu_tokens = cpu_tokens
             return True
         if os.name == "nt":  # pragma: no cover - formal execution is Linux.

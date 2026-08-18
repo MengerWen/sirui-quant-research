@@ -273,15 +273,20 @@ def test_ready_gpu_lane_reserves_host_tokens_before_higher_cost_cpu_lpt() -> Non
     events = scheduler.events
     dispatches = [item for item in events if item["event"] == "dispatch"]
     assert dispatches[0]["task_id"] == "gpu"
-    sixth_dispatch = next(
-        index for index, item in enumerate(events)
-        if item["event"] == "dispatch" and item["task_id"] == "cpu-04"
-    )
     gpu_complete = next(
         index for index, item in enumerate(events)
         if item["event"] == "complete" and item["task_id"] == "gpu"
     )
-    assert gpu_complete < sixth_dispatch
+    cpu_in_flight = 0
+    cpu_peak_while_gpu_active = 0
+    for item in events[:gpu_complete]:
+        if item.get("task_id", "").startswith("cpu-"):
+            if item["event"] == "dispatch":
+                cpu_in_flight += 1
+            elif item["event"] == "complete":
+                cpu_in_flight -= 1
+            cpu_peak_while_gpu_active = max(cpu_peak_while_gpu_active, cpu_in_flight)
+    assert 1 <= cpu_peak_while_gpu_active <= 4
     record = scheduler.contract_record()
     assert record["dispatch_priority"].startswith("gpu_lane_first")
     assert record["cross_stage_gpu_host_reservation_count"] >= 1
