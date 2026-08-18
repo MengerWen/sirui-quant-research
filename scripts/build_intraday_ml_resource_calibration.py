@@ -513,7 +513,7 @@ def main() -> int:
             "path": str(calibration_path), "sha256": _sha256(calibration_path),
         },
         "cpu": {
-            "scope_quota_cores": selected_slots,
+            "scope_quota_cores": 14,
             "dispatch_slots": selected_slots,
             "per_model_library_threads": 1,
             "gpu_booster_host_threads": GPU_BOOSTER_HOST_THREADS,

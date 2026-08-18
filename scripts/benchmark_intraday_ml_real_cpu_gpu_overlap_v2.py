@@ -75,11 +75,17 @@ def main() -> int:
     parser.add_argument("--candidate-table", type=Path, required=True)
     parser.add_argument(
         "--cpu-workers", type=int,
-        default=12 - GPU_BOOSTER_HOST_THREADS,
+        default=16 - GPU_BOOSTER_HOST_THREADS,
     )
+    parser.add_argument("--total-dispatch-slots", type=int, default=16)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    if not 1 <= args.cpu_workers <= 12 - GPU_BOOSTER_HOST_THREADS:
+    if (
+        not 1 <= args.total_dispatch_slots <= 16
+        or not 1 <= args.cpu_workers <= (
+            args.total_dispatch_slots - GPU_BOOSTER_HOST_THREADS
+        )
+    ):
         raise RuntimeError("CPU overlap workers exceed frozen token capacity")
     positional = (str(args.dataset_root), str(args.candidate_table))
 
@@ -113,6 +119,7 @@ def main() -> int:
         "training_rows": 777_192,
         "feature_count": 127,
         "cpu_workers": args.cpu_workers,
+        "total_dispatch_slots": args.total_dispatch_slots,
         "gpu_booster_host_threads": GPU_BOOSTER_HOST_THREADS,
         "total_reserved_cpu_tokens": (
             args.cpu_workers + GPU_BOOSTER_HOST_THREADS

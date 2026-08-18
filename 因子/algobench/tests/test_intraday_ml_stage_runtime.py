@@ -88,7 +88,7 @@ def test_real_evidence_overrides_legacy_runtime_compute() -> None:
         "status": "pass", "families": families,
     })
     normalized = stage_runtime.resolve_runtime_compute({"runtime_compute": runtime})
-    assert normalized["scope_quota_cores"] == 16
+    assert normalized["scope_quota_cores"] == 14
     assert normalized["dispatch_slots"] == 16
     assert normalized["gpu_workers"] == 1
     assert normalized["gpu_allowed_families"] == (

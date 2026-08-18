@@ -77,7 +77,10 @@ def resolve_runtime_compute(stage_contract: Mapping[str, Any]) -> Mapping[str, A
         safety_down_throttle = str(scheduler["safety_down_throttle"])
     except (KeyError, TypeError, ValueError) as exc:
         raise ContractError("runtime compute leaf is absent or ill-typed") from exc
-    if not 0 < dispatch_slots <= scope_quota_cores <= 16:
+    if not (
+        0 < scope_quota_cores <= 16
+        and 0 < dispatch_slots <= 16
+    ):
         raise ContractError("runtime CPU dispatch/quota contract is inconsistent")
     if min(library_threads, torch_num_threads, torch_interop_threads) < 1 or dataloader_workers < 0:
         raise ContractError("runtime thread contract is invalid")

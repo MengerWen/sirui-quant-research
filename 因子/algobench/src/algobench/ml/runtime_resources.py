@@ -65,7 +65,7 @@ def runtime_compute_from_evidence(
         raise ContractError("formal runtime family/slot evidence differs")
     return {
         "cpu": {
-            "scope_quota_cores": slots, "dispatch_slots": slots,
+            "scope_quota_cores": 14, "dispatch_slots": slots,
             "per_model_library_threads": 1, "torch_num_threads": 1,
             "torch_num_interop_threads": 1, "torch_dataloader_workers": 0,
         },

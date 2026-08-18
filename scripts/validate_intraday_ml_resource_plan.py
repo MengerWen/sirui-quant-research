@@ -71,7 +71,7 @@ def validate_documents(
     ):
         raise ValueError("selected dispatch slots are not a measured calibration point")
     if plan.get("cpu") != {
-        "scope_quota_cores": dispatch_slots, "dispatch_slots": dispatch_slots,
+        "scope_quota_cores": 14, "dispatch_slots": dispatch_slots,
         "per_model_library_threads": 1,
         "gpu_booster_host_threads": GPU_BOOSTER_HOST_THREADS,
         "gpu_booster_cpu_tokens": GPU_BOOSTER_HOST_THREADS,

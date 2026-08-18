@@ -65,7 +65,7 @@ def _documents(calibration_path: Path):
         },
         "resource_contract_verdict": "advance_exact_contract",
         "cpu": {
-            "scope_quota_cores": 8, "dispatch_slots": 8,
+            "scope_quota_cores": 14, "dispatch_slots": 8,
             "per_model_library_threads": 1,
             "gpu_booster_host_threads": 8,
             "gpu_booster_cpu_tokens": 8,
