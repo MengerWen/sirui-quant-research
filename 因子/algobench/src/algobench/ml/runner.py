@@ -135,16 +135,23 @@ def register_terminated_run(
             raise ContractError("study manifest compare-and-swap hash mismatch")
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         if manifest.get("schema_version") == "intraday_ml_no_rf_study_manifest_v1":
-            from .no_rf_contract import contains_random_forest
+            from .no_rf_contract import contains_adaboost, contains_random_forest
 
             if contains_random_forest((*parent_artifacts, *artifacts)):
                 raise ContractError("random_forest artifact/parent is forbidden in no-RF study")
             result_payload = json.loads(result_path.read_text(encoding="utf-8"))
             if contains_random_forest(result_payload):
                 raise ContractError("random_forest result is forbidden in no-RF study")
-            family_inventory = NO_RF_STAGE_FAMILIES.get(stage, ())
-            if set(family_inventory) - set(manifest["required_family_inventory"]):
-                raise ContractError("no-RF run family inventory differs from manifest")
+            required_families = set(manifest["required_family_inventory"])
+            if (
+                "adaboost" not in required_families
+                and contains_adaboost((*parent_artifacts, *artifacts, result_payload))
+            ):
+                raise ContractError("adaboost artifact/parent/result is forbidden in this study")
+            family_inventory = tuple(
+                family for family in NO_RF_STAGE_FAMILIES.get(stage, ())
+                if family in required_families
+            )
             record["family_inventory"] = list(family_inventory)
             record["study_identity"] = manifest["identities"]["study_identity"]
             record["random_forest_artifact_count"] = 0

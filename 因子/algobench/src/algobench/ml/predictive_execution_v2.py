@@ -34,7 +34,7 @@ from .linear_models import (
     prepare_weighted_sufficient_statistics,
 )
 from .model_adapters import (
-    AEPredictor, BoosterPredictor, CheckpointGroupDiagnostics,
+    AEPredictor, BoosterPredictor, CandidateFailure, CheckpointGroupDiagnostics,
     PredictiveCandidate, fit_checkpoint_group_result,
     is_registered_adaboost_checkpoint_unreachable,
 )
@@ -54,6 +54,32 @@ TASK_PHASES = (
 )
 
 _PREDICTIVE_WORKER_CONTEXT: dict[str, Any] | None = None
+
+
+def _candidate_local_rankic_columns(
+    scores: np.ndarray,
+    return_rank: np.ndarray,
+) -> np.ndarray:
+    """Batch valid columns while leaving candidate-local failures as NaN.
+
+    Missing, nonfinite, or constant candidate scores are registered later as
+    explicit candidate failures. They must not abort their successfully fit
+    siblings before the per-candidate audit records can be serialized.
+    """
+
+    matrix = np.asarray(scores, dtype=np.float64)
+    if matrix.ndim != 2:
+        raise ContractError("candidate score matrix is not two-dimensional")
+    eligible = (
+        np.isfinite(matrix).all(axis=0)
+        & (np.ptp(matrix, axis=0) > 1.0e-12)
+    )
+    values = np.full(matrix.shape[1], np.nan, dtype=np.float64)
+    if np.any(eligible):
+        values[eligible] = daily_rankic_columns_against_ranked_returns(
+            matrix[:, eligible], return_rank,
+        )
+    return values
 
 
 def _initialize_predictive_worker(
@@ -790,7 +816,7 @@ def _execute_fit(
                 ]
                 for candidate in ae_candidates
             ])
-            values = daily_rankic_columns_against_ranked_returns(
+            values = _candidate_local_rankic_columns(
                 score_matrix, evaluation_return_ranks[date_value],
             )
             ae_batched_rankics.update({
@@ -807,7 +833,7 @@ def _execute_fit(
             score_matrix = affine_prediction_matrices[date_value][
                 evaluation_within_prediction
             ]
-            values = daily_rankic_columns_against_ranked_returns(
+            values = _candidate_local_rankic_columns(
                 score_matrix, evaluation_return_ranks[date_value],
             )
             affine_batched_rankics.update({
@@ -817,7 +843,8 @@ def _execute_fit(
     evaluate_seconds += time.perf_counter() - started_batched_evaluate
     for candidate in active:
         daily_values = []
-        keys: dict[str, str] = {}
+        candidate_scores: list[tuple[str, np.ndarray]] = []
+        score_failure: CandidateFailure | None = None
         predictor = predictors[candidate.candidate_id]
         for date_value in validation_dates:
             day = validation_days[date_value]
@@ -844,16 +871,38 @@ def _execute_fit(
                 predicted = predictor.predict(day.features[day.prediction_mask])
             predicted = np.asarray(predicted, dtype=np.float64)
             if not np.isfinite(predicted).all():
-                raise ContractError("booster prediction is nonfinite")
+                score_failure = CandidateFailure(
+                    candidate.candidate_id, candidate.family,
+                    candidate.checkpoint, "validation_score",
+                    "NonfinitePrediction", "nonfinite_prediction",
+                    f"candidate prediction is nonfinite on date {day.value}",
+                )
+                predict_seconds += time.perf_counter() - started_predict
+                break
             score[day.prediction_mask] = predicted
             predict_seconds += time.perf_counter() - started_predict
             started_evaluate = time.perf_counter()
             if day.data_valid:
                 evaluation = score[day.evaluation_mask]
-                if not np.isfinite(evaluation).all() or np.ptp(evaluation) <= 1e-12:
-                    raise ContractError(
-                        f"candidate score failed on data-valid date {day.value}"
+                if not np.isfinite(evaluation).all():
+                    score_failure = CandidateFailure(
+                        candidate.candidate_id, candidate.family,
+                        candidate.checkpoint, "validation_score",
+                        "IncompleteEvaluationScore",
+                        "missing_or_nonfinite_evaluation_score",
+                        f"candidate score is incomplete/nonfinite on data-valid date {day.value}",
                     )
+                    evaluate_seconds += time.perf_counter() - started_evaluate
+                    break
+                if np.ptp(evaluation) <= 1.0e-12:
+                    score_failure = CandidateFailure(
+                        candidate.candidate_id, candidate.family,
+                        candidate.checkpoint, "validation_score",
+                        "ConstantCandidateScore", "constant_candidate_score",
+                        f"candidate score is constant on data-valid date {day.value}",
+                    )
+                    evaluate_seconds += time.perf_counter() - started_evaluate
+                    break
                 value = (
                     ae_batched_rankics[candidate.candidate_id, date_value]
                     if isinstance(predictor, AEPredictor)
@@ -869,11 +918,17 @@ def _execute_fit(
                 value = np.nan
             evaluate_seconds += time.perf_counter() - started_evaluate
             if retain_scores:
-                key = f"s{len(score_arrays):06d}"
-                score_arrays[key] = score
-                keys[date_value] = key
+                candidate_scores.append((date_value, score))
             if day.data_valid:
                 daily_values.append(value)
+        if score_failure is not None:
+            candidate_failures.append(score_failure.to_dict())
+            continue
+        keys: dict[str, str] = {}
+        for date_value, score in candidate_scores:
+            key = f"s{len(score_arrays):06d}"
+            score_arrays[key] = score
+            keys[date_value] = key
         records.append({
             **_candidate_record(candidate), "inner_fold_id": fold_id,
             "seed": task.seed, "daily_rankic": daily_values, "score_keys": keys,
@@ -934,7 +989,11 @@ def _reduce_coarse(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpe
         "selector": selector, "promoted_candidate_ids": selector["acceptance_set"],
         "promoted_signatures": signatures,
         "eliminated_candidate_ids": [item for item in ranking if item not in accepted],
-        "algorithmically_unreachable_candidate_failures": failures,
+        "candidate_failures": failures,
+        "algorithmically_unreachable_candidate_failures": [
+            item for item in failures
+            if item.get("stage") == "checkpoint_reachability"
+        ],
         "audit_only_not_oof": True,
         "phase_seconds": {"reduce": time.perf_counter() - reduce_started},
     })
@@ -976,7 +1035,11 @@ def _reduce_broad(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpec
         "schema_version": "intraday_ml_fine_broad_selection_v2", "status": "complete",
         "promoted_candidate_ids_by_family": promoted,
         "selectors_by_family": selectors, "daily_rankic_by_candidate": daily,
-        "algorithmically_unreachable_candidate_failures": failures,
+        "candidate_failures": failures,
+        "algorithmically_unreachable_candidate_failures": [
+            item for item in failures
+            if item.get("stage") == "checkpoint_reachability"
+        ],
         "phase_seconds": {"reduce": time.perf_counter() - reduce_started},
     })
 
@@ -1002,15 +1065,26 @@ def _reduce_final(
     broad, _ = _load_shard(shard_root, broad_id, specs)
     fit_ids = tuple(indirect_dependencies[broad_id]) + tuple(task.dependencies[1:])
     records: dict[tuple[str, str, int], dict[str, np.ndarray]] = {}
+    failures: list[dict[str, Any]] = []
     for dependency in fit_ids:
         payload, scores = _load_shard(shard_root, dependency, specs)
+        failures.extend(payload.get("candidate_failures", ()))
         records.update(_score_records(payload, scores))
+    failed_ids = {str(item["candidate_id"]) for item in failures}
     dataset = _dataset(manifest, feature_root, label_root, shared_root)
     selected: dict[str, Any] = {}
     final_daily_all: dict[str, list[float]] = {}
     for family, promoted_ids in broad["promoted_candidate_ids_by_family"].items():
+        eligible_ids = [
+            candidate_id for candidate_id in promoted_ids
+            if candidate_id not in failed_ids
+        ]
+        if not eligible_ids:
+            raise ContractError(
+                f"all promoted candidates failed explicit validation for {family}"
+            )
         final_daily: dict[str, list[float]] = {}
-        for candidate_id in promoted_ids:
+        for candidate_id in eligible_ids:
             candidate = candidates[candidate_id]
             if family not in STOCHASTIC_FAMILIES:
                 final_daily[candidate_id] = list(broad["daily_rankic_by_candidate"][candidate_id])
@@ -1026,7 +1100,7 @@ def _reduce_final(
                     raise ContractError(f"promoted stochastic candidate lacks all seeds: {candidate_id}/{fold_id}")
                 values.extend(_rankics_from_scores(dataset, _ensemble_seed_scores(seed_maps)))
             final_daily[candidate_id] = values
-        order = sorted(promoted_ids, key=lambda key: candidates[key].order)
+        order = sorted(eligible_ids, key=lambda key: candidates[key].order)
         selector = _selector(final_daily, order, multiplier=1.0)
         chosen = candidates[selector["acceptance_set"][0]]
         selected[family] = {**_candidate_record(chosen), "selector": selector}
@@ -1035,6 +1109,7 @@ def _reduce_final(
         "schema_version": "intraday_ml_fine_final_selection_v2", "status": "complete",
         "context_fold": task.selection_context["context_fold"],
         "selected_by_family": selected, "daily_rankic_by_candidate": final_daily_all,
+        "candidate_failures": failures,
         "phase_seconds": {"reduce": time.perf_counter() - reduce_started},
     })
 

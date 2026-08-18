@@ -247,6 +247,34 @@ def test_registered_development_validation_parent_scope_is_design_freeze_only(tm
     assert manifest["active_artifacts"]["development_validation_result"] == artifact
 
 
+def test_failed_nonlinear_run_filters_explicitly_excluded_adaboost(tmp_path: Path) -> None:
+    bundle = _bundle()
+    assert "adaboost" not in bundle.required_families
+    assert "adaboost" in bundle.excluded_families
+    study = tmp_path / "study"
+    create_no_rf_study_manifest(
+        study, "study", REVISION, no_rf_contract=bundle.no_rf,
+        identity=bundle.identity, required_families=bundle.required_families,
+        excluded_families=bundle.excluded_families,
+    )
+    result_path = tmp_path / "NONLINEAR_FAILURE.json"
+    atomic_write_json(result_path, {
+        "status": "failed", "error": "candidate score failure",
+    })
+
+    register_terminated_run(
+        study, expected_manifest_sha256=sha256_file(study / "STUDY_MANIFEST.json"),
+        run_id="nonlinear-failed", stage="nonlinear", status="failed",
+        result_path=result_path, parent_artifacts=(), artifacts=(),
+        validator_passed=False,
+    )
+
+    manifest = json.loads((study / "STUDY_MANIFEST.json").read_text(encoding="utf-8"))
+    assert manifest["runs"][0]["family_inventory"] == [
+        "regression_tree", "pspline_gam", "hist_gbrt", "lightgbm", "xgboost",
+    ]
+
+
 def test_dag_closure_review_resolves_relative_sha256sum_paths(tmp_path: Path) -> None:
     payload = tmp_path / "artifact.json"
     atomic_write_json(payload, {"status": "pass"})

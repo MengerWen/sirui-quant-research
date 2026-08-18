@@ -8,7 +8,8 @@ import joblib
 
 from algobench.ml.model_adapters import PredictiveCandidate
 from algobench.ml.predictive_execution_v2 import (
-    TASK_PHASES, _batched_ae_predictions, _execution_devices,
+    TASK_PHASES, _batched_ae_predictions, _candidate_local_rankic_columns,
+    _execution_devices,
     _dump_outer_refit_models, _fit_dates, _fit_shared_ae_candidates,
     _phase_record, _ranking, _signature,
 )
@@ -289,6 +290,23 @@ def test_fine_executor_uses_checkpoint_signature_and_frozen_order_ties() -> None
     assert _signature(candidates[0]) == "X01|200"
     order = (candidates[0].candidate_id, candidates[1].candidate_id)
     assert _ranking({order[0]: [0.1, 0.2], order[1]: [0.1, 0.2]}, order) == list(order)
+
+
+def test_batched_rankic_keeps_invalid_scores_as_candidate_local_failures() -> None:
+    import numpy as np
+
+    returns = np.linspace(-2.0, 2.0, 1000)
+    scores = np.column_stack((
+        returns[::-1],
+        np.ones(1000, dtype=np.float64),
+        np.r_[returns[:-1], np.nan],
+    ))
+
+    values = _candidate_local_rankic_columns(scores, returns)
+
+    assert values[0] == -1.0
+    assert np.isnan(values[1])
+    assert np.isnan(values[2])
 
 
 def test_fine_executor_passes_frozen_cuda_backend_to_boosters(monkeypatch) -> None:
