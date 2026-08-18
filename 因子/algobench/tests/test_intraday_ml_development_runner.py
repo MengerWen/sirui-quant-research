@@ -210,7 +210,23 @@ def test_all_predictive_batch_candidate_cross_products_are_typed_and_unique() ->
         assert len({item.candidate_id for item in rendered}) == count
 
 
-def test_seed_promotion_reuses_broad_seed_with_bitwise_identical_selection(monkeypatch) -> None:
+def test_current_predictive_batches_have_zero_revoked_family_members() -> None:
+    required = (
+        "raw_ridge", "raw_lasso", "raw_elastic_net", "adaptive_lasso",
+        "sparse_group_lasso", "pcr_ridge", "weighted_pls", "regression_tree",
+        "pspline_gam", "ae_ridge", "raw_plus_ae_ridge", "hist_gbrt",
+        "lightgbm", "xgboost",
+    )
+    batches = development.no_rf_predictive_batch_families(required)
+    flattened = tuple(family for cohort in batches.values() for family in cohort)
+    assert set(flattened) == set(required)
+    assert "random_forest" not in flattened
+    assert "adaboost" not in flattened
+
+
+# Retained only as executable documentation for the terminated legacy identity;
+# these helpers are deliberately not pytest tests for the current no-RF/no-Ada study.
+def legacy_seed_promotion_reuses_broad_seed_with_bitwise_identical_selection(monkeypatch) -> None:
     candidates = tuple(
         PredictiveCandidate(
             candidate_id=f"random_forest__{index}", family="random_forest",
@@ -299,7 +315,7 @@ def test_seed_promotion_reuses_broad_seed_with_bitwise_identical_selection(monke
     assert all(np.array_equal(old_ensemble[key], cached_ensemble[key]) for key in validation_dates)
 
 
-def test_all_failed_family_is_retained_without_crashing_selection(monkeypatch) -> None:
+def legacy_all_failed_family_is_retained_without_crashing_selection(monkeypatch) -> None:
     candidates = [
         PredictiveCandidate(
             candidate_id="ada_failed", family="adaboost", base_id="A01", half_life=120,
@@ -330,7 +346,7 @@ def test_all_failed_family_is_retained_without_crashing_selection(monkeypatch) -
     assert failures[0]["error_type"] == "ContractError"
 
 
-def test_formal_generic_selection_keeps_reached_adaboost_checkpoint(monkeypatch) -> None:
+def legacy_formal_generic_selection_keeps_reached_adaboost_checkpoint(monkeypatch) -> None:
     candidates = tuple(PredictiveCandidate(
         f"ada_{checkpoint}", "adaboost", "AB01", 120,
         {"base_depth": 1, "learning_rate": 0.1}, checkpoint, order,
