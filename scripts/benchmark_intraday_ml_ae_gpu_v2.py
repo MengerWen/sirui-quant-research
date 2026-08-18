@@ -24,7 +24,7 @@ from algobench.ml.autoencoders import AEContract, fit_autoencoder
 from algobench.ml.development import DevelopmentDataset, _fold_payload, _parse_dates
 from algobench.ml.linear_models import RIDGE_LAMBDAS
 from algobench.ml.metrics import (
-    average_rank, daily_rankic_against_ranked_returns,
+    average_rank, daily_rankic_columns_against_ranked_returns,
 )
 from algobench.ml.model_adapters import PredictiveCandidate
 from algobench.ml.predictive_execution_v2 import (
@@ -220,20 +220,27 @@ def complete(args: argparse.Namespace) -> int:
         prediction_seconds = time.perf_counter() - started_prediction
         started_evaluation = time.perf_counter()
         rankics = {}
-        for candidate in candidates:
-            for date_value in validation_dates:
-                day = validation_days[date_value]
-                score = np.full(day.features.shape[0], np.nan, dtype=np.float64)
-                score[day.prediction_mask] = predictions[
-                    candidate.candidate_id, date_value
+        for date_value in validation_dates:
+            day = validation_days[date_value]
+            if not day.data_valid:
+                values = np.full(len(candidates), np.nan, dtype=np.float64)
+            else:
+                evaluation_within_prediction = day.evaluation_mask[
+                    day.prediction_mask
                 ]
-                rankics[candidate.candidate_id, date_value] = (
-                    daily_rankic_against_ranked_returns(
-                        score[day.evaluation_mask],
-                        validation_return_ranks[date_value],
-                    )
-                    if day.data_valid else np.nan
+                matrix = np.column_stack([
+                    predictions[candidate.candidate_id, date_value][
+                        evaluation_within_prediction
+                    ]
+                    for candidate in candidates
+                ])
+                values = daily_rankic_columns_against_ranked_returns(
+                    matrix, validation_return_ranks[date_value],
                 )
+            rankics.update({
+                (candidate.candidate_id, date_value): float(values[index])
+                for index, candidate in enumerate(candidates)
+            })
         evaluation_seconds = time.perf_counter() - started_evaluation
         digest = hashlib.sha256()
         representative = predictors[candidates[0].candidate_id]

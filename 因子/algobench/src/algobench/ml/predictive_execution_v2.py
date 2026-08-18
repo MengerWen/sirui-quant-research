@@ -23,7 +23,10 @@ from .development import (
     _parse_dates, _rankics_from_scores, render_predictive_candidates,
 )
 from .execution_contracts import TaskSpec
-from .metrics import average_rank, daily_rankic, daily_rankic_against_ranked_returns
+from .metrics import (
+    average_rank, daily_rankic, daily_rankic_against_ranked_returns,
+    daily_rankic_columns_against_ranked_returns,
+)
 from .linear_models import (
     WeightedSufficientStatistics,
     fit_weighted_ridge_from_statistics,
@@ -554,6 +557,7 @@ def _execute_fit(
             validation_dates,
         )
         predict_seconds += time.perf_counter() - started_predict
+    started_batched_evaluate = time.perf_counter()
     evaluation_return_ranks = {
         date_value: average_rank(
             validation_days[date_value].raw_return[
@@ -563,6 +567,27 @@ def _execute_fit(
         for date_value in validation_dates
         if validation_days[date_value].data_valid
     }
+    ae_batched_rankics: dict[tuple[str, str], float] = {}
+    if ae_candidates:
+        for date_value in validation_dates:
+            day = validation_days[date_value]
+            if not day.data_valid:
+                continue
+            evaluation_within_prediction = day.evaluation_mask[day.prediction_mask]
+            score_matrix = np.column_stack([
+                ae_batched_predictions[candidate.candidate_id, date_value][
+                    evaluation_within_prediction
+                ]
+                for candidate in ae_candidates
+            ])
+            values = daily_rankic_columns_against_ranked_returns(
+                score_matrix, evaluation_return_ranks[date_value],
+            )
+            ae_batched_rankics.update({
+                (candidate.candidate_id, date_value): float(values[index])
+                for index, candidate in enumerate(ae_candidates)
+            })
+    evaluate_seconds += time.perf_counter() - started_batched_evaluate
     for candidate in active:
         daily_values = []
         keys: dict[str, str] = {}
@@ -594,8 +619,12 @@ def _execute_fit(
                     raise ContractError(
                         f"candidate score failed on data-valid date {day.value}"
                     )
-                value = daily_rankic_against_ranked_returns(
-                    evaluation, evaluation_return_ranks[date_value]
+                value = (
+                    ae_batched_rankics[candidate.candidate_id, date_value]
+                    if isinstance(predictor, AEPredictor)
+                    else daily_rankic_against_ranked_returns(
+                        evaluation, evaluation_return_ranks[date_value]
+                    )
                 )
             else:
                 value = np.nan

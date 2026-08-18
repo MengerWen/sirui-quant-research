@@ -12,6 +12,7 @@ from algobench.ml.development import build_nested_fold_manifest, build_weight_au
 from algobench.ml.freeze import CapabilityError, authorize_label_role, build_design_freeze
 from algobench.ml.metrics import (
     average_rank, daily_rankic, daily_rankic_against_ranked_returns,
+    daily_rankic_columns_against_ranked_returns,
     data_validity, equal_date_losses,
 )
 from algobench.ml.registry import append_registry_event, validate_registry
@@ -88,6 +89,15 @@ def test_validity_rank_average_ties_and_candidate_failures() -> None:
     assert daily_rankic_against_ranked_returns(
         tied_score, average_rank(tied_returns),
     ) == daily_rankic(tied_score, tied_returns)
+    score_matrix = np.column_stack((tied_score, tied_score[::-1], tied_score // 0.1))
+    batched = daily_rankic_columns_against_ranked_returns(
+        score_matrix, average_rank(tied_returns),
+    )
+    independent = np.asarray([
+        daily_rankic(score_matrix[:, column], tied_returns)
+        for column in range(score_matrix.shape[1])
+    ])
+    assert np.max(np.abs(batched - independent)) <= 1.0e-15
     with pytest.raises(ContractError, match="constant candidate"):
         daily_rankic(np.ones(1000), score)
     with pytest.raises(ContractError, match="nonfinite"):

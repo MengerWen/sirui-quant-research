@@ -66,6 +66,48 @@ def daily_rankic_against_ranked_returns(
     return float(np.corrcoef(score_rank, return_rank)[0, 1])
 
 
+def daily_rankic_columns_against_ranked_returns(
+    scores: np.ndarray, return_rank: Iterable[float], *, minimum_count: int = 1000,
+) -> np.ndarray:
+    """Evaluate a same-date candidate matrix with one stable column sort."""
+
+    matrix = np.asarray(scores, dtype=np.float64)
+    ranked_returns = np.asarray(tuple(return_rank), dtype=np.float64)
+    if (
+        matrix.ndim != 2 or matrix.shape[0] != ranked_returns.size
+        or matrix.shape[0] < minimum_count or matrix.shape[1] < 1
+    ):
+        raise ContractError("daily RankIC matrix is incomplete or below the frozen minimum")
+    if not np.isfinite(matrix).all() or not np.isfinite(ranked_returns).all():
+        raise ContractError("data-valid date contains a nonfinite candidate matrix or return rank")
+    if np.any(np.ptp(matrix, axis=0) <= 1.0e-12):
+        raise ContractError("data-valid date contains a constant candidate score")
+    if np.ptp(ranked_returns) <= 1.0e-12:
+        raise ContractError("data-valid date contains a constant raw-return rank")
+    order = np.argsort(matrix, axis=0, kind="stable")
+    sorted_values = np.take_along_axis(matrix, order, axis=0)
+    row_count, column_count = matrix.shape
+    ordinal = np.broadcast_to(
+        np.arange(1, row_count + 1, dtype=np.float64)[:, None],
+        (row_count, column_count),
+    )
+    score_ranks = np.empty_like(matrix)
+    np.put_along_axis(score_ranks, order, ordinal, axis=0)
+    tied_columns = np.flatnonzero(
+        np.any(sorted_values[1:] == sorted_values[:-1], axis=0)
+    )
+    for column in tied_columns:
+        score_ranks[:, column] = average_rank(matrix[:, column])
+    score_centered = score_ranks - score_ranks.mean(axis=0)
+    return_centered = ranked_returns - ranked_returns.mean()
+    numerator = score_centered.T @ return_centered
+    denominator = np.sqrt(
+        np.sum(score_centered * score_centered, axis=0)
+        * np.dot(return_centered, return_centered)
+    )
+    return np.asarray(numerator / denominator, dtype=np.float64)
+
+
 def equal_date_losses(prediction_days: Iterable[np.ndarray], target_days: Iterable[np.ndarray]) -> dict[str, float]:
     mse: list[float] = []
     mae: list[float] = []
