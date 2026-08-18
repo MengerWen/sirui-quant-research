@@ -382,6 +382,9 @@ def render_launcher(
     global_token_root = str(
         PurePosixPath(ctx["scratch_root"]).parent / "global_scheduler"
     )
+    study_shared_cache_root = str(
+        PurePosixPath(ctx["scratch_root"]).parent / "study_shared_cache"
+    )
     identity_asserts = [
         _hash_assert(ctx["study_manifest"]["path"], ctx["study_manifest"]["sha256"]),
         _hash_assert(ctx["environment_manifest"]["path"], ctx["environment_manifest"]["sha256"]),
@@ -403,6 +406,7 @@ def render_launcher(
         "--dir", "/app", "--dir", "/app/config", "--dir", "/app/study", "--dir", "/app/study_tree", "--dir", "/app/context",
         "--dir", "/app/runtime", "--dir", "/app/parents", "--dir", "/cap", "--dir", "/work", "--dir", "/work/output",
         "--dir", "/work/scratch", "--dir", "/work/progress", "--dir", "/work/global_scheduler",
+        "--dir", "/work/study_shared_cache",
         "--ro-bind", repo_root, "/app/repo", "--ro-bind", ctx["config_dir"], "/app/config",
         "--ro-bind", ctx["runtime_venv"], "/app/runtime/venv",
         "--setenv", "HOME", "/tmp", "--setenv", "TMPDIR", "/tmp",
@@ -413,6 +417,7 @@ def render_launcher(
         "--setenv", "ALGOBENCH_ML_GLOBAL_CPU_CAPACITY", str(cpu["dispatch_slots"]),
         "--setenv", "ALGOBENCH_ML_GLOBAL_MEMORY_CAPACITY_BYTES", str(global_memory_capacity_bytes),
         "--setenv", "ALGOBENCH_ML_GLOBAL_GPU_CAPACITY", str(gpu["workers"]),
+        "--setenv", "ALGOBENCH_ML_STUDY_SHARED_CACHE_ROOT", "/work/study_shared_cache",
         "--setenv", "OMP_NUM_THREADS", str(cpu["per_model_library_threads"]),
         "--setenv", "OPENBLAS_NUM_THREADS", str(cpu["per_model_library_threads"]),
         "--setenv", "MKL_NUM_THREADS", str(cpu["per_model_library_threads"]),
@@ -517,6 +522,7 @@ def render_launcher(
     bwrap.extend((
         "--bind", ctx["output_root"], "/work/output", "--bind", ctx["scratch_root"], "/work/scratch",
         "--bind", global_token_root, "/work/global_scheduler",
+        "--bind", study_shared_cache_root, "/work/study_shared_cache",
         "--bind", str(PurePosixPath(ctx["run_root"]) / "progress"), "/work/progress", "--chdir", "/app/repo",
     ))
     bwrap.extend(("/app/runtime/venv/bin/python", f"/app/repo/{spec.script}", *spec.fixed_argv,

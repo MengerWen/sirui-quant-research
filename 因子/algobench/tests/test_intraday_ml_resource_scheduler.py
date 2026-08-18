@@ -294,6 +294,8 @@ def test_memory_down_throttle_only_changes_dispatch_timing() -> None:
 def test_cross_stage_kernel_lease_blocks_and_releases_all_three_tokens(
     tmp_path: Path, monkeypatch,
 ) -> None:
+    if os.name == "nt":
+        pytest.skip("formal global leases use POSIX flock")
     monkeypatch.setenv(GLOBAL_TOKEN_ROOT_ENV, str(tmp_path / "tokens"))
     monkeypatch.setenv(GLOBAL_CPU_CAPACITY_ENV, "1")
     monkeypatch.setenv(GLOBAL_MEMORY_CAPACITY_ENV, str(64 * 1024**2))
@@ -318,3 +320,22 @@ def test_cross_stage_kernel_lease_blocks_and_releases_all_three_tokens(
     child.join(timeout=15.0)
     assert child.exitcode == 0
     assert waited >= 0.10
+
+
+def test_cross_stage_lease_can_reject_before_executor_submission(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    if os.name == "nt":
+        pytest.skip("formal global leases use POSIX flock")
+    monkeypatch.setenv(GLOBAL_TOKEN_ROOT_ENV, str(tmp_path / "tokens"))
+    monkeypatch.setenv(GLOBAL_CPU_CAPACITY_ENV, "1")
+    monkeypatch.setenv(GLOBAL_MEMORY_CAPACITY_ENV, str(64 * 1024**2))
+    monkeypatch.setenv(GLOBAL_GPU_CAPACITY_ENV, "1")
+    held = _GlobalTokenLease(ResourceRequest(1, 64 * 1024**2, 1))
+    contender = _GlobalTokenLease(ResourceRequest(1, 64 * 1024**2, 1))
+    with held:
+        started = time.monotonic()
+        assert contender.try_acquire() is False
+        assert time.monotonic() - started < 0.10
+    assert contender.try_acquire() is True
+    contender.__exit__(None, None, None)

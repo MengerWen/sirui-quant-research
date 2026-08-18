@@ -248,6 +248,9 @@ def test_gpu_launcher_exports_frozen_cuda_wheel_library_paths(tmp_path: Path) ->
     assert "LD_LIBRARY_PATH" in text
     assert expected in text
     assert "/app/runtime/venv/site-packages/nvidia/nccl/lib" in text
+    assert "ALGOBENCH_ML_STUDY_SHARED_CACHE_ROOT" in text
+    assert "/work/study_shared_cache" in text
+    assert "--bind" in text and "study_shared_cache" in text
 
 
 def test_nonlinear_launcher_mounts_hash_bound_native_adaboost_library(

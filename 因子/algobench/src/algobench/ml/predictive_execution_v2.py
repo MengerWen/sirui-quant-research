@@ -926,7 +926,10 @@ def run_fine_predictive_batch_v2(
 
     inventory = materialize_task_inventory(graph, output_root)
     shard_root = Path(scratch_root) / "predictive_v2_shards"
-    shared_root = Path(scratch_root) / "predictive_v2_shared"
+    shared_root = Path(os.environ.get(
+        "ALGOBENCH_ML_STUDY_SHARED_CACHE_ROOT",
+        str(Path(scratch_root) / "predictive_v2_shared"),
+    ))
     shard_root.mkdir(parents=True, exist_ok=True)
     shared_root.mkdir(parents=True, exist_ok=True)
     indirect = {

@@ -216,10 +216,14 @@ def run_raw_linear_scheduled(
         raise ContractError("formal raw-linear transient retry limit must equal two")
     if retry_backoff_seconds < 0:
         raise ContractError("raw-linear retry backoff must be nonnegative")
+    shared_cache_root = Path(os.environ.get(
+        "ALGOBENCH_ML_STUDY_SHARED_CACHE_ROOT",
+        str(scratch_root / "assembly"),
+    ))
     dataset = DevelopmentDataset(
         manifest, feature_root, label_root,
-        shared_weight_cache_root=scratch_root / "assembly/weights",
-        shared_fit_cache_root=scratch_root / "assembly/fits",
+        shared_weight_cache_root=shared_cache_root / "weights",
+        shared_fit_cache_root=shared_cache_root / "fit_arrays",
     )
     contexts = _selection_contexts(dataset, manifest, folds)
     expected_context_ids = {item.context_id for item in contexts}
@@ -240,7 +244,7 @@ def run_raw_linear_scheduled(
     # parent-side assembly views before workers begin so they do not inflate RSS.
     del contexts
     selection_cache_release = dataset.release_cached_arrays(
-        clear_days=True, drop_file_cache=True,
+        clear_days=True, drop_file_cache=False,
     )
     expected_total = raw_linear_execution_unit_count(
         dataset_manifest_path, fold_manifest_path, candidate_table,

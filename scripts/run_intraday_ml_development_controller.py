@@ -433,6 +433,7 @@ def main() -> int:
     global_run_root = Path(contract["global_run_root"])
     scratch_root = Path(contract["scratch_root"])
     (scratch_root / "global_scheduler").mkdir(parents=True, exist_ok=True)
+    (scratch_root / "study_shared_cache").mkdir(parents=True, exist_ok=True)
     revision = str(contract["business_revision"])
     config_dir = Path(contract["config_dir"])
     os.environ.update({

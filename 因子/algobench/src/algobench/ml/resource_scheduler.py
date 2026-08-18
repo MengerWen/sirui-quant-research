@@ -94,6 +94,49 @@ class _GlobalTokenLease:
                     handle.close()
                 time.sleep(0.05)
 
+    def try_acquire(self) -> bool:
+        """Acquire every requested global token without blocking.
+
+        Formal schedulers call this before executor submission so a stage with
+        no global capacity does not create an idle process or deserialize a
+        large task payload.  ``__enter__`` remains the blocking diagnostic API.
+        """
+
+        if not self.enabled():
+            return True
+        if os.name == "nt":  # pragma: no cover - formal execution is Linux.
+            raise ContractError("global resource leases require POSIX flock")
+        import fcntl
+
+        root = Path(os.environ[GLOBAL_TOKEN_ROOT_ENV])
+        root.mkdir(parents=True, exist_ok=True)
+        acquired: list[Any] = []
+        try:
+            for kind, capacity, count in self._inventory():
+                locked = 0
+                for index in range(capacity):
+                    handle = (root / f"{kind}.{index:04d}.token").open("a+b")
+                    try:
+                        fcntl.flock(
+                            handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB,
+                        )
+                    except BlockingIOError:
+                        handle.close()
+                        continue
+                    acquired.append(handle)
+                    locked += 1
+                    if locked == count:
+                        break
+                if locked != count:
+                    raise BlockingIOError
+        except BlockingIOError:
+            for handle in reversed(acquired):
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+                handle.close()
+            return False
+        self.handles = acquired
+        return True
+
     def __exit__(self, _type, _value, _traceback) -> None:
         if not self.handles:
             return
@@ -156,14 +199,15 @@ class ScheduledResult:
 
 def _execute(
     function: Callable[..., Any], args: tuple[Any, ...], kwargs: Mapping[str, Any],
-    pid_marker: str, request: ResourceRequest,
+    pid_marker: str,
 ) -> tuple[int, Any]:
-    with _GlobalTokenLease(request):
-        marker = Path(pid_marker)
-        temporary = marker.with_name(f".{marker.name}.{os.getpid()}.tmp")
-        temporary.write_text(str(os.getpid()), encoding="ascii")
-        os.replace(temporary, marker)
-        return os.getpid(), function(*args, **kwargs)
+    """Execute a task whose cross-stage resources were admitted by its parent."""
+
+    marker = Path(pid_marker)
+    temporary = marker.with_name(f".{marker.name}.{os.getpid()}.tmp")
+    temporary.write_text(str(os.getpid()), encoding="ascii")
+    os.replace(temporary, marker)
+    return os.getpid(), function(*args, **kwargs)
 
 
 def current_cgroup_memory_bytes() -> int:
@@ -271,7 +315,9 @@ class ResourceScheduler:
         pending = list(ordered)
         retry_state: dict[str, tuple[int, float]] = {}
         inventory_order = {task.task_id: index for index, task in enumerate(ordered)}
-        active: dict[Future[Any], tuple[ScheduledTask, int, float, Path]] = {}
+        active: dict[
+            Future[Any], tuple[ScheduledTask, int, float, Path, _GlobalTokenLease]
+        ] = {}
         completed: dict[str, ScheduledResult] = {}
         cpu_used = memory_used = gpu_used = 0
         throttled = False
@@ -285,8 +331,9 @@ class ResourceScheduler:
             while pending or active:
                 observed_memory = self.memory_reader()
                 if observed_memory >= self.terminate_bytes:
-                    for future in active:
+                    for future, (*_, global_lease) in active.items():
                         future.cancel()
+                        global_lease.__exit__(None, None, None)
                     raise ContractError("scope RSS reached the frozen hard termination threshold")
                 if observed_memory >= self.pause_bytes and not throttled:
                     throttled = True
@@ -309,7 +356,7 @@ class ResourceScheduler:
                     for task in ready:
                         request = task.request
                         family_active = sum(
-                            item.family == task.family for item, _, _, _ in active.values()
+                            item.family == task.family for item, _, _, _, _ in active.values()
                         )
                         if (
                             cpu_used + request.cpu_tokens <= self.cpu_limit
@@ -317,6 +364,9 @@ class ResourceScheduler:
                             and gpu_used + request.gpu_tokens <= self.gpu_limit
                             and family_active < task.family_concurrency
                         ):
+                            global_lease = _GlobalTokenLease(request)
+                            if not global_lease.try_acquire():
+                                continue
                             pending.remove(task)
                             attempts = retry_state.pop(task.task_id, (1, 0.0))[0]
                             # Task IDs are opaque identities, not path segments.
@@ -328,11 +378,19 @@ class ResourceScheduler:
                             executor = (
                                 gpu_executor if request.gpu_tokens else cpu_executor
                             )
-                            future = executor.submit(
-                                _execute, task.function, task.args, dict(task.kwargs or {}),
-                                str(marker), request,
+                            try:
+                                future = executor.submit(
+                                    _execute, task.function, task.args,
+                                    dict(task.kwargs or {}), str(marker),
+                                )
+                            except BaseException:
+                                global_lease.__exit__(None, None, None)
+                                pending.append(task)
+                                raise
+                            active[future] = (
+                                task, attempts, time.monotonic(), marker,
+                                global_lease,
                             )
-                            active[future] = (task, attempts, time.monotonic(), marker)
                             cpu_used += request.cpu_tokens
                             memory_used += request.memory_bytes
                             gpu_used += request.gpu_tokens
@@ -347,17 +405,19 @@ class ResourceScheduler:
                 if not active:
                     if pending and not dispatched:
                         if not any(set(task.dependencies).issubset(completed) for task in pending):
+                            for *_, global_lease in active.values():
+                                global_lease.__exit__(None, None, None)
                             raise ContractError("scheduler dependency state cannot make progress")
                         time.sleep(self.poll_seconds)
                     continue
                 if event_callback is not None:
-                    for task, _, _, marker in active.values():
+                    for task, _, _, marker, _ in active.values():
                         if task.task_id not in announced and marker.is_file():
                             event_callback("start", task, {"pid": int(marker.read_text(encoding="ascii"))})
                             announced.add(task.task_id)
                 now = time.monotonic()
                 if event_callback is not None and now - last_heartbeat >= self.heartbeat_seconds:
-                    for task, attempts, started, marker in active.values():
+                    for task, attempts, started, marker, _ in active.values():
                         if marker.is_file():
                             pid = int(marker.read_text(encoding="ascii"))
                             detail = {
@@ -372,7 +432,8 @@ class ResourceScheduler:
                     last_heartbeat = now
                 done, _ = wait(active, timeout=self.poll_seconds, return_when=FIRST_COMPLETED)
                 for future in done:
-                    task, attempts, started, marker = active.pop(future)
+                    task, attempts, started, marker, global_lease = active.pop(future)
+                    global_lease.__exit__(None, None, None)
                     request = task.request
                     cpu_used -= request.cpu_tokens
                     memory_used -= request.memory_bytes
@@ -453,6 +514,7 @@ class ResourceScheduler:
             ),
             "cross_stage_global_token_root": os.environ.get(GLOBAL_TOKEN_ROOT_ENV),
             "cross_stage_global_tokens_active": _GlobalTokenLease.enabled(),
+            "cross_stage_admission_point": "parent_before_executor_submit",
             "gpu_executor": "dedicated_single_process",
             "gpu_worker_process_affinity": "stable_within_stage",
         }
