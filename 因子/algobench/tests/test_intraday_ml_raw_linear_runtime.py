@@ -32,6 +32,19 @@ class _SmallDataset:
         x, y, weight, _ = self.fit_data(dates, half_life)
         return x, y, weight
 
+    def release_cached_arrays(self, *, clear_days, drop_file_cache):
+        released_days = len(self.days) if clear_days else 0
+        if clear_days:
+            self.days.clear()
+        return {
+            "released_fit_cache_entries": 0,
+            "released_weight_cache_entries": 0,
+            "released_day_cache_entries": released_days,
+            "released_mmap_count": 0,
+            "dropped_file_cache_path_count": 0,
+            "malloc_trim_result": 0,
+        }
+
     def day(self, value: str) -> DevelopmentDay:
         if value not in self.days:
             offset = sum(map(ord, value)) * 1.0e-9
