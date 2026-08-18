@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from collections import OrderedDict
 from contextlib import contextmanager
+import ctypes
 from datetime import date
+import gc
 import json
 import os
 from pathlib import Path
@@ -286,6 +288,62 @@ class DevelopmentDataset:
         self._fit_array_cache: OrderedDict[
             str, tuple[np.ndarray, np.ndarray, np.ndarray]
         ] = OrderedDict()
+
+    def release_cached_arrays(
+        self, *, clear_days: bool = False, drop_file_cache: bool = False,
+    ) -> dict[str, int]:
+        """Release reloadable assembly state before process-worker dispatch."""
+
+        arrays: list[np.ndarray] = []
+        for values in self._fit_array_cache.values():
+            arrays.extend(values)
+        arrays.extend(self._weight_cache.values())
+        paths = {
+            Path(str(value.filename)).resolve()
+            for value in arrays
+            if isinstance(value, np.memmap) and getattr(value, "filename", None)
+        }
+        mapped_files = {
+            id(mapped): mapped
+            for value in arrays
+            if (mapped := getattr(value, "_mmap", None)) is not None
+        }
+        fit_count = len(self._fit_array_cache)
+        weight_count = len(self._weight_cache)
+        day_count = len(self._cache) if clear_days else 0
+        self._fit_array_cache.clear()
+        self._weight_cache.clear()
+        if clear_days:
+            self._cache.clear()
+        for mapped in mapped_files.values():
+            mapped.close()
+        if drop_file_cache and hasattr(os, "posix_fadvise"):
+            for path in sorted(paths):
+                descriptor = os.open(path, os.O_RDONLY)
+                try:
+                    os.posix_fadvise(
+                        descriptor, 0, 0, os.POSIX_FADV_DONTNEED,
+                    )
+                finally:
+                    os.close(descriptor)
+        del arrays
+        gc.collect()
+        try:
+            trim = ctypes.CDLL(None).malloc_trim
+        except (AttributeError, OSError):  # pragma: no cover - non-glibc host.
+            trimmed = 0
+        else:
+            trim.argtypes = [ctypes.c_size_t]
+            trim.restype = ctypes.c_int
+            trimmed = int(trim(0))
+        return {
+            "released_fit_cache_entries": fit_count,
+            "released_weight_cache_entries": weight_count,
+            "released_day_cache_entries": day_count,
+            "released_mmap_count": len(mapped_files),
+            "dropped_file_cache_path_count": len(paths) if drop_file_cache else 0,
+            "malloc_trim_result": trimmed,
+        }
 
     def day(self, value: str) -> DevelopmentDay:
         if value in self._cache:

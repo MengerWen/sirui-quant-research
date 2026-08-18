@@ -155,6 +155,46 @@ def test_process_shared_fit_array_cache_assembles_once_and_loads_exact_memmaps(
         assert np.array_equal(left, right)
 
 
+def test_development_dataset_releases_reloadable_worker_dispatch_caches(
+    tmp_path: Path, monkeypatch,
+) -> None:
+    dates = ("2025-01-02", "2025-01-03")
+    arrays = (
+        np.arange(24, dtype=np.float64).reshape(6, 4),
+        np.linspace(-1.0, 1.0, 6),
+        np.asarray(
+            [date(2025, 1, 2)] * 3 + [date(2025, 1, 3)] * 3,
+            dtype=object,
+        ),
+    )
+
+    monkeypatch.setattr(
+        DevelopmentDataset, "_assemble_fit_arrays",
+        lambda self, values: arrays,
+    )
+    dataset = DevelopmentDataset(
+        {"feature_ids": [f"f{i}" for i in range(4)]}, tmp_path, tmp_path,
+        shared_weight_cache_root=tmp_path / "weights",
+        shared_fit_cache_root=tmp_path / "fit_arrays",
+    )
+    loaded = dataset.fit_data(dates, 40)
+    dataset._cache["reloadable"] = object()  # type: ignore[assignment]
+    del loaded
+
+    record = dataset.release_cached_arrays(
+        clear_days=True, drop_file_cache=True,
+    )
+
+    assert record["released_fit_cache_entries"] == 1
+    assert record["released_weight_cache_entries"] == 1
+    assert record["released_day_cache_entries"] == 1
+    assert record["released_mmap_count"] >= 3
+    assert record["dropped_file_cache_path_count"] >= 3
+    assert not dataset._fit_array_cache
+    assert not dataset._weight_cache
+    assert not dataset._cache
+
+
 def _cached_dataset() -> tuple[DevelopmentDataset, tuple[str, ...]]:
     values = tuple((date(2025, 1, 2) + timedelta(days=index)).isoformat() for index in range(4))
     dataset = DevelopmentDataset(

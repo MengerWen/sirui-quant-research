@@ -239,6 +239,9 @@ def run_raw_linear_scheduled(
     # The immutable plan owns content-addressed array references.  Release the
     # parent-side assembly views before workers begin so they do not inflate RSS.
     del contexts
+    selection_cache_release = dataset.release_cached_arrays(
+        clear_days=True, drop_file_cache=True,
+    )
     expected_total = raw_linear_execution_unit_count(
         dataset_manifest_path, fold_manifest_path, candidate_table,
     )
@@ -254,6 +257,7 @@ def run_raw_linear_scheduled(
         "worker_count": worker_count,
         "retry_limit": retry_limit,
         "retry_backoff_seconds": retry_backoff_seconds,
+        "pre_dispatch_cache_release": selection_cache_release,
     })
     adapter = RawLinearExecutionAdapter(
         stage_contract, worker_count=worker_count, retry_limit=retry_limit,
@@ -297,6 +301,11 @@ def run_raw_linear_scheduled(
     )
     if refit_plan.graph.total_units != expected_refit_units:
         raise ContractError("raw-linear refit unit count differs")
+    del refit_inputs
+    del current_x, current_y, weight, weights, x, y
+    refit_cache_release = dataset.release_cached_arrays(
+        clear_days=True, drop_file_cache=True,
+    )
     atomic_write_json(output_root / "RAW_LINEAR_REFIT_TASK_INVENTORY.json", {
         **refit_plan.inventory_record(),
         "business_revision": business_revision,
@@ -306,6 +315,7 @@ def run_raw_linear_scheduled(
             for context_id, item in selected_by_context.items()
             if item.kind == "outer_oof"
         },
+        "pre_dispatch_cache_release": refit_cache_release,
     })
     refit_run = adapter.execute(refit_plan, event_callback=task_callback)
     refits = reduce_raw_linear_refits(refit_plan, refit_run.outputs)
