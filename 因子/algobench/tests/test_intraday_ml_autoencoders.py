@@ -21,7 +21,7 @@ from algobench.ml.contracts import ContractError
 
 def test_frozen_127_64_k_64_127_contract() -> None:
     contract = AEContract()
-    assert contract.batch_size == 32768 and contract.max_epochs == 100 and contract.patience == 10
+    assert contract.batch_size == 131072 and contract.max_epochs == 100 and contract.patience == 10
     assert contract.device == "injected_from_runtime_compute"
     assert contract.dtype == "float32" and contract.workers == 0
     for dimension in (5, 10, 20, 40):
