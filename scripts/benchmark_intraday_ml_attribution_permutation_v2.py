@@ -307,6 +307,10 @@ def main() -> int:
                 x_train, equal_date_structural_weights(date_codes),
             )
     if args.include_formal_group_inventory:
+        if coefficient is None:
+            coefficient = _ensemble_affine_coefficient(
+                models, feature_count=x.shape[1],
+            )
         if additive_component_scores is None:
             additive_component_scores = _ensemble_additive_component_scores(
                 models, x,
