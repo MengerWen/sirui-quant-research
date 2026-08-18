@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import gc
 import json
 from pathlib import Path
@@ -122,6 +123,10 @@ def main() -> int:
     parser.add_argument("--include-shap", action="store_true")
     parser.add_argument("--cpu-prediction-workers", type=int, default=1)
     parser.add_argument("--compare-serial-prediction-workers", action="store_true")
+    parser.add_argument(
+        "--parallel-lofo-seeds", action="store_true",
+        help="Fit the three formal booster seeds concurrently within one GPU task.",
+    )
     parser.add_argument(
         "--formal-ensemble", action="store_true",
         help="Measure the exact three-seed attribution ensemble prediction path.",
@@ -465,19 +470,28 @@ def main() -> int:
                 lofo_fit_count += 1
             else:
                 reduced_x = np.ascontiguousarray(x_train[:, keep])
-                for seed in (20260804, 20260817, 20260831):
-                    fitted = fit_checkpoint_group(
+                def fit_seed(seed: int):
+                    fitted_group = fit_checkpoint_group(
                         (candidate,), reduced_x, y_train, weight,
                         row_dates=row_dates, seed=seed,
                         frozen_base_row=_base_row(table, candidate),
                         fit_context_id=(
                             f"attribution_lofo_gate:{args.family}:{group_id}"
                         ),
-                        booster_matrix_cache=cache,
+                        booster_matrix_cache=(
+                            {} if args.parallel_lofo_seeds else cache
+                        ),
                         booster_device="cuda", inputs_prevalidated=True,
                     )
-                    predictors.append(fitted[candidate.candidate_id])
-                    lofo_fit_count += 1
+                    return fitted_group[candidate.candidate_id]
+
+                seeds = (20260804, 20260817, 20260831)
+                if args.parallel_lofo_seeds:
+                    with ThreadPoolExecutor(max_workers=3) as executor:
+                        predictors.extend(executor.map(fit_seed, seeds))
+                else:
+                    predictors.extend(fit_seed(seed) for seed in seeds)
+                lofo_fit_count += len(seeds)
             score = np.mean(
                 [fitted.predict(x[:, keep]) for fitted in predictors], axis=0,
             )
@@ -491,8 +505,6 @@ def main() -> int:
             del score, predictors, cache
             if reduced_x is not None:
                 del reduced_x
-            if full_statistics is None:
-                del fitted
             gc.collect()
         lofo_seconds = time.perf_counter() - lofo_started
         lofo_group_count = len(lofo_groups)
@@ -567,6 +579,10 @@ def main() -> int:
         ),
         "formal_lofo_measured": args.include_formal_lofo,
         "formal_lofo_seconds": lofo_seconds,
+        "formal_lofo_seed_fit_workers": (
+            3 if args.parallel_lofo_seeds and args.family in {"lightgbm", "xgboost"}
+            else 1
+        ),
         "formal_lofo_group_seconds": lofo_group_seconds,
         "formal_lofo_group_count": lofo_group_count,
         "formal_lofo_fit_count": lofo_fit_count,
