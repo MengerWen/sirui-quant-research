@@ -172,6 +172,12 @@ def _fit_cost(
         # encoder's 127x64 layers dominate, so dimension-linear scaling would
         # understate K5/K10/K20 work.  Resource calibration conservatively
         # supplies the slowest measured dimension for every AE fit unit.
+        measured_by_dimension = dict(policy.ae_dimension_seconds)
+        dimension = int(hp["dimension"])
+        if measured_by_dimension:
+            if dimension not in measured_by_dimension:
+                raise ContractError("AE dimension has no real-fold unit cost")
+            return float(measured_by_dimension[dimension] * row_scale)
         work_scale = 1.0
     elif family == "weighted_pls":
         work_scale = max(float(hp["dimension"]) / 40.0, 0.125)
