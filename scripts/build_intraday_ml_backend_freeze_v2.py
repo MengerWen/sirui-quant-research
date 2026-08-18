@@ -86,6 +86,40 @@ def _command(*argv: str) -> str:
     return subprocess.check_output(argv, text=True, stderr=subprocess.STDOUT).strip()
 
 
+def _verify_lightgbm_source_patch(
+    source_root: Path, patch_path: Path,
+) -> dict[str, str]:
+    """Require the one checked-in CUDA safety patch and no other source drift."""
+
+    patch = patch_path.resolve()
+    if not patch.is_file():
+        raise RuntimeError(f"LightGBM source patch is absent: {patch}")
+    target = "src/treelearner/cuda/cuda_gradient_discretizer.hpp"
+    changed = _command(
+        "git", "-C", str(source_root), "diff", "--name-only", "--",
+    ).splitlines()
+    untracked = _command(
+        "git", "-C", str(source_root), "ls-files", "--others",
+        "--exclude-standard",
+    ).splitlines()
+    if changed != [target] or untracked:
+        raise RuntimeError(
+            "LightGBM source differs outside the sole approved CUDA buffer patch"
+        )
+    subprocess.check_output(
+        ["git", "-C", str(source_root), "apply", "--reverse", "--check", str(patch)],
+        stderr=subprocess.STDOUT,
+    )
+    source_file = source_root / target
+    return {
+        "path": str(patch),
+        "sha256": _sha256(patch),
+        "target": target,
+        "patched_target_sha256": _sha256(source_file),
+        "reason": "fix_cuda_quantized_gradient_two_int16_values_per_row_allocation",
+    }
+
+
 def _lightgbm_submodules(source_root: Path) -> list[dict[str, Any]]:
     rows: list[dict[str, Any]] = []
     tree = _command("git", "-C", str(source_root), "ls-tree", "-r", "HEAD")
@@ -146,6 +180,7 @@ def main() -> int:
     parser.add_argument("--hist-attribution-repeat-gate", type=Path, required=True)
     parser.add_argument("--lightgbm-wheel", type=Path, required=True)
     parser.add_argument("--lightgbm-source-root", type=Path, required=True)
+    parser.add_argument("--lightgbm-source-patch", type=Path, required=True)
     parser.add_argument("--lightgbm-cmake-cache", type=Path, required=True)
     parser.add_argument("--lightgbm-build-log", type=Path, required=True)
     parser.add_argument("--lightgbm-compiled-library", type=Path, required=True)
@@ -196,8 +231,6 @@ def main() -> int:
         raise RuntimeError("HistGBRT attribution thread repeat gate is not admitted")
 
     source_root = args.lightgbm_source_root.resolve()
-    if _command("git", "-C", str(source_root), "status", "--porcelain"):
-        raise RuntimeError("LightGBM source root is not a clean checkout")
     source_commit = _command("git", "-C", str(source_root), "rev-parse", "HEAD")
     source_tag = _command(
         "git", "-C", str(source_root), "describe", "--tags", "--exact-match", "HEAD",
@@ -206,6 +239,9 @@ def main() -> int:
         "git", "-C", str(source_root), "submodule", "status", "--recursive",
     ).splitlines()
     submodule_checkouts = _lightgbm_submodules(source_root)
+    source_patch = _verify_lightgbm_source_patch(
+        source_root, args.lightgbm_source_patch,
+    )
     compiled_hash = _sha256(args.lightgbm_compiled_library)
     wheel_library_name, wheel_library_hash = _wheel_library_sha256(
         args.lightgbm_wheel
@@ -322,6 +358,7 @@ def main() -> int:
             "source_root": str(source_root),
             "source_commit": source_commit,
             "source_exact_tag": source_tag,
+            "approved_source_patch": source_patch,
             "recursive_submodule_status": submodules,
             "verified_submodule_checkouts": submodule_checkouts,
             "cmake_flag": "-DUSE_CUDA=ON",

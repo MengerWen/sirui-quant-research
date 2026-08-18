@@ -260,6 +260,10 @@ def test_gpu_tasks_recycle_processes_and_isolate_native_backends() -> None:
     assert record["gpu_worker_process_affinity"] == (
         "one_task_per_process_with_family_executor_isolation"
     )
+    assert record["worker_death_grace_seconds"] == 5.0
+    assert record["native_worker_death_policy"] == (
+        "release_all_parent_leases_and_fail_closed"
+    )
 
 
 def test_ready_gpu_lane_reserves_host_tokens_before_higher_cost_cpu_lpt() -> None:

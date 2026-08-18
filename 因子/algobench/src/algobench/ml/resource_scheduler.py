@@ -364,6 +364,7 @@ class ResourceScheduler:
         retry_backoff_seconds: float = 0.0,
         poll_seconds: float = 0.1,
         heartbeat_seconds: float = 30.0,
+        worker_death_grace_seconds: float = 5.0,
         worker_initializer: Callable[..., None] | None = None,
         worker_initargs: tuple[Any, ...] = (),
     ) -> None:
@@ -382,6 +383,7 @@ class ResourceScheduler:
         self.retry_backoff_seconds = retry_backoff_seconds
         self.poll_seconds = poll_seconds
         self.heartbeat_seconds = heartbeat_seconds
+        self.worker_death_grace_seconds = worker_death_grace_seconds
         self.worker_initializer = worker_initializer
         self.worker_initargs = tuple(worker_initargs)
         policy = stage_contract.get("family_policy", {})
@@ -408,6 +410,7 @@ class ResourceScheduler:
         if (
             retry_limit < 0 or retry_backoff_seconds < 0
             or poll_seconds <= 0 or heartbeat_seconds <= 0
+            or worker_death_grace_seconds <= 0
         ):
             raise ContractError("scheduler retry/poll/heartbeat contract is invalid")
         self.events: list[dict[str, Any]] = []
@@ -477,6 +480,7 @@ class ResourceScheduler:
         cpu_used = memory_used = gpu_used = 0
         throttled = False
         announced: set[str] = set()
+        dead_since: dict[Future[Any], float] = {}
         last_heartbeat = time.monotonic()
         gpu_families = tuple(sorted({
             task.family for task in ordered if task.request.gpu_tokens
@@ -664,9 +668,38 @@ class ResourceScheduler:
                                 "pid": pid, "attempt": attempts,
                             })
                     last_heartbeat = now
+                # A native CUDA abort can leave ProcessPoolExecutor's future
+                # unresolved even though its worker PID is already gone. Do
+                # not retain the parent-owned global GPU/CPU/memory lease until
+                # the outer watchdog fires. A short grace avoids racing normal
+                # result hand-off during max_tasks_per_child recycling.
+                for future, (task, _, _, marker, _) in tuple(active.items()):
+                    if future.done() or not marker.is_file():
+                        dead_since.pop(future, None)
+                        continue
+                    pid = int(marker.read_text(encoding="ascii"))
+                    try:
+                        os.kill(pid, 0)
+                    except ProcessLookupError:
+                        first_seen = dead_since.setdefault(future, now)
+                        if now - first_seen >= self.worker_death_grace_seconds:
+                            for candidate, (*_, lease) in active.items():
+                                candidate.cancel()
+                                lease.__exit__(None, None, None)
+                            raise ContractError(
+                                "native worker exited without resolving its task: "
+                                f"task_id={task.task_id}, family={task.family}, pid={pid}"
+                            )
+                    except PermissionError as exc:  # pragma: no cover - formal workers share a UID.
+                        raise ContractError(
+                            f"cannot audit worker liveness for pid={pid}"
+                        ) from exc
+                    else:
+                        dead_since.pop(future, None)
                 done, _ = wait(active, timeout=self.poll_seconds, return_when=FIRST_COMPLETED)
                 for future in done:
                     task, attempts, started, marker, global_lease = active.pop(future)
+                    dead_since.pop(future, None)
                     global_lease.__exit__(None, None, None)
                     request = task.request
                     cpu_used -= request.cpu_tokens
@@ -722,6 +755,8 @@ class ResourceScheduler:
                 "LPT_estimated_cost_desc_then_inventory_order"
             ),
             "heartbeat_seconds": self.heartbeat_seconds,
+            "worker_death_grace_seconds": self.worker_death_grace_seconds,
+            "native_worker_death_policy": "release_all_parent_leases_and_fail_closed",
             "retry_limit": self.retry_limit,
             "retry_backoff_seconds": self.retry_backoff_seconds,
             "worker_read_only_context_initialized_once": (
