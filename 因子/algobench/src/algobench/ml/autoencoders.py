@@ -240,13 +240,14 @@ def _fit_autoencoder_impl(
                     num_workers=0, drop_last=False,
                 )
             else:
-                order = _dataloader_shuffle_indices(len(dataset), generator)
-                batches = (
-                    (
-                        cuda_dataset[0].index_select(0, indices.to(target_device)),
-                        cuda_dataset[1].index_select(0, indices.to(target_device)),
-                    )
-                    for indices in order.split(batch_size)
+                order = _dataloader_shuffle_indices(len(dataset), generator).to(
+                    target_device
+                )
+                shuffled_x = cuda_dataset[0].index_select(0, order)
+                shuffled_weight = cuda_dataset[1].index_select(0, order)
+                batches = zip(
+                    shuffled_x.split(batch_size),
+                    shuffled_weight.split(batch_size),
                 )
             for batch_x, batch_weight in batches:
                 if cuda_dataset is None:
@@ -303,13 +304,14 @@ def _fit_autoencoder_impl(
                 num_workers=0, drop_last=False,
             )
         else:
-            order = _dataloader_shuffle_indices(len(dataset), generator)
-            batches = (
-                (
-                    cuda_dataset[0].index_select(0, indices.to(target_device)),
-                    cuda_dataset[1].index_select(0, indices.to(target_device)),
-                )
-                for indices in order.split(batch_size)
+            order = _dataloader_shuffle_indices(len(dataset), generator).to(
+                target_device
+            )
+            shuffled_x = cuda_dataset[0].index_select(0, order)
+            shuffled_weight = cuda_dataset[1].index_select(0, order)
+            batches = zip(
+                shuffled_x.split(batch_size),
+                shuffled_weight.split(batch_size),
             )
         for batch_x, batch_weight in batches:
             if cuda_dataset is None:
