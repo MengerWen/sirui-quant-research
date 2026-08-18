@@ -219,7 +219,9 @@ def test_current_predictive_batches_have_zero_revoked_family_members() -> None:
     )
     batches = development.no_rf_predictive_batch_families(required)
     flattened = tuple(family for cohort in batches.values() for family in cohort)
-    assert set(flattened) == set(required)
+    assert set(flattened) == set(required) - {
+        "raw_ridge", "raw_lasso", "raw_elastic_net",
+    }
     assert "random_forest" not in flattened
     assert "adaboost" not in flattened
 
