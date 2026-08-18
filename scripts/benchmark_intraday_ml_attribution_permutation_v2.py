@@ -78,7 +78,11 @@ def main() -> int:
     parser.add_argument("--candidate-table", type=Path, required=True)
     parser.add_argument(
         "--family", choices=(
-            "raw_ridge", "regression_tree", "lightgbm", "xgboost",
+            "raw_ridge", "raw_lasso", "raw_elastic_net",
+            "adaptive_lasso", "sparse_group_lasso", "pcr_ridge",
+            "weighted_pls", "regression_tree", "pspline_gam",
+            "ae_ridge", "raw_plus_ae_ridge", "hist_gbrt",
+            "lightgbm", "xgboost",
         ),
         required=True,
     )
@@ -176,6 +180,11 @@ def main() -> int:
         booster_matrix_cache={},
         booster_matrix_cache_root=(
             args.dataset_root / ".performance_cache/booster_matrices"
+        ),
+        ae_device=(
+            "cuda:0" if args.family in {
+                "ae_ridge", "raw_plus_ae_ridge",
+            } else "cpu"
         ),
         booster_device=(
             "cuda" if args.family in {"lightgbm", "xgboost"} else "cpu"
@@ -371,6 +380,7 @@ def main() -> int:
         "schema_version": "intraday_ml_real_attribution_permutation_gate_v2",
         "status": "pass" if equivalent is not False and lofo_rankic_finite else "failed",
         "synthetic_data_used": False,
+        "synthetic_or_sampled_data_used": False,
         "performance_only_row_sampling_used": False,
         "formal_attribution_date_balanced_sample_contract_used": True,
         "all_training_rows_used": True,
