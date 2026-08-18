@@ -103,6 +103,7 @@
     "stochastic_rounding": false,
     "quant_train_renew_leaf": false,
     "bin_construct_sample_cnt": "all_fit_rows",
+    "cross_half_life_bin_reuse": "allowed_only_with_original_H_specific_weights_after_real_fold_bitwise_equivalence",
     "device_type": "cuda",
     "force_col_wise": false,
     "force_row_wise": true,
