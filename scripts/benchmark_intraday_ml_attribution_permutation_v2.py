@@ -82,6 +82,17 @@ def main() -> int:
     )
     parser.add_argument("--include-formal-group-inventory", action="store_true")
     parser.add_argument("--include-formal-lofo", action="store_true")
+    parser.add_argument(
+        "--formal-lofo-only", action="store_true",
+        help=(
+            "Measure only the formal LOFO unit; skip the separately gated "
+            "3,811-call legacy permutation reference."
+        ),
+    )
+    parser.add_argument(
+        "--correlation-clusters", type=Path,
+        help="Frozen TRAIN_ONLY_CORRELATION_CLUSTERS.json from structural diagnosis.",
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--include-shap", action="store_true")
     parser.add_argument(
@@ -90,6 +101,12 @@ def main() -> int:
         default=TREE_SHAP_FEATURE_PERTURBATION,
     )
     args = parser.parse_args()
+    if args.formal_lofo_only and (
+        not args.include_formal_lofo or args.correlation_clusters is None
+    ):
+        raise RuntimeError(
+            "formal LOFO-only measurement requires LOFO and frozen clusters"
+        )
 
     manifest_path = args.dataset_root / "dataset/MANIFEST.json"
     folds_path = args.dataset_root / "NESTED_FOLDS.json"
@@ -150,37 +167,62 @@ def main() -> int:
         name: [index] for index, name in enumerate(manifest["feature_ids"])
     }
     predict = model.predict
-    reference_started = time.perf_counter()
-    reference = within_date_permutation(
-        predict, x, y, dates, groups, repeats=30,
-        prediction_batch_repeats=1,
-    )
-    reference_seconds = time.perf_counter() - reference_started
-    coefficient = _ensemble_affine_coefficient(
-        [model], feature_count=x.shape[1],
-    )
-    optimized_started = time.perf_counter()
-    optimized = within_date_permutation(
-        predict, x, y, dates, groups, repeats=30,
-        affine_coefficient=coefficient,
-        prediction_batch_repeats=30,
-    )
-    optimized_seconds = time.perf_counter() - optimized_started
-    equivalent = _numeric_frame_equal(reference, optimized)
+    reference_seconds = 0.0
+    optimized_seconds = 0.0
+    coefficient = None
+    equivalent: bool | None = None
+    if not args.formal_lofo_only:
+        reference_started = time.perf_counter()
+        reference = within_date_permutation(
+            predict, x, y, dates, groups, repeats=30,
+            prediction_batch_repeats=1,
+        )
+        reference_seconds = time.perf_counter() - reference_started
+        coefficient = _ensemble_affine_coefficient(
+            [model], feature_count=x.shape[1],
+        )
+        optimized_started = time.perf_counter()
+        optimized = within_date_permutation(
+            predict, x, y, dates, groups, repeats=30,
+            affine_coefficient=coefficient,
+            prediction_batch_repeats=30,
+        )
+        optimized_seconds = time.perf_counter() - optimized_started
+        equivalent = _numeric_frame_equal(reference, optimized)
     formal_group_seconds = 0.0
     formal_group_label_count = 0
     formal_group_canonical_count = 0
     formal_group_prediction_calls = 0
     clusters: dict[str, list[int]] = {}
+    correlation_clusters_sha256 = None
     if args.include_formal_group_inventory or args.include_formal_lofo:
-        date_values, date_codes = np.unique(
-            np.asarray(row_dates, dtype=str), return_inverse=True,
-        )
-        if len(date_values) != len(outer["train_dates"]):
-            raise RuntimeError("formal attribution training-date coverage differs")
-        clusters = weighted_correlation_clusters(
-            x_train, equal_date_structural_weights(date_codes),
-        )
+        if args.correlation_clusters is not None:
+            frozen_clusters = json.loads(
+                args.correlation_clusters.read_text(encoding="utf-8")
+            )
+            if frozen_clusters.get("schema_version") != (
+                "intraday_ml_train_only_correlation_clusters_v1"
+            ):
+                raise RuntimeError("frozen correlation-cluster schema differs")
+            raw_clusters = frozen_clusters.get("folds", {}).get(outer["fold_id"])
+            if not isinstance(raw_clusters, dict) or not raw_clusters:
+                raise RuntimeError("largest outer-fold clusters are absent")
+            clusters = {
+                str(name): [int(value) for value in values]
+                for name, values in raw_clusters.items()
+            }
+            correlation_clusters_sha256 = sha256_file(
+                args.correlation_clusters
+            )
+        else:
+            date_values, date_codes = np.unique(
+                np.asarray(row_dates, dtype=str), return_inverse=True,
+            )
+            if len(date_values) != len(outer["train_dates"]):
+                raise RuntimeError("formal attribution training-date coverage differs")
+            clusters = weighted_correlation_clusters(
+                x_train, equal_date_structural_weights(date_codes),
+            )
     if args.include_formal_group_inventory:
         layer_groups = {
             "L1": list(range(0, 47)), "L2": list(range(47, 51)),
@@ -290,7 +332,7 @@ def main() -> int:
         shap_seconds = time.perf_counter() - shap_started
     payload = {
         "schema_version": "intraday_ml_real_attribution_permutation_gate_v2",
-        "status": "pass" if equivalent else "failed",
+        "status": "pass" if equivalent is not False and lofo_rankic_finite else "failed",
         "synthetic_data_used": False,
         "performance_only_row_sampling_used": False,
         "formal_attribution_date_balanced_sample_contract_used": True,
@@ -304,13 +346,19 @@ def main() -> int:
         "candidate_order": candidate.order,
         "half_life_H": candidate.half_life,
         "fit_seconds": fit_seconds,
-        "reference_prediction_calls": 1 + 127 * 30,
+        "permutation_equivalence_measured": not args.formal_lofo_only,
+        "reference_prediction_calls": 0 if args.formal_lofo_only else 1 + 127 * 30,
         "optimized_prediction_calls": (
-            1 if coefficient is not None else 1 + 127
+            0 if args.formal_lofo_only else (
+                1 if coefficient is not None else 1 + 127
+            )
         ),
         "reference_seconds": reference_seconds,
         "optimized_seconds": optimized_seconds,
-        "speedup": reference_seconds / optimized_seconds,
+        "speedup": (
+            None if args.formal_lofo_only
+            else reference_seconds / optimized_seconds
+        ),
         "formal_group_inventory_measured": args.include_formal_group_inventory,
         "formal_group_seconds": formal_group_seconds,
         "formal_group_output_label_count": formal_group_label_count,
@@ -322,6 +370,7 @@ def main() -> int:
         "formal_lofo_group_count": lofo_group_count,
         "formal_lofo_fit_count": lofo_fit_count,
         "formal_lofo_rankic_finite": lofo_rankic_finite,
+        "correlation_clusters_sha256": correlation_clusters_sha256,
         "shap_required": args.include_shap,
         "shap_feature_perturbation": args.shap_feature_perturbation,
         "shap_seconds": shap_seconds,
@@ -337,7 +386,7 @@ def main() -> int:
     }
     atomic_write_json(args.output, payload)
     print(json.dumps(payload, sort_keys=True))
-    return 0 if equivalent else 2
+    return 0 if payload["status"] == "pass" else 2
 
 
 if __name__ == "__main__":
