@@ -11,7 +11,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
-from algobench.ml.artifacts import atomic_write_json, sha256_file
+from algobench.ml.artifacts import (
+    atomic_write_json, sha256_file, verify_declared_artifact,
+)
 from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle
 from algobench.ml.development_dag import (
     DEVELOPMENT_REQUIRED_STAGES, validate_development_stage_runs,
@@ -75,12 +77,25 @@ def main() -> int:
 
         def verify_registered(item: dict[str, object]) -> None:
             path = audit_path(item["path"])
-            if not path.is_file() or sha256_file(path) != item["sha256"]:
-                raise ContractError(f"registered artifact differs: {item.get('role')}")
+            verify_declared_artifact(item, path_override=path)
 
         for run in manifest["runs"]:
             mounted_result = audit_path(run["result_path"])
-            if not mounted_result.is_file() or sha256_file(mounted_result) != run["result_sha256"]:
+            result_artifacts = [
+                item for item in run.get("artifacts", ())
+                if str(item.get("path")) == str(run["result_path"])
+            ]
+            if len(result_artifacts) == 1:
+                verify_declared_artifact(
+                    result_artifacts[0], path_override=mounted_result,
+                )
+                result_identity = str(result_artifacts[0]["sha256"])
+            else:
+                result_identity = (
+                    sha256_file(mounted_result)
+                    if mounted_result.is_file() else ""
+                )
+            if result_identity != run["result_sha256"]:
                 raise ContractError(f"registered Development result differs: {run['run_id']}")
             for parent in run.get("parent_artifacts", ()):
                 producer = eligible.get(parent.get("producer_run_id"))

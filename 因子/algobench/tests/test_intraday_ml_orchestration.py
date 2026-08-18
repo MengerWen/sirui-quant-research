@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -12,7 +13,7 @@ import pytest
 
 from algobench.ml.artifacts import (
     atomic_write_json, create_screened_study_manifest, create_study_manifest,
-    sha256_file,
+    seal_declared_artifact, sha256_file, verify_declared_artifact,
 )
 from algobench.ml.contracts import ContractError
 from algobench.ml.freeze import CapabilityError
@@ -86,6 +87,24 @@ def test_unique_study_run_topology_and_atomic_cas_registration(tmp_path) -> None
     with pytest.raises(ContractError, match="compare-and-swap"):
         register_terminated_run(study, expected_manifest_sha256=manifest_hash, run_id="other", stage="raw_linear", status="failed", result_path=result_path, parent_artifacts=[], artifacts=[], validator_passed=False)
     assert updated == sha256_file(study / "STUDY_MANIFEST.json")
+
+
+def test_sealed_artifact_reuses_streamed_hash_until_stat_identity_changes(
+    tmp_path: Path,
+) -> None:
+    path = tmp_path / "large-result.parquet"
+    path.write_bytes(b"real-stage-payload" * 4096)
+    identity = seal_declared_artifact(
+        path, role="development_oof:raw_linear", producer_run_id="run-1",
+    )
+    assert identity["sha256"] == sha256_file(path)
+    assert int(identity["mode"]) & 0o222 == 0
+    verify_declared_artifact(identity)
+
+    observed = path.stat()
+    os.utime(path, ns=(observed.st_atime_ns, observed.st_mtime_ns + 1))
+    with pytest.raises(ContractError, match="stat identity changed"):
+        verify_declared_artifact(identity)
 
 
 def test_freeze_precedes_prediction_seal_and_first_final_access(tmp_path) -> None:

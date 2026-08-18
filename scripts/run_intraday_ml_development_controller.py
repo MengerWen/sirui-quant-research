@@ -22,7 +22,9 @@ from typing import Any, Mapping
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
-from algobench.ml.artifacts import atomic_write_json, sha256_file
+from algobench.ml.artifacts import (
+    atomic_write_json, seal_declared_artifact, sha256_file,
+)
 from algobench.ml.contracts import (
     ContractError, StepReview, load_no_rf_contract_bundle, validate_source_review,
 )
@@ -716,10 +718,9 @@ def main() -> int:
                     raise ContractError(
                         f"stage artifact is absent/empty: {stage}/{role}"
                     )
-                artifacts.append({
-                    "role": role, "producer_run_id": run_id,
-                    "path": str(path.resolve()), "sha256": sha256_file(path),
-                })
+                artifacts.append(seal_declared_artifact(
+                    path, role=role, producer_run_id=run_id,
+                ))
             result_role = DEVELOPMENT_STAGE_RESULT_ROLES[stage]
             result_path = next(
                 Path(item["path"]) for item in artifacts

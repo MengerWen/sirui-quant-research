@@ -214,10 +214,62 @@ def update_study_manifest(study_root: Path, *, expected_sha256: str, mutate: Cal
         return atomic_write_json(manifest_path, manifest)
 
 
-def verify_declared_artifact(item: Mapping[str, Any]) -> None:
+SEALED_ARTIFACT_FIELDS = {
+    "size_bytes", "mtime_ns", "mode", "sha256_verification",
+}
+
+
+def seal_declared_artifact(
+    path: Path, *, role: str, producer_run_id: str,
+) -> dict[str, Any]:
+    """Hash a completed artifact once, then seal and bind its file identity."""
+
+    target = Path(path).resolve()
+    if not target.is_file() or target.stat().st_size <= 0:
+        raise ContractError(f"artifact is absent or empty: {target}")
+    digest = sha256_file(target)
+    target.chmod(0o444)
+    observed = target.stat()
+    mode = observed.st_mode & 0o777
+    if mode & 0o222:
+        raise ContractError(f"artifact read-only seal failed: {target}")
+    return {
+        "role": role,
+        "producer_run_id": producer_run_id,
+        "path": str(target),
+        "sha256": digest,
+        "size_bytes": int(observed.st_size),
+        "mtime_ns": int(observed.st_mtime_ns),
+        "mode": mode,
+        "sha256_verification": "streamed_once_then_read_only_stat_sealed_v1",
+    }
+
+
+def verify_declared_artifact(
+    item: Mapping[str, Any], *, path_override: Path | None = None,
+) -> None:
     required = {"role", "producer_run_id", "path", "sha256"}
     if required - set(item):
         raise ContractError("declared artifact identity is incomplete")
-    path = Path(str(item["path"]))
+    path = Path(str(item["path"])) if path_override is None else Path(path_override)
+    sealed_fields = SEALED_ARTIFACT_FIELDS.intersection(item)
+    if sealed_fields:
+        if sealed_fields != SEALED_ARTIFACT_FIELDS or not path.is_file():
+            raise ContractError(f"sealed artifact identity is incomplete: {path}")
+        observed = path.stat()
+        mode = observed.st_mode & 0o777
+        valid = (
+            item.get("sha256_verification")
+            == "streamed_once_then_read_only_stat_sealed_v1"
+            and isinstance(item.get("sha256"), str)
+            and len(str(item["sha256"])) == 64
+            and int(item["size_bytes"]) == int(observed.st_size)
+            and int(item["mtime_ns"]) == int(observed.st_mtime_ns)
+            and int(item["mode"]) == mode
+            and mode & 0o222 == 0
+        )
+        if not valid:
+            raise ContractError(f"sealed artifact stat identity changed: {path}")
+        return
     if not path.is_file() or sha256_file(path) != item["sha256"]:
         raise ContractError(f"declared artifact is missing or changed: {path}")

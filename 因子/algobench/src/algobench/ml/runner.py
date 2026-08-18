@@ -101,9 +101,17 @@ def register_terminated_run(
         verify_declared_artifact(item)
     if not result_path.is_file():
         raise ContractError("terminated run result/failure evidence is missing")
+    result_artifacts = [
+        item for item in artifacts
+        if Path(str(item.get("path", ""))).resolve() == result_path.resolve()
+    ]
+    result_sha256 = (
+        str(result_artifacts[0]["sha256"])
+        if len(result_artifacts) == 1 else sha256_file(result_path)
+    )
     record = {
         "run_id": run_id, "stage": stage, "status": status, "result_path": str(result_path.resolve()),
-        "result_sha256": sha256_file(result_path), "parent_artifacts": list(parent_artifacts),
+        "result_sha256": result_sha256, "parent_artifacts": list(parent_artifacts),
         "artifacts": list(artifacts), "validator_passed": bool(validator_passed),
         "eligible_as_parent": status == "complete" and validator_passed,
         "parent_eligibility_scope": (
