@@ -71,6 +71,7 @@ def test_fine_executor_fits_one_ae_and_two_statistics_for_all_shared_heads(
     def fake_fit(*args, **kwargs):
         nonlocal fit_calls
         fit_calls += 1
+        assert args[0].dtype == np.float32
         return FakeAutoencoder().to(kwargs["device"]), {"selected_epoch": 1}
 
     original_statistics = execution.prepare_weighted_sufficient_statistics

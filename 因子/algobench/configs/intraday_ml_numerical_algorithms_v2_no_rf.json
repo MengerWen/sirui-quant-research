@@ -185,6 +185,7 @@
     "contract_change_reason": "real_largest_fold_measurement_showed_dimension_scaling_was_invalid; one complete all-row batch was faster than the prior 262144-row contract and is required to support the three-hour full Development gate",
     "cross_backend_or_prior_batch_equivalence_claimed": false,
     "ridge_head_sufficient_statistics_backend": "cuda_float64_single_combined_raw_plus_latent_gram",
+    "task_local_training_feature_tensor_reuse": "reuse_full_refit_cuda_tensor_for_immediate_encoder_statistics_without_second_float32_conversion_or_host_to_device_copy",
     "ridge_head_statistics_reuse": "one_combined_gram_supplies_all_nine_ae_ridge_and_all_nine_raw_plus_ae_ridge_lambdas",
     "validation_prediction": "concatenate_each_validation_day_once_then_one_encoding_and_one_coefficient_matrix_gemm_per_representation_head_family",
     "ridge_head_cpu_reference_equivalence_required": true,

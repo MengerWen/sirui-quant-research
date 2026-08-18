@@ -194,6 +194,29 @@ def fit_autoencoder(
     )
 
 
+def fit_autoencoder_with_cuda_training_features(
+    x: np.ndarray,
+    row_dates: Sequence[object],
+    sample_weight: np.ndarray,
+    *,
+    latent_dimension: int,
+    seed: int,
+    device: str = "cuda:0",
+    batch_size: int = AEContract.batch_size,
+) -> tuple[Any, dict[str, Any], Any]:
+    """Return the task-local full-fit CUDA tensor for immediate encoding reuse."""
+    if device != "cuda:0":
+        raise ContractError("CUDA training-feature reuse requires cuda:0")
+    result = _fit_autoencoder_impl(
+        x, row_dates, sample_weight, latent_dimension=latent_dimension, seed=seed,
+        monitor_early_stopping=True, device=device, batch_size=batch_size,
+        canonical_full_batch_order=True, return_cuda_training_features=True,
+    )
+    if len(result) != 3:
+        raise ContractError("AE CUDA training-feature reuse result is incomplete")
+    return result
+
+
 def _cuda_epoch_batches(
     tensors: tuple[Any, Any], batch_size: int, generator: Any, *,
     canonical_full_batch_order: bool,
@@ -224,7 +247,8 @@ def _fit_autoencoder_impl(
     device: str = "cpu",
     batch_size: int = AEContract.batch_size,
     canonical_full_batch_order: bool = True,
-) -> tuple[Any, dict[str, Any]]:
+    return_cuda_training_features: bool = False,
+) -> tuple[Any, dict[str, Any]] | tuple[Any, dict[str, Any], Any]:
     """Implementation seam retaining the full-monitor reference for equivalence tests."""
     require_torch()
     import torch
@@ -346,7 +370,12 @@ def _fit_autoencoder_impl(
             row_loss = torch.mean((reconstruction - batch_x) ** 2, dim=1)
             loss = torch.sum(batch_weight * row_loss) / torch.sum(batch_weight)
             loss.backward(); torch.nn.utils.clip_grad_norm_(full.parameters(), 5.0); optimizer.step()
-    return full, {"selected_epoch": best_epoch, "monitor_dates": tuple(monitor_dates), "monitor_losses": monitor_losses, "full_refit_from_scratch": True, "device": device, "batch_size": batch_size, "canonical_full_batch_order": canonical_full_batch_order, "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(), "float32_matmul_precision": torch.get_float32_matmul_precision()}
+    record = {"selected_epoch": best_epoch, "monitor_dates": tuple(monitor_dates), "monitor_losses": monitor_losses, "full_refit_from_scratch": True, "device": device, "batch_size": batch_size, "canonical_full_batch_order": canonical_full_batch_order, "deterministic_algorithms": torch.are_deterministic_algorithms_enabled(), "float32_matmul_precision": torch.get_float32_matmul_precision()}
+    if return_cuda_training_features:
+        if cuda_dataset is None:
+            raise ContractError("AE CUDA training features are unavailable")
+        return full, record, cuda_dataset[0]
+    return full, record
 
 
 def conditional_ae_architecture(latent_dimension: int) -> dict[str, Any]:

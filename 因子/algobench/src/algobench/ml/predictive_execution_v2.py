@@ -12,7 +12,9 @@ import numpy as np
 import pandas as pd
 
 from .artifacts import atomic_write_json, sha256_file
-from .autoencoders import fit_autoencoder
+from .autoencoders import (
+    fit_autoencoder, fit_autoencoder_with_cuda_training_features,
+)
 from .backend_contract import family_backend
 from .bootstrap import paired_one_se
 from .contracts import ContractError, logical_hash
@@ -395,11 +397,21 @@ def _fit_shared_ae_candidates(
     statistics_seconds = 0.0
     for (half_life, dimension), group in grouped.items():
         x, y, weight, row_dates = fit_data[half_life]
+        x_float32 = np.asarray(x, dtype=np.float32)
         started = time.perf_counter()
-        model, _ = fit_autoencoder(
-            x, row_dates, weight, latent_dimension=dimension, seed=seed,
-            device=device,
-        )
+        cuda_training_features = None
+        if device == "cuda:0":
+            model, _, cuda_training_features = (
+                fit_autoencoder_with_cuda_training_features(
+                    x_float32, row_dates, weight, latent_dimension=dimension,
+                    seed=seed, device=device,
+                )
+            )
+        else:
+            model, _ = fit_autoencoder(
+                x_float32, row_dates, weight, latent_dimension=dimension,
+                seed=seed, device=device,
+            )
         solve_seconds += time.perf_counter() - started
 
         started = time.perf_counter()
@@ -408,7 +420,9 @@ def _fit_shared_ae_candidates(
         model.eval()
         with torch.no_grad():
             latent_tensor = model.encoder(
-                torch.from_numpy(np.asarray(x, dtype=np.float32)).to(device),
+                cuda_training_features
+                if cuda_training_features is not None
+                else torch.from_numpy(x_float32).to(device),
             )
         if device == "cuda:0":
             stats_by_family = _prepare_ae_cuda_statistics(
