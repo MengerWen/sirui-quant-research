@@ -24,6 +24,7 @@ from algobench.ml.development import (
 )
 from algobench.ml.model_adapters import fit_checkpoint_group_result
 from algobench.ml.splits import inner_walk_forward
+from algobench.ml.tree_models import GPU_BOOSTER_HOST_THREADS
 from benchmark_intraday_ml_real_concurrency_v2 import _one_real_tree
 
 
@@ -72,20 +73,37 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset-root", type=Path, required=True)
     parser.add_argument("--candidate-table", type=Path, required=True)
+    parser.add_argument(
+        "--cpu-workers", type=int,
+        default=12 - GPU_BOOSTER_HOST_THREADS,
+    )
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if not 1 <= args.cpu_workers <= 12 - GPU_BOOSTER_HOST_THREADS:
+        raise RuntimeError("CPU overlap workers exceed frozen token capacity")
     positional = (str(args.dataset_root), str(args.candidate_table))
 
     started = time.perf_counter()
-    cpu = _one_real_tree(*positional)
+    with ProcessPoolExecutor(max_workers=args.cpu_workers) as executor:
+        cpu_futures = [
+            executor.submit(_one_real_tree, *positional)
+            for _ in range(args.cpu_workers)
+        ]
+        cpu_results = [future.result() for future in cpu_futures]
+    cpu_batch_wall = time.perf_counter() - started
+    started = time.perf_counter()
     gpu = _one_real_xgboost(*positional)
-    serial_wall = time.perf_counter() - started
+    gpu_serial_wall = time.perf_counter() - started
+    serial_wall = cpu_batch_wall + gpu_serial_wall
 
     started = time.perf_counter()
-    with ProcessPoolExecutor(max_workers=2) as executor:
-        cpu_future = executor.submit(_one_real_tree, *positional)
+    with ProcessPoolExecutor(max_workers=args.cpu_workers + 1) as executor:
+        cpu_futures = [
+            executor.submit(_one_real_tree, *positional)
+            for _ in range(args.cpu_workers)
+        ]
         gpu_future = executor.submit(_one_real_xgboost, *positional)
-        concurrent_cpu = cpu_future.result()
+        concurrent_cpu = [future.result() for future in cpu_futures]
         concurrent_gpu = gpu_future.result()
     concurrent_wall = time.perf_counter() - started
     payload = {
@@ -94,16 +112,25 @@ def main() -> int:
         "synthetic_or_sampled_data_used": False,
         "training_rows": 777_192,
         "feature_count": 127,
+        "cpu_workers": args.cpu_workers,
+        "gpu_booster_host_threads": GPU_BOOSTER_HOST_THREADS,
+        "total_reserved_cpu_tokens": (
+            args.cpu_workers + GPU_BOOSTER_HOST_THREADS
+        ),
         "cpu_family": "regression_tree",
         "gpu_family": "xgboost",
         "serial": {
             "wall_seconds": serial_wall,
-            "cpu_task_seconds": cpu["wall_seconds"],
+            "cpu_batch_wall_seconds": cpu_batch_wall,
+            "cpu_task_seconds": [row["wall_seconds"] for row in cpu_results],
             "gpu_task_seconds": gpu["wall_seconds"],
+            "gpu_process_wall_seconds": gpu_serial_wall,
         },
         "concurrent": {
             "wall_seconds": concurrent_wall,
-            "cpu_task_seconds": concurrent_cpu["wall_seconds"],
+            "cpu_task_seconds": [
+                row["wall_seconds"] for row in concurrent_cpu
+            ],
             "gpu_task_seconds": concurrent_gpu["wall_seconds"],
         },
         "overlap_efficiency": serial_wall / concurrent_wall,
