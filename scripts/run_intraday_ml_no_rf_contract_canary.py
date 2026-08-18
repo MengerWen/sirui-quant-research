@@ -179,6 +179,9 @@ def main() -> int:
             "train_dates": list(max(
                 source_folds, key=lambda item: len(item["train_dates"]),
             )["train_dates"]),
+            "validation_dates": list(max(
+                source_folds, key=lambda item: len(item["train_dates"]),
+            )["validation_dates"]),
         }],
         "inner_folds": [{
             "outer_fold_id": str(selection_context["outer_fold"]),
