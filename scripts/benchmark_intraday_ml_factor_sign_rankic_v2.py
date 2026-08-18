@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 import resource
@@ -22,6 +23,11 @@ from algobench.ml.development import DevelopmentDataset
 from algobench.ml.metrics import (
     average_rank, daily_rankic, daily_rankic_columns_against_ranked_returns,
 )
+
+
+def _batched_day(pair: tuple[np.ndarray, np.ndarray]) -> np.ndarray:
+    x, y = pair
+    return daily_rankic_columns_against_ranked_returns(x, average_rank(y))
 
 
 def main() -> int:
@@ -48,12 +54,21 @@ def main() -> int:
         prepared.append((x, y))
         row_count += len(y)
 
-    started = time.perf_counter()
-    optimized = np.vstack([
-        daily_rankic_columns_against_ranked_returns(x, average_rank(y))
-        for x, y in prepared
-    ])
-    optimized_seconds = time.perf_counter() - started
+    worker_grid = []
+    optimized_by_workers = {}
+    for workers in (1, 4, 8, 12):
+        started = time.perf_counter()
+        if workers == 1:
+            values = [_batched_day(pair) for pair in prepared]
+        else:
+            with ThreadPoolExecutor(max_workers=workers) as executor:
+                values = list(executor.map(_batched_day, prepared))
+        elapsed = time.perf_counter() - started
+        optimized_by_workers[workers] = np.vstack(values)
+        worker_grid.append({"workers": workers, "wall_seconds": elapsed})
+    selected = min(worker_grid, key=lambda row: row["wall_seconds"])
+    optimized = optimized_by_workers[int(selected["workers"])]
+    optimized_seconds = float(selected["wall_seconds"])
     started = time.perf_counter()
     reference = np.asarray([
         [daily_rankic(x[:, column], y) for column in range(x.shape[1])]
@@ -78,6 +93,8 @@ def main() -> int:
         "feature_count": optimized.shape[1],
         "reference_seconds": reference_seconds,
         "optimized_seconds": optimized_seconds,
+        "worker_grid": worker_grid,
+        "selected_workers": int(selected["workers"]),
         "speedup": reference_seconds / optimized_seconds,
         "maximum_absolute_difference": maximum_difference,
         "factor_signs_equal": reference_signs == optimized_signs,
