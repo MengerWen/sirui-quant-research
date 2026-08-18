@@ -99,7 +99,10 @@
     "autoencoder": {
       "device": "cuda:0",
       "deterministic_algorithms": "required_or_runtime_error",
-      "cpu_fallback_within_same_study": "forbidden"
+      "cpu_fallback_within_same_study": "forbidden",
+      "batch_size": 32768,
+      "optimizer_backend": "torch_fused_adamw",
+      "same_backend_bitwise_repeatability": "required"
     },
     "pspline_gam": {
       "candidate_backends": ["cpu_small_matrix", "cuda_small_matrix"],

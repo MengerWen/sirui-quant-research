@@ -27,7 +27,7 @@ class AEContract:
     weight_decay: float = 0.0001
     betas: tuple[float, float] = (0.9, 0.999)
     epsilon: float = 1e-8
-    batch_size: int = 8192
+    batch_size: int = 32768
     max_epochs: int = 100
     patience: int = 10
     relative_min_delta: float = 1e-5
@@ -218,7 +218,11 @@ def _fit_autoencoder_impl(
     monitor_mask = np.isin(dates, monitor_dates)
 
     def train_epochs(model, mask: np.ndarray, epochs: int, *, phase: str) -> list[float]:
-        optimizer = torch.optim.AdamW(model.parameters(), lr=0.001, weight_decay=0.0001, betas=(0.9, 0.999), eps=1e-8, amsgrad=False)
+        optimizer = torch.optim.AdamW(
+            model.parameters(), lr=0.001, weight_decay=0.0001,
+            betas=(0.9, 0.999), eps=1e-8, amsgrad=False,
+            fused=target_device.type == "cuda",
+        )
         dataset = TensorDataset(torch.from_numpy(features[mask]), torch.from_numpy(weights[mask]))
         cuda_dataset = (
             (dataset.tensors[0].to(target_device), dataset.tensors[1].to(target_device))
@@ -288,7 +292,11 @@ def _fit_autoencoder_impl(
     full = build_autoencoder(latent_dimension, seed=seed, device=device)
     # During fixed-epoch refit, monitor rows are part of training; disable monitoring by reusing all rows
     # and a temporary empty monitor path through an explicit local loop.
-    optimizer = torch.optim.AdamW(full.parameters(), lr=0.001, weight_decay=0.0001, betas=(0.9, 0.999), eps=1e-8, amsgrad=False)
+    optimizer = torch.optim.AdamW(
+        full.parameters(), lr=0.001, weight_decay=0.0001,
+        betas=(0.9, 0.999), eps=1e-8, amsgrad=False,
+        fused=target_device.type == "cuda",
+    )
     dataset = TensorDataset(torch.from_numpy(features), torch.from_numpy(weights))
     cuda_dataset = (
         (dataset.tensors[0].to(target_device), dataset.tensors[1].to(target_device))

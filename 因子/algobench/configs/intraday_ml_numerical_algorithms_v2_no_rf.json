@@ -122,6 +122,21 @@
       "silent_candidate_removal": "forbidden"
     }
   },
+  "autoencoder_cuda": {
+    "device": "cuda:0",
+    "dtype": "float32",
+    "batch_size": 32768,
+    "optimizer": "AdamW",
+    "fused_optimizer": true,
+    "max_epochs": 100,
+    "patience": 10,
+    "seed_inventory_unchanged": true,
+    "candidate_axes_unchanged": true,
+    "precision_relaxation": false,
+    "contract_change_reason": "real_largest_fold_measurement_showed_dimension_scaling_was_invalid_and_batch_8192_could_not_support_the_three_hour_full_development_gate",
+    "cross_backend_or_prior_batch_equivalence_claimed": false,
+    "same_gpu_driver_library_seed_bitwise_repeatability_required": true
+  },
   "pspline_gam": {
     "full_row_basis_sufficient_statistics": "required",
     "lambda_path_solver": "exact_dense_penalized_normal_equation_from_shared_small_matrices",

@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file
-from algobench.ml.autoencoders import fit_autoencoder
+from algobench.ml.autoencoders import AEContract, fit_autoencoder
 from algobench.ml.development import DevelopmentDataset, _fold_payload, _parse_dates
 from algobench.ml.splits import inner_walk_forward
 
@@ -62,14 +62,16 @@ def worker(args: argparse.Namespace) -> int:
         latent_dimension=args.latent_dimension,
         seed=args.seed,
         device="cuda:0",
-        batch_size=8192,
+        batch_size=AEContract.batch_size,
     )
     torch.cuda.synchronize()
     wall = time.perf_counter() - started
     model.eval()
     with torch.no_grad():
         probe = model.encoder(
-            torch.from_numpy(np.asarray(x[:8192], dtype=np.float32)).to("cuda:0")
+            torch.from_numpy(
+                np.asarray(x[:AEContract.batch_size], dtype=np.float32)
+            ).to("cuda:0")
         ).cpu().numpy()
     payload = {
         "schema_version": "intraday_ml_real_ae_gpu_worker_v2",

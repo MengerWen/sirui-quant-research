@@ -60,7 +60,7 @@ def test_ae_task_trains_and_encodes_once_for_both_families_and_all_lambdas(
             "selected_epoch": 7,
             "monitor_dates": _dates()[-20:],
             "device": kwargs["device"],
-            "batch_size": 8192,
+            "batch_size": 32768,
             "deterministic_algorithms": True,
         }
 
