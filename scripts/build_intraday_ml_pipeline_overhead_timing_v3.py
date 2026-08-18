@@ -9,6 +9,9 @@ from pathlib import Path
 import sys
 from typing import Any, Mapping
 
+import numpy as np
+import pandas as pd
+
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
@@ -69,14 +72,55 @@ def _row_count_by_date(manifest: Mapping[str, Any]) -> dict[str, int]:
     return rows
 
 
+def _fit_row_count_by_date(manifest: Mapping[str, Any]) -> dict[str, int]:
+    """Count the exact data-valid/evaluation rows used by fit_data."""
+
+    development = set(str(value) for value in manifest["development_dates"])
+    features = {
+        str(item["date"]): Path(str(item["path"]))
+        for item in manifest["transformed_feature_shards"]
+        if str(item["date"]) in development
+    }
+    labels = {
+        str(item["date"]): Path(str(item["path"]))
+        for item in manifest["development_label_shards"]
+        if str(item["date"]) in development
+    }
+    if set(features) != development or set(labels) != development:
+        raise RuntimeError("fit row-count shard coverage differs")
+    result: dict[str, int] = {}
+    for day in sorted(development):
+        x = pd.read_parquet(features[day], columns=[
+            "all_alpha_features_missing", "feature_cross_section_valid",
+        ])
+        y = pd.read_parquet(labels[day], columns=[
+            "raw_return", "label_valid", "target_cross_section_valid",
+        ])
+        eligible = (
+            ~x["all_alpha_features_missing"].to_numpy(dtype=bool)
+            & y["label_valid"].to_numpy(dtype=bool)
+            & np.isfinite(y["raw_return"].to_numpy(dtype=np.float64))
+        )
+        prediction_rows = int((~x["all_alpha_features_missing"]).sum())
+        valid = (
+            bool(x["feature_cross_section_valid"].all())
+            and bool(y["target_cross_section_valid"].all())
+            and int(eligible.sum()) >= max(1000, int(np.ceil(0.5 * prediction_rows)))
+        )
+        result[day] = int(eligible.sum()) if valid else 0
+    return result
+
+
 def _attribution_projection(
-    *, folds: Mapping[str, Any], row_count: Mapping[str, int],
+    *, folds: Mapping[str, Any], fit_row_count: Mapping[str, int],
     group: Mapping[str, Mapping[str, Any]],
     lofo: Mapping[str, Mapping[str, Any]],
 ) -> tuple[float, dict[str, Any]]:
     outers = tuple(folds["outer_folds"])
     largest = max(outers, key=lambda item: len(item["train_dates"]))
-    measured_train_rows = sum(row_count[str(day)] for day in largest["train_dates"])
+    measured_train_rows = sum(
+        fit_row_count[str(day)] for day in largest["train_dates"]
+    )
     measured_sample_rows = 128 * len(largest["validation_dates"])
     if measured_train_rows != 800_171 or measured_sample_rows != 1_536:
         raise RuntimeError("largest outer-fold attribution scale differs")
@@ -119,7 +163,9 @@ def _attribution_projection(
                 raise RuntimeError(f"formal LOFO evidence differs: {family}")
             base = float(measured_lofo["formal_lofo_seconds"])
             for index, outer in enumerate(outers):
-                train_rows = sum(row_count[str(day)] for day in outer["train_dates"])
+                train_rows = sum(
+                    fit_row_count[str(day)] for day in outer["train_dates"]
+                )
                 seconds = base * train_rows / measured_train_rows
                 projected_lofo += seconds
                 fold_rows[index]["training_rows"] = train_rows
@@ -173,6 +219,7 @@ def main() -> int:
     folds = _read(folds_path)
     dataset_hash = sha256_file(manifest_path)
     rows = _row_count_by_date(manifest)
+    fit_rows = _fit_row_count_by_date(manifest)
     if len(manifest["development_dates"]) != 292 or sum(rows.values()) != 837_908:
         raise RuntimeError("frozen Development data coverage differs")
 
@@ -204,7 +251,7 @@ def main() -> int:
     })
     lofo = {family: evidence[f"{family}_lofo"] for family in LOFO_FAMILIES}
     attribution_seconds, attribution_detail = _attribution_projection(
-        folds=folds, row_count=rows, group=group, lofo=lofo,
+        folds=folds, fit_row_count=fit_rows, group=group, lofo=lofo,
     )
 
     control = evidence["control"]
