@@ -115,7 +115,8 @@ def _write_new(path: Path, payload: Mapping[str, Any]) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--xgboost-gate", type=Path, required=True)
-    parser.add_argument("--autoencoder-gate", type=Path, required=True)
+    for dimension in (5, 10, 20, 40):
+        parser.add_argument(f"--autoencoder-k{dimension}-gate", type=Path, required=True)
     parser.add_argument("--lightgbm-gate", type=Path, required=True)
     parser.add_argument("--pspline-gate", type=Path, required=True)
     parser.add_argument("--lightgbm-wheel", type=Path, required=True)
@@ -127,7 +128,17 @@ def main() -> int:
     args = parser.parse_args()
 
     xgb = _require_real_repeat_gate(args.xgboost_gate, backend="cuda")
-    ae = _require_real_repeat_gate(args.autoencoder_gate, backend="cuda:0")
+    ae_gates = {
+        dimension: _require_real_repeat_gate(
+            getattr(args, f"autoencoder_k{dimension}_gate"), backend="cuda:0",
+        )
+        for dimension in (5, 10, 20, 40)
+    }
+    if any(
+        any(int(run.get("latent_dimension", 0)) != dimension for run in gate["runs"])
+        for dimension, gate in ae_gates.items()
+    ):
+        raise RuntimeError("autoencoder repeat gates do not cover exact frozen dimensions")
     lgb = _require_real_repeat_gate(args.lightgbm_gate, backend="cuda")
     pspline = _read(args.pspline_gate)
     if (
@@ -176,7 +187,10 @@ def main() -> int:
 
     gates = {
         "xgboost": _evidence(args.xgboost_gate),
-        "autoencoder": _evidence(args.autoencoder_gate),
+        "autoencoder": {
+            str(dimension): _evidence(getattr(args, f"autoencoder_k{dimension}_gate"))
+            for dimension in (5, 10, 20, 40)
+        },
         "lightgbm": _evidence(args.lightgbm_gate),
         "pspline": _evidence(args.pspline_gate),
     }
@@ -204,6 +218,15 @@ def main() -> int:
             "cross_cpu_gpu_equivalence": "not_required_and_not_claimed",
             "evidence": gates[evidence_key],
         }
+        if evidence_key == "autoencoder":
+            families[family]["numerical_execution_contract"] = {
+                "batch_size": 32768,
+                "optimizer": "AdamW",
+                "cuda_fused_optimizer": True,
+                "epochs": 100,
+                "latent_dimensions": [5, 10, 20, 40],
+                "all_dimensions_same_backend_bitwise_repeat_pass": True,
+            }
     payload = {
         "schema_version": "intraday_ml_backend_freeze_v1",
         "status": "pass",
