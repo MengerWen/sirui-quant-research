@@ -406,7 +406,7 @@ def _ensemble_additive_component_scores(
 def _attribution_prediction_workers(family: str) -> int:
     """Use the externally frozen CPU capacity only for CPU tree inference."""
 
-    if family not in {"regression_tree", "hist_gbrt"}:
+    if family != "hist_gbrt":
         return 1
     try:
         workers = int(os.environ.get(
@@ -824,7 +824,7 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
         prediction_workers = _attribution_prediction_workers(family)
 
         def predict(values, ensemble=models):
-            if family in {"regression_tree", "hist_gbrt"}:
+            if family == "hist_gbrt":
                 with threadpool_limits(
                     limits=prediction_workers, user_api="openmp",
                 ):

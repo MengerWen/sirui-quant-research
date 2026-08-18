@@ -85,6 +85,10 @@
     "path_coefficient_matrix_multiply": "required",
     "xgboost_backend": "inplace_predict_numpy_after_real_outer_fold_bitwise_equivalence_gate",
     "lightgbm_prediction_threads": 8,
+    "hist_gbrt_attribution_inference_threads": 14,
+    "hist_gbrt_attribution_thread_identity": "training_single_thread_prediction_openmp14_result_order_frozen",
+    "pspline_additive_component_reuse": "transform_each_feature_once_on_the_frozen_sample_then_apply_exact_permuted_component_deltas",
+    "pspline_full_model_reprediction_per_intervention": "forbidden_after_real_outer_fold_equivalence_gate",
     "validation_day_matrix_reads": "once_per_path_and_day",
     "candidate_by_candidate_design_matrix_reread": "forbidden",
     "daily_rankic_semantics": "unchanged"

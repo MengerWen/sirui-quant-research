@@ -142,6 +142,8 @@ def main() -> int:
         parser.add_argument(f"--autoencoder-k{dimension}-gate", type=Path, required=True)
     parser.add_argument("--lightgbm-gate", type=Path, required=True)
     parser.add_argument("--pspline-gate", type=Path, required=True)
+    parser.add_argument("--hist-attribution-gate", type=Path, required=True)
+    parser.add_argument("--hist-attribution-repeat-gate", type=Path, required=True)
     parser.add_argument("--lightgbm-wheel", type=Path, required=True)
     parser.add_argument("--lightgbm-source-root", type=Path, required=True)
     parser.add_argument("--lightgbm-cmake-cache", type=Path, required=True)
@@ -176,6 +178,22 @@ def main() -> int:
         )
     ):
         raise RuntimeError("P-spline real-data equivalence gate is not admitted")
+    hist_attribution = _read(args.hist_attribution_gate)
+    hist_attribution_repeat = _read(args.hist_attribution_repeat_gate)
+    if any(
+        row.get("schema_version")
+        != "intraday_ml_real_attribution_permutation_gate_v2"
+        or row.get("status") != "pass"
+        or row.get("synthetic_or_sampled_data_used") is not False
+        or row.get("family") != "hist_gbrt"
+        or int(row.get("training_rows", 0)) != 800_171
+        or int(row.get("formal_group_prediction_workers", 0)) != 14
+        or not row.get("formal_group_logical_hash")
+        for row in (hist_attribution, hist_attribution_repeat)
+    ) or hist_attribution["formal_group_logical_hash"] != (
+        hist_attribution_repeat["formal_group_logical_hash"]
+    ):
+        raise RuntimeError("HistGBRT attribution thread repeat gate is not admitted")
 
     source_root = args.lightgbm_source_root.resolve()
     if _command("git", "-C", str(source_root), "status", "--porcelain"):
@@ -216,6 +234,10 @@ def main() -> int:
         },
         "lightgbm": _evidence(args.lightgbm_gate),
         "pspline": _evidence(args.pspline_gate),
+        "hist_gbrt_attribution": {
+            "first": _evidence(args.hist_attribution_gate),
+            "repeat": _evidence(args.hist_attribution_repeat_gate),
+        },
     }
     families = {
         family: {
@@ -229,6 +251,12 @@ def main() -> int:
         }
         for family in CPU_FAMILIES
     }
+    families["hist_gbrt"]["thread_contract"] = (
+        "single_thread_training_and_openmp14_attribution_inference_v2"
+    )
+    families["hist_gbrt"]["attribution_thread_evidence"] = gates[
+        "hist_gbrt_attribution"
+    ]
     for family, evidence_key in (
         ("ae_ridge", "autoencoder"),
         ("raw_plus_ae_ridge", "autoencoder"),
@@ -285,6 +313,7 @@ def main() -> int:
                 "MKL_NUM_THREADS": 1, "NUMEXPR_NUM_THREADS": 1,
                 "torch_intraop_threads": 1, "torch_interop_threads": 1,
                 "cpu_tree_library_threads_per_task": 1,
+                "hist_gbrt_attribution_inference_threads": 14,
                 "gpu_booster_host_threads_per_task": GPU_BOOSTER_HOST_THREADS,
                 "gpu_booster_cpu_tokens": GPU_BOOSTER_HOST_THREADS,
             },

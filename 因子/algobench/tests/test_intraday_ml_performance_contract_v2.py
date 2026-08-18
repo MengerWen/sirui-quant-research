@@ -52,6 +52,11 @@ def test_numerical_v2_keeps_precision_and_fixes_convergence_semantics() -> None:
     assert statistics["shared_key"] == ["context_fold", "inner_fold", "half_life_H"]
     assert numerical["validation_prediction"]["path_coefficient_matrix_multiply"] == "required"
     assert numerical["large_array_identity"]["array_tobytes_allowed"] is False
+    attribution = numerical["attribution"]
+    assert attribution["hist_gbrt_attribution_inference_threads"] == 14
+    assert attribution["pspline_additive_component_reuse"].startswith(
+        "transform_each_feature_once"
+    )
     lightgbm = numerical["lightgbm_cuda"]
     assert lightgbm["use_quantized_grad"] is True
     assert lightgbm["bin_construct_sample_cnt"] == "all_fit_rows"
@@ -121,7 +126,7 @@ def test_stage_v5_requires_gpu_and_measured_resource_artifacts() -> None:
     assert resources["hard_coded_family_concurrency_forbidden"] is True
     assert resources["formal_launch_without_calibration"] == "forbidden"
     assert resources["smt_scaling_measurement_required"] is True
-    assert resources["cpu_worker_counts_to_measure"] == [1, 12, 16, 24, 32]
+    assert resources["cpu_worker_counts_to_measure"] == [1, 4, 6, 8, 10, 12, 16]
     scheduler = stages["scheduler_contract"]
     assert scheduler["kind"] == "cross_stage_global_ready_queue"
     assert scheduler["cpu_gpu_overlap_required"] is True
@@ -141,6 +146,7 @@ def test_stage_v5_requires_gpu_and_measured_resource_artifacts() -> None:
     assert lightgbm["bin_construct_sample_cnt"] == "all_fit_rows"
     threads = stages["thread_identity_contract"]
     assert threads["cpu_family_library_threads_per_task"] == 1
+    assert threads["hist_gbrt_attribution_inference_threads"] == 14
     assert threads["gpu_booster_host_threads_per_task"] == 8
     assert threads["part_of_numerical_identity"] is True
     assert environment["all_other_source_builds"] == "forbidden"

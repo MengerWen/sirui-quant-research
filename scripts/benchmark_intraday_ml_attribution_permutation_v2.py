@@ -232,7 +232,7 @@ def main() -> int:
         name: [index] for index, name in enumerate(manifest["feature_ids"])
     }
     def predict_with_workers(values, workers):
-        if args.family in {"regression_tree", "hist_gbrt"}:
+        if args.family == "hist_gbrt":
             with threadpool_limits(limits=workers, user_api="openmp"):
                 return np.mean(
                     [item.predict(values) for item in models], axis=0,

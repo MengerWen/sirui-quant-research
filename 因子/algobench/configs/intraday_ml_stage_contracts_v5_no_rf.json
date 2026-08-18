@@ -138,6 +138,8 @@
     "torch_intraop_threads": 1,
     "torch_interop_threads": 1,
     "cpu_family_library_threads_per_task": 1,
+    "hist_gbrt_attribution_inference_threads": 14,
+    "hist_gbrt_attribution_thread_calibration": "largest_real_outer_fold_full_159_intervention_inventory_native_openmp_14_threads",
     "gpu_booster_host_threads_per_task": 8,
     "gpu_booster_host_threads_calibration": "largest_real_fold_thread_sweep_1_2_4_8_same_backend_repeatability_passed_and_eight_threads_selected_for_measured_gpu_critical_pipeline",
     "runtime_threadpool_audit_required": true
