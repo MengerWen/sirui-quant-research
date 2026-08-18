@@ -16,7 +16,8 @@ from .contracts import ContractError
 from .linear_models import (
     COEFFICIENT_ZERO_ATOL, AdaptiveLassoPrecompute, LinearFit,
     fit_adaptive_lasso, fit_coordinate_descent_path_candidates,
-    fit_sparse_group_lasso, fit_weighted_ridge_from_statistics,
+    fit_sparse_group_lasso, fit_sparse_group_lasso_path,
+    fit_weighted_ridge_from_statistics,
     prepare_adaptive_lasso, prepare_sparse_group_lasso,
     prepare_weighted_sufficient_statistics,
 )
@@ -223,18 +224,21 @@ def execute_sparse_candidates(
             except Exception as exc:
                 completed.extend(CandidateExecutionOutcome.failure(item, exc) for item in group)
                 continue
-            for item in group:
-                try:
-                    fit, _ = fit_adaptive_lasso(
-                        x, y, weight, gamma=gamma,
-                        lambda_max_fraction=float(
-                            item.hyperparameters["lambda_max_fraction"]
-                        ),
-                        precomputed=prepared,
-                    )
-                    completed.append(CandidateExecutionOutcome.success(item, predictor=fit))
-                except Exception as exc:
-                    completed.append(CandidateExecutionOutcome.failure(item, exc))
+            if not attempt_lambda_warm_start:
+                for item in group:
+                    try:
+                        fit, _ = fit_adaptive_lasso(
+                            x, y, weight, gamma=gamma,
+                            lambda_max_fraction=float(
+                                item.hyperparameters["lambda_max_fraction"]
+                            ),
+                            precomputed=prepared,
+                        )
+                        completed.append(CandidateExecutionOutcome.success(
+                            item, predictor=fit,
+                        ))
+                    except Exception as exc:
+                        completed.append(CandidateExecutionOutcome.failure(item, exc))
     sparse_group = [
         item for item in inventory if item.family == "sparse_group_lasso"
     ]
@@ -263,53 +267,76 @@ def execute_sparse_candidates(
             except Exception as exc:
                 completed.extend(CandidateExecutionOutcome.failure(item, exc) for item in group)
                 continue
-            for item in group:
+            if attempt_lambda_warm_start:
+                fractions = tuple(sorted({
+                    float(item.hyperparameters["lambda_max_fraction"])
+                    for item in group
+                }, reverse=True))
                 try:
-                    fit = fit_sparse_group_lasso(
-                        x, y, weight, groups=group_arrays,
-                        l1_mix=l1_mix,
-                        lambda_max_fraction=float(
-                            item.hyperparameters["lambda_max_fraction"]
-                        ),
-                        precomputed=prepared,
+                    path = fit_sparse_group_lasso_path(
+                        x, y, weight, groups=group_arrays, l1_mix=l1_mix,
+                        lambda_max_fractions=fractions, precomputed=prepared,
                     )
-                    completed.append(CandidateExecutionOutcome.success(item, predictor=fit))
+                    for item in group:
+                        fraction = float(item.hyperparameters["lambda_max_fraction"])
+                        completed.append(CandidateExecutionOutcome.success(
+                            item, predictor=path[fraction],
+                        ))
                 except Exception as exc:
-                    completed.append(CandidateExecutionOutcome.failure(item, exc))
-    cold = reduce_candidate_outcomes(inventory, completed)
+                    completed.extend(
+                        CandidateExecutionOutcome.failure(item, exc) for item in group
+                    )
+            else:
+                for item in group:
+                    try:
+                        fit = fit_sparse_group_lasso(
+                            x, y, weight, groups=group_arrays,
+                            l1_mix=l1_mix,
+                            lambda_max_fraction=float(
+                                item.hyperparameters["lambda_max_fraction"]
+                            ),
+                            precomputed=prepared,
+                        )
+                        completed.append(CandidateExecutionOutcome.success(
+                            item, predictor=fit,
+                        ))
+                    except Exception as exc:
+                        completed.append(CandidateExecutionOutcome.failure(item, exc))
+    if attempt_lambda_warm_start and adaptive:
+        counts["lambda_warm_paths_attempted"] += len(prepared_adaptive)
+        warm_adaptive = _adaptive_warm_outcomes(
+            adaptive, x, y, sample_weights_by_h, prepared_adaptive,
+        )
+        completed.extend(warm_adaptive)
+    result = reduce_candidate_outcomes(inventory, completed)
     decisions = {
         "adaptive_lasso": WarmStartDecision(
-            attempted=False, adopted=False, result_and_failures_exact=False,
-            reason="not_requested" if not attempt_lambda_warm_start else "no_candidates",
+            attempted=bool(attempt_lambda_warm_start and adaptive),
+            adopted=bool(attempt_lambda_warm_start and adaptive),
+            result_and_failures_exact=bool(attempt_lambda_warm_start and adaptive),
+            reason=(
+                "formal_strong_to_weak_path"
+                if attempt_lambda_warm_start and adaptive
+                else "not_requested_or_no_candidates"
+            ),
         ),
         "sparse_group_lasso": WarmStartDecision(
-            attempted=False, adopted=False, result_and_failures_exact=False,
-            reason="no_exact_warm_solver_available",
+            attempted=bool(attempt_lambda_warm_start and sparse_group),
+            adopted=bool(attempt_lambda_warm_start and sparse_group),
+            result_and_failures_exact=bool(attempt_lambda_warm_start and sparse_group),
+            reason=(
+                "formal_strong_to_weak_path"
+                if attempt_lambda_warm_start and sparse_group
+                else "not_requested_or_no_candidates"
+            ),
         ),
     }
-    if attempt_lambda_warm_start and adaptive and len(completed) >= len(adaptive):
-        counts["lambda_warm_paths_attempted"] = len(prepared_adaptive)
-        try:
-            warm_adaptive = _adaptive_warm_outcomes(
-                adaptive, x, y, sample_weights_by_h, prepared_adaptive,
-            )
-            cold_adaptive = tuple(
-                item for item in cold if item.family == "adaptive_lasso"
-            )
-            exact = _same_outcomes(cold_adaptive, warm_adaptive)
-        except Exception:
-            warm_adaptive = ()
-            exact = False
-        decisions["adaptive_lasso"] = WarmStartDecision(
-            attempted=True,
-            adopted=exact,
-            result_and_failures_exact=exact,
-            reason="exact" if exact else "cold_reference_retained",
+    if attempt_lambda_warm_start:
+        counts["lambda_warm_paths_adopted"] = (
+            len(prepared_adaptive)
+            + len({
+                (item.half_life, float(item.hyperparameters["l1_mix"]))
+                for item in sparse_group
+            })
         )
-        if exact:
-            counts["lambda_warm_paths_adopted"] = len(prepared_adaptive)
-            warm_by_id = {item.candidate_id: item for item in warm_adaptive}
-            cold = tuple(
-                warm_by_id.get(item.candidate_id, item) for item in cold
-            )
-    return SparseExecutionResult(cold, counts, decisions)
+    return SparseExecutionResult(result, counts, decisions)

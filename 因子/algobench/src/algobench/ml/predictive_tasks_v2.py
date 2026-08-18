@@ -60,9 +60,11 @@ def _configuration_group_key(candidate: PredictiveCandidate) -> tuple[object, ..
     if family in AE_FAMILIES:
         return "autoencoder_shared_heads", candidate.half_life, int(hp["dimension"])
     if family == "adaptive_lasso":
-        return family, candidate.half_life, float(hp["gamma"])
+        # All gamma paths share one preliminary ridge and one weighted Gram.
+        return family, candidate.half_life, "shared_sparse_statistics"
     if family == "sparse_group_lasso":
-        return family, candidate.half_life, float(hp["l1_mix"])
+        # All l1 mixes share the same weighted Gram/eigenspectrum.
+        return family, candidate.half_life, "shared_sparse_statistics"
     return family, candidate.half_life, candidate.base_id
 
 

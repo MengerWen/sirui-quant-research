@@ -527,7 +527,19 @@ def fit_adaptive_lasso(
 ) -> tuple[LinearFit, dict[str, float]]:
     if gamma not in {0.5, 1.0, 2.0} or lambda_max_fraction not in {0.3, 0.1, 0.03, 0.01, 0.003, 0.001}:
         raise ContractError("Adaptive Lasso hyperparameters are outside the frozen table")
-    features, target, weight = _validate_fit_inputs(x, y, sample_weight)
+    if precomputed is None:
+        features, target, weight = _validate_fit_inputs(x, y, sample_weight)
+    else:
+        features = np.asarray(x)
+        target = np.asarray(y)
+        weight = np.asarray(sample_weight)
+        stats = precomputed.base_statistics
+        if (
+            features.shape != (stats.row_count, stats.feature_count)
+            or target.shape != (stats.row_count,)
+            or weight.shape != (stats.row_count,)
+        ):
+            raise ContractError("Adaptive Lasso precompute metadata differs from fit arrays")
     prepared = (
         prepare_adaptive_lasso(features, target, weight, gamma=gamma)
         if precomputed is None else precomputed
@@ -547,6 +559,50 @@ def fit_adaptive_lasso(
         residual=None, nonzero_count=int(np.count_nonzero(np.abs(coefficient) > COEFFICIENT_ZERO_ATOL)),
     )
     return fit, {"penalty_weight_min": float(penalty_weight.min()), "penalty_weight_max": float(penalty_weight.max()), "preliminary_ridge_lambda": 1.0}
+
+
+def fit_adaptive_lasso_path(
+    x: np.ndarray,
+    y: np.ndarray,
+    sample_weight: np.ndarray,
+    *,
+    gamma: float,
+    lambda_max_fractions: Sequence[float],
+    precomputed: "AdaptiveLassoPrecompute | None" = None,
+) -> dict[float, LinearFit]:
+    """Fit one strong-to-weak adaptive-Lasso path from shared statistics."""
+
+    fractions = tuple(float(value) for value in lambda_max_fractions)
+    if tuple(sorted(fractions, reverse=True)) != fractions or not fractions:
+        raise ContractError("Adaptive Lasso path must be nonempty and strong-to-weak")
+    if gamma not in {0.5, 1.0, 2.0} or any(
+        value not in {0.3, 0.1, 0.03, 0.01, 0.003, 0.001}
+        for value in fractions
+    ):
+        raise ContractError("Adaptive Lasso path is outside the frozen table")
+    prepared = precomputed or prepare_adaptive_lasso(
+        x, y, sample_weight, gamma=gamma,
+    )
+    theta_path = fit_coordinate_descent_path(
+        x, y, sample_weight, family="raw_lasso", fractions=fractions,
+        precomputed=prepared.coordinate_descent,
+    )
+    stats = prepared.base_statistics
+    output: dict[float, LinearFit] = {}
+    for fraction, theta in zip(fractions, theta_path, strict=True):
+        coefficient = theta.coefficient / prepared.penalty_weight
+        output[fraction] = LinearFit(
+            family="adaptive_lasso", coefficient=coefficient,
+            intercept=float(stats.y_mean - stats.x_mean @ coefficient),
+            normalized_lambda=theta.normalized_lambda,
+            raw_alpha=theta.raw_alpha, converged=theta.converged,
+            iterations=theta.iterations, dual_gap=theta.dual_gap,
+            residual=None,
+            nonzero_count=int(np.count_nonzero(
+                np.abs(coefficient) > COEFFICIENT_ZERO_ATOL
+            )),
+        )
+    return output
 
 
 @dataclass(frozen=True)
@@ -646,7 +702,18 @@ def weighted_sparse_group_lambda_max(
     for the smallest positive lambda, where ``g=X'Wy/sum(w)``.  The maximum
     group threshold is the lambda at which beta=0 satisfies the KKT system.
     """
-    features, target, weight = _validate_fit_inputs(x, y, sample_weight)
+    if statistics is None:
+        features, target, weight = _validate_fit_inputs(x, y, sample_weight)
+    else:
+        features = np.asarray(x)
+        target = np.asarray(y)
+        weight = np.asarray(sample_weight)
+        if (
+            features.shape != (statistics.row_count, statistics.feature_count)
+            or target.shape != (statistics.row_count,)
+            or weight.shape != (statistics.row_count,)
+        ):
+            raise ContractError("Sparse Group Lasso statistics metadata differs")
     if l1_mix not in {0.1, 0.5, 0.9}:
         raise ContractError("Sparse Group Lasso l1_mix is outside the frozen table")
     group_arrays = tuple(np.asarray(group, dtype=np.int64) for group in groups)
@@ -719,8 +786,21 @@ def fit_sparse_group_lasso(
     l1_mix: float,
     max_iter: int = 20000,
     precomputed: SparseGroupPrecompute | None = None,
+    initial_coefficient: np.ndarray | None = None,
 ) -> SparseGroupFit:
-    features, target, weight = _validate_fit_inputs(x, y, sample_weight)
+    if precomputed is None:
+        features, target, weight = _validate_fit_inputs(x, y, sample_weight)
+    else:
+        features = np.asarray(x)
+        target = np.asarray(y)
+        weight = np.asarray(sample_weight)
+        stats = precomputed.statistics
+        if (
+            features.shape != (stats.row_count, stats.feature_count)
+            or target.shape != (stats.row_count,)
+            or weight.shape != (stats.row_count,)
+        ):
+            raise ContractError("Sparse Group Lasso precompute metadata differs")
     group_arrays = tuple(np.asarray(group, dtype=np.int64) for group in groups)
     flattened = np.concatenate(group_arrays) if group_arrays else np.array([], dtype=np.int64)
     if len(group_arrays) != 5 or not np.array_equal(np.sort(flattened), np.arange(features.shape[1])):
@@ -757,7 +837,13 @@ def fit_sparse_group_lasso(
         ):
             raise ContractError("Sparse Group Lasso precompute does not align")
         stats, lipschitz = precomputed.statistics, precomputed.lipschitz
-    beta = np.zeros(features.shape[1])
+    beta = (
+        np.zeros(features.shape[1], dtype=np.float64)
+        if initial_coefficient is None
+        else np.asarray(initial_coefficient, dtype=np.float64).copy()
+    )
+    if beta.shape != (features.shape[1],) or not np.isfinite(beta).all():
+        raise ContractError("Sparse Group Lasso warm start is invalid")
     momentum = beta.copy()
     acceleration = 1.0
     previous_objective = _sparse_group_objective(
@@ -780,8 +866,8 @@ def fit_sparse_group_lasso(
                 stats, candidate, normalized_lambda, l1_mix, group_arrays,
             )
         mapping = lipschitz * (
-            beta - _sparse_group_prox(
-                beta - (stats.gram @ beta - stats.rhs) / lipschitz,
+            candidate - _sparse_group_prox(
+                candidate - (stats.gram @ candidate - stats.rhs) / lipschitz,
                 normalized_lambda / lipschitz,
                 l1_mix,
                 group_arrays,
@@ -805,6 +891,38 @@ def fit_sparse_group_lasso(
         float(stats.y_mean - stats.x_mean @ beta), normalized_lambda, lambda_max,
         lambda_max_fraction, l1_mix, iteration, previous_objective, kkt, True,
     )
+
+
+def fit_sparse_group_lasso_path(
+    x: np.ndarray,
+    y: np.ndarray,
+    sample_weight: np.ndarray,
+    *,
+    groups: Sequence[Sequence[int]],
+    l1_mix: float,
+    lambda_max_fractions: Sequence[float],
+    max_iter: int = 20000,
+    precomputed: SparseGroupPrecompute | None = None,
+) -> dict[float, SparseGroupFit]:
+    """Fit the frozen SGL grid as one strong-to-weak warm-start path."""
+
+    fractions = tuple(float(value) for value in lambda_max_fractions)
+    if not fractions or tuple(sorted(fractions, reverse=True)) != fractions:
+        raise ContractError("Sparse Group Lasso path must be nonempty and strong-to-weak")
+    prepared = precomputed or prepare_sparse_group_lasso(
+        x, y, sample_weight, groups=groups, l1_mix=l1_mix,
+    )
+    output: dict[float, SparseGroupFit] = {}
+    coefficient: np.ndarray | None = None
+    for fraction in fractions:
+        fit = fit_sparse_group_lasso(
+            x, y, sample_weight, groups=groups, l1_mix=l1_mix,
+            lambda_max_fraction=fraction, max_iter=max_iter,
+            precomputed=prepared, initial_coefficient=coefficient,
+        )
+        output[fraction] = fit
+        coefficient = fit.coefficient
+    return output
 
 
 def spike_and_slab_status() -> dict[str, str]:

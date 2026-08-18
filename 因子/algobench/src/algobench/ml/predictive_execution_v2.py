@@ -41,6 +41,7 @@ from .model_adapters import (
 from .representations import fit_pcr_ridge_path, fit_weighted_pls_path
 from .orchestration import materialize_task_inventory
 from .resource_scheduler import ResourceScheduler, ScheduledTask
+from .sparse_execution import SPARSE_FAMILIES, execute_sparse_candidates
 from .splits import inner_walk_forward
 from .task_graph import TaskGraph
 
@@ -594,6 +595,46 @@ def _execute_fit(
                         int(item.hyperparameters["dimension"])
                     ]
                     for item in subset
+                })
+                continue
+            if subset and all(item.family in SPARSE_FAMILIES for item in subset):
+                groups = tuple(
+                    np.asarray(item, dtype=np.int64)
+                    for item in np.array_split(np.arange(x.shape[1]), [47, 51, 79, 91])
+                )
+                result = execute_sparse_candidates(
+                    f"{fold_id}:H{half_life}", subset, x, y,
+                    {half_life: weight}, groups=groups,
+                    attempt_lambda_warm_start=True,
+                )
+                failures = tuple(
+                    item for item in result.outcomes if not item.succeeded
+                )
+                if failures:
+                    detail = failures[0]
+                    raise ContractError(
+                        "fine sparse path candidate failure is not silently "
+                        f"removable: {detail.candidate_id}: "
+                        f"{detail.error_type}: {detail.error}"
+                    )
+                predictors.update({
+                    item.candidate_id: item.predictor for item in result.outcomes
+                })
+                checkpoint_diagnostics.append({
+                    "family": subset[0].family,
+                    "reason": "formal_strong_to_weak_sparse_paths",
+                    "reuse_counts": dict(result.reuse_counts),
+                    "warm_start_decisions": {
+                        family: {
+                            "attempted": decision.attempted,
+                            "adopted": decision.adopted,
+                            "result_and_failures_exact": (
+                                decision.result_and_failures_exact
+                            ),
+                            "reason": decision.reason,
+                        }
+                        for family, decision in result.warm_start_decisions.items()
+                    },
                 })
                 continue
             for group in _candidate_groups(subset):
