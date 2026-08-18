@@ -22,6 +22,7 @@ from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.attribution import (
     _ensemble_affine_coefficient,
     date_balanced_attribution_sample,
+    tree_shap_importance,
     within_date_permutation,
 )
 from algobench.ml.development import (
@@ -51,6 +52,7 @@ def main() -> int:
         required=True,
     )
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--include-shap", action="store_true")
     args = parser.parse_args()
 
     manifest_path = args.dataset_root / "dataset/MANIFEST.json"
@@ -127,6 +129,17 @@ def main() -> int:
     )
     optimized_seconds = time.perf_counter() - optimized_started
     equivalent = _numeric_frame_equal(reference, optimized)
+    shap_seconds = 0.0
+    shap_values = None
+    if args.include_shap:
+        if args.family == "raw_ridge":
+            raise RuntimeError("SHAP gate requires a tree family")
+        shap_started = time.perf_counter()
+        shap_values = tree_shap_importance(
+            model, x, manifest["feature_ids"],
+            keys=[keys[index] for index in selected],
+        )
+        shap_seconds = time.perf_counter() - shap_started
     payload = {
         "schema_version": "intraday_ml_real_attribution_permutation_gate_v2",
         "status": "pass" if equivalent else "failed",
@@ -150,6 +163,9 @@ def main() -> int:
         "reference_seconds": reference_seconds,
         "optimized_seconds": optimized_seconds,
         "speedup": reference_seconds / optimized_seconds,
+        "shap_required": args.include_shap,
+        "shap_seconds": shap_seconds,
+        "shap_feature_count": 0 if shap_values is None else len(shap_values),
         "coefficient_fast_path": coefficient is not None,
         "permutation_statistics_equal_atol_1e_15": equivalent,
         "dataset_manifest_sha256": sha256_file(manifest_path),
