@@ -70,6 +70,7 @@ def validate_documents(
         "gpu_booster_host_threads": 8,
         "gpu_booster_cpu_tokens": 8,
         "thread_counts_are_part_of_numerical_identity": True,
+        "structural_diagnosis_cpu_workers": 8,
     }:
         raise ValueError("resource plan CPU limits differ")
     if plan.get("memory") != {
@@ -108,6 +109,26 @@ def validate_documents(
         }
     if plan.get("family_limits") != expected_limits:
         raise ValueError("resource plan family limits differ")
+    structural = calibration.get("structural_diagnosis")
+    if (
+        not isinstance(structural, dict)
+        or int(structural.get("cpu_workers", 0)) != 8
+        or int(structural.get("cpu_tokens", 0)) != 8
+        or int(structural.get("gpu_tokens", -1)) != 1
+        or int(structural.get("memory_token_bytes", 0)) < 64 * 1024**2
+        or int(structural.get("max_concurrency", 0)) != 1
+        or float(structural.get("measured_maximum_wall_seconds", 0.0)) <= 0.0
+        or int(structural.get("measured_peak_rss_bytes", 0)) <= 0
+    ):
+        raise ValueError("structural diagnosis resource calibration differs")
+    if plan.get("structural_diagnosis_limit") != {
+        key: structural[key]
+        for key in (
+            "cpu_tokens", "gpu_tokens", "memory_token_bytes",
+            "cpu_workers", "max_concurrency",
+        )
+    }:
+        raise ValueError("structural diagnosis plan limit differs")
     if plan.get("scheduler") != {
         "backend": "process", "upward_adaptation": "forbidden_after_freeze",
         "safety_down_throttle": "allowed_and_logged",

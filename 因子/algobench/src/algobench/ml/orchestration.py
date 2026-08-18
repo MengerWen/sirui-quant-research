@@ -437,6 +437,25 @@ def render_launcher(
         "--ro-bind", ctx["previous_step_review"]["path"], "/app/study/PREVIOUS_STEP_REVIEW.json",
         "--ro-bind", str(context_path), "/app/context/STAGE_CONTEXT.json",
     ]
+    if stage == "structural_diagnosis":
+        structural_runtime = runtime.get("structural_diagnosis")
+        if structural_runtime is None and "resource_calibration" not in capability_by_role:
+            # Legacy/offline launcher-render fixtures predate measured stage
+            # resources. Formal launchers always mount resource calibration.
+            structural_runtime = {
+                "cpu_workers": 1, "cpu_tokens": 1,
+                "memory_token_bytes": 8 * 1024**3,
+            }
+        if not isinstance(structural_runtime, Mapping):
+            raise ContractError("structural diagnosis runtime calibration is absent")
+        bwrap.extend((
+            "--setenv", "ALGOBENCH_ML_STRUCTURAL_CPU_WORKERS",
+            str(int(structural_runtime["cpu_workers"])),
+            "--setenv", "ALGOBENCH_ML_STRUCTURAL_CPU_TOKENS",
+            str(int(structural_runtime["cpu_tokens"])),
+            "--setenv", "ALGOBENCH_ML_STRUCTURAL_MEMORY_TOKEN_BYTES",
+            str(int(structural_runtime["memory_token_bytes"])),
+        ))
     execution_contract_env = {
         "resource_calibration": (
             "ALGOBENCH_ML_RESOURCE_CALIBRATION",

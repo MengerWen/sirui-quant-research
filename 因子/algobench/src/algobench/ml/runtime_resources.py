@@ -35,6 +35,13 @@ def runtime_compute_from_evidence(
     try:
         slots = int(calibration["selected_dispatch_slots"])
         calibrated_families = calibration["families"]
+        structural = calibration["structural_diagnosis"]
+        structural_fixed = {
+            key: int(structural[key]) for key in (
+                "cpu_tokens", "gpu_tokens", "cpu_workers", "max_concurrency",
+            )
+        }
+        structural_memory = int(structural["memory_token_bytes"])
         frozen_families = backend_freeze["families"]
         allowed_gpu = tuple(sorted(
             str(family) for family, row in frozen_families.items()
@@ -48,6 +55,12 @@ def runtime_compute_from_evidence(
         or not isinstance(frozen_families, Mapping)
         or set(calibrated_families) != set(frozen_families)
         or set(allowed_gpu) != EXPECTED_GPU_FAMILIES
+        or not isinstance(structural, Mapping)
+        or structural_fixed != {
+            "cpu_tokens": 8, "gpu_tokens": 1,
+            "cpu_workers": 8, "max_concurrency": 1,
+        }
+        or structural_memory <= 0
     ):
         raise ContractError("formal runtime family/slot evidence differs")
     return {
@@ -71,6 +84,13 @@ def runtime_compute_from_evidence(
             "gpu_worker_process_affinity": "stable_within_stage",
             "upward_adaptation": "forbidden_after_freeze",
             "safety_down_throttle": "allowed_and_logged",
+        },
+        "structural_diagnosis": {
+            key: int(calibration["structural_diagnosis"][key])
+            for key in (
+                "cpu_tokens", "gpu_tokens", "memory_token_bytes",
+                "cpu_workers", "max_concurrency",
+            )
         },
     }
 

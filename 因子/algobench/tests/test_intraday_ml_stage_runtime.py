@@ -67,7 +67,7 @@ def test_real_evidence_overrides_legacy_runtime_compute() -> None:
             "raw_elastic_net": "cpu", "adaptive_lasso": "cpu",
             "sparse_group_lasso": "cpu", "pcr_ridge": "cpu",
             "weighted_pls": "cpu", "regression_tree": "cpu",
-            "pspline_gam": "cpu", "adaboost": "native_cpu",
+            "pspline_gam": "cpu",
             "hist_gbrt": "cpu", "ae_ridge": "cuda:0",
             "raw_plus_ae_ridge": "cuda:0", "lightgbm": "cuda",
             "xgboost": "cuda",
@@ -78,6 +78,11 @@ def test_real_evidence_overrides_legacy_runtime_compute() -> None:
         "status": "pass", "synthetic_or_sampled_data_used": False,
         "selected_dispatch_slots": 16,
         "families": {family: {} for family in families},
+        "structural_diagnosis": {
+            "cpu_tokens": 8, "gpu_tokens": 1,
+            "memory_token_bytes": 8 * GIB, "cpu_workers": 8,
+            "max_concurrency": 1,
+        },
     }, {
         "schema_version": "intraday_ml_backend_freeze_v1",
         "status": "pass", "families": families,

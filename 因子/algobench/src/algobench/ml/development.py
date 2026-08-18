@@ -2526,8 +2526,16 @@ def run_structural_diagnosis(
     _STRUCTURAL_ICA_WHITENED = ica_whitened
     _STRUCTURAL_IPCA_STATISTICS = ipca_statistics
     cpu_workers = int(os.environ.get("ALGOBENCH_ML_STRUCTURAL_CPU_WORKERS", "1"))
+    cpu_tokens = int(os.environ.get(
+        "ALGOBENCH_ML_STRUCTURAL_CPU_TOKENS", str(cpu_workers),
+    ))
+    memory_token_bytes = int(os.environ.get(
+        "ALGOBENCH_ML_STRUCTURAL_MEMORY_TOKEN_BYTES", str(8 * 1024**3),
+    ))
     if cpu_workers < 1 or cpu_workers > 16:
         raise ContractError("structural CPU workers must be real-data calibrated in [1,16]")
+    if cpu_tokens != cpu_workers or memory_token_bytes <= 0:
+        raise ContractError("structural resource tokens differ from calibration")
     cpu_units = tuple(
         [("ica", dimension, seed) for dimension in (5, 10, 20, 40) for seed in MODEL_SEEDS]
         + [("ipca", dimension, None) for dimension in (1, 2, 3, 5, 8, 10)]
@@ -2539,19 +2547,21 @@ def run_structural_diagnosis(
         executor_kwargs["mp_context"] = mp.get_context("fork")
     else:  # pragma: no cover - formal execution is the frozen Linux host.
         executor_type = ThreadPoolExecutor
-    cpu_started = time.perf_counter()
-    executor = executor_type(**executor_kwargs)
-    futures = {
-        unit: executor.submit(_fit_structural_cpu_unit, *unit)
-        for unit in cpu_units
-    }
     cae_records: list[dict[str, Any]] = []
     from .execution_contracts import ResourceRequest
     from .resource_scheduler import _GlobalTokenLease
 
-    cae_started = time.perf_counter()
-    try:
-        with _GlobalTokenLease(ResourceRequest(1, 8 * 1024**3, 1)):
+    cpu_started = time.perf_counter()
+    with _GlobalTokenLease(ResourceRequest(
+        cpu_tokens, memory_token_bytes, 1,
+    )):
+        executor = executor_type(**executor_kwargs)
+        futures = {
+            unit: executor.submit(_fit_structural_cpu_unit, *unit)
+            for unit in cpu_units
+        }
+        cae_started = time.perf_counter()
+        try:
             cae_data = prepare_conditional_ae_data(
                 x, raw_return, date_codes, device="cuda:0",
             )
@@ -2572,10 +2582,12 @@ def run_structural_diagnosis(
                         "device": fit["device"],
                         "path": str(path.resolve()), "sha256": sha256_file(path),
                     })
-        phase_seconds["conditional_autoencoder_gpu"] = time.perf_counter() - cae_started
-        fitted_cpu = {unit: futures[unit].result() for unit in cpu_units}
-    finally:
-        executor.shutdown(wait=True, cancel_futures=True)
+            phase_seconds["conditional_autoencoder_gpu"] = (
+                time.perf_counter() - cae_started
+            )
+            fitted_cpu = {unit: futures[unit].result() for unit in cpu_units}
+        finally:
+            executor.shutdown(wait=True, cancel_futures=True)
     phase_seconds["ica_ipca_cpu_overlapped_wall"] = time.perf_counter() - cpu_started
     phase_seconds["ica_ipca_cpu_work"] = sum(
         float(record[1]) for record in fitted_cpu.values()
@@ -2625,7 +2637,9 @@ def run_structural_diagnosis(
             "cumulative_dimensions": pca.cumulative_dimensions,
         },
         "ica": ica_records, "ipca": ipca_records, "conditional_autoencoder": cae_records,
-        "cpu_workers": cpu_workers, "phase_seconds": phase_seconds,
+        "cpu_workers": cpu_workers, "cpu_tokens": cpu_tokens,
+        "memory_token_bytes": memory_token_bytes,
+        "gpu_tokens": 1, "phase_seconds": phase_seconds,
         "prediction_artifacts_created": False,
         "correlation_clusters_path": str(cluster_path.resolve()),
         "correlation_clusters_sha256": sha256_file(cluster_path),

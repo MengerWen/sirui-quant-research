@@ -48,6 +48,12 @@ def _documents(calibration_path: Path):
             }
             for family in REQUIRED_FAMILIES
         },
+        "structural_diagnosis": {
+            "cpu_tokens": 8, "gpu_tokens": 1,
+            "memory_token_bytes": 8 * GIB, "cpu_workers": 8,
+            "max_concurrency": 1, "measured_maximum_wall_seconds": 160.0,
+            "measured_peak_rss_bytes": 5 * GIB,
+        },
     }
     calibration_path.write_text(json.dumps(calibration), encoding="utf-8")
     plan = {
@@ -64,6 +70,7 @@ def _documents(calibration_path: Path):
             "gpu_booster_host_threads": 8,
             "gpu_booster_cpu_tokens": 8,
             "thread_counts_are_part_of_numerical_identity": True,
+            "structural_diagnosis_cpu_workers": 8,
         },
         "memory": {
             "dispatch_budget_bytes": 72 * GIB, "pause_dispatch_bytes": 80 * GIB,
@@ -82,6 +89,11 @@ def _documents(calibration_path: Path):
                 "gpu_tokens": int(family in GPU_FAMILIES),
             }
             for family in REQUIRED_FAMILIES
+        },
+        "structural_diagnosis_limit": {
+            "cpu_tokens": 8, "gpu_tokens": 1,
+            "memory_token_bytes": 8 * GIB, "cpu_workers": 8,
+            "max_concurrency": 1,
         },
         "scheduler": {
             "backend": "process", "upward_adaptation": "forbidden_after_freeze",

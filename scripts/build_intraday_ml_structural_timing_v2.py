@@ -24,6 +24,7 @@ from algobench.ml.contracts import logical_hash
 ELAPSED = re.compile(
     r"Elapsed \(wall clock\) time \(h:mm:ss or m:ss\):\s*([0-9:.]+)"
 )
+MAX_RSS = re.compile(r"Maximum resident set size \(kbytes\):\s*([0-9]+)")
 
 
 def _read(path: Path) -> Mapping[str, Any]:
@@ -43,6 +44,13 @@ def _elapsed_seconds(path: Path) -> float:
     if len(parts) == 3:
         return parts[0] * 3600.0 + parts[1] * 60.0 + parts[2]
     raise RuntimeError(f"GNU time elapsed field is invalid: {path}")
+
+
+def _peak_rss_bytes(path: Path) -> int:
+    match = MAX_RSS.search(path.read_text(encoding="utf-8"))
+    if match is None:
+        raise RuntimeError(f"GNU time maximum RSS field is absent: {path}")
+    return int(match.group(1)) * 1024
 
 
 def _array_file_hash(path: Path) -> str:
@@ -117,6 +125,7 @@ def main() -> int:
             "summary_sha256": sha256_file(summary_path),
             "result_sha256": sha256_file(result_path),
             "wall_seconds": _elapsed_seconds(root / "TIME.log"),
+            "peak_rss_bytes": _peak_rss_bytes(root / "TIME.log"),
             "phase_seconds": dict(summary["phase_seconds"]),
             "cpu_workers": int(summary["cpu_workers"]),
             "row_count": int(summary["row_count"]),
@@ -138,6 +147,9 @@ def main() -> int:
         "runs": records,
         "same_backend_repeatability_bitwise": same and same_workers,
         "maximum_wall_seconds": max(float(item["wall_seconds"]) for item in records),
+        "maximum_peak_rss_bytes": max(
+            int(item["peak_rss_bytes"]) for item in records
+        ),
         "scientific_file_count": len(scientific[0]),
         "formal_development_started": False,
         "bridge_freeze_final_authorized": False,

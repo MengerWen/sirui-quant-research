@@ -157,7 +157,7 @@ def main() -> int:
         "lightgbm-binary-cache",
         "autoencoder-k5", "autoencoder-k10", "autoencoder-k20",
         "autoencoder-k40", "concurrency",
-        "overlap",
+        "overlap", "structural-diagnosis",
     ):
         parser.add_argument(f"--{name}", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
@@ -200,6 +200,7 @@ def main() -> int:
     if largest_rows != 777_192:
         raise RuntimeError("largest real fold no longer resolves to 777,192 rows")
     dataset_sha = _sha256(args.dataset_manifest)
+    structural_path = paths.pop("structural-diagnosis")
     documents = {
         name: _real(
             path, expected_rows=largest_rows,
@@ -210,6 +211,23 @@ def main() -> int:
     }
     concurrency = documents["concurrency"]
     overlap = documents["overlap"]
+    structural = _load(structural_path)
+    structural_runs = structural.get("runs")
+    if (
+        structural.get("schema_version")
+        != "intraday_ml_real_structural_diagnosis_timing_v2"
+        or structural.get("status") != "pass"
+        or structural.get("synthetic_or_sampled_data_used") is not False
+        or structural.get("all_rows_used") is not True
+        or structural.get("dataset_manifest_sha256") != dataset_sha
+        or structural.get("same_backend_repeatability_bitwise") is not True
+        or not isinstance(structural_runs, list)
+        or len(structural_runs) != 2
+        or {int(item.get("cpu_workers", 0)) for item in structural_runs} != {8}
+        or any(int(item.get("row_count", 0)) != 834_669 for item in structural_runs)
+        or int(structural.get("maximum_peak_rss_bytes", 0)) <= 0
+    ):
+        raise RuntimeError("structural diagnosis real resource evidence differs")
     selected_slots = int(concurrency["selected_dispatch_slots"])
     selected_effective = float(concurrency["selected_effective_concurrency"])
     measured_worker_counts = [
@@ -393,6 +411,27 @@ def main() -> int:
             row["gpu_tokens"] == int(family in GPU_FAMILIES)
             for family, row in families.items()
         ),
+        "structural_diagnosis_resources_measured": (
+            int(structural_runs[0]["cpu_workers"]) == 8
+            and float(structural["maximum_wall_seconds"]) > 0.0
+            and int(structural["maximum_peak_rss_bytes"]) > 0
+        ),
+    }
+    structural_resources = {
+        "cpu_tokens": 8,
+        "gpu_tokens": 1,
+        "memory_token_bytes": _ceil_memory(
+            int(structural["maximum_peak_rss_bytes"])
+        ),
+        "cpu_workers": 8,
+        "max_concurrency": 1,
+        "measured_maximum_wall_seconds": float(
+            structural["maximum_wall_seconds"]
+        ),
+        "measured_peak_rss_bytes": int(
+            structural["maximum_peak_rss_bytes"]
+        ),
+        "source_artifact": _source(structural_path),
     }
     calibration = {
         "schema_version": "intraday_ml_resource_calibration_v2",
@@ -411,6 +450,7 @@ def main() -> int:
         "selected_effective_concurrency": selected_effective,
         "measured_worker_counts": measured_worker_counts,
         "families": families,
+        "structural_diagnosis": structural_resources,
         "excluded_families": {
             "random_forest": "excluded_by_user_approved_contract",
             "adaboost": "excluded_by_user_approved_contract",
@@ -452,6 +492,7 @@ def main() -> int:
             "gpu_booster_host_threads": 8,
             "gpu_booster_cpu_tokens": 8,
             "thread_counts_are_part_of_numerical_identity": True,
+            "structural_diagnosis_cpu_workers": 8,
         },
         "memory": {
             "dispatch_budget_bytes": 72 * GIB, "pause_dispatch_bytes": 80 * GIB,
@@ -463,6 +504,13 @@ def main() -> int:
             "exclusive_lock": "gpu0", "allowed_families": sorted(GPU_FAMILIES),
         },
         "family_limits": limits,
+        "structural_diagnosis_limit": {
+            key: structural_resources[key]
+            for key in (
+                "cpu_tokens", "gpu_tokens", "memory_token_bytes",
+                "cpu_workers", "max_concurrency",
+            )
+        },
         "scheduler": {
             "backend": "process", "upward_adaptation": "forbidden_after_freeze",
             "safety_down_throttle": "allowed_and_logged",
