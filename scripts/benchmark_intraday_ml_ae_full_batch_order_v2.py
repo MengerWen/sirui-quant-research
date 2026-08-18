@@ -119,7 +119,17 @@ def _fit_and_score(
             for index, candidate_id in enumerate(candidate_order):
                 daily[candidate_id].append(float(rankic[index]))
             prediction_parts.append(scores)
-    selected = paired_one_se(daily, candidate_order)["selected_candidate_id"]
+    selected = {}
+    for family in FAMILIES:
+        family_order = [item.candidate_id for item in by_family[family]]
+        acceptance = set(paired_one_se(
+            {candidate_id: daily[candidate_id] for candidate_id in family_order},
+            family_order,
+        )["acceptance_set"])
+        selected[family] = min(
+            (item for item in by_family[family] if item.candidate_id in acceptance),
+            key=lambda item: (item.order, item.candidate_id),
+        ).candidate_id
     coefficients = np.concatenate([
         np.asarray(fits[candidate_id].coefficient, dtype=np.float64)
         for candidate_id in candidate_order
@@ -133,7 +143,7 @@ def _fit_and_score(
         "fit_seconds": fit_seconds,
         "selected_epoch": int(record["selected_epoch"]),
         "model_state_sha256": _state_hash(model),
-        "selected_candidate_id": str(selected),
+        "selected_candidate_ids": selected,
         "candidate_order": candidate_order,
         "coefficients": coefficients,
         "predictions": predictions,
@@ -215,8 +225,8 @@ def main() -> int:
             and np.array_equal(optimized["daily_rankic"], repeat["daily_rankic"])
         )
         selected_equal = bool(
-            reference["selected_candidate_id"]
-            == optimized["selected_candidate_id"]
+            reference["selected_candidate_ids"]
+            == optimized["selected_candidate_ids"]
         )
         passed = all((
             coefficient_close, prediction_close, rankic_close,
@@ -234,8 +244,8 @@ def main() -> int:
             ),
             "legacy_selected_epoch": reference["selected_epoch"],
             "canonical_selected_epoch": optimized["selected_epoch"],
-            "legacy_selected_candidate_id": reference["selected_candidate_id"],
-            "canonical_selected_candidate_id": optimized["selected_candidate_id"],
+            "legacy_selected_candidate_ids": reference["selected_candidate_ids"],
+            "canonical_selected_candidate_ids": optimized["selected_candidate_ids"],
             "coefficient_close": coefficient_close,
             "prediction_close": prediction_close,
             "daily_rankic_close": rankic_close,
