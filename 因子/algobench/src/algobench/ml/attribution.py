@@ -802,6 +802,7 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
                 if not removed.size or len(keep) == 0:
                     raise ContractError(f"LOFO group invalid: {unit['unit_id']}/{group_id}")
                 predictors = []
+                reduced_x: np.ndarray | None = None
                 if full_statistics is not None:
                     subset = _subset_sufficient_statistics(
                         full_statistics, keep,
@@ -861,7 +862,9 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
                 })
                 if candidate.family in {"lightgbm", "xgboost"}:
                     del fitted, lofo_booster_cache
-                del score, predictors, reduced_x
+                del score, predictors
+                if reduced_x is not None:
+                    del reduced_x
                 gc.collect()
         coverage.append({
             "unit_id": unit["unit_id"], "sample_rows": len(sampled),
