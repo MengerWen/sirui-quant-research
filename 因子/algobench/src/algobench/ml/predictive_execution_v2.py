@@ -185,6 +185,18 @@ def _write_shard(root: Path, task: TaskSpec, payload: Mapping[str, Any], scores:
     return {"task_root": str(root.resolve()), "shard_sha256": shard.manifest_sha256}
 
 
+def _dump_outer_refit_models(
+    task_root: Path, predictors: Mapping[str, Any],
+) -> Path:
+    """Persist an outer-refit bundle after making its task shard directory."""
+    import joblib
+
+    task_root.mkdir(parents=True, exist_ok=True)
+    model_path = task_root / "OUTER_REFIT_MODELS.joblib"
+    joblib.dump(predictors, model_path, compress=0)
+    return model_path
+
+
 def _load_shard(
     shard_root: Path, task_id: str, specs: Mapping[str, TaskSpec],
     *, load_scores: bool = True,
@@ -876,11 +888,8 @@ def _execute_fit(
         "phase_seconds": phase_seconds,
     }
     if phase == "outer_refit":
-        import joblib
-
-        model_path = task_root / "OUTER_REFIT_MODELS.joblib"
         started_model_serialize = time.perf_counter()
-        joblib.dump(predictors, model_path, compress=0)
+        model_path = _dump_outer_refit_models(task_root, predictors)
         phase_seconds["serialize"] += (
             time.perf_counter() - started_model_serialize
         )

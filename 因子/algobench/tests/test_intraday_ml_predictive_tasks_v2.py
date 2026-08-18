@@ -2,11 +2,15 @@ from __future__ import annotations
 
 from collections import Counter
 from datetime import date, timedelta
+from pathlib import Path
+
+import joblib
 
 from algobench.ml.model_adapters import PredictiveCandidate
 from algobench.ml.predictive_execution_v2 import (
     TASK_PHASES, _batched_ae_predictions, _execution_devices,
-    _fit_shared_ae_candidates, _phase_record, _ranking, _signature,
+    _dump_outer_refit_models, _fit_shared_ae_candidates, _phase_record,
+    _ranking, _signature,
 )
 from algobench.ml.predictive_tasks_v2 import build_fine_predictive_task_graph_v2
 
@@ -309,3 +313,14 @@ def test_fine_executor_emits_the_seven_frozen_phase_timings() -> None:
     assert phases["solve"] == 1.25
     assert phases["predict"] == 0.5
     assert all(value == 0.0 for key, value in phases.items() if key not in {"solve", "predict"})
+
+
+def test_outer_refit_model_bundle_creates_task_shard_directory(tmp_path: Path) -> None:
+    task_root = tmp_path / "nested" / "outer_refit_task"
+    predictors = {"candidate": {"coefficient": [1.0, -2.0]}}
+
+    model_path = _dump_outer_refit_models(task_root, predictors)
+
+    assert model_path == task_root / "OUTER_REFIT_MODELS.joblib"
+    assert model_path.is_file()
+    assert joblib.load(model_path) == predictors
