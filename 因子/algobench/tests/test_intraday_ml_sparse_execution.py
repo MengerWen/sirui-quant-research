@@ -74,9 +74,14 @@ def test_sparse_frontends_are_reused_and_outputs_remain_equivalent() -> None:
             np.abs(outcome.predictor.coefficient) > 1e-12,
             np.abs(reference.coefficient) > 1e-12,
         )
-        assert np.allclose(
-            outcome.predictor.predict(x), reference.predict(x),
-            rtol=1e-9, atol=2e-7,
+        prediction_difference = np.max(np.abs(
+            outcome.predictor.predict(x) - reference.predict(x)
+        ))
+        # A coefficient-infinity bound propagates to prediction error through
+        # the exact row L1 norm; do not hide amplification behind an arbitrary
+        # prediction tolerance.
+        assert prediction_difference <= (
+            1.1e-7 * float(np.max(np.sum(np.abs(x), axis=1)))
         )
     assert set(result.warm_start_decisions) == {"adaptive_lasso", "sparse_group_lasso"}
     assert all(
