@@ -377,7 +377,9 @@ def render_launcher(
     global_memory_capacity_bytes = _effective_global_memory_capacity_bytes(
         runtime, capability_by_role,
     )
-    gpu_stage = stage in {"nonlinear", "autoencoder", "final_prediction"}
+    gpu_stage = stage in {
+        "nonlinear", "autoencoder", "attribution", "final_prediction",
+    }
     gpu_device_stage = gpu_stage or stage == "structural_diagnosis"
     lock_name = str(gpu["exclusive_lock"]) if gpu_stage else "heavy_task"
     global_token_root = str(

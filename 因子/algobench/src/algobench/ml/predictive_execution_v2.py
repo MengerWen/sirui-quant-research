@@ -864,7 +864,8 @@ def _execute_fit(
         })
     phase_seconds["predict"] = predict_seconds
     phase_seconds["evaluate"] = evaluate_seconds
-    return _write_shard(shard_root / task.task_id, task, {
+    task_root = shard_root / task.task_id
+    payload = {
         "schema_version": "intraday_ml_fine_fit_task_v2", "status": "complete",
         "phase": phase, "task_id": task.task_id,
         "context_fold": task.selection_context["context_fold"],
@@ -873,7 +874,19 @@ def _execute_fit(
         "candidate_failures": candidate_failures,
         "checkpoint_group_diagnostics": checkpoint_diagnostics,
         "phase_seconds": phase_seconds,
-    }, score_arrays)
+    }
+    if phase == "outer_refit":
+        import joblib
+
+        model_path = task_root / "OUTER_REFIT_MODELS.joblib"
+        started_model_serialize = time.perf_counter()
+        joblib.dump(predictors, model_path, compress=0)
+        phase_seconds["serialize"] += (
+            time.perf_counter() - started_model_serialize
+        )
+        payload["outer_refit_models_file"] = model_path.name
+        payload["outer_refit_models_sha256"] = sha256_file(model_path)
+    return _write_shard(task_root, task, payload, score_arrays)
 
 
 def _reduce_coarse(task: TaskSpec, shard_root: Path, specs: Mapping[str, TaskSpec]) -> dict[str, Any]:
@@ -1229,6 +1242,51 @@ def run_fine_predictive_batch_v2(
     daily.to_parquet(daily_path, index=False)
     seed.to_parquet(seed_path, index=False)
 
+    import joblib
+
+    model_records: list[dict[str, Any]] = []
+    model_values: dict[str, Any] = {}
+    for task in graph.tasks:
+        if task.selection_context["phase"] != "outer_refit":
+            continue
+        root = shard_root / task.task_id
+        shard = load_task_shard(root, task)
+        payload = json.loads((root / "TASK_RESULT.json").read_text(encoding="utf-8"))
+        model_path = root / str(payload.get("outer_refit_models_file", ""))
+        if (
+            not model_path.is_file()
+            or sha256_file(model_path) != payload.get("outer_refit_models_sha256")
+            or model_path.name not in shard.files
+        ):
+            raise ContractError("outer-refit model shard identity differs")
+        fitted = joblib.load(model_path)
+        if not isinstance(fitted, Mapping):
+            raise ContractError("outer-refit model shard is not a mapping")
+        candidates_by_id = {
+            str(row["candidate_id"]): row
+            for row in payload["candidate_results"]
+        }
+        if set(fitted) != set(candidates_by_id):
+            raise ContractError("outer-refit fitted candidate coverage differs")
+        for candidate_id, model in fitted.items():
+            row = candidates_by_id[candidate_id]
+            key = f"{task.outer_fold}|{row['family']}|{task.seed}"
+            if key in model_values:
+                raise ContractError("outer-refit model bundle key is duplicated")
+            model_values[key] = model
+            model_records.append({
+                "key": key, "outer_fold": task.outer_fold,
+                "family": row["family"], "seed": task.seed,
+                "candidate_id": candidate_id, "task_id": task.task_id,
+                "task_shard_sha256": shard.manifest_sha256,
+            })
+    model_bundle_path = output_root / f"{prefix}_OUTER_REFIT_MODELS.joblib"
+    joblib.dump({
+        "schema_version": "intraday_ml_outer_refit_model_bundle_v1",
+        "batch": batch, "records": model_records, "models": model_values,
+        "business_revision": business_revision,
+    }, model_bundle_path, compress=0)
+
     selector_tasks = [task for task in graph.tasks if task.selection_context["phase"] == "final_selection_reducer"]
     selections = []
     final_selections = []
@@ -1295,6 +1353,9 @@ def run_fine_predictive_batch_v2(
         "inner_selections_path": str(selections_path.resolve()), "inner_selections_sha256": sha256_file(selections_path),
         "final_config_selections_path": str(final_path.resolve()), "final_config_selections_sha256": sha256_file(final_path),
         "failures_path": str(failures_path.resolve()), "failures_sha256": sha256_file(failures_path),
+        "outer_refit_models_path": str(model_bundle_path.resolve()),
+        "outer_refit_models_sha256": sha256_file(model_bundle_path),
+        "outer_refit_model_count": len(model_values),
         "candidate_table_logical_hash": logical_hash(candidate_table),
         "restricted_label_roles_opened": [], "task_inventory": inventory,
         "resource_scheduler": scheduler.contract_record(),

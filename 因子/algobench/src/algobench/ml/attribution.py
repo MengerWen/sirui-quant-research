@@ -259,8 +259,9 @@ def build_attribution_work_manifest(
     feature_root: Path,
     label_root: Path,
     output_root: Path,
+    outer_refit_model_bundles: Sequence[Path],
 ) -> Path:
-    """Refit frozen OOF champions and materialize immutable attribution units."""
+    """Reuse frozen OOF refits and materialize immutable attribution units."""
     import joblib
 
     specs = json.loads(unit_specs_path.read_text(encoding="utf-8"))
@@ -287,6 +288,27 @@ def build_attribution_work_manifest(
         str, tuple[Path, str, Path, str]
     ] = {}
     training_artifacts: dict[str, tuple[Path, str]] = {}
+    model_index: dict[str, tuple[str, Any]] = {}
+    for bundle_path in outer_refit_model_bundles:
+        bundle = joblib.load(bundle_path)
+        if (
+            not isinstance(bundle, Mapping)
+            or bundle.get("schema_version")
+            != "intraday_ml_outer_refit_model_bundle_v1"
+            or not isinstance(bundle.get("records"), list)
+            or not isinstance(bundle.get("models"), Mapping)
+        ):
+            raise ContractError("outer-refit model bundle schema differs")
+        records = {str(item["key"]): item for item in bundle["records"]}
+        models = dict(bundle["models"])
+        if set(records) != set(models):
+            raise ContractError("outer-refit model bundle coverage differs")
+        for key, model in models.items():
+            if key in model_index:
+                raise ContractError("outer-refit model key is duplicated across bundles")
+            model_index[key] = (str(records[key]["candidate_id"]), model)
+    if not model_index:
+        raise ContractError("outer-refit model bundles are absent")
     for raw in specs["units"]:
         candidate_raw = raw["candidate"]
         candidate = PredictiveCandidate(
@@ -298,19 +320,16 @@ def build_attribution_work_manifest(
         )
         train_dates = tuple(str(value) for value in raw["train_dates"])
         validation_dates = tuple(str(value) for value in raw["validation_dates"])
-        x_train, y_train, weight, row_dates = dataset.fit_data(train_dates, candidate.half_life)
         seeds = tuple(int(seed) for seed in raw["seeds"])
         models = []
-        booster_matrix_cache: dict[tuple[object, ...], object] = {}
         for seed in seeds:
-            models.append(fit_checkpoint_group(
-                (candidate,), x_train, y_train, weight, row_dates=row_dates,
-                seed=seed, frozen_base_row=raw["base_config"],
-                fit_context_id=f"attribution:{raw['unit_id']}:champion",
-                booster_matrix_cache=booster_matrix_cache,
-                booster_matrix_cache_root=shared_root / "booster_matrices",
-                inputs_prevalidated=True,
-            )[candidate.candidate_id])
+            key = f"{raw['fold_id']}|{candidate.family}|{seed}"
+            registered = model_index.get(key)
+            if registered is None or registered[0] != candidate.candidate_id:
+                raise ContractError(
+                    f"outer-refit model selection differs: {raw['unit_id']}/{seed}"
+                )
+            models.append(registered[1])
         unit_id = str(raw["unit_id"])
         unit_root = work_root / unit_id
         unit_root.mkdir(parents=True, exist_ok=False)
@@ -354,6 +373,9 @@ def build_attribution_work_manifest(
         training_fields: dict[str, str] = {}
         if lofo_groups:
             mandatory_lofo.append(unit_id)
+            x_train, y_train, weight, row_dates = dataset.fit_data(
+                train_dates, candidate.half_life,
+            )
             train_key = logical_hash({
                 "train_dates": list(train_dates), "H": candidate.half_life,
             })

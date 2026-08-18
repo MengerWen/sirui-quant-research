@@ -13,6 +13,7 @@ from .artifacts import atomic_write_json, sha256_file
 from .contracts import ContractError, logical_hash
 from .development import (
     HALF_LIVES,
+    MODEL_SEEDS,
     DevelopmentDataset,
     RawLinearCandidate,
     _candidate_rankic,
@@ -324,6 +325,30 @@ def run_raw_linear_scheduled(
     refit_run = adapter.execute(refit_plan, event_callback=task_callback)
     refits = reduce_raw_linear_refits(refit_plan, refit_run.outputs)
 
+    import joblib
+
+    refit_model_values: dict[str, Any] = {}
+    refit_model_records: list[dict[str, Any]] = []
+    for outer in folds["outer_folds"]:
+        outer_id = str(outer["fold_id"])
+        selected = selected_by_context[outer_id]
+        selected_candidates = {item.family: item for item in selected.selected}
+        for family, fit in refits.fits[f"{outer_id}_refit"].items():
+            candidate = selected_candidates[family]
+            key = f"{outer_id}|{family}|{MODEL_SEEDS[0]}"
+            refit_model_values[key] = fit
+            refit_model_records.append({
+                "key": key, "outer_fold": outer_id, "family": family,
+                "seed": MODEL_SEEDS[0], "candidate_id": candidate.candidate_id,
+                "selection_logical_hash": selected.selection_logical_hash,
+            })
+    refit_model_path = output_root / "RAW_LINEAR_OUTER_REFIT_MODELS.joblib"
+    joblib.dump({
+        "schema_version": "intraday_ml_outer_refit_model_bundle_v1",
+        "batch": "raw_linear", "records": refit_model_records,
+        "models": refit_model_values, "business_revision": business_revision,
+    }, refit_model_path, compress=0)
+
     prediction_parts: list[pd.DataFrame] = []
     daily_records: list[dict[str, Any]] = []
     inner_selections: list[dict[str, Any]] = []
@@ -455,6 +480,9 @@ def run_raw_linear_scheduled(
         "scheduler_record_sha256": sha256_file(scheduler_path),
         "candidate_table_logical_hash": logical_hash(candidate_table),
         "restricted_label_roles_opened": [],
+        "outer_refit_models_path": str(refit_model_path.resolve()),
+        "outer_refit_models_sha256": sha256_file(refit_model_path),
+        "outer_refit_model_count": len(refit_model_values),
     }
     atomic_write_json(output_root / "DEVELOPMENT_RESULT.json", result)
     return result

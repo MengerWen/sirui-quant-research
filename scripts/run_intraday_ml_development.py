@@ -225,6 +225,15 @@ def main() -> int:
                 feature_root=capability_path(context, "development_features"),
                 label_root=capability_path(context, "development_labels"),
                 output_root=args.output_root,
+                outer_refit_model_bundles=[
+                    parent_path(context, role) for role in (
+                        "raw_linear_outer_refit_models",
+                        "structural_predictive_outer_refit_models",
+                        "nonlinear_outer_refit_models",
+                        "advanced_sparse_outer_refit_models",
+                        "autoencoder_outer_refit_models",
+                    )
+                ],
             )
             run_attribution_work_manifest(
                 work_manifest, args.output_root,

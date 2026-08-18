@@ -75,6 +75,13 @@ _MODEL_SELECTIONS = (
     "nonlinear_inner_selections", "advanced_sparse_inner_selections",
     "autoencoder_inner_selections",
 )
+_MODEL_REFITS = (
+    "raw_linear_outer_refit_models",
+    "structural_predictive_outer_refit_models",
+    "nonlinear_outer_refit_models",
+    "advanced_sparse_outer_refit_models",
+    "autoencoder_outer_refit_models",
+)
 
 
 DEVELOPMENT_STAGE_SPECS: tuple[DevelopmentStageSpec, ...] = (
@@ -91,6 +98,7 @@ DEVELOPMENT_STAGE_SPECS: tuple[DevelopmentStageSpec, ...] = (
         "raw_linear", ("dataset_manifest", "nested_fold_manifest", "protocol_core_result"),
         ("raw_linear_oof_predictions", "raw_linear_daily_rankic",
          "raw_linear_inner_selections", "raw_linear_final_config_selections",
+         "raw_linear_outer_refit_models",
          "raw_linear_result"),
         NO_RF_MODEL_STAGE_FAMILIES["raw_linear"],
     ),
@@ -99,13 +107,16 @@ DEVELOPMENT_STAGE_SPECS: tuple[DevelopmentStageSpec, ...] = (
         ("dataset_manifest", "nested_fold_manifest", "protocol_core_result"),
         ("structural_predictive_oof_predictions", "structural_predictive_daily_rankic",
          "structural_predictive_inner_selections",
-         "structural_predictive_final_config_selections", "structural_predictive_result"),
+         "structural_predictive_final_config_selections",
+         "structural_predictive_outer_refit_models",
+         "structural_predictive_result"),
         NO_RF_MODEL_STAGE_FAMILIES["structural_predictive"],
     ),
     DevelopmentStageSpec(
         "nonlinear", ("dataset_manifest", "nested_fold_manifest", "protocol_core_result"),
         ("nonlinear_oof_predictions", "nonlinear_daily_rankic",
          "nonlinear_inner_selections", "nonlinear_final_config_selections",
+         "nonlinear_outer_refit_models",
          "nonlinear_result"),
         NO_RF_MODEL_STAGE_FAMILIES["nonlinear"],
     ),
@@ -113,6 +124,7 @@ DEVELOPMENT_STAGE_SPECS: tuple[DevelopmentStageSpec, ...] = (
         "advanced_sparse", ("dataset_manifest", "nested_fold_manifest", "protocol_core_result"),
         ("advanced_sparse_oof_predictions", "advanced_sparse_daily_rankic",
          "advanced_sparse_inner_selections", "advanced_sparse_final_config_selections",
+         "advanced_sparse_outer_refit_models",
          "advanced_sparse_result"),
         NO_RF_MODEL_STAGE_FAMILIES["advanced_sparse"],
     ),
@@ -120,6 +132,7 @@ DEVELOPMENT_STAGE_SPECS: tuple[DevelopmentStageSpec, ...] = (
         "autoencoder", ("dataset_manifest", "nested_fold_manifest", "protocol_core_result"),
         ("autoencoder_oof_predictions", "autoencoder_daily_rankic",
          "autoencoder_inner_selections", "autoencoder_final_config_selections",
+         "autoencoder_outer_refit_models",
          "autoencoder_result"),
         NO_RF_MODEL_STAGE_FAMILIES["autoencoder"],
     ),
@@ -139,7 +152,7 @@ DEVELOPMENT_STAGE_SPECS: tuple[DevelopmentStageSpec, ...] = (
         ("attribution_unit_specs", "attribution_inputs_result"),
     ),
     DevelopmentStageSpec(
-        "attribution", ("dataset_manifest", "attribution_unit_specs"),
+        "attribution", ("dataset_manifest", "attribution_unit_specs", *_MODEL_REFITS),
         ("attribution_result",),
     ),
     DevelopmentStageSpec(
