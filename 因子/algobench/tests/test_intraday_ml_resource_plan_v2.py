@@ -40,7 +40,7 @@ def _documents(calibration_path: Path):
         "measured_worker_counts": [1, 4, 8, 12],
         "families": {
             family: {
-                "cpu_tokens": 4 if family in {"lightgbm", "xgboost"} else 1,
+                "cpu_tokens": 8 if family in {"lightgbm", "xgboost"} else 1,
                 "memory_token_bytes": 512 * 1024**2,
                 "gpu_tokens": int(family in GPU_FAMILIES),
                 "max_concurrency": 1 if family in GPU_FAMILIES else 8,
@@ -67,8 +67,8 @@ def _documents(calibration_path: Path):
         "cpu": {
             "scope_quota_cores": 8, "dispatch_slots": 8,
             "per_model_library_threads": 1,
-            "gpu_booster_host_threads": 4,
-            "gpu_booster_cpu_tokens": 4,
+            "gpu_booster_host_threads": 8,
+            "gpu_booster_cpu_tokens": 8,
             "thread_counts_are_part_of_numerical_identity": True,
             "structural_diagnosis_cpu_workers": 8,
         },
@@ -83,7 +83,7 @@ def _documents(calibration_path: Path):
         },
         "family_limits": {
             family: {
-                "cpu_tokens": 4 if family in {"lightgbm", "xgboost"} else 1,
+                "cpu_tokens": 8 if family in {"lightgbm", "xgboost"} else 1,
                 "max_concurrency": 1 if family in GPU_FAMILIES else 8,
                 "memory_token_bytes": 512 * 1024**2,
                 "gpu_tokens": int(family in GPU_FAMILIES),

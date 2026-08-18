@@ -127,7 +127,7 @@ def test_stage_v5_requires_gpu_and_measured_resource_artifacts() -> None:
     assert lightgbm["bin_construct_sample_cnt"] == "all_fit_rows"
     threads = stages["thread_identity_contract"]
     assert threads["cpu_family_library_threads_per_task"] == 1
-    assert threads["gpu_booster_host_threads_per_task"] == 4
+    assert threads["gpu_booster_host_threads_per_task"] == 8
     assert threads["part_of_numerical_identity"] is True
     assert environment["all_other_source_builds"] == "forbidden"
     assert environment["execution_runtime_environment"] == (
