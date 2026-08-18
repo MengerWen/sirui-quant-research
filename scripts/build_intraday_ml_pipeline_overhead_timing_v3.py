@@ -53,11 +53,13 @@ def _real_pass(path: Path) -> Mapping[str, Any]:
 
 
 def _row_count_by_date(manifest: Mapping[str, Any]) -> dict[str, int]:
+    development = set(str(value) for value in manifest["development_dates"])
     rows = {
         str(item["date"]): int(item["rows"])
         for item in manifest["transformed_feature_shards"]
+        if str(item["date"]) in development
     }
-    if set(rows) != set(str(value) for value in manifest["development_dates"]):
+    if set(rows) != development:
         raise RuntimeError("development row-count coverage differs")
     return rows
 
