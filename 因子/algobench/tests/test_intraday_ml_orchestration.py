@@ -272,6 +272,39 @@ def test_nonlinear_launcher_mounts_hash_bound_native_adaboost_library(
     assert library_sha256 in launcher
 
 
+def test_launcher_applies_hash_bound_downward_memory_capacity(
+    tmp_path: Path,
+) -> None:
+    adaptation = tmp_path / "RUNTIME_RESOURCE_ADAPTATION.json"
+    adaptation.write_text(json.dumps({
+        "schema_version": "intraday_ml_runtime_resource_adaptation_v1",
+        "status": "pass", "mode": "down_throttle",
+        "frozen_capacity_bytes": 72 * 1024**3,
+        "effective_capacity_bytes": 30 * 1024**3,
+        "largest_task_memory_bytes": 14 * 1024**3,
+        "memory_token_bytes": 64 * 1024**2,
+        "upward_adaptation": False,
+        "numerical_identity_change": False,
+    }, sort_keys=True), encoding="utf-8")
+    value = stage_context("raw_linear")
+    value["capability_mounts"] = [{
+        "role": "runtime_resource_adaptation",
+        "host_path": str(adaptation),
+        "virtual_path": "/cap/contracts/RUNTIME_RESOURCE_ADAPTATION.json",
+        "mode": "ro", "manifest_path": str(adaptation),
+        "manifest_sha256": sha256_file(adaptation),
+    }]
+
+    rendered = render_stage_business_launcher(
+        value, context_path=tmp_path / "STAGE_CONTEXT.json",
+    )
+
+    assert "ALGOBENCH_ML_GLOBAL_MEMORY_CAPACITY_BYTES" in rendered
+    assert str(30 * 1024**3) in rendered
+    assert "ALGOBENCH_ML_RUNTIME_RESOURCE_ADAPTATION" in rendered
+    assert "/cap/contracts/RUNTIME_RESOURCE_ADAPTATION.json" in rendered
+
+
 def test_all_22_stages_have_exact_non_freeform_argv() -> None:
     assert len(STAGE_SPECS) == 22
     assert STAGE_SPECS["freeze"].fixed_argv == ()

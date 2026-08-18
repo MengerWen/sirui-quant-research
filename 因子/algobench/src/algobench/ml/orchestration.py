@@ -322,6 +322,38 @@ def _runtime_compute(
     return runtime
 
 
+def _effective_global_memory_capacity_bytes(
+    runtime: Mapping[str, Any], capability_by_role: Mapping[str, Mapping[str, str]],
+) -> int:
+    frozen = int(str(runtime["memory"]["dispatch_budget"]).removesuffix("G")) * 1024**3
+    item = capability_by_role.get("runtime_resource_adaptation")
+    if item is None:
+        return frozen
+    path = Path(item["host_path"])
+    if sha256_file(path) != item["manifest_sha256"]:
+        raise ContractError("runtime resource adaptation identity differs")
+    try:
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        effective = int(payload["effective_capacity_bytes"])
+        declared_frozen = int(payload["frozen_capacity_bytes"])
+        largest_task = int(payload["largest_task_memory_bytes"])
+        token = int(payload["memory_token_bytes"])
+    except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
+        raise ContractError("runtime resource adaptation is invalid") from exc
+    if (
+        payload.get("schema_version") != "intraday_ml_runtime_resource_adaptation_v1"
+        or payload.get("status") != "pass"
+        or payload.get("upward_adaptation") is not False
+        or payload.get("numerical_identity_change") is not False
+        or declared_frozen != frozen
+        or token != 64 * 1024**2
+        or not largest_task <= effective <= frozen
+        or effective % token
+    ):
+        raise ContractError("runtime resource adaptation contract differs")
+    return effective
+
+
 def render_launcher(
     context: Mapping[str, Any], *, context_path: str | Path,
     repo_root: str = "/home/wenjie/src/sirui-quant-research", guarded: bool = True,
@@ -330,10 +362,13 @@ def render_launcher(
     stage, spec, q = ctx["stage"], STAGE_SPECS[ctx["stage"]], shlex.quote
     parents = list(ctx["parents"])
     capabilities = list(ctx["capability_mounts"])
+    capability_by_role = {item["role"]: item for item in capabilities}
     runtime = _runtime_compute(ctx["config_dir"], capabilities)
     cpu = runtime["cpu"]
-    memory = runtime["memory"]
     gpu = runtime["gpu"]
+    global_memory_capacity_bytes = _effective_global_memory_capacity_bytes(
+        runtime, capability_by_role,
+    )
     gpu_stage = stage in {"nonlinear", "autoencoder", "final_prediction"}
     lock_name = str(gpu["exclusive_lock"]) if gpu_stage else "heavy_task"
     global_token_root = str(
@@ -368,9 +403,7 @@ def render_launcher(
         "--setenv", "TZ", "UTC", "--setenv", "PYTHONHASHSEED", "0",
         "--setenv", "ALGOBENCH_ML_GLOBAL_TOKEN_ROOT", "/work/global_scheduler",
         "--setenv", "ALGOBENCH_ML_GLOBAL_CPU_CAPACITY", str(cpu["dispatch_slots"]),
-        "--setenv", "ALGOBENCH_ML_GLOBAL_MEMORY_CAPACITY_BYTES", str(
-            int(str(memory["dispatch_budget"]).removesuffix("G")) * 1024**3
-        ),
+        "--setenv", "ALGOBENCH_ML_GLOBAL_MEMORY_CAPACITY_BYTES", str(global_memory_capacity_bytes),
         "--setenv", "ALGOBENCH_ML_GLOBAL_GPU_CAPACITY", str(gpu["workers"]),
         "--setenv", "OMP_NUM_THREADS", str(cpu["per_model_library_threads"]),
         "--setenv", "OPENBLAS_NUM_THREADS", str(cpu["per_model_library_threads"]),
@@ -390,7 +423,6 @@ def render_launcher(
         "--ro-bind", ctx["previous_step_review"]["path"], "/app/study/PREVIOUS_STEP_REVIEW.json",
         "--ro-bind", str(context_path), "/app/context/STAGE_CONTEXT.json",
     ]
-    capability_by_role = {item["role"]: item for item in capabilities}
     execution_contract_env = {
         "resource_calibration": (
             "ALGOBENCH_ML_RESOURCE_CALIBRATION",
@@ -407,6 +439,10 @@ def render_launcher(
         "environment_manifest": (
             "ALGOBENCH_ML_ENVIRONMENT_MANIFEST",
             "ALGOBENCH_ML_ENVIRONMENT_MANIFEST_SHA256",
+        ),
+        "runtime_resource_adaptation": (
+            "ALGOBENCH_ML_RUNTIME_RESOURCE_ADAPTATION",
+            "ALGOBENCH_ML_RUNTIME_RESOURCE_ADAPTATION_SHA256",
         ),
     }
     for role, (path_env, hash_env) in execution_contract_env.items():

@@ -144,6 +144,11 @@
     "concurrency_selection_rule": "highest_measured_aggregate_throughput_subject_to_memory_and_no_degradation",
     "raw_config_scheduler_runtime_value_must_match": true,
     "safety_down_throttle": "allowed_and_logged_without_identity_change",
+    "parent_cgroup_headroom_preflight": "required_before_any_stage_dispatch",
+    "parent_headroom_reserve_bytes": 8589934592,
+    "parent_headroom_fraction": "3/4",
+    "runtime_adaptation_artifact": "RUNTIME_RESOURCE_ADAPTATION.json",
+    "runtime_capacity_rule": "min(frozen_dispatch_budget,floor64MiB(min(headroom-8GiB,3*headroom/4)))",
     "upward_adaptation_after_freeze": "forbidden"
   },
   "scheduler_contract": {

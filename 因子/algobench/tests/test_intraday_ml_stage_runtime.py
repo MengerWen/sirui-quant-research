@@ -7,10 +7,13 @@ import pytest
 
 from algobench.ml import stage_runtime
 from algobench.ml.contracts import ContractError, load_contract_bundle
-from algobench.ml.runtime_resources import runtime_compute_from_evidence
+from algobench.ml.runtime_resources import (
+    runtime_compute_from_evidence, runtime_memory_down_throttle,
+)
 
 
 CONFIG_DIR = Path(__file__).resolve().parents[1] / "configs"
+GIB = 1024**3
 
 
 def test_cpu_only_torch_stage_hides_cuda_before_torch_import(monkeypatch) -> None:
@@ -84,6 +87,67 @@ def test_real_evidence_overrides_legacy_runtime_compute() -> None:
     assert normalized["gpu_allowed_families"] == (
         "ae_ridge", "lightgbm", "raw_plus_ae_ridge", "xgboost",
     )
+
+
+def _memory_calibration(token_bytes: int = 14 * GIB) -> dict[str, object]:
+    return {
+        "schema_version": "intraday_ml_resource_calibration_v2",
+        "status": "pass", "families": {
+            "pspline_gam": {"memory_token_bytes": token_bytes},
+            "raw_ridge": {"memory_token_bytes": 4 * GIB},
+        },
+    }
+
+
+def _cgroup_file(path: Path, value: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f"{value}\n", encoding="ascii")
+
+
+def test_runtime_memory_adaptation_uses_tightest_ancestor_headroom(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "cgroup"
+    leaf = root / "user.slice/guard.scope"
+    _cgroup_file(root / "user.slice/memory.current", 80 * GIB)
+    _cgroup_file(root / "user.slice/memory.high", 120 * GIB)
+    _cgroup_file(root / "user.slice/memory.max", "max")
+    _cgroup_file(leaf / "memory.current", 1 * GIB)
+    _cgroup_file(leaf / "memory.high", 80 * GIB)
+    _cgroup_file(leaf / "memory.max", 100 * GIB)
+    proc = tmp_path / "proc-cgroup"
+    proc.write_text("0::/user.slice/guard.scope\n", encoding="ascii")
+
+    result = runtime_memory_down_throttle(
+        _memory_calibration(), frozen_capacity_bytes=72 * GIB,
+        cgroup_root=root, proc_cgroup_path=proc,
+    )
+
+    assert result["mode"] == "down_throttle"
+    assert result["effective_capacity_bytes"] == 30 * GIB
+    assert result["binding_constraint"]["cgroup_path"] == "/user.slice"
+    assert result["binding_constraint"]["limit_kind"] == "memory.high"
+    assert result["upward_adaptation"] is False
+    assert result["numerical_identity_change"] is False
+
+
+def test_runtime_memory_adaptation_rejects_headroom_below_largest_task(
+    tmp_path: Path,
+) -> None:
+    root = tmp_path / "cgroup"
+    leaf = root / "user.slice/guard.scope"
+    _cgroup_file(root / "user.slice/memory.current", 110 * GIB)
+    _cgroup_file(root / "user.slice/memory.high", 120 * GIB)
+    _cgroup_file(leaf / "memory.current", 1 * GIB)
+    _cgroup_file(leaf / "memory.high", 80 * GIB)
+    proc = tmp_path / "proc-cgroup"
+    proc.write_text("0::/user.slice/guard.scope\n", encoding="ascii")
+
+    with pytest.raises(ContractError, match="largest calibrated task"):
+        runtime_memory_down_throttle(
+            _memory_calibration(), frozen_capacity_bytes=72 * GIB,
+            cgroup_root=root, proc_cgroup_path=proc,
+        )
 
 
 def test_progress_uses_static_total_and_tracks_active_resource_fields(monkeypatch) -> None:

@@ -35,6 +35,9 @@ from algobench.ml.development_dag import (
 )
 from algobench.ml.no_rf_contract import contains_random_forest
 from algobench.ml.orchestration import render_stage_business_launcher
+from algobench.ml.runtime_resources import (
+    runtime_compute_from_evidence, runtime_memory_down_throttle,
+)
 from algobench.ml.runner import new_run_identity, register_terminated_run
 
 
@@ -417,6 +420,27 @@ def main() -> int:
     ):
         raise ContractError("frozen native Ada library identity differs")
     study_root = Path(contract["study_root"])
+    resource_calibration = _read(Path(str(contract["resource_calibration"])))
+    runtime_compute = runtime_compute_from_evidence(
+        resource_calibration, backend_freeze,
+    )
+    frozen_memory_capacity_bytes = (
+        int(str(runtime_compute["memory"]["dispatch_budget"]).removesuffix("G"))
+        * 1024**3
+    )
+    resource_adaptation = runtime_memory_down_throttle(
+        resource_calibration,
+        frozen_capacity_bytes=frozen_memory_capacity_bytes,
+    )
+    resource_adaptation.update({
+        "observed_at_utc": _utc(),
+        "resource_calibration_sha256": str(contract["resource_calibration_sha256"]),
+        "backend_freeze_sha256": str(contract["backend_freeze_sha256"]),
+    })
+    resource_adaptation_path = study_root / "runtime/RUNTIME_RESOURCE_ADAPTATION.json"
+    if resource_adaptation_path.exists():
+        raise ContractError("runtime resource adaptation already exists")
+    atomic_write_json(resource_adaptation_path, resource_adaptation)
     global_run_root = Path(contract["global_run_root"])
     scratch_root = Path(contract["scratch_root"])
     (scratch_root / "global_scheduler").mkdir(parents=True, exist_ok=True)
@@ -525,6 +549,12 @@ def main() -> int:
                     virtual_path=f"/cap/contracts/{artifact_path.name}",
                     manifest_path=artifact_path,
                 ))
+            capabilities.append(_capability(
+                role="runtime_resource_adaptation",
+                host_path=resource_adaptation_path,
+                virtual_path="/cap/contracts/RUNTIME_RESOURCE_ADAPTATION.json",
+                manifest_path=resource_adaptation_path,
+            ))
             if stage == "nonlinear":
                 capabilities.append(_capability(
                     role="adaboost_native_library",

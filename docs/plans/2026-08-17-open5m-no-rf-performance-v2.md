@@ -57,7 +57,8 @@
 3. Add phase timings and measured cost features.
 4. Replace stage barriers with the global parent-ready queue.
 5. Benchmark worker counts 1/2/4/6/8/10/12 on real tasks and freeze SMT-adjusted resources.
-6. Verify inventory/progress/ETA cost consistency; commit and push the verified unit, then continue.
+6. At controller start, measure finite ancestor-cgroup headroom, apply the audited downward-only 8-GiB/25% reserve rule, and reject a capacity below the largest calibrated family token.
+7. Verify inventory/progress/ETA cost consistency; commit and push the verified unit, then continue.
 
 ### Task 4: Activate frozen GPU backends
 
@@ -96,6 +97,7 @@
 1. Freeze the exact revision, environment, real data/fold identity, and full task inventory.
 2. Benchmark every family’s heaviest configuration on the largest inner fold.
 3. Measure CPU scaling, memory tokens, GPU exclusivity, and CPU/GPU overlap.
-4. Compute the per-family formula, report the deliberately non-overlapped lane sum, and gate on the measured-token overlapped DAG wall projection.
-5. If over 10 hours, profile and optimize without changing precision/data/folds; request a user decision only for AdaBoost/HistGBRT scientific-scope changes.
-6. When all gates pass, prepare the one-shot identity inputs but do not launch Development without new user authorization.
+4. Include the live parent-cgroup headroom artifact and the measured throughput at its effective worker range; parent reclaim throttling is a failed gate, not useful concurrency.
+5. Compute the per-family formula, report the deliberately non-overlapped lane sum, and gate on the measured-token overlapped DAG wall projection.
+6. If over 10 hours, profile and optimize without changing precision/data/folds; request a user decision only for AdaBoost/HistGBRT scientific-scope changes.
+7. When all gates pass, prepare the one-shot identity inputs but do not launch Development without new user authorization.
