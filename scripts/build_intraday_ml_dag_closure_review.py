@@ -184,9 +184,11 @@ def main() -> int:
         "manifest_hash_changed": old_identity.get("manifest_hash") != runtime_manifest_hash,
         "study_identity_changed": old_identity.get("study_identity") != runtime_identity["study_identity"],
         "candidate_table_hash_changed": old_hashes.get("candidate_table") != bundle.logical_hashes["candidate_table"],
-        "numerical_identity_expected": (
-            old_hashes.get("numerical") == bundle.logical_hashes["numerical"]
-            if adaboost_excluded else
+        # The performance repair explicitly changes the AE CUDA batch/backend
+        # numerical contract in the same one-shot identity as Ada exclusion.
+        # Requiring equality with the terminated study would silently discard
+        # that approved change; the new identity must instead prove it moved.
+        "numerical_identity_changed": (
             old_hashes.get("numerical") != bundle.logical_hashes["numerical"]
         ),
         "protocol_hash_changed": old_hashes.get("protocol") != bundle.logical_hashes["protocol"],
