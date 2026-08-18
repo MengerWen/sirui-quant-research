@@ -97,6 +97,8 @@
     "canonical_column_set_reuse": "compute_max_100_repeats_once_and_reuse_prefix_30_for_single_factor_and_all_100_for_every_same_column_alias",
     "permutation_output_label_inventory_unchanged": true,
     "permutation_repeat_inventory_unchanged": true,
+    "lofo_constant_refit_daily_rankic": "exact_constant_prediction_is_zero_skill_and_day_count_is_persisted",
+    "lofo_constant_rule_scope": "attribution_only_never_candidate_selection_or_oof_metrics",
     "tree_shap_algorithm": "exact_tree_path_dependent",
     "tree_shap_feature_perturbation": "tree_path_dependent",
     "tree_shap_model_output": "raw",

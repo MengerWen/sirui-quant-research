@@ -71,6 +71,26 @@ def _mean_daily_rankic(score: np.ndarray, target: np.ndarray, dates: np.ndarray)
     return float(np.mean(values))
 
 
+def _mean_daily_rankic_lofo(
+    score: np.ndarray, target: np.ndarray, dates: np.ndarray,
+) -> tuple[float, int]:
+    """Score LOFO refits, assigning exact constant predictions zero skill."""
+
+    values: list[float] = []
+    constant_days = 0
+    for value in np.unique(dates):
+        mask = dates == value
+        daily_score = score[mask]
+        if len(daily_score) >= 2 and np.all(daily_score == daily_score[0]):
+            values.append(0.0)
+            constant_days += 1
+        else:
+            values.append(daily_rankic(
+                daily_score, target[mask], minimum_count=2,
+            ))
+    return float(np.mean(values)), constant_days
+
+
 def _date_row_indices(dates: np.ndarray) -> tuple[np.ndarray, ...]:
     return tuple(np.flatnonzero(dates == value) for value in np.unique(dates))
 
@@ -823,10 +843,14 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
                         )
                         predictors.append(fitted[candidate.candidate_id])
                 score = np.mean([model.predict(x[:, keep]) for model in predictors], axis=0)
+                lofo_mean, constant_days = _mean_daily_rankic_lofo(
+                    score, y, dates,
+                )
                 lofo_records.append({
                     "unit_id": unit["unit_id"], "group_id": str(group_id),
                     "removed_column_count": len(removed),
-                    "delta_mean_daily_rankic": baseline_mean - _mean_daily_rankic(score, y, dates),
+                    "delta_mean_daily_rankic": baseline_mean - lofo_mean,
+                    "constant_prediction_day_count": constant_days,
                     "inner_selection_repeated": False,
                 })
         coverage.append({

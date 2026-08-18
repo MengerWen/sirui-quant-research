@@ -5,7 +5,8 @@ import pytest
 
 from algobench.ml.attribution import (
     TREE_SHAP_FEATURE_PERTURBATION,
-    _date_row_indices, _mean_daily_rankic_columns, _mean_daily_rankic_rows,
+    _date_row_indices, _mean_daily_rankic_columns, _mean_daily_rankic_lofo,
+    _mean_daily_rankic_rows,
     _subset_sufficient_statistics,
     benjamini_yekutieli, date_balanced_attribution_sample, development_sign,
     require_attribution_coverage, shared_hash_sample, within_date_permutation,
@@ -243,6 +244,15 @@ def test_ae_native_importance_uses_the_predictor_device() -> None:
     )
     assert len(importance) == 127
     assert np.isfinite(list(importance.values())).all()
+
+
+def test_lofo_constant_prediction_day_is_explicit_zero_skill() -> None:
+    dates = np.repeat(["d1", "d2"], 4)
+    target = np.asarray([0.0, 1.0, 2.0, 3.0, 3.0, 2.0, 1.0, 0.0])
+    score = np.asarray([1.0, 1.0, 1.0, 1.0, 3.0, 2.0, 1.0, 0.0])
+    mean, constant_days = _mean_daily_rankic_lofo(score, target, dates)
+    assert constant_days == 1
+    assert mean == 0.5
 
 
 def test_lofo_gram_submatrix_equals_direct_reduced_statistics() -> None:

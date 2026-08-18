@@ -22,6 +22,7 @@ from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.attribution import (
     TREE_SHAP_FEATURE_PERTURBATION,
     _mean_daily_rankic,
+    _mean_daily_rankic_lofo,
     _ensemble_affine_coefficient,
     date_balanced_attribution_sample,
     tree_shap_importance,
@@ -280,6 +281,7 @@ def main() -> int:
     lofo_group_count = 0
     lofo_fit_count = 0
     lofo_rankic_finite = True
+    lofo_constant_prediction_days = 0
     if args.include_formal_lofo:
         if args.family not in {"lightgbm", "xgboost"}:
             raise RuntimeError("formal LOFO benchmark requires a GPU booster")
@@ -327,7 +329,11 @@ def main() -> int:
             score = np.mean(
                 [fitted.predict(x[:, keep]) for fitted in predictors], axis=0,
             )
-            delta = baseline_rankic - _mean_daily_rankic(score, y, dates)
+            lofo_mean, constant_days = _mean_daily_rankic_lofo(
+                score, y, dates,
+            )
+            lofo_constant_prediction_days += constant_days
+            delta = baseline_rankic - lofo_mean
             lofo_rankic_finite = lofo_rankic_finite and bool(np.isfinite(delta))
             lofo_group_seconds[group_id] = time.perf_counter() - group_started
         lofo_seconds = time.perf_counter() - lofo_started
@@ -384,6 +390,9 @@ def main() -> int:
         "formal_lofo_group_count": lofo_group_count,
         "formal_lofo_fit_count": lofo_fit_count,
         "formal_lofo_rankic_finite": lofo_rankic_finite,
+        "formal_lofo_constant_prediction_day_count": (
+            lofo_constant_prediction_days
+        ),
         "correlation_clusters_sha256": correlation_clusters_sha256,
         "shap_required": args.include_shap,
         "shap_feature_perturbation": args.shap_feature_perturbation,
