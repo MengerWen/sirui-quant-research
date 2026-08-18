@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file
+from algobench.ml.contracts import logical_hash
 from algobench.ml.attribution import (
     TREE_SHAP_FEATURE_PERTURBATION,
     _mean_daily_rankic,
@@ -114,6 +115,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--include-shap", action="store_true")
     parser.add_argument("--cpu-prediction-workers", type=int, default=1)
+    parser.add_argument("--compare-serial-prediction-workers", action="store_true")
     parser.add_argument(
         "--formal-ensemble", action="store_true",
         help="Measure the exact three-seed attribution ensemble prediction path.",
@@ -257,6 +259,9 @@ def main() -> int:
     formal_group_label_count = 0
     formal_group_canonical_count = 0
     formal_group_prediction_calls = 0
+    formal_group_logical_hash = None
+    serial_worker_equivalence = None
+    serial_worker_seconds = 0.0
     clusters: dict[str, list[int]] = {}
     correlation_clusters_sha256 = None
     if args.include_formal_group_inventory or args.include_formal_lofo:
@@ -325,6 +330,31 @@ def main() -> int:
         )
         formal_group_seconds = time.perf_counter() - formal_started
         formal_group_prediction_calls = calls
+        formal_group_logical_hash = logical_hash({
+            name: frame.to_dict(orient="records")
+            for name, frame in formal.items()
+        })
+        if (
+            args.compare_serial_prediction_workers
+            and args.cpu_prediction_workers != 1
+        ):
+            serial_started = time.perf_counter()
+            serial = within_date_permutation_reuse(
+                predict, x, y, dates,
+                requests={
+                    "single_factor": (groups, 30),
+                    "layer": (layer_groups, 100),
+                    "metadata_or_train_only_cluster": (additional, 100),
+                },
+                affine_coefficient=coefficient,
+                additive_component_scores=additive_component_scores,
+                prediction_workers=1,
+            )
+            serial_worker_seconds = time.perf_counter() - serial_started
+            serial_worker_equivalence = all(
+                _numeric_frame_equal(formal[name], serial[name])
+                for name in formal
+            )
         formal_group_label_count = sum(len(frame) for frame in formal.values())
         formal_group_canonical_count = len({
             tuple(sorted(int(value) for value in columns))
@@ -409,7 +439,13 @@ def main() -> int:
         shap_seconds = time.perf_counter() - shap_started
     payload = {
         "schema_version": "intraday_ml_real_attribution_permutation_gate_v2",
-        "status": "pass" if equivalent is not False and lofo_rankic_finite else "failed",
+        "status": (
+            "pass" if (
+                equivalent is not False
+                and lofo_rankic_finite
+                and serial_worker_equivalence is not False
+            ) else "failed"
+        ),
         "synthetic_data_used": False,
         "synthetic_or_sampled_data_used": False,
         "performance_only_row_sampling_used": False,
@@ -445,6 +481,15 @@ def main() -> int:
         "formal_group_canonical_intervention_count": formal_group_canonical_count,
         "formal_group_prediction_calls": formal_group_prediction_calls,
         "formal_group_prediction_workers": args.cpu_prediction_workers,
+        "formal_group_logical_hash": formal_group_logical_hash,
+        "serial_prediction_workers_compared": (
+            args.compare_serial_prediction_workers
+            and args.cpu_prediction_workers != 1
+        ),
+        "serial_prediction_workers_seconds": serial_worker_seconds,
+        "serial_parallel_prediction_statistics_equal_atol_1e_15": (
+            serial_worker_equivalence
+        ),
         "formal_lofo_measured": args.include_formal_lofo,
         "formal_lofo_seconds": lofo_seconds,
         "formal_lofo_group_seconds": lofo_group_seconds,
