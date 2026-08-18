@@ -364,7 +364,7 @@ def main() -> int:
         "watchdog_check_interval_seconds": 30,
         "watchdog_cpu_progress": True,
         "watchdog_cpu_min_delta_seconds": 1,
-        "overall_wall_clock_limit_seconds": 36_000,
+        "overall_wall_clock_limit_seconds": 10_800,
         "guard_memory_max": "100G",
         "final_label_capability_open": False,
         "resource_calibration": str(args.resource_calibration.resolve()),

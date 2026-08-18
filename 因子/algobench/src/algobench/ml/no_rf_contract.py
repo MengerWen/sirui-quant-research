@@ -104,7 +104,9 @@ def _validate_records(
     }
     rejected = tuple(item for item in rows if _family(item) in excluded)
     if rejected:
-        raise ContractError(f"unexpected user-excluded family in {kind}")
+        raise ContractError(
+            f"unexpected random_forest or other user-excluded family in {kind}"
+        )
     return {
         f"rf_{kind}_count": 0,
         f"adaboost_{kind}_count": 0,
@@ -148,7 +150,9 @@ def validate_no_rf_family_universe(
         str(item["family"]) for item in contract["excluded_family_inventory"]
     }
     if set(ordered) & excluded:
-        raise ContractError(f"user-excluded family is forbidden in {purpose} universe")
+        raise ContractError(
+            f"random_forest or other user-excluded family is forbidden in {purpose} universe"
+        )
     required = tuple(str(item) for item in contract["required_family_inventory"])
     unknown = set(ordered) - set(required)
     if unknown:

@@ -394,7 +394,7 @@ def main() -> int:
         or contract["excluded_family_inventory"] != ["random_forest", "adaboost"]
         or contract["watchdog_timeout_seconds"] != 7200
         or contract["guard_memory_max"] != "100G"
-        or contract["overall_wall_clock_limit_seconds"] != 36_000
+        or contract["overall_wall_clock_limit_seconds"] != 10_800
     ):
         raise ContractError("controller RF/capability/resource contract differs")
     for path_key in (
@@ -488,7 +488,7 @@ def main() -> int:
     active: dict[str, dict[str, Any]] = {}
     progress_last = 0.0
     while pending or active:
-        if time.monotonic() - controller_started > 36_000:
+        if time.monotonic() - controller_started > 10_800:
             for state in active.values():
                 if state["child"].poll() is None:
                     state["child"].terminate()

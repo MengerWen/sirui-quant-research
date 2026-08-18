@@ -14,7 +14,7 @@ NO_RF_MODEL_STAGE_FAMILIES: Mapping[str, tuple[str, ...]] = MappingProxyType({
     "raw_linear": ("raw_ridge", "raw_lasso", "raw_elastic_net"),
     "structural_predictive": ("pcr_ridge", "weighted_pls"),
     "nonlinear": (
-        "regression_tree", "pspline_gam", "hist_gbrt",
+        "regression_tree", "pspline_gam", "adaboost", "hist_gbrt",
         "lightgbm", "xgboost",
     ),
     "advanced_sparse": ("adaptive_lasso", "sparse_group_lasso"),
@@ -301,12 +301,22 @@ class DevelopmentDag:
 def build_no_rf_development_dag(required_families: Sequence[str]) -> DevelopmentDag:
     required = tuple(str(item) for item in required_families)
     expected = tuple(family for stage in NO_RF_MODEL_STAGE_FAMILIES.values() for family in stage)
+    admitted = {frozenset(expected), frozenset(
+        family for family in expected if family != "adaboost"
+    )}
     if (
         not required or len(required) != len(set(required)) or NO_RF_FAMILY in required
-        or set(required) != set(expected)
+        or frozenset(required) not in admitted
     ):
         raise ContractError("no-RF Development required-family inventory differs")
-    return DevelopmentDag(DEVELOPMENT_STAGE_SPECS, required)
+    specs = tuple(
+        DevelopmentStageSpec(
+            spec.stage, spec.required_parent_roles, spec.produced_artifact_roles,
+            tuple(family for family in spec.families if family in required),
+        )
+        for spec in DEVELOPMENT_STAGE_SPECS
+    )
+    return DevelopmentDag(specs, required)
 
 
 def validate_no_rf_study_manifest_identity(
@@ -338,22 +348,24 @@ def validate_no_rf_study_manifest_identity(
             if key != "study_identity"
         })
         or manifest.get("required_family_inventory") != list(required_families)
-        or manifest.get("excluded_family_inventory")
-        != [NO_RF_FAMILY, "adaboost"]
+        or manifest.get("excluded_family_inventory") != (
+            [NO_RF_FAMILY, "adaboost"]
+            if "adaboost" not in required_families else [NO_RF_FAMILY]
+        )
         or manifest.get("final_label_capability_open") is not False
         or contains_random_forest(manifest.get("runs", ()))
-        or contains_adaboost(manifest.get("runs", ()))
+        or (
+            "adaboost" not in required_families
+            and contains_adaboost(manifest.get("runs", ()))
+        )
     ):
         raise ContractError("no-RF study manifest identity/family/capability differs")
 
 
 def _active_runs(runs: Sequence[Mapping[str, Any]]) -> tuple[Mapping[str, Any], ...]:
     active = tuple(item for item in runs if not item.get("superseded_by_run_id"))
-    if any(
-        contains_random_forest(item) or contains_adaboost(item)
-        for item in active
-    ):
-        raise ContractError("user-excluded family run/artifact is forbidden")
+    if any(contains_random_forest(item) for item in active):
+        raise ContractError("random_forest run/artifact is forbidden")
     return active
 
 

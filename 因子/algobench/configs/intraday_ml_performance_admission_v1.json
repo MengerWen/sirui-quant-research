@@ -7,8 +7,8 @@
     "nonfinite_number": "fail"
   },
   "status": "approved_fail_closed",
-  "hard_wall_clock_seconds": 36000,
-  "scope": {"development_stages": 17, "required_families": 15},
+  "hard_wall_clock_seconds": 10800,
+  "scope": {"development_stages": 17, "required_families": 14},
   "scientific_scope": {
     "all_frozen_development_dates": true,
     "all_rows": true,
@@ -70,7 +70,7 @@
     "overlapped_schedule_seconds": "max_cpu_gpu_and_dag_critical_path_plus_non_model_seconds",
     "admit_when_overlapped_wall_estimate_passes": true,
     "reason_conservative_sum_is_not_a_gate": "CPU and exclusive-GPU lanes are required to run concurrently; their sum is total lane work rather than wall-clock time",
-    "admit_when_seconds_lte": 36000
+    "admit_when_seconds_lte": 10800
   },
   "real_data_equivalence": {
     "gram_vs_design_matrix": {
@@ -104,7 +104,7 @@
     "optimize_measured_critical_path": true,
     "precision_relaxation": "forbidden",
     "candidate_or_fold_or_row_reduction": "forbidden",
-    "adaboost_hist_gbrt_scope_change": "requires_explicit_user_decision"
+    "hist_gbrt_scope_change": "requires_explicit_user_decision"
   },
   "formal_development_launch_without_pass": "forbidden",
   "bridge_freeze_final_authorization": false

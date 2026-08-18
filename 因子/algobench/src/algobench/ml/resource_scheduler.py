@@ -215,11 +215,16 @@ class ResourceScheduler:
             str(item) for item in policy.get("excluded_families", ())
         )
         if self.excluded_families and (
-            self.excluded_families != {"random_forest", "adaboost"}
+            self.excluded_families not in (
+                {"random_forest"}, {"random_forest", "adaboost"},
+            )
             or policy.get("unexpected_excluded_task_policy")
             != "fail_before_executor_start"
             or policy.get("random_forest_worker_allocation") != 0
-            or policy.get("adaboost_worker_allocation") != 0
+            or (
+                "adaboost" in self.excluded_families
+                and policy.get("adaboost_worker_allocation") != 0
+            )
         ):
             raise ContractError("no-RF scheduler admission policy differs")
         if self.backend != "process":

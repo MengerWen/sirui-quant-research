@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the fail-closed ten-hour admission from real measurements and DAG tasks."""
+"""Build the fail-closed three-hour admission from real measurements and DAG tasks."""
 
 from __future__ import annotations
 
@@ -380,7 +380,7 @@ def main() -> int:
     conservative = cpu_seconds + gpu_seconds + nonmodel_seconds
     critical_path = max(cpu_seconds, gpu_seconds)
     overlapped = critical_path + nonmodel_seconds
-    limit = 36_000.0
+    limit = 10_800.0
 
     linear = evidence["linear_equivalence"]
     pspline = evidence["pspline_equivalence"]
@@ -412,7 +412,7 @@ def main() -> int:
         "resource_and_backend_bound": True,
         "coarse_screen_backends_and_dataset_bound": True,
         "conservative_lane_sum_reported": conservative > 0.0,
-        "overlapped_schedule_lte_10h": overlapped <= limit,
+        "overlapped_schedule_lte_3h": overlapped <= limit,
     }
     passed = all(checks.values())
     task_inventory = {

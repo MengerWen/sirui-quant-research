@@ -2,7 +2,7 @@
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** Make the complete 17-stage, 15-family Open5m no-RF Development finish in at most 10 hours without reducing data, folds, or numerical precision.
+**Goal:** Make the complete 17-stage, 14-family Open5m user-exclusion Development finish in at most 3 hours without reducing data, folds, or numerical precision. Random Forest and AdaBoost are explicitly excluded by the user-approved contract.
 
 **Architecture:** Replace repeated full-matrix work with shared sufficient statistics, expose fine-grained DAG tasks to a cross-stage resource scheduler, and reserve the single GPU for frozen CUDA backends. Gate formal identity and launch on real-data equivalence, measured resources, and a complete unit-cost admission model.
 
@@ -99,5 +99,5 @@
 3. Measure CPU scaling, memory tokens, GPU exclusivity, and CPU/GPU overlap.
 4. Include the live parent-cgroup headroom artifact and the measured throughput at its effective worker range; parent reclaim throttling is a failed gate, not useful concurrency.
 5. Compute the per-family formula, report the deliberately non-overlapped lane sum, and gate on the measured-token overlapped DAG wall projection.
-6. If over 10 hours, profile and optimize without changing precision/data/folds. AdaBoost is excluded by the user's 2026-08-18 contract amendment; any HistGBRT scientific-scope change still requires a user decision.
+6. If over 3 hours, profile and optimize without changing precision/data/folds. AdaBoost is excluded by the user's 2026-08-18 contract amendment; any HistGBRT scientific-scope change still requires a user decision.
 7. When all gates pass, prepare the one-shot identity inputs but do not launch Development without new user authorization.

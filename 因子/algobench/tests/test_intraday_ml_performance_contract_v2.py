@@ -70,7 +70,8 @@ def test_numerical_v2_keeps_precision_and_fixes_convergence_semantics() -> None:
 def test_boosting_screen_is_explicit_auditable_and_not_oof() -> None:
     candidates = _read("intraday_ml_candidate_tables_v4_no_rf.json")
     screen = candidates["boosting_coarse_screen"]
-    assert screen["families"] == ["adaboost", "hist_gbrt", "lightgbm", "xgboost"]
+    assert screen["families"] == ["hist_gbrt", "lightgbm", "xgboost"]
+    assert candidates["excluded_families"] == ["random_forest", "adaboost"]
     assert screen["half_life_H"] == 120
     assert screen["inner_block"] == "largest_training_row_count_from_frozen_fold_inventory"
     assert screen["row_sampling"] == "forbidden_use_all_rows"
@@ -95,12 +96,9 @@ def test_stage_v5_requires_gpu_and_measured_resource_artifacts() -> None:
     assert backends["gpu_required_families"] == [
         "xgboost", "ae_ridge", "raw_plus_ae_ridge", "lightgbm",
     ]
-    assert "adaboost" in backends["cpu_families"]
+    assert "adaboost" not in backends["cpu_families"]
     assert backends["gpu_exclusive_token"] == {"name": "gpu0", "capacity": 1}
-    assert backends["adaboost"]["algorithm"] == (
-        "adaboost_r2_linear_loss_with_exact_presorted_depth_1_or_2_cart"
-    )
-    assert backends["adaboost"]["row_sampling"] == "forbidden_all_rows"
+    assert "adaboost" not in backends
     assert backends["pspline_gam"]["formal_backend"] == (
         "freeze_once_from_real_data_cpu_vs_cuda_feasibility_artifact"
     )
@@ -118,13 +116,10 @@ def test_stage_v5_requires_gpu_and_measured_resource_artifacts() -> None:
     ]
     environment = stages["environment_contract"]
     exception = environment["source_build_exceptions"]
-    assert list(exception) == [
-        "lightgbm_cuda", "adaboost_native_exact_presort",
-    ]
+    assert list(exception) == ["lightgbm_cuda"]
     assert exception["lightgbm_cuda"]["cmake_flag"] == "-DUSE_CUDA=ON"
     assert exception["lightgbm_cuda"]["exact_source_commit_required"] is True
     assert exception["lightgbm_cuda"]["built_wheel_sha256_required"] is True
-    assert exception["adaboost_native_exact_presort"]["fast_math_forbidden"] is True
     lightgbm = stages["backend_contract"]["lightgbm"]
     assert lightgbm["dataset_construct_device_type_must_match_booster"] is True
     assert lightgbm["use_quantized_grad"] is True
@@ -139,10 +134,10 @@ def test_stage_v5_requires_gpu_and_measured_resource_artifacts() -> None:
     assert environment["hot_scratch_on_s3fs_fuse_or_network_filesystem"] == "forbidden"
 
 
-def test_performance_admission_is_real_data_only_and_at_most_ten_hours() -> None:
+def test_performance_admission_is_real_data_only_and_at_most_three_hours() -> None:
     gate = _read("intraday_ml_performance_admission_v1.json")
-    assert gate["hard_wall_clock_seconds"] == 36_000
-    assert gate["scope"] == {"development_stages": 17, "required_families": 15}
+    assert gate["hard_wall_clock_seconds"] == 10_800
+    assert gate["scope"] == {"development_stages": 17, "required_families": 14}
     assert gate["synthetic_data"]["performance_evidence_allowed"] is False
     assert gate["synthetic_data"]["formal_correctness_evidence_allowed"] is False
     unit = gate["unit_cost_benchmark"]
@@ -159,7 +154,7 @@ def test_performance_admission_is_real_data_only_and_at_most_ten_hours() -> None
     assert formula["per_family"] == (
         "measured_unit_seconds * frozen_task_count / measured_effective_concurrency"
     )
-    assert formula["admit_when_seconds_lte"] == 36_000
+    assert formula["admit_when_seconds_lte"] == 10_800
     assert gate["formal_development_launch_without_pass"] == "forbidden"
     equivalence = gate["real_data_equivalence"]
     assert equivalence["gram_vs_design_matrix"]["selected_candidate"] == "exact_same_id"
@@ -170,8 +165,10 @@ def test_performance_admission_is_real_data_only_and_at_most_ten_hours() -> None
 def test_no_rf_v2_activates_one_shot_identity_after_all_gates_pass() -> None:
     contract = _read("NO_RF_RESEARCH_CONTRACT_v2.json")
     assert contract["schema_version"] == "intraday_ml_no_rf_research_contract_v2"
-    assert len(contract["required_family_inventory"]) == 15
+    assert len(contract["required_family_inventory"]) == 14
     assert contract["random_forest"]["status"] == "excluded_by_user_approved_contract"
+    assert contract["adaboost"]["status"] == "excluded_by_user_approved_contract"
+    assert contract["excluded_family_inventory"] == ["random_forest", "adaboost"]
     identity = contract["identity_generation"]
     assert identity["mode"] == "one_shot"
     assert identity["generate_before_all_implementation_batches_complete"] is False

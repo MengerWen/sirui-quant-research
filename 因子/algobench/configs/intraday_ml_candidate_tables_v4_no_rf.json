@@ -72,6 +72,6 @@
   "hist_gbrt_scope_change": {
     "automatic_substitution_or_grid_reduction": "forbidden",
     "real_data_cost_share_required": true,
-    "continue_optimization_until_ten_hour_gate_passes": true
+    "continue_optimization_until_three_hour_gate_passes": true
   }
 }

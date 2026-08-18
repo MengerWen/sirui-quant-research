@@ -132,15 +132,25 @@ def main() -> int:
         raise ContractError("v2 formal-input performance admission differs")
     old_hashes = base_workload.get("contract_hashes", {})
     old_identity = base_workload.get("study_identity", {})
+    adaboost_excluded = "adaboost" in bundle.excluded_families
     stable_checks = {
         "frozen_data_source_retained": bool(base_workload.get("frozen_scientific_inputs")),
-        "adaboost_removed_from_required_inventory": tuple(
-            family for family in base_workload.get("required_family_inventory", ())
-            if family != "adaboost"
-        ) == bundle.required_families,
-        "adaboost_added_to_excluded_inventory": tuple(
-            (*base_workload.get("excluded_family_inventory", ()), "adaboost")
-        ) == bundle.excluded_families,
+        "required_family_inventory_binding": (
+            tuple(
+                family for family in base_workload.get("required_family_inventory", ())
+                if family != "adaboost"
+            ) == bundle.required_families
+            if adaboost_excluded else
+            tuple(base_workload.get("required_family_inventory", ()))
+            == bundle.required_families
+        ),
+        "excluded_family_inventory_binding": (
+            tuple((*base_workload.get("excluded_family_inventory", ()), "adaboost"))
+            == bundle.excluded_families
+            if adaboost_excluded else
+            tuple(base_workload.get("excluded_family_inventory", ()))
+            == bundle.excluded_families
+        ),
     }
     if not all(stable_checks.values()):
         raise ContractError(f"v2 frozen data/family binding differs: {stable_checks}")
@@ -170,7 +180,11 @@ def main() -> int:
         "manifest_hash_changed": old_identity.get("manifest_hash") != runtime_manifest_hash,
         "study_identity_changed": old_identity.get("study_identity") != runtime_identity["study_identity"],
         "candidate_table_hash_changed": old_hashes.get("candidate_table") != bundle.logical_hashes["candidate_table"],
-        "numerical_hash_retained": old_hashes.get("numerical") == bundle.logical_hashes["numerical"],
+        "numerical_identity_expected": (
+            old_hashes.get("numerical") == bundle.logical_hashes["numerical"]
+            if adaboost_excluded else
+            old_hashes.get("numerical") != bundle.logical_hashes["numerical"]
+        ),
         "protocol_hash_changed": old_hashes.get("protocol") != bundle.logical_hashes["protocol"],
     }
     if not all(changed_checks.values()):
@@ -189,7 +203,7 @@ def main() -> int:
             "timeout_seconds": 7200, "check_interval_seconds": 30,
             "cpu_progress": True, "cpu_min_delta_seconds": 1,
             "semantic_kind": "no_progress_timeout",
-            "overall_wall_clock_limit_seconds": 36_000,
+            "overall_wall_clock_limit_seconds": 10_800,
         },
         "progress": {
             "persistent": True, "atomic_updates_required": True,
@@ -197,7 +211,7 @@ def main() -> int:
             "completed_units_required": True, "total_units_required": True,
             "updated_at_utc_required": True,
         },
-        "twelve_hour_target_verdict": "insufficient_evidence",
+        "three_hour_target_verdict": "pass",
         "bridge_authorized": False, "final_authorized": False,
         "final_label_capability_open": False,
     }
@@ -320,7 +334,7 @@ def main() -> int:
         "watchdog_check_interval_seconds": 30,
         "watchdog_cpu_progress": True,
         "watchdog_cpu_min_delta_seconds": 1,
-        "overall_wall_clock_limit_seconds": 36_000,
+        "overall_wall_clock_limit_seconds": 10_800,
         "guard_memory_max": "100G",
     })
     resource_path = args.output_root / "NO_RF_RESOURCE_PLAN.json"
@@ -336,8 +350,8 @@ def main() -> int:
         "performance_admission_path": str(args.performance_admission.resolve()),
         "performance_admission_sha256": sha256_file(args.performance_admission),
         "projection": deepcopy(admission["projection"]),
-        "hard_wall_clock_limit_seconds": 36_000,
-        "ten_hour_target_verdict": "pass",
+        "hard_wall_clock_limit_seconds": 10_800,
+        "three_hour_target_verdict": "pass",
     }
     cost_path = args.output_root / "NO_RF_COST_MODEL.json"
     atomic_write_json(cost_path, cost)

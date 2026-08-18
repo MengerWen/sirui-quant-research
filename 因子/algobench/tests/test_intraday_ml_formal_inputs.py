@@ -101,7 +101,7 @@ def _write_bundle(root: Path) -> None:
             "timeout_seconds": 7200, "check_interval_seconds": 30,
             "cpu_progress": True, "cpu_min_delta_seconds": 1,
             "semantic_kind": "no_progress_timeout",
-            "overall_wall_clock_limit_seconds": 36_000,
+            "overall_wall_clock_limit_seconds": 10_800,
         },
     }
     atomic_write_json(root / "FORMAL_EXECUTION_PROGRESS_CONTRACT.json", progress)
@@ -132,7 +132,7 @@ def _write_bundle(root: Path) -> None:
         "watchdog_check_interval_seconds": 30,
         "watchdog_cpu_progress": True,
         "watchdog_cpu_min_delta_seconds": 1,
-        "overall_wall_clock_limit_seconds": 36_000,
+        "overall_wall_clock_limit_seconds": 10_800,
         "guard_memory_max": "100G",
     }
     atomic_write_json(root / "NO_RF_RESOURCE_PLAN.json", resource)

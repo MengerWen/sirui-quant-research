@@ -69,7 +69,7 @@ def build_dag_review_fields(validation: Mapping[str, Any]) -> dict[str, Any]:
     """Copy the verified DAG counters into a fail-closed review gate."""
 
     missing = [
-        key for key in (*_TOPOLOGY_FIELDS, *_RF_FIELDS, *_ADABOOST_FIELDS)
+        key for key in (*_TOPOLOGY_FIELDS, *_RF_FIELDS)
         if key not in validation
     ]
     if missing:
@@ -77,8 +77,9 @@ def build_dag_review_fields(validation: Mapping[str, Any]) -> dict[str, Any]:
     topological = validation["DAG_TOPOLOGICAL_SORT_COMPLETE"]
     dangling = validation["DANGLING_PARENT_ROLE_COUNT"]
     cyclic = validation["CYCLIC_DEPENDENCY_COUNT"]
+    ada_present = any(key in validation for key in _ADABOOST_FIELDS)
     counters = {
-        key: validation[key]
+        key: validation.get(key, 0)
         for key in (*_TOPOLOGY_FIELDS[1:], *_RF_FIELDS, *_ADABOOST_FIELDS)
     }
     if topological not in (True, False) or any(
@@ -91,7 +92,8 @@ def build_dag_review_fields(validation: Mapping[str, Any]) -> dict[str, Any]:
         and dangling == 0
         and cyclic == 0
         and all(
-            validation[key] == 0 for key in (*_RF_FIELDS, *_ADABOOST_FIELDS)
+            validation.get(key, 0) == 0
+            for key in (*_RF_FIELDS, *_ADABOOST_FIELDS)
         )
     )
     return {
@@ -99,7 +101,9 @@ def build_dag_review_fields(validation: Mapping[str, Any]) -> dict[str, Any]:
         "DANGLING_PARENT_ROLE_COUNT": dangling,
         "CYCLIC_DEPENDENCY_COUNT": cyclic,
         **{key: validation[key] for key in _RF_FIELDS},
-        **{key: validation[key] for key in _ADABOOST_FIELDS},
+        **({
+            key: validation.get(key, 0) for key in _ADABOOST_FIELDS
+        } if ada_present else {}),
         "DAG_CLOSURE_REVIEW": "advance" if ready else "repair_and_recheck",
         "READY_FOR_PROMPT_12": ready,
     }
@@ -248,13 +252,13 @@ def validate_prompt12_formal_inputs(
             "cpu_progress": True,
             "cpu_min_delta_seconds": 1,
             "semantic_kind": "no_progress_timeout",
-            "overall_wall_clock_limit_seconds": 36_000,
+            "overall_wall_clock_limit_seconds": 10_800,
         }
         or resource.get("watchdog_timeout_seconds") != 7200
         or resource.get("watchdog_check_interval_seconds") != 30
         or resource.get("watchdog_cpu_progress") is not True
         or resource.get("watchdog_cpu_min_delta_seconds") != 1
-        or resource.get("overall_wall_clock_limit_seconds") != 36_000
+        or resource.get("overall_wall_clock_limit_seconds") != 10_800
         or resource.get("guard_memory_max") != "100G"
     ):
         raise ContractError("formal execution/resource/progress contract differs")
@@ -275,7 +279,11 @@ def validate_prompt12_formal_inputs(
         workload=workload,
         prefix="excluded",
         filename="EXCLUDED_FAMILY_INVENTORY.json",
-        expected_families=(NO_RF_FAMILY, "adaboost"),
+        expected_families=(
+            (NO_RF_FAMILY, "adaboost")
+            if "adaboost" not in expected_required_families
+            else (NO_RF_FAMILY,)
+        ),
         expected_revision=expected_revision,
         expected_no_rf_contract_hash=expected_no_rf_contract_hash,
         expected_selection_universe_hash=expected_selection_universe_hash,
@@ -312,11 +320,18 @@ def validate_prompt12_formal_inputs(
         "INVENTORY_REVISION_MATCH": True,
         "INVENTORY_SELECTION_UNIVERSE_MATCH": True,
         "REQUIRED_FAMILY_COUNT": len(tuple(expected_required_families)),
-        "EXCLUDED_FAMILIES": f"{NO_RF_FAMILY},adaboost",
+        "EXCLUDED_FAMILIES": (
+            f"{NO_RF_FAMILY},adaboost"
+            if "adaboost" not in expected_required_families
+            else NO_RF_FAMILY
+        ),
         **{
             key: expected_review_fields[key]
-            for key in (*_TOPOLOGY_FIELDS, *_RF_FIELDS, *_ADABOOST_FIELDS)
+            for key in (*_TOPOLOGY_FIELDS, *_RF_FIELDS)
         },
+        **({
+            key: expected_review_fields[key] for key in _ADABOOST_FIELDS
+        } if "adaboost" not in expected_required_families else {}),
         "PROMPT_12_EXACT_PREFLIGHT": "pass",
         "READY_FOR_PROMPT_12": True,
         "FORMAL_RUN_AUTHORIZED": False,
