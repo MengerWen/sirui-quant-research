@@ -492,7 +492,7 @@ def main() -> int:
             for state in active.values():
                 if state["child"].poll() is None:
                     state["child"].terminate()
-            raise ContractError("formal Development exceeded the 10-hour wall-clock contract")
+            raise ContractError("formal Development exceeded the 3-hour wall-clock contract")
         if _STOP_REQUESTED:
             raise ContractError("controller received SIGTERM")
         manifest = _read(manifest_path)

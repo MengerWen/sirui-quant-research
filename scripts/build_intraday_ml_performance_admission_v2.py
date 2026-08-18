@@ -224,8 +224,11 @@ def main() -> int:
     parser.add_argument("--pspline-equivalence", type=Path, required=True)
     parser.add_argument("--xgboost-repeat", type=Path, required=True)
     parser.add_argument("--lightgbm-repeat", type=Path, required=True)
-    parser.add_argument("--autoencoder-repeat", type=Path, required=True)
-    parser.add_argument("--stop-performance-summary", type=Path, required=True)
+    for dimension in (5, 10, 20, 40):
+        parser.add_argument(
+            f"--autoencoder-k{dimension}-repeat", type=Path, required=True,
+        )
+    parser.add_argument("--nonmodel-timing", type=Path, required=True)
     for family in sorted(BOOSTING):
         parser.add_argument(f"--{family.replace('_', '-')}-coarse", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
@@ -265,7 +268,12 @@ def main() -> int:
         "pspline_equivalence": args.pspline_equivalence,
         "xgboost_repeat": args.xgboost_repeat,
         "lightgbm_repeat": args.lightgbm_repeat,
-        "autoencoder_repeat": args.autoencoder_repeat,
+        **{
+            f"autoencoder_k{dimension}_repeat": getattr(
+                args, f"autoencoder_k{dimension}_repeat"
+            )
+            for dimension in (5, 10, 20, 40)
+        },
     }
     evidence = {name: _require_real_pass(path) for name, path in evidence_paths.items()}
     coarse_paths = {
@@ -493,8 +501,15 @@ def main() -> int:
         else:
             cpu_seconds += projected
 
-    stop = _read(args.stop_performance_summary)
-    measured_nonmodel = float(stop["raw_input_assembly_seconds_observed"])
+    nonmodel = _require_real_pass(args.nonmodel_timing)
+    if (
+        nonmodel.get("schema_version") != "intraday_ml_real_nonmodel_timing_v2"
+        or nonmodel.get("dataset_manifest_sha256") != dataset_manifest_hash
+        or int(nonmodel.get("development_date_count", 0)) != len(manifest["development_dates"])
+        or nonmodel.get("all_rows_used") is not True
+    ):
+        raise RuntimeError("nonmodel timing is not bound to the frozen full real dataset")
+    measured_nonmodel = float(nonmodel["premodel_wall_seconds"])
     publication_reserve = 600.0
     nonmodel_seconds = measured_nonmodel + publication_reserve
     conservative = cpu_seconds + gpu_seconds + nonmodel_seconds
@@ -526,7 +541,11 @@ def main() -> int:
         ),
         "gpu_bitwise_repeatability": all(
             evidence[name].get("same_backend_repeatability_bitwise") is True
-            for name in ("xgboost_repeat", "lightgbm_repeat", "autoencoder_repeat")
+            for name in (
+                "xgboost_repeat", "lightgbm_repeat",
+                "autoencoder_k5_repeat", "autoencoder_k10_repeat",
+                "autoencoder_k20_repeat", "autoencoder_k40_repeat",
+            )
         ),
         "task_inventory_hash_bound": True,
         "resource_and_backend_bound": True,
@@ -600,7 +619,8 @@ def main() -> int:
         "projection": {
             "cpu_lane_seconds": cpu_seconds,
             "gpu_lane_seconds": gpu_seconds,
-            "measured_legacy_real_nonmodel_seconds": measured_nonmodel,
+            "measured_full_real_premodel_seconds": measured_nonmodel,
+            "nonmodel_timing_evidence": _source(args.nonmodel_timing),
             "publication_and_reduce_reserve_seconds": publication_reserve,
             "nonmodel_seconds": nonmodel_seconds,
             "measured_cost_dag_critical_path_seconds": critical_path,

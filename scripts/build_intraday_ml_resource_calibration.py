@@ -172,7 +172,8 @@ def main() -> int:
         "adaptive-lasso", "sparse-group-lasso", "pcr-ridge", "weighted-pls",
         "regression-tree", "pspline-gam", "hist-gbrt",
         "lightgbm", "xgboost", "lightgbm-coarse", "xgboost-coarse",
-        "autoencoder", "concurrency",
+        "autoencoder-k5", "autoencoder-k10", "autoencoder-k20",
+        "autoencoder-k40", "concurrency",
         "overlap",
     ):
         parser.add_argument(f"--{name}", type=Path, required=True)
@@ -270,10 +271,29 @@ def main() -> int:
     for family in ("lightgbm", "xgboost"):
         row = documents[family]
         unit[family] = (_booster_seconds(row), int(row["peak_rss_bytes"]), family)
-    ae = documents["autoencoder"]
-    ae_peak = max(int(item["peak_rss_bytes"]) for item in ae["runs"])
+    ae_by_dimension = {
+        dimension: documents[f"autoencoder-k{dimension}"]
+        for dimension in (5, 10, 20, 40)
+    }
+    if any(
+        any(int(run.get("latent_dimension", 0)) != dimension for run in row["runs"])
+        for dimension, row in ae_by_dimension.items()
+    ):
+        raise RuntimeError("autoencoder real gates do not cover exact frozen dimensions")
+    ae_seconds_by_dimension = {
+        dimension: _ae_seconds(row) for dimension, row in ae_by_dimension.items()
+    }
+    slowest_ae_dimension = max(ae_seconds_by_dimension, key=ae_seconds_by_dimension.get)
+    ae = ae_by_dimension[slowest_ae_dimension]
+    ae_peak = max(
+        int(item["peak_rss_bytes"])
+        for row in ae_by_dimension.values() for item in row["runs"]
+    )
     for family in ("ae_ridge", "raw_plus_ae_ridge"):
-        unit[family] = (_ae_seconds(ae), ae_peak, "autoencoder")
+        unit[family] = (
+            ae_seconds_by_dimension[slowest_ae_dimension], ae_peak,
+            f"autoencoder-k{slowest_ae_dimension}",
+        )
     if set(unit) != CPU_FAMILIES | GPU_FAMILIES:
         raise RuntimeError(
             f"unit-cost family inventory differs: "
@@ -326,6 +346,21 @@ def main() -> int:
                 "shared_group_base_count": len(groups),
                 "shared_group_measured_seconds": group_seconds,
                 "shared_group_source_artifact": _source(paths[coarse_name]),
+            })
+        if family in {"ae_ridge", "raw_plus_ae_ridge"}:
+            families[family].update({
+                "measured_seconds_by_latent_dimension": {
+                    str(dimension): seconds
+                    for dimension, seconds in sorted(ae_seconds_by_dimension.items())
+                },
+                "conservative_slowest_latent_dimension": slowest_ae_dimension,
+                "latent_dimension_source_artifacts": {
+                    str(dimension): _source(paths[f"autoencoder-k{dimension}"])
+                    for dimension in sorted(ae_by_dimension)
+                },
+                "latent_dimension_scaling_rule": (
+                    "none; every fit charged at slowest measured real-fold dimension"
+                ),
             })
 
     checks = {

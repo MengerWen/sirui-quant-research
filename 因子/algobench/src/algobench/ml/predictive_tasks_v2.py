@@ -167,7 +167,12 @@ def _fit_cost(
     elif family == "pspline_gam":
         work_scale = max(float(hp["interior_knots"]) / 20.0, 0.25)
     elif family in AE_FAMILIES:
-        work_scale = max(float(hp["dimension"]) / 40.0, 0.125)
+        # Real largest-fold measurements show that all four frozen latent
+        # dimensions have essentially the same 100-epoch CUDA wall time.  The
+        # encoder's 127x64 layers dominate, so dimension-linear scaling would
+        # understate K5/K10/K20 work.  Resource calibration conservatively
+        # supplies the slowest measured dimension for every AE fit unit.
+        work_scale = 1.0
     elif family == "weighted_pls":
         work_scale = max(float(hp["dimension"]) / 40.0, 0.125)
     else:
