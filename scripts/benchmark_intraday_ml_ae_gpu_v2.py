@@ -62,7 +62,7 @@ def worker(args: argparse.Namespace) -> int:
         latent_dimension=args.latent_dimension,
         seed=args.seed,
         device="cuda:0",
-        batch_size=AEContract.batch_size,
+        batch_size=args.batch_size,
     )
     torch.cuda.synchronize()
     wall = time.perf_counter() - started
@@ -70,7 +70,7 @@ def worker(args: argparse.Namespace) -> int:
     with torch.no_grad():
         probe = model.encoder(
             torch.from_numpy(
-                np.asarray(x[:AEContract.batch_size], dtype=np.float32)
+                np.asarray(x[:args.batch_size], dtype=np.float32)
             ).to("cuda:0")
         ).cpu().numpy()
     payload = {
@@ -82,6 +82,7 @@ def worker(args: argparse.Namespace) -> int:
         "half_life": args.half_life,
         "latent_dimension": args.latent_dimension,
         "seed": args.seed,
+        "batch_size": args.batch_size,
         "wall_seconds": wall,
         "selected_epoch": metadata["selected_epoch"],
         "state_sha256": _state_hash(model),
@@ -107,6 +108,7 @@ def run(args: argparse.Namespace) -> int:
             "--half-life", str(args.half_life),
             "--latent-dimension", str(args.latent_dimension),
             "--seed", str(args.seed),
+            "--batch-size", str(args.batch_size),
         ]
         completed = subprocess.run(command, check=False)
         if completed.returncode:
@@ -151,6 +153,7 @@ def main() -> int:
         item.add_argument("--half-life", type=int, default=20)
         item.add_argument("--latent-dimension", type=int, default=40)
         item.add_argument("--seed", type=int, default=20260804)
+        item.add_argument("--batch-size", type=int, default=AEContract.batch_size)
     work.add_argument("--output", type=Path, required=True)
     execute.add_argument("--output-root", type=Path, required=True)
     args = parser.parse_args()
