@@ -174,17 +174,24 @@ class AEPredictor:
     raw_plus: bool
     device: str = "cpu"
 
-    def predict(self, x: np.ndarray) -> np.ndarray:
+    def encode(self, x: np.ndarray) -> np.ndarray:
         import torch
 
         values = np.asarray(x, dtype=np.float32)
         self.autoencoder.eval()
         with torch.no_grad():
-            latent = self.autoencoder.encoder(
+            return self.autoencoder.encoder(
                 torch.from_numpy(values).to(self.device)
             ).cpu().numpy().astype(np.float64)
+
+    def predict_from_latent(
+        self, x: np.ndarray, latent: np.ndarray,
+    ) -> np.ndarray:
         features = np.column_stack([np.asarray(x, dtype=np.float64), latent]) if self.raw_plus else latent
         return self.ridge.predict(features)
+
+    def predict(self, x: np.ndarray) -> np.ndarray:
+        return self.predict_from_latent(x, self.encode(x))
 
 
 AutoencoderRepresentationKey = tuple[str, int, int, int]

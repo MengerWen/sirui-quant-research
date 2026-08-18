@@ -24,7 +24,7 @@ from .development import (
 from .execution_contracts import TaskSpec
 from .metrics import daily_rankic
 from .model_adapters import (
-    BoosterPredictor, PredictiveCandidate, fit_checkpoint_group_result,
+    AEPredictor, BoosterPredictor, PredictiveCandidate, fit_checkpoint_group_result,
     is_registered_adaboost_checkpoint_unreachable,
 )
 from .orchestration import materialize_task_inventory
@@ -271,6 +271,7 @@ def _execute_fit(
             predictors.update(result.predictors)
     phase_seconds["solve"] = time.perf_counter() - started_fit
     score_arrays: dict[str, np.ndarray] = {}
+    ae_latent_by_model_and_date: dict[tuple[int, str], np.ndarray] = {}
     records = []
     predict_seconds = 0.0
     evaluate_seconds = 0.0
@@ -286,6 +287,15 @@ def _execute_fit(
                 predicted = predictor.model.predict(
                     xgboost_validation_matrices[date_value],
                     iteration_range=(0, predictor.checkpoint),
+                )
+            elif isinstance(predictor, AEPredictor):
+                ae_key = (id(predictor.autoencoder), date_value)
+                latent = ae_latent_by_model_and_date.get(ae_key)
+                if latent is None:
+                    latent = predictor.encode(day.features[day.prediction_mask])
+                    ae_latent_by_model_and_date[ae_key] = latent
+                predicted = predictor.predict_from_latent(
+                    day.features[day.prediction_mask], latent,
                 )
             else:
                 predicted = predictor.predict(day.features[day.prediction_mask])
