@@ -370,7 +370,7 @@ def test_lightgbm_terminal_model_retains_all_checkpoint_candidates(monkeypatch) 
     )
 
 
-def test_library_booster_rendering_keeps_one_model_thread() -> None:
+def test_library_booster_rendering_freezes_cuda_host_threads() -> None:
     lightgbm = render_lightgbm_config({
         "id": "L01", "num_leaves": 15, "max_depth": 6,
         "min_data_in_leaf": 500, "feature_fraction": 1.0,
@@ -381,7 +381,7 @@ def test_library_booster_rendering_keeps_one_model_thread() -> None:
         "id": "X01", "max_depth": 3, "min_child_weight": 500,
         "subsample": 1.0, "colsample_bytree": 1.0, "eta": 0.05,
         "reg_lambda": 10,
-    }, seed=20260804, base_score=0.0)
+    }, seed=20260804, base_score=0.0, device="cuda")
     assert lightgbm["num_threads"] == 8
     assert xgboost["nthread"] == 8
 
