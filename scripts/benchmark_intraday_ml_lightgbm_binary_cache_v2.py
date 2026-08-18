@@ -36,6 +36,13 @@ def _hash_model(model) -> str:
     ).hexdigest()
 
 
+def _hash_tree_structure(model) -> str:
+    return hashlib.sha256(json.dumps(
+        model.dump_model()["tree_info"], sort_keys=True,
+        separators=(",", ":"), allow_nan=False,
+    ).encode("utf-8")).hexdigest()
+
+
 def _prediction_hash(dataset, dates, model) -> str:
     values = np.concatenate([
         predict_lightgbm(model, dataset.day(value).features, checkpoint=1000)
@@ -151,12 +158,19 @@ def main() -> int:
             "mode": mode, "fit_seconds": fit_seconds,
             "predict_seconds": time.perf_counter() - started,
             "model_sha256": _hash_model(model),
+            "tree_structure_sha256": _hash_tree_structure(model),
             "prediction_sha256": prediction_sha256,
         })
-    exact = (
-        len({item["model_sha256"] for item in records}) == 1
-        and len({item["prediction_sha256"] for item in records}) == 1
+    cross_seed_exact = (
+        records[0]["tree_structure_sha256"]
+        == records[1]["tree_structure_sha256"]
+        and records[0]["prediction_sha256"] == records[1]["prediction_sha256"]
     )
+    reload_exact = (
+        records[1]["model_sha256"] == records[2]["model_sha256"]
+        and records[1]["prediction_sha256"] == records[2]["prediction_sha256"]
+    )
+    exact = cross_seed_exact and reload_exact
     payload = {
         "schema_version": "intraday_ml_lightgbm_binary_cache_real_gate_v2",
         "status": "pass" if exact else "fail",
@@ -169,8 +183,12 @@ def main() -> int:
         "fixed_data_random_seed": fixed_data_seed,
         "legacy_promotion_data_random_seed": legacy_promotion_data_seed,
         "all_fit_rows_binned": True,
-        "cross_seed_model_and_prediction_bitwise": exact,
-        "binary_reload_model_and_prediction_bitwise": exact,
+        "cross_seed_tree_structure_and_prediction_bitwise": cross_seed_exact,
+        "cross_seed_model_string_equality_required": False,
+        "cross_seed_model_string_difference_reason": (
+            "the serialized model header records the deliberately changed data_random_seed"
+        ),
+        "binary_reload_model_and_prediction_bitwise": reload_exact,
         "independent_build_seconds": independent_build_seconds,
         "cache_build_seconds": cache_build_seconds,
         "cache_load_seconds": cache_load_seconds,
