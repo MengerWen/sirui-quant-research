@@ -27,7 +27,9 @@ from algobench.ml.development import (
 )
 from algobench.ml.model_adapters import _lightgbm_cached_dataset
 from algobench.ml.splits import inner_walk_forward
-from algobench.ml.tree_models import fit_lightgbm, predict_lightgbm
+from algobench.ml.tree_models import (
+    GPU_BOOSTER_HOST_THREADS, fit_lightgbm, predict_lightgbm,
+)
 
 
 def _hash_model(model) -> str:
@@ -109,6 +111,7 @@ def main() -> int:
         "data_random_seed": legacy_promotion_data_seed,
         "bin_construct_sample_cnt": int(x.shape[0]),
         "feature_pre_filter": False,
+        "num_threads": GPU_BOOSTER_HOST_THREADS,
     }
     started = time.perf_counter()
     independent = lgb.Dataset(
@@ -180,6 +183,7 @@ def main() -> int:
         "feature_count": int(x.shape[1]), "half_life": 20,
         "candidate_id": candidate.candidate_id,
         "model_seed": 20260817,
+        "host_threads": GPU_BOOSTER_HOST_THREADS,
         "fixed_data_random_seed": fixed_data_seed,
         "legacy_promotion_data_random_seed": legacy_promotion_data_seed,
         "all_fit_rows_binned": True,
