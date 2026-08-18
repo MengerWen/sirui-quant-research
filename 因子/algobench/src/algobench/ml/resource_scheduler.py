@@ -446,6 +446,27 @@ class ResourceScheduler:
             reachable.update(newly_reachable)
         if reachable != known_ids:
             raise ContractError("scheduled task dependency graph contains a cycle")
+        children: dict[str, list[str]] = {task_id: [] for task_id in known_ids}
+        task_by_id = {task.task_id: task for task in ordered}
+        for task in ordered:
+            for dependency in task.dependencies:
+                children[dependency].append(task.task_id)
+        upward_rank: dict[str, float] = {}
+
+        def critical_path_cost(task_id: str) -> float:
+            cached = upward_rank.get(task_id)
+            if cached is not None:
+                return cached
+            descendants = children[task_id]
+            value = task_by_id[task_id].estimated_cost + (
+                max(critical_path_cost(child) for child in descendants)
+                if descendants else 0.0
+            )
+            upward_rank[task_id] = value
+            return value
+
+        for task_id in known_ids:
+            critical_path_cost(task_id)
         pending = list(ordered)
         retry_state: dict[str, tuple[int, float]] = {}
         inventory_order = {task.task_id: index for index, task in enumerate(ordered)}
@@ -501,7 +522,8 @@ class ResourceScheduler:
                     ready_gpu = sorted(
                         (task for task in ready_unordered if task.request.gpu_tokens),
                         key=lambda task: (
-                            -task.estimated_cost, inventory_order[task.task_id], task.task_id,
+                            -upward_rank[task.task_id], -task.estimated_cost,
+                            inventory_order[task.task_id], task.task_id,
                         ),
                     )
                     reserve_local_cpu = 0
@@ -528,6 +550,7 @@ class ResourceScheduler:
                         ready_unordered,
                         key=lambda task: (
                             0 if task.request.gpu_tokens else 1,
+                            -upward_rank[task.task_id],
                             -task.estimated_cost,
                             inventory_order[task.task_id], task.task_id,
                         ),
@@ -679,7 +702,8 @@ class ResourceScheduler:
             "upward_adaptation": self.upward_adaptation,
             "safety_down_throttle": self.safety_down_throttle,
             "dispatch_priority": (
-                "gpu_lane_first_then_LPT_estimated_cost_desc_then_inventory_order"
+                "gpu_lane_first_then_DAG_upward_rank_desc_then_"
+                "LPT_estimated_cost_desc_then_inventory_order"
             ),
             "heartbeat_seconds": self.heartbeat_seconds,
             "retry_limit": self.retry_limit,

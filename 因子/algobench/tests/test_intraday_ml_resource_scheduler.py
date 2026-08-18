@@ -293,6 +293,36 @@ def test_ready_gpu_lane_reserves_host_tokens_before_higher_cost_cpu_lpt() -> Non
     assert record["gpu_starvation_prevention"].startswith("kernel_host_reservation")
 
 
+def test_dependency_unlocking_reducer_uses_upward_critical_path_priority() -> None:
+    scheduler = ResourceScheduler(_contract(), memory_reader=lambda: 0)
+    exclusive = ResourceRequest(12, 1024**2, 0)
+    tasks = (
+        ScheduledTask(
+            "independent", "regression_tree", exclusive, _square, (2,),
+            estimated_cost=50.0,
+        ),
+        ScheduledTask(
+            "coarse", "hist_gbrt", exclusive, _square, (3,),
+            estimated_cost=0.01,
+        ),
+        ScheduledTask(
+            "coarse-reducer", "hist_gbrt", exclusive, _square, (4,),
+            estimated_cost=0.01, dependencies=("coarse",),
+        ),
+        ScheduledTask(
+            "inner", "hist_gbrt", exclusive, _square, (5,),
+            estimated_cost=100.0, dependencies=("coarse-reducer",),
+        ),
+    )
+    scheduler.run(tasks)
+    dispatched = [
+        item["task_id"] for item in scheduler.events
+        if item["event"] == "dispatch"
+    ]
+    assert dispatched == ["coarse", "coarse-reducer", "inner", "independent"]
+    assert "DAG_upward_rank" in scheduler.contract_record()["dispatch_priority"]
+
+
 def test_worker_read_only_context_is_initialized_once_per_process() -> None:
     scheduler = ResourceScheduler(
         _contract(), memory_reader=lambda: 0,
