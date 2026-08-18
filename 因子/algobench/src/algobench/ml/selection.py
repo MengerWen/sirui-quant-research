@@ -495,9 +495,6 @@ def build_attribution_unit_specs(
                 lofo.update({f"cluster:{name}": list(values) for name, values in fold_clusters.items()})
             elif family == "raw_elastic_net":
                 lofo.update({f"layer:{name}": values for name, values in layer_groups.items()})
-            elif family in {"lightgbm", "xgboost"}:
-                lofo.update({f"layer:{name}": values for name, values in layer_groups.items()})
-                lofo.update({f"cluster:{name}": list(values) for name, values in fold_clusters.items()})
             units.append({
                 "unit_id": f"{fold_id}__{family}", "fold_id": fold_id,
                 "train_dates": list(outer["train_dates"]),

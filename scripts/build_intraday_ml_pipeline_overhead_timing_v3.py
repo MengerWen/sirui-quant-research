@@ -28,7 +28,7 @@ GROUP_EVIDENCE_FAMILIES = (
     "regression_tree", "pspline_gam", "ae_ridge", "raw_plus_ae_ridge",
     "hist_gbrt", "lightgbm", "xgboost",
 )
-LOFO_FAMILIES = ("raw_ridge", "raw_elastic_net", "lightgbm", "xgboost")
+LOFO_FAMILIES = ("raw_ridge", "raw_elastic_net")
 GPU_ATTRIBUTION_FAMILIES = {
     "ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost",
 }

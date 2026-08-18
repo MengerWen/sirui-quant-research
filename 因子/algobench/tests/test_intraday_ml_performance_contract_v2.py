@@ -57,6 +57,15 @@ def test_numerical_v2_keeps_precision_and_fixes_convergence_semantics() -> None:
     assert attribution["pspline_additive_component_reuse"].startswith(
         "transform_each_feature_once"
     )
+    assert attribution["mandatory_lofo_families"] == [
+        "raw_ridge", "raw_elastic_net",
+    ]
+    assert attribution["boosted_refit_lofo"] == (
+        "forbidden_as_redundant_and_conflated_with_refit_instability"
+    )
+    assert attribution["boosted_refit_lofo_removal_scope"].startswith(
+        "attribution_outputs_only"
+    )
     lightgbm = numerical["lightgbm_cuda"]
     assert lightgbm["use_quantized_grad"] is True
     assert lightgbm["bin_construct_sample_cnt"] == "all_fit_rows"
