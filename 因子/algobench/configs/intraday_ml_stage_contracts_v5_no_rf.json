@@ -102,6 +102,8 @@
       "cross_seed_binary_dataset_reuse": "required_after_real_largest_fold_bitwise_gate",
       "cross_half_life_weight_update": "set_original_H_specific_weight_before_each_fit",
       "real_fold_independent_vs_shared_prediction_hash_required": true,
+      "prediction_threads": 8,
+      "prediction_thread_real_outer_fold_bitwise_equivalence_required": true,
       "source_build_exception": "lightgbm_cuda"
     },
     "autoencoder": {

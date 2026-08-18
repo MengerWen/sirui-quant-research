@@ -245,7 +245,10 @@ def fit_lightgbm(
 
 
 def predict_lightgbm(model: Any, x: np.ndarray, *, checkpoint: int) -> np.ndarray:
-    prediction = np.asarray(model.predict(np.asarray(x, dtype=np.float64), num_iteration=checkpoint), dtype=np.float64)
+    prediction = np.asarray(model.predict(
+        np.asarray(x, dtype=np.float64), num_iteration=checkpoint,
+        num_threads=GPU_BOOSTER_HOST_THREADS,
+    ), dtype=np.float64)
     if not np.isfinite(prediction).all():
         raise ContractError("LightGBM prediction is nonfinite")
     return prediction

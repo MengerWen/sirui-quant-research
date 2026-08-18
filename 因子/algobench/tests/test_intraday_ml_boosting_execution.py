@@ -29,7 +29,8 @@ from algobench.ml.model_adapters import (
     fit_checkpoint_group_result, is_registered_adaboost_checkpoint_unreachable,
 )
 from algobench.ml.tree_models import (
-    predict_xgboost, render_lightgbm_config, render_xgboost_config,
+    predict_lightgbm, predict_xgboost, render_lightgbm_config,
+    render_xgboost_config,
 )
 
 
@@ -55,6 +56,15 @@ class _InplaceBooster:
         return np.arange(len(values), dtype=np.float32)
 
 
+class _LightGBMBooster:
+    def __init__(self) -> None:
+        self.calls = []
+
+    def predict(self, values, **kwargs):
+        self.calls.append((values, kwargs))
+        return np.arange(len(values), dtype=np.float64)
+
+
 def test_xgboost_prediction_uses_bitwise_gated_inplace_backend() -> None:
     model = _InplaceBooster()
     values = np.arange(12, dtype=np.float32).reshape(4, 3)
@@ -66,6 +76,16 @@ def test_xgboost_prediction_uses_bitwise_gated_inplace_backend() -> None:
     assert kwargs == {
         "iteration_range": (0, 500), "validate_features": True,
     }
+
+
+def test_lightgbm_prediction_uses_frozen_eight_threads() -> None:
+    model = _LightGBMBooster()
+    values = np.arange(12, dtype=np.float32).reshape(4, 3)
+    prediction = predict_lightgbm(model, values, checkpoint=500)
+    assert prediction.tolist() == [0.0, 1.0, 2.0, 3.0]
+    passed, kwargs = model.calls[0]
+    assert passed.dtype == np.float64
+    assert kwargs == {"num_iteration": 500, "num_threads": 8}
 
 
 def _group_result(candidates, predictors, failures=()):

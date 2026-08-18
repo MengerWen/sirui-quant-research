@@ -13,8 +13,8 @@
       "role": "numerical",
       "path": "intraday_ml_numerical_algorithms_v2_no_rf.json",
       "schema_version": "intraday_ml_numerical_algorithms_v2_no_rf",
-      "sha256": "ffedf36b87e3209a11fb7655158ffe7534c74d691cee65721177613207ae3dbb",
-      "logical_hash": "80dd92400dd192e702671e4e36f241a72f6f996b8473a77e854797780f40352c"
+      "sha256": "fbd98448ce93907c821bec4b09874a26e0c41784f4018e81218effca22400512",
+      "logical_hash": "b59940ab480058ecc6bb862e58331fe3e570331d3d10f1a7925ab30707982bdc"
     },
     {
       "role": "candidate_table",
@@ -27,8 +27,8 @@
       "role": "stage_protocol",
       "path": "intraday_ml_stage_contracts_v5_no_rf.json",
       "schema_version": "intraday_ml_stage_contracts_v5_no_rf",
-      "sha256": "0b0d7e3f4b05700fd060e2944213cc3d133ab5ff609003c8a1a56b33e725e6ff",
-      "logical_hash": "cb51aa24401f3683cc654f435ab9c9ee7a461be62ed2fdd5331af4547a32590c"
+      "sha256": "727a5728285211d9de035d8789d6f3d84a7eab0d65ec96d07528cb027ca1cb37",
+      "logical_hash": "d9603211ffe82b8bcbff1e447f4cfe89a9827cce14d649abbe5afe26158b33dd"
     },
     {
       "role": "performance_admission",
