@@ -43,6 +43,14 @@ def main() -> int:
             encoding="utf-8"
         )
     )
+    no_rf_contract["excluded_family_inventory"] = [
+        {
+            "family": str(family),
+            "status": "excluded_by_user_approved_contract",
+            "reason": "User explicitly excluded this family from future research",
+        }
+        for family in no_rf_contract["excluded_family_inventory"]
+    ]
     dataset = DevelopmentDataset(
         manifest,
         args.dataset_root / "dataset/features_same_day_robust_z_clip10",
