@@ -124,7 +124,7 @@
     "worker_repeated_full_finite_scan": "forbidden"
   },
   "portfolio_diagnostics": {
-    "label_alignment": "immutable_day_code_indexer_once_per_pipeline_group",
+    "label_alignment": "immutable_day_code_indexer_once_per_date_reused_across_all_pipelines",
     "per_group_dataframe_merge": "forbidden",
     "real_full_cardinality_equivalence": "required"
   },

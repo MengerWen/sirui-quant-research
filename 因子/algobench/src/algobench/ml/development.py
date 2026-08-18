@@ -2687,50 +2687,65 @@ def run_combinations_portfolios(
             str(value).split("__", 1)[0]
             for value in predictions["pipeline_id"].drop_duplicates()
         )
-        for (value, pipeline), frame in predictions.groupby(
-            ["date", "pipeline_id"], sort=True,
-        ):
+        for value, date_frame in predictions.groupby("date", sort=True):
             day = dataset.metadata(str(value))
             if not day.data_valid:
                 continue
-            positions = pd.Index(day.codes.astype(str)).get_indexer(
-                frame["code"].astype(str)
-            )
-            if np.any(positions < 0):
-                raise ContractError(f"portfolio label join failed: {value}/{pipeline}")
-            raw_return = day.raw_return[positions]
-            label_valid = day.evaluation_mask[positions]
-            continuous_score = frame["continuous_score"].to_numpy(
-                dtype=np.float64
-            )
-            prediction_universe = (
-                frame["prediction_valid"].to_numpy(dtype=bool)
-                & np.isfinite(continuous_score)
-            )
-            evaluation = prediction_universe & label_valid
-            scores = continuous_score[evaluation]
-            returns = raw_return[evaluation]
-            deciles = decile_returns(scores, returns)
-            all_scores = continuous_score[prediction_universe]
-            all_codes = frame["code"].astype(str).to_numpy()[prediction_universe]
-            weights = continuous_rank_weights(all_scores)
-            valid_return = raw_return[prediction_universe]
-            valid_mask = label_valid[prediction_universe]
-            gross = gross_signal_return(weights, np.where(valid_mask, valid_return, np.nan))
-            current = {code: float(weight) for code, weight in zip(all_codes, weights, strict=True)}
-            previous = previous_weights.get(str(pipeline), {})
-            records.append({
-                "date": str(value), "pipeline_id": str(pipeline),
-                "n_prediction": int(prediction_universe.sum()), "n_evaluation": int(evaluation.sum()),
-                "q10_minus_q1_raw": deciles["raw_q10_minus_q1"],
-                "q10_minus_q1_gross1": deciles["gross1_q10_minus_q1"],
-                "continuous_gross_return": gross["gross_return"],
-                "missing_label_weight_mass": gross["unobserved_absolute_weight"],
-                "cross_day_weight_churn": cross_day_weight_churn(previous, current) if previous else None,
-                "intraday_round_trip_gross_turnover": intraday_round_trip_gross_turnover(weights),
-                "tradable_or_net_fields_created": False,
-            })
-            previous_weights[str(pipeline)] = current
+            code_index = pd.Index(day.codes.astype(str))
+            for pipeline, frame in date_frame.groupby("pipeline_id", sort=True):
+                positions = code_index.get_indexer(frame["code"].astype(str))
+                if np.any(positions < 0):
+                    raise ContractError(
+                        f"portfolio label join failed: {value}/{pipeline}"
+                    )
+                raw_return = day.raw_return[positions]
+                label_valid = day.evaluation_mask[positions]
+                continuous_score = frame["continuous_score"].to_numpy(
+                    dtype=np.float64
+                )
+                prediction_universe = (
+                    frame["prediction_valid"].to_numpy(dtype=bool)
+                    & np.isfinite(continuous_score)
+                )
+                evaluation = prediction_universe & label_valid
+                scores = continuous_score[evaluation]
+                returns = raw_return[evaluation]
+                deciles = decile_returns(scores, returns)
+                all_scores = continuous_score[prediction_universe]
+                all_codes = frame["code"].astype(str).to_numpy()[
+                    prediction_universe
+                ]
+                weights = continuous_rank_weights(all_scores)
+                valid_return = raw_return[prediction_universe]
+                valid_mask = label_valid[prediction_universe]
+                gross = gross_signal_return(
+                    weights, np.where(valid_mask, valid_return, np.nan)
+                )
+                current = {
+                    code: float(weight)
+                    for code, weight in zip(all_codes, weights, strict=True)
+                }
+                previous = previous_weights.get(str(pipeline), {})
+                records.append({
+                    "date": str(value), "pipeline_id": str(pipeline),
+                    "n_prediction": int(prediction_universe.sum()),
+                    "n_evaluation": int(evaluation.sum()),
+                    "q10_minus_q1_raw": deciles["raw_q10_minus_q1"],
+                    "q10_minus_q1_gross1": deciles["gross1_q10_minus_q1"],
+                    "continuous_gross_return": gross["gross_return"],
+                    "missing_label_weight_mass": gross[
+                        "unobserved_absolute_weight"
+                    ],
+                    "cross_day_weight_churn": (
+                        cross_day_weight_churn(previous, current)
+                        if previous else None
+                    ),
+                    "intraday_round_trip_gross_turnover": (
+                        intraday_round_trip_gross_turnover(weights)
+                    ),
+                    "tradable_or_net_fields_created": False,
+                })
+                previous_weights[str(pipeline)] = current
         del predictions
     if no_rf_contract is not None:
         from .no_rf_contract import NO_RF_FAMILY, validate_no_rf_family_universe
