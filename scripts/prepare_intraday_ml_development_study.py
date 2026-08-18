@@ -185,6 +185,28 @@ def main() -> int:
         or frozen_environment.get("repo_revision") != args.expected_revision
     ):
         raise ContractError("performance/resource/backend admission artifacts are not passing")
+    frozen_dataset_row = performance_admission.get(
+        "frozen_real_data", {}
+    ).get("dataset_manifest", {})
+    frozen_dataset_manifest = Path(str(
+        frozen_dataset_row.get("path", "")
+    )).resolve()
+    frozen_dataset_root = frozen_dataset_manifest.parent.parent
+    frozen_fold_inventory = frozen_dataset_root / "NESTED_FOLDS.json"
+    if (
+        not frozen_dataset_manifest.is_file()
+        or sha256_file(frozen_dataset_manifest)
+        != frozen_dataset_row.get("sha256")
+        or not frozen_fold_inventory.is_file()
+        or not (
+            frozen_dataset_root
+            / "dataset/features_same_day_robust_z_clip10"
+        ).is_dir()
+        or not (
+            frozen_dataset_root / "dataset/labels_development"
+        ).is_dir()
+    ):
+        raise ContractError("admitted frozen full-real dataset is unavailable")
 
     input_root = args.input_root.resolve()
     workload = _read(input_root / "WORKLOAD_MANIFEST.json")
@@ -331,6 +353,25 @@ def main() -> int:
         "bridge_labels_open": False,
         "final_labels_open": False,
     })
+    frozen_dataset_capability_path = (
+        contracts / "FROZEN_DEVELOPMENT_DATASET_CAPABILITY_MANIFEST.json"
+    )
+    atomic_write_json(frozen_dataset_capability_path, {
+        "schema_version": (
+            "intraday_ml_frozen_development_dataset_capability_v1"
+        ),
+        "dataset_root": str(frozen_dataset_root),
+        "dataset_manifest_path": str(frozen_dataset_manifest),
+        "dataset_manifest_sha256": sha256_file(frozen_dataset_manifest),
+        "fold_inventory_path": str(frozen_fold_inventory),
+        "fold_inventory_sha256": sha256_file(frozen_fold_inventory),
+        "source": "passing_real_data_performance_admission",
+        "all_rows_used": True,
+        "development_date_count": 292,
+        "feature_count": 127,
+        "bridge_labels_open": False,
+        "final_labels_open": False,
+    })
 
     run_id = f"mlnorf_controller_{stamp}_{revision[:8]}"
     run_root = study_root / "runs" / run_id
@@ -375,6 +416,13 @@ def main() -> int:
         "performance_admission_sha256": sha256_file(args.performance_admission),
         "frozen_environment_manifest": str(args.environment_manifest.resolve()),
         "frozen_environment_manifest_sha256": sha256_file(args.environment_manifest),
+        "frozen_dataset_root": str(frozen_dataset_root),
+        "frozen_dataset_manifest_sha256": sha256_file(
+            frozen_dataset_manifest
+        ),
+        "frozen_dataset_capability_manifest": str(
+            frozen_dataset_capability_path
+        ),
     })
     launcher_path = run_root / "launcher.sh"
     launcher_path.write_text(render_global_launcher(
@@ -385,7 +433,7 @@ def main() -> int:
     os.chmod(launcher_path, 0o755)
     _runtime_sha256s(runtime, [
         environment_path, plan_path, gate_path, controller_contract_path,
-        decision_path, source_capability_path,
+        decision_path, source_capability_path, frozen_dataset_capability_path,
     ])
     result = {
         "schema_version": "intraday_ml_formal_study_preparation_result_v1",

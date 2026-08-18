@@ -31,6 +31,15 @@
     ],
     "forbidden_stages": ["freeze", "bridge", "final_prediction", "final_evaluation", "result_build"]
   },
+  "dataset_reuse_contract": {
+    "dataset_build_stage_retained": true,
+    "source_preflight_repeated": true,
+    "feature_and_development_label_payload_rebuild": "forbidden_when_the_exact_full_real_dataset_manifest_is_bound_by_the_passing_performance_admission",
+    "adoption_rule": "hash_verify_manifest_and_127_features_and_292_development_dates_and_development_only_labels_then_publish_same_study_manifest_parent",
+    "sampling_or_row_reduction": "forbidden",
+    "bridge_or_final_label_capability": false,
+    "reason": "avoid_rebuilding_and_rewriting_the_same_multi_gibabyte_immutable_dataset_after_the_real_admission_already_bound_its_exact_bytes"
+  },
   "task_granularity_contract": {
     "default_unit": ["family", "context_fold", "inner_fold", "half_life_H", "configuration_group"],
     "one_family_one_outer_fold_cohort": "forbidden",

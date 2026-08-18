@@ -122,6 +122,37 @@ def test_dataset_and_protocol_roles_match_the_files_the_business_stages_publish(
     assert DEVELOPMENT_ARTIFACT_PATHS["nested_fold_manifest"] == "NESTED_FOLDS.json"
 
 
+def test_dataset_capability_uses_admitted_payload_not_stage_rebuild(
+    tmp_path: Path,
+) -> None:
+    module = _controller_script_module()
+    study = tmp_path / "study"
+    run = study / "runs/dataset_run"
+    output = run / "output/dataset"
+    output.mkdir(parents=True)
+    manifest = {
+        "final_label_values_materialized": False,
+        "development_dates": [f"d{index:03d}" for index in range(292)],
+    }
+    (output / "MANIFEST.json").write_text(
+        json.dumps(manifest), encoding="utf-8",
+    )
+    frozen = tmp_path / "frozen"
+    (frozen / "dataset/features_same_day_robust_z_clip10").mkdir(
+        parents=True,
+    )
+    (frozen / "dataset/labels_development").mkdir()
+    path = module._dataset_capability_manifest(run, study, frozen)
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    assert payload["storage_mode"] == (
+        "hash_verified_frozen_full_real_dataset_adoption"
+    )
+    assert payload["feature_root"].startswith(str(frozen.resolve()))
+    assert payload["label_root"].startswith(str(frozen.resolve()))
+    assert payload["bridge_labels_open"] is False
+    assert payload["final_labels_open"] is False
+
+
 def test_global_launcher_has_one_guard_and_no_stage_level_guard(tmp_path: Path) -> None:
     launcher = render_global_launcher(
         run_id="mlnorf_controller_20260817T030000Z_aaaaaaaa",

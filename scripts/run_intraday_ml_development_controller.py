@@ -221,7 +221,9 @@ def _source_review(proposal_path: Path, study_root: Path) -> tuple[Path, Path]:
     return path, sidecar
 
 
-def _dataset_capability_manifest(dataset_run_root: Path, study_root: Path) -> Path:
+def _dataset_capability_manifest(
+    dataset_run_root: Path, study_root: Path, frozen_dataset_root: Path,
+) -> Path:
     manifest = dataset_run_root / "output/dataset/MANIFEST.json"
     payload = _read(manifest)
     if payload.get("final_label_values_materialized") is not False:
@@ -231,8 +233,9 @@ def _dataset_capability_manifest(dataset_run_root: Path, study_root: Path) -> Pa
         "schema_version": "intraday_ml_development_dataset_capability_v1",
         "dataset_manifest_path": str(manifest.resolve()),
         "dataset_manifest_sha256": sha256_file(manifest),
-        "feature_root": str((dataset_run_root / "output/dataset/features_same_day_robust_z_clip10").resolve()),
-        "label_root": str((dataset_run_root / "output/dataset/labels_development").resolve()),
+        "storage_mode": "hash_verified_frozen_full_real_dataset_adoption",
+        "feature_root": str((frozen_dataset_root / "dataset/features_same_day_robust_z_clip10").resolve()),
+        "label_root": str((frozen_dataset_root / "dataset/labels_development").resolve()),
         "development_date_count": len(payload.get("development_dates", ())),
         "bridge_labels_open": False, "final_labels_open": False,
     })
@@ -386,6 +389,8 @@ def main() -> int:
         "backend_freeze", "backend_freeze_sha256", "performance_admission",
         "performance_admission_sha256",
         "frozen_environment_manifest", "frozen_environment_manifest_sha256",
+        "frozen_dataset_root", "frozen_dataset_manifest_sha256",
+        "frozen_dataset_capability_manifest",
     }
     if set(contract) != required_fields or contract.get("schema_version") != "intraday_ml_no_rf_development_controller_contract_v1":
         raise ContractError("controller contract fields/schema differ")
@@ -407,6 +412,18 @@ def main() -> int:
             or sha256_file(artifact_path) != str(contract[f"{path_key}_sha256"])
         ):
             raise ContractError(f"controller admission artifact differs: {path_key}")
+    frozen_dataset_root = Path(str(contract["frozen_dataset_root"]))
+    frozen_dataset_manifest = frozen_dataset_root / "dataset/MANIFEST.json"
+    frozen_dataset_capability_manifest = Path(str(
+        contract["frozen_dataset_capability_manifest"]
+    ))
+    if (
+        not frozen_dataset_manifest.is_file()
+        or sha256_file(frozen_dataset_manifest)
+        != contract["frozen_dataset_manifest_sha256"]
+        or not frozen_dataset_capability_manifest.is_file()
+    ):
+        raise ContractError("controller frozen dataset capability differs")
     backend_freeze = _read(Path(str(contract["backend_freeze"])))
     study_root = Path(contract["study_root"])
     resource_calibration = _read(Path(str(contract["resource_calibration"])))
@@ -472,6 +489,7 @@ def main() -> int:
     sequence = 1
     source_review_identity: dict[str, str] | None = None
     dataset_run_root: Path | None = None
+    dataset_data_root: Path | None = None
     dataset_capability_manifest: Path | None = None
     performance: list[dict[str, Any]] = []
     controller_started = time.monotonic()
@@ -551,19 +569,27 @@ def main() -> int:
                     virtual_path="/cap/x/source",
                     manifest_path=Path(contract["source_capability_manifest"]),
                 ))
+            if stage == "dataset_build":
+                capabilities.append(_capability(
+                    role="frozen_development_dataset",
+                    host_path=frozen_dataset_root,
+                    virtual_path="/cap/x/frozen_dataset",
+                    manifest_path=frozen_dataset_capability_manifest,
+                ))
             if stage in data_stages:
                 assert dataset_run_root is not None
+                assert dataset_data_root is not None
                 assert dataset_capability_manifest is not None
                 capabilities.extend((
                     _capability(
                         role="development_features",
-                        host_path=dataset_run_root / "output/dataset/features_same_day_robust_z_clip10",
+                        host_path=dataset_data_root / "dataset/features_same_day_robust_z_clip10",
                         virtual_path="/cap/x/development_features",
                         manifest_path=dataset_capability_manifest,
                     ),
                     _capability(
                         role="development_labels",
-                        host_path=dataset_run_root / "output/dataset/labels_development",
+                        host_path=dataset_data_root / "dataset/labels_development",
                         virtual_path="/cap/y/development_labels",
                         manifest_path=dataset_capability_manifest,
                     ),
@@ -714,8 +740,9 @@ def main() -> int:
                 }
             if stage == "dataset_build":
                 dataset_run_root = run_root
+                dataset_data_root = frozen_dataset_root
                 dataset_capability_manifest = _dataset_capability_manifest(
-                    run_root, study_root,
+                    run_root, study_root, frozen_dataset_root,
                 )
             completed.append(stage)
             completed.sort(key=topological_index.__getitem__)

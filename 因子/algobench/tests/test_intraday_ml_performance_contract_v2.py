@@ -99,6 +99,11 @@ def test_boosting_screen_is_explicit_auditable_and_not_oof() -> None:
 
 def test_stage_v5_requires_gpu_and_measured_resource_artifacts() -> None:
     stages = _read("intraday_ml_stage_contracts_v5_no_rf.json")
+    dataset_reuse = stages["dataset_reuse_contract"]
+    assert dataset_reuse["dataset_build_stage_retained"] is True
+    assert dataset_reuse["source_preflight_repeated"] is True
+    assert dataset_reuse["sampling_or_row_reduction"] == "forbidden"
+    assert dataset_reuse["bridge_or_final_label_capability"] is False
     backends = stages["backend_contract"]
     assert backends["cross_backend_equivalence_required"] is False
     assert backends["same_backend_repeatability"] == "bitwise_identical"

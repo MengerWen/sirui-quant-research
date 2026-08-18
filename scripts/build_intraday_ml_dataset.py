@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
+import shutil
 import sys
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -15,7 +17,7 @@ if str(PACKAGE_SRC) not in sys.path:
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle
-from algobench.ml.data import build_raw_development_dataset, preflight_source
+from algobench.ml.data import preflight_source
 from algobench.ml.stage_runtime import (
     Progress,
     add_common_stage_arguments,
@@ -52,8 +54,45 @@ def main() -> int:
             declared_proposal = parent_path(context, "source_preflight_proposal")
             if json.loads(declared_proposal.read_text(encoding="utf-8")) != evidence.proposal():
                 raise ContractError("declared preflight proposal differs from fresh source evidence")
-            build_raw_development_dataset(evidence, args.output_root)
+            frozen_root = capability_path(context, "frozen_development_dataset")
+            frozen_manifest = frozen_root / "dataset/MANIFEST.json"
+            admission_path = Path(os.environ.get(
+                "ALGOBENCH_ML_PERFORMANCE_ADMISSION", "",
+            ))
+            if not admission_path.is_file():
+                raise ContractError("dataset adoption lacks performance admission")
+            admission = json.loads(admission_path.read_text(encoding="utf-8"))
+            frozen_identity = admission.get("frozen_real_data", {}).get(
+                "dataset_manifest", {},
+            )
+            if (
+                admission.get("verdict") != "pass"
+                or admission.get("synthetic_or_sampled_data_used") is not False
+                or not frozen_manifest.is_file()
+                or sha256_file(frozen_manifest) != frozen_identity.get("sha256")
+            ):
+                raise ContractError(
+                    "frozen full-real dataset is not bound by the admission"
+                )
+            frozen_payload = json.loads(
+                frozen_manifest.read_text(encoding="utf-8")
+            )
+            if (
+                frozen_payload.get("final_label_values_materialized") is not False
+                or int(frozen_payload.get("feature_count", 0)) != 127
+                or len(frozen_payload.get("development_dates", ())) != 292
+                or not (
+                    frozen_root
+                    / "dataset/features_same_day_robust_z_clip10"
+                ).is_dir()
+                or not (
+                    frozen_root / "dataset/labels_development"
+                ).is_dir()
+            ):
+                raise ContractError("frozen Development dataset capability differs")
             manifest_path = args.output_root / "dataset/MANIFEST.json"
+            manifest_path.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(frozen_manifest, manifest_path)
             atomic_write_json(args.output_root / "DATASET_BUILD_RESULT.json", {
                 "schema_version": "intraday_ml_dataset_build_result_v1",
                 "status": "complete",
@@ -62,6 +101,10 @@ def main() -> int:
                 "dataset_manifest_sha256": sha256_file(manifest_path),
                 "source_preflight_proposal_sha256": sha256_file(declared_proposal),
                 "business_revision": context["expected_revision"],
+                "dataset_storage_mode": (
+                    "hash_verified_frozen_full_real_dataset_adoption"
+                ),
+                "feature_and_label_payload_rebuilt": False,
                 "random_forest_artifact_count": 0,
                 "restricted_label_roles_opened": [],
             })
