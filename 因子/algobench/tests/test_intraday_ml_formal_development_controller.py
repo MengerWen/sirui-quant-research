@@ -203,6 +203,24 @@ def test_controller_binds_the_approved_transient_retry_policy_into_every_stage()
             module._execution_policy(bad)
 
 
+def test_controller_keeps_one_persistent_cuda_stage_process() -> None:
+    module = _controller_script_module()
+
+    assert module._stage_launch_admissible("nonlinear", set()) is True
+    assert module._stage_launch_admissible(
+        "raw_linear", {"autoencoder"},
+    ) is True
+    assert module._stage_launch_admissible(
+        "autoencoder", {"nonlinear", "raw_linear"},
+    ) is False
+    assert module._stage_launch_admissible(
+        "attribution", {"structural_diagnosis"},
+    ) is False
+    assert module._stage_launch_admissible(
+        "autoencoder", {"raw_linear", "advanced_sparse"},
+    ) is True
+
+
 def test_controller_records_early_stage_context_failure_as_ineligible(tmp_path: Path) -> None:
     module = _controller_script_module()
     study = tmp_path / "study"

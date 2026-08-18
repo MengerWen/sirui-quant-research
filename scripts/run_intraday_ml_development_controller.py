@@ -46,6 +46,24 @@ from algobench.ml.runner import new_run_identity, register_terminated_run
 _ACTIVE_CHILDREN: dict[int, subprocess.Popen[str]] = {}
 _STOP_REQUESTED = False
 
+# A task-level flock prevents simultaneous kernels, but launching multiple
+# long-lived CUDA stage processes still leaves competing CUDA contexts and
+# allocators resident on the one formal GPU.  The exact formal replay showed
+# an 8.8x LightGBM slowdown while nonlinear and autoencoder stage processes
+# were both alive, despite isolated tasks retaining their calibrated speed.
+# Keep one persistent CUDA owner at stage granularity; independent CPU stages
+# remain eligible through the same DAG ready queue.
+_PERSISTENT_GPU_STAGES = frozenset({
+    "nonlinear", "autoencoder", "structural_diagnosis", "attribution",
+})
+
+
+def _stage_launch_admissible(stage: str, active_stages: set[str]) -> bool:
+    return not (
+        stage in _PERSISTENT_GPU_STAGES
+        and bool(active_stages & _PERSISTENT_GPU_STAGES)
+    )
+
 
 def _utc() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -528,6 +546,8 @@ def main() -> int:
             and (stage not in data_stages or dataset_capability_manifest is not None)
         ]
         for stage in ready:
+            if not _stage_launch_admissible(stage, set(active)):
+                continue
             spec = dag.stage(stage)
             parents = [active_artifacts[role] for role in spec.required_parent_roles]
             run_id, run_root = new_run_identity(
