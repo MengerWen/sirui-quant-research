@@ -178,6 +178,8 @@
     "stage_gpu_executor": "dedicated_single_process",
     "gpu_worker_process_affinity": "stable_within_stage",
     "cross_stage_gpu_mutual_exclusion": "global_gpu0_file_lock",
+    "direct_unscheduled_gpu_fit_and_prediction": "must_acquire_the_same_calibrated_global_family_lease",
+    "scheduler_worker_nested_lease": "suppressed_by_process_local_managed_lease_context",
     "readiness": "all_dag_parent_roles_complete_and_validated",
     "ordering": "measured_longest_processing_time_first",
     "cost_features": [
@@ -205,6 +207,14 @@
       "serialize",
       "reduce"
     ]
+  },
+  "artifact_integrity_contract": {
+    "initial_publish_verification": "one_complete_streaming_sha256",
+    "post_hash_seal": "chmod_read_only_then_record_exact_size_mtime_ns_and_mode",
+    "registry_and_final_validation": "verify_registered_sha256_declaration_and_read_only_stat_seal_without_rescanning_bytes",
+    "legacy_unsealed_artifacts": "complete_streaming_sha256_required",
+    "changed_stat_or_writable_mode": "fail_closed",
+    "scientific_payload_hash_relaxation": false
   },
   "environment_contract": {
     "authoritative_runtime_environment": "/home/wenjie/hdd-store/.venvs/sirui",
