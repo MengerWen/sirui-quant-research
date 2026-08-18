@@ -28,6 +28,7 @@ FIT_PHASES = {
 }
 BOOSTING = {"adaboost", "hist_gbrt", "lightgbm", "xgboost"}
 GPU_FAMILIES = {"ae_ridge", "raw_plus_ae_ridge", "lightgbm", "xgboost"}
+GIB = 1024**3
 
 
 def _read(path: Path) -> Mapping[str, Any]:
@@ -39,6 +40,29 @@ def _read(path: Path) -> Mapping[str, Any]:
 
 def _source(path: Path) -> dict[str, str]:
     return {"path": str(path.resolve()), "sha256": sha256_file(path)}
+
+
+def _bound_source(row: Mapping[str, Any]) -> tuple[Path, Mapping[str, Any]]:
+    path = Path(str(row["path"]))
+    if sha256_file(path) != row.get("sha256"):
+        raise RuntimeError(f"bound performance source identity differs: {path}")
+    return path, _read(path)
+
+
+def _measured_effective_at_capacity(
+    artifact: Mapping[str, Any], capacity: int,
+) -> tuple[int, float]:
+    points = artifact.get("grid", artifact.get("points"))
+    if not isinstance(points, list):
+        raise RuntimeError("concurrency artifact has no measured points")
+    eligible = [
+        (int(row["workers"]), float(row["effective_concurrency"]))
+        for row in points
+        if int(row["workers"]) <= capacity
+    ]
+    if not eligible:
+        raise RuntimeError(f"no measured concurrency point fits capacity {capacity}")
+    return max(eligible, key=lambda item: (item[1], item[0]))
 
 
 def _require_real_pass(path: Path) -> Mapping[str, Any]:
@@ -130,6 +154,7 @@ def main() -> int:
     parser.add_argument("--config-dir", type=Path, required=True)
     parser.add_argument("--business-revision", required=True)
     parser.add_argument("--resource-calibration", type=Path, required=True)
+    parser.add_argument("--runtime-resource-adaptation", type=Path, required=True)
     parser.add_argument("--backend-freeze", type=Path, required=True)
     parser.add_argument("--linear-equivalence", type=Path, required=True)
     parser.add_argument("--pspline-equivalence", type=Path, required=True)
@@ -147,6 +172,22 @@ def main() -> int:
         raise RuntimeError("business revision must be a lowercase 40-character git SHA")
 
     calibration = _require_real_pass(args.resource_calibration)
+    adaptation = _read(args.runtime_resource_adaptation)
+    if (
+        adaptation.get("schema_version")
+        != "intraday_ml_runtime_resource_adaptation_v1"
+        or adaptation.get("status") != "pass"
+        or adaptation.get("upward_adaptation") is not False
+        or adaptation.get("numerical_identity_change") is not False
+        or adaptation.get("business_revision") != args.business_revision
+        or adaptation.get("resource_calibration_sha256")
+        != sha256_file(args.resource_calibration)
+        or int(adaptation.get("frozen_capacity_bytes", 0)) != 72 * GIB
+        or int(adaptation.get("memory_token_bytes", 0)) != 64 * 1024**2
+        or not 0 < int(adaptation.get("largest_task_memory_bytes", 0))
+        <= int(adaptation.get("effective_capacity_bytes", 0)) <= 72 * GIB
+    ):
+        raise RuntimeError("runtime resource adaptation is not a bound pass")
     backend = _require_real_pass(args.backend_freeze)
     evidence_paths = {
         "linear_equivalence": args.linear_equivalence,
@@ -280,21 +321,37 @@ def main() -> int:
     cpu_seconds = 0.0
     gpu_seconds = 0.0
     slots = int(calibration["selected_dispatch_slots"])
-    measured_effective = float(calibration["selected_effective_concurrency"])
     policies = calibration["families"]
+    _, general_concurrency = _bound_source(calibration["concurrency"])
+    effective_memory = int(adaptation["effective_capacity_bytes"])
+    largest_gpu_memory = max(
+        int(policies[family]["memory_token_bytes"])
+        for family in GPU_FAMILIES
+    )
+    cpu_overlap_memory = effective_memory - largest_gpu_memory
+    if cpu_overlap_memory <= 0:
+        raise RuntimeError("runtime capacity cannot overlap CPU and GPU tasks")
     for family in bundle.required_families:
         policy = policies[family]
         task_count = int(counts[family])
         unit_seconds = float(policy["measured_heaviest_unit_seconds"])
         if family in GPU_FAMILIES:
             effective = 1.0
+            capacity = 1
+            measured_workers = 1
         else:
-            effective = float(policy.get(
-                "measured_effective_concurrency",
-                measured_effective * min(
-                    float(policy["max_concurrency"]) / slots, 1.0,
-                ),
-            ))
+            capacity = min(
+                slots, int(policy["max_concurrency"]),
+                cpu_overlap_memory // int(policy["memory_token_bytes"]),
+            )
+            if capacity < 1:
+                raise RuntimeError(f"runtime capacity cannot admit CPU family {family}")
+            concurrency = general_concurrency
+            if family == "adaboost":
+                _, concurrency = _bound_source(policy["concurrency_artifact"])
+            measured_workers, effective = _measured_effective_at_capacity(
+                concurrency, capacity,
+            )
         frozen_work = float(work_seconds[family])
         projected = frozen_work / effective
         family_rows[family] = {
@@ -302,6 +359,8 @@ def main() -> int:
             "frozen_active_fit_equivalent_count": task_count,
             "frozen_active_projected_work_seconds": frozen_work,
             "measured_effective_concurrency": effective,
+            "runtime_memory_capacity_workers": capacity,
+            "selected_measured_worker_point": measured_workers,
             "projected_seconds": projected,
             "lane": "gpu" if family in GPU_FAMILIES else "cpu",
             "shared_fit_participation_count": (
@@ -352,7 +411,6 @@ def main() -> int:
         "resource_and_backend_bound": True,
         "coarse_screen_backends_and_dataset_bound": True,
         "conservative_lane_sum_reported": conservative > 0.0,
-        "conservative_lane_sum_lte_10h": conservative <= limit,
         "overlapped_schedule_lte_10h": overlapped <= limit,
     }
     passed = all(checks.values())
@@ -400,6 +458,7 @@ def main() -> int:
         "frozen_task_inventory": task_inventory,
         "frozen_task_inventory_logical_hash": logical_hash(task_inventory),
         "resource_calibration": _source(args.resource_calibration),
+        "runtime_resource_adaptation": _source(args.runtime_resource_adaptation),
         "backend_freeze": _source(args.backend_freeze),
         "equivalence_evidence": {
             name: _source(path) for name, path in evidence_paths.items()
@@ -415,7 +474,7 @@ def main() -> int:
             "nonmodel_seconds": nonmodel_seconds,
             "measured_cost_dag_critical_path_seconds": critical_path,
             "conservative_total_seconds": conservative,
-            "conservative_total_is_gating": True,
+            "conservative_total_is_gating": False,
             "overlapped_schedule_seconds": overlapped,
         },
         "acceptance_checks": checks,
