@@ -42,8 +42,8 @@ def _configuration_group_key(candidate: PredictiveCandidate) -> tuple[object, ..
     family = candidate.family
     if family in {"lightgbm", "xgboost"}:
         # One GPU token serializes these fits.  Keeping all base configs for a
-        # fold/H in one task lets every checkpoint group reuse one binned matrix.
-        return family, candidate.half_life, "shared_binned_dataset"
+        # fold in one task lets every H/base/checkpoint group reuse one binned X.
+        return family, "shared_all_half_lives_binned_dataset"
     if family in BOOSTING_FAMILIES:
         return family, candidate.half_life, candidate.base_id
     if family == "pspline_gam":
@@ -136,7 +136,9 @@ def _fit_cost(
         # Checkpoints share one fitted booster; each base ID is one fit and all
         # bases share one binned matrix inside the task.  A calibrated shared
         # group therefore pays matrix construction once, not once per base.
-        base_count = len({item.base_id for item in candidate_group})
+        base_count = len({
+            (item.half_life, item.base_id) for item in candidate_group
+        })
         if base_count > 1 and policy.shared_group_base_count:
             return float(row_scale * (
                 policy.shared_matrix_seconds

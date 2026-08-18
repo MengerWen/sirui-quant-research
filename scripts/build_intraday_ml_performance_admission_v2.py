@@ -79,6 +79,10 @@ def _signature(candidate: Any) -> str:
     return f"{candidate.base_id}|{candidate.checkpoint}"
 
 
+def _booster_fit_key(candidate: Any) -> tuple[int, str]:
+    return int(candidate.half_life), str(candidate.base_id)
+
+
 def _training_rows(row: Mapping[str, Any]) -> int:
     if "training_rows" in row:
         return int(row["training_rows"])
@@ -104,7 +108,7 @@ def _active_fit_equivalents(
     if not candidates:
         return 0
     if task.family in BOOSTING:
-        return len({item.base_id for item in candidates})
+        return len({_booster_fit_key(item) for item in candidates})
     # A fine task is the measured cache-sharing configuration unit.  PCR,
     # sparse paths, P-spline lambdas and AE ridge heads reuse their expensive
     # representation/statistics inside this unit.
@@ -134,12 +138,12 @@ def _active_task_work_seconds(
     # only the largest active checkpoint for each base ID.  LightGBM/XGBoost
     # tasks contain all base IDs to reuse one binned matrix, while Ada/Hist
     # tasks contain one base; the formula below handles both shapes.
-    all_by_base: dict[str, list[Any]] = {}
-    active_by_base: dict[str, list[Any]] = {}
+    all_by_base: dict[tuple[int, str], list[Any]] = {}
+    active_by_base: dict[tuple[int, str], list[Any]] = {}
     for item in candidates:
-        all_by_base.setdefault(str(item.base_id), []).append(item)
+        all_by_base.setdefault(_booster_fit_key(item), []).append(item)
     for item in active:
-        active_by_base.setdefault(str(item.base_id), []).append(item)
+        active_by_base.setdefault(_booster_fit_key(item), []).append(item)
     matrix_seconds = float(policy.get("shared_matrix_seconds", 0.0))
     incremental = float(
         policy.get("shared_incremental_seconds_per_base", 0.0)
@@ -177,12 +181,12 @@ def _promotion_marginals(
     active = [item for item in candidates if _signature(item) in coarse_promoted]
     if not active:
         return []
-    all_by_base: dict[str, list[Any]] = {}
-    active_by_base: dict[str, list[Any]] = {}
+    all_by_base: dict[tuple[int, str], list[Any]] = {}
+    active_by_base: dict[tuple[int, str], list[Any]] = {}
     for item in candidates:
-        all_by_base.setdefault(str(item.base_id), []).append(item)
+        all_by_base.setdefault(_booster_fit_key(item), []).append(item)
     for item in active:
-        active_by_base.setdefault(str(item.base_id), []).append(item)
+        active_by_base.setdefault(_booster_fit_key(item), []).append(item)
     matrix_seconds = float(policy.get("shared_matrix_seconds", 0.0))
     incremental = float(
         policy.get("shared_incremental_seconds_per_base", 0.0)

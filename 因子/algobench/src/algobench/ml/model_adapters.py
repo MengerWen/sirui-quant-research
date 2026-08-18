@@ -658,15 +658,15 @@ def fit_checkpoint_group_result(
         if booster_matrix_cache is not None:
             if not fit_context_id:
                 raise ContractError("booster matrix cache requires a fit context id")
+            matrix_context_id = fit_context_id.rsplit(":H", 1)[0]
             matrix_key = (
-                family, fit_context_id, candidates[0].half_life, seed,
-                resolved_booster_device,
+                family, matrix_context_id, seed, resolved_booster_device,
             )
             shared_matrix = booster_matrix_cache.get(matrix_key)
             if family == "lightgbm":
                 data_random_seed = derive_seed(
-                    "lightgbm_data", fold=fit_context_id,
-                    candidate=f"H{candidates[0].half_life}", replicate=seed,
+                    "lightgbm_data", fold=matrix_context_id,
+                    candidate="shared_all_half_lives", replicate=seed,
                     master_seed=seed,
                 ).seed32
             if shared_matrix is None:
@@ -695,6 +695,16 @@ def fit_checkpoint_group_result(
                         else xgb.DMatrix(x, label=y, weight=sample_weight, nthread=1)
                     )
                 booster_matrix_cache[matrix_key] = shared_matrix
+            else:
+                # Binning depends only on the immutable X for this exact fold.
+                # H changes weights, not rows or features; update supervised
+                # metadata before each H-specific fit while retaining the one
+                # constructed matrix/cut inventory.
+                if family == "lightgbm":
+                    shared_matrix.set_label(y)
+                    shared_matrix.set_weight(sample_weight)
+                else:
+                    shared_matrix.set_info(label=y, weight=sample_weight)
         try:
             model = fit(
                 x, y, sample_weight, base_config=frozen_base_row, seed=seed,
