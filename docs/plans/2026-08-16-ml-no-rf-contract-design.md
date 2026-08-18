@@ -71,3 +71,13 @@ reduction. On the largest real outer fold and the complete formal attribution
 sample it measured 0.722 seconds versus 59.112 seconds. No attribution row,
 factor, fitted tree, seed, or additivity check is removed, and no equality
 between the two perturbation definitions is claimed.
+
+Permutation attribution freezes one `PCG64DXSM` stream per canonical sorted
+column set, derived from the broad attribution seed and that column identity.
+The stream is independent of metadata label and inventory order. One maximum
+100-repeat intervention is evaluated for each unique set; a single-factor
+output uses the identical stream's first 30 repeats, while every registered
+100-repeat metadata/layer alias reuses all 100. All output labels and repeat
+counts remain present. This removes duplicate model predictions and also fixes
+the earlier undesirable behavior where two labels for the same intervention
+could differ only because they occupied different positions in a dictionary.

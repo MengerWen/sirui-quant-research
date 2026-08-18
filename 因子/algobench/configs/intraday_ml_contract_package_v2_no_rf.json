@@ -13,8 +13,8 @@
       "role": "numerical",
       "path": "intraday_ml_numerical_algorithms_v2_no_rf.json",
       "schema_version": "intraday_ml_numerical_algorithms_v2_no_rf",
-      "sha256": "da956e75d6cbb2568203120a9e04717e6a49bd3f8db043095c2ce3757fbd0645",
-      "logical_hash": "4134f312abfc46e5df2070858f8b4183b7470b4b93bd105fdaed46791f80f7fd"
+      "sha256": "f3a70903b261fa949e532f1e34e7d838b40cea11f685ec3814e3187e1f8d0cf4",
+      "logical_hash": "96c066da9d5827a69431752a0fb9f1a8c477abd0b31c7253dcb1b03074cb3f75"
     },
     {
       "role": "candidate_table",

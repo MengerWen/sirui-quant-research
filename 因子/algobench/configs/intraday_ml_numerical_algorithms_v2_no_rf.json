@@ -90,13 +90,18 @@
   "attribution": {
     "permutation_prediction": "repeat_batched_with_daily_target_rank_reuse",
     "permutation_statistics_equivalence_atol": 1e-15,
+    "permutation_random_stream": "PCG64DXSM_sha256_of_base_seed_and_sorted_column_indices",
+    "permutation_stream_is_label_and_inventory_order_independent": true,
+    "canonical_column_set_reuse": "compute_max_100_repeats_once_and_reuse_prefix_30_for_single_factor_and_all_100_for_every_same_column_alias",
+    "permutation_output_label_inventory_unchanged": true,
+    "permutation_repeat_inventory_unchanged": true,
     "tree_shap_algorithm": "exact_tree_path_dependent",
     "tree_shap_feature_perturbation": "tree_path_dependent",
     "tree_shap_model_output": "raw",
     "tree_shap_check_additivity": true,
     "tree_shap_sample": "full_frozen_date_balanced_attribution_sample",
     "background_row_sampling": "not_applicable_tree_path_distribution_comes_from_frozen_training_tree_node_coverage",
-    "contract_change_reason": "largest_real_outer_fold_xgboost_gate_measured_0.722_seconds_for_exact_tree_path_dependent_versus_59.112_seconds_for_512_background_interventional; no attribution rows, factors, trees, seeds, or additivity checks are removed",
+    "contract_change_reason": "largest_real_outer_fold_xgboost_gate measured 0.722 seconds for exact tree_path_dependent versus 59.112 seconds for 512-background interventional; canonical permutation interventions are now invariant to duplicate metadata labels and inventory order; no attribution rows, output labels, repeats, factors, trees, seeds, or additivity checks are removed",
     "cross_perturbation_equivalence_claimed": false
   },
   "large_array_identity": {

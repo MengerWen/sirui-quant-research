@@ -9,7 +9,7 @@ from algobench.ml.attribution import (
     _subset_sufficient_statistics,
     benjamini_yekutieli, date_balanced_attribution_sample, development_sign,
     require_attribution_coverage, shared_hash_sample, within_date_permutation,
-    native_model_importance,
+    native_model_importance, within_date_permutation_reuse,
 )
 from algobench.ml.linear_models import prepare_weighted_sufficient_statistics
 from algobench.ml.contracts import ContractError
@@ -157,6 +157,50 @@ def test_nonaffine_permutation_batches_model_calls_without_changing_result() -> 
         reference[pd_columns], batched[pd_columns], rtol=0.0, atol=0.0,
     )
     assert calls == {"reference": 25, "batched": 3}
+
+
+def test_permutation_reuses_canonical_groups_across_output_aliases() -> None:
+    rng = np.random.default_rng(41)
+    x = rng.normal(size=(240, 4))
+    dates = np.repeat(["d1", "d2", "d3"], 80)
+    y = x[:, 0] - x[:, 1] + rng.normal(scale=0.1, size=len(x))
+    calls = 0
+
+    def predict(values):
+        nonlocal calls
+        calls += 1
+        return values[:, 0] - values[:, 1]
+
+    results = within_date_permutation_reuse(
+        predict, x, y, dates,
+        requests={
+            "short": ({"factor_0": [0]}, 10),
+            "aliases": ({"logical": [0], "source": [0], "pair": [1, 0]}, 30),
+        },
+    )
+    short = results["short"].iloc[0]
+    aliases = results["aliases"].set_index("group_id")
+    assert calls == 3  # baseline plus the two unique canonical column sets.
+    assert aliases.loc["logical"].equals(aliases.loc["source"])
+    assert short["repeats"] == 10
+    assert aliases.loc["logical", "repeats"] == 30
+
+
+def test_permutation_group_statistics_do_not_depend_on_inventory_order() -> None:
+    rng = np.random.default_rng(43)
+    x = rng.normal(size=(180, 3))
+    dates = np.repeat(["d1", "d2", "d3"], 60)
+    y = x[:, 0] + rng.normal(scale=0.1, size=len(x))
+    predict = lambda values: values[:, 0]
+    forward = within_date_permutation(
+        predict, x, y, dates, {"a": [0], "b": [1]}, repeats=12,
+    ).set_index("group_id")
+    reverse = within_date_permutation(
+        predict, x, y, dates, {"b": [1], "a": [0]}, repeats=12,
+    ).set_index("group_id")
+    np.testing.assert_array_equal(
+        forward.sort_index().to_numpy(), reverse.sort_index().to_numpy(),
+    )
 
 
 def test_batched_daily_rankic_reuses_target_ranks_without_changing_statistics() -> None:

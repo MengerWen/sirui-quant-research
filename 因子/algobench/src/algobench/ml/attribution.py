@@ -113,6 +113,53 @@ def within_date_permutation(
     affine_coefficient: np.ndarray | None = None,
     prediction_batch_repeats: int | None = None,
 ) -> pd.DataFrame:
+    return within_date_permutation_reuse(
+        predict, x, raw_return, dates,
+        requests={"result": (groups, repeats)}, seed=seed,
+        affine_coefficient=affine_coefficient,
+        prediction_batch_repeats=prediction_batch_repeats,
+    )["result"]
+
+
+def _canonical_permutation_seed(seed: int, columns: tuple[int, ...]) -> int:
+    payload = f"{int(seed)}|{','.join(str(value) for value in columns)}"
+    return int.from_bytes(
+        hashlib.sha256(payload.encode("ascii")).digest()[:16], "little",
+    )
+
+
+def _permutation_record(
+    group_id: str, indices: tuple[int, ...], repeats: int,
+    deltas: np.ndarray,
+) -> dict[str, Any]:
+    values = np.asarray(deltas[:repeats], dtype=np.float64)
+    if values.shape != (repeats,) or not np.isfinite(values).all():
+        raise ContractError("permutation repeat statistics are incomplete")
+    return {
+        "group_id": str(group_id), "column_count": len(indices),
+        "repeats": repeats,
+        "delta_mean_daily_rankic": float(np.mean(values)),
+        "delta_p025": float(np.quantile(values, 0.025, method="linear")),
+        "delta_p975": float(np.quantile(values, 0.975, method="linear")),
+        "sign_stability": float(np.mean(values > 0)),
+    }
+
+
+def within_date_permutation_reuse(
+    predict: Callable[[np.ndarray], np.ndarray],
+    x: np.ndarray,
+    raw_return: np.ndarray,
+    dates: Sequence[str],
+    *,
+    requests: Mapping[
+        str, tuple[Mapping[str, Sequence[int]], int]
+    ],
+    seed: int = 20260804,
+    affine_coefficient: np.ndarray | None = None,
+    prediction_batch_repeats: int | None = None,
+) -> dict[str, pd.DataFrame]:
+    """Evaluate canonical column interventions once and retain every alias."""
+
     features = np.asarray(x, dtype=np.float64)
     target = np.asarray(raw_return, dtype=np.float64)
     day = np.asarray(dates, dtype=str)
@@ -134,18 +181,43 @@ def within_date_permutation(
     ranked_targets_by_date = tuple(
         (rows, average_rank(target[rows])) for rows in rows_by_date
     )
-    rng = np.random.Generator(np.random.PCG64DXSM(seed))
-    batch_repeats = (
-        repeats if prediction_batch_repeats is None
-        else int(prediction_batch_repeats)
-    )
-    if batch_repeats < 1 or batch_repeats > repeats:
-        raise ContractError("permutation prediction repeat batch is invalid")
-    records: list[dict[str, Any]] = []
-    for group_id, columns in groups.items():
-        indices = np.asarray(columns, dtype=np.int64)
-        if indices.size == 0 or indices.min() < 0 or indices.max() >= features.shape[1]:
-            raise ContractError(f"permutation group indices invalid: {group_id}")
+    if not requests:
+        raise ContractError("permutation request inventory is empty")
+    canonical_repeats: dict[tuple[int, ...], int] = {}
+    request_rows: dict[str, list[tuple[str, tuple[int, ...], int]]] = {}
+    for request_id, (groups, repeats) in requests.items():
+        repeat_count = int(repeats)
+        if not request_id or not groups or repeat_count < 1:
+            raise ContractError("permutation request is invalid")
+        rows = []
+        for group_id, columns in groups.items():
+            indices = tuple(int(value) for value in columns)
+            if (
+                not indices or len(set(indices)) != len(indices)
+                or min(indices) < 0 or max(indices) >= features.shape[1]
+            ):
+                raise ContractError(
+                    f"permutation group indices invalid: {group_id}"
+                )
+            canonical = tuple(sorted(indices))
+            canonical_repeats[canonical] = max(
+                repeat_count, canonical_repeats.get(canonical, 0),
+            )
+            rows.append((str(group_id), canonical, repeat_count))
+        request_rows[str(request_id)] = rows
+
+    delta_cache: dict[tuple[int, ...], np.ndarray] = {}
+    for canonical, repeats in canonical_repeats.items():
+        indices = np.asarray(canonical, dtype=np.int64)
+        batch_repeats = (
+            repeats if prediction_batch_repeats is None
+            else int(prediction_batch_repeats)
+        )
+        if batch_repeats < 1 or batch_repeats > repeats:
+            raise ContractError("permutation prediction repeat batch is invalid")
+        rng = np.random.Generator(np.random.PCG64DXSM(
+            _canonical_permutation_seed(seed, canonical),
+        ))
         deltas = []
         for start in range(0, repeats, batch_repeats):
             count = min(batch_repeats, repeats - start)
@@ -185,14 +257,16 @@ def within_date_permutation(
                 scores.reshape(count, len(features)), ranked_targets_by_date,
             )
             deltas.extend((baseline_rankic - batch_rankic).tolist())
-        records.append({
-            "group_id": str(group_id), "column_count": len(indices), "repeats": repeats,
-            "delta_mean_daily_rankic": float(np.mean(deltas)),
-            "delta_p025": float(np.quantile(deltas, 0.025, method="linear")),
-            "delta_p975": float(np.quantile(deltas, 0.975, method="linear")),
-            "sign_stability": float(np.mean(np.asarray(deltas) > 0)),
-        })
-    return pd.DataFrame(records)
+        delta_cache[canonical] = np.asarray(deltas, dtype=np.float64)
+    return {
+        request_id: pd.DataFrame([
+            _permutation_record(
+                group_id, canonical, repeats, delta_cache[canonical],
+            )
+            for group_id, canonical, repeats in rows
+        ])
+        for request_id, rows in request_rows.items()
+    }
 
 
 def _ensemble_affine_coefficient(
@@ -625,26 +699,26 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
             models, feature_count=len(feature_names),
         )
         single = {name: [index] for index, name in enumerate(feature_names)}
-        permutation = within_date_permutation(
-            predict, x, y, dates, single, repeats=30,
-            affine_coefficient=affine_coefficient,
-        )
-        permutation["unit_id"] = unit["unit_id"]
-        permutation["group_type"] = "single_factor"
-        layers = within_date_permutation(
-            predict, x, y, dates, layer_groups, repeats=100,
-            affine_coefficient=affine_coefficient,
-        )
-        layers["unit_id"] = unit["unit_id"]
-        layers["group_type"] = "layer"
-        all_permutation.extend([permutation, layers])
         additional_groups = unit.get("permutation_groups", {})
         if not additional_groups:
             raise ContractError(f"metadata/cluster permutation groups absent: {unit['unit_id']}")
-        grouped = within_date_permutation(
-            predict, x, y, dates, additional_groups, repeats=100,
+        permutation_sets = within_date_permutation_reuse(
+            predict, x, y, dates,
+            requests={
+                "single_factor": (single, 30),
+                "layer": (layer_groups, 100),
+                "metadata_or_train_only_cluster": (additional_groups, 100),
+            },
             affine_coefficient=affine_coefficient,
         )
+        permutation = permutation_sets["single_factor"]
+        permutation["unit_id"] = unit["unit_id"]
+        permutation["group_type"] = "single_factor"
+        layers = permutation_sets["layer"]
+        layers["unit_id"] = unit["unit_id"]
+        layers["group_type"] = "layer"
+        all_permutation.extend([permutation, layers])
+        grouped = permutation_sets["metadata_or_train_only_cluster"]
         grouped["unit_id"] = unit["unit_id"]
         grouped["group_type"] = "metadata_or_train_only_cluster"
         all_permutation.append(grouped)
