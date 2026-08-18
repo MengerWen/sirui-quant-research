@@ -41,13 +41,17 @@ def _read_json(path: Path) -> dict[str, Any]:
     return value
 
 
-def _run(stage: str, index: int) -> dict[str, Any]:
+def _run(
+    stage: str, index: int, required_families: tuple[str, ...] | None = None,
+) -> dict[str, Any]:
+    registered = NO_RF_MODEL_STAGE_FAMILIES.get(stage, ())
+    active = set(required_families) if required_families is not None else set(registered)
     return {
         "run_id": f"canary-{stage}-{index}", "stage": stage,
         "status": "complete", "validator_passed": True,
         "eligible_as_parent": True,
         "registered_at_utc": f"2026-08-17T00:{index:02d}:00+00:00",
-        "family_inventory": list(NO_RF_MODEL_STAGE_FAMILIES.get(stage, ())),
+        "family_inventory": [family for family in registered if family in active],
         "parent_artifacts": [], "artifacts": [],
     }
 
@@ -236,7 +240,8 @@ def main() -> int:
     })
 
     development_runs = [
-        _run(stage, index) for index, stage in enumerate(DEVELOPMENT_REQUIRED_STAGES)
+        _run(stage, index, bundle.required_families)
+        for index, stage in enumerate(DEVELOPMENT_REQUIRED_STAGES)
     ]
     development = validate_development_stage_runs(
         development_runs, bundle.required_families,
