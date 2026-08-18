@@ -4,9 +4,11 @@ import numpy as np
 import pytest
 
 from algobench.ml.attribution import (
+    _subset_sufficient_statistics,
     benjamini_yekutieli, date_balanced_attribution_sample, development_sign,
     require_attribution_coverage, shared_hash_sample, within_date_permutation,
 )
+from algobench.ml.linear_models import prepare_weighted_sufficient_statistics
 from algobench.ml.contracts import ContractError
 from algobench.ml.portfolio import (
     continuous_rank_weights,
@@ -150,6 +152,26 @@ def test_nonaffine_permutation_batches_model_calls_without_changing_result() -> 
         reference[pd_columns], batched[pd_columns], rtol=0.0, atol=0.0,
     )
     assert calls == {"reference": 25, "batched": 3}
+
+
+def test_lofo_gram_submatrix_equals_direct_reduced_statistics() -> None:
+    rng = np.random.default_rng(29)
+    x = rng.normal(size=(500, 9))
+    y = rng.normal(size=500)
+    weight = rng.uniform(0.1, 2.0, size=500)
+    keep = np.asarray([0, 2, 3, 6, 8])
+    subset = _subset_sufficient_statistics(
+        prepare_weighted_sufficient_statistics(x, y, weight), keep,
+    )
+    direct = prepare_weighted_sufficient_statistics(x[:, keep], y, weight)
+    assert subset.total_weight == direct.total_weight
+    assert subset.row_count == direct.row_count
+    assert subset.feature_count == direct.feature_count
+    assert subset.y_mean == direct.y_mean
+    np.testing.assert_allclose(subset.x_mean, direct.x_mean, rtol=0, atol=1e-15)
+    np.testing.assert_allclose(subset.gram, direct.gram, rtol=0, atol=1e-15)
+    np.testing.assert_allclose(subset.rhs, direct.rhs, rtol=0, atol=1e-15)
+    assert subset.y_quadratic == direct.y_quadratic
 
 
 def test_formal_by_127_and_frozen_development_sign() -> None:

@@ -17,6 +17,11 @@ from .data import atomic_write_parquet
 from .metrics import daily_rankic
 from .model_adapters import PredictiveCandidate, fit_checkpoint_group
 from .development import DevelopmentDataset
+from .linear_models import (
+    WeightedSufficientStatistics, fit_coordinate_descent_path,
+    fit_weighted_ridge_from_statistics, prepare_coordinate_descent,
+    prepare_weighted_sufficient_statistics,
+)
 
 
 def shared_hash_sample(keys: Sequence[tuple[str, str]], *, salt: str, sample_size: int) -> np.ndarray:
@@ -195,6 +200,28 @@ def _ensemble_affine_coefficient(
     if not coefficients:
         raise ContractError("attribution ensemble is empty")
     return np.mean(np.stack(coefficients), axis=0)
+
+
+def _subset_sufficient_statistics(
+    statistics: WeightedSufficientStatistics, keep: np.ndarray,
+) -> WeightedSufficientStatistics:
+    indices = np.asarray(keep, dtype=np.int64)
+    if (
+        indices.ndim != 1 or not len(indices)
+        or indices.min() < 0 or indices.max() >= statistics.feature_count
+        or not np.array_equal(indices, np.unique(indices))
+    ):
+        raise ContractError("LOFO sufficient-statistic columns are invalid")
+    return WeightedSufficientStatistics(
+        total_weight=statistics.total_weight,
+        row_count=statistics.row_count,
+        feature_count=len(indices),
+        x_mean=statistics.x_mean[indices],
+        y_mean=statistics.y_mean,
+        gram=statistics.gram[np.ix_(indices, indices)],
+        rhs=statistics.rhs[indices],
+        y_quadratic=statistics.y_quadratic,
+    )
 
 
 def native_model_importance(model: Any, feature_names: Sequence[str], x: np.ndarray | None = None) -> Mapping[str, float]:
@@ -596,6 +623,13 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
             train_y = train["target_mad_z"].to_numpy(dtype=np.float64)
             train_weight = train["sample_weight"].to_numpy(dtype=np.float64)
             train_dates = train["date"].astype(str).to_numpy()
+            full_statistics = (
+                prepare_weighted_sufficient_statistics(
+                    full_x, train_y, train_weight,
+                )
+                if candidate.family in {"raw_ridge", "raw_elastic_net"}
+                else None
+            )
             baseline_mean = _mean_daily_rankic(np.asarray(predict(x)), y, dates)
             for group_id, columns in lofo_groups.items():
                 removed = np.asarray(columns, dtype=np.int64)
@@ -603,26 +637,56 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
                 if not removed.size or len(keep) == 0:
                     raise ContractError(f"LOFO group invalid: {unit['unit_id']}/{group_id}")
                 predictors = []
-                reduced_x = np.ascontiguousarray(full_x[:, keep])
-                lofo_booster_cache: dict[tuple[object, ...], object] = {}
-                lofo_context = logical_hash({
-                    "unit_id": unit["unit_id"], "group_id": str(group_id),
-                    "kept_columns": keep.tolist(),
-                })
-                for seed in unit["seeds"]:
-                    fitted = fit_checkpoint_group(
-                        (candidate,), reduced_x, train_y, train_weight,
-                        row_dates=train_dates, seed=int(seed),
-                        frozen_base_row=unit["base_config"],
-                        fit_context_id=f"attribution_lofo:{lofo_context}",
-                        booster_matrix_cache=lofo_booster_cache,
-                        booster_matrix_cache_root=(
-                            Path(work_manifest_path).parent
-                            / "attribution_cache/booster_matrices"
-                        ),
-                        inputs_prevalidated=True,
+                if full_statistics is not None:
+                    subset = _subset_sufficient_statistics(
+                        full_statistics, keep,
                     )
-                    predictors.append(fitted[candidate.candidate_id])
+                    if candidate.family == "raw_ridge":
+                        predictors.append(fit_weighted_ridge_from_statistics(
+                            subset,
+                            normalized_lambda=float(
+                                candidate.hyperparameters["normalized_lambda"]
+                            ),
+                        ))
+                    else:
+                        ratio = float(candidate.hyperparameters["l1_ratio"])
+                        fraction = float(
+                            candidate.hyperparameters["lambda_max_fraction"]
+                        )
+                        precomputed = prepare_coordinate_descent(
+                            np.empty((0, len(keep))), np.empty(0), np.empty(0),
+                            l1_ratio=ratio, statistics=subset,
+                        )
+                        placeholder = np.broadcast_to(
+                            np.zeros((1, len(keep)), dtype=np.float64),
+                            (subset.row_count, len(keep)),
+                        )
+                        predictors.append(fit_coordinate_descent_path(
+                            placeholder, train_y, train_weight,
+                            family="raw_elastic_net", fractions=(fraction,),
+                            l1_ratio=ratio, precomputed=precomputed,
+                        )[0])
+                else:
+                    reduced_x = np.ascontiguousarray(full_x[:, keep])
+                    lofo_booster_cache: dict[tuple[object, ...], object] = {}
+                    lofo_context = logical_hash({
+                        "unit_id": unit["unit_id"], "group_id": str(group_id),
+                        "kept_columns": keep.tolist(),
+                    })
+                    for seed in unit["seeds"]:
+                        fitted = fit_checkpoint_group(
+                            (candidate,), reduced_x, train_y, train_weight,
+                            row_dates=train_dates, seed=int(seed),
+                            frozen_base_row=unit["base_config"],
+                            fit_context_id=f"attribution_lofo:{lofo_context}",
+                            booster_matrix_cache=lofo_booster_cache,
+                            booster_matrix_cache_root=(
+                                Path(work_manifest_path).parent
+                                / "attribution_cache/booster_matrices"
+                            ),
+                            inputs_prevalidated=True,
+                        )
+                        predictors.append(fitted[candidate.candidate_id])
                 score = np.mean([model.predict(x[:, keep]) for model in predictors], axis=0)
                 lofo_records.append({
                     "unit_id": unit["unit_id"], "group_id": str(group_id),
