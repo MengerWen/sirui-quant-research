@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import importlib.util
-from typing import Any, Mapping, Sequence
+from typing import Any, Iterable, Mapping, Sequence
 
 import numpy as np
 
@@ -185,6 +185,26 @@ def fit_autoencoder(
     return _fit_autoencoder_impl(
         x, row_dates, sample_weight, latent_dimension=latent_dimension, seed=seed,
         monitor_early_stopping=True, device=device, batch_size=batch_size,
+        canonical_full_batch_order=True,
+    )
+
+
+def _cuda_epoch_batches(
+    tensors: tuple[Any, Any], batch_size: int, generator: Any, *,
+    canonical_full_batch_order: bool,
+) -> Iterable[tuple[Any, Any]]:
+    """Avoid a value-neutral full-row permutation and its two large copies."""
+
+    if canonical_full_batch_order and len(tensors[0]) <= batch_size:
+        return ((tensors[0], tensors[1]),)
+    order = _dataloader_shuffle_indices(len(tensors[0]), generator).to(
+        tensors[0].device,
+    )
+    shuffled_x = tensors[0].index_select(0, order)
+    shuffled_weight = tensors[1].index_select(0, order)
+    return zip(
+        shuffled_x.split(batch_size),
+        shuffled_weight.split(batch_size),
     )
 
 
@@ -198,6 +218,7 @@ def _fit_autoencoder_impl(
     monitor_early_stopping: bool,
     device: str = "cpu",
     batch_size: int = AEContract.batch_size,
+    canonical_full_batch_order: bool = True,
 ) -> tuple[Any, dict[str, Any]]:
     """Implementation seam retaining the full-monitor reference for equivalence tests."""
     require_torch()
@@ -244,14 +265,9 @@ def _fit_autoencoder_impl(
                     num_workers=0, drop_last=False,
                 )
             else:
-                order = _dataloader_shuffle_indices(len(dataset), generator).to(
-                    target_device
-                )
-                shuffled_x = cuda_dataset[0].index_select(0, order)
-                shuffled_weight = cuda_dataset[1].index_select(0, order)
-                batches = zip(
-                    shuffled_x.split(batch_size),
-                    shuffled_weight.split(batch_size),
+                batches = _cuda_epoch_batches(
+                    cuda_dataset, batch_size, generator,
+                    canonical_full_batch_order=canonical_full_batch_order,
                 )
             for batch_x, batch_weight in batches:
                 if cuda_dataset is None:
@@ -312,14 +328,9 @@ def _fit_autoencoder_impl(
                 num_workers=0, drop_last=False,
             )
         else:
-            order = _dataloader_shuffle_indices(len(dataset), generator).to(
-                target_device
-            )
-            shuffled_x = cuda_dataset[0].index_select(0, order)
-            shuffled_weight = cuda_dataset[1].index_select(0, order)
-            batches = zip(
-                shuffled_x.split(batch_size),
-                shuffled_weight.split(batch_size),
+            batches = _cuda_epoch_batches(
+                cuda_dataset, batch_size, generator,
+                canonical_full_batch_order=canonical_full_batch_order,
             )
         for batch_x, batch_weight in batches:
             if cuda_dataset is None:
@@ -330,7 +341,7 @@ def _fit_autoencoder_impl(
             row_loss = torch.mean((reconstruction - batch_x) ** 2, dim=1)
             loss = torch.sum(batch_weight * row_loss) / torch.sum(batch_weight)
             loss.backward(); torch.nn.utils.clip_grad_norm_(full.parameters(), 5.0); optimizer.step()
-    return full, {"selected_epoch": best_epoch, "monitor_dates": tuple(monitor_dates), "monitor_losses": monitor_losses, "full_refit_from_scratch": True, "device": device, "batch_size": batch_size, "deterministic_algorithms": torch.are_deterministic_algorithms_enabled()}
+    return full, {"selected_epoch": best_epoch, "monitor_dates": tuple(monitor_dates), "monitor_losses": monitor_losses, "full_refit_from_scratch": True, "device": device, "batch_size": batch_size, "canonical_full_batch_order": canonical_full_batch_order, "deterministic_algorithms": torch.are_deterministic_algorithms_enabled()}
 
 
 def conditional_ae_architecture(latent_dimension: int) -> dict[str, Any]:

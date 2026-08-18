@@ -8,6 +8,7 @@ import pytest
 from algobench.ml.autoencoders import (
     AEContract,
     AE_SEEDS,
+    _cuda_epoch_batches,
     _dataloader_shuffle_indices,
     ae_architecture,
     earliest_best_epoch,
@@ -45,6 +46,20 @@ def test_manual_cuda_batch_order_exactly_matches_frozen_dataloader_shuffle() -> 
     expected = torch.cat([batch[0] for batch in loader]).reshape(-1)
     observed = _dataloader_shuffle_indices(101, right)
     assert torch.equal(observed, expected)
+
+
+def test_single_complete_cuda_batch_keeps_canonical_order_without_copy() -> None:
+    torch = pytest.importorskip("torch")
+    features = torch.arange(35).reshape(7, 5)
+    weights = torch.arange(7)
+    generator = torch.Generator(device="cpu"); generator.manual_seed(20260804)
+    batches = tuple(_cuda_epoch_batches(
+        (features, weights), 1048576, generator,
+        canonical_full_batch_order=True,
+    ))
+    assert len(batches) == 1
+    assert batches[0][0] is features
+    assert batches[0][1] is weights
 
 
 def test_monitor_is_only_last_20_current_train_dates() -> None:

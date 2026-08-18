@@ -57,6 +57,11 @@ def test_numerical_v2_keeps_precision_and_fixes_convergence_semantics() -> None:
     assert lightgbm["bin_construct_sample_cnt"] == "all_fit_rows"
     assert lightgbm["largest_real_fold_failure_evidence_required"] is True
     assert lightgbm["cross_algorithm_equivalence_claim_allowed"] is False
+    autoencoder = numerical["autoencoder_cuda"]
+    assert autoencoder["full_batch_row_order"] == (
+        "canonical_input_order_no_value_neutral_shuffle"
+    )
+    assert autoencoder["precision_relaxation"] is False
     pspline = numerical["pspline_gam"]
     assert pspline["lambda_path_solver"] == (
         "exact_dense_penalized_normal_equation_from_shared_small_matrices"

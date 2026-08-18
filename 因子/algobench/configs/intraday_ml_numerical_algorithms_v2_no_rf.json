@@ -161,6 +161,8 @@
     "device": "cuda:0",
     "dtype": "float32",
     "batch_size": 1048576,
+    "full_batch_row_order": "canonical_input_order_no_value_neutral_shuffle",
+    "full_batch_shuffle_reason": "forbidden_when_all_fit_rows_form_one_batch_because_the_objective_and_gradient_are_permutation_invariant_and_the_permutation_only_allocates_two_full_row_copies",
     "optimizer": "AdamW",
     "fused_optimizer": true,
     "max_epochs": 100,
