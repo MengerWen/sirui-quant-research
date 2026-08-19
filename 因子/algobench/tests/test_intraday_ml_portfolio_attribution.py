@@ -9,6 +9,7 @@ from algobench.ml.attribution import (
     TREE_SHAP_FEATURE_PERTURBATION,
     _date_row_indices, _mean_daily_rankic_columns, _mean_daily_rankic_lofo,
     _mean_daily_rankic_rows,
+    _load_recovered_attribution_lane,
     _subset_sufficient_statistics,
     benjamini_yekutieli, date_balanced_attribution_sample, development_sign,
     require_attribution_coverage, shared_hash_sample, within_date_permutation,
@@ -289,6 +290,31 @@ def test_ae_native_importance_uses_the_predictor_device() -> None:
     assert np.isfinite(list(importance.values())).all()
 
 
+def test_hist_gbrt_native_importance_is_exact_split_gain() -> None:
+    from sklearn.ensemble import HistGradientBoostingRegressor
+
+    rng = np.random.default_rng(71)
+    x = rng.normal(size=(800, 4))
+    y = 3.0 * x[:, 2] + 0.2 * x[:, 0] + rng.normal(scale=0.05, size=len(x))
+    model = HistGradientBoostingRegressor(
+        max_iter=8, max_leaf_nodes=7, min_samples_leaf=10,
+        early_stopping=False, random_state=17,
+    ).fit(x, y)
+    expected = np.zeros(4, dtype=np.float64)
+    for iteration in model._predictors:
+        for predictor in iteration:
+            nodes = predictor.nodes
+            internal = nodes["is_leaf"] == 0
+            np.add.at(
+                expected, nodes["feature_idx"][internal], nodes["gain"][internal],
+            )
+    observed = native_model_importance(model, [f"f{i}" for i in range(4)])
+    np.testing.assert_array_equal(
+        np.asarray(list(observed.values()), dtype=np.float64), expected,
+    )
+    assert int(np.argmax(expected)) == 2
+
+
 def test_lofo_constant_prediction_day_is_explicit_zero_skill() -> None:
     dates = np.repeat(["d1", "d2"], 4)
     target = np.asarray([0.0, 1.0, 2.0, 3.0, 3.0, 2.0, 1.0, 0.0])
@@ -361,3 +387,54 @@ def test_attribution_lane_merge_restores_manifest_unit_order(tmp_path) -> None:
         assert pd.read_parquet(result[f"{name}_path"])["unit_id"].tolist() == [
             "unit_a", "unit_b",
         ]
+
+
+def test_recovered_attribution_lane_requires_exact_manifest_and_hashes(
+    tmp_path,
+) -> None:
+    from algobench.ml.artifacts import atomic_write_json, sha256_file
+    from algobench.ml.data import atomic_write_parquet
+
+    root = tmp_path / "lanes"
+    lane_root = root / "gpu"
+    lane_root.mkdir(parents=True)
+    units = [
+        {"unit_id": "u1", "candidate": {"family": "xgboost"}},
+        {"unit_id": "u2", "candidate": {"family": "ae_ridge"}},
+    ]
+    manifest = {
+        "units": units, "factor_signs_sha256": "signs",
+        "execution_partition": "gpu",
+    }
+    atomic_write_json(root / "gpu.json", manifest)
+    artifact_names = {
+        "permutation": "PERMUTATION_ATTRIBUTION.parquet",
+        "native": "NATIVE_IMPORTANCE.parquet",
+        "shap": "SHAP_IMPORTANCE.parquet",
+        "lofo": "LOFO_ATTRIBUTION.parquet",
+    }
+    hashes = {}
+    for name, filename in artifact_names.items():
+        unit_ids = ["u1", "u2"] if name in {"permutation", "native"} else []
+        path = lane_root / filename
+        atomic_write_parquet(pd.DataFrame({"unit_id": unit_ids}), path)
+        hashes[name] = sha256_file(path)
+    result = {
+        "schema_version": "intraday_ml_attribution_result_v1",
+        "status": "complete", "unit_count": 2,
+        "coverage": [{"unit_id": "u1"}, {"unit_id": "u2"}],
+        "factor_signs_sha256": "signs",
+        "tree_shap_feature_perturbation": TREE_SHAP_FEATURE_PERTURBATION,
+        "tree_shap_exact_additivity_check": True,
+        **{f"{name}_sha256": value for name, value in hashes.items()},
+    }
+    atomic_write_json(lane_root / "DEVELOPMENT_RESULT.json", result)
+    recovered = _load_recovered_attribution_lane(
+        lane="gpu", lane_manifest=manifest, recovery_root=root,
+    )
+    assert recovered["unit_count"] == 2
+    changed = {**manifest, "factor_signs_sha256": "different"}
+    with pytest.raises(ContractError, match="manifest differs"):
+        _load_recovered_attribution_lane(
+            lane="gpu", lane_manifest=changed, recovery_root=root,
+        )

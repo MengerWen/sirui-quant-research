@@ -9,6 +9,7 @@ import importlib.util
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import sys
 from typing import Any, Mapping
@@ -20,15 +21,17 @@ APPROVED_OPERATIONAL_PATHS = frozenset({
     "scripts/run_intraday_ml_development_controller.py",
     "scripts/run_intraday_ml_development_operational_recovery.py",
     "因子/algobench/src/algobench/ml/autoencoders.py",
+    "因子/algobench/src/algobench/ml/attribution.py",
     "因子/algobench/src/algobench/ml/predictive_execution_v2.py",
     "因子/algobench/src/algobench/ml/resource_scheduler.py",
     "因子/algobench/src/algobench/ml/stage_runtime.py",
     "因子/algobench/tests/test_intraday_ml_autoencoders.py",
+    "因子/algobench/tests/test_intraday_ml_portfolio_attribution.py",
     "因子/algobench/tests/test_intraday_ml_formal_development_controller.py",
     "因子/algobench/tests/test_intraday_ml_resource_scheduler.py",
     "因子/algobench/tests/test_intraday_ml_stage_runtime.py",
 })
-SUPPORTED_OVERLAY_STAGES = frozenset({"autoencoder"})
+SUPPORTED_OVERLAY_STAGES = frozenset({"autoencoder", "attribution"})
 
 
 def _git(root: Path, *args: str) -> str:
@@ -61,6 +64,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--overlay-stage", action="append", required=True)
     parser.add_argument("--recovery-artifact", type=Path, required=True)
     parser.add_argument("--reason", required=True)
+    parser.add_argument("--attribution-recovery-lanes", type=Path)
     return parser.parse_args()
 
 
@@ -103,6 +107,19 @@ def main() -> int:
     unknown_stages = overlay_stages - SUPPORTED_OVERLAY_STAGES
     if unknown_stages:
         raise RuntimeError(f"unknown operational overlay stages: {sorted(unknown_stages)}")
+    attribution_recovery_lanes = (
+        args.attribution_recovery_lanes.resolve()
+        if args.attribution_recovery_lanes is not None else None
+    )
+    if "attribution" in overlay_stages:
+        if attribution_recovery_lanes is None:
+            raise RuntimeError("attribution recovery lanes are required")
+        required = (
+            attribution_recovery_lanes / "gpu.json",
+            attribution_recovery_lanes / "gpu" / "DEVELOPMENT_RESULT.json",
+        )
+        if not all(path.is_file() for path in required):
+            raise RuntimeError("attribution recovery GPU lane is incomplete")
 
     original_render = module.render_stage_business_launcher
 
@@ -125,7 +142,23 @@ def main() -> int:
         ))
         if launcher.count(frozen_check) != 1:
             raise RuntimeError("cannot replace frozen launcher revision assertion")
-        return launcher.replace(frozen_check, overlay_check)
+        launcher = launcher.replace(frozen_check, overlay_check)
+        if stage == "attribution":
+            recovery_mount = "/app/recovery/attribution_lanes"
+            chdir = "    --chdir \\\n"
+            injection = "".join((
+                "    --dir \\\n    /app/recovery \\\n",
+                "    --ro-bind \\\n",
+                f"    {shlex.quote(str(attribution_recovery_lanes))} \\\n",
+                f"    {recovery_mount} \\\n",
+                "    --setenv \\\n",
+                "    ALGOBENCH_ML_ATTRIBUTION_RECOVERY_LANES_ROOT \\\n",
+                f"    {recovery_mount} \\\n",
+            ))
+            if launcher.count(chdir) != 1:
+                raise RuntimeError("cannot inject attribution recovery mount")
+            launcher = launcher.replace(chdir, injection + chdir)
+        return launcher
 
     module.ROOT = business_root
     module.render_stage_business_launcher = render_with_overlay
@@ -142,6 +175,10 @@ def main() -> int:
         "scientific_identity_rewritten": False,
         "scientific_candidate_or_numerical_change": False,
         "formal_task_producer_revision_preserved": True,
+        "reused_attribution_gpu_lane": (
+            None if attribution_recovery_lanes is None
+            else str(attribution_recovery_lanes)
+        ),
         "reason": args.reason,
         "recorded_at_utc": datetime.now(timezone.utc).strftime(
             "%Y-%m-%dT%H:%M:%SZ"

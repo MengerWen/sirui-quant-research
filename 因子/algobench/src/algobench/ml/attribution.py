@@ -494,6 +494,36 @@ def native_model_importance(model: Any, feature_names: Sequence[str], x: np.ndar
     elif hasattr(model, "get_score"):
         score = model.get_score(importance_type="gain")
         values = np.asarray([score.get(f"f{index}", 0.0) for index in range(len(feature_names))])
+    elif type(model).__name__ == "HistGradientBoostingRegressor":
+        # sklearn intentionally exposes no ``feature_importances_`` for its
+        # histogram booster.  Its fitted TreePredictor nodes do, however,
+        # persist the exact split gain and feature index used by the native
+        # training backend.  Sum those gains across every non-leaf node; this
+        # is the same native split-gain definition used by the other boosting
+        # adapters and does not require a refit or an attribution surrogate.
+        predictors = getattr(model, "_predictors", None)
+        if not isinstance(predictors, list) or not predictors:
+            raise ContractError("HistGBRT native predictors are absent")
+        values = np.zeros(len(feature_names), dtype=np.float64)
+        for iteration in predictors:
+            if not isinstance(iteration, list) or not iteration:
+                raise ContractError("HistGBRT native predictor inventory differs")
+            for predictor in iteration:
+                nodes = getattr(predictor, "nodes", None)
+                fields = getattr(getattr(nodes, "dtype", None), "names", ()) or ()
+                if not {"feature_idx", "gain", "is_leaf"}.issubset(fields):
+                    raise ContractError("HistGBRT native node schema differs")
+                internal = np.asarray(nodes["is_leaf"] == 0)
+                features = np.asarray(nodes["feature_idx"][internal], dtype=np.int64)
+                gains = np.asarray(nodes["gain"][internal], dtype=np.float64)
+                if (
+                    not np.isfinite(gains).all()
+                    or (gains < 0.0).any()
+                    or (features < 0).any()
+                    or (features >= len(feature_names)).any()
+                ):
+                    raise ContractError("HistGBRT native split gains differ")
+                np.add.at(values, features, gains)
     else:
         raise ContractError(f"native importance unsupported for {type(model).__name__}")
     if values.shape != (len(feature_names),) or not np.isfinite(values).all():
@@ -892,16 +922,94 @@ def _run_attribution_parallel_lanes(
         lane_manifest_path = lane_root / f"{lane}.json"
         atomic_write_json(lane_manifest_path, lane_manifest)
         lane_specs[lane] = lane_manifest_path, lane_output
+    results: dict[str, Mapping[str, Any]] = {}
+    pending = dict(lane_specs)
+    recovery_root_raw = os.environ.get(
+        "ALGOBENCH_ML_ATTRIBUTION_RECOVERY_LANES_ROOT", "",
+    )
+    if recovery_root_raw:
+        recovery_root = Path(recovery_root_raw)
+        recovered = _load_recovered_attribution_lane(
+            lane="gpu", lane_manifest=json.loads(
+                lane_specs["gpu"][0].read_text(encoding="utf-8")
+            ), recovery_root=recovery_root,
+        )
+        results["gpu"] = recovered
+        pending.pop("gpu")
+        atomic_write_json(output_root / "RECOVERED_LANE_ADOPTION.json", {
+            "schema_version": "intraday_ml_attribution_lane_recovery_v1",
+            "status": "adopted_exact_sealed_lane",
+            "lane": "gpu",
+            "unit_count": recovered["unit_count"],
+            "source_manifest_sha256": sha256_file(recovery_root / "gpu.json"),
+            "artifact_sha256": {
+                name: recovered[f"{name}_sha256"]
+                for name in ("permutation", "native", "shap", "lofo")
+            },
+        })
     context = mp.get_context("spawn")
-    with ProcessPoolExecutor(max_workers=2, mp_context=context) as executor:
+    with ProcessPoolExecutor(
+        max_workers=max(1, len(pending)), mp_context=context,
+    ) as executor:
         futures = {
             lane: executor.submit(
                 _run_attribution_lane, manifest_path, lane_output, lane,
             )
-            for lane, (manifest_path, lane_output) in lane_specs.items()
+            for lane, (manifest_path, lane_output) in pending.items()
         }
-        results = {lane: future.result() for lane, future in futures.items()}
+        results.update({
+            lane: future.result() for lane, future in futures.items()
+        })
     return _merge_attribution_lanes(manifest, output_root, results)
+
+
+def _load_recovered_attribution_lane(
+    *, lane: str, lane_manifest: Mapping[str, Any], recovery_root: Path,
+) -> dict[str, Any]:
+    """Load one completed lane only after exact manifest/artifact validation."""
+    if lane != "gpu":
+        raise ContractError("only the sealed GPU attribution lane is recoverable")
+    manifest_path = recovery_root / f"{lane}.json"
+    lane_root = recovery_root / lane
+    result_path = lane_root / "DEVELOPMENT_RESULT.json"
+    if not manifest_path.is_file() or not result_path.is_file():
+        raise ContractError("attribution recovery lane is incomplete")
+    recovered_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if recovered_manifest != dict(lane_manifest):
+        raise ContractError("attribution recovery lane manifest differs")
+    result = json.loads(result_path.read_text(encoding="utf-8"))
+    expected_units = [str(unit["unit_id"]) for unit in lane_manifest["units"]]
+    coverage = result.get("coverage", [])
+    if (
+        result.get("schema_version") != "intraday_ml_attribution_result_v1"
+        or result.get("status") != "complete"
+        or result.get("unit_count") != len(expected_units)
+        or [str(row.get("unit_id")) for row in coverage] != expected_units
+        or result.get("factor_signs_sha256")
+        != lane_manifest.get("factor_signs_sha256")
+        or result.get("tree_shap_feature_perturbation")
+        != TREE_SHAP_FEATURE_PERTURBATION
+        or result.get("tree_shap_exact_additivity_check") is not True
+    ):
+        raise ContractError("attribution recovery lane result differs")
+    normalized = dict(result)
+    for name, filename in (
+        ("permutation", "PERMUTATION_ATTRIBUTION.parquet"),
+        ("native", "NATIVE_IMPORTANCE.parquet"),
+        ("shap", "SHAP_IMPORTANCE.parquet"),
+        ("lofo", "LOFO_ATTRIBUTION.parquet"),
+    ):
+        path = lane_root / filename
+        if not path.is_file() or sha256_file(path) != result.get(f"{name}_sha256"):
+            raise ContractError(f"attribution recovery {name} identity differs")
+        frame = pd.read_parquet(path, columns=["unit_id"])
+        observed = set(frame["unit_id"].astype(str)) if not frame.empty else set()
+        if not observed.issubset(expected_units):
+            raise ContractError(f"attribution recovery {name} coverage differs")
+        if name in {"permutation", "native"} and observed != set(expected_units):
+            raise ContractError(f"attribution recovery {name} coverage differs")
+        normalized[f"{name}_path"] = str(path.resolve())
+    return normalized
 
 
 def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -> dict[str, Any]:
