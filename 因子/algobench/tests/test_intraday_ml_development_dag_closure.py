@@ -13,6 +13,7 @@ from algobench.ml.artifacts import atomic_write_json, create_no_rf_study_manifes
 from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle, logical_hash
 from algobench.ml.development_dag import (
     DEVELOPMENT_REQUIRED_STAGES,
+    DEVELOPMENT_WORK_STAGES,
     FORBIDDEN_DEVELOPMENT_STAGES,
     build_no_rf_development_dag,
     validate_development_stage_runs,
@@ -211,9 +212,16 @@ def test_development_milestone_ignores_failed_audit_attempts() -> None:
     }]
 
     work = validate_development_work_stage_runs(
-        [*runs, *failed_attempts], bundle.required_families,
+        [
+            *(
+                item for item in runs
+                if item["stage"] in DEVELOPMENT_WORK_STAGES
+            ),
+            *failed_attempts,
+        ],
+        bundle.required_families,
     )
-    assert work["work_stage_count"] == len(DEVELOPMENT_REQUIRED_STAGES) - 2
+    assert work["work_stage_count"] == len(DEVELOPMENT_WORK_STAGES)
     assert validate_development_stage_runs(
         [*runs, *failed_attempts], bundle.required_families,
     )["VALIDATOR_PASSED"] is True
