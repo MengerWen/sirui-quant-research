@@ -33,7 +33,8 @@ SUPPORTED_OVERLAY_STAGES = frozenset({"autoencoder"})
 
 def _git(root: Path, *args: str) -> str:
     completed = subprocess.run(
-        ("git", *args), cwd=root, check=True, text=True,
+        ("git", "-c", "core.quotePath=false", *args),
+        cwd=root, check=True, text=True, encoding="utf-8",
         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
     )
     return completed.stdout.strip()
