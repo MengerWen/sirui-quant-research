@@ -36,7 +36,7 @@ def render_report(output_root: Path, *, make_figures: bool = True) -> Path:
         "",
         "研究对象是订单提交和撤单消息均位于 `[09:30:00,09:35:00)` 的提交—撤单对。每条撤单消息单独计数；结果不能解释为窗口内所有订单的最终生命周期。时间差使用交易所本地 `data_time`，按原生 10ms 网格展示 `[0,300000ms)`。",
         "",
-        "## 359 日覆盖情况",
+        "## 116 日覆盖情况",
         "",
         f"运行覆盖 {manifest['selected_date_count']} 个已接受交易日，区间为 {manifest['start']} 至 {manifest['end']}。日期哈希为 `{manifest['accepted_dates_sha256']}`。",
         "",
@@ -88,7 +88,7 @@ def render_report(output_root: Path, *, make_figures: bool = True) -> Path:
             "",
         ]
     )
-    path = report_dir / "open5m_cancel_lag_2025_2026h1.md"
+    path = report_dir / "open5m_cancel_lag_2026h1.md"
     path.write_text("\n".join(lines), encoding="utf-8")
     return path
 

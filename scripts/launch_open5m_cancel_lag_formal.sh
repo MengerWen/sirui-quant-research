@@ -12,8 +12,8 @@ cd "${REPO_ROOT}"
 # shellcheck disable=SC1091
 source scripts/server-env.sh
 PYTHON="${SIRUI_VENV}/bin/python"
-CONFIG="因子/algobench/configs/open5m_cancel_lag_2025_2026h1_v1.yaml"
-REPORT="${RUN_ROOT}/report/open5m_cancel_lag_2025_2026h1.md"
+CONFIG="因子/algobench/configs/open5m_cancel_lag_2026h1_v1.yaml"
+REPORT="${RUN_ROOT}/report/open5m_cancel_lag_2026h1.md"
 
 test "$(git rev-parse HEAD)" = "${BUSINESS_REVISION}"
 test -z "$(git status --porcelain=v1)"
@@ -34,7 +34,7 @@ set +e
     --config "${CONFIG}" \
     --output-root "${RUN_ROOT}" \
     --scratch-root "${SCRATCH_ROOT}" \
-    --start 2025-01-02 \
+    --start 2026-01-05 \
     --end 2026-06-30 \
     --extract-workers 2 \
     --compute-workers 16 \

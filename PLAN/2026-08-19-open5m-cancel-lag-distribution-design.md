@@ -2,9 +2,9 @@
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** 使用 2025-01-02 至 2026-06-30 的沪深 A 股逐笔数据，在严格的 `[09:30:00,09:35:00)` 信息边界内，复用现有生命周期重建代码计算每条窗口内撤单相对原始下单的时间差，并输出 10ms 原生网格的深市、沪市及沪深合计分布与研究报告。
+**Goal:** 使用 2026-01-05 至 2026-06-30（2026 年上半年全部已接受交易日）的沪深 A 股逐笔数据，在严格的 `[09:30:00,09:35:00)` 信息边界内，复用现有生命周期重建代码计算每条窗口内撤单相对原始下单的时间差，并输出 10ms 原生网格的深市、沪市及沪深合计分布与研究报告。
 
-**Architecture:** 复用 `snapshot` 的沪深事件标准化、`QueryPlan`、`DailyScheduler`、`EventWindows` 和 `FormalLifecycleReplay`；新增的研究消费者只从生命周期的 `cancel_events` 派生 `delta_t` 并在股票日内立即归约为 10ms 直方图，不保存原始 L2 或逐订单生命周期。正式运行分为本地实现与验证、服务器沪深 canary、359 个交易日全量运行、原始分布检查点和基于实际结果的报告分析五个阶段。
+**Architecture:** 复用 `snapshot` 的沪深事件标准化、`QueryPlan`、`DailyScheduler`、`EventWindows` 和 `FormalLifecycleReplay`；新增的研究消费者只从生命周期的 `cancel_events` 派生 `delta_t` 并在股票日内立即归约为 10ms 直方图，不保存原始 L2 或逐订单生命周期。正式运行分为本地实现与验证、服务器沪深 canary、116 个交易日全量运行、原始分布检查点和基于实际结果的报告分析五个阶段。
 
 **Tech Stack:** Python 3.14（服务器统一环境）、pandas、NumPy、PyArrow/Parquet、PyYAML、matplotlib、pytest、Apache Doris 只读访问、现有 snapshot/AlgoBench 调度与生命周期组件、Bash、systemd guard wrapper。
 
@@ -24,8 +24,8 @@
 
 ### 1.2 日期、市场和证券范围
 
-- 日历区间：`2025-01-02` 至 `2026-06-30`，首尾均包含。
-- 预期交易日：现有 Open5m `INTERVAL_CONTRACT.json` 已接受 359 个交易日。
+- 日历区间：`2026-01-05` 至 `2026-06-30`，即 2026H1 的首个至最后一个已接受交易日。
+- 预期交易日：从现有 Open5m `INTERVAL_CONTRACT.json` 接受的 359 日全历史日历中冻结 2026H1 的 116 个交易日。
 - 原正式因子输出只有 354 日，因为排除了五个校准日；本描述性研究不读取收益标签，故纳入：
   - `2026-03-23`
   - `2026-03-24`
@@ -238,7 +238,7 @@ SCRATCH_ROOT=/home/wenjie/hdd-store/scratch/sirui/open5m-cancel-lag/<RUN_ID>
 <RUN_ROOT>/aggregate/delta_t_sse_10ms.csv
 <RUN_ROOT>/aggregate/delta_t_combined_10ms.parquet
 <RUN_ROOT>/aggregate/delta_t_combined_10ms.csv
-<RUN_ROOT>/report/open5m_cancel_lag_2025_2026h1.md
+<RUN_ROOT>/report/open5m_cancel_lag_2026h1.md
 <RUN_ROOT>/report/figures/*.png
 <RUN_ROOT>/OPEN5M_CANCEL_LAG_RESULT.json
 <RUN_ROOT>/evidence/SHA256SUMS
@@ -249,7 +249,7 @@ SCRATCH_ROOT=/home/wenjie/hdd-store/scratch/sirui/open5m-cancel-lag/<RUN_ID>
 
 ```text
 /home/wenjie/hdd-store/outputs/sirui/formal-results/03_derived_research/
-  5m_sse_szse_cancel_lag_20250102_20260630__complete
+  5m_sse_szse_cancel_lag_20260105_20260630__complete
     -> <RUN_ROOT>
 ```
 
@@ -258,7 +258,7 @@ SCRATCH_ROOT=/home/wenjie/hdd-store/scratch/sirui/open5m-cancel-lag/<RUN_ID>
 ### Task 1: 固化配置、市场和日期契约
 
 **Files:**
-- Create: `因子/algobench/configs/open5m_cancel_lag_2025_2026h1_v1.yaml`
+- Create: `因子/algobench/configs/open5m_cancel_lag_2026h1_v1.yaml`
 - Create: `因子/algobench/tests/test_cancel_lag_distribution.py`
 - Reuse: `因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml`
 
@@ -268,8 +268,8 @@ SCRATCH_ROOT=/home/wenjie/hdd-store/scratch/sirui/open5m-cancel-lag/<RUN_ID>
 
 ```yaml
 schema_version: open5m-cancel-lag-study-v1
-study_id: open5m_cancel_lag_sse_szse_2025_2026h1_v1
-start: "2025-01-02"
+study_id: open5m_cancel_lag_sse_szse_2026h1_v1
+start: "2026-01-05"
 end: "2026-06-30"
 factor_window_id: open5m_v1
 window_token: win_0930_0935
@@ -502,7 +502,7 @@ def finalize_cancel_lag_day(
 **Step 2: 日期契约**
 
 - 优先复用已接受的 Open5m 日期契约及其 hash。
-- 使用 359 个 accepted dates，不使用只有 354 日的 evaluation dates。
+- 从 359 个 accepted full-history dates 中只使用 2026H1 的 116 日；不使用 evaluation dates 代替完整性日历。
 - 不从 Doris 发现日期。
 - 清单中保存日期列表、来源路径、来源 SHA-256 和数量。
 
@@ -547,15 +547,15 @@ report path
 **Files:**
 - Create: `scripts/render_open5m_cancel_lag_report.py`
 - Modify: `因子/algobench/tests/test_cancel_lag_distribution.py`
-- Runtime output: `<RUN_ROOT>/report/open5m_cancel_lag_2025_2026h1.md`
-- Later tracked copy: `reports/2026-08/open5m_cancel_lag_2025_2026h1.md`
+- Runtime output: `<RUN_ROOT>/report/open5m_cancel_lag_2026h1.md`
+- Later tracked copy: `reports/2026-08/open5m_cancel_lag_2026h1.md`
 
 **Step 1: 写报告合同测试**
 
 报告必须包含：
 
 1. 数据和信息边界；
-2. 359 日覆盖情况；
+2. 116 日覆盖情况；
 3. 深市数据质量；
 4. 沪市数据质量及 `trade missing_refs` caveat；
 5. 深市完整 10ms 分布；
@@ -640,7 +640,7 @@ git diff --check
 ```powershell
 git add -- `
   docs/plans/2026-08-19-open5m-cancel-lag-distribution-design.md `
-  因子/algobench/configs/open5m_cancel_lag_2025_2026h1_v1.yaml `
+  因子/algobench/configs/open5m_cancel_lag_2026h1_v1.yaml `
   因子/algobench/src/algobench/cancel_lag_distribution.py `
   因子/algobench/tests/test_cancel_lag_distribution.py `
   scripts/run_open5m_cancel_lag.py `
@@ -717,7 +717,7 @@ pgrep -af 'run_guarded.py|run_formal_panel|run_open5m_cancel_lag' || true
 
 记录抽取、生命周期、归约、写盘的 wall/CPU/RSS 和行数。该记录用于机械估算 full run 的 watchdog timeout，但不得称为精确全历史耗时预测。
 
-### Task 10: 渲染并启动 359 日正式任务
+### Task 10: 渲染并启动 2026H1 的 116 日正式任务
 
 **Files:**
 - Runtime: `<RUN_ROOT>/launcher.sh`
@@ -725,7 +725,7 @@ pgrep -af 'run_guarded.py|run_formal_panel|run_open5m_cancel_lag' || true
 **Step 1: 冻结运行身份**
 
 ```text
-RUN_ID=open5m_cancel_lag_20250102_20260630_<TIMESTAMP>_<SHORT_REVISION>
+RUN_ID=open5m_cancel_lag_20260105_20260630_<TIMESTAMP>_<SHORT_REVISION>
 RUN_ROOT=/home/wenjie/hdd-store/outputs/sirui/open5m-cancel-lag/<RUN_ID>
 SCRATCH_ROOT=/home/wenjie/hdd-store/scratch/sirui/open5m-cancel-lag/<RUN_ID>
 ```
@@ -758,10 +758,10 @@ python scripts/run_guarded.py \
   --watchdog-path "$RUN_ROOT/progress/completed_dates.json" \
   --watchdog-cpu-progress \
   -- python -u scripts/run_open5m_cancel_lag.py \
-       --config 因子/algobench/configs/open5m_cancel_lag_2025_2026h1_v1.yaml \
+       --config 因子/algobench/configs/open5m_cancel_lag_2026h1_v1.yaml \
        --output-root "$RUN_ROOT" \
        --scratch-root "$SCRATCH_ROOT" \
-       --start 2025-01-02 \
+       --start 2026-01-05 \
        --end 2026-06-30 \
        --extract-workers 2 \
        --compute-workers 16 \
@@ -812,7 +812,7 @@ printf '%s\n' "$!" > "$RUN_ROOT/launcher.pid"
 
 **Step 1: 覆盖与守恒**
 
-- `completed_date_count == 359`；
+- `completed_date_count == 116`；
 - 每日有 `szse/sse/combined` 三个产物；
 - 每日及全区间 `combined == szse + sse`；
 - 每市场直方图总数等于匹配撤单消息总数；
@@ -851,8 +851,8 @@ printf '%s\n' "$!" > "$RUN_ROOT/launcher.pid"
 ### Task 13: 基于真实分布完成分析报告
 
 **Files:**
-- Runtime: `<RUN_ROOT>/report/open5m_cancel_lag_2025_2026h1.md`
-- Create after validation: `reports/2026-08/open5m_cancel_lag_2025_2026h1.md`
+- Runtime: `<RUN_ROOT>/report/open5m_cancel_lag_2026h1.md`
+- Create after validation: `reports/2026-08/open5m_cancel_lag_2026h1.md`
 
 报告按以下层次写作：
 
@@ -882,7 +882,7 @@ EVIDENCE_FILES=(
   "$RUN_ROOT/launcher.sh"
   "$RUN_ROOT/guard_manifest.json"
   "$RUN_ROOT/OPEN5M_CANCEL_LAG_RESULT.json"
-  "$RUN_ROOT/report/open5m_cancel_lag_2025_2026h1.md"
+  "$RUN_ROOT/report/open5m_cancel_lag_2026h1.md"
 )
 
 mkdir -p "$RUN_ROOT/evidence"
@@ -901,7 +901,7 @@ sha256sum --check "$RUN_ROOT/evidence/SHA256SUMS"
 
 ## 6. 最终验收标准
 
-1. 使用 2025-01-02 至 2026-06-30 的 359 个交易日。
+1. 使用 2026-01-05 至 2026-06-30 的 116 个已接受交易日。
 2. 同时包含深市和沪市点时点普通 A 股。
 3. 订单和撤单均严格位于 `[09:30,09:35)`。
 4. 复用 `FormalLifecycleReplay`；不存在第二套订单—撤单匹配实现。
@@ -933,7 +933,7 @@ sha256sum --check "$RUN_ROOT/evidence/SHA256SUMS"
 - 已完成 Open5m source run：
   - `FORMAL_STUDY_RESULT.json` status: `complete`
   - 354 个正式 panel 日；
-  - interval contract 接受 359 个交易日；
+  - interval contract 接受 359 个全历史交易日，其中 2026H1 冻结为 116 日；
   - 5 个校准日未进入正式 panel；
   - output/scratch 中没有可复用的 lifecycle 或 cancel-lag 产物。
 - 本计划写入本身不授权 commit、push、部署或启动真实数据任务。

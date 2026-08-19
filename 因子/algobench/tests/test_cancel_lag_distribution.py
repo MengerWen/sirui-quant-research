@@ -29,9 +29,9 @@ from snapshot.scheduler import CodeDayInput, TaskRecord
 CONFIG = (
     Path(__file__).resolve().parents[1]
     / "configs"
-    / "open5m_cancel_lag_2025_2026h1_v1.yaml"
+    / "open5m_cancel_lag_2026h1_v1.yaml"
 )
-DAY = "2025-01-02"
+DAY = "2026-01-05"
 
 
 def _load_script(name: str):
@@ -54,7 +54,7 @@ def _write_config(tmp_path: Path, **updates: object) -> Path:
 def test_study_config_freezes_dates_markets_window_and_native_grid() -> None:
     config = load_cancel_lag_study_config(CONFIG)
 
-    assert config.start.isoformat() == "2025-01-02"
+    assert config.start.isoformat() == "2026-01-05"
     assert config.end.isoformat() == "2026-06-30"
     assert config.evidence_start.isoformat() == "09:30:00"
     assert config.evidence_end_exclusive.isoformat() == "09:35:00"
@@ -406,7 +406,7 @@ def test_cli_contract_requires_explicit_runtime_arguments_and_defaults_to_plan_o
             "--config", str(CONFIG),
             "--output-root", "out",
             "--scratch-root", "scratch",
-            "--start", "2025-01-02",
+            "--start", "2026-01-05",
             "--end", "2026-06-30",
             "--extract-workers", "2",
             "--compute-workers", "16",
@@ -462,7 +462,7 @@ def test_universe_merges_frozen_xshg_cache_point_in_time(
             "code": ["600000", "688001"],
             "exchange": ["XSHG", "XSHG"],
             "security_type": ["CS", "CS"],
-            "listed_date": ["1999-11-10", "2025-01-03"],
+            "listed_date": ["1999-11-10", "2026-01-06"],
             "de_listed_date": ["", ""],
         }
     ).to_parquet(extra, index=False)
@@ -477,18 +477,33 @@ def test_universe_merges_frozen_xshg_cache_point_in_time(
     ]
 
 
-def test_date_contract_uses_359_day_pre_exclusion_calendar(tmp_path: Path) -> None:
+def _accepted_full_calendar() -> tuple[list[str], list[str]]:
+    before_h1 = [
+        stamp.date().isoformat()
+        for stamp in pd.date_range("2025-01-02", periods=243)
+    ]
+    h1 = [
+        stamp.date().isoformat()
+        for stamp in pd.date_range("2026-01-05", periods=115)
+    ]
+    h1.append("2026-06-30")
+    return before_h1 + h1, h1
+
+
+def test_date_contract_selects_116_day_2026h1_from_accepted_evidence(
+    tmp_path: Path,
+) -> None:
     module = _load_script("run_open5m_cancel_lag.py")
-    dates = [stamp.date().isoformat() for stamp in pd.date_range("2025-01-02", periods=358)]
-    dates.append("2026-06-30")
+    full_dates, h1_dates = _accepted_full_calendar()
     source = tmp_path / "data_completeness.json"
     source.write_text(
-        json.dumps({"accepted_trading_dates": dates}), encoding="utf-8"
+        json.dumps({"accepted_trading_dates": full_dates}), encoding="utf-8"
     )
 
     loaded, selected_source, digest = module.load_accepted_study_dates(source)
 
-    assert loaded == tuple(dates)
+    assert loaded == tuple(h1_dates)
+    assert len(loaded) == 116
     assert selected_source == source.resolve()
     assert len(digest) == 64
 
@@ -497,9 +512,8 @@ def test_date_contract_rebuilds_omitted_list_from_l1_and_verifies_hash(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     module = _load_script("run_open5m_cancel_lag.py")
-    dates = [stamp.date().isoformat() for stamp in pd.date_range("2025-01-02", periods=358)]
-    dates.append("2026-06-30")
-    digest = module._sequence_hash(dates)
+    full_dates, h1_dates = _accepted_full_calendar()
+    digest = module._sequence_hash(full_dates)
     source = tmp_path / "data_completeness.json"
     source.write_text(
         json.dumps(
@@ -513,14 +527,14 @@ def test_date_contract_rebuilds_omitted_list_from_l1_and_verifies_hash(
     monkeypatch.setattr(
         module,
         "load_cancel_lag_calendar",
-        lambda _root, *, start, end: tuple(dates),
+        lambda _root, *, start, end: tuple(full_dates),
     )
 
     loaded, selected_source, source_digest = module.load_accepted_study_dates(
         source, reference_root=tmp_path / "reference"
     )
 
-    assert loaded == tuple(dates)
+    assert loaded == tuple(h1_dates)
     assert selected_source == source.resolve()
     assert len(source_digest) == 64
 
@@ -559,7 +573,7 @@ def test_fact_first_report_contract_has_all_sections_without_prefilled_peaks(
 
     for section in (
         "数据和信息边界",
-        "359 日覆盖情况",
+        "116 日覆盖情况",
         "深市数据质量",
         "沪市数据质量及成交引用说明",
         "深市完整 10ms 分布",
@@ -613,7 +627,7 @@ def test_result_builder_resolves_guard_pointer_and_enforces_complete_gates(
         + "\n",
         encoding="utf-8",
     )
-    report = tmp_path / "report/open5m_cancel_lag_2025_2026h1.md"
+    report = tmp_path / "report/open5m_cancel_lag_2026h1.md"
     report.parent.mkdir(parents=True)
     report.write_text("# factual report\n", encoding="utf-8")
     actual_guard = tmp_path / "actual-guard.json"

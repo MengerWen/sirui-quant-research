@@ -49,7 +49,10 @@ DEFAULT_SSE_INSTRUMENTS_CACHE = Path(
     "xshg_instruments_20260630.parquet"
 )
 DEFAULT_PROGRESS_HOT_ROOT = Path("/tmp/sirui-open5m-cancel-lag-progress")
-EXPECTED_SOURCE_DATE_COUNT = 359
+EXPECTED_EVIDENCE_DATE_COUNT = 359
+EXPECTED_STUDY_DATE_COUNT = 116
+STUDY_START = "2026-01-05"
+STUDY_END = "2026-06-30"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -108,7 +111,7 @@ def load_accepted_study_dates(
     *,
     reference_root: str | Path | None = None,
 ) -> tuple[tuple[str, ...], Path, str]:
-    """Find the 359-day pre-exclusion calendar in accepted Open5m evidence."""
+    """Verify accepted full-history evidence and return its 2026H1 slice."""
 
     initial = Path(source_path).expanduser().resolve()
     queue = [initial]
@@ -154,10 +157,14 @@ def load_accepted_study_dates(
             if not resolved.is_absolute():
                 resolved = path.parent / resolved
             queue.append(resolved.resolve())
-    matches = [item for item in candidates if len(item[0]) == EXPECTED_SOURCE_DATE_COUNT]
+    matches = [
+        item for item in candidates if len(item[0]) == EXPECTED_EVIDENCE_DATE_COUNT
+    ]
     if not matches:
         frozen = [
-            item for item in frozen_contracts if item[0] == EXPECTED_SOURCE_DATE_COUNT
+            item
+            for item in frozen_contracts
+            if item[0] == EXPECTED_EVIDENCE_DATE_COUNT
         ]
         if reference_root is None or not frozen:
             observed = sorted({len(item[0]) for item in candidates})
@@ -165,19 +172,31 @@ def load_accepted_study_dates(
                 "accepted Open5m evidence does not expose the frozen 359-day "
                 f"calendar or a verifiable calendar hash; observed counts={observed}"
             )
-        dates = load_cancel_lag_calendar(
+        full_dates = load_cancel_lag_calendar(
             reference_root, start="2025-01-02", end="2026-06-30"
         )
         expected_count, expected_digest, selected_path = frozen[0]
-        if len(dates) != expected_count or _sequence_hash(dates) != expected_digest:
+        if (
+            len(full_dates) != expected_count
+            or _sequence_hash(full_dates) != expected_digest
+        ):
             raise ValueError(
                 "accepted L1 calendar does not match the frozen 359-day evidence hash"
             )
     else:
-        dates, selected_path = matches[0]
-    if dates[0] != "2025-01-02" or dates[-1] != "2026-06-30":
-        raise ValueError("accepted 359-day calendar has the wrong study bounds")
-    return dates, selected_path, _sha256_file(selected_path)
+        full_dates, selected_path = matches[0]
+    if full_dates[0] != "2025-01-02" or full_dates[-1] != STUDY_END:
+        raise ValueError("accepted 359-day evidence calendar has the wrong bounds")
+    study_dates = tuple(
+        day for day in full_dates if STUDY_START <= day <= STUDY_END
+    )
+    if (
+        len(study_dates) != EXPECTED_STUDY_DATE_COUNT
+        or study_dates[0] != STUDY_START
+        or study_dates[-1] != STUDY_END
+    ):
+        raise ValueError("accepted evidence does not contain the frozen 116-day 2026H1 calendar")
+    return study_dates, selected_path, _sha256_file(selected_path)
 
 
 def build_research_manifest(

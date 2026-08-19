@@ -29,8 +29,8 @@ from .formal_lifecycle import begin_formal_lifecycle_replay
 
 
 CANCEL_LAG_SCHEMA_VERSION = "open5m-cancel-lag-study-v1"
-CANCEL_LAG_STUDY_ID = "open5m_cancel_lag_sse_szse_2025_2026h1_v1"
-EXPECTED_START = date(2025, 1, 2)
+CANCEL_LAG_STUDY_ID = "open5m_cancel_lag_sse_szse_2026h1_v1"
+EXPECTED_START = date(2026, 1, 5)
 EXPECTED_END = date(2026, 6, 30)
 EXPECTED_MARKETS = ("szse", "sse", "combined")
 QUALITY_FIELDS = (
@@ -151,7 +151,7 @@ def load_cancel_lag_study_config(path: str | Path) -> CancelLagStudyConfig:
     if raw["study_id"] != CANCEL_LAG_STUDY_ID:
         errors.append("study_id is not the frozen study id")
     if start != EXPECTED_START:
-        errors.append("start must be 2025-01-02")
+        errors.append("start must be 2026-01-05")
     if end > EXPECTED_END or end < start:
         errors.append("end must be within the frozen range through 2026-06-30")
     if str(raw["factor_window_id"]) != "open5m_v1":

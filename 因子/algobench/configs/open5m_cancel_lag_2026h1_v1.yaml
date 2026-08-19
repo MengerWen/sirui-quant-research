@@ -1,6 +1,6 @@
 schema_version: open5m-cancel-lag-study-v1
-study_id: open5m_cancel_lag_sse_szse_2025_2026h1_v1
-start: "2025-01-02"
+study_id: open5m_cancel_lag_sse_szse_2026h1_v1
+start: "2026-01-05"
 end: "2026-06-30"
 factor_window_id: open5m_v1
 window_token: win_0930_0935
