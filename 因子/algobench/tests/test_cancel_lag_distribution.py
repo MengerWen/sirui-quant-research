@@ -417,6 +417,7 @@ def test_cli_contract_requires_explicit_runtime_arguments_and_defaults_to_plan_o
 
     assert not args.execute
     assert args.sse_instruments_cache.name == "xshg_instruments_20260630.parquet"
+    assert args.progress_hot_root == Path("/tmp/sirui-open5m-cancel-lag-progress")
     with pytest.raises(SystemExit):
         parser.parse_args([])
 

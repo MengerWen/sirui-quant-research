@@ -41,6 +41,7 @@ set +e
     --compute-queue-depth 32 \
     --parser-threads 4 \
     --materialized-day-limit 2 \
+    --progress-hot-root /tmp/sirui-open5m-cancel-lag-progress \
     --progress-path "${RUN_ROOT}/progress/completed_dates.json" \
     --execute
 guard_rc=$?

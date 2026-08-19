@@ -48,6 +48,7 @@ DEFAULT_SSE_INSTRUMENTS_CACHE = Path(
     "/home/wenjie/hdd-store/outputs/sirui/open5m-cancel-lag-reference/"
     "xshg_instruments_20260630.parquet"
 )
+DEFAULT_PROGRESS_HOT_ROOT = Path("/tmp/sirui-open5m-cancel-lag-progress")
 EXPECTED_SOURCE_DATE_COUNT = 359
 
 
@@ -65,6 +66,15 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--progress-path", type=Path, required=True)
     parser.add_argument("--compute-queue-depth", type=int, default=32)
     parser.add_argument("--materialized-day-limit", type=int, default=2)
+    parser.add_argument(
+        "--progress-hot-root",
+        type=Path,
+        default=Path(
+            os.environ.get(
+                "SIRUI_OPEN5M_PROGRESS_HOT_ROOT", DEFAULT_PROGRESS_HOT_ROOT
+            )
+        ),
+    )
     parser.add_argument("--codes", nargs="*", default=None)
     parser.add_argument(
         "--source-date-contract",
@@ -229,6 +239,8 @@ def build_research_manifest(
             "parser_threads": args.parser_threads,
             "materialized_day_limit": args.materialized_day_limit,
             "worker_internal_threads": 1,
+            "progress_hot_root": str(Path(args.progress_hot_root).resolve()),
+            "progress_checkpoint_interval_seconds": 60,
         },
         "query_contract": {
             "tables": ["order", "trade", "cancel"],
@@ -342,6 +354,11 @@ def run(args: argparse.Namespace) -> int:
         CancelLagConsumer(str(Path(args.config).resolve()), str(output_root)),
     )
     progress_path = Path(args.progress_path).expanduser().resolve()
+    progress_hot_path = (
+        Path(args.progress_hot_root).expanduser().resolve()
+        / f"{output_root.name}.scheduler.jsonl"
+    )
+    progress_hot_path.parent.mkdir(parents=True, exist_ok=True)
 
     def finalize_day(_date_record: object, records: Sequence[object]) -> None:
         day = str(getattr(_date_record, "date"))
@@ -364,6 +381,8 @@ def run(args: argparse.Namespace) -> int:
             plans,
             manifest_path=output_root / "scheduler_manifest.jsonl",
             progress_path=output_root / "progress" / "scheduler.jsonl",
+            progress_hot_path=progress_hot_path,
+            progress_checkpoint_interval_seconds=60,
             on_day_complete=finalize_day,
         )
     if set(selected_dates) != completed:
