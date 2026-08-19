@@ -653,22 +653,12 @@ def load_cancel_lag_universe(
 ) -> pd.DataFrame:
     """Load the accepted offline L1 cache and build point-in-time A shares."""
 
-    from .config import BenchConfig
     from .formal_reference import _read_l1_dataset, load_formal_dates
-    from .paths import DEFAULT_LOWLAT_SRC, DEFAULT_SNAPSHOT_SRC
 
     requested = tuple(sorted(dict.fromkeys(str(value) for value in dates)))
     if not requested:
         return pd.DataFrame(columns=["date", "code", "market", "exchange"])
-    root = Path(reference_algobench_root).expanduser().resolve()
-    cfg = BenchConfig(
-        raw={},
-        path=root / "offline-reference",
-        output_root=root,
-        lowlat_src=DEFAULT_LOWLAT_SRC,
-        snapshot_src=DEFAULT_SNAPSHOT_SRC,
-        config_hash="offline-reference",
-    )
+    cfg = _offline_reference_config(reference_algobench_root)
     calendar = load_formal_dates(
         cfg, start_date=requested[0], end_date=requested[-1]
     )
@@ -725,6 +715,35 @@ def load_cancel_lag_universe(
     if universe.duplicated(["date", "code"]).any():
         raise ValueError("point-in-time cancel-lag universe contains duplicates")
     return universe
+
+
+def load_cancel_lag_calendar(
+    reference_algobench_root: str | Path,
+    *,
+    start: str,
+    end: str,
+) -> tuple[str, ...]:
+    """Read the accepted offline L1 trading calendar for the frozen interval."""
+
+    from .formal_reference import load_formal_dates
+
+    cfg = _offline_reference_config(reference_algobench_root)
+    return tuple(load_formal_dates(cfg, start_date=start, end_date=end))
+
+
+def _offline_reference_config(reference_algobench_root: str | Path):
+    from .config import BenchConfig
+    from .paths import DEFAULT_LOWLAT_SRC, DEFAULT_SNAPSHOT_SRC
+
+    root = Path(reference_algobench_root).expanduser().resolve()
+    return BenchConfig(
+        raw={},
+        path=root / "offline-reference",
+        output_root=root,
+        lowlat_src=DEFAULT_LOWLAT_SRC,
+        snapshot_src=DEFAULT_SNAPSHOT_SRC,
+        config_hash="offline-reference",
+    )
 
 
 def _sparse_histogram_frame(
@@ -861,6 +880,7 @@ __all__ = [
     "completed_cancel_lag_dates",
     "finalize_cancel_lag_day",
     "load_cancel_lag_study_config",
+    "load_cancel_lag_calendar",
     "load_cancel_lag_universe",
     "reduce_cancel_lags_from_lifecycle",
 ]

@@ -30,6 +30,7 @@ from algobench.cancel_lag_distribution import (  # noqa: E402
     aggregate_cancel_lag_days,
     completed_cancel_lag_dates,
     finalize_cancel_lag_day,
+    load_cancel_lag_calendar,
     load_cancel_lag_study_config,
     load_cancel_lag_universe,
 )
@@ -80,6 +81,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def load_accepted_study_dates(
     source_path: str | Path,
+    *,
+    reference_root: str | Path | None = None,
 ) -> tuple[tuple[str, ...], Path, str]:
     """Find the 359-day pre-exclusion calendar in accepted Open5m evidence."""
 
@@ -87,6 +90,7 @@ def load_accepted_study_dates(
     queue = [initial]
     visited: set[Path] = set()
     candidates: list[tuple[tuple[str, ...], Path]] = []
+    frozen_contracts: list[tuple[int, str, Path]] = []
     while queue:
         path = queue.pop(0)
         if path in visited or not path.is_file():
@@ -98,6 +102,10 @@ def load_accepted_study_dates(
             continue
         if not isinstance(payload, dict):
             continue
+        count = payload.get("accepted_trading_date_count")
+        digest = payload.get("accepted_trading_dates_sha256")
+        if isinstance(count, int) and isinstance(digest, str):
+            frozen_contracts.append((count, digest, path))
         for key in (
             "accepted_trading_dates",
             "requested_trading_dates",
@@ -124,12 +132,25 @@ def load_accepted_study_dates(
             queue.append(resolved.resolve())
     matches = [item for item in candidates if len(item[0]) == EXPECTED_SOURCE_DATE_COUNT]
     if not matches:
-        observed = sorted({len(item[0]) for item in candidates})
-        raise ValueError(
-            "accepted Open5m evidence does not expose the frozen 359-day calendar; "
-            f"observed counts={observed}"
+        frozen = [
+            item for item in frozen_contracts if item[0] == EXPECTED_SOURCE_DATE_COUNT
+        ]
+        if reference_root is None or not frozen:
+            observed = sorted({len(item[0]) for item in candidates})
+            raise ValueError(
+                "accepted Open5m evidence does not expose the frozen 359-day "
+                f"calendar or a verifiable calendar hash; observed counts={observed}"
+            )
+        dates = load_cancel_lag_calendar(
+            reference_root, start="2025-01-02", end="2026-06-30"
         )
-    dates, selected_path = matches[0]
+        expected_count, expected_digest, selected_path = frozen[0]
+        if len(dates) != expected_count or _sequence_hash(dates) != expected_digest:
+            raise ValueError(
+                "accepted L1 calendar does not match the frozen 359-day evidence hash"
+            )
+    else:
+        dates, selected_path = matches[0]
     if dates[0] != "2025-01-02" or dates[-1] != "2026-06-30":
         raise ValueError("accepted 359-day calendar has the wrong study bounds")
     return dates, selected_path, _sha256_file(selected_path)
@@ -208,7 +229,8 @@ def run(args: argparse.Namespace) -> int:
     if args.end > config.end.isoformat() or args.start > args.end:
         raise ValueError("--end is outside the frozen study range")
     source_dates, date_source, source_sha = load_accepted_study_dates(
-        args.source_date_contract
+        args.source_date_contract,
+        reference_root=args.reference_root,
     )
     selected_dates = tuple(
         day for day in source_dates if args.start <= day <= args.end

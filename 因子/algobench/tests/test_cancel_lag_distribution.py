@@ -431,6 +431,38 @@ def test_date_contract_uses_359_day_pre_exclusion_calendar(tmp_path: Path) -> No
     assert len(digest) == 64
 
 
+def test_date_contract_rebuilds_omitted_list_from_l1_and_verifies_hash(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    module = _load_script("run_open5m_cancel_lag.py")
+    dates = [stamp.date().isoformat() for stamp in pd.date_range("2025-01-02", periods=358)]
+    dates.append("2026-06-30")
+    digest = module._sequence_hash(dates)
+    source = tmp_path / "data_completeness.json"
+    source.write_text(
+        json.dumps(
+            {
+                "accepted_trading_date_count": 359,
+                "accepted_trading_dates_sha256": digest,
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        module,
+        "load_cancel_lag_calendar",
+        lambda _root, *, start, end: tuple(dates),
+    )
+
+    loaded, selected_source, source_digest = module.load_accepted_study_dates(
+        source, reference_root=tmp_path / "reference"
+    )
+
+    assert loaded == tuple(dates)
+    assert selected_source == source.resolve()
+    assert len(source_digest) == 64
+
+
 def test_fact_first_report_contract_has_all_sections_without_prefilled_peaks(
     tmp_path: Path,
 ) -> None:
