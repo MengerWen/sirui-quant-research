@@ -195,6 +195,26 @@ def test_progress_uses_static_total_and_tracks_active_resource_fields(monkeypatc
     assert writes[-1]["eta_seconds"] == 0.0
 
 
+def test_progress_accounts_for_restored_sealed_unit_once(monkeypatch) -> None:
+    writes: list[dict[str, Any]] = []
+    monkeypatch.setattr(
+        stage_runtime, "atomic_write_json",
+        lambda _path, payload: writes.append(dict(payload)),
+    )
+    progress = stage_runtime.Progress(
+        {"run_id": "restored", "stage": "autoencoder"}, total_units=2,
+        unit_costs={"sealed": 9.0, "pending": 1.0},
+    )
+
+    progress.restore_unit("sealed")
+
+    assert writes[-1]["completed_units"] == 1
+    assert writes[-1]["active_units"] == []
+    assert writes[-1]["cost_weighted_completion"] == 0.9
+    with pytest.raises(ContractError, match="restored task identity"):
+        progress.restore_unit("sealed")
+
+
 def test_progress_cost_weighting_heartbeat_and_total_never_change(monkeypatch) -> None:
     writes: list[dict[str, Any]] = []
     monkeypatch.setattr(
