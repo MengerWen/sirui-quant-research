@@ -62,7 +62,7 @@ def _replay_autoencoder_seed_diagnostics(
     *, aggregate: pd.DataFrame, daily_records: pd.DataFrame,
     dataset_manifest_path: Path, feature_root: Path, label_root: Path,
     model_bundle_path: Path, oof_path: Path, code_revision: str,
-    output_root: Path,
+    runtime_compute_path: Path, output_root: Path,
 ) -> pd.DataFrame:
     """Recover selector-only seed evidence from frozen models without refitting."""
 
@@ -79,6 +79,27 @@ def _replay_autoencoder_seed_diagnostics(
     ):
         raise ContractError("aggregate autoencoder seed diagnostic identity differs")
 
+    runtime = json.loads(runtime_compute_path.read_text(encoding="utf-8"))
+    normalized = runtime.get("normalized_runtime_compute", {})
+    torch_record = runtime.get("torch", {})
+    if (
+        runtime.get("schema_version") != "intraday_ml_runtime_compute_record_v1"
+        or runtime.get("stage") != "autoencoder"
+        or normalized.get("torch_num_threads") != 1
+        or normalized.get("torch_num_interop_threads") != 1
+        or torch_record.get("deterministic_algorithms") is not True
+        or torch_record.get("float32_matmul_precision") != "highest"
+    ):
+        raise ContractError("frozen autoencoder replay runtime contract differs")
+    import torch
+
+    torch.use_deterministic_algorithms(True)
+    torch.backends.cudnn.benchmark = False
+    torch.backends.cudnn.deterministic = True
+    torch.backends.mkldnn.enabled = True
+    torch.set_float32_matmul_precision("highest")
+    torch.set_num_threads(1)
+    torch.set_num_interop_threads(1)
     manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
     dataset = DevelopmentDataset(manifest, feature_root, label_root)
     bundle = joblib.load(model_bundle_path)
@@ -233,6 +254,7 @@ def _replay_autoencoder_seed_diagnostics(
             "aggregate_seed_diagnostics": {"sha256": logical_hash(aggregate.to_dict(orient="records"))},
             "outer_refit_models": {"path": str(model_bundle_path.resolve()), "sha256": sha256_file(model_bundle_path)},
             "outer_oof": {"path": str(oof_path.resolve()), "sha256": sha256_file(oof_path)},
+            "runtime_compute": {"path": str(runtime_compute_path.resolve()), "sha256": sha256_file(runtime_compute_path)},
         },
         "output": {"path": str(replay_path.resolve()), "sha256": sha256_file(replay_path)},
     })
@@ -296,6 +318,7 @@ def main() -> int:
     parser.add_argument("--seed-diagnostics", type=Path, action="append", required=True)
     parser.add_argument("--autoencoder-models", type=Path)
     parser.add_argument("--autoencoder-oof", type=Path)
+    parser.add_argument("--autoencoder-runtime-compute", type=Path)
     parser.add_argument("--development-feature-root", type=Path)
     parser.add_argument("--development-label-root", type=Path)
     parser.add_argument("--factor-signs", type=Path, required=True)
@@ -338,6 +361,7 @@ def main() -> int:
         if DETAILED_SEED_COLUMNS - set(ae_seed.columns):
             replay_inputs = (
                 args.autoencoder_models, args.autoencoder_oof,
+                args.autoencoder_runtime_compute,
                 args.development_feature_root, args.development_label_root,
             )
             if any(path is None for path in replay_inputs):
@@ -351,6 +375,7 @@ def main() -> int:
                 model_bundle_path=args.autoencoder_models,
                 oof_path=args.autoencoder_oof,
                 code_revision=args.code_revision,
+                runtime_compute_path=args.autoencoder_runtime_compute,
                 output_root=args.output_root,
             )
             seed_diagnostics = pd.concat([

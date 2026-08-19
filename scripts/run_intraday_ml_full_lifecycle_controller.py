@@ -368,6 +368,10 @@ def _run_design_selection(
         "--environment-hash", sha256_file(Path(str(contract["frozen_environment_manifest"]))),
         "--autoencoder-models", str(active["autoencoder_outer_refit_models"]["path"]),
         "--autoencoder-oof", str(active["autoencoder_oof_predictions"]["path"]),
+        "--autoencoder-runtime-compute", str(
+            Path(str(active["autoencoder_outer_refit_models"]["path"])).parent
+            / "runtime/RUNTIME_COMPUTE.json"
+        ),
         "--development-feature-root", str(
             Path(str(contract["frozen_dataset_root"])) / "dataset/features_same_day_robust_z_clip10"
         ),
