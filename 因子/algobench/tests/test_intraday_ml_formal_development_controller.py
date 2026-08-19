@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import json
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -264,6 +265,20 @@ def test_wall_clock_target_breach_uses_the_global_controller_run_id() -> None:
     assert payload["run_id"] == "controller-run"
     assert payload["hard_performance_target_seconds"] == 10_800
     assert payload["scientific_execution_terminated"] is False
+
+
+def test_controller_wall_clock_survives_process_restart() -> None:
+    module = _controller_script_module()
+    real_datetime = module.datetime
+    now = module.datetime(2026, 8, 19, 6, 0, 0, tzinfo=module.timezone.utc)
+    with patch.object(module, "datetime") as mocked_datetime:
+        mocked_datetime.now.return_value = now
+        mocked_datetime.strptime.side_effect = real_datetime.strptime
+        assert module._global_run_elapsed_seconds(
+            "mlnorf_controller_20260819T025951Z_9145ecae",
+        ) == 10_809.0
+    with pytest.raises(ContractError, match="UTC start time"):
+        module._global_run_elapsed_seconds("controller-without-time")
 
 
 def test_controller_recovers_only_registered_hash_valid_stages(

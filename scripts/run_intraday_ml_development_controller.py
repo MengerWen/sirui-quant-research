@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 try:
     import resource
 except ImportError:  # pragma: no cover - Windows contract/help tests.
@@ -67,6 +68,16 @@ def _stage_launch_admissible(stage: str, active_stages: set[str]) -> bool:
 
 def _utc() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _global_run_elapsed_seconds(global_run_id: str) -> float:
+    match = re.search(r"_(\d{8}T\d{6}Z)_", global_run_id)
+    if match is None:
+        raise ContractError("global run id does not contain its UTC start time")
+    started = datetime.strptime(
+        match.group(1), "%Y%m%dT%H%M%SZ",
+    ).replace(tzinfo=timezone.utc)
+    return max(0.0, (datetime.now(timezone.utc) - started).total_seconds())
 
 
 def _wall_clock_target_breach(
@@ -623,6 +634,7 @@ def main() -> int:
     dataset_capability_manifest: Path | None = None
     performance: list[dict[str, Any]] = []
     controller_started = time.monotonic()
+    controller_recovered = bool(completed)
     wall_clock_target_breached = False
     if "source_preflight" in completed:
         review = study_root / "reviews/SOURCE_REVIEW.json"
@@ -659,7 +671,9 @@ def main() -> int:
     active: dict[str, dict[str, Any]] = {}
     progress_last = 0.0
     while pending or active:
-        elapsed_wall_seconds = time.monotonic() - controller_started
+        elapsed_wall_seconds = _global_run_elapsed_seconds(
+            str(contract["global_run_id"]),
+        )
         if elapsed_wall_seconds > 10_800 and not wall_clock_target_breached:
             # Three hours remains the performance acceptance target, but an
             # overrun must not destroy otherwise valid scientific work.  Keep
@@ -943,7 +957,9 @@ def main() -> int:
     if validation.get("VALIDATOR_PASSED") is not True:
         raise ContractError("final Development validation did not pass")
     performance_path = study_root / "PERFORMANCE_SUMMARY.json"
-    overall_wall_seconds = time.monotonic() - controller_started
+    overall_wall_seconds = _global_run_elapsed_seconds(
+        str(contract["global_run_id"]),
+    )
     atomic_write_json(performance_path, {
         "schema_version": "intraday_ml_development_performance_v1",
         "status": "complete", "stages": performance,
@@ -951,6 +967,12 @@ def main() -> int:
         "hard_performance_target_seconds": 10_800,
         "wall_clock_target_met": overall_wall_seconds <= 10_800,
         "wall_clock_target_breached": wall_clock_target_breached,
+        "controller_recovered_after_interruption": controller_recovered,
+        "stage_cpu_measurement_complete": not controller_recovered,
+        "stage_cpu_measurement_scope": (
+            "post_recovery_controller_episode_only"
+            if controller_recovered else "complete_controller_lifecycle"
+        ),
         "total_wall_seconds": sum(item["wall_seconds"] for item in performance),
         "total_cpu_seconds": sum(
             item["cpu_user_seconds"] + item["cpu_system_seconds"] for item in performance
