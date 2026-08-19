@@ -99,8 +99,19 @@ def _replay_autoencoder_seed_diagnostics(
         raise ContractError("frozen autoencoder model inventory differs")
 
     oof = pd.read_parquet(oof_path)
-    required_oof = {"date", "code", "fold_id", "family", "candidate_id", "continuous_score"}
-    if required_oof - set(oof) or oof.duplicated(["date", "code", "family"]).any():
+    required_oof = {
+        "date", "code", "fold_id", "pipeline_id", "model_id", "candidate_id",
+        "continuous_score", "prediction_valid", "business_revision", "data_manifest_hash",
+    }
+    if (
+        required_oof - set(oof)
+        or oof.duplicated(["date", "code", "pipeline_id"]).any()
+        or set(oof["pipeline_id"].astype(str)) != set(AE_FAMILIES)
+        or not (oof["pipeline_id"].astype(str) == oof["model_id"].astype(str)).all()
+        or not oof["prediction_valid"].astype(bool).all()
+        or set(oof["business_revision"].astype(str)) != {code_revision}
+        or set(oof["data_manifest_hash"].astype(str)) != {sha256_file(dataset_manifest_path)}
+    ):
         raise ContractError("frozen autoencoder OOF schema differs")
 
     daily = daily_records.loc[
@@ -146,7 +157,10 @@ def _replay_autoencoder_seed_diagnostics(
             seed_scores.append(score)
 
         ensemble = np.mean(seed_scores, axis=0)
-        frozen = oof.loc[(oof["date"].astype(str) == date_value) & (oof["family"] == family)]
+        frozen = oof.loc[
+            (oof["date"].astype(str) == date_value)
+            & (oof["pipeline_id"].astype(str) == family)
+        ]
         frozen = frozen.sort_values("code")
         expected_codes = day.codes[day.prediction_mask].astype(str)
         order = np.argsort(expected_codes)
