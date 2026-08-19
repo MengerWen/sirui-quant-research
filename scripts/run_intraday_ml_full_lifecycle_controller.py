@@ -348,7 +348,7 @@ def _selection_inputs(
 def _run_design_selection(
     *, study_root: Path, contract: Mapping[str, Any], manifest: Mapping[str, Any],
     formal_revision: str,
-) -> tuple[Path, Path, Path, Path]:
+) -> tuple[Path, Path, Path, Path, Path, Path]:
     active = manifest["active_artifacts"]
     attribution_result = Path(active["attribution_result"]["path"])
     daily, selections, seeds, factor_signs = _selection_inputs(
@@ -366,6 +366,14 @@ def _run_design_selection(
         "--factor-signs", str(factor_signs), "--study-id", str(contract["study_id"]),
         "--code-revision", formal_revision,
         "--environment-hash", sha256_file(Path(str(contract["frozen_environment_manifest"]))),
+        "--autoencoder-models", str(active["autoencoder_outer_refit_models"]["path"]),
+        "--autoencoder-oof", str(active["autoencoder_oof_predictions"]["path"]),
+        "--development-feature-root", str(
+            Path(str(contract["frozen_dataset_root"])) / "dataset/features_same_day_robust_z_clip10"
+        ),
+        "--development-label-root", str(
+            Path(str(contract["frozen_dataset_root"])) / "dataset/labels_development"
+        ),
         "--output-root", str(root),
     ]
     for path in daily:
@@ -384,6 +392,8 @@ def _run_design_selection(
     paths = (
         root / "DESIGN_FREEZE_PAYLOAD.json", root / "AUTOMATIC_SELECTION.json",
         root / "REPRESENTATION_GATES.json", root / "build.log",
+        root / "REPLAYED_AUTOENCODER_SEED_DIAGNOSTICS.parquet",
+        root / "AUTOENCODER_SEED_DIAGNOSTIC_REPLAY_AUDIT.json",
     )
     if not all(path.is_file() and path.stat().st_size for path in paths):
         raise ContractError("automatic design-selection output is incomplete")
@@ -558,7 +568,7 @@ def main() -> int:
     })
 
     active = manifest["active_artifacts"]
-    payload, selection, gates, selection_log = _run_design_selection(
+    payload, selection, gates, selection_log, ae_seed_replay, ae_seed_replay_audit = _run_design_selection(
         study_root=study_root, contract=contract, manifest=manifest,
         formal_revision=formal_revision,
     )
@@ -579,6 +589,10 @@ def main() -> int:
         "role": "hist_gbrt_thread_reconciliation",
         "path": str(args.hist_gbrt_reconciliation),
         "sha256": sha256_file(args.hist_gbrt_reconciliation),
+    }, {
+        "role": "autoencoder_seed_diagnostic_replay_audit",
+        "path": str(ae_seed_replay_audit),
+        "sha256": sha256_file(ae_seed_replay_audit),
     }]
     _strict_review(
         freeze_review, study_id=str(contract["study_id"]),
@@ -628,6 +642,8 @@ def main() -> int:
             ("design_freeze_payload", payload),
             ("design_freeze_review", freeze_review),
             ("design_selection_log", selection_log),
+            ("autoencoder_seed_diagnostic_replay", ae_seed_replay),
+            ("autoencoder_seed_diagnostic_replay_audit", ae_seed_replay_audit),
         ),
     )
     atomic_write_json(args.progress_path, {

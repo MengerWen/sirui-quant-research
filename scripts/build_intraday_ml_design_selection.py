@@ -5,9 +5,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
+import tempfile
 
+import joblib
+import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,10 +19,204 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.ml.artifacts import atomic_write_json, sha256_file
 from algobench.ml.contracts import ContractError, load_no_rf_contract_bundle, logical_hash
+from algobench.ml.development import DevelopmentDataset
+from algobench.ml.metrics import daily_rankic
 from algobench.ml.selection import (
     automatic_final_set, build_no_rf_freeze_payload,
     representation_gates_from_oof,
 )
+
+
+AE_FAMILIES = ("ae_ridge", "raw_plus_ae_ridge")
+AE_SEEDS = (20260804, 20260817, 20260831)
+DETAILED_SEED_COLUMNS = frozenset({
+    "date", "fold_id", "family", "candidate_id", "seed_count",
+    "seed_mean_rankic_min", "seed_mean_rankic_max", "seed_rankic_range",
+    "seed_pairwise_score_spearman_median",
+    *(f"seed_{seed}_daily_rankic" for seed in AE_SEEDS),
+})
+AGGREGATE_SEED_COLUMNS = frozenset({
+    "date", "fold_id", "family", "candidate_id", "seed_count",
+    "seed_rankic_range",
+})
+
+
+def _atomic_write_parquet(path: Path, frame: pd.DataFrame) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor, temporary_name = tempfile.mkstemp(
+        prefix=f".{path.name}.", suffix=".parquet", dir=path.parent,
+    )
+    os.close(descriptor)
+    temporary = Path(temporary_name)
+    try:
+        frame.to_parquet(temporary, index=False)
+        with temporary.open("r+b") as handle:
+            os.fsync(handle.fileno())
+        os.replace(temporary, path)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
+def _replay_autoencoder_seed_diagnostics(
+    *, aggregate: pd.DataFrame, daily_records: pd.DataFrame,
+    dataset_manifest_path: Path, feature_root: Path, label_root: Path,
+    model_bundle_path: Path, oof_path: Path, code_revision: str,
+    output_root: Path,
+) -> pd.DataFrame:
+    """Recover selector-only seed evidence from frozen models without refitting."""
+
+    if frozenset(aggregate.columns) != AGGREGATE_SEED_COLUMNS:
+        raise ContractError("aggregate seed diagnostic schema differs")
+    aggregate = aggregate.loc[aggregate["family"].isin(AE_FAMILIES)].copy()
+    if (
+        aggregate.empty
+        or set(aggregate["family"].astype(str)) != set(AE_FAMILIES)
+        or aggregate.duplicated(["date", "family"]).any()
+        or set(aggregate["seed_count"].astype(int)) != {len(AE_SEEDS)}
+        or not np.isfinite(aggregate["seed_rankic_range"].to_numpy(dtype=np.float64)).all()
+        or (aggregate["seed_rankic_range"].to_numpy(dtype=np.float64) < 0).any()
+    ):
+        raise ContractError("aggregate autoencoder seed diagnostic identity differs")
+
+    manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
+    dataset = DevelopmentDataset(manifest, feature_root, label_root)
+    bundle = joblib.load(model_bundle_path)
+    if (
+        not isinstance(bundle, dict)
+        or bundle.get("batch") != "autoencoder"
+        or bundle.get("business_revision") != code_revision
+        or not isinstance(bundle.get("records"), list)
+        or not isinstance(bundle.get("models"), dict)
+    ):
+        raise ContractError("frozen autoencoder model bundle identity differs")
+    model_records = {
+        str(item["key"]): item for item in bundle["records"]
+        if isinstance(item, dict) and set(("key", "outer_fold", "family", "seed", "candidate_id")) <= set(item)
+    }
+    models = bundle["models"]
+    if set(model_records) != set(models) or len(models) != 36:
+        raise ContractError("frozen autoencoder model inventory differs")
+
+    oof = pd.read_parquet(oof_path)
+    required_oof = {"date", "code", "fold_id", "family", "candidate_id", "continuous_score"}
+    if required_oof - set(oof) or oof.duplicated(["date", "code", "family"]).any():
+        raise ContractError("frozen autoencoder OOF schema differs")
+
+    daily = daily_records.loc[
+        daily_records["family"].isin(AE_FAMILIES),
+        ["date", "fold_id", "family", "candidate_id", "daily_rankic"],
+    ].copy()
+    if daily.duplicated(["date", "family"]).any() or len(daily) != len(aggregate):
+        raise ContractError("autoencoder daily/seed coverage differs")
+    joined = daily.merge(
+        aggregate, on=["date", "fold_id", "family", "candidate_id"],
+        how="inner", validate="one_to_one", suffixes=("", "_aggregate"),
+    )
+    if len(joined) != len(daily):
+        raise ContractError("autoencoder daily/seed identity differs")
+
+    output_rows: list[dict[str, object]] = []
+    max_oof_score_abs_diff = 0.0
+    max_ensemble_rankic_abs_diff = 0.0
+    max_seed_range_abs_diff = 0.0
+    for row in joined.sort_values(["date", "family"]).itertuples(index=False):
+        date_value, fold_id, family, candidate_id = (
+            str(row.date), str(row.fold_id), str(row.family), str(row.candidate_id),
+        )
+        day = dataset.day(date_value)
+        if not day.data_valid:
+            raise ContractError(f"autoencoder replay Development day invalid: {date_value}")
+        seed_scores: list[np.ndarray] = []
+        for seed in AE_SEEDS:
+            key = f"{fold_id}|{family}|{seed}"
+            record = model_records.get(key)
+            model = models.get(key)
+            if (
+                record is None or model is None
+                or str(record["candidate_id"]) != candidate_id
+                or str(record["family"]) != family
+                or str(record["outer_fold"]) != fold_id
+                or int(record["seed"]) != seed
+            ):
+                raise ContractError(f"autoencoder replay model identity differs: {key}")
+            score = np.asarray(model.predict(day.features), dtype=np.float64)
+            if score.shape != (len(day.codes),) or not np.isfinite(score[day.prediction_mask]).all():
+                raise ContractError(f"autoencoder replay score differs: {key}/{date_value}")
+            seed_scores.append(score)
+
+        ensemble = np.mean(seed_scores, axis=0)
+        frozen = oof.loc[(oof["date"].astype(str) == date_value) & (oof["family"] == family)]
+        frozen = frozen.sort_values("code")
+        expected_codes = day.codes[day.prediction_mask].astype(str)
+        order = np.argsort(expected_codes)
+        if (
+            len(frozen) != int(day.prediction_mask.sum())
+            or tuple(frozen["code"].astype(str)) != tuple(expected_codes[order])
+            or set(frozen["fold_id"].astype(str)) != {fold_id}
+            or set(frozen["candidate_id"].astype(str)) != {candidate_id}
+        ):
+            raise ContractError(f"autoencoder replay OOF keys differ: {family}/{date_value}")
+        score_diff = float(np.max(np.abs(
+            frozen["continuous_score"].to_numpy(dtype=np.float64)
+            - ensemble[day.prediction_mask][order]
+        )))
+        max_oof_score_abs_diff = max(max_oof_score_abs_diff, score_diff)
+        if score_diff > 1e-9:
+            raise ContractError(f"autoencoder replay OOF score differs: {family}/{date_value}")
+
+        mask = day.evaluation_mask
+        seed_rankics = [daily_rankic(score[mask], day.raw_return[mask]) for score in seed_scores]
+        pairwise = [
+            daily_rankic(seed_scores[left][mask], seed_scores[right][mask])
+            for left in range(len(seed_scores)) for right in range(left + 1, len(seed_scores))
+        ]
+        ensemble_rankic = daily_rankic(ensemble[mask], day.raw_return[mask])
+        rankic_diff = abs(ensemble_rankic - float(row.daily_rankic))
+        seed_range = float(max(seed_rankics) - min(seed_rankics))
+        range_diff = abs(seed_range - float(row.seed_rankic_range))
+        max_ensemble_rankic_abs_diff = max(max_ensemble_rankic_abs_diff, rankic_diff)
+        max_seed_range_abs_diff = max(max_seed_range_abs_diff, range_diff)
+        if rankic_diff > 1e-12 or range_diff > 1e-12:
+            raise ContractError(f"autoencoder replay diagnostic differs: {family}/{date_value}")
+        output_rows.append({
+            "date": date_value, "fold_id": fold_id, "family": family,
+            "candidate_id": candidate_id, "seed_count": len(AE_SEEDS),
+            "seed_mean_rankic_min": float(min(seed_rankics)),
+            "seed_mean_rankic_max": float(max(seed_rankics)),
+            "seed_rankic_range": seed_range,
+            "seed_pairwise_score_spearman_median": float(np.median(pairwise)),
+            **{
+                f"seed_{seed}_daily_rankic": float(value)
+                for seed, value in zip(AE_SEEDS, seed_rankics, strict=True)
+            },
+        })
+
+    replay = pd.DataFrame(output_rows).sort_values(["family", "date"]).reset_index(drop=True)
+    if frozenset(replay.columns) != DETAILED_SEED_COLUMNS or len(replay) != len(aggregate):
+        raise ContractError("replayed autoencoder seed diagnostic completeness differs")
+    replay_path = output_root / "REPLAYED_AUTOENCODER_SEED_DIAGNOSTICS.parquet"
+    _atomic_write_parquet(replay_path, replay)
+    atomic_write_json(output_root / "AUTOENCODER_SEED_DIAGNOSTIC_REPLAY_AUDIT.json", {
+        "schema_version": "intraday_ml_autoencoder_seed_diagnostic_replay_audit_v1",
+        "status": "verified_frozen_model_inference_replay",
+        "training_performed": False, "selection_changed_during_replay": False,
+        "restricted_bridge_or_final_labels_accessed": False,
+        "business_revision": code_revision,
+        "row_count": len(replay), "family_count": len(AE_FAMILIES),
+        "seed_count": len(AE_SEEDS), "model_count": len(models),
+        "max_oof_score_abs_diff": max_oof_score_abs_diff,
+        "max_ensemble_rankic_abs_diff": max_ensemble_rankic_abs_diff,
+        "max_seed_range_abs_diff": max_seed_range_abs_diff,
+        "inputs": {
+            "dataset_manifest": {"path": str(dataset_manifest_path.resolve()), "sha256": sha256_file(dataset_manifest_path)},
+            "aggregate_seed_diagnostics": {"sha256": logical_hash(aggregate.to_dict(orient="records"))},
+            "outer_refit_models": {"path": str(model_bundle_path.resolve()), "sha256": sha256_file(model_bundle_path)},
+            "outer_oof": {"path": str(oof_path.resolve()), "sha256": sha256_file(oof_path)},
+        },
+        "output": {"path": str(replay_path.resolve()), "sha256": sha256_file(replay_path)},
+    })
+    return replay
 
 
 def _final_config_candidates(path: Path) -> list[dict[str, object]]:
@@ -76,6 +274,10 @@ def main() -> int:
     parser.add_argument("--daily-rankic", type=Path, action="append", required=True)
     parser.add_argument("--final-config-selection", type=Path, action="append", required=True)
     parser.add_argument("--seed-diagnostics", type=Path, action="append", required=True)
+    parser.add_argument("--autoencoder-models", type=Path)
+    parser.add_argument("--autoencoder-oof", type=Path)
+    parser.add_argument("--development-feature-root", type=Path)
+    parser.add_argument("--development-label-root", type=Path)
     parser.add_argument("--factor-signs", type=Path, required=True)
     parser.add_argument("--study-id", required=True)
     parser.add_argument("--code-revision", required=True)
@@ -110,7 +312,31 @@ def main() -> int:
                 if family == "random_forest":
                     raise ContractError("random_forest selection is forbidden by the no-RF contract")
                 exact[family] = candidate
+        args.output_root.mkdir(parents=True, exist_ok=True)
         seed_diagnostics = pd.concat([pd.read_parquet(path) for path in args.seed_diagnostics], ignore_index=True)
+        ae_seed = seed_diagnostics.loc[seed_diagnostics["family"].isin(AE_FAMILIES)].copy()
+        if DETAILED_SEED_COLUMNS - set(ae_seed.columns):
+            replay_inputs = (
+                args.autoencoder_models, args.autoencoder_oof,
+                args.development_feature_root, args.development_label_root,
+            )
+            if any(path is None for path in replay_inputs):
+                raise ContractError("detailed autoencoder seed diagnostics absent and replay inputs incomplete")
+            replay = _replay_autoencoder_seed_diagnostics(
+                aggregate=seed_diagnostics,
+                daily_records=records,
+                dataset_manifest_path=args.dataset_manifest,
+                feature_root=args.development_feature_root,
+                label_root=args.development_label_root,
+                model_bundle_path=args.autoencoder_models,
+                oof_path=args.autoencoder_oof,
+                code_revision=args.code_revision,
+                output_root=args.output_root,
+            )
+            seed_diagnostics = pd.concat([
+                seed_diagnostics.loc[~seed_diagnostics["family"].isin(AE_FAMILIES)],
+                replay,
+            ], ignore_index=True, sort=False)
         gates = representation_gates_from_oof(records, seed_diagnostics)
         gate_values = gates["representation_gates"]
         factor_sign_payload = json.loads(args.factor_signs.read_text(encoding="utf-8"))
@@ -139,7 +365,6 @@ def main() -> int:
             factor_signs=factor_signs,
             factor_order=factor_order,
         )
-        args.output_root.mkdir(parents=True, exist_ok=True)
         selection_path = args.output_root / "AUTOMATIC_SELECTION.json"
         freeze_payload_path = args.output_root / "DESIGN_FREEZE_PAYLOAD.json"
         atomic_write_json(selection_path, selection)
