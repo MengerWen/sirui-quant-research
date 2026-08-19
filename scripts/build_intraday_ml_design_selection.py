@@ -21,6 +21,54 @@ from algobench.ml.selection import (
 )
 
 
+def _final_config_candidates(path: Path) -> list[dict[str, object]]:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    schema = payload.get("schema_version")
+    if schema == "intraday_ml_full_development_final_config_v1":
+        if set(payload) != {
+            "schema_version", "selection_universe_end", "selections",
+            "validation_dates",
+        }:
+            raise ContractError(f"v1 final config fields differ: {path}")
+        required_item_fields = {
+            "acceptance_set", "candidate", "diagnostics", "family",
+            "indices_sha256", "observed_best", "parsimony_heuristic",
+            "seed", "selected_candidate_id",
+        }
+    elif schema == "intraday_ml_full_development_final_config_v2":
+        if set(payload) != {"schema_version", "batch", "selections"}:
+            raise ContractError(f"v2 final config fields differ: {path}")
+        required_item_fields = {
+            "candidate", "family", "final_acceptance_set",
+            "final_observed_best", "outer_fold_id", "selected_candidate_id",
+            "selection_indices_sha256", "status",
+        }
+    else:
+        raise ContractError(f"final config selection schema differs: {path}")
+    selections = payload.get("selections")
+    if not isinstance(selections, list) or not selections:
+        raise ContractError(f"final config selection inventory differs: {path}")
+    candidates: list[dict[str, object]] = []
+    for item in selections:
+        if not isinstance(item, dict) or set(item) != required_item_fields:
+            raise ContractError(f"final config selection item fields differ: {path}")
+        candidate = item.get("candidate")
+        if not isinstance(candidate, dict):
+            raise ContractError(f"final config candidate differs: {path}")
+        family = str(item.get("family", ""))
+        if (
+            candidate.get("family") != family
+            or item.get("selected_candidate_id") != candidate.get("candidate_id")
+            or (schema.endswith("_v2") and (
+                item.get("outer_fold_id") is not None
+                or item.get("status") != "selected"
+            ))
+        ):
+            raise ContractError(f"final config selected candidate identity differs: {path}")
+        candidates.append(dict(candidate))
+    return candidates
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config-dir", type=Path, required=True)
@@ -55,11 +103,7 @@ def main() -> int:
             daily[family] = frame["daily_rankic"].astype(float).tolist()
         exact: dict[str, dict[str, object]] = {}
         for path in args.final_config_selection:
-            payload = json.loads(path.read_text(encoding="utf-8"))
-            if payload.get("schema_version") != "intraday_ml_full_development_final_config_v1":
-                raise ContractError(f"final config selection schema differs: {path}")
-            for item in payload["selections"]:
-                candidate = dict(item["candidate"])
+            for candidate in _final_config_candidates(path):
                 family = str(candidate.pop("family"))
                 if family in exact:
                     raise ContractError(f"duplicate exact final family selection: {family}")
