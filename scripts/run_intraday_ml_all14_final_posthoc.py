@@ -89,6 +89,13 @@ def main() -> int:
     }
     if tuple(family for family in REQUIRED_ALL14_FAMILIES if family in by_family) != REQUIRED_ALL14_FAMILIES:
         raise RuntimeError("all14 refit manifest family inventory differs")
+    prediction_artifacts = [
+        *by_family.values(), Path(prediction_result["single_factor_prediction_path"]),
+    ]
+    for path in prediction_artifacts:
+        os.chmod(path, 0o444)
+    if any(path.stat().st_mode & stat.S_IWUSR for path in prediction_artifacts):
+        raise RuntimeError("post-hoc predictions were not made read-only before label evaluation")
 
     # The four formally frozen models are rerun with the same Development-only
     # fit contract.  Compare their score arrays to the pre-label sealed files;
