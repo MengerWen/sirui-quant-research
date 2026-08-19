@@ -40,6 +40,8 @@ AGGREGATE_SEED_COLUMNS = frozenset({
     "seed_rankic_range",
 })
 DAILY_RANKIC_EQUIVALENCE_ATOL = 1e-12
+PREDICTION_EQUIVALENCE_ATOL = 1e-10
+PREDICTION_EQUIVALENCE_RTOL = 1e-8
 
 
 def _apply_seed_replay_eligibility(
@@ -176,6 +178,7 @@ def _replay_autoencoder_seed_diagnostics(
 
     output_rows: list[dict[str, object]] = []
     max_oof_score_abs_diff = 0.0
+    prediction_equivalent = True
     max_ensemble_rankic_abs_diff = 0.0
     max_seed_range_abs_diff = 0.0
     for row in joined.sort_values(["date", "family"]).itertuples(index=False):
@@ -218,13 +221,15 @@ def _replay_autoencoder_seed_diagnostics(
             or set(frozen["candidate_id"].astype(str)) != {candidate_id}
         ):
             raise ContractError(f"autoencoder replay OOF keys differ: {family}/{date_value}")
-        score_diff = float(np.max(np.abs(
-            frozen["continuous_score"].to_numpy(dtype=np.float64)
-            - ensemble[day.prediction_mask][order]
-        )))
+        frozen_score = frozen["continuous_score"].to_numpy(dtype=np.float64)
+        replay_score = ensemble[day.prediction_mask][order]
+        score_diff = float(np.max(np.abs(frozen_score - replay_score)))
         max_oof_score_abs_diff = max(max_oof_score_abs_diff, score_diff)
-        if score_diff > 1e-9:
-            raise ContractError(f"autoencoder replay OOF score differs: {family}/{date_value}")
+        prediction_equivalent = prediction_equivalent and bool(np.allclose(
+            frozen_score, replay_score,
+            atol=PREDICTION_EQUIVALENCE_ATOL,
+            rtol=PREDICTION_EQUIVALENCE_RTOL,
+        ))
 
         mask = day.evaluation_mask
         seed_rankics = [daily_rankic(score[mask], day.raw_return[mask]) for score in seed_scores]
@@ -258,7 +263,8 @@ def _replay_autoencoder_seed_diagnostics(
     _atomic_write_parquet(replay_path, replay)
     audit_path = output_root / "AUTOENCODER_SEED_DIAGNOSTIC_REPLAY_AUDIT.json"
     equivalent = (
-        max_ensemble_rankic_abs_diff <= DAILY_RANKIC_EQUIVALENCE_ATOL
+        prediction_equivalent
+        and max_ensemble_rankic_abs_diff <= DAILY_RANKIC_EQUIVALENCE_ATOL
         and max_seed_range_abs_diff <= DAILY_RANKIC_EQUIVALENCE_ATOL
     )
     audit = {
@@ -270,8 +276,11 @@ def _replay_autoencoder_seed_diagnostics(
         "training_performed": False, "selection_changed_during_replay": False,
         "restricted_bridge_or_final_labels_accessed": False,
         "strict_daily_seed_diagnostic_equivalence": equivalent,
+        "prediction_equivalence": prediction_equivalent,
         "selection_eligible": equivalent,
         "daily_rankic_equivalence_atol": DAILY_RANKIC_EQUIVALENCE_ATOL,
+        "prediction_equivalence_atol": PREDICTION_EQUIVALENCE_ATOL,
+        "prediction_equivalence_rtol": PREDICTION_EQUIVALENCE_RTOL,
         "business_revision": code_revision,
         "row_count": len(replay), "family_count": len(AE_FAMILIES),
         "seed_count": len(AE_SEEDS), "model_count": len(models),
