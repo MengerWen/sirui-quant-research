@@ -69,6 +69,23 @@ def _utc() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def _wall_clock_target_breach(
+    contract: dict[str, Any], *, revision: str, elapsed_wall_seconds: float,
+) -> dict[str, Any]:
+    return {
+        "schema_version": "intraday_ml_wall_clock_target_breach_v1",
+        "status": "target_breached_continuing_to_scientific_completion",
+        "study_id": contract["study_id"],
+        "run_id": contract["global_run_id"],
+        "business_revision": revision,
+        "observed_at_utc": _utc(),
+        "hard_performance_target_seconds": 10_800,
+        "elapsed_wall_seconds": elapsed_wall_seconds,
+        "scientific_execution_terminated": False,
+        "bridge_freeze_final_authorized": False,
+    }
+
+
 def _child_usage() -> tuple[float, float, int]:
     if resource is None:
         return 0.0, 0.0, 0
@@ -537,18 +554,10 @@ def main() -> int:
             # incomplete study.
             atomic_write_json(
                 study_root / "reviews/WALL_CLOCK_TARGET_BREACH.json",
-                {
-                    "schema_version": "intraday_ml_wall_clock_target_breach_v1",
-                    "status": "target_breached_continuing_to_scientific_completion",
-                    "study_id": contract["study_id"],
-                    "run_id": contract["run_id"],
-                    "business_revision": revision,
-                    "observed_at_utc": _utc(),
-                    "hard_performance_target_seconds": 10_800,
-                    "elapsed_wall_seconds": elapsed_wall_seconds,
-                    "scientific_execution_terminated": False,
-                    "bridge_freeze_final_authorized": False,
-                },
+                _wall_clock_target_breach(
+                    contract, revision=revision,
+                    elapsed_wall_seconds=elapsed_wall_seconds,
+                ),
             )
             wall_clock_target_breached = True
         if _STOP_REQUESTED:

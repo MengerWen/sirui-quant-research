@@ -253,6 +253,19 @@ def test_controller_records_early_stage_context_failure_as_ineligible(tmp_path: 
     assert recorded_review["final_label_capability_open"] is False
 
 
+def test_wall_clock_target_breach_uses_the_global_controller_run_id() -> None:
+    module = _controller_script_module()
+    payload = module._wall_clock_target_breach(
+        {"study_id": "study", "global_run_id": "controller-run"},
+        revision="a" * 40,
+        elapsed_wall_seconds=10_801.0,
+    )
+
+    assert payload["run_id"] == "controller-run"
+    assert payload["hard_performance_target_seconds"] == 10_800
+    assert payload["scientific_execution_terminated"] is False
+
+
 def test_controller_plan_fails_closed_on_forbidden_or_unmapped_stage() -> None:
     dag = build_no_rf_development_dag(REQUIRED_FAMILIES)
     plan = build_controller_plan(dag, business_revision="a" * 40)
