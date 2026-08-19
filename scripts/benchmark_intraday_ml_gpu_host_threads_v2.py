@@ -107,6 +107,11 @@ def _lightgbm(
         "data_random_seed": int(parameters["data_random_seed"]),
         "bin_construct_sample_cnt": int(x.shape[0]),
         "feature_pre_filter": False,
+        # Dataset bin construction is a material part of the production
+        # LightGBM unit.  Bind it to the thread-grid row instead of allowing
+        # OMP_NUM_THREADS (frozen to one for all other libraries) to turn this
+        # supposedly end-to-end gate into a single-thread binning benchmark.
+        "num_threads": threads,
     }
     started = time.perf_counter()
     dataset = lgb.Dataset(
@@ -121,7 +126,12 @@ def _lightgbm(
         model = lgb.train(parameters, dataset, num_boost_round=1000)
         fit_seconds = time.perf_counter() - started
         started = time.perf_counter()
-        prediction = model.predict(validation, num_iteration=1000)
+        # Production predict_lightgbm() freezes this explicit value as well;
+        # relying on OpenMP's process default here overstated prediction cost
+        # and made the gate differ from the code path it admits.
+        prediction = model.predict(
+            validation, num_iteration=1000, num_threads=threads,
+        )
         predict_seconds = time.perf_counter() - started
         runs.append({
             "repeat": repeat, "fit_seconds": fit_seconds,
