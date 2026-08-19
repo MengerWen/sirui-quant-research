@@ -468,6 +468,24 @@ def main() -> int:
     if _git("rev-parse", "HEAD") != args.overlay_revision or _git("status", "--porcelain=v1"):
         raise ContractError("lifecycle operational checkout revision/cleanliness differs")
     manifest = _read(manifest_path)
+    # The formal Development identity was produced by the explicitly activated
+    # v2 no-RF package.  The lifecycle controller must restore the same four
+    # immutable admission capabilities before loading that package; without
+    # them the loader intentionally falls back to the legacy Ada-inclusive
+    # audit contract.
+    os.environ.update({
+        "ALGOBENCH_ML_V2_ACTIVATION": "formal",
+        "ALGOBENCH_ML_PERFORMANCE_ADMISSION": str(
+            contract["performance_admission"]
+        ),
+        "ALGOBENCH_ML_RESOURCE_CALIBRATION": str(
+            contract["resource_calibration"]
+        ),
+        "ALGOBENCH_ML_BACKEND_FREEZE": str(contract["backend_freeze"]),
+        "ALGOBENCH_ML_ENVIRONMENT_MANIFEST": str(
+            contract["frozen_environment_manifest"]
+        ),
+    })
     bundle = load_no_rf_contract_bundle(Path(str(contract["config_dir"])))
     validate_no_rf_study_manifest_identity(
         manifest, identity=bundle.identity, required_families=bundle.required_families,
