@@ -33,7 +33,10 @@ APPROVED_OPERATIONAL_PATHS = frozenset({
     "因子/algobench/tests/test_intraday_ml_resource_scheduler.py",
     "因子/algobench/tests/test_intraday_ml_stage_runtime.py",
 })
-SUPPORTED_OVERLAY_STAGES = frozenset({"autoencoder", "attribution"})
+SUPPORTED_OVERLAY_STAGES = frozenset({
+    "autoencoder", "attribution", "development_review",
+    "development_result_build", "development_validate",
+})
 
 
 def _git(root: Path, *args: str) -> str:
