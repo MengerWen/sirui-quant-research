@@ -1,0 +1,43 @@
+{
+  "schema_version": "intraday_ml_hist_gbrt_thread_reconciliation_v1",
+  "status": "approved_audit_reconciliation",
+  "source_study_id": "mlnorf_development_20260819T025951Z_9145ecae",
+  "source_business_revision": "9145ecaef84290bb1af4b4c3aaa7992daaf72d28",
+  "scope": "historical_development_attribution_runtime_identity_only",
+  "stale_declarations": [
+    {
+      "path": "intraday_ml_numerical_algorithms_v2_no_rf.json:attribution.hist_gbrt_attribution_inference_threads",
+      "declared_threads": 14,
+      "effective": false
+    },
+    {
+      "path": "intraday_ml_stage_contracts_v5_no_rf.json:thread_identity_contract.hist_gbrt_attribution_inference_threads",
+      "declared_threads": 14,
+      "effective": false
+    }
+  ],
+  "effective_runtime_contract": {
+    "training_threads": 1,
+    "attribution_inference_threads": 8,
+    "basis": "formal_attribution_cpu_lane_capacity_and_all_six_hist_gbrt_outer_unit_result_records",
+    "result_order": "frozen"
+  },
+  "evidence_requirements": {
+    "formal_attribution_result_sha256": "36f9a1d2e11c78fdc038f2f001965ebb16bf07e4bc492fee65babf53b58a1623",
+    "outer_unit_count": 6,
+    "all_outer_units_must_record_threads": 8,
+    "runtime_cpu_lane_capacity": 8,
+    "restricted_label_roles_opened": []
+  },
+  "scientific_effect": {
+    "candidate_selection_changed": false,
+    "development_oof_changed": false,
+    "champion_selection_changed": false,
+    "freeze_pipeline_selection_changed": false,
+    "attribution_selection_eligible": false,
+    "historical_hash_bound_contract_bytes_modified": false,
+    "development_rerun_required": false
+  },
+  "identity_policy": "preserve_historical_package_hashes_and_record_effective_runtime_as_audit_sidecar",
+  "freeze_policy": "consume_development_scientific_outputs_unchanged_and_attach_the_verified_reconciliation_sidecar"
+}
