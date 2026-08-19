@@ -77,6 +77,8 @@ def test_autoencoder_joblib_round_trip_preserves_exact_state(tmp_path) -> None:
     restored = joblib.load(path)["model"]
 
     assert restored.training is False
+    assert type(restored).__module__ == "torch.nn.modules.container"
+    assert hasattr(restored, "encoder") and hasattr(restored, "decoder")
     assert tuple(restored.state_dict()) == tuple(model.state_dict())
     for name, parameter in model.state_dict().items():
         assert torch.equal(restored.state_dict()[name], parameter)

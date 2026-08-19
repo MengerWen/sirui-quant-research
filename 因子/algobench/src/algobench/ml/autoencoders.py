@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import OrderedDict
 from dataclasses import dataclass
 import importlib.util
 from typing import Any, Iterable, Mapping, Sequence
@@ -87,21 +88,6 @@ def _dataloader_shuffle_indices(length: int, generator: Any) -> Any:
     return torch.randperm(length, generator=generator)
 
 
-def _restore_x_only_autoencoder(
-    latent_dimension: int,
-    seed: int,
-    device: str,
-    training: bool,
-    state_dict: Mapping[str, Any],
-) -> Any:
-    """Rebuild a lazily defined AE from its exact serialized parameter state."""
-
-    model = build_autoencoder(latent_dimension, seed=seed, device=device)
-    model.load_state_dict(state_dict)
-    model.train(training)
-    return model
-
-
 def build_autoencoder(latent_dimension: int, *, seed: int, device: str = "cpu"):
     require_torch()
     import torch
@@ -129,24 +115,16 @@ def build_autoencoder(latent_dimension: int, *, seed: int, device: str = "cpu"):
             # The class remains local so importing the broad ML adapter stack
             # does not eagerly import PyTorch in every non-AE worker.  Standard
             # pickle/joblib cannot otherwise resolve a local class when outer
-            # refit models are persisted.  Store an exact CPU copy of the small
-            # trained state and reconstruct on the frozen execution device.
-            del protocol
-            parameter = next(self.parameters())
-            state = {
-                name: value.detach().cpu().clone()
-                for name, value in self.state_dict().items()
-            }
-            return (
-                _restore_x_only_autoencoder,
-                (
-                    latent_dimension,
-                    seed,
-                    str(parameter.device),
-                    bool(self.training),
-                    state,
-                ),
-            )
+            # refit models are persisted.  Delegate persistence to PyTorch's
+            # module-level Sequential class with named children.  It retains the
+            # exact encoder, decoder, device, parameters, and forward operation,
+            # while remaining loadable by the original frozen stage code.
+            replacement = nn.Sequential(OrderedDict((
+                ("encoder", self.encoder),
+                ("decoder", self.decoder),
+            )))
+            replacement.train(self.training)
+            return replacement.__reduce_ex__(protocol)
 
     return XOnlyAutoencoder().to(device=target_device, dtype=torch.float32)
 
