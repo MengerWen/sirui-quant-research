@@ -315,6 +315,62 @@ def test_controller_recovers_only_registered_hash_valid_stages(
         )
 
 
+def test_controller_reconciles_failed_attempts_to_active_validated_producer(
+    tmp_path: Path,
+) -> None:
+    module = _controller_script_module()
+    manifest_path = tmp_path / "STUDY_MANIFEST.json"
+    manifest_path.write_text(json.dumps({
+        "runs": [{
+            "run_id": "old_failed", "stage": "attribution", "status": "failed",
+            "validator_passed": False,
+        }, {
+            "run_id": "active_complete", "stage": "attribution",
+            "status": "complete", "validator_passed": True,
+        }, {
+            "run_id": "unreplaced_failure", "stage": "development_review",
+            "status": "failed", "validator_passed": False,
+        }],
+        "active_artifacts": {
+            "attribution_result": {"producer_run_id": "active_complete"},
+        },
+    }), encoding="utf-8")
+
+    assert module._reconcile_superseded_stage_attempts(
+        manifest_path, ("attribution", "development_review"),
+    ) == 1
+    reconciled = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert reconciled["runs"][0]["superseded_by_run_id"] == "active_complete"
+    assert "superseded_by_run_id" not in reconciled["runs"][2]
+    assert module._reconcile_superseded_stage_attempts(
+        manifest_path, ("attribution", "development_review"),
+    ) == 0
+
+
+def test_controller_refuses_to_choose_between_two_validated_producers(
+    tmp_path: Path,
+) -> None:
+    module = _controller_script_module()
+    manifest_path = tmp_path / "STUDY_MANIFEST.json"
+    manifest_path.write_text(json.dumps({
+        "runs": [{
+            "run_id": "old_complete", "stage": "attribution",
+            "status": "complete", "validator_passed": True,
+        }, {
+            "run_id": "active_complete", "stage": "attribution",
+            "status": "complete", "validator_passed": True,
+        }],
+        "active_artifacts": {
+            "attribution_result": {"producer_run_id": "active_complete"},
+        },
+    }), encoding="utf-8")
+
+    with pytest.raises(ContractError, match="multiple validated stage producers"):
+        module._reconcile_superseded_stage_attempts(
+            manifest_path, ("attribution",),
+        )
+
+
 def test_controller_finds_exact_unregistered_interrupted_stage_run(
     tmp_path: Path,
 ) -> None:

@@ -456,6 +456,75 @@ def _completed_stages_from_manifest(
     return completed
 
 
+def _reconcile_superseded_stage_attempts(
+    manifest_path: Path, topological_stages: tuple[str, ...],
+) -> int:
+    """Mark failed attempts replaced by the active validated stage producer.
+
+    Recovery keeps every registered attempt for audit. Once a validated result
+    is active, older failed attempts must no longer look like active milestone
+    runs. The active-artifact lineage is authoritative; two complete validated
+    producers remain an error rather than being silently resolved here.
+    """
+
+    manifest = _read(manifest_path)
+    raw_runs = manifest.get("runs", [])
+    active_artifacts = manifest.get("active_artifacts", {})
+    if not isinstance(raw_runs, list) or not isinstance(active_artifacts, Mapping):
+        raise ContractError("study run history/active_artifacts has invalid shape")
+    runs = [dict(item) if isinstance(item, Mapping) else item for item in raw_runs]
+    run_by_id = {
+        str(item.get("run_id")): item
+        for item in runs if isinstance(item, Mapping)
+    }
+    if len(run_by_id) != sum(isinstance(item, Mapping) for item in runs):
+        raise ContractError("study run history contains duplicate/missing run_id")
+
+    active_producer_by_stage: dict[str, str] = {}
+    for stage in topological_stages:
+        artifact = active_artifacts.get(DEVELOPMENT_STAGE_RESULT_ROLES[stage])
+        if artifact is None:
+            continue
+        if not isinstance(artifact, Mapping):
+            raise ContractError(f"active stage artifact is not an object: {stage}")
+        producer = str(artifact.get("producer_run_id", ""))
+        run = run_by_id.get(producer)
+        if not isinstance(run, Mapping) or (
+            str(run.get("stage")) != stage
+            or run.get("status") != "complete"
+            or run.get("validator_passed") is not True
+        ):
+            raise ContractError(f"active stage producer is not validated: {stage}")
+        active_producer_by_stage[stage] = producer
+
+    changed = 0
+    for index, item in enumerate(runs):
+        if not isinstance(item, Mapping):
+            raise ContractError("study run history item is not an object")
+        stage = str(item.get("stage", ""))
+        producer = active_producer_by_stage.get(stage)
+        if (
+            producer is None
+            or str(item.get("run_id", "")) == producer
+            or item.get("superseded_by_run_id")
+        ):
+            continue
+        if item.get("status") == "complete" and item.get("validator_passed") is True:
+            raise ContractError(
+                f"multiple validated stage producers require explicit review: {stage}"
+            )
+        updated = dict(item)
+        updated["superseded_by_run_id"] = producer
+        runs[index] = updated
+        changed += 1
+
+    if changed:
+        updated_manifest = dict(manifest)
+        updated_manifest["runs"] = runs
+        atomic_write_json(manifest_path, updated_manifest)
+    return changed
+
+
 def _resumable_stage_run(
     *, study_root: Path, scratch_root: Path, stage: str, study_id: str,
     revision: str, parents: list[Mapping[str, Any]], completed_run_ids: set[str],
@@ -674,6 +743,15 @@ def main() -> int:
         manifest, identity=bundle.identity,
         required_families=bundle.required_families,
     )
+    reconciled_attempts = _reconcile_superseded_stage_attempts(
+        manifest_path, dag.topological_stages,
+    )
+    if reconciled_attempts:
+        print(
+            f"reconciled {reconciled_attempts} superseded failed stage attempt(s)",
+            flush=True,
+        )
+        manifest = _read(manifest_path)
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, _signal_handler)
 
@@ -993,6 +1071,9 @@ def main() -> int:
                 run_id=run_id, stage=stage, status="complete",
                 result_path=result_path, parent_artifacts=parents,
                 artifacts=artifacts, validator_passed=True,
+            )
+            _reconcile_superseded_stage_attempts(
+                manifest_path, dag.topological_stages,
             )
             if stage == "source_preflight":
                 review, sidecar = _source_review(result_path, study_root)
