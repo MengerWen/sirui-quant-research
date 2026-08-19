@@ -19,7 +19,8 @@ from .artifacts import atomic_write_json, sha256_file
 from .contracts import ContractError, logical_hash
 from .data import atomic_write_parquet
 from .metrics import (
-    average_rank, daily_rankic, daily_rankic_columns_against_ranked_returns,
+    average_rank, daily_rankic, daily_rankic_against_ranked_returns,
+    daily_rankic_columns_against_ranked_returns,
 )
 from .model_adapters import PredictiveCandidate, fit_checkpoint_group
 from .development import DevelopmentDataset
@@ -137,6 +138,51 @@ def _mean_daily_rankic_columns(
     return np.mean(np.stack(daily), axis=0)
 
 
+def _mean_daily_rankic_rows_attribution(
+    score: np.ndarray, target: np.ndarray,
+    rows_by_date: Sequence[np.ndarray],
+) -> tuple[float, int]:
+    """Evaluate an attribution intervention with explicit zero-skill flats."""
+
+    values: list[float] = []
+    constant_days = 0
+    for rows in rows_by_date:
+        daily_score = np.asarray(score[rows], dtype=np.float64)
+        if np.ptp(daily_score) <= 1.0e-12:
+            values.append(0.0)
+            constant_days += 1
+        else:
+            values.append(daily_rankic(
+                daily_score, target[rows], minimum_count=2,
+            ))
+    return float(np.mean(values)), constant_days
+
+
+def _mean_daily_rankic_columns_attribution(
+    scores: np.ndarray,
+    ranked_targets_by_date: Sequence[tuple[np.ndarray, np.ndarray]],
+) -> tuple[np.ndarray, np.ndarray]:
+    """Vectorized intervention RankIC plus per-repeat constant-day counts."""
+
+    matrix = np.asarray(scores, dtype=np.float64)
+    if matrix.ndim != 2 or matrix.shape[0] < 1:
+        raise ContractError("permutation score batch is invalid")
+    daily: list[np.ndarray] = []
+    constant_counts = np.zeros(matrix.shape[0], dtype=np.int64)
+    for rows, return_rank in ranked_targets_by_date:
+        same_day = matrix[:, rows]
+        constant = np.ptp(same_day, axis=1) <= 1.0e-12
+        constant_counts += constant.astype(np.int64)
+        values = np.zeros(matrix.shape[0], dtype=np.float64)
+        active = np.flatnonzero(~constant)
+        if active.size:
+            values[active] = daily_rankic_columns_against_ranked_returns(
+                same_day[active].T, return_rank, minimum_count=2,
+            )
+        daily.append(values)
+    return np.mean(np.stack(daily), axis=0), constant_counts
+
+
 def within_date_permutation(
     predict: Callable[[np.ndarray], np.ndarray],
     x: np.ndarray,
@@ -170,10 +216,15 @@ def _canonical_permutation_seed(seed: int, columns: tuple[int, ...]) -> int:
 
 def _permutation_record(
     group_id: str, indices: tuple[int, ...], repeats: int,
-    deltas: np.ndarray,
+    deltas: np.ndarray, constant_days: np.ndarray, *,
+    baseline_constant_days: int,
 ) -> dict[str, Any]:
     values = np.asarray(deltas[:repeats], dtype=np.float64)
-    if values.shape != (repeats,) or not np.isfinite(values).all():
+    constants = np.asarray(constant_days[:repeats], dtype=np.int64)
+    if (
+        values.shape != (repeats,) or not np.isfinite(values).all()
+        or constants.shape != (repeats,) or (constants < 0).any()
+    ):
         raise ContractError("permutation repeat statistics are incomplete")
     return {
         "group_id": str(group_id), "column_count": len(indices),
@@ -182,6 +233,10 @@ def _permutation_record(
         "delta_p025": float(np.quantile(values, 0.025, method="linear")),
         "delta_p975": float(np.quantile(values, 0.975, method="linear")),
         "sign_stability": float(np.mean(values > 0)),
+        "baseline_constant_prediction_day_count": int(
+            baseline_constant_days
+        ),
+        "intervention_constant_prediction_day_count": int(constants.sum()),
     }
 
 
@@ -228,7 +283,11 @@ def within_date_permutation_reuse(
         ):
             raise ContractError("additive permutation component scores are invalid")
     rows_by_date = _date_row_indices(day)
-    baseline_rankic = _mean_daily_rankic_rows(baseline, target, rows_by_date)
+    baseline_rankic, baseline_constant_days = (
+        _mean_daily_rankic_rows_attribution(
+            baseline, target, rows_by_date,
+        )
+    )
     ranked_targets_by_date = tuple(
         (rows, average_rank(target[rows])) for rows in rows_by_date
     )
@@ -265,7 +324,7 @@ def within_date_permutation_reuse(
 
     def evaluate_intervention(
         item: tuple[tuple[int, ...], int],
-    ) -> tuple[tuple[int, ...], np.ndarray]:
+    ) -> tuple[tuple[int, ...], tuple[np.ndarray, np.ndarray]]:
         canonical, repeats = item
         indices = np.asarray(canonical, dtype=np.int64)
         batch_repeats = (
@@ -278,6 +337,7 @@ def within_date_permutation_reuse(
             _canonical_permutation_seed(seed, canonical),
         ))
         deltas = []
+        constant_days = []
         for start in range(0, repeats, batch_repeats):
             count = min(batch_repeats, repeats - start)
             if coefficient is None and components is None:
@@ -320,11 +380,17 @@ def within_date_permutation_reuse(
                 or not np.isfinite(scores).all()
             ):
                 raise ContractError("batched permutation prediction is invalid")
-            batch_rankic = _mean_daily_rankic_columns(
+            batch_rankic, batch_constant_days = (
+                _mean_daily_rankic_columns_attribution(
                 scores.reshape(count, len(features)), ranked_targets_by_date,
+                )
             )
             deltas.extend((baseline_rankic - batch_rankic).tolist())
-        return canonical, np.asarray(deltas, dtype=np.float64)
+            constant_days.extend(batch_constant_days.tolist())
+        return canonical, (
+            np.asarray(deltas, dtype=np.float64),
+            np.asarray(constant_days, dtype=np.int64),
+        )
 
     inventory = tuple(canonical_repeats.items())
     if prediction_workers == 1 or len(inventory) == 1:
@@ -341,7 +407,9 @@ def within_date_permutation_reuse(
     return {
         request_id: pd.DataFrame([
             _permutation_record(
-                group_id, canonical, repeats, delta_cache[canonical],
+                group_id, canonical, repeats,
+                delta_cache[canonical][0], delta_cache[canonical][1],
+                baseline_constant_days=baseline_constant_days,
             )
             for group_id, canonical, repeats in rows
         ])
@@ -795,10 +863,21 @@ def _merge_attribution_lanes(
     }
 
     def merge(name: str, *, columns: Sequence[str] = ()) -> pd.DataFrame:
-        frames = [
-            pd.read_parquet(str(result[f"{name}_path"]))
-            for result in lane_results.values()
-        ]
+        frames = []
+        for result in lane_results.values():
+            frame = pd.read_parquet(str(result[f"{name}_path"]))
+            if name == "permutation":
+                # A recovered lane produced before the explicit audit columns
+                # can only have completed under the old strict evaluator, so
+                # its constant counts are provably zero.  Materialize those
+                # zeros before the cross-lane concat instead of emitting NaN.
+                for column in (
+                    "baseline_constant_prediction_day_count",
+                    "intervention_constant_prediction_day_count",
+                ):
+                    if column not in frame:
+                        frame[column] = np.int64(0)
+            frames.append(frame)
         frame = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame(
             columns=columns
         )
@@ -820,6 +899,7 @@ def _merge_attribution_lanes(
         "lofo": merge("lofo", columns=(
             "unit_id", "group_id", "removed_column_count",
             "delta_mean_daily_rankic", "constant_prediction_day_count",
+            "baseline_constant_prediction_day_count",
             "inner_selection_repeated",
         )),
     }
@@ -1207,7 +1287,9 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
                 if candidate.family in {"raw_ridge", "raw_elastic_net"}
                 else None
             )
-            baseline_mean = _mean_daily_rankic(np.asarray(predict(x)), y, dates)
+            baseline_mean, baseline_constant_days = _mean_daily_rankic_lofo(
+                np.asarray(predict(x)), y, dates,
+            )
             for group_id, columns in lofo_groups.items():
                 removed = np.asarray(columns, dtype=np.int64)
                 keep = np.setdiff1d(np.arange(127), removed)
@@ -1270,6 +1352,9 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
                     "removed_column_count": len(removed),
                     "delta_mean_daily_rankic": baseline_mean - lofo_mean,
                     "constant_prediction_day_count": constant_days,
+                    "baseline_constant_prediction_day_count": (
+                        baseline_constant_days
+                    ),
                     "inner_selection_repeated": False,
                 })
                 if candidate.family in {"lightgbm", "xgboost"}:
@@ -1299,6 +1384,7 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
     atomic_write_parquet(pd.DataFrame(lofo_records, columns=[
         "unit_id", "group_id", "removed_column_count",
         "delta_mean_daily_rankic", "constant_prediction_day_count",
+        "baseline_constant_prediction_day_count",
         "inner_selection_repeated",
     ]), lofo_path)
     result = {

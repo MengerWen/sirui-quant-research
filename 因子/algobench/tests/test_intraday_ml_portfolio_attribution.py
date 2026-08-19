@@ -103,6 +103,20 @@ def test_date_balanced_sample_and_joint_within_date_permutation() -> None:
     assert abs(result.loc["noise", "delta_mean_daily_rankic"]) < 0.05
 
 
+def test_permutation_constant_interventions_are_zero_skill_and_audited() -> None:
+    x = np.zeros((12, 2), dtype=np.float64)
+    x[:, 0] = np.tile([0.0, 1.0, 2.0, 3.0], 3)
+    dates = np.repeat(["d1", "d2", "d3"], 4)
+    y = x[:, 0].copy()
+    result = within_date_permutation(
+        lambda values: np.zeros(len(values), dtype=np.float64),
+        x, y, dates, {"signal": [0]}, repeats=5,
+    ).iloc[0]
+    assert result["delta_mean_daily_rankic"] == 0.0
+    assert result["baseline_constant_prediction_day_count"] == 3
+    assert result["intervention_constant_prediction_day_count"] == 15
+
+
 def test_affine_permutation_delta_matches_full_prediction_path() -> None:
     rng = np.random.default_rng(17)
     x = rng.normal(size=(480, 6))
@@ -399,6 +413,13 @@ def test_attribution_lane_merge_restores_manifest_unit_order(tmp_path) -> None:
         assert pd.read_parquet(result[f"{name}_path"])["unit_id"].tolist() == [
             "unit_a", "unit_b",
         ]
+    permutation = pd.read_parquet(result["permutation_path"])
+    assert permutation["baseline_constant_prediction_day_count"].tolist() == [
+        0, 0,
+    ]
+    assert permutation[
+        "intervention_constant_prediction_day_count"
+    ].tolist() == [0, 0]
 
 
 def test_recovered_attribution_lane_requires_exact_manifest_and_hashes(
