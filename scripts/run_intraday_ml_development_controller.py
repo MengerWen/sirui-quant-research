@@ -513,6 +513,7 @@ def main() -> int:
     dataset_capability_manifest: Path | None = None
     performance: list[dict[str, Any]] = []
     controller_started = time.monotonic()
+    wall_clock_target_breached = False
     _progress(contract, sequence=sequence, status="running", completed=completed, active=[], failed=failed)
 
     data_stages = {
@@ -527,11 +528,29 @@ def main() -> int:
     active: dict[str, dict[str, Any]] = {}
     progress_last = 0.0
     while pending or active:
-        if time.monotonic() - controller_started > 10_800:
-            for state in active.values():
-                if state["child"].poll() is None:
-                    state["child"].terminate()
-            raise ContractError("formal Development exceeded the 3-hour wall-clock contract")
+        elapsed_wall_seconds = time.monotonic() - controller_started
+        if elapsed_wall_seconds > 10_800 and not wall_clock_target_breached:
+            # Three hours remains the performance acceptance target, but an
+            # overrun must not destroy otherwise valid scientific work.  Keep
+            # running to the terminal validator and publish an explicit breach
+            # artifact instead of silently relaxing the target or killing the
+            # incomplete study.
+            atomic_write_json(
+                study_root / "reviews/WALL_CLOCK_TARGET_BREACH.json",
+                {
+                    "schema_version": "intraday_ml_wall_clock_target_breach_v1",
+                    "status": "target_breached_continuing_to_scientific_completion",
+                    "study_id": contract["study_id"],
+                    "run_id": contract["run_id"],
+                    "business_revision": revision,
+                    "observed_at_utc": _utc(),
+                    "hard_performance_target_seconds": 10_800,
+                    "elapsed_wall_seconds": elapsed_wall_seconds,
+                    "scientific_execution_terminated": False,
+                    "bridge_freeze_final_authorized": False,
+                },
+            )
+            wall_clock_target_breached = True
         if _STOP_REQUESTED:
             raise ContractError("controller received SIGTERM")
         manifest = _read(manifest_path)
@@ -774,9 +793,14 @@ def main() -> int:
     if validation.get("VALIDATOR_PASSED") is not True:
         raise ContractError("final Development validation did not pass")
     performance_path = study_root / "PERFORMANCE_SUMMARY.json"
+    overall_wall_seconds = time.monotonic() - controller_started
     atomic_write_json(performance_path, {
         "schema_version": "intraday_ml_development_performance_v1",
         "status": "complete", "stages": performance,
+        "overall_wall_seconds": overall_wall_seconds,
+        "hard_performance_target_seconds": 10_800,
+        "wall_clock_target_met": overall_wall_seconds <= 10_800,
+        "wall_clock_target_breached": wall_clock_target_breached,
         "total_wall_seconds": sum(item["wall_seconds"] for item in performance),
         "total_cpu_seconds": sum(
             item["cpu_user_seconds"] + item["cpu_system_seconds"] for item in performance
@@ -797,6 +821,9 @@ def main() -> int:
         "READY_FOR_DESIGN_FREEZE": True, "BRIDGE_AUTHORIZED": False,
         "FINAL_AUTHORIZED": False, "FINAL_LABEL_CAPABILITY_OPEN": False,
         "RF_DISPATCHED_COUNT": 0, "RF_ARTIFACT_COUNT": 0,
+        "PERFORMANCE_TARGET_SECONDS": 10_800,
+        "PERFORMANCE_TARGET_MET": overall_wall_seconds <= 10_800,
+        "PERFORMANCE_TARGET_BREACHED": wall_clock_target_breached,
     })
     _progress(
         contract, sequence=sequence + 1, status="complete", completed=completed,
