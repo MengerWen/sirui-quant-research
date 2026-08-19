@@ -521,19 +521,19 @@ class ResourceScheduler:
             ExitStack() as gpu_executor_stack,
             _GlobalGpuHostReservation() as gpu_host_reservation,
         ):
-            # Native CUDA contexts are isolated by family and by task.  A real
-            # formal LightGBM run reached a native quantized-gradient illegal
-            # memory access only after earlier GPU tasks, while the exact same
-            # 192-candidate task and task sequence passed in fresh diagnostic
-            # processes.  Recycling after every task releases all driver and
-            # library state without changing candidates, seeds, or numerics.
-            # Disk-backed LightGBM bins retain the expensive safe cache.
+            # The real LightGBM CUDA gate requires a fresh native process per
+            # task: its quantized-gradient state failed only after an earlier
+            # LightGBM task.  That evidence does not apply to PyTorch AE or
+            # XGBoost.  Keeping their one-worker family executor alive avoids
+            # hundreds of redundant interpreter/CUDA-context initializations
+            # while retaining the global one-GPU-task-at-a-time contract.
+            # Disk-backed LightGBM bins retain its expensive safe cache.
             gpu_executors = {
                 family: gpu_executor_stack.enter_context(ProcessPoolExecutor(
                     max_workers=1,
                     initializer=self.worker_initializer,
                     initargs=self.worker_initargs,
-                    max_tasks_per_child=1,
+                    max_tasks_per_child=(1 if family == "lightgbm" else None),
                 ))
                 for family in gpu_families
             }
@@ -822,8 +822,10 @@ class ResourceScheduler:
             "gpu_starvation_prevention": (
                 "kernel_host_reservation_then_atomic_cpu_gpu_admission"
             ),
-            "gpu_executor": "dedicated_fresh_process_per_gpu_task",
+            "gpu_executor": "dedicated_single_worker_executor_per_gpu_family",
             "gpu_worker_process_affinity": (
-                "one_task_per_process_with_family_executor_isolation"
+                "persistent_autoencoder_and_xgboost_fresh_lightgbm_per_task"
             ),
+            "gpu_recycled_families": ["lightgbm"],
+            "gpu_persistent_families": ["ae_ridge", "raw_plus_ae_ridge", "xgboost"],
         }

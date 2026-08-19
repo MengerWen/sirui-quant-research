@@ -260,7 +260,7 @@ def test_scheduler_treats_task_ids_as_opaque_not_filesystem_paths() -> None:
     assert result[0].value == 16
 
 
-def test_gpu_tasks_recycle_processes_and_isolate_native_backends() -> None:
+def test_gpu_tasks_persist_safe_backends_and_recycle_lightgbm() -> None:
     scheduler = ResourceScheduler(_contract(), memory_reader=lambda: 0)
     tasks = (
         ScheduledTask(
@@ -280,14 +280,18 @@ def test_gpu_tasks_recycle_processes_and_isolate_native_backends() -> None:
     )
     results = scheduler.run(tasks)
     by_id = {item.task_id: item.value for item in results}
-    assert by_id["gpu-1"] != by_id["gpu-2"]
+    assert by_id["gpu-1"] == by_id["gpu-2"]
     assert by_id["cpu"] != by_id["gpu-1"]
     assert by_id["gpu-other-family"] != by_id["gpu-1"]
     record = scheduler.contract_record()
-    assert record["gpu_executor"] == "dedicated_fresh_process_per_gpu_task"
+    assert record["gpu_executor"] == "dedicated_single_worker_executor_per_gpu_family"
     assert record["gpu_worker_process_affinity"] == (
-        "one_task_per_process_with_family_executor_isolation"
+        "persistent_autoencoder_and_xgboost_fresh_lightgbm_per_task"
     )
+    assert record["gpu_recycled_families"] == ["lightgbm"]
+    assert record["gpu_persistent_families"] == [
+        "ae_ridge", "raw_plus_ae_ridge", "xgboost",
+    ]
     assert record["worker_death_grace_seconds"] == 5.0
     assert record["native_worker_death_policy"] == (
         "release_all_parent_leases_and_fail_closed"
