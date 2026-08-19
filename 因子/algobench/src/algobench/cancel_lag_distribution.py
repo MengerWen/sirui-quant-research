@@ -399,7 +399,10 @@ class CancelLagConsumer:
             "code": str(item.code),
             "market": market,
             "histogram": histogram,
-            "quality": MappingProxyType(quality),
+            # ConsumerOutput crosses a ProcessPoolExecutor boundary. Keep this
+            # compact quality payload pickle-safe; the immutable reducer view
+            # remains internal to the worker process.
+            "quality": dict(quality),
         }
         return ConsumerOutput(payload=payload)
 

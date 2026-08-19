@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 import importlib.util
 import json
+import pickle
 from pathlib import Path
 
 import numpy as np
@@ -256,6 +257,9 @@ def test_consumer_handles_szse_and_sse_identity_and_trade_missing_refs(
     assert sse["quality"]["trade_missing_ref_count"] > 0
     assert sse["quality"]["matched_cancel_messages"] == 1
     assert sse["quality"]["status"] == "complete"
+    # The scheduler returns ConsumerOutput through a multiprocessing queue.
+    pickle.dumps(sz)
+    pickle.dumps(sse)
 
 
 def test_consumer_fails_closed_on_orphan_cancel(tmp_path: Path) -> None:
