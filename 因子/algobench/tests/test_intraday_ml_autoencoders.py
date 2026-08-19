@@ -11,6 +11,7 @@ from algobench.ml.autoencoders import (
     _cuda_epoch_batches,
     _dataloader_shuffle_indices,
     ae_architecture,
+    build_autoencoder,
     earliest_best_epoch,
     ensemble_stock_predictions,
     monitor_date_split,
@@ -60,6 +61,27 @@ def test_single_complete_cuda_batch_keeps_canonical_order_without_copy() -> None
     assert len(batches) == 1
     assert batches[0][0] is features
     assert batches[0][1] is weights
+
+
+def test_autoencoder_joblib_round_trip_preserves_exact_state(tmp_path) -> None:
+    joblib = pytest.importorskip("joblib")
+    torch = pytest.importorskip("torch")
+    model = build_autoencoder(5, seed=AE_SEEDS[0], device="cpu")
+    model.eval()
+    values = torch.arange(4 * 127, dtype=torch.float32).reshape(4, 127) / 127.0
+    with torch.no_grad():
+        expected = model(values).clone()
+
+    path = tmp_path / "autoencoder.joblib"
+    joblib.dump({"model": model}, path, compress=0)
+    restored = joblib.load(path)["model"]
+
+    assert restored.training is False
+    assert tuple(restored.state_dict()) == tuple(model.state_dict())
+    for name, parameter in model.state_dict().items():
+        assert torch.equal(restored.state_dict()[name], parameter)
+    with torch.no_grad():
+        assert torch.equal(restored(values), expected)
 
 
 def test_monitor_is_only_last_20_current_train_dates() -> None:
