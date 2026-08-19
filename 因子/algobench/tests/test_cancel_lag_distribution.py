@@ -15,6 +15,7 @@ from algobench.cancel_lag_distribution import (
     aggregate_cancel_lag_days,
     completed_cancel_lag_dates,
     finalize_cancel_lag_day,
+    load_cancel_lag_universe,
     load_cancel_lag_study_config,
     reduce_cancel_lags_from_lifecycle,
 )
@@ -411,8 +412,54 @@ def test_cli_contract_requires_explicit_runtime_arguments_and_defaults_to_plan_o
     )
 
     assert not args.execute
+    assert args.sse_instruments_cache.name == "xshg_instruments_20260630.parquet"
     with pytest.raises(SystemExit):
         parser.parse_args([])
+
+
+def test_universe_merges_frozen_xshg_cache_point_in_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from algobench import formal_reference
+
+    accepted = pd.DataFrame(
+        {
+            "code": ["000001"],
+            "exchange": ["XSHE"],
+            "security_type": ["CS"],
+            "listed_date": ["1991-04-03"],
+            "de_listed_date": [""],
+        }
+    )
+    monkeypatch.setattr(
+        formal_reference,
+        "load_formal_dates",
+        lambda _cfg, *, start_date, end_date: [DAY],
+    )
+    monkeypatch.setattr(
+        formal_reference,
+        "_read_l1_dataset",
+        lambda _cfg, _dataset, *, required_columns: accepted.copy(),
+    )
+    extra = tmp_path / "xshg.parquet"
+    pd.DataFrame(
+        {
+            "code": ["600000", "688001"],
+            "exchange": ["XSHG", "XSHG"],
+            "security_type": ["CS", "CS"],
+            "listed_date": ["1999-11-10", "2025-01-03"],
+            "de_listed_date": ["", ""],
+        }
+    ).to_parquet(extra, index=False)
+
+    universe = load_cancel_lag_universe(
+        tmp_path / "reference", [DAY], extra_instruments_path=extra
+    )
+
+    assert universe.to_dict("records") == [
+        {"date": DAY, "code": "600000", "market": "sse", "exchange": "XSHG"},
+        {"date": DAY, "code": "000001", "market": "szse", "exchange": "XSHE"},
+    ]
 
 
 def test_date_contract_uses_359_day_pre_exclusion_calendar(tmp_path: Path) -> None:

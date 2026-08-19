@@ -112,18 +112,22 @@ def sql_trading_days(*, start: str, end: str, market: str = "cn") -> str:
     )
 
 
-def sql_instruments_latest(*, end: str) -> str:
-    """Latest row per XSHE instrument on or before ``end`` (keeps delisted rows)."""
+def sql_instruments_latest(*, end: str, exchange: str = "XSHE") -> str:
+    """Latest row per instrument on an exchange (keeps delisted rows)."""
 
     day = _date(end)
+    market = _name(exchange, label="exchange")
+    if market not in {"XSHE", "XSHG"}:
+        raise ValueError(f"unsupported exchange: {exchange!r}")
     return (
         "SELECT t.order_book_id, t.name, t.exchange, t.status, t.board_type, "
         "t.special_type, t.listed_date, t.de_listed_date "
         "FROM instrument_daily t "
         "JOIN (SELECT order_book_id, MAX(`date`) AS `date` FROM instrument_daily "
-        f"WHERE `date` <= '{day}' GROUP BY order_book_id) latest "
+        f"WHERE `date` <= '{day}' AND exchange = '{market}' "
+        "GROUP BY order_book_id) latest "
         "ON t.order_book_id = latest.order_book_id AND t.`date` = latest.`date` "
-        "WHERE t.exchange = 'XSHE'"
+        f"WHERE t.exchange = '{market}'"
     )
 
 

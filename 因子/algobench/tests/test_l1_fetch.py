@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from algobench.anchors import l1_fetch, l1_io
+from algobench.anchors import l1_fetch, l1_io, sse_instruments
 from algobench.anchors.l1_fetch import (
     PROVIDER,
     L1SchemaError,
@@ -372,6 +372,65 @@ def test_sql_builders_validate_literals():
     assert "volume" in minimal
     assert "total_turnover" not in minimal
     assert "limit_up" not in minimal
+
+    default_instruments = l1_io.sql_instruments_latest(end="2026-06-30")
+    shanghai_instruments = l1_io.sql_instruments_latest(
+        end="2026-06-30", exchange="XSHG"
+    )
+    assert "exchange = 'XSHE'" in default_instruments
+    assert "exchange = 'XSHG'" in shanghai_instruments
+    with pytest.raises(ValueError, match="unsupported exchange"):
+        l1_io.sql_instruments_latest(end="2026-06-30", exchange="XBSE")
+
+
+def test_sse_instrument_cache_normalizes_only_xshg_ordinary_a_shares(
+    tmp_path: Path,
+) -> None:
+    raw = pd.DataFrame(
+        {
+            "order_book_id": [
+                "600000.XSHG",
+                "688001.XSHG",
+                "900901.XSHG",
+                "510300.XSHG",
+            ],
+            "name": ["浦发银行", "华兴源创", "云赛B股", "沪深300ETF"],
+            "exchange": ["XSHG"] * 4,
+            "status": ["Active"] * 4,
+            "board_type": ["MainBoard", "STAR", "BShare", "Fund"],
+            "special_type": ["Normal"] * 4,
+            "listed_date": ["1999-11-10", "2019-07-22", "1996-07-26", "2012-05-28"],
+            "de_listed_date": ["0000-00-00"] * 4,
+        }
+    )
+    calls: list[str] = []
+
+    def runner(sql: str) -> pd.DataFrame:
+        calls.append(sql)
+        return raw
+
+    path = tmp_path / "xshg.parquet"
+    manifest = sse_instruments.build_sse_instrument_cache(
+        path,
+        end="2026-06-30",
+        runner=runner,
+        fetched_at="2026-08-19T01:02:03+00:00",
+    )
+
+    cached = pd.read_parquet(path)
+    assert cached["code"].tolist() == ["600000", "688001"]
+    assert set(cached["exchange"]) == {"XSHG"}
+    assert set(cached["security_type"]) == {"CS"}
+    assert manifest["row_count"] == 2
+    assert len(str(manifest["sha256"])) == 64
+    assert len(calls) == 1 and "exchange = 'XSHG'" in calls[0]
+
+    again = sse_instruments.build_sse_instrument_cache(
+        path,
+        end="2026-06-30",
+        runner=lambda _sql: (_ for _ in ()).throw(AssertionError("queried")),
+    )
+    assert again["sha256"] == manifest["sha256"]
 
 
 def test_l1_turnover_rate_uses_same_day_circulation_a_not_amount_or_free_float():

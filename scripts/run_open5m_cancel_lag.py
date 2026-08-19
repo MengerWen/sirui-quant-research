@@ -44,6 +44,10 @@ DEFAULT_SOURCE_RUN = Path(
 )
 DEFAULT_DATE_CONTRACT = DEFAULT_SOURCE_RUN / "run/history_contract/INTERVAL_CONTRACT.json"
 DEFAULT_REFERENCE_ROOT = Path("/home/wenjie/hdd-store/outputs/sirui/algobench")
+DEFAULT_SSE_INSTRUMENTS_CACHE = Path(
+    "/home/wenjie/hdd-store/outputs/sirui/open5m-cancel-lag-reference/"
+    "xshg_instruments_20260630.parquet"
+)
 EXPECTED_SOURCE_DATE_COUNT = 359
 
 
@@ -74,6 +78,16 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path(
             os.environ.get("SIRUI_REFERENCE_ALGOBENCH_ROOT", DEFAULT_REFERENCE_ROOT)
+        ),
+    )
+    parser.add_argument(
+        "--sse-instruments-cache",
+        type=Path,
+        default=Path(
+            os.environ.get(
+                "SIRUI_OPEN5M_SSE_INSTRUMENTS_CACHE",
+                DEFAULT_SSE_INSTRUMENTS_CACHE,
+            )
         ),
     )
     return parser
@@ -198,6 +212,10 @@ def build_research_manifest(
         "date_source_path": str(date_source),
         "date_source_sha256": date_source_sha256,
         "reference_root": str(Path(args.reference_root).resolve()),
+        "sse_instruments_cache": {
+            "path": str(Path(args.sse_instruments_cache).resolve()),
+            "sha256": _sha256_file(Path(args.sse_instruments_cache).resolve()),
+        },
         "stock_day_counts": {
             **per_market,
             "combined": int(len(universe)),
@@ -237,7 +255,21 @@ def run(args: argparse.Namespace) -> int:
     )
     if not selected_dates:
         raise ValueError("selected interval contains no accepted trading dates")
-    universe = load_cancel_lag_universe(args.reference_root, selected_dates)
+    universe = load_cancel_lag_universe(
+        args.reference_root,
+        selected_dates,
+        extra_instruments_path=args.sse_instruments_cache,
+    )
+    coverage = universe.groupby(["date", "market"]).size().unstack(fill_value=0)
+    for market in ("szse", "sse"):
+        if market not in coverage or coverage[market].le(0).any():
+            missing = [
+                day for day in selected_dates
+                if day not in coverage.index or int(coverage.loc[day].get(market, 0)) <= 0
+            ]
+            raise ValueError(
+                f"{market} universe is empty on accepted study dates: {missing[:10]}"
+            )
     if args.codes:
         requested_codes = {str(value).split(".", 1)[0].zfill(6) for value in args.codes}
         missing_codes = sorted(requested_codes - set(universe["code"].astype(str)))

@@ -650,6 +650,8 @@ def aggregate_cancel_lag_days(
 def load_cancel_lag_universe(
     reference_algobench_root: str | Path,
     dates: Sequence[str],
+    *,
+    extra_instruments_path: str | Path | None = None,
 ) -> pd.DataFrame:
     """Load the accepted offline L1 cache and build point-in-time A shares."""
 
@@ -678,6 +680,20 @@ def load_cancel_lag_universe(
             "de_listed_date",
         ),
     ).copy()
+    if extra_instruments_path is not None:
+        extra_path = Path(extra_instruments_path).expanduser().resolve()
+        if not extra_path.is_file():
+            raise ValueError(f"XSHG instrument cache does not exist: {extra_path}")
+        extra = pd.read_parquet(extra_path)
+        required = {
+            "code", "exchange", "security_type", "listed_date", "de_listed_date"
+        }
+        missing = sorted(required - set(extra.columns))
+        if missing:
+            raise ValueError(f"XSHG instrument cache is missing columns: {missing}")
+        if extra.empty or not extra["exchange"].astype(str).eq("XSHG").all():
+            raise ValueError("extra instrument cache must contain only XSHG rows")
+        instruments = pd.concat([instruments, extra], ignore_index=True)
     instruments["code"] = instruments["code"].astype("string").str.strip()
     exchange = instruments["exchange"].astype("string").str.strip()
     ordinary = instruments["security_type"].astype("string").eq("CS")
