@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Complete Freeze -> Bridge -> Final from a validated no-RF Development parent."""
+"""Complete a frozen Development-only refit -> sealed Final -> evaluation."""
 
 from __future__ import annotations
 
@@ -73,6 +73,16 @@ OVERLAY_OPERATIONAL_SCHEMA_PATHS = (
     "scripts/run_intraday_ml_full_lifecycle_controller.py",
     "因子/algobench/src/algobench/ml/restricted_labels.py",
     "因子/algobench/src/algobench/ml/final_pipeline.py",
+)
+OVERLAY_AUTHORIZED_DEVELOPMENT_ONLY_PATHS = (
+    "scripts/generate_intraday_ml_final_predictions.py",
+    "scripts/evaluate_intraday_ml_final_test.py",
+    "scripts/build_intraday_ml_result.py",
+    "scripts/validate_intraday_ml_outputs.py",
+    "scripts/run_intraday_ml_full_lifecycle_controller.py",
+    "因子/algobench/src/algobench/ml/development_dag.py",
+    "因子/algobench/src/algobench/ml/final_pipeline.py",
+    "因子/algobench/src/algobench/ml/orchestration.py",
 )
 
 
@@ -550,30 +560,48 @@ def main() -> int:
     changed = tuple(filter(None, _git(
         "diff", "--name-only", f"{formal_revision}..{args.overlay_revision}",
     ).splitlines()))
-    scientific_changes = tuple(
-        path for path in changed if path in OVERLAY_RELEVANT_SCIENTIFIC_PATHS
-    )
+    scientific_changes = tuple(path for path in changed if (
+        path in OVERLAY_RELEVANT_SCIENTIFIC_PATHS
+        and path not in OVERLAY_AUTHORIZED_DEVELOPMENT_ONLY_PATHS
+    ))
     if scientific_changes:
         raise ContractError(f"lifecycle overlay changes scientific execution paths: {scientific_changes}")
-    overlay_audit = study_root / f"reviews/FULL_LIFECYCLE_OPERATIONAL_OVERLAY_{args.overlay_revision[:8]}.json"
-    atomic_write_json(overlay_audit, {
-        "schema_version": "intraday_ml_full_lifecycle_operational_overlay_v1",
-        "status": "authorized_operational_overlay", "study_id": contract["study_id"],
+    overlay_audit = study_root / f"reviews/DEVELOPMENT_ONLY_FINAL_OVERLAY_{args.overlay_revision[:8]}.json"
+    overlay_payload = {
+        "schema_version": "intraday_ml_development_only_final_overlay_v1",
+        "status": "authorized_user_override", "study_id": contract["study_id"],
         "formal_business_revision": formal_revision,
         "operational_overlay_revision": args.overlay_revision,
         "complete_diff_scope": list(changed),
         "operational_schema_or_capability_paths": [
             path for path in changed if path in OVERLAY_OPERATIONAL_SCHEMA_PATHS
         ],
-        "scientific_execution_paths_changed": [],
+        "scientific_execution_paths_changed": [
+            path for path in changed
+            if path in OVERLAY_AUTHORIZED_DEVELOPMENT_ONLY_PATHS
+        ],
         "scientific_identity_rewritten": False,
+        "frozen_selection_or_pipeline_changed": False,
+        "BRIDGE_EXECUTED": False,
+        "REFIT_SCOPE": "development_only",
         "reason": (
-            "capability-gated lifecycle orchestration unavailable at formal revision; "
-            "the pre-registered 55-date Final count required an accepted-order slice "
-            "because the frozen manifest contains 60 Q2 accepted dates"
+            "explicit user override after Design Freeze: preserve the frozen pipelines, "
+            "fit only the registered Development partition, never mount Bridge labels, "
+            "and retain the pre-registered 55-date Final accepted-order slice"
         ),
         "recorded_at_utc": _utc(),
-    })
+    }
+    if overlay_audit.exists():
+        prior_overlay = _read(overlay_audit)
+        for key in (
+            "schema_version", "status", "study_id", "formal_business_revision",
+            "operational_overlay_revision", "complete_diff_scope",
+            "BRIDGE_EXECUTED", "REFIT_SCOPE",
+        ):
+            if prior_overlay.get(key) != overlay_payload.get(key):
+                raise ContractError("existing Development-only overlay audit differs")
+    else:
+        atomic_write_json(overlay_audit, overlay_payload)
     args.lifecycle_scratch_root.mkdir(parents=True, exist_ok=False)
     (args.lifecycle_scratch_root / "global_scheduler").mkdir()
     (args.lifecycle_scratch_root / "study_shared_cache").mkdir()
@@ -584,107 +612,12 @@ def main() -> int:
     })
 
     active = manifest["active_artifacts"]
-    if "design_freeze" in active:
-        resumed = {
-            role: _verified_artifact_path(active, role) for role in (
-                "design_freeze", "bridge_access_review", "automatic_selection",
-                "representation_gates", "design_freeze_payload", "design_freeze_review",
-                "design_selection_log", "autoencoder_seed_diagnostic_replay",
-                "autoencoder_seed_diagnostic_replay_audit",
-            )
-        }
-        freeze_path = resumed["design_freeze"]
-        freeze = _read(freeze_path)
-        bridge_review = resumed["bridge_access_review"]
-        bridge_review_payload = _read(bridge_review)
-        if (
-            freeze.get("study_id") != contract["study_id"]
-            or bridge_review_payload.get("verdict") != "advance"
-            or bridge_review_payload.get("freeze_sha256") != freeze.get("freeze_sha256")
-        ):
-            raise ContractError("registered Design Freeze resume identity differs")
-    else:
-        payload, selection, gates, selection_log, ae_seed_replay, ae_seed_replay_audit = _run_design_selection(
-            study_root=study_root, contract=contract, manifest=manifest,
-            formal_revision=formal_revision,
-        )
-        freeze_review = study_root / "reviews/DESIGN_FREEZE_REVIEW.json"
-        review_inputs = [
-            _artifact(active, role) for role in (
-                "development_validation_result", "pbo_result",
-                "portfolio_diagnostics", "attribution_result",
-            )
-        ] + [{
-            "role": "design_freeze_payload", "path": str(payload),
-            "sha256": sha256_file(payload),
-        }, {
-            "role": "xgboost_attribution_replay_audit",
-            "path": str(args.xgboost_equivalence_audit),
-            "sha256": sha256_file(args.xgboost_equivalence_audit),
-        }, {
-            "role": "hist_gbrt_thread_reconciliation",
-            "path": str(args.hist_gbrt_reconciliation),
-            "sha256": sha256_file(args.hist_gbrt_reconciliation),
-        }, {
-            "role": "autoencoder_seed_diagnostic_replay_audit",
-            "path": str(ae_seed_replay_audit),
-            "sha256": sha256_file(ae_seed_replay_audit),
-        }]
-        _strict_review(
-            freeze_review, study_id=str(contract["study_id"]),
-            step_id="design_freeze", run_id="freeze_pending", revision=formal_revision,
-            inputs=review_inputs, checks=({
-                "check_id": "validated_development_parent", "status": "pass",
-                "evidence": sha256_file(Path(active["development_validation_result"]["path"])),
-            }, {
-                "check_id": "registered_selector_pbo_portfolio_attribution", "status": "pass",
-                "evidence": "all prerequisite hashes verified; replay attribution is audit-only",
-            }, {
-                "check_id": "autoencoder_seed_evidence_fail_closed", "status": "pass",
-                "evidence": sha256_file(ae_seed_replay_audit),
-            }, {
-                "check_id": "restricted_labels_closed", "status": "pass",
-                "evidence": "Bridge and Final label capabilities absent",
-            }))
-        parents = [_artifact(active, "development_validation_result")]
-        freeze_caps = _resource_capabilities(contract) + [
-            _capability("design_freeze_payload", payload, "/cap/freeze/DESIGN_FREEZE_PAYLOAD.json", payload),
-        ]
-        run_id, run_root, output = _run_stage(
-            stage="freeze", study_root=study_root,
-            lifecycle_scratch=args.lifecycle_scratch_root, contract=contract,
-            formal_revision=formal_revision, overlay_revision=args.overlay_revision,
-            parents=parents, capabilities=freeze_caps, review_step="design_freeze",
-            review_override=freeze_review,
-        )
-        freeze_path = output / "DESIGN_FREEZE.json"
-        freeze = _read(freeze_path)
-        bridge_review = study_root / "reviews/BRIDGE_ACCESS_REVIEW.json"
-        _custom_access_review(
-            bridge_review, step_id="bridge_access", study_id=str(contract["study_id"]),
-            freeze_path=freeze_path, additional={"final_labels_open": False},
-            checks=({
-                "check_id": "freeze_hash_exact", "status": "pass",
-                "evidence": freeze["freeze_sha256"],
-            }, {
-                "check_id": "no_post_freeze_selection", "status": "pass",
-                "evidence": "Bridge is authorized for refit only",
-            }),
-        )
-        _register(
-            study_root, run_id=run_id, stage="freeze", result=freeze_path,
-            parents=parents, artifacts=(
-                ("design_freeze", freeze_path),
-                ("bridge_access_review", bridge_review),
-                ("automatic_selection", selection),
-                ("representation_gates", gates),
-                ("design_freeze_payload", payload),
-                ("design_freeze_review", freeze_review),
-                ("design_selection_log", selection_log),
-                ("autoencoder_seed_diagnostic_replay", ae_seed_replay),
-                ("autoencoder_seed_diagnostic_replay_audit", ae_seed_replay_audit),
-            ),
-        )
+    if "design_freeze" not in active:
+        raise ContractError("registered Design Freeze is absent; selection/Freeze rerun is forbidden")
+    freeze_path = _verified_artifact_path(active, "design_freeze")
+    freeze = _read(freeze_path)
+    if freeze.get("study_id") != contract["study_id"]:
+        raise ContractError("registered Design Freeze resume identity differs")
     atomic_write_json(args.progress_path, {
         "schema_version": "intraday_ml_full_lifecycle_progress_v1",
         "status": "running", "completed_units": 1, "total_units": 5,
@@ -692,73 +625,94 @@ def main() -> int:
     })
 
     manifest = _read(manifest_path); active = manifest["active_artifacts"]
-    bridge_cap = study_root / "capabilities" / f"bridge_{freeze['freeze_sha256'][:16]}"
-    materialize_restricted_label_capability(
-        role="bridge", study_id=str(contract["study_id"]),
-        freeze_path=Path(active["design_freeze"]["path"]),
-        review_path=Path(active["bridge_access_review"]["path"]),
-        dataset_manifest_path=Path(active["dataset_manifest"]["path"]),
-        source_root=Path(str(contract["source_root"])), capability_root=bridge_cap,
-    )
-    bridge_manifest = bridge_cap / "CAPABILITY_MANIFEST.json"
-    verify_restricted_label_capability(bridge_cap)
-    dataset_root = Path(str(contract["frozen_dataset_root"])) / "dataset"
-    dataset_cap_manifest = Path(str(contract["frozen_dataset_capability_manifest"]))
-    parents = [
-        _artifact(active, "design_freeze"), _artifact(active, "bridge_access_review"),
-        _artifact(active, "dataset_manifest"),
-    ]
-    prediction_caps = _resource_capabilities(contract) + [
-        _capability("development_features", dataset_root / "features_same_day_robust_z_clip10", "/cap/x/development_features", dataset_cap_manifest),
-        _capability("development_labels", dataset_root / "labels_development", "/cap/y/development_labels", dataset_cap_manifest),
-        _capability("bridge_features", dataset_root / "features_same_day_robust_z_clip10", "/cap/x/bridge_features", dataset_cap_manifest),
-        _capability("bridge_labels", bridge_cap / "labels", "/cap/y/bridge_labels", bridge_manifest),
-        _capability("final_features", dataset_root / "features_same_day_robust_z_clip10", "/cap/x/final_features", dataset_cap_manifest),
-    ]
-    run_id, run_root, output = _run_stage(
-        stage="final_prediction", study_root=study_root,
-        lifecycle_scratch=args.lifecycle_scratch_root, contract=contract,
-        formal_revision=formal_revision, overlay_revision=args.overlay_revision,
-        parents=parents, capabilities=prediction_caps,
-        review_step="authorize_final_prediction",
-    )
-    immutability = output / "PREDICTION_IMMUTABILITY_AUDIT.json"
-    sealed = _audit_and_seal_predictions(
-        output=output, freeze_path=Path(active["design_freeze"]["path"]),
-        dataset_manifest=Path(active["dataset_manifest"]["path"]),
-        audit_path=immutability,
-    )
-    final_access_review = study_root / "reviews/FINAL_LABEL_ACCESS_REVIEW.json"
-    _custom_access_review(
-        final_access_review, step_id="final_label_access",
-        study_id=str(contract["study_id"]), freeze_path=Path(active["design_freeze"]["path"]),
-        additional={
-            "sealed_prediction_manifest_path": str((output / "SEALED_PREDICTIONS.json").resolve()),
-            "sealed_prediction_manifest_file_sha256": sha256_file(output / "SEALED_PREDICTIONS.json"),
-            "sealed_prediction_manifest_sha256": sealed["logical_sha256"],
-            "predictions_read_only": True,
-        }, checks=({
-            "check_id": "all_frozen_predictions_complete", "status": "pass",
-            "evidence": f"pipelines={len(sealed['pipelines'])}; dates=55",
-        }, {
-            "check_id": "schema_order_keys_and_hashes", "status": "pass",
-            "evidence": sha256_file(immutability),
-        }, {
-            "check_id": "final_labels_never_preopened", "status": "pass",
-            "evidence": "Final capability root absent before this review",
-        }),
-    )
-    _register(
-        study_root, run_id=run_id, stage="final_prediction",
-        result=output / "FINAL_PREDICTION_RESULT.json", parents=parents,
-        artifacts=(
-            ("final_prediction_result", output / "FINAL_PREDICTION_RESULT.json"),
-            ("bridge_fit_manifest", output / "BRIDGE_FIT_MANIFEST.json"),
-            ("sealed_prediction_manifest", output / "SEALED_PREDICTIONS.json"),
-            ("prediction_immutability_audit", immutability),
-            ("final_label_access_review", final_access_review),
-        ),
-    )
+    if "final_prediction_result" in active:
+        resumed = {
+            role: _verified_artifact_path(active, role) for role in (
+                "final_prediction_result", "development_only_refit_manifest",
+                "sealed_prediction_manifest", "prediction_immutability_audit",
+                "final_label_access_review", "development_only_final_override",
+            )
+        }
+        prediction_result = _read(resumed["final_prediction_result"])
+        if (
+            prediction_result.get("BRIDGE_EXECUTED") is not False
+            or prediction_result.get("REFIT_SCOPE") != "development_only"
+        ):
+            raise ContractError("registered Final prediction refit scope differs")
+        sealed = _read(resumed["sealed_prediction_manifest"])
+    else:
+        dataset_root = Path(str(contract["frozen_dataset_root"])) / "dataset"
+        dataset_cap_manifest = Path(str(contract["frozen_dataset_capability_manifest"]))
+        parents = [
+            _artifact(active, "design_freeze"), _artifact(active, "dataset_manifest"),
+        ]
+        prediction_caps = _resource_capabilities(contract) + [
+            _capability("development_features", dataset_root / "features_same_day_robust_z_clip10", "/cap/x/development_features", dataset_cap_manifest),
+            _capability("development_labels", dataset_root / "labels_development", "/cap/y/development_labels", dataset_cap_manifest),
+            _capability("final_features", dataset_root / "features_same_day_robust_z_clip10", "/cap/x/final_features", dataset_cap_manifest),
+        ]
+        run_id, run_root, output = _run_stage(
+            stage="final_prediction", study_root=study_root,
+            lifecycle_scratch=args.lifecycle_scratch_root, contract=contract,
+            formal_revision=formal_revision, overlay_revision=args.overlay_revision,
+            parents=parents, capabilities=prediction_caps,
+            review_step="authorize_development_only_final_prediction",
+        )
+        prediction_result = _read(output / "FINAL_PREDICTION_RESULT.json")
+        if (
+            prediction_result.get("BRIDGE_EXECUTED") is not False
+            or prediction_result.get("REFIT_SCOPE") != "development_only"
+        ):
+            raise ContractError("Final prediction did not preserve Development-only scope")
+        immutability = output / "PREDICTION_IMMUTABILITY_AUDIT.json"
+        sealed = _audit_and_seal_predictions(
+            output=output, freeze_path=Path(active["design_freeze"]["path"]),
+            dataset_manifest=Path(active["dataset_manifest"]["path"]),
+            audit_path=immutability,
+        )
+        final_access_review = study_root / "reviews" / (
+            f"FINAL_LABEL_ACCESS_REVIEW_{sealed['logical_sha256'][:16]}.json"
+        )
+        prospective_final_cap = study_root / "capabilities" / (
+            f"final_{sealed['logical_sha256'][:16]}"
+        )
+        if prospective_final_cap.exists():
+            raise ContractError("Final label capability exists before access review")
+        _custom_access_review(
+            final_access_review, step_id="final_label_access",
+            study_id=str(contract["study_id"]), freeze_path=Path(active["design_freeze"]["path"]),
+            additional={
+                "sealed_prediction_manifest_path": str((output / "SEALED_PREDICTIONS.json").resolve()),
+                "sealed_prediction_manifest_file_sha256": sha256_file(output / "SEALED_PREDICTIONS.json"),
+                "sealed_prediction_manifest_sha256": sealed["logical_sha256"],
+                "predictions_read_only": True, "BRIDGE_EXECUTED": False,
+                "REFIT_SCOPE": "development_only",
+            }, checks=({
+                "check_id": "all_frozen_predictions_complete", "status": "pass",
+                "evidence": f"pipelines={len(sealed['pipelines'])}; dates=55",
+            }, {
+                "check_id": "schema_order_keys_and_hashes", "status": "pass",
+                "evidence": sha256_file(immutability),
+            }, {
+                "check_id": "development_only_refit", "status": "pass",
+                "evidence": sha256_file(output / "DEVELOPMENT_ONLY_REFIT_MANIFEST.json"),
+            }, {
+                "check_id": "final_labels_never_preopened", "status": "pass",
+                "evidence": "Final capability root absent before this review",
+            }),
+        )
+        _register(
+            study_root, run_id=run_id, stage="final_prediction",
+            result=output / "FINAL_PREDICTION_RESULT.json", parents=parents,
+            artifacts=(
+                ("final_prediction_result", output / "FINAL_PREDICTION_RESULT.json"),
+                ("development_only_refit_manifest", output / "DEVELOPMENT_ONLY_REFIT_MANIFEST.json"),
+                ("sealed_prediction_manifest", output / "SEALED_PREDICTIONS.json"),
+                ("prediction_immutability_audit", immutability),
+                ("final_label_access_review", final_access_review),
+                ("development_only_final_override", overlay_audit),
+            ),
+        )
     atomic_write_json(args.progress_path, {
         "schema_version": "intraday_ml_full_lifecycle_progress_v1",
         "status": "running", "completed_units": 2, "total_units": 5,
@@ -767,41 +721,57 @@ def main() -> int:
 
     manifest = _read(manifest_path); active = manifest["active_artifacts"]
     final_cap = study_root / "capabilities" / f"final_{sealed['logical_sha256'][:16]}"
-    materialize_restricted_label_capability(
-        role="final", study_id=str(contract["study_id"]),
-        freeze_path=Path(active["design_freeze"]["path"]),
-        review_path=Path(active["final_label_access_review"]["path"]),
-        dataset_manifest_path=Path(active["dataset_manifest"]["path"]),
-        source_root=Path(str(contract["source_root"])), capability_root=final_cap,
-        sealed_prediction_manifest_path=Path(active["sealed_prediction_manifest"]["path"]),
-    )
     final_cap_manifest = final_cap / "CAPABILITY_MANIFEST.json"
-    verify_restricted_label_capability(final_cap)
-    parents = [
-        _artifact(active, "design_freeze"),
-        _artifact(active, "sealed_prediction_manifest"),
-        _artifact(active, "final_label_access_review"),
+    evaluation_attempts = [
+        item for item in manifest["runs"] if item.get("stage") == "final_evaluation"
     ]
-    evaluation_caps = [
-        _capability("final_labels", final_cap / "labels", "/cap/y/final_labels", final_cap_manifest),
-        _capability("sealed_predictions", Path(active["sealed_prediction_manifest"]["path"]).parent / "predictions", "/cap/predictions", Path(active["sealed_prediction_manifest"]["path"])),
-    ]
-    run_id, run_root, output = _run_stage(
-        stage="final_evaluation", study_root=study_root,
-        lifecycle_scratch=args.lifecycle_scratch_root, contract=contract,
-        formal_revision=formal_revision, overlay_revision=args.overlay_revision,
-        parents=parents, capabilities=evaluation_caps,
-        review_step="authorize_final_evaluation",
-    )
-    evaluation_result = output / "FINAL_EVALUATION_RESULT.json"
-    evaluation = _read(evaluation_result)
-    if evaluation.get("status") != "complete":
-        raise ContractError("Final evaluation result is incomplete")
-    _register(
-        study_root, run_id=run_id, stage="final_evaluation",
-        result=evaluation_result, parents=parents,
-        artifacts=(("final_evaluation", evaluation_result),),
-    )
+    if "final_evaluation" in active:
+        if len(evaluation_attempts) != 1:
+            raise ContractError("Final evaluation count differs from exactly one")
+        evaluation_result = _verified_artifact_path(active, "final_evaluation")
+        evaluation = _read(evaluation_result)
+        if evaluation.get("status") != "complete":
+            raise ContractError("registered Final evaluation result is incomplete")
+        verify_restricted_label_capability(final_cap)
+    else:
+        if evaluation_attempts:
+            raise ContractError("a prior Final evaluation attempt exists; rerun is forbidden")
+        if final_cap.exists():
+            raise ContractError("Final label capability exists before the sole evaluation attempt")
+        materialize_restricted_label_capability(
+            role="final", study_id=str(contract["study_id"]),
+            freeze_path=Path(active["design_freeze"]["path"]),
+            review_path=Path(active["final_label_access_review"]["path"]),
+            dataset_manifest_path=Path(active["dataset_manifest"]["path"]),
+            source_root=Path(str(contract["source_root"])), capability_root=final_cap,
+            sealed_prediction_manifest_path=Path(active["sealed_prediction_manifest"]["path"]),
+        )
+        verify_restricted_label_capability(final_cap)
+        parents = [
+            _artifact(active, "design_freeze"),
+            _artifact(active, "sealed_prediction_manifest"),
+            _artifact(active, "final_label_access_review"),
+        ]
+        evaluation_caps = [
+            _capability("final_labels", final_cap / "labels", "/cap/y/final_labels", final_cap_manifest),
+            _capability("sealed_predictions", Path(active["sealed_prediction_manifest"]["path"]).parent / "predictions", "/cap/predictions", Path(active["sealed_prediction_manifest"]["path"])),
+        ]
+        run_id, run_root, output = _run_stage(
+            stage="final_evaluation", study_root=study_root,
+            lifecycle_scratch=args.lifecycle_scratch_root, contract=contract,
+            formal_revision=formal_revision, overlay_revision=args.overlay_revision,
+            parents=parents, capabilities=evaluation_caps,
+            review_step="authorize_single_final_rankic_evaluation",
+        )
+        evaluation_result = output / "FINAL_EVALUATION_RESULT.json"
+        evaluation = _read(evaluation_result)
+        if evaluation.get("status") != "complete":
+            raise ContractError("Final evaluation result is incomplete")
+        _register(
+            study_root, run_id=run_id, stage="final_evaluation",
+            result=evaluation_result, parents=parents,
+            artifacts=(("final_evaluation", evaluation_result),),
+        )
     atomic_write_json(args.progress_path, {
         "schema_version": "intraday_ml_full_lifecycle_progress_v1",
         "status": "running", "completed_units": 3, "total_units": 5,
@@ -809,24 +779,27 @@ def main() -> int:
     })
 
     manifest = _read(manifest_path); active = manifest["active_artifacts"]
-    parents = [
-        _artifact(active, "development_validation_result"),
-        _artifact(active, "design_freeze"),
-        _artifact(active, "final_prediction_result"),
-        _artifact(active, "final_evaluation"),
-    ]
-    run_id, run_root, output = _run_stage(
-        stage="result_build", study_root=study_root,
-        lifecycle_scratch=args.lifecycle_scratch_root, contract=contract,
-        formal_revision=formal_revision, overlay_revision=args.overlay_revision,
-        parents=parents, capabilities=_resource_capabilities(contract),
-        review_step="authorize_result_build",
-    )
-    result = output / "ML_STUDY_RESULT.json"
-    _register(
-        study_root, run_id=run_id, stage="result_build", result=result,
-        parents=parents, artifacts=(("ml_study_result", result),),
-    )
+    if "ml_study_result" in active:
+        result = _verified_artifact_path(active, "ml_study_result")
+    else:
+        parents = [
+            _artifact(active, "development_validation_result"),
+            _artifact(active, "design_freeze"),
+            _artifact(active, "final_prediction_result"),
+            _artifact(active, "final_evaluation"),
+        ]
+        run_id, run_root, output = _run_stage(
+            stage="result_build", study_root=study_root,
+            lifecycle_scratch=args.lifecycle_scratch_root, contract=contract,
+            formal_revision=formal_revision, overlay_revision=args.overlay_revision,
+            parents=parents, capabilities=_resource_capabilities(contract),
+            review_step="authorize_development_only_result_build",
+        )
+        result = output / "ML_STUDY_RESULT.json"
+        _register(
+            study_root, run_id=run_id, stage="result_build", result=result,
+            parents=parents, artifacts=(("ml_study_result", result),),
+        )
     atomic_write_json(args.progress_path, {
         "schema_version": "intraday_ml_full_lifecycle_progress_v1",
         "status": "running", "completed_units": 4, "total_units": 5,
@@ -866,6 +839,12 @@ def main() -> int:
         "sealed_prediction_manifest_path": str(Path(active["sealed_prediction_manifest"]["path"])),
         "sealed_prediction_manifest_file_sha256": sha256_file(Path(active["sealed_prediction_manifest"]["path"])),
         "sealed_prediction_logical_sha256": _read(Path(active["sealed_prediction_manifest"]["path"]))["logical_sha256"],
+        "development_only_refit_manifest_path": str(Path(active["development_only_refit_manifest"]["path"])),
+        "development_only_refit_manifest_sha256": sha256_file(Path(active["development_only_refit_manifest"]["path"])),
+        "prediction_immutability_audit_path": str(Path(active["prediction_immutability_audit"]["path"])),
+        "prediction_immutability_audit_sha256": sha256_file(Path(active["prediction_immutability_audit"]["path"])),
+        "final_label_access_review_path": str(Path(active["final_label_access_review"]["path"])),
+        "final_label_access_review_sha256": sha256_file(Path(active["final_label_access_review"]["path"])),
         "final_label_capability_manifest": str(final_cap_manifest),
         "final_label_capability_opened_at_utc": _read(final_cap_manifest)["opened_at_utc"],
         "final_evaluation_path": str(Path(active["final_evaluation"]["path"])),
@@ -875,6 +854,10 @@ def main() -> int:
         "validation_result_sha256": sha256_file(validation),
         "DEVELOPMENT_COMPLETE": True, "FULL_LIFECYCLE_COMPLETE": True,
         "VALIDATOR_PASSED": True, "required_family_count": 14,
+        "BRIDGE_EXECUTED": False, "REFIT_SCOPE": "development_only",
+        "FINAL_EVALUATION_COUNT": 1,
+        "bridge_capability_mounted": False,
+        "pre_override_bridge_capability_preserved_as_failure_evidence": True,
         "random_forest_counts": {"candidate": 0, "task": 0, "dependency": 0, "dispatch": 0, "artifact": 0, "parent": 0, "output_target": 0},
         "adaboost_counts": {"candidate": 0, "task": 0, "dependency": 0, "dispatch": 0, "artifact": 0, "parent": 0, "output_target": 0},
     })
@@ -882,7 +865,10 @@ def main() -> int:
     evidence.mkdir(exist_ok=True)
     evidence_files = [
         overlay_audit, Path(active["design_freeze"]["path"]),
+        Path(active["development_only_refit_manifest"]["path"]),
         Path(active["sealed_prediction_manifest"]["path"]),
+        Path(active["prediction_immutability_audit"]["path"]),
+        Path(active["final_label_access_review"]["path"]), final_cap_manifest,
         Path(active["final_evaluation"]["path"]), result, validation, pointer,
         args.xgboost_equivalence_audit, args.hist_gbrt_reconciliation,
     ]
@@ -892,6 +878,9 @@ def main() -> int:
     sums.write_text("".join(
         f"{sha256_file(path)}  {path}\n" for path in evidence_files
     ), encoding="utf-8")
+    for path in evidence_files:
+        if not path.is_file() or sha256_file(path) not in sums.read_text(encoding="utf-8"):
+            raise ContractError(f"full-lifecycle evidence checksum verification failed: {path}")
     atomic_write_json(args.progress_path, {
         "schema_version": "intraday_ml_full_lifecycle_progress_v1",
         "status": "complete", "completed_units": 5, "total_units": 5,

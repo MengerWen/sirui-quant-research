@@ -52,6 +52,8 @@ def main() -> int:
         result.update({
             "joined_path": str(joined_path.resolve()), "joined_sha256": sha256_file(joined_path),
             "daily_path": str(daily_path.resolve()), "daily_sha256": sha256_file(daily_path),
+            "evaluation_metric": "RankIC", "FINAL_EVALUATION_COUNT": 1,
+            "BRIDGE_EXECUTED": False, "REFIT_SCOPE": "development_only",
         })
         result_path = args.output_root / "FINAL_EVALUATION_RESULT.json"
         atomic_write_json(result_path, result)

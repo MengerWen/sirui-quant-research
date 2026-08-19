@@ -54,6 +54,9 @@ def main() -> int:
             != "intraday_ml_development_validation_result_v1"
             or development_validation.get("status") != "pass"
             or development_validation.get("PARENT_ELIGIBILITY_SCOPE") != "design_freeze_only"
+            or result.get("BRIDGE_EXECUTED") is not False
+            or result.get("REFIT_SCOPE") != "development_only"
+            or result.get("FINAL_EVALUATION_COUNT") != 1
         ):
             raise ContractError("study result identity/status differs")
         included = list(result.get("included_run_ids", []))
@@ -75,6 +78,43 @@ def main() -> int:
             manifest["runs"],
             development_validation_sha256=development_validation_sha256,
         )
+        active = manifest.get("active_artifacts", {})
+        prediction_artifact = active.get("final_prediction_result", {})
+        refit_artifact = active.get("development_only_refit_manifest", {})
+        evaluation_artifact = active.get("final_evaluation", {})
+        prediction_payload = json.loads(
+            Path(str(prediction_artifact.get("path", ""))).read_text(encoding="utf-8")
+        )
+        refit_payload = json.loads(
+            Path(str(refit_artifact.get("path", ""))).read_text(encoding="utf-8")
+        )
+        evaluation_payload = json.loads(
+            Path(str(evaluation_artifact.get("path", ""))).read_text(encoding="utf-8")
+        )
+        final_prediction_runs = [
+            run for run in manifest["runs"]
+            if run.get("stage") == "final_prediction"
+            and run.get("status") == "complete"
+            and run.get("validator_passed") is True
+        ]
+        if (
+            len(final_prediction_runs) != 1
+            or any(
+                "bridge" in str(item.get("role", "")).lower()
+                for item in (
+                    *final_prediction_runs[0].get("parent_artifacts", ()),
+                    *final_prediction_runs[0].get("artifacts", ()),
+                )
+            )
+            or prediction_payload.get("BRIDGE_EXECUTED") is not False
+            or prediction_payload.get("REFIT_SCOPE") != "development_only"
+            or refit_payload.get("BRIDGE_EXECUTED") is not False
+            or refit_payload.get("REFIT_SCOPE") != "development_only"
+            or refit_payload.get("fit_date_count") != 292
+            or evaluation_payload.get("evaluation_metric") != "RankIC"
+            or evaluation_payload.get("FINAL_EVALUATION_COUNT") != 1
+        ):
+            raise ContractError("Development-only refit/evaluation artifacts differ")
         eligible_by_id = {
             run["run_id"]: run for run in manifest["runs"] if run.get("eligible_as_parent")
         }
@@ -100,6 +140,9 @@ def main() -> int:
             "required_stages": list(FULL_LIFECYCLE_REQUIRED_STAGES),
             "manifest_prefix_and_parent_chain_valid": True,
             "freeze_prediction_evaluation_order_valid": True,
+            "BRIDGE_EXECUTED": False,
+            "REFIT_SCOPE": "development_only",
+            "FINAL_EVALUATION_COUNT": 1,
             **semantics,
             "required_family_inventory": list(bundle.required_families),
             "excluded_family_inventory": list(bundle.excluded_families),
@@ -110,7 +153,7 @@ def main() -> int:
             "adaboost_artifact_count": 0,
             "adaboost_parent_artifact_count": 0,
             "study_identity": bundle.identity["study_identity"],
-            "final_label_capability_open": False,
+            "final_label_capability_open": True,
         }
         validation_path = args.output_root / "VALIDATION_RESULT.json"
         atomic_write_json(validation_path, validation)

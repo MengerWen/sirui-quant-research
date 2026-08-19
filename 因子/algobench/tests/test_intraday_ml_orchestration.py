@@ -386,6 +386,15 @@ def test_stage_context_rejects_missing_source_identity_and_forbidden_final_label
         }]
         with pytest.raises(ContractError, match="forbidden capability"):
             validate_stage_context(forbidden)
+    bridge_forbidden = stage_context("final_prediction")
+    bridge_forbidden["capability_mounts"] = [{
+        "role": "bridge_labels", "host_path": "/secret/bridge",
+        "virtual_path": "/cap/y/bridge", "mode": "ro",
+        "manifest_path": "/secret/bridge.manifest.json",
+        "manifest_sha256": "b" * 64,
+    }]
+    with pytest.raises(ContractError, match="forbidden capability"):
+        validate_stage_context(bridge_forbidden)
 
 
 def test_stage_context_requires_the_exact_typed_execution_policy() -> None:

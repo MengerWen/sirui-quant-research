@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from algobench.ml import final_pipeline
-from algobench.ml.final_pipeline import fit_bridge_and_generate_final_predictions
+from algobench.ml.final_pipeline import fit_development_only_and_generate_final_predictions
 
 
 class _Predictor:
@@ -26,7 +26,7 @@ def _weekdays(start: date, end: date) -> list[str]:
     return values
 
 
-def test_bridge_fit_and_final_prediction_is_single_fit_universe_and_label_blind(tmp_path: Path, monkeypatch) -> None:
+def test_development_only_refit_and_final_prediction_is_label_blind(tmp_path: Path, monkeypatch) -> None:
     development = _weekdays(date(2025, 1, 2), date(2026, 3, 20))[:292]
     blackout = _weekdays(date(2026, 3, 23), date(2026, 3, 27))
     bridge = ["2026-03-30", "2026-03-31"]
@@ -69,16 +69,19 @@ def test_bridge_fit_and_final_prediction_is_single_fit_universe_and_label_blind(
         "single_factor_signs": {name: 1 for name in feature_ids},
         "single_factor_order": feature_ids,
     }
-    review = {"step_id": "bridge_access", "verdict": "advance", "freeze_sha256": "f" * 64}
     output = tmp_path / "output"
-    result = fit_bridge_and_generate_final_predictions(
-        freeze, review, manifest_path,
+    result = fit_development_only_and_generate_final_predictions(
+        freeze, manifest_path,
         development_feature_root=tmp_path / "x-dev", development_label_root=tmp_path / "y-dev",
-        bridge_feature_root=tmp_path / "x-bridge", bridge_label_root=tmp_path / "y-bridge",
         final_feature_root=tmp_path / "x-final", output_root=output,
     )
     assert result["status"] == "complete" and result["final_label_values_opened"] is False
-    assert len(fit_calls) == 1 and fit_calls[0][0] == 294 * 3
+    assert result["BRIDGE_EXECUTED"] is False
+    assert result["REFIT_SCOPE"] == "development_only"
+    assert len(fit_calls) == 1 and fit_calls[0][0] == 292 * 3
+    refit = json.loads((output / "DEVELOPMENT_ONLY_REFIT_MANIFEST.json").read_text(encoding="utf-8"))
+    assert refit["BRIDGE_EXECUTED"] is False
+    assert refit["fit_date_count"] == 292
     prediction = pd.read_parquet(output / f"predictions/{pipeline}.parquet")
     assert len(prediction) == 55 * 3 and prediction["date"].nunique() == 55
     assert tuple(sorted(prediction["date"].unique())) == tuple(final[:55])

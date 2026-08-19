@@ -28,6 +28,16 @@ def test_design_schema_adapter_is_audited_as_operational_not_scientific() -> Non
     assert path not in module.OVERLAY_RELEVANT_SCIENTIFIC_PATHS
 
 
+def test_controller_has_no_bridge_capability_execution_path() -> None:
+    source = (ROOT / "scripts/run_intraday_ml_full_lifecycle_controller.py").read_text(
+        encoding="utf-8"
+    )
+    assert 'role="bridge"' not in source
+    assert '"bridge_features"' not in source
+    assert '"bridge_labels"' not in source
+    assert '"bridge_access_review"' not in source
+
+
 def test_prediction_audit_resolves_sandbox_paths_and_seals_complete_dates(
     tmp_path: Path,
 ) -> None:

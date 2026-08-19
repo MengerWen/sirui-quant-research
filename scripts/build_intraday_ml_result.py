@@ -45,6 +45,12 @@ def main() -> int:
             development_validation_path.read_text(encoding="utf-8")
         )
         development_validation_sha256 = sha256_file(development_validation_path)
+        prediction = json.loads(
+            parent_path(context, "final_prediction_result").read_text(encoding="utf-8")
+        )
+        evaluation = json.loads(
+            parent_path(context, "final_evaluation").read_text(encoding="utf-8")
+        )
         if (
             development_validation.get("schema_version")
             != "intraday_ml_development_validation_result_v1"
@@ -55,6 +61,15 @@ def main() -> int:
             or development_validation.get("FINAL_LABEL_CAPABILITY_OPEN") is not False
         ):
             raise ContractError("validated Development parent identity/scope differs")
+        if (
+            prediction.get("status") != "complete"
+            or prediction.get("BRIDGE_EXECUTED") is not False
+            or prediction.get("REFIT_SCOPE") != "development_only"
+            or evaluation.get("status") != "complete"
+            or evaluation.get("evaluation_metric") != "RankIC"
+            or evaluation.get("FINAL_EVALUATION_COUNT") != 1
+        ):
+            raise ContractError("Development-only Final prediction/evaluation contract differs")
         validate_full_lifecycle_stage_runs(
             manifest["runs"],
             development_validation_sha256=development_validation_sha256,
@@ -85,9 +100,12 @@ def main() -> int:
             "DEVELOPMENT_COMPLETE": True,
             "FULL_LIFECYCLE_COMPLETE": True,
             "VALIDATOR_PASSED": False,
+            "BRIDGE_EXECUTED": False,
+            "REFIT_SCOPE": "development_only",
+            "FINAL_EVALUATION_COUNT": 1,
             "random_forest_artifact_count": 0,
             "adaboost_artifact_count": 0,
-            "final_label_capability_open": False,
+            "final_label_capability_open": True,
         }
         path = args.output_root / "ML_STUDY_RESULT.json"
         atomic_write_json(path, result)

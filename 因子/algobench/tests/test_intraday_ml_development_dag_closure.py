@@ -227,16 +227,33 @@ def test_development_milestone_ignores_failed_audit_attempts() -> None:
     )["VALIDATOR_PASSED"] is True
 
 
-def test_full_lifecycle_validator_keeps_freeze_capability_and_final_boundary() -> None:
+def test_full_lifecycle_validator_enforces_development_only_refit_and_final_boundary() -> None:
     digest = "d" * 64
     stages = ("development_validate", "freeze", "final_prediction", "final_evaluation", "result_build")
     runs = [_completed_run(stage, index) for index, stage in enumerate(stages)]
     runs[1]["parent_artifacts"] = [{"role": "development_validation_result", "sha256": digest}]
-    runs[2]["parent_artifacts"] = [{"role": "bridge_access_review", "sha256": "b" * 64}]
+    runs[2]["parent_artifacts"] = [
+        {"role": "design_freeze", "sha256": "b" * 64},
+        {"role": "dataset_manifest", "sha256": "c" * 64},
+    ]
     runs[3]["parent_artifacts"] = [{"role": "final_label_access_review", "sha256": "f" * 64}]
-    assert validate_full_lifecycle_stage_runs(
+    semantics = validate_full_lifecycle_stage_runs(
         runs, development_validation_sha256=digest,
-    )["FULL_LIFECYCLE_COMPLETE"] is True
+    )
+    assert semantics["FULL_LIFECYCLE_COMPLETE"] is True
+    assert semantics["BRIDGE_EXECUTED"] is False
+    assert semantics["REFIT_SCOPE"] == "development_only"
+    assert semantics["FINAL_EVALUATION_COUNT"] == 1
+    bridge_parent = [dict(item) for item in runs]
+    bridge_parent[2] = dict(runs[2])
+    bridge_parent[2]["parent_artifacts"] = [
+        *runs[2]["parent_artifacts"],
+        {"role": "bridge_access_review", "sha256": "e" * 64},
+    ]
+    with pytest.raises(ContractError, match="Development-only"):
+        validate_full_lifecycle_stage_runs(
+            bridge_parent, development_validation_sha256=digest,
+        )
     for missing in ("freeze", "final_prediction", "final_evaluation"):
         with pytest.raises(ContractError):
             validate_full_lifecycle_stage_runs(

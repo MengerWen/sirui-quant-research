@@ -509,12 +509,28 @@ def validate_full_lifecycle_stage_runs(
         raise ContractError("full lifecycle temporal order differs")
     if _parent_hash(by_stage["freeze"], "development_validation_result") != development_validation_sha256:
         raise ContractError("freeze did not consume the exact validated Development parent")
-    if _parent_hash(by_stage["final_prediction"], "bridge_access_review") is None:
-        raise ContractError("final prediction capability review is absent")
+    prediction_parents = tuple(
+        str(item.get("role", ""))
+        for item in by_stage["final_prediction"].get("parent_artifacts", ())
+    )
+    if (
+        _parent_hash(by_stage["final_prediction"], "design_freeze") is None
+        or "dataset_manifest" not in prediction_parents
+        or any("bridge" in role.lower() for role in prediction_parents)
+    ):
+        raise ContractError("Development-only Final prediction parent contract differs")
     if _parent_hash(by_stage["final_evaluation"], "final_label_access_review") is None:
         raise ContractError("Final label capability review is absent")
+    final_attempts = [
+        item for item in runs if item.get("stage") == "final_evaluation"
+    ]
+    if len(final_attempts) != 1:
+        raise ContractError("Final evaluation must be executed exactly once")
     return {
         "DEVELOPMENT_COMPLETE": True,
         "FULL_LIFECYCLE_COMPLETE": True,
         "VALIDATOR_PASSED": True,
+        "BRIDGE_EXECUTED": False,
+        "REFIT_SCOPE": "development_only",
+        "FINAL_EVALUATION_COUNT": 1,
     }

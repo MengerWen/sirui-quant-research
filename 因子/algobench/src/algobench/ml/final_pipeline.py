@@ -1,4 +1,4 @@
-"""Freeze-bound Bridge refit and label-blind sealed Final prediction."""
+"""Freeze-bound Development-only refit and label-blind Final prediction."""
 
 from __future__ import annotations
 
@@ -14,9 +14,7 @@ import pandas as pd
 from .artifacts import atomic_write_json, sha256_file
 from .contracts import ContractError
 from .data import atomic_write_parquet
-from .freeze import authorize_label_role
 from .model_adapters import PredictiveCandidate, fit_checkpoint_group
-from .preprocessing import transform_target_day
 from .runner import seal_prediction_files
 from .weights import date_balanced_decay_weights
 
@@ -48,8 +46,6 @@ def _read_fit_day(
     label_root: Path,
     value: str,
     feature_ids: Sequence[str],
-    *,
-    bridge: bool,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     features = _read_feature_day(feature_root, value, feature_ids)
     label_path = _day_path(label_root, value)
@@ -61,16 +57,10 @@ def _read_fit_day(
     joined = features.merge(labels, on=["date", "code"], how="outer", indicator=True, validate="one_to_one")
     if not joined["_merge"].eq("both").all():
         raise ContractError(f"frozen fit X/y keys differ: {value}")
-    if bridge:
-        target = transform_target_day(
-            joined["raw_return"].to_numpy(dtype=np.float64), n_source_x_rows=len(joined),
-        ).values
-        label_valid = np.isfinite(joined["raw_return"].to_numpy(dtype=np.float64))
-    else:
-        if "target_mad_z" not in joined or "label_valid" not in joined:
-            raise ContractError(f"Development fit label fields absent: {value}")
-        target = joined["target_mad_z"].to_numpy(dtype=np.float64)
-        label_valid = joined["label_valid"].astype(bool).to_numpy()
+    if "target_mad_z" not in joined or "label_valid" not in joined:
+        raise ContractError(f"Development fit label fields absent: {value}")
+    target = joined["target_mad_z"].to_numpy(dtype=np.float64)
+    label_valid = joined["label_valid"].astype(bool).to_numpy()
     eligible = (~joined["all_alpha_features_missing"].astype(bool).to_numpy()) & label_valid
     return (
         joined[list(feature_ids)].to_numpy(dtype=np.float64)[eligible],
@@ -92,23 +82,17 @@ def _candidate_from_spec(pipeline_id: str, spec: Mapping[str, Any]) -> Predictiv
     )
 
 
-def fit_bridge_and_generate_final_predictions(
+def fit_development_only_and_generate_final_predictions(
     freeze: Mapping[str, Any],
-    bridge_review: Mapping[str, Any],
     dataset_manifest_path: Path,
     *,
     development_feature_root: Path,
     development_label_root: Path,
-    bridge_feature_root: Path,
-    bridge_label_root: Path,
     final_feature_root: Path,
     output_root: Path,
     ae_device: str = "cpu",
     pspline_gram_row_block_size: int | None = None,
 ) -> dict[str, Any]:
-    authorize_label_role("bridge", freeze=freeze, review=bridge_review)
-    if bridge_review.get("freeze_sha256") not in {None, freeze.get("freeze_sha256")}:
-        raise ContractError("Bridge review references a different design freeze")
     manifest = json.loads(dataset_manifest_path.read_text(encoding="utf-8"))
     feature_ids = tuple(manifest.get("feature_ids", []))
     if len(feature_ids) != 127:
@@ -118,24 +102,18 @@ def fit_bridge_and_generate_final_predictions(
         raise ContractError("design freeze lacks exact specs for all Final pipelines")
     accepted = tuple(str(item) for item in manifest["accepted_dates"])
     development_dates = tuple(item for item in accepted if item <= "2026-03-20")
-    bridge_dates = tuple(item for item in accepted if "2026-03-30" <= item <= "2026-03-31")
     final_dates = tuple(
         item for item in accepted if "2026-04-01" <= item <= "2026-06-30"
     )[:55]
-    if len(development_dates) != 292 or len(bridge_dates) != 2 or len(final_dates) != 55:
-        raise ContractError("Development/Bridge/Final accepted-date partition differs")
+    if len(development_dates) != 292 or len(final_dates) != 55:
+        raise ContractError("Development/Final accepted-date partition differs")
 
     fit_x: list[np.ndarray] = []
     fit_y: list[np.ndarray] = []
     row_dates: list[np.ndarray] = []
     for value in development_dates:
         x, y, _, dates = _read_fit_day(
-            development_feature_root, development_label_root, value, feature_ids, bridge=False,
-        )
-        fit_x.append(x); fit_y.append(y); row_dates.append(dates)
-    for value in bridge_dates:
-        x, y, _, dates = _read_fit_day(
-            bridge_feature_root, bridge_label_root, value, feature_ids, bridge=True,
+            development_feature_root, development_label_root, value, feature_ids,
         )
         fit_x.append(x); fit_y.append(y); row_dates.append(dates)
     x_train = np.vstack(fit_x)
@@ -145,7 +123,7 @@ def fit_bridge_and_generate_final_predictions(
     if not isinstance(base_rows, Mapping) or set(base_rows) != set(freeze["final_pipelines"]):
         raise ContractError("design freeze lacks exact base config rows")
 
-    model_root = output_root / "bridge_fit/models"
+    model_root = output_root / "development_only_refit/models"
     prediction_root = output_root / "predictions"
     model_root.mkdir(parents=True, exist_ok=True)
     prediction_root.mkdir(parents=True, exist_ok=True)
@@ -189,9 +167,10 @@ def fit_bridge_and_generate_final_predictions(
         fit_records.append({
             "pipeline_id": pipeline_id, "candidate_id": candidate.candidate_id,
             "family": candidate.family, "half_life_H": candidate.half_life,
-            "fit_cutoff": "2026-03-31", "fit_date_count": 294,
+            "fit_cutoff": "2026-03-20", "fit_date_count": 292,
             "fit_row_count": len(x_train), "seeds": list(seeds),
             "single_joint_weight_normalization": True,
+            "refit_scope": "development_only", "bridge_executed": False,
             "model_path": str(model_path.resolve()), "model_sha256": sha256_file(model_path),
             "prediction_path": str(prediction_path.resolve()), "prediction_sha256": sha256_file(prediction_path),
         })
@@ -211,13 +190,17 @@ def fit_bridge_and_generate_final_predictions(
         ], axis=1))
     factor_prediction_path = prediction_root / "SIGNED_SINGLE_FACTOR_SCORES.parquet"
     atomic_write_parquet(pd.concat(factor_parts, ignore_index=True), factor_prediction_path)
-    bridge_manifest = {
-        "schema_version": "intraday_ml_bridge_fit_manifest_v1", "status": "complete",
-        "freeze_sha256": freeze["freeze_sha256"], "blackout_dates_used": [],
-        "final_labels_opened": False, "pipelines": fit_records,
+    refit_manifest = {
+        "schema_version": "intraday_ml_development_only_refit_manifest_v1",
+        "status": "complete", "freeze_sha256": freeze["freeze_sha256"],
+        "BRIDGE_EXECUTED": False, "REFIT_SCOPE": "development_only",
+        "bridge_capability_mounted": False, "bridge_labels_opened": False,
+        "blackout_dates_used": [], "final_labels_opened": False,
+        "fit_cutoff": "2026-03-20", "fit_date_count": 292,
+        "pipelines": fit_records,
     }
-    bridge_path = output_root / "BRIDGE_FIT_MANIFEST.json"
-    atomic_write_json(bridge_path, bridge_manifest)
+    refit_path = output_root / "DEVELOPMENT_ONLY_REFIT_MANIFEST.json"
+    atomic_write_json(refit_path, refit_manifest)
     sealed_path = output_root / "SEALED_PREDICTIONS.json"
     sealed = seal_prediction_files(
         freeze, prediction_files, sealed_path,
@@ -225,11 +208,13 @@ def fit_bridge_and_generate_final_predictions(
     )
     result = {
         "schema_version": "intraday_ml_final_prediction_result_v1", "status": "complete",
-        "bridge_fit_manifest_path": str(bridge_path.resolve()), "bridge_fit_manifest_sha256": sha256_file(bridge_path),
+        "development_only_refit_manifest_path": str(refit_path.resolve()),
+        "development_only_refit_manifest_sha256": sha256_file(refit_path),
         "sealed_prediction_manifest_path": str(sealed_path.resolve()),
         "sealed_prediction_manifest_sha256": sha256_file(sealed_path),
         "sealed_prediction_logical_sha256": sealed["logical_sha256"],
         "pipeline_count": len(prediction_files), "final_label_values_opened": False,
+        "BRIDGE_EXECUTED": False, "REFIT_SCOPE": "development_only",
         "single_factor_prediction_path": str(factor_prediction_path.resolve()),
         "single_factor_prediction_sha256": sha256_file(factor_prediction_path),
     }
