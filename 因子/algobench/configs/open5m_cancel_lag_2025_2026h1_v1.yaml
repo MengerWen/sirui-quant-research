@@ -1,0 +1,13 @@
+schema_version: open5m-cancel-lag-study-v1
+study_id: open5m_cancel_lag_sse_szse_2025_2026h1_v1
+start: "2025-01-02"
+end: "2026-06-30"
+factor_window_id: open5m_v1
+window_token: win_0930_0935
+evidence_start: "09:30:00"
+evidence_end_exclusive: "09:35:00"
+bin_width_ms: 10
+lag_end_exclusive_ms: 300000
+markets: [szse, sse, combined]
+include_calibration_dates: true
+predefined_peak_times: []
