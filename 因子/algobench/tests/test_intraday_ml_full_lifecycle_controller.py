@@ -39,6 +39,10 @@ def test_prediction_audit_resolves_sandbox_paths_and_seals_complete_dates(
         value.strftime("%Y-%m-%d")
         for value in pd.bdate_range("2026-04-01", "2026-06-30")[:55]
     ]
+    accepted_dates = [
+        value.strftime("%Y-%m-%d")
+        for value in pd.bdate_range("2026-04-01", "2026-06-30")[:60]
+    ]
     pipeline = pd.DataFrame({
         "date": dates, "code": ["000001"] * 55,
         "pipeline_id": ["p1"] * 55, "continuous_score": range(55),
@@ -56,7 +60,7 @@ def test_prediction_audit_resolves_sandbox_paths_and_seals_complete_dates(
         "freeze_sha256": "f" * 64, "final_pipelines": ["p1"],
     })
     dataset = tmp_path / "dataset.json"
-    atomic_write_json(dataset, {"accepted_dates": dates})
+    atomic_write_json(dataset, {"accepted_dates": accepted_dates})
     atomic_write_json(output / "SEALED_PREDICTIONS.json", {
         "freeze_sha256": "f" * 64, "logical_sha256": "s" * 64,
         "pipelines": [{

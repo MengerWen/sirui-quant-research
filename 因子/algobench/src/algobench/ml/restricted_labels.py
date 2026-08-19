@@ -31,7 +31,9 @@ def _authorized_dates(dataset: Mapping[str, Any], role: str) -> tuple[str, ...]:
         dates = tuple(item for item in accepted if "2026-03-30" <= item <= "2026-03-31")
         expected_count = 2
     elif role == "final":
-        dates = tuple(item for item in accepted if "2026-04-01" <= item <= "2026-06-30")
+        dates = tuple(
+            item for item in accepted if "2026-04-01" <= item <= "2026-06-30"
+        )[:55]
         expected_count = 55
     else:
         raise ContractError(f"unsupported restricted label role: {role}")

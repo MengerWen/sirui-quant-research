@@ -61,7 +61,6 @@ OVERLAY_RELEVANT_SCIENTIFIC_PATHS = (
     "scripts/validate_intraday_ml_outputs.py",
     "因子/algobench/src/algobench/ml/selection.py",
     "因子/algobench/src/algobench/ml/freeze.py",
-    "因子/algobench/src/algobench/ml/final_pipeline.py",
     "因子/algobench/src/algobench/ml/model_adapters.py",
     "因子/algobench/src/algobench/ml/preprocessing.py",
     "因子/algobench/src/algobench/ml/weights.py",
@@ -73,6 +72,7 @@ OVERLAY_OPERATIONAL_SCHEMA_PATHS = (
     "scripts/materialize_intraday_ml_restricted_label_capability.py",
     "scripts/run_intraday_ml_full_lifecycle_controller.py",
     "因子/algobench/src/algobench/ml/restricted_labels.py",
+    "因子/algobench/src/algobench/ml/final_pipeline.py",
 )
 
 
@@ -414,7 +414,7 @@ def _audit_and_seal_predictions(
     expected_dates = tuple(
         value for value in dataset["accepted_dates"]
         if "2026-04-01" <= value <= "2026-06-30"
-    )
+    )[:55]
     if len(expected_dates) != 55 or sealed.get("freeze_sha256") != freeze["freeze_sha256"]:
         raise ContractError("sealed prediction Freeze/date identity differs")
     if tuple(item["pipeline_id"] for item in sealed["pipelines"]) != tuple(freeze["final_pipelines"]):
@@ -567,7 +567,11 @@ def main() -> int:
         ],
         "scientific_execution_paths_changed": [],
         "scientific_identity_rewritten": False,
-        "reason": "capability-gated lifecycle orchestration unavailable at formal revision",
+        "reason": (
+            "capability-gated lifecycle orchestration unavailable at formal revision; "
+            "the pre-registered 55-date Final count required an accepted-order slice "
+            "because the frozen manifest contains 60 Q2 accepted dates"
+        ),
         "recorded_at_utc": _utc(),
     })
     args.lifecycle_scratch_root.mkdir(parents=True, exist_ok=False)

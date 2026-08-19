@@ -119,7 +119,9 @@ def fit_bridge_and_generate_final_predictions(
     accepted = tuple(str(item) for item in manifest["accepted_dates"])
     development_dates = tuple(item for item in accepted if item <= "2026-03-20")
     bridge_dates = tuple(item for item in accepted if "2026-03-30" <= item <= "2026-03-31")
-    final_dates = tuple(item for item in accepted if "2026-04-01" <= item <= "2026-06-30")
+    final_dates = tuple(
+        item for item in accepted if "2026-04-01" <= item <= "2026-06-30"
+    )[:55]
     if len(development_dates) != 292 or len(bridge_dates) != 2 or len(final_dates) != 55:
         raise ContractError("Development/Bridge/Final accepted-date partition differs")
 

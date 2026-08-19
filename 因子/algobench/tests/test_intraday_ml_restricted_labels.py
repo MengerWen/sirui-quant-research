@@ -28,7 +28,7 @@ def _write_json(path: Path, payload: dict[str, object]) -> Path:
 def _inputs(tmp_path: Path) -> dict[str, Path]:
     accepted = ["2026-03-30", "2026-03-31"] + [
         value.strftime("%Y-%m-%d")
-        for value in pd.bdate_range("2026-04-01", "2026-06-30")[:55]
+        for value in pd.bdate_range("2026-04-01", "2026-06-30")[:60]
     ]
     freeze = _write_json(tmp_path / "freeze.json", {
         "study_id": STUDY_ID, "freeze_sha256": "f" * 64,
@@ -167,4 +167,6 @@ def test_final_capability_requires_matching_sealed_prediction_identity(
     )
     assert manifest["date_count"] == 55
     assert manifest["final_predictions_sealed_before_open"] is True
+    accepted = json.loads(inputs["dataset"].read_text(encoding="utf-8"))["accepted_dates"]
+    assert manifest["dates"] == accepted[2:57]
     assert verify_restricted_label_capability(root)["logical_sha256"] == manifest["logical_sha256"]

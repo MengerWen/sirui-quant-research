@@ -30,8 +30,8 @@ def test_bridge_fit_and_final_prediction_is_single_fit_universe_and_label_blind(
     development = _weekdays(date(2025, 1, 2), date(2026, 3, 20))[:292]
     blackout = _weekdays(date(2026, 3, 23), date(2026, 3, 27))
     bridge = ["2026-03-30", "2026-03-31"]
-    final = _weekdays(date(2026, 4, 1), date(2026, 6, 30))[:55]
-    assert len(development) == 292 and len(final) == 55
+    final = _weekdays(date(2026, 4, 1), date(2026, 6, 30))[:60]
+    assert len(development) == 292 and len(final) == 60
     feature_ids = [f"f{index:03d}" for index in range(127)]
     manifest_path = tmp_path / "MANIFEST.json"
     manifest_path.write_text(json.dumps({
@@ -81,3 +81,4 @@ def test_bridge_fit_and_final_prediction_is_single_fit_universe_and_label_blind(
     assert len(fit_calls) == 1 and fit_calls[0][0] == 294 * 3
     prediction = pd.read_parquet(output / f"predictions/{pipeline}.parquet")
     assert len(prediction) == 55 * 3 and prediction["date"].nunique() == 55
+    assert tuple(sorted(prediction["date"].unique())) == tuple(final[:55])
