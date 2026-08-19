@@ -165,8 +165,8 @@ def test_sealed_parquet_evaluator_checks_hashes_before_first_label_access(tmp_pa
     prediction.to_parquet(prediction_path, index=False)
     for value in dates:
         pd.DataFrame({
-            "date": value, "code": [f"{index:06d}" for index in range(1000)],
-            "raw_return": np.linspace(-0.1, 0.1, 1000),
+            "date": value, "code": [f"{index:06d}" for index in range(1001)],
+            "raw_return": np.linspace(-0.1, 0.1, 1001),
         }).to_parquet(label_root / f"date={value}.parquet", index=False)
     sealed = seal_prediction_files(freeze, {"ridge": prediction_path}, tmp_path / "SEALED.json")
     review = {

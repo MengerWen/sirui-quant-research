@@ -372,9 +372,12 @@ def evaluate_sealed_prediction_parquets(
             label = pd.read_parquet(label_path, columns=["date", "code", "raw_return"])
             if label.duplicated(["date", "code"]).any():
                 raise ContractError(f"Final label keys are duplicated: {value}")
-            joined = pred_day.merge(label, on=["date", "code"], how="outer", indicator=True, validate="one_to_one")
+            # Sealed predictions contain exactly the pre-label eligible feature
+            # rows.  The Final label shard contains the full daily universe, so
+            # label-only rows are expected and must not force prediction changes.
+            joined = pred_day.merge(label, on=["date", "code"], how="left", indicator=True, validate="one_to_one")
             if not joined["_merge"].eq("both").all():
-                raise ContractError(f"Final prediction/label key coverage differs: {pipeline}/{value}")
+                raise ContractError(f"sealed Final prediction key lacks a label: {pipeline}/{value}")
             valid = joined["prediction_valid"].astype(bool) & np.isfinite(joined["raw_return"])
             if int(valid.sum()) < minimum_cross_section_count(len(joined)):
                 raise ContractError(f"Final data-valid coverage failed: {pipeline}/{value}")

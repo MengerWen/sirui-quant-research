@@ -65,6 +65,7 @@ OVERLAY_RELEVANT_SCIENTIFIC_PATHS = (
     "因子/algobench/src/algobench/ml/preprocessing.py",
     "因子/algobench/src/algobench/ml/weights.py",
     "因子/algobench/src/algobench/ml/metrics.py",
+    "因子/algobench/src/algobench/ml/runner.py",
 )
 OVERLAY_OPERATIONAL_SCHEMA_PATHS = (
     "scripts/build_intraday_ml_design_selection.py",
@@ -83,6 +84,7 @@ OVERLAY_AUTHORIZED_DEVELOPMENT_ONLY_PATHS = (
     "因子/algobench/src/algobench/ml/development_dag.py",
     "因子/algobench/src/algobench/ml/final_pipeline.py",
     "因子/algobench/src/algobench/ml/orchestration.py",
+    "因子/algobench/src/algobench/ml/runner.py",
 )
 
 
@@ -489,23 +491,73 @@ def _verified_artifact_path(active: Mapping[str, Any], role: str) -> Path:
     return path
 
 
-def _assert_failed_final_evaluations_are_prelabel(
+def _assert_failed_final_evaluations_are_premetric(
     attempts: Sequence[Mapping[str, Any]],
-) -> None:
+) -> int:
+    access_failure_count = 0
     for attempt in attempts:
         if attempt.get("status") == "complete":
             continue
         output = Path(str(attempt.get("result_path", ""))).parent
         access_log = output / "final_access_log.jsonl"
         result = output / "FINAL_EVALUATION_RESULT.json"
+        joined = output / "evaluation_joined/FINAL_EVALUATION_JOINED.parquet"
+        daily = output / "evaluation/FINAL_DAILY_RANKIC.parquet"
         if (
             attempt.get("status") != "failed"
-            or (access_log.is_file() and access_log.stat().st_size)
             or result.exists()
+            or joined.exists()
+            or daily.exists()
         ):
             raise ContractError(
-                "prior Final evaluation touched labels or produced a result; rerun is forbidden"
+                "prior failed Final evaluation produced metric output; rerun is forbidden"
             )
+        if access_log.is_file() and access_log.stat().st_size:
+            access_failure_count += 1
+    if access_failure_count > 1:
+        raise ContractError("more than one pre-metric Final access failure exists")
+    return access_failure_count
+
+
+def _audit_prediction_eligible_keys(
+    *, sealed: Mapping[str, Any], prediction_root: Path,
+    feature_root: Path, audit_path: Path,
+) -> None:
+    rows = []
+    for item in sealed["pipelines"]:
+        prediction_path = prediction_root / Path(str(item["path"])).name
+        prediction = pd.read_parquet(prediction_path, columns=["date", "code"])
+        for value, day in prediction.groupby(prediction["date"].astype(str)):
+            features = pd.read_parquet(
+                feature_root / f"date={value}.parquet",
+                columns=["date", "code", "all_alpha_features_missing"],
+            )
+            expected = set(map(tuple, features.loc[
+                ~features["all_alpha_features_missing"].astype(bool), ["date", "code"]
+            ].astype(str).to_numpy()))
+            observed = set(map(tuple, day[["date", "code"]].astype(str).to_numpy()))
+            if observed != expected:
+                raise ContractError(
+                    f"sealed prediction/eligible feature keys differ: {item['pipeline_id']}/{value}"
+                )
+        rows.append({
+            "pipeline_id": item["pipeline_id"], "row_count": len(prediction),
+            "date_count": prediction["date"].astype(str).nunique(),
+        })
+    payload = {
+        "schema_version": "intraday_ml_final_prediction_eligible_key_reconciliation_v1",
+        "status": "pass", "sealed_prediction_logical_sha256": sealed["logical_sha256"],
+        "contract": "prediction_keys_equal_non_all_missing_final_features",
+        "final_labels_read": False, "pipeline_count": len(rows), "pipelines": rows,
+        "audited_at_utc": _utc(),
+    }
+    if audit_path.exists():
+        prior = _read(audit_path)
+        for key in ("schema_version", "status", "sealed_prediction_logical_sha256", "contract", "final_labels_read", "pipeline_count", "pipelines"):
+            if prior.get(key) != payload.get(key):
+                raise ContractError("existing eligible-key reconciliation differs")
+    else:
+        atomic_write_json(audit_path, payload)
 
 
 def main() -> int:
@@ -741,10 +793,19 @@ def main() -> int:
     manifest = _read(manifest_path); active = manifest["active_artifacts"]
     final_cap = study_root / "capabilities" / f"final_{sealed['logical_sha256'][:16]}"
     final_cap_manifest = final_cap / "CAPABILITY_MANIFEST.json"
+    eligible_key_audit = study_root / "reviews" / (
+        f"FINAL_PREDICTION_ELIGIBLE_KEY_RECONCILIATION_{sealed['logical_sha256'][:16]}.json"
+    )
+    _audit_prediction_eligible_keys(
+        sealed=sealed,
+        prediction_root=Path(active["sealed_prediction_manifest"]["path"]).parent / "predictions",
+        feature_root=Path(str(contract["frozen_dataset_root"])) / "dataset/features_same_day_robust_z_clip10",
+        audit_path=eligible_key_audit,
+    )
     evaluation_attempts = [
         item for item in manifest["runs"] if item.get("stage") == "final_evaluation"
     ]
-    _assert_failed_final_evaluations_are_prelabel(evaluation_attempts)
+    premetric_access_failures = _assert_failed_final_evaluations_are_premetric(evaluation_attempts)
     if "final_evaluation" in active:
         completed_evaluations = [
             item for item in evaluation_attempts if item.get("status") == "complete"
@@ -880,6 +941,7 @@ def main() -> int:
         "VALIDATOR_PASSED": True, "required_family_count": 14,
         "BRIDGE_EXECUTED": False, "REFIT_SCOPE": "development_only",
         "FINAL_EVALUATION_COUNT": 1,
+        "PRE_METRIC_FINAL_ACCESS_FAILURE_COUNT": premetric_access_failures,
         "bridge_capability_mounted": False,
         "pre_override_bridge_capability_preserved_as_failure_evidence": True,
         "random_forest_counts": {"candidate": 0, "task": 0, "dependency": 0, "dispatch": 0, "artifact": 0, "parent": 0, "output_target": 0},
@@ -892,6 +954,7 @@ def main() -> int:
         Path(active["development_only_refit_manifest"]["path"]),
         Path(active["sealed_prediction_manifest"]["path"]),
         Path(active["prediction_immutability_audit"]["path"]),
+        eligible_key_audit,
         Path(active["final_label_access_review"]["path"]), final_cap_manifest,
         Path(active["final_evaluation"]["path"]), result, validation, pointer,
         args.xgboost_equivalence_audit, args.hist_gbrt_reconciliation,

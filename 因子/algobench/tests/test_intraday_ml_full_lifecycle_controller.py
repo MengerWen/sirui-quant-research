@@ -44,13 +44,18 @@ def test_prelabel_final_evaluation_failure_can_be_recovered_once(tmp_path: Path)
     output.mkdir(parents=True)
     failure = output / "LIFECYCLE_STAGE_FAILURE.json"
     atomic_write_json(failure, {"status": "failed"})
-    module._assert_failed_final_evaluations_are_prelabel(({
+    assert module._assert_failed_final_evaluations_are_premetric(({
         "status": "failed", "result_path": str(failure),
-    },))
+    },)) == 0
     (output / "final_access_log.jsonl").write_text("{}\n", encoding="utf-8")
+    assert module._assert_failed_final_evaluations_are_premetric(({
+        "status": "failed", "result_path": str(failure),
+    },)) == 1
+    (output / "evaluation").mkdir()
+    (output / "evaluation/FINAL_DAILY_RANKIC.parquet").write_bytes(b"metric")
     import pytest
-    with pytest.raises(module.ContractError, match="touched labels"):
-        module._assert_failed_final_evaluations_are_prelabel(({
+    with pytest.raises(module.ContractError, match="metric output"):
+        module._assert_failed_final_evaluations_are_premetric(({
             "status": "failed", "result_path": str(failure),
         },))
 

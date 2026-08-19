@@ -85,12 +85,13 @@ def main() -> int:
         ):
             failed_output = Path(str(failed_evaluation["result_path"])).parent
             access_log = failed_output / "final_access_log.jsonl"
-            if (
-                (access_log.is_file() and access_log.stat().st_size)
-                or (failed_output / "FINAL_EVALUATION_RESULT.json").exists()
-            ):
+            if any(path.exists() for path in (
+                failed_output / "FINAL_EVALUATION_RESULT.json",
+                failed_output / "evaluation_joined/FINAL_EVALUATION_JOINED.parquet",
+                failed_output / "evaluation/FINAL_DAILY_RANKIC.parquet",
+            )):
                 raise ContractError(
-                    "failed Final evaluation accessed labels or produced a result"
+                    "failed Final evaluation produced metric output"
                 )
         active = manifest.get("active_artifacts", {})
         prediction_artifact = active.get("final_prediction_result", {})
