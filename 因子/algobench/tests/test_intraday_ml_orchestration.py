@@ -430,6 +430,15 @@ def test_development_validation_can_parent_freeze_but_not_final_directly() -> No
     validate_stage_context(freeze)
 
 
+def test_full_validator_mounts_the_read_only_study_tree(tmp_path: Path) -> None:
+    context = stage_context("validate")
+    context_path = tmp_path / "STAGE_CONTEXT.json"
+    context_path.write_text(json.dumps(context), encoding="utf-8")
+    rendered = render_stage_business_launcher(context, context_path=context_path)
+    assert rendered.count("/app/study_tree") == 2
+    assert "/study" in rendered
+
+
 def test_source_preflight_is_the_only_stage_that_can_start_without_source_review() -> None:
     validate_stage_context(stage_context("source_preflight"))
     for stage in STAGE_SPECS:

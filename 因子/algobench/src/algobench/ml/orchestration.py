@@ -521,7 +521,7 @@ def render_launcher(
             "--ro-bind", str(PurePosixPath(ctx["study_root"]) / "registry.jsonl"),
             "/app/study/registry.jsonl",
         ))
-    if stage == "development_validate":
+    if stage in {"development_validate", "validate"}:
         bwrap.extend(("--ro-bind", ctx["study_root"], "/app/study_tree"))
     if gpu_device_stage:
         bwrap.extend((

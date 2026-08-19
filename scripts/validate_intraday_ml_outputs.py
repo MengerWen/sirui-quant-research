@@ -31,6 +31,16 @@ def main() -> int:
         context = load_virtual_stage_context(args.stage_context, stage="validate")
         configure_stage_runtime(args, stage="validate")
         progress = Progress(context, total_units=1)
+        host_study_root = Path(str(context["study_root"]))
+        virtual_study_root = Path("/app/study_tree")
+
+        def study_path(value: str | Path) -> Path:
+            path = Path(value)
+            try:
+                return virtual_study_root / path.relative_to(host_study_root)
+            except ValueError:
+                return path
+
         manifest_path = Path("/app/study/STUDY_MANIFEST.json")
         result_path = parent_path(context, "ml_study_result")
         registry_path = Path("/app/study/registry.jsonl")
@@ -83,7 +93,7 @@ def main() -> int:
             if run.get("stage") == "final_evaluation"
             and run.get("status") == "failed"
         ):
-            failed_output = Path(str(failed_evaluation["result_path"])).parent
+            failed_output = study_path(str(failed_evaluation["result_path"])).parent
             access_log = failed_output / "final_access_log.jsonl"
             if any(path.exists() for path in (
                 failed_output / "FINAL_EVALUATION_RESULT.json",
@@ -98,13 +108,13 @@ def main() -> int:
         refit_artifact = active.get("development_only_refit_manifest", {})
         evaluation_artifact = active.get("final_evaluation", {})
         prediction_payload = json.loads(
-            Path(str(prediction_artifact.get("path", ""))).read_text(encoding="utf-8")
+            study_path(str(prediction_artifact.get("path", ""))).read_text(encoding="utf-8")
         )
         refit_payload = json.loads(
-            Path(str(refit_artifact.get("path", ""))).read_text(encoding="utf-8")
+            study_path(str(refit_artifact.get("path", ""))).read_text(encoding="utf-8")
         )
         evaluation_payload = json.loads(
-            Path(str(evaluation_artifact.get("path", ""))).read_text(encoding="utf-8")
+            study_path(str(evaluation_artifact.get("path", ""))).read_text(encoding="utf-8")
         )
         final_prediction_runs = [
             run for run in manifest["runs"]
@@ -134,15 +144,20 @@ def main() -> int:
             run["run_id"]: run for run in manifest["runs"] if run.get("eligible_as_parent")
         }
         for run in manifest["runs"]:
-            if not Path(run["result_path"]).is_file() or sha256_file(run["result_path"]) != run["result_sha256"]:
+            run_result = study_path(str(run["result_path"]))
+            if not run_result.is_file() or sha256_file(run_result) != run["result_sha256"]:
                 raise ContractError(f"registered run result differs: {run['run_id']}")
             for parent in run.get("parent_artifacts", []):
                 producer = eligible_by_id.get(parent.get("producer_run_id"))
                 if producer is None or producer["registered_at_utc"] >= run["registered_at_utc"]:
                     raise ContractError(f"parent producer is absent/ineligible/non-prior: {run['run_id']}")
-                verify_declared_artifact(parent)
+                verify_declared_artifact(
+                    parent, path_override=study_path(str(parent["path"])),
+                )
             for artifact in run["artifacts"]:
-                verify_declared_artifact(artifact)
+                verify_declared_artifact(
+                    artifact, path_override=study_path(str(artifact["path"])),
+                )
         event_count = validate_registry(registry_path)
         if event_count != len(manifest["runs"]):
             raise ContractError("registry event count differs from registered terminated runs")
