@@ -55,7 +55,6 @@ SELECTION_ROLES = tuple(
     for role in MODEL_RESULT_ROLES
 )
 OVERLAY_RELEVANT_SCIENTIFIC_PATHS = (
-    "scripts/build_intraday_ml_design_selection.py",
     "scripts/generate_intraday_ml_final_predictions.py",
     "scripts/evaluate_intraday_ml_final_test.py",
     "scripts/build_intraday_ml_result.py",
@@ -67,6 +66,13 @@ OVERLAY_RELEVANT_SCIENTIFIC_PATHS = (
     "因子/algobench/src/algobench/ml/preprocessing.py",
     "因子/algobench/src/algobench/ml/weights.py",
     "因子/algobench/src/algobench/ml/metrics.py",
+)
+OVERLAY_OPERATIONAL_SCHEMA_PATHS = (
+    "scripts/build_intraday_ml_design_selection.py",
+    "scripts/freeze_intraday_ml_design.py",
+    "scripts/materialize_intraday_ml_restricted_label_capability.py",
+    "scripts/run_intraday_ml_full_lifecycle_controller.py",
+    "因子/algobench/src/algobench/ml/restricted_labels.py",
 )
 
 
@@ -534,6 +540,9 @@ def main() -> int:
         "formal_business_revision": formal_revision,
         "operational_overlay_revision": args.overlay_revision,
         "complete_diff_scope": list(changed),
+        "operational_schema_or_capability_paths": [
+            path for path in changed if path in OVERLAY_OPERATIONAL_SCHEMA_PATHS
+        ],
         "scientific_execution_paths_changed": [],
         "scientific_identity_rewritten": False,
         "reason": "capability-gated lifecycle orchestration unavailable at formal revision",

@@ -21,6 +21,13 @@ def _controller():
     return module
 
 
+def test_design_schema_adapter_is_audited_as_operational_not_scientific() -> None:
+    module = _controller()
+    path = "scripts/build_intraday_ml_design_selection.py"
+    assert path in module.OVERLAY_OPERATIONAL_SCHEMA_PATHS
+    assert path not in module.OVERLAY_RELEVANT_SCIENTIFIC_PATHS
+
+
 def test_prediction_audit_resolves_sandbox_paths_and_seals_complete_dates(
     tmp_path: Path,
 ) -> None:
