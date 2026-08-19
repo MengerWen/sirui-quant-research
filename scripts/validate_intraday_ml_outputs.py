@@ -74,8 +74,20 @@ def main() -> int:
         if not included or current_ids[:len(included)] != included:
             raise ContractError("study result is not an exact prefix of the append-only manifest")
         trailing = manifest["runs"][len(included):]
-        if len(trailing) != 1 or trailing[0].get("stage") != "result_build":
-            raise ContractError("validator requires exactly the registered result-build run after the result prefix")
+        if (
+            not trailing
+            or trailing[0].get("stage") != "result_build"
+            or trailing[0].get("status") != "complete"
+            or any(
+                item.get("stage") != "validate"
+                or item.get("status") != "failed"
+                or item.get("validator_passed") is not False
+                for item in trailing[1:]
+            )
+        ):
+            raise ContractError(
+                "result prefix tail must be one result-build followed only by failed validator evidence"
+            )
         if trailing[0].get("result_sha256") != sha256_file(result_path):
             raise ContractError("registered result-build hash differs from the declared study result")
         included_runs = manifest["runs"][:len(included)]
