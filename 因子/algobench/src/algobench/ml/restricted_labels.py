@@ -48,6 +48,23 @@ def _seal_tree_read_only(root: Path) -> None:
     os.chmod(root, 0o555)
 
 
+def _remove_incomplete_capability_root(root: Path) -> None:
+    """Remove only an unpublished empty shell left by interrupted publication."""
+
+    if root.is_symlink():
+        raise ContractError("restricted-label capability root must not be a symlink")
+    entries = tuple(root.rglob("*"))
+    if any(path.is_file() or path.is_symlink() for path in entries) or any(
+        path.relative_to(root).parts != ("labels",) for path in entries
+    ):
+        raise ContractError("existing restricted-label capability is not a verified publication")
+    if os.name != "nt":
+        for path in entries:
+            os.chmod(path, 0o755)
+        os.chmod(root, 0o755)
+    shutil.rmtree(root)
+
+
 def materialize_restricted_label_capability(
     *,
     role: str,
@@ -88,18 +105,20 @@ def materialize_restricted_label_capability(
     elif sealed_prediction_manifest_path is not None:
         raise ContractError("Bridge capability must not receive Final predictions")
     if capability_root.exists():
-        raise ContractError("restricted-label capability root already exists")
+        manifest_path = capability_root / "CAPABILITY_MANIFEST.json"
+        if manifest_path.is_file():
+            return verify_restricted_label_capability(capability_root)
+        _remove_incomplete_capability_root(capability_root)
 
     dates = _authorized_dates(dataset, role)
     source_label_root = (
         source_root / "output" / "intraday_labels" / LABEL_FAMILY / "shards"
     )
-    temporary = capability_root.with_name(
-        f".{capability_root.name}.tmp-{os.getpid()}"
-    )
-    if temporary.exists():
-        raise ContractError("restricted-label temporary root already exists")
-    label_root = temporary / "labels"
+    # This filesystem does not support atomic directory replacement reliably.
+    # Publish shards atomically into a unique root and write the manifest last;
+    # only a root with a verified manifest is an open capability.
+    capability_root.mkdir(parents=False)
+    label_root = capability_root / "labels"
     label_root.mkdir(parents=True)
     shards: list[dict[str, Any]] = []
     opened_at = datetime.now(timezone.utc).isoformat()
@@ -153,20 +172,19 @@ def materialize_restricted_label_capability(
             ),
         }
         manifest["logical_sha256"] = logical_hash(manifest)
-        atomic_write_json(temporary / "CAPABILITY_MANIFEST.json", manifest)
-        _seal_tree_read_only(temporary)
-        os.replace(temporary, capability_root)
+        atomic_write_json(capability_root / "CAPABILITY_MANIFEST.json", manifest)
+        _seal_tree_read_only(capability_root)
         return manifest
     except Exception:
-        if temporary.exists():
+        if capability_root.exists():
             if os.name != "nt":
-                for path in temporary.rglob("*"):
+                for path in capability_root.rglob("*"):
                     try:
                         os.chmod(path, 0o755 if path.is_dir() else 0o644)
                     except OSError:
                         pass
-                os.chmod(temporary, 0o755)
-            shutil.rmtree(temporary)
+                os.chmod(capability_root, 0o755)
+            shutil.rmtree(capability_root)
         raise
 
 

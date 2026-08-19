@@ -100,6 +100,35 @@ def test_bridge_capability_is_complete_hash_verified_and_read_only(
         assert all((path.stat().st_mode & 0o222) == 0 for path in root.rglob("*"))
 
 
+def test_bridge_capability_recovers_only_empty_unpublished_shell(
+    tmp_path: Path,
+) -> None:
+    inputs = _inputs(tmp_path)
+    review = _write_json(tmp_path / "review.json", {
+        "step_id": "bridge_access", "verdict": "advance",
+        "freeze_sha256": "f" * 64,
+    })
+    root = tmp_path / "bridge_capability"
+    (root / "labels").mkdir(parents=True)
+    if os.name != "nt":
+        os.chmod(root / "labels", 0o555)
+        os.chmod(root, 0o555)
+    first = materialize_restricted_label_capability(
+        role="bridge", study_id=STUDY_ID,
+        freeze_path=inputs["freeze"], review_path=review,
+        dataset_manifest_path=inputs["dataset"], source_root=inputs["source"],
+        capability_root=root,
+    )
+    second = materialize_restricted_label_capability(
+        role="bridge", study_id=STUDY_ID,
+        freeze_path=inputs["freeze"], review_path=review,
+        dataset_manifest_path=inputs["dataset"], source_root=inputs["source"],
+        capability_root=root,
+    )
+    assert first == second
+    assert verify_restricted_label_capability(root)["date_count"] == 2
+
+
 def test_final_capability_requires_matching_sealed_prediction_identity(
     tmp_path: Path,
 ) -> None:

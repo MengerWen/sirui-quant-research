@@ -471,6 +471,14 @@ def _artifact(active: Mapping[str, Any], role: str) -> Mapping[str, Any]:
     return item
 
 
+def _verified_artifact_path(active: Mapping[str, Any], role: str) -> Path:
+    item = _artifact(active, role)
+    path = Path(str(item.get("path", "")))
+    if not path.is_file() or sha256_file(path) != item.get("sha256"):
+        raise ContractError(f"active artifact identity differs: {role}")
+    return path
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--study-root", type=Path, required=True)
@@ -572,87 +580,107 @@ def main() -> int:
     })
 
     active = manifest["active_artifacts"]
-    payload, selection, gates, selection_log, ae_seed_replay, ae_seed_replay_audit = _run_design_selection(
-        study_root=study_root, contract=contract, manifest=manifest,
-        formal_revision=formal_revision,
-    )
-    freeze_review = study_root / "reviews/DESIGN_FREEZE_REVIEW.json"
-    review_inputs = [
-        _artifact(active, role) for role in (
-            "development_validation_result", "pbo_result",
-            "portfolio_diagnostics", "attribution_result",
+    if "design_freeze" in active:
+        resumed = {
+            role: _verified_artifact_path(active, role) for role in (
+                "design_freeze", "bridge_access_review", "automatic_selection",
+                "representation_gates", "design_freeze_payload", "design_freeze_review",
+                "design_selection_log", "autoencoder_seed_diagnostic_replay",
+                "autoencoder_seed_diagnostic_replay_audit",
+            )
+        }
+        freeze_path = resumed["design_freeze"]
+        freeze = _read(freeze_path)
+        bridge_review = resumed["bridge_access_review"]
+        bridge_review_payload = _read(bridge_review)
+        if (
+            freeze.get("study_id") != contract["study_id"]
+            or bridge_review_payload.get("verdict") != "advance"
+            or bridge_review_payload.get("freeze_sha256") != freeze.get("freeze_sha256")
+        ):
+            raise ContractError("registered Design Freeze resume identity differs")
+    else:
+        payload, selection, gates, selection_log, ae_seed_replay, ae_seed_replay_audit = _run_design_selection(
+            study_root=study_root, contract=contract, manifest=manifest,
+            formal_revision=formal_revision,
         )
-    ] + [{
-        "role": "design_freeze_payload", "path": str(payload),
-        "sha256": sha256_file(payload),
-    }, {
-        "role": "xgboost_attribution_replay_audit",
-        "path": str(args.xgboost_equivalence_audit),
-        "sha256": sha256_file(args.xgboost_equivalence_audit),
-    }, {
-        "role": "hist_gbrt_thread_reconciliation",
-        "path": str(args.hist_gbrt_reconciliation),
-        "sha256": sha256_file(args.hist_gbrt_reconciliation),
-    }, {
-        "role": "autoencoder_seed_diagnostic_replay_audit",
-        "path": str(ae_seed_replay_audit),
-        "sha256": sha256_file(ae_seed_replay_audit),
-    }]
-    _strict_review(
-        freeze_review, study_id=str(contract["study_id"]),
-        step_id="design_freeze", run_id="freeze_pending", revision=formal_revision,
-        inputs=review_inputs, checks=({
-            "check_id": "validated_development_parent", "status": "pass",
-            "evidence": sha256_file(Path(active["development_validation_result"]["path"])),
+        freeze_review = study_root / "reviews/DESIGN_FREEZE_REVIEW.json"
+        review_inputs = [
+            _artifact(active, role) for role in (
+                "development_validation_result", "pbo_result",
+                "portfolio_diagnostics", "attribution_result",
+            )
+        ] + [{
+            "role": "design_freeze_payload", "path": str(payload),
+            "sha256": sha256_file(payload),
         }, {
-            "check_id": "registered_selector_pbo_portfolio_attribution", "status": "pass",
-            "evidence": "all prerequisite hashes verified; replay attribution is audit-only",
+            "role": "xgboost_attribution_replay_audit",
+            "path": str(args.xgboost_equivalence_audit),
+            "sha256": sha256_file(args.xgboost_equivalence_audit),
         }, {
-            "check_id": "autoencoder_seed_evidence_fail_closed", "status": "pass",
-            "evidence": sha256_file(ae_seed_replay_audit),
+            "role": "hist_gbrt_thread_reconciliation",
+            "path": str(args.hist_gbrt_reconciliation),
+            "sha256": sha256_file(args.hist_gbrt_reconciliation),
         }, {
-            "check_id": "restricted_labels_closed", "status": "pass",
-            "evidence": "Bridge and Final label capabilities absent",
-        }))
-    parents = [_artifact(active, "development_validation_result")]
-    freeze_caps = _resource_capabilities(contract) + [
-        _capability("design_freeze_payload", payload, "/cap/freeze/DESIGN_FREEZE_PAYLOAD.json", payload),
-    ]
-    run_id, run_root, output = _run_stage(
-        stage="freeze", study_root=study_root,
-        lifecycle_scratch=args.lifecycle_scratch_root, contract=contract,
-        formal_revision=formal_revision, overlay_revision=args.overlay_revision,
-        parents=parents, capabilities=freeze_caps, review_step="design_freeze",
-        review_override=freeze_review,
-    )
-    freeze_path = output / "DESIGN_FREEZE.json"
-    freeze = _read(freeze_path)
-    bridge_review = study_root / "reviews/BRIDGE_ACCESS_REVIEW.json"
-    _custom_access_review(
-        bridge_review, step_id="bridge_access", study_id=str(contract["study_id"]),
-        freeze_path=freeze_path, additional={"final_labels_open": False},
-        checks=({
-            "check_id": "freeze_hash_exact", "status": "pass",
-            "evidence": freeze["freeze_sha256"],
-        }, {
-            "check_id": "no_post_freeze_selection", "status": "pass",
-            "evidence": "Bridge is authorized for refit only",
-        }),
-    )
-    _register(
-        study_root, run_id=run_id, stage="freeze", result=freeze_path,
-        parents=parents, artifacts=(
-            ("design_freeze", freeze_path),
-            ("bridge_access_review", bridge_review),
-            ("automatic_selection", selection),
-            ("representation_gates", gates),
-            ("design_freeze_payload", payload),
-            ("design_freeze_review", freeze_review),
-            ("design_selection_log", selection_log),
-            ("autoencoder_seed_diagnostic_replay", ae_seed_replay),
-            ("autoencoder_seed_diagnostic_replay_audit", ae_seed_replay_audit),
-        ),
-    )
+            "role": "autoencoder_seed_diagnostic_replay_audit",
+            "path": str(ae_seed_replay_audit),
+            "sha256": sha256_file(ae_seed_replay_audit),
+        }]
+        _strict_review(
+            freeze_review, study_id=str(contract["study_id"]),
+            step_id="design_freeze", run_id="freeze_pending", revision=formal_revision,
+            inputs=review_inputs, checks=({
+                "check_id": "validated_development_parent", "status": "pass",
+                "evidence": sha256_file(Path(active["development_validation_result"]["path"])),
+            }, {
+                "check_id": "registered_selector_pbo_portfolio_attribution", "status": "pass",
+                "evidence": "all prerequisite hashes verified; replay attribution is audit-only",
+            }, {
+                "check_id": "autoencoder_seed_evidence_fail_closed", "status": "pass",
+                "evidence": sha256_file(ae_seed_replay_audit),
+            }, {
+                "check_id": "restricted_labels_closed", "status": "pass",
+                "evidence": "Bridge and Final label capabilities absent",
+            }))
+        parents = [_artifact(active, "development_validation_result")]
+        freeze_caps = _resource_capabilities(contract) + [
+            _capability("design_freeze_payload", payload, "/cap/freeze/DESIGN_FREEZE_PAYLOAD.json", payload),
+        ]
+        run_id, run_root, output = _run_stage(
+            stage="freeze", study_root=study_root,
+            lifecycle_scratch=args.lifecycle_scratch_root, contract=contract,
+            formal_revision=formal_revision, overlay_revision=args.overlay_revision,
+            parents=parents, capabilities=freeze_caps, review_step="design_freeze",
+            review_override=freeze_review,
+        )
+        freeze_path = output / "DESIGN_FREEZE.json"
+        freeze = _read(freeze_path)
+        bridge_review = study_root / "reviews/BRIDGE_ACCESS_REVIEW.json"
+        _custom_access_review(
+            bridge_review, step_id="bridge_access", study_id=str(contract["study_id"]),
+            freeze_path=freeze_path, additional={"final_labels_open": False},
+            checks=({
+                "check_id": "freeze_hash_exact", "status": "pass",
+                "evidence": freeze["freeze_sha256"],
+            }, {
+                "check_id": "no_post_freeze_selection", "status": "pass",
+                "evidence": "Bridge is authorized for refit only",
+            }),
+        )
+        _register(
+            study_root, run_id=run_id, stage="freeze", result=freeze_path,
+            parents=parents, artifacts=(
+                ("design_freeze", freeze_path),
+                ("bridge_access_review", bridge_review),
+                ("automatic_selection", selection),
+                ("representation_gates", gates),
+                ("design_freeze_payload", payload),
+                ("design_freeze_review", freeze_review),
+                ("design_selection_log", selection_log),
+                ("autoencoder_seed_diagnostic_replay", ae_seed_replay),
+                ("autoencoder_seed_diagnostic_replay_audit", ae_seed_replay_audit),
+            ),
+        )
     atomic_write_json(args.progress_path, {
         "schema_version": "intraday_ml_full_lifecycle_progress_v1",
         "status": "running", "completed_units": 1, "total_units": 5,
