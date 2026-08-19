@@ -417,6 +417,16 @@ def test_cli_contract_requires_explicit_runtime_arguments_and_defaults_to_plan_o
         parser.parse_args([])
 
 
+def test_cli_query_plan_uses_same_day_open5m_upper_bound() -> None:
+    module = _load_script("run_open5m_cancel_lag.py")
+
+    plan = module.build_cancel_lag_query_plan(DAY, ["000001", "600000"])
+
+    assert plan.data_time_upper_bound == f"{DAY} 09:35:00"
+    assert plan.tables == ("order", "trade", "cancel")
+    assert plan.table_parallelism == 1
+
+
 def test_universe_merges_frozen_xshg_cache_point_in_time(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

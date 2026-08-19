@@ -239,6 +239,18 @@ def build_research_manifest(
     }
 
 
+def build_cancel_lag_query_plan(day: str, codes: Sequence[str]) -> QueryPlan:
+    """Build the one-day plan with the frozen same-day Open5m cutoff."""
+
+    return QueryPlan.create(
+        day,
+        codes,
+        tables=("order", "trade", "cancel"),
+        data_time_upper_bound=f"{day} 09:35:00",
+        table_parallelism=1,
+    )
+
+
 def run(args: argparse.Namespace) -> int:
     started = time.perf_counter()
     config = load_cancel_lag_study_config(args.config)
@@ -309,15 +321,7 @@ def run(args: argparse.Namespace) -> int:
         codes = tuple(
             universe.loc[universe["date"].eq(day), "code"].astype(str).tolist()
         )
-        plans.append(
-            QueryPlan.create(
-                day,
-                codes,
-                tables=("order", "trade", "cancel"),
-                data_time_upper_bound="09:35:00",
-                table_parallelism=1,
-            )
-        )
+        plans.append(build_cancel_lag_query_plan(day, codes))
 
     settings = SchedulerSettings.from_env(
         extract_workers=args.extract_workers,
