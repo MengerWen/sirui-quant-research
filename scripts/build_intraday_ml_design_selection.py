@@ -192,7 +192,13 @@ def _replay_autoencoder_seed_diagnostics(
         max_ensemble_rankic_abs_diff = max(max_ensemble_rankic_abs_diff, rankic_diff)
         max_seed_range_abs_diff = max(max_seed_range_abs_diff, range_diff)
         if rankic_diff > 1e-12 or range_diff > 1e-12:
-            raise ContractError(f"autoencoder replay diagnostic differs: {family}/{date_value}")
+            raise ContractError(
+                "autoencoder replay diagnostic differs: "
+                f"{family}/{date_value}; ensemble_rankic_abs_diff={rankic_diff:.17g}; "
+                f"seed_range_abs_diff={range_diff:.17g}; "
+                f"replayed_seed_range={seed_range:.17g}; "
+                f"frozen_seed_range={float(row.seed_rankic_range):.17g}"
+            )
         output_rows.append({
             "date": date_value, "fold_id": fold_id, "family": family,
             "candidate_id": candidate_id, "seed_count": len(AE_SEEDS),
