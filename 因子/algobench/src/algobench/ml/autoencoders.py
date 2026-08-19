@@ -119,12 +119,14 @@ def build_autoencoder(latent_dimension: int, *, seed: int, device: str = "cpu"):
             # module-level Sequential class with named children.  It retains the
             # exact encoder, decoder, device, parameters, and forward operation,
             # while remaining loadable by the original frozen stage code.
-            replacement = nn.Sequential(OrderedDict((
-                ("encoder", self.encoder),
-                ("decoder", self.decoder),
-            )))
-            replacement.train(self.training)
-            return replacement.__reduce_ex__(protocol)
+            del protocol
+            return (
+                nn.Sequential,
+                (OrderedDict((
+                    ("encoder", self.encoder),
+                    ("decoder", self.decoder),
+                )),),
+            )
 
     return XOnlyAutoencoder().to(device=target_device, dtype=torch.float32)
 
