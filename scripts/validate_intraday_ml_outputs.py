@@ -78,6 +78,20 @@ def main() -> int:
             manifest["runs"],
             development_validation_sha256=development_validation_sha256,
         )
+        for failed_evaluation in (
+            run for run in manifest["runs"]
+            if run.get("stage") == "final_evaluation"
+            and run.get("status") == "failed"
+        ):
+            failed_output = Path(str(failed_evaluation["result_path"])).parent
+            access_log = failed_output / "final_access_log.jsonl"
+            if (
+                (access_log.is_file() and access_log.stat().st_size)
+                or (failed_output / "FINAL_EVALUATION_RESULT.json").exists()
+            ):
+                raise ContractError(
+                    "failed Final evaluation accessed labels or produced a result"
+                )
         active = manifest.get("active_artifacts", {})
         prediction_artifact = active.get("final_prediction_result", {})
         refit_artifact = active.get("development_only_refit_manifest", {})

@@ -38,6 +38,23 @@ def test_controller_has_no_bridge_capability_execution_path() -> None:
     assert '"bridge_access_review"' not in source
 
 
+def test_prelabel_final_evaluation_failure_can_be_recovered_once(tmp_path: Path) -> None:
+    module = _controller()
+    output = tmp_path / "run/output"
+    output.mkdir(parents=True)
+    failure = output / "LIFECYCLE_STAGE_FAILURE.json"
+    atomic_write_json(failure, {"status": "failed"})
+    module._assert_failed_final_evaluations_are_prelabel(({
+        "status": "failed", "result_path": str(failure),
+    },))
+    (output / "final_access_log.jsonl").write_text("{}\n", encoding="utf-8")
+    import pytest
+    with pytest.raises(module.ContractError, match="touched labels"):
+        module._assert_failed_final_evaluations_are_prelabel(({
+            "status": "failed", "result_path": str(failure),
+        },))
+
+
 def test_prediction_audit_resolves_sandbox_paths_and_seals_complete_dates(
     tmp_path: Path,
 ) -> None:

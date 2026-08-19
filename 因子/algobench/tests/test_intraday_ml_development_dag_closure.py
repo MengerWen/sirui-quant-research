@@ -244,6 +244,14 @@ def test_full_lifecycle_validator_enforces_development_only_refit_and_final_boun
     assert semantics["BRIDGE_EXECUTED"] is False
     assert semantics["REFIT_SCOPE"] == "development_only"
     assert semantics["FINAL_EVALUATION_COUNT"] == 1
+    prelabel_failure = {
+        "run_id": "final-eval-prelabel-failure", "stage": "final_evaluation",
+        "status": "failed", "validator_passed": False,
+    }
+    assert validate_full_lifecycle_stage_runs(
+        [*runs[:3], prelabel_failure, *runs[3:]],
+        development_validation_sha256=digest,
+    )["FINAL_EVALUATION_COUNT"] == 1
     bridge_parent = [dict(item) for item in runs]
     bridge_parent[2] = dict(runs[2])
     bridge_parent[2]["parent_artifacts"] = [

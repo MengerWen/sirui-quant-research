@@ -142,7 +142,10 @@ def _forbidden_capability(stage: str, virtual_path: str) -> bool:
     if stage == "final_prediction":
         return virtual_path.startswith(("/cap/x/bridge", "/cap/y/bridge", "/cap/y/final"))
     if stage == "final_evaluation":
-        allowed = ("/cap/y/final", "/cap/freeze", "/cap/predictions")
+        allowed = (
+            "/cap/y/final", "/cap/freeze", "/cap/predictions",
+            "/cap/contracts",
+        )
         return not virtual_path.startswith(allowed)
     return False
 

@@ -489,6 +489,25 @@ def _verified_artifact_path(active: Mapping[str, Any], role: str) -> Path:
     return path
 
 
+def _assert_failed_final_evaluations_are_prelabel(
+    attempts: Sequence[Mapping[str, Any]],
+) -> None:
+    for attempt in attempts:
+        if attempt.get("status") == "complete":
+            continue
+        output = Path(str(attempt.get("result_path", ""))).parent
+        access_log = output / "final_access_log.jsonl"
+        result = output / "FINAL_EVALUATION_RESULT.json"
+        if (
+            attempt.get("status") != "failed"
+            or (access_log.is_file() and access_log.stat().st_size)
+            or result.exists()
+        ):
+            raise ContractError(
+                "prior Final evaluation touched labels or produced a result; rerun is forbidden"
+            )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--study-root", type=Path, required=True)
@@ -725,34 +744,39 @@ def main() -> int:
     evaluation_attempts = [
         item for item in manifest["runs"] if item.get("stage") == "final_evaluation"
     ]
+    _assert_failed_final_evaluations_are_prelabel(evaluation_attempts)
     if "final_evaluation" in active:
-        if len(evaluation_attempts) != 1:
-            raise ContractError("Final evaluation count differs from exactly one")
+        completed_evaluations = [
+            item for item in evaluation_attempts if item.get("status") == "complete"
+        ]
+        if len(completed_evaluations) != 1:
+            raise ContractError("completed Final evaluation count differs from exactly one")
         evaluation_result = _verified_artifact_path(active, "final_evaluation")
         evaluation = _read(evaluation_result)
         if evaluation.get("status") != "complete":
             raise ContractError("registered Final evaluation result is incomplete")
         verify_restricted_label_capability(final_cap)
     else:
-        if evaluation_attempts:
-            raise ContractError("a prior Final evaluation attempt exists; rerun is forbidden")
+        if any(item.get("status") == "complete" for item in evaluation_attempts):
+            raise ContractError("a completed Final evaluation is not active")
         if final_cap.exists():
-            raise ContractError("Final label capability exists before the sole evaluation attempt")
-        materialize_restricted_label_capability(
-            role="final", study_id=str(contract["study_id"]),
-            freeze_path=Path(active["design_freeze"]["path"]),
-            review_path=Path(active["final_label_access_review"]["path"]),
-            dataset_manifest_path=Path(active["dataset_manifest"]["path"]),
-            source_root=Path(str(contract["source_root"])), capability_root=final_cap,
-            sealed_prediction_manifest_path=Path(active["sealed_prediction_manifest"]["path"]),
-        )
+            verify_restricted_label_capability(final_cap)
+        else:
+            materialize_restricted_label_capability(
+                role="final", study_id=str(contract["study_id"]),
+                freeze_path=Path(active["design_freeze"]["path"]),
+                review_path=Path(active["final_label_access_review"]["path"]),
+                dataset_manifest_path=Path(active["dataset_manifest"]["path"]),
+                source_root=Path(str(contract["source_root"])), capability_root=final_cap,
+                sealed_prediction_manifest_path=Path(active["sealed_prediction_manifest"]["path"]),
+            )
         verify_restricted_label_capability(final_cap)
         parents = [
             _artifact(active, "design_freeze"),
             _artifact(active, "sealed_prediction_manifest"),
             _artifact(active, "final_label_access_review"),
         ]
-        evaluation_caps = [
+        evaluation_caps = _resource_capabilities(contract) + [
             _capability("final_labels", final_cap / "labels", "/cap/y/final_labels", final_cap_manifest),
             _capability("sealed_predictions", Path(active["sealed_prediction_manifest"]["path"]).parent / "predictions", "/cap/predictions", Path(active["sealed_prediction_manifest"]["path"])),
         ]

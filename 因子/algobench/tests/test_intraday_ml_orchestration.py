@@ -395,6 +395,14 @@ def test_stage_context_rejects_missing_source_identity_and_forbidden_final_label
     }]
     with pytest.raises(ContractError, match="forbidden capability"):
         validate_stage_context(bridge_forbidden)
+    final_contract = stage_context("final_evaluation")
+    final_contract["capability_mounts"] = [{
+        "role": "performance_admission", "host_path": "/contracts/admission.json",
+        "virtual_path": "/cap/contracts/PERFORMANCE_ADMISSION.json", "mode": "ro",
+        "manifest_path": "/contracts/admission.json",
+        "manifest_sha256": "b" * 64,
+    }]
+    validate_stage_context(final_contract)
 
 
 def test_stage_context_requires_the_exact_typed_execution_policy() -> None:

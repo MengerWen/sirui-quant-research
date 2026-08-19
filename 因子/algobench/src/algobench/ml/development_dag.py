@@ -521,11 +521,14 @@ def validate_full_lifecycle_stage_runs(
         raise ContractError("Development-only Final prediction parent contract differs")
     if _parent_hash(by_stage["final_evaluation"], "final_label_access_review") is None:
         raise ContractError("Final label capability review is absent")
-    final_attempts = [
-        item for item in runs if item.get("stage") == "final_evaluation"
+    completed_final_evaluations = [
+        item for item in runs
+        if item.get("stage") == "final_evaluation"
+        and item.get("status") == "complete"
+        and item.get("validator_passed") is True
     ]
-    if len(final_attempts) != 1:
-        raise ContractError("Final evaluation must be executed exactly once")
+    if len(completed_final_evaluations) != 1:
+        raise ContractError("exactly one completed Final evaluation is required")
     return {
         "DEVELOPMENT_COMPLETE": True,
         "FULL_LIFECYCLE_COMPLETE": True,
