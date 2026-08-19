@@ -63,6 +63,27 @@ def decile_returns(scores: Sequence[float], raw_returns: Sequence[float]) -> dic
     }
 
 
+def requested_quantile_portfolio_returns(
+    scores: Sequence[float], raw_returns: Sequence[float],
+) -> dict[str, float]:
+    """Return the three user-requested equal-weight gross portfolios.
+
+    Ties at a quantile boundary retain the existing fractional-membership
+    contract.  The short leg is signed as PnL, so a negative underlying return
+    is a positive short return.  The long-short spread uses one full long and
+    one full short leg; positive rescaling would not change its Sharpe ratio.
+    """
+    quantiles = np.asarray(
+        decile_returns(scores, raw_returns)["quantile_returns"],
+        dtype=np.float64,
+    )
+    return {
+        "long_top20_return": float(0.5 * (quantiles[8] + quantiles[9])),
+        "short_bottom20_return": float(-0.5 * (quantiles[0] + quantiles[1])),
+        "long_short_top10_bottom10_return": float(quantiles[9] - quantiles[0]),
+    }
+
+
 def continuous_rank_weights(scores: Sequence[float]) -> np.ndarray:
     values = np.asarray(scores, dtype=np.float64)
     ranks = average_rank(values)

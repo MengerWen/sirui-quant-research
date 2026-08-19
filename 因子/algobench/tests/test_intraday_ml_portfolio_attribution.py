@@ -26,6 +26,7 @@ from algobench.ml.portfolio import (
     fractional_decile_weights,
     gross_signal_return,
     intraday_round_trip_gross_turnover,
+    requested_quantile_portfolio_returns,
     require_approved_combination,
 )
 
@@ -74,6 +75,17 @@ def test_fractional_deciles_preserve_ties_and_exact_mass() -> None:
     result = decile_returns(scores, np.linspace(-0.1, 0.1, 20))
     assert result["gross1_q10_minus_q1"] == pytest.approx(0.5 * result["raw_q10_minus_q1"])
     assert result["raw_spread_round_trip_turnover"] == 4.0
+
+
+def test_requested_long_short_portfolios_have_correct_sign_and_quantiles() -> None:
+    scores = np.arange(100, dtype=np.float64)
+    returns = np.arange(100, dtype=np.float64) / 10_000.0
+    result = requested_quantile_portfolio_returns(scores, returns)
+    assert result["long_top20_return"] == pytest.approx(returns[80:].mean())
+    assert result["short_bottom20_return"] == pytest.approx(-returns[:20].mean())
+    assert result["long_short_top10_bottom10_return"] == pytest.approx(
+        returns[90:].mean() - returns[:10].mean()
+    )
 
 
 def test_continuous_ex_ante_weights_and_missing_labels_do_not_renormalize() -> None:
