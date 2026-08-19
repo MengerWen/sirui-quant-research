@@ -324,6 +324,18 @@ def test_lofo_constant_prediction_day_is_explicit_zero_skill() -> None:
     assert mean == 0.5
 
 
+def test_lofo_numerically_flat_day_uses_frozen_metric_boundary() -> None:
+    dates = np.repeat(["d1", "d2"], 4)
+    target = np.asarray([0.0, 1.0, 2.0, 3.0, 3.0, 2.0, 1.0, 0.0])
+    score = np.asarray([
+        1.0, 1.0 + 2e-13, 1.0 + 4e-13, 1.0 + 6e-13,
+        3.0, 2.0, 1.0, 0.0,
+    ])
+    mean, constant_days = _mean_daily_rankic_lofo(score, target, dates)
+    assert constant_days == 1
+    assert mean == 0.5
+
+
 def test_lofo_gram_submatrix_equals_direct_reduced_statistics() -> None:
     rng = np.random.default_rng(29)
     x = rng.normal(size=(500, 9))

@@ -86,14 +86,18 @@ def _mean_daily_rankic(score: np.ndarray, target: np.ndarray, dates: np.ndarray)
 def _mean_daily_rankic_lofo(
     score: np.ndarray, target: np.ndarray, dates: np.ndarray,
 ) -> tuple[float, int]:
-    """Score LOFO refits, assigning exact constant predictions zero skill."""
+    """Score LOFO refits, assigning metric-defined constants zero skill."""
 
     values: list[float] = []
     constant_days = 0
     for value in np.unique(dates):
         mask = dates == value
         daily_score = score[mask]
-        if len(daily_score) >= 2 and np.all(daily_score == daily_score[0]):
+        # Match daily_rankic's frozen constant-score boundary exactly.  A
+        # numerically flat LOFO refit (range <= 1e-12) is not a failed model
+        # candidate: the registered attribution convention records zero skill
+        # and the affected date count.  Candidate selection remains strict.
+        if len(daily_score) >= 2 and np.ptp(daily_score) <= 1.0e-12:
             values.append(0.0)
             constant_days += 1
         else:
