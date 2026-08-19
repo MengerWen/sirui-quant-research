@@ -39,6 +39,32 @@ AGGREGATE_SEED_COLUMNS = frozenset({
     "date", "fold_id", "family", "candidate_id", "seed_count",
     "seed_rankic_range",
 })
+DAILY_RANKIC_EQUIVALENCE_ATOL = 1e-12
+
+
+def _apply_seed_replay_eligibility(
+    gates: dict[str, object], replay_audit: dict[str, object],
+) -> None:
+    if replay_audit.get("selection_eligible") is not False:
+        return
+    decisions = gates.get("representation_gates")
+    evidence = gates.get("evidence")
+    if not isinstance(decisions, dict) or not isinstance(evidence, dict):
+        raise ContractError("representation gate payload differs")
+    for family in AE_FAMILIES:
+        item = evidence.get(family)
+        if not isinstance(item, dict) or family not in decisions:
+            raise ContractError("autoencoder representation gate evidence differs")
+        decisions[family] = False
+        item["passed"] = False
+        item["stochastic_seed_evidence_status"] = "failed_closed_non_equivalent_replay"
+        item["seed_replay_selection_eligible"] = False
+    gates["stochastic_seed_evidence_policy"] = {
+        "policy": "exact_frozen_evidence_required_else_fail_closed",
+        "replay_selection_eligible": False,
+        "affected_families": list(AE_FAMILIES),
+        "replay_audit_sha256": str(replay_audit["audit_sha256"]),
+    }
 
 
 def _atomic_write_parquet(path: Path, frame: pd.DataFrame) -> None:
@@ -212,14 +238,6 @@ def _replay_autoencoder_seed_diagnostics(
         range_diff = abs(seed_range - float(row.seed_rankic_range))
         max_ensemble_rankic_abs_diff = max(max_ensemble_rankic_abs_diff, rankic_diff)
         max_seed_range_abs_diff = max(max_seed_range_abs_diff, range_diff)
-        if rankic_diff > 1e-12 or range_diff > 1e-12:
-            raise ContractError(
-                "autoencoder replay diagnostic differs: "
-                f"{family}/{date_value}; ensemble_rankic_abs_diff={rankic_diff:.17g}; "
-                f"seed_range_abs_diff={range_diff:.17g}; "
-                f"replayed_seed_range={seed_range:.17g}; "
-                f"frozen_seed_range={float(row.seed_rankic_range):.17g}"
-            )
         output_rows.append({
             "date": date_value, "fold_id": fold_id, "family": family,
             "candidate_id": candidate_id, "seed_count": len(AE_SEEDS),
@@ -238,11 +256,22 @@ def _replay_autoencoder_seed_diagnostics(
         raise ContractError("replayed autoencoder seed diagnostic completeness differs")
     replay_path = output_root / "REPLAYED_AUTOENCODER_SEED_DIAGNOSTICS.parquet"
     _atomic_write_parquet(replay_path, replay)
-    atomic_write_json(output_root / "AUTOENCODER_SEED_DIAGNOSTIC_REPLAY_AUDIT.json", {
+    audit_path = output_root / "AUTOENCODER_SEED_DIAGNOSTIC_REPLAY_AUDIT.json"
+    equivalent = (
+        max_ensemble_rankic_abs_diff <= DAILY_RANKIC_EQUIVALENCE_ATOL
+        and max_seed_range_abs_diff <= DAILY_RANKIC_EQUIVALENCE_ATOL
+    )
+    audit = {
         "schema_version": "intraday_ml_autoencoder_seed_diagnostic_replay_audit_v1",
-        "status": "verified_frozen_model_inference_replay",
+        "status": (
+            "verified_exact_frozen_model_inference_replay"
+            if equivalent else "non_equivalent_audit_only"
+        ),
         "training_performed": False, "selection_changed_during_replay": False,
         "restricted_bridge_or_final_labels_accessed": False,
+        "strict_daily_seed_diagnostic_equivalence": equivalent,
+        "selection_eligible": equivalent,
+        "daily_rankic_equivalence_atol": DAILY_RANKIC_EQUIVALENCE_ATOL,
         "business_revision": code_revision,
         "row_count": len(replay), "family_count": len(AE_FAMILIES),
         "seed_count": len(AE_SEEDS), "model_count": len(models),
@@ -257,7 +286,9 @@ def _replay_autoencoder_seed_diagnostics(
             "runtime_compute": {"path": str(runtime_compute_path.resolve()), "sha256": sha256_file(runtime_compute_path)},
         },
         "output": {"path": str(replay_path.resolve()), "sha256": sha256_file(replay_path)},
-    })
+    }
+    audit["audit_sha256"] = logical_hash(audit)
+    atomic_write_json(audit_path, audit)
     return replay
 
 
@@ -383,6 +414,14 @@ def main() -> int:
                 replay,
             ], ignore_index=True, sort=False)
         gates = representation_gates_from_oof(records, seed_diagnostics)
+        replay_audit_path = args.output_root / "AUTOENCODER_SEED_DIAGNOSTIC_REPLAY_AUDIT.json"
+        if replay_audit_path.is_file():
+            replay_audit = json.loads(replay_audit_path.read_text(encoding="utf-8"))
+            if replay_audit.get("audit_sha256") != logical_hash({
+                key: value for key, value in replay_audit.items() if key != "audit_sha256"
+            }):
+                raise ContractError("autoencoder seed replay audit identity differs")
+            _apply_seed_replay_eligibility(gates, replay_audit)
         gate_values = gates["representation_gates"]
         factor_sign_payload = json.loads(args.factor_signs.read_text(encoding="utf-8"))
         factor_signs = factor_sign_payload.get("signs", {})

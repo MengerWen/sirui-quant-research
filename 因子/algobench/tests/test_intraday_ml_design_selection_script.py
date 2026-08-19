@@ -74,3 +74,29 @@ def test_rejects_nonselected_v2_record(tmp_path: Path) -> None:
     }), encoding="utf-8")
     with pytest.raises(ContractError, match="selected candidate identity"):
         module._final_config_candidates(path)
+
+
+def test_non_equivalent_ae_seed_replay_fails_representation_gates_closed() -> None:
+    module = _module()
+    gates = {
+        "representation_gates": {
+            "pcr_ridge": True, "weighted_pls": True,
+            "ae_ridge": True, "raw_plus_ae_ridge": True,
+        },
+        "evidence": {
+            family: {"passed": True} for family in (
+                "pcr_ridge", "weighted_pls", "ae_ridge", "raw_plus_ae_ridge",
+            )
+        },
+    }
+    module._apply_seed_replay_eligibility(gates, {
+        "selection_eligible": False, "audit_sha256": "a" * 64,
+    })
+    assert gates["representation_gates"] == {
+        "pcr_ridge": True, "weighted_pls": True,
+        "ae_ridge": False, "raw_plus_ae_ridge": False,
+    }
+    assert gates["evidence"]["ae_ridge"]["stochastic_seed_evidence_status"] == (
+        "failed_closed_non_equivalent_replay"
+    )
+    assert gates["stochastic_seed_evidence_policy"]["replay_selection_eligible"] is False

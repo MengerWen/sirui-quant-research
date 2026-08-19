@@ -608,6 +608,9 @@ def main() -> int:
             "check_id": "registered_selector_pbo_portfolio_attribution", "status": "pass",
             "evidence": "all prerequisite hashes verified; replay attribution is audit-only",
         }, {
+            "check_id": "autoencoder_seed_evidence_fail_closed", "status": "pass",
+            "evidence": sha256_file(ae_seed_replay_audit),
+        }, {
             "check_id": "restricted_labels_closed", "status": "pass",
             "evidence": "Bridge and Final label capabilities absent",
         }))
