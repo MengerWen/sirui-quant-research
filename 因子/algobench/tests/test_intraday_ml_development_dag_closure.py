@@ -16,6 +16,7 @@ from algobench.ml.development_dag import (
     FORBIDDEN_DEVELOPMENT_STAGES,
     build_no_rf_development_dag,
     validate_development_stage_runs,
+    validate_development_work_stage_runs,
     validate_full_lifecycle_stage_runs,
 )
 from algobench.ml.pbo_inputs import build_pbo_inputs, validate_pbo_input_bundle
@@ -193,6 +194,29 @@ def test_development_milestone_excludes_freeze_and_final() -> None:
                 [*runs, _completed_run(forbidden, len(runs))],
                 bundle.required_families,
             )
+
+
+def test_development_milestone_ignores_failed_audit_attempts() -> None:
+    bundle = _bundle()
+    runs = [
+        _completed_run(stage, index)
+        for index, stage in enumerate(DEVELOPMENT_REQUIRED_STAGES)
+    ]
+    failed_attempts = [{
+        "run_id": "failed-nonlinear", "stage": "nonlinear",
+        "status": "failed", "validator_passed": False,
+    }, {
+        "run_id": "failed-review", "stage": "development_review",
+        "status": "failed", "validator_passed": False,
+    }]
+
+    work = validate_development_work_stage_runs(
+        [*runs, *failed_attempts], bundle.required_families,
+    )
+    assert work["work_stage_count"] == len(DEVELOPMENT_REQUIRED_STAGES) - 2
+    assert validate_development_stage_runs(
+        [*runs, *failed_attempts], bundle.required_families,
+    )["VALIDATOR_PASSED"] is True
 
 
 def test_full_lifecycle_validator_keeps_freeze_capability_and_final_boundary() -> None:

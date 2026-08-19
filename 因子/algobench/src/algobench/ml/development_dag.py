@@ -385,7 +385,14 @@ def _active_runs(runs: Sequence[Mapping[str, Any]]) -> tuple[Mapping[str, Any], 
 def _validate_stage_set(
     runs: Sequence[Mapping[str, Any]], required_stages: Sequence[str], *, allow_stages: Sequence[str] = (),
 ) -> tuple[Mapping[str, Any], ...]:
-    active = _active_runs(runs)
+    # Terminal failures remain in the study manifest as audit evidence, but
+    # they are not milestone producers.  Only a complete validated run can
+    # satisfy a required stage or count as an extra/duplicate producer.
+    active = tuple(
+        item for item in _active_runs(runs)
+        if item.get("status") == "complete"
+        and item.get("validator_passed") is True
+    )
     by_stage: dict[str, list[Mapping[str, Any]]] = {}
     for run in active:
         by_stage.setdefault(str(run.get("stage")), []).append(run)
@@ -399,11 +406,6 @@ def _validate_stage_set(
             f"duplicate={duplicates}"
         )
     selected = tuple(by_stage[stage][0] for stage in required_stages)
-    if any(
-        run.get("status") != "complete" or run.get("validator_passed") is not True
-        for run in selected
-    ):
-        raise ContractError("milestone requires complete validated stage runs")
     return selected
 
 
