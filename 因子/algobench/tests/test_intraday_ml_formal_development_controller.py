@@ -349,14 +349,52 @@ def test_controller_finds_exact_unregistered_interrupted_stage_run(
     found = module._resumable_stage_run(
         study_root=study, scratch_root=scratch, stage="nonlinear",
         study_id="study", revision=revision, parents=[parent],
-        registered_run_ids=set(),
+        completed_run_ids=set(),
     )
     assert found is not None and found[0] == run_id
     assert module._resumable_stage_run(
         study_root=study, scratch_root=scratch, stage="nonlinear",
         study_id="study", revision=revision, parents=[parent],
-        registered_run_ids={run_id},
+        completed_run_ids={run_id},
     ) is None
+
+
+def test_controller_adopts_only_sealed_revision_matched_shards(
+    tmp_path: Path,
+) -> None:
+    module = _controller_script_module()
+    revision = "a" * 40
+    source = tmp_path / "source/predictive_v2_shards"
+    target = tmp_path / "target"
+    valid = source / ("1" * 64)
+    invalid = source / ("2" * 64)
+    valid.mkdir(parents=True)
+    invalid.mkdir()
+    for shard, producer_revision in ((valid, revision), (invalid, "b" * 40)):
+        task_id = shard.name
+        result = shard / "TASK_RESULT.json"
+        result.write_text(json.dumps({
+            "schema_version": "intraday_ml_fine_fit_task_v2",
+            "status": "complete", "task_id": task_id,
+        }), encoding="utf-8")
+        (shard / "SHARD_COMPLETE.json").write_text(json.dumps({
+            "schema_version": "intraday_ml_task_shard_v1",
+            "status": "complete", "eligible_for_reduction": True,
+            "producer_revision": producer_revision, "task_id": task_id,
+            "task_spec_logical_hash": "c" * 64,
+            "files": {"TASK_RESULT.json": module.sha256_file(result)},
+        }), encoding="utf-8")
+    target.mkdir()
+
+    adopted = module._adopt_completed_task_shards(
+        source_scratch=source.parent, target_scratch=target,
+        revision=revision,
+    )
+    adopted_result = target / "predictive_v2_shards" / valid.name / "TASK_RESULT.json"
+    assert [item["task_id"] for item in adopted] == [valid.name]
+    assert adopted_result.is_file()
+    assert adopted_result.stat().st_ino == (valid / "TASK_RESULT.json").stat().st_ino
+    assert not (target / "predictive_v2_shards" / invalid.name).exists()
 
 
 def test_controller_plan_fails_closed_on_forbidden_or_unmapped_stage() -> None:

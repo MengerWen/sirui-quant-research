@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 try:
     import resource
 except ImportError:  # pragma: no cover - Windows contract/help tests.
@@ -457,7 +458,7 @@ def _completed_stages_from_manifest(
 
 def _resumable_stage_run(
     *, study_root: Path, scratch_root: Path, stage: str, study_id: str,
-    revision: str, parents: list[Mapping[str, Any]], registered_run_ids: set[str],
+    revision: str, parents: list[Mapping[str, Any]], completed_run_ids: set[str],
 ) -> tuple[str, Path, Mapping[str, Any]] | None:
     """Find an unregistered interrupted run whose immutable context still matches."""
 
@@ -468,9 +469,14 @@ def _resumable_stage_run(
     candidates = sorted(
         (study_root / "runs").glob(f"{stage}_*_{revision[:8]}"), reverse=True,
     )
+    candidates.sort(key=lambda path: sum(
+        1 for _ in (scratch_root / path.name).glob(
+            "*_shards/*/SHARD_COMPLETE.json"
+        )
+    ), reverse=True)
     for run_root in candidates:
         run_id = run_root.name
-        if run_id in registered_run_ids:
+        if run_id in completed_run_ids:
             continue
         context_path = run_root / "STAGE_CONTEXT.json"
         launcher_path = run_root / "business_launcher.sh"
@@ -498,6 +504,54 @@ def _resumable_stage_run(
         ):
             return run_id, run_root, context
     return None
+
+
+def _adopt_completed_task_shards(
+    *, source_scratch: Path, target_scratch: Path, revision: str,
+) -> list[dict[str, str]]:
+    """Hard-link only sealed, revision-matched task shards into a new run."""
+
+    adopted: list[dict[str, str]] = []
+    for source_group in sorted(source_scratch.glob("*_shards")):
+        if not source_group.is_dir():
+            continue
+        target_group = target_scratch / source_group.name
+        target_group.mkdir(parents=True, exist_ok=True)
+        for source_shard in sorted(source_group.iterdir()):
+            if not source_shard.is_dir():
+                continue
+            complete_path = source_shard / "SHARD_COMPLETE.json"
+            result_path = source_shard / "TASK_RESULT.json"
+            if not (complete_path.is_file() and result_path.is_file()):
+                continue
+            complete = _read(complete_path)
+            task_id = str(complete.get("task_id", ""))
+            if (
+                complete.get("schema_version") != "intraday_ml_task_shard_v1"
+                or complete.get("status") != "complete"
+                or complete.get("eligible_for_reduction") is not True
+                or complete.get("producer_revision") != revision
+                or task_id != source_shard.name
+                or complete.get("files", {}).get("TASK_RESULT.json")
+                != sha256_file(result_path)
+            ):
+                continue
+            result = _read(result_path)
+            if result.get("status") != "complete" or result.get("task_id") != task_id:
+                continue
+            target_shard = target_group / task_id
+            if target_shard.exists():
+                raise ContractError(f"task shard adoption target exists: {target_shard}")
+            shutil.copytree(source_shard, target_shard, copy_function=os.link)
+            adopted.append({
+                "task_id": task_id,
+                "task_spec_logical_hash": str(
+                    complete.get("task_spec_logical_hash", "")
+                ),
+                "source": str(source_shard.resolve()),
+                "target": str(target_shard.resolve()),
+            })
+    return adopted
 
 
 def main() -> int:
@@ -706,31 +760,15 @@ def main() -> int:
                 continue
             spec = dag.stage(stage)
             parents = [active_artifacts[role] for role in spec.required_parent_roles]
-            registered_run_ids = {
+            completed_run_ids = {
                 str(item.get("run_id")) for item in manifest.get("runs", ())
-                if isinstance(item, Mapping)
+                if isinstance(item, Mapping) and item.get("status") == "complete"
             }
-            resumable = _resumable_stage_run(
+            reusable = _resumable_stage_run(
                 study_root=study_root, scratch_root=scratch_root, stage=stage,
                 study_id=str(contract["study_id"]), revision=revision,
-                parents=parents, registered_run_ids=registered_run_ids,
+                parents=parents, completed_run_ids=completed_run_ids,
             )
-            if resumable is not None:
-                run_id, run_root, context = resumable
-                output_root = Path(str(context["output_root"]))
-                child, pump = _launch_stage(
-                    context=context, run_root=run_root, resume=True,
-                )
-                active[stage] = {
-                    "run_id": run_id, "run_root": run_root,
-                    "output_root": output_root, "parents": parents,
-                    "child": child, "pump": pump, "started": time.monotonic(),
-                    "usage_before": _child_usage(),
-                    "progress_path": run_root / f"progress/{stage}.json",
-                    "resumed": True,
-                }
-                pending.remove(stage)
-                continue
             run_id, run_root = new_run_identity(
                 study_root, stage=stage, revision=revision,
             )
@@ -740,6 +778,26 @@ def main() -> int:
             stage_scratch.mkdir()
             output_root.mkdir()
             (run_root / "progress").mkdir()
+            adopted_shards: list[dict[str, str]] = []
+            if reusable is not None:
+                source_run_id, _source_run_root, _source_context = reusable
+                adopted_shards = _adopt_completed_task_shards(
+                    source_scratch=scratch_root / source_run_id,
+                    target_scratch=stage_scratch, revision=revision,
+                )
+                atomic_write_json(run_root / "RECOVERED_SHARD_ADOPTION.json", {
+                    "schema_version": "intraday_ml_recovered_shard_adoption_v1",
+                    "status": "complete",
+                    "stage": stage, "run_id": run_id,
+                    "source_run_id": source_run_id,
+                    "producer_revision": revision,
+                    "adopted_shard_count": len(adopted_shards),
+                    "copy_mode": "same_filesystem_hardlink",
+                    "validation": (
+                        "sealed_complete_revision_task_id_and_payload_sha256"
+                    ),
+                    "shards": adopted_shards,
+                })
             review_path = study_root / f"reviews/AUTHORIZE_{run_id}.json"
             _write_review(
                 review_path, study_id=str(contract["study_id"]), stage=stage,
@@ -820,7 +878,7 @@ def main() -> int:
                 "child": child, "pump": pump, "started": time.monotonic(),
                 "usage_before": _child_usage(),
                 "progress_path": run_root / f"progress/{stage}.json",
-                "resumed": False,
+                "resumed": bool(adopted_shards),
             }
             pending.remove(stage)
         if not active and pending:
