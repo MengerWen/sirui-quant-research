@@ -222,6 +222,34 @@ def test_three_token_scheduler_preserves_input_order_and_exact_task_identity() -
     assert all(isinstance(pid, int) and pid != os.getpid() for pid in starts.values())
 
 
+def test_scheduler_restores_exact_result_and_unblocks_dependency_without_dispatch() -> None:
+    scheduler = ResourceScheduler(_contract(), memory_reader=lambda: 0)
+    events = []
+    tasks = (
+        ScheduledTask(
+            "restored", "raw_ridge", ResourceRequest(1, 1024**2),
+            _square, (99,),
+        ),
+        ScheduledTask(
+            "pending", "raw_ridge", ResourceRequest(1, 1024**2),
+            _square, (4,), dependencies=("restored",),
+        ),
+    )
+    restored = ScheduledResult("restored", "raw_ridge", "sealed", 0, 0.0)
+    results = scheduler.run(
+        tasks,
+        initial_results={"restored": restored},
+        event_callback=lambda *item: events.append(item),
+    )
+
+    assert [item.value for item in results] == ["sealed", 16]
+    assert [item[0] for item in events].count("restore") == 1
+    assert not any(
+        item["event"] == "dispatch" and item["task_id"] == "restored"
+        for item in scheduler.events
+    )
+
+
 def test_scheduler_treats_task_ids_as_opaque_not_filesystem_paths() -> None:
     scheduler = ResourceScheduler(_contract(), memory_reader=lambda: 0)
     task_id = "mode:fold/candidate?seed=20260804"

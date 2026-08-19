@@ -431,6 +431,23 @@ class Progress:
             active_units=list(self.active.values()),
         )
 
+    def restore_unit(self, task_id: str) -> None:
+        """Account once for a hash-validated sealed task restored before dispatch."""
+
+        if (
+            not task_id
+            or task_id in self.active
+            or task_id in self.completed_task_ids
+            or (self.unit_costs and task_id not in self.unit_costs)
+            or self.completed_units >= self.total_units
+        ):
+            raise ContractError("restored task identity is invalid")
+        self.completed_task_ids.add(task_id)
+        self.update(
+            status="running", completed_units=self.completed_units + 1,
+            active_units=list(self.active.values()),
+        )
+
     def retry_unit(self, task_id: str) -> None:
         """Remove a failed attempt without changing task identity or progress."""
 

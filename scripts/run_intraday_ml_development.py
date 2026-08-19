@@ -155,6 +155,8 @@ def main() -> int:
                     progress.start_unit(unit)
                 elif event == "finish":
                     progress.finish_unit(str(unit["task_id"]))
+                elif event == "restore":
+                    progress.restore_unit(str(unit["task_id"]))
                 elif event == "retry":
                     progress.retry_unit(str(unit["task_id"]))
                 elif event == "heartbeat":

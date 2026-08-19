@@ -44,7 +44,7 @@ from .representations import (
     WeightedPLSFit, fit_pcr_ridge_path, fit_weighted_pls_path,
 )
 from .orchestration import materialize_task_inventory
-from .resource_scheduler import ResourceScheduler, ScheduledTask
+from .resource_scheduler import ResourceScheduler, ScheduledResult, ScheduledTask
 from .sparse_execution import SPARSE_FAMILIES, execute_sparse_candidates
 from .splits import inner_walk_forward
 from .task_graph import TaskGraph
@@ -1291,6 +1291,19 @@ def run_fine_predictive_batch_v2(
         estimated_cost=task.estimated_cost, dependencies=task.dependencies,
         max_concurrency=task.max_concurrency, task_spec=task,
     ) for task in graph.tasks)
+    restored: dict[str, ScheduledResult] = {}
+    for task in graph.tasks:
+        root = shard_root / task.task_id
+        if not (root / "SHARD_COMPLETE.json").is_file():
+            continue
+        shard = load_task_shard(root, task)
+        restored[task.task_id] = ScheduledResult(
+            task.task_id,
+            task.family,
+            {"task_root": str(root.resolve()), "shard_sha256": shard.manifest_sha256},
+            0,
+            0.0,
+        )
     scheduler_contract: dict[str, Any] = {"runtime_compute": runtime_compute}
     if family_policy is not None:
         scheduler_contract["family_policy"] = family_policy
@@ -1317,10 +1330,14 @@ def run_fine_predictive_batch_v2(
             })
         elif event == "complete":
             task_callback("finish", {"task_id": task.task_id})
+        elif event == "restore":
+            task_callback("restore", {"task_id": task.task_id})
         elif event in {"retry", "heartbeat"}:
             task_callback(event, {"task_id": task.task_id})
 
-    scheduled = scheduler.run(tasks, event_callback=progress)
+    scheduled = scheduler.run(
+        tasks, event_callback=progress, initial_results=restored,
+    )
     reduction: DeterministicReducer[dict[str, Any]] = DeterministicReducer(graph)
     for result in scheduled:
         root = Path(result.value["task_root"])

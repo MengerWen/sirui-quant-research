@@ -420,6 +420,7 @@ class ResourceScheduler:
     def run(
         self, tasks: Sequence[ScheduledTask],
         *, event_callback: Callable[[str, ScheduledTask, Mapping[str, Any]], None] | None = None,
+        initial_results: Mapping[str, ScheduledResult] | None = None,
     ) -> tuple[ScheduledResult, ...]:
         ordered = tuple(tasks)
         if not ordered or len({item.task_id for item in ordered}) != len(ordered):
@@ -451,6 +452,19 @@ class ResourceScheduler:
             raise ContractError("scheduled task dependency graph contains a cycle")
         children: dict[str, list[str]] = {task_id: [] for task_id in known_ids}
         task_by_id = {task.task_id: task for task in ordered}
+        restored = dict(initial_results or {})
+        if set(restored) - known_ids:
+            raise ContractError("restored scheduler result is absent from inventory")
+        for task_id, result in restored.items():
+            task = task_by_id[task_id]
+            if (
+                result.task_id != task_id
+                or result.family != task.family
+                or result.attempts < 0
+                or not math.isfinite(result.wall_seconds)
+                or result.wall_seconds < 0.0
+            ):
+                raise ContractError("restored scheduler result identity is invalid")
         for task in ordered:
             for dependency in task.dependencies:
                 children[dependency].append(task.task_id)
@@ -470,21 +484,33 @@ class ResourceScheduler:
 
         for task_id in known_ids:
             critical_path_cost(task_id)
-        pending = list(ordered)
+        pending = [task for task in ordered if task.task_id not in restored]
         retry_state: dict[str, tuple[int, float]] = {}
         inventory_order = {task.task_id: index for index, task in enumerate(ordered)}
         active: dict[
             Future[Any], tuple[ScheduledTask, int, float, Path, _GlobalTokenLease]
         ] = {}
-        completed: dict[str, ScheduledResult] = {}
+        completed: dict[str, ScheduledResult] = dict(restored)
         cpu_used = memory_used = gpu_used = 0
         throttled = False
         announced: set[str] = set()
         dead_since: dict[Future[Any], float] = {}
         last_heartbeat = time.monotonic()
         gpu_families = tuple(sorted({
-            task.family for task in ordered if task.request.gpu_tokens
+            task.family for task in pending if task.request.gpu_tokens
         }))
+        for task in ordered:
+            if task.task_id not in restored:
+                continue
+            self.events.append({
+                "event": "restore", "task_id": task.task_id,
+                "attempts": restored[task.task_id].attempts,
+            })
+            if event_callback is not None:
+                event_callback("restore", task, {
+                    "pid": os.getpid(),
+                    "attempts": restored[task.task_id].attempts,
+                })
         with (
             tempfile.TemporaryDirectory(prefix="algobench-scheduler-") as marker_root,
             ProcessPoolExecutor(
