@@ -309,9 +309,11 @@ def _validate_result(stage: str, path: Path) -> None:
         raise ContractError("Development validation milestone semantics differ")
 
 
-def _pump_output(child: subprocess.Popen[str], log_path: Path) -> None:
+def _pump_output(
+    child: subprocess.Popen[str], log_path: Path, *, append: bool = False,
+) -> None:
     assert child.stdout is not None
-    with log_path.open("x", encoding="utf-8") as handle:
+    with log_path.open("a" if append else "x", encoding="utf-8") as handle:
         for line in child.stdout:
             handle.write(line)
             handle.flush()
@@ -383,27 +385,108 @@ def _run_stage(
 
 
 def _launch_stage(
-    *, context: Mapping[str, Any], run_root: Path,
+    *, context: Mapping[str, Any], run_root: Path, resume: bool = False,
 ) -> tuple[subprocess.Popen[str], threading.Thread]:
     """Launch one ready stage; the caller owns polling and finalization."""
 
     context_path = run_root / "STAGE_CONTEXT.json"
-    atomic_write_json(context_path, context)
     launcher_path = run_root / "business_launcher.sh"
-    launcher_path.write_text(render_stage_business_launcher(
-        context, context_path=context_path, repo_root=str(ROOT),
-    ), encoding="utf-8", newline="\n")
-    os.chmod(launcher_path, 0o755)
+    if resume:
+        if _read(context_path) != dict(context) or not launcher_path.is_file():
+            raise ContractError("interrupted stage context/launcher differs")
+    else:
+        atomic_write_json(context_path, context)
+        launcher_path.write_text(render_stage_business_launcher(
+            context, context_path=context_path, repo_root=str(ROOT),
+        ), encoding="utf-8", newline="\n")
+        os.chmod(launcher_path, 0o755)
     child = subprocess.Popen(
         ["bash", str(launcher_path)], stdout=subprocess.PIPE,
         stderr=subprocess.STDOUT, text=True, bufsize=1,
     )
     _ACTIVE_CHILDREN[child.pid] = child
     pump = threading.Thread(
-        target=_pump_output, args=(child, run_root / "stage.log"), daemon=True,
+        target=_pump_output, args=(child, run_root / "stage.log"),
+        kwargs={"append": resume}, daemon=True,
     )
     pump.start()
     return child, pump
+
+
+def _completed_stages_from_manifest(
+    manifest: Mapping[str, Any], topological_stages: tuple[str, ...],
+) -> list[str]:
+    """Recover only fully registered, hash-valid stage results."""
+
+    runs = {
+        str(item.get("run_id")): item
+        for item in manifest.get("runs", ())
+        if isinstance(item, Mapping) and item.get("status") == "complete"
+    }
+    active_artifacts = manifest.get("active_artifacts", {})
+    if not isinstance(active_artifacts, Mapping):
+        raise ContractError("study active_artifacts is not an object")
+    completed: list[str] = []
+    for stage in topological_stages:
+        role = DEVELOPMENT_STAGE_RESULT_ROLES[stage]
+        artifact = active_artifacts.get(role)
+        if not isinstance(artifact, Mapping):
+            continue
+        producer = str(artifact.get("producer_run_id", ""))
+        run = runs.get(producer)
+        if run is None or str(run.get("stage")) != stage:
+            raise ContractError(f"registered stage result lineage differs: {stage}")
+        path = Path(str(artifact.get("path", "")))
+        if not path.is_file() or sha256_file(path) != str(artifact.get("sha256")):
+            raise ContractError(f"registered stage result hash differs: {stage}")
+        _validate_result(stage, path)
+        completed.append(stage)
+    return completed
+
+
+def _resumable_stage_run(
+    *, study_root: Path, scratch_root: Path, stage: str, study_id: str,
+    revision: str, parents: list[Mapping[str, Any]], registered_run_ids: set[str],
+) -> tuple[str, Path, Mapping[str, Any]] | None:
+    """Find an unregistered interrupted run whose immutable context still matches."""
+
+    expected_parents = sorted(
+        (str(item["role"]), str(item["producer_run_id"]), str(item["sha256"]))
+        for item in parents
+    )
+    candidates = sorted(
+        (study_root / "runs").glob(f"{stage}_*_{revision[:8]}"), reverse=True,
+    )
+    for run_root in candidates:
+        run_id = run_root.name
+        if run_id in registered_run_ids:
+            continue
+        context_path = run_root / "STAGE_CONTEXT.json"
+        launcher_path = run_root / "business_launcher.sh"
+        stage_scratch = scratch_root / run_id
+        if not (context_path.is_file() and launcher_path.is_file() and stage_scratch.is_dir()):
+            continue
+        context = _read(context_path)
+        actual_parents = sorted(
+            (
+                str(item.get("role", "")),
+                str(item.get("producer_run_id", "")),
+                str(item.get("sha256", "")),
+            )
+            for item in context.get("parents", ())
+            if isinstance(item, Mapping)
+        )
+        if (
+            context.get("stage") == stage
+            and context.get("study_id") == study_id
+            and context.get("run_id") == run_id
+            and context.get("expected_revision") == revision
+            and Path(str(context.get("run_root", ""))).resolve() == run_root.resolve()
+            and Path(str(context.get("scratch_root", ""))).resolve() == stage_scratch.resolve()
+            and actual_parents == expected_parents
+        ):
+            return run_id, run_root, context
+    return None
 
 
 def main() -> int:
@@ -482,8 +565,16 @@ def main() -> int:
     })
     resource_adaptation_path = study_root / "runtime/RUNTIME_RESOURCE_ADAPTATION.json"
     if resource_adaptation_path.exists():
-        raise ContractError("runtime resource adaptation already exists")
-    atomic_write_json(resource_adaptation_path, resource_adaptation)
+        existing_adaptation = _read(resource_adaptation_path)
+        if (
+            existing_adaptation.get("resource_calibration_sha256")
+            != str(contract["resource_calibration_sha256"])
+            or existing_adaptation.get("backend_freeze_sha256")
+            != str(contract["backend_freeze_sha256"])
+        ):
+            raise ContractError("existing runtime resource adaptation differs")
+    else:
+        atomic_write_json(resource_adaptation_path, resource_adaptation)
     global_run_root = Path(contract["global_run_root"])
     scratch_root = Path(contract["scratch_root"])
     (scratch_root / "global_scheduler").mkdir(parents=True, exist_ok=True)
@@ -521,7 +612,9 @@ def main() -> int:
     for sig in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sig, _signal_handler)
 
-    completed: list[str] = []
+    completed = _completed_stages_from_manifest(
+        manifest, dag.topological_stages,
+    )
     failed: list[str] = []
     sequence = 1
     source_review_identity: dict[str, str] | None = None
@@ -531,6 +624,25 @@ def main() -> int:
     performance: list[dict[str, Any]] = []
     controller_started = time.monotonic()
     wall_clock_target_breached = False
+    if "source_preflight" in completed:
+        review = study_root / "reviews/SOURCE_REVIEW.json"
+        sidecar = study_root / "reviews/SOURCE_REVIEW.sha256"
+        validate_source_review(review, sidecar)
+        source_review_identity = {
+            **_identity(review), "sidecar_path": str(sidecar.resolve()),
+            "sidecar_sha256": sha256_file(sidecar),
+        }
+    if "dataset_build" in completed:
+        dataset_artifact = manifest["active_artifacts"]["dataset_manifest"]
+        dataset_run_root = study_root / "runs" / str(
+            dataset_artifact["producer_run_id"]
+        )
+        dataset_data_root = frozen_dataset_root
+        dataset_capability_manifest = (
+            study_root / "contracts/DEVELOPMENT_DATASET_CAPABILITY_MANIFEST.json"
+        )
+        if not dataset_capability_manifest.is_file():
+            raise ContractError("registered dataset capability manifest is absent")
     _progress(contract, sequence=sequence, status="running", completed=completed, active=[], failed=failed)
 
     data_stages = {
@@ -541,7 +653,9 @@ def main() -> int:
     topological_index = {
         stage: index for index, stage in enumerate(dag.topological_stages)
     }
-    pending = list(dag.topological_stages)
+    pending = [
+        stage for stage in dag.topological_stages if stage not in completed
+    ]
     active: dict[str, dict[str, Any]] = {}
     progress_last = 0.0
     while pending or active:
@@ -578,6 +692,31 @@ def main() -> int:
                 continue
             spec = dag.stage(stage)
             parents = [active_artifacts[role] for role in spec.required_parent_roles]
+            registered_run_ids = {
+                str(item.get("run_id")) for item in manifest.get("runs", ())
+                if isinstance(item, Mapping)
+            }
+            resumable = _resumable_stage_run(
+                study_root=study_root, scratch_root=scratch_root, stage=stage,
+                study_id=str(contract["study_id"]), revision=revision,
+                parents=parents, registered_run_ids=registered_run_ids,
+            )
+            if resumable is not None:
+                run_id, run_root, context = resumable
+                output_root = Path(str(context["output_root"]))
+                child, pump = _launch_stage(
+                    context=context, run_root=run_root, resume=True,
+                )
+                active[stage] = {
+                    "run_id": run_id, "run_root": run_root,
+                    "output_root": output_root, "parents": parents,
+                    "child": child, "pump": pump, "started": time.monotonic(),
+                    "usage_before": _child_usage(),
+                    "progress_path": run_root / f"progress/{stage}.json",
+                    "resumed": True,
+                }
+                pending.remove(stage)
+                continue
             run_id, run_root = new_run_identity(
                 study_root, stage=stage, revision=revision,
             )
@@ -667,6 +806,7 @@ def main() -> int:
                 "child": child, "pump": pump, "started": time.monotonic(),
                 "usage_before": _child_usage(),
                 "progress_path": run_root / f"progress/{stage}.json",
+                "resumed": False,
             }
             pending.remove(stage)
         if not active and pending:
@@ -722,6 +862,7 @@ def main() -> int:
                 "cpu_system_seconds": usage_after[1] - usage_before[1],
                 "max_rss_kib": usage_after[2],
                 "concurrent_stage_count_at_launch": len(active) + 1,
+                "resumed_after_interruption": bool(state["resumed"]),
             })
             exit_code = int(child.returncode or 0)
             if exit_code != 0:

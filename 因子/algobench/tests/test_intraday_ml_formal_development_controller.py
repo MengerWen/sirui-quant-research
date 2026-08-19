@@ -266,6 +266,84 @@ def test_wall_clock_target_breach_uses_the_global_controller_run_id() -> None:
     assert payload["scientific_execution_terminated"] is False
 
 
+def test_controller_recovers_only_registered_hash_valid_stages(
+    tmp_path: Path,
+) -> None:
+    module = _controller_script_module()
+    result = tmp_path / "PREFLIGHT_PROPOSAL.json"
+    result.write_text(json.dumps({
+        "schema_version": "intraday_ml_preflight_proposal_v1",
+        "verdict_proposal": "advance",
+        "bridge_final_label_values_opened": False,
+    }), encoding="utf-8")
+    digest = module.sha256_file(result)
+    manifest = {
+        "runs": [{
+            "run_id": "source_run", "stage": "source_preflight",
+            "status": "complete",
+        }],
+        "active_artifacts": {
+            "source_preflight_proposal": {
+                "producer_run_id": "source_run", "path": str(result),
+                "sha256": digest,
+            },
+        },
+    }
+
+    assert module._completed_stages_from_manifest(
+        manifest, ("source_preflight",),
+    ) == ["source_preflight"]
+    manifest["active_artifacts"]["source_preflight_proposal"]["sha256"] = "0" * 64
+    with pytest.raises(ContractError, match="result hash differs"):
+        module._completed_stages_from_manifest(
+            manifest, ("source_preflight",),
+        )
+
+
+def test_controller_finds_exact_unregistered_interrupted_stage_run(
+    tmp_path: Path,
+) -> None:
+    module = _controller_script_module()
+    revision = "a" * 40
+    study = tmp_path / "study"
+    scratch = tmp_path / "scratch"
+    run_id = f"nonlinear_20260819T030119Z_{revision[:8]}"
+    run_root = study / "runs" / run_id
+    stage_scratch = scratch / run_id
+    run_root.mkdir(parents=True)
+    stage_scratch.mkdir(parents=True)
+    (run_root / "business_launcher.sh").write_text("#!/bin/sh\n", encoding="utf-8")
+    parent = {
+        "role": "protocol_core_result", "producer_run_id": "protocol_run",
+        "path": "/parent", "sha256": "b" * 64,
+    }
+    context = {
+        "stage": "nonlinear", "study_id": "study", "run_id": run_id,
+        "run_root": str(run_root), "scratch_root": str(stage_scratch),
+        "expected_revision": revision,
+        "parents": [{
+            "role": parent["role"],
+            "producer_run_id": parent["producer_run_id"],
+            "sha256": parent["sha256"],
+        }],
+    }
+    (run_root / "STAGE_CONTEXT.json").write_text(
+        json.dumps(context), encoding="utf-8",
+    )
+
+    found = module._resumable_stage_run(
+        study_root=study, scratch_root=scratch, stage="nonlinear",
+        study_id="study", revision=revision, parents=[parent],
+        registered_run_ids=set(),
+    )
+    assert found is not None and found[0] == run_id
+    assert module._resumable_stage_run(
+        study_root=study, scratch_root=scratch, stage="nonlinear",
+        study_id="study", revision=revision, parents=[parent],
+        registered_run_ids={run_id},
+    ) is None
+
+
 def test_controller_plan_fails_closed_on_forbidden_or_unmapped_stage() -> None:
     dag = build_no_rf_development_dag(REQUIRED_FAMILIES)
     plan = build_controller_plan(dag, business_revision="a" * 40)
