@@ -5,7 +5,8 @@ import pandas as pd
 import pytest
 
 from algobench.ml.attribution import (
-    _merge_attribution_lanes, GPU_ATTRIBUTION_FAMILIES,
+    _attribution_lane_units, _merge_attribution_lanes,
+    ATTRIBUTION_CPU_FAMILY_PROCESSES, GPU_ATTRIBUTION_FAMILIES,
     TREE_SHAP_FEATURE_PERTURBATION,
     _date_row_indices, _mean_daily_rankic_columns, _mean_daily_rankic_lofo,
     _mean_daily_rankic_rows,
@@ -34,6 +35,26 @@ def test_lightgbm_attribution_uses_cpu_lane() -> None:
     assert GPU_ATTRIBUTION_FAMILIES == {
         "ae_ridge", "raw_plus_ae_ridge", "xgboost",
     }
+    assert ATTRIBUTION_CPU_FAMILY_PROCESSES == 4
+
+
+def test_attribution_cpu_lanes_partition_by_family_in_manifest_order() -> None:
+    units = [
+        {"unit_id": "ridge-1", "candidate": {"family": "raw_ridge"}},
+        {"unit_id": "xgb-1", "candidate": {"family": "xgboost"}},
+        {"unit_id": "tree-1", "candidate": {"family": "regression_tree"}},
+        {"unit_id": "ridge-2", "candidate": {"family": "raw_ridge"}},
+        {"unit_id": "ae-1", "candidate": {"family": "ae_ridge"}},
+    ]
+    lanes = _attribution_lane_units({"units": units})
+
+    assert list(lanes) == [
+        "gpu", "cpu__raw_ridge", "cpu__regression_tree",
+    ]
+    assert [item["unit_id"] for item in lanes["gpu"]] == ["xgb-1", "ae-1"]
+    assert [item["unit_id"] for item in lanes["cpu__raw_ridge"]] == [
+        "ridge-1", "ridge-2",
+    ]
 
 
 def test_only_four_frozen_combinations_are_allowed() -> None:

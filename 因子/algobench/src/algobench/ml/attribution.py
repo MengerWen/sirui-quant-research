@@ -40,6 +40,7 @@ GPU_ATTRIBUTION_FAMILIES = frozenset({
     "ae_ridge", "raw_plus_ae_ridge", "xgboost",
 })
 ATTRIBUTION_CPU_LANE_CAPACITY = 8
+ATTRIBUTION_CPU_FAMILY_PROCESSES = 4
 
 
 def shared_hash_sample(keys: Sequence[tuple[str, str]], *, salt: str, sample_size: int) -> np.ndarray:
@@ -845,11 +846,33 @@ def build_attribution_work_manifest(
 def _run_attribution_lane(
     manifest_path: Path, output_root: Path, lane: str,
 ) -> dict[str, Any]:
-    if lane == "cpu":
+    if lane.startswith("cpu"):
         os.environ[ATTRIBUTION_CPU_PREDICTION_WORKERS_ENV] = str(
             ATTRIBUTION_CPU_LANE_CAPACITY
         )
     return run_attribution_work_manifest(manifest_path, output_root)
+
+
+def _attribution_lane_units(
+    manifest: Mapping[str, Any],
+) -> dict[str, list[Mapping[str, Any]]]:
+    """Partition CPU work by family while retaining one exclusive GPU lane."""
+
+    units = manifest.get("units", ())
+    if not isinstance(units, Sequence) or not units:
+        raise ContractError("attribution lane inventory is empty")
+    lanes: dict[str, list[Mapping[str, Any]]] = {"gpu": []}
+    for unit in units:
+        if not isinstance(unit, Mapping):
+            raise ContractError("attribution lane unit is not an object")
+        family = str(unit.get("candidate", {}).get("family", ""))
+        if not family:
+            raise ContractError("attribution lane unit family is empty")
+        lane = "gpu" if family in GPU_ATTRIBUTION_FAMILIES else f"cpu__{family}"
+        lanes.setdefault(lane, []).append(unit)
+    if not lanes["gpu"] or not any(lane.startswith("cpu__") for lane in lanes):
+        raise ContractError("attribution CPU/GPU lane inventory is incomplete")
+    return lanes
 
 
 def _merge_attribution_lanes(
@@ -947,6 +970,13 @@ def _merge_attribution_lanes(
                     for unit in manifest["units"]
                 ),
                 "capacity": ATTRIBUTION_CPU_LANE_CAPACITY,
+                "family_processes": ATTRIBUTION_CPU_FAMILY_PROCESSES,
+                "family_partition_count": len({
+                    str(unit["candidate"]["family"])
+                    for unit in manifest["units"]
+                    if str(unit["candidate"]["family"])
+                    not in GPU_ATTRIBUTION_FAMILIES
+                }),
             },
             "gpu": {
                 "unit_count": sum(
@@ -966,20 +996,7 @@ def _merge_attribution_lanes(
 def _run_attribution_parallel_lanes(
     manifest: Mapping[str, Any], work_manifest_path: Path, output_root: Path,
 ) -> dict[str, Any]:
-    lane_units = {
-        "cpu": [
-            unit for unit in manifest["units"]
-            if str(unit["candidate"]["family"])
-            not in GPU_ATTRIBUTION_FAMILIES
-        ],
-        "gpu": [
-            unit for unit in manifest["units"]
-            if str(unit["candidate"]["family"])
-            in GPU_ATTRIBUTION_FAMILIES
-        ],
-    }
-    if any(not units for units in lane_units.values()):
-        raise ContractError("attribution CPU/GPU lane inventory is incomplete")
+    lane_units = _attribution_lane_units(manifest)
     lane_root = output_root / ".lanes"
     lane_root.mkdir(parents=True, exist_ok=True)
     lane_specs: dict[str, tuple[Path, Path]] = {}
@@ -1032,8 +1049,13 @@ def _run_attribution_parallel_lanes(
             },
         })
     context = mp.get_context("spawn")
+    cpu_pending = sum(lane.startswith("cpu__") for lane in pending)
+    max_workers = (
+        int("gpu" in pending)
+        + min(ATTRIBUTION_CPU_FAMILY_PROCESSES, cpu_pending)
+    )
     with ProcessPoolExecutor(
-        max_workers=max(1, len(pending)), mp_context=context,
+        max_workers=max(1, max_workers), mp_context=context,
     ) as executor:
         futures = {
             lane: executor.submit(
@@ -1131,6 +1153,9 @@ def run_attribution_work_manifest(work_manifest_path: Path, output_root: Path) -
     if (
         not mandatory_lofo
         and manifest.get("execution_partition") != "gpu"
+        and not str(manifest.get("execution_partition", "")).startswith(
+            "cpu__"
+        )
     ):
         raise ContractError("attribution work manifest lacks mandatory LOFO units")
     dataset_manifest_path = Path(str(manifest.get("dataset_manifest_path", "")))
