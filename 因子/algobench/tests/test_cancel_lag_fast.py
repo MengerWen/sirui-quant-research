@@ -56,6 +56,9 @@ def test_generated_sql_is_read_only_exact_and_preserves_context_diagnostics() ->
     assert "o.seq<c.seq" in sql
     assert "data_time<'2026-01-05 09:35:00'" in sql
     assert "data_time>='2026-01-05 09:30:00'" in sql
+    assert "MIN_BY(data_time, seq) AS submit_time" in sql
+    assert "a.submit_time >= '2026-01-05 09:30:00'" in sql
+    assert "b.submit_time >= '2026-01-05 09:30:00'" in sql
 
 
 def test_fast_rows_restore_dense_grid_and_existing_atomic_finalizer(

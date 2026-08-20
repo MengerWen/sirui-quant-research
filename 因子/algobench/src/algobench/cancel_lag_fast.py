@@ -108,7 +108,8 @@ GROUP BY {market}
 """,
         f"""
 WITH known_orders AS (
-  SELECT code, channel_no, order_id, MIN(seq) AS submit_seq
+  SELECT code, channel_no, order_id, MIN(seq) AS submit_seq,
+         MIN_BY(data_time, seq) AS submit_time
   FROM `order`
   WHERE date = '{day}' AND data_time < '{end}' AND {code_filter}
   GROUP BY code, channel_no, order_id
@@ -118,8 +119,15 @@ WITH known_orders AS (
   WHERE date = '{day}' AND data_time < '{end}' AND {code_filter}
 )
 SELECT 'trade_stats', {alias_market('t')}, COUNT(*),
-       SUM(IF(b.submit_seq IS NULL OR b.submit_seq >= t.seq, 1, 0))
-       + SUM(IF(a.submit_seq IS NULL OR a.submit_seq >= t.seq, 1, 0))
+       SUM(CASE
+         WHEN (b.submit_seq IS NULL OR b.submit_seq >= t.seq)
+          AND (a.submit_seq IS NULL OR a.submit_seq >= t.seq) THEN 2
+         WHEN (b.submit_seq IS NULL OR b.submit_seq >= t.seq)
+          AND a.submit_seq < t.seq AND a.submit_time >= '{start}' THEN 1
+         WHEN (a.submit_seq IS NULL OR a.submit_seq >= t.seq)
+          AND b.submit_seq < t.seq AND b.submit_time >= '{start}' THEN 1
+         ELSE 0
+       END)
 FROM trade_rows t
 LEFT JOIN known_orders b
   ON b.code=t.code AND b.channel_no=t.channel_no AND b.order_id=t.bid_id
