@@ -23,7 +23,6 @@ from algobench.cancel_lag_distribution import (
 from algobench.event_windows import canonicalize_event_block, split_event_windows
 from algobench.formal_lifecycle import begin_formal_lifecycle_replay
 from snapshot.events import build_event_stream
-from snapshot.io import DataTimeInterval
 from snapshot.scheduler import CodeDayInput, TaskRecord
 
 
@@ -435,20 +434,14 @@ def test_cli_contract_requires_explicit_runtime_arguments_and_defaults_to_plan_o
         parser.parse_args([])
 
 
-def test_cli_query_plan_uses_exact_open5m_interval_and_fast_projection() -> None:
+def test_cli_query_plan_keeps_context_for_lifecycle_oracle() -> None:
     module = _load_script("run_open5m_cancel_lag.py")
 
     plan = module.build_cancel_lag_query_plan(DAY, ["000001", "600000"])
 
-    assert plan.data_time_upper_bound is None
+    assert plan.data_time_upper_bound == f"{DAY} 09:35:00"
     assert plan.tables == ("order", "trade", "cancel")
-    expected_interval = (
-        DataTimeInterval(f"{DAY} 09:30:00", f"{DAY} 09:35:00"),
-    )
-    assert all(
-        plan.data_time_intervals_by_table[table] == expected_interval
-        for table in plan.tables
-    )
+    assert not plan.data_time_intervals_by_table
     assert "received_time" not in {
         column
         for columns in plan.columns_by_table.values()

@@ -34,8 +34,16 @@ from algobench.cancel_lag_distribution import (  # noqa: E402
     load_cancel_lag_study_config,
     load_cancel_lag_universe,
 )
+from algobench.cancel_lag_fast import (  # noqa: E402
+    build_fast_task_records,
+    reduce_cancel_lag_day_in_doris,
+)
 from snapshot.io import DataTimeInterval  # noqa: E402
-from snapshot.query_plan import QueryPlan, append_query_telemetry  # noqa: E402
+from snapshot.query_plan import (  # noqa: E402
+    QueryPlan,
+    QueryTelemetry,
+    append_query_telemetry,
+)
 from snapshot.scheduler import DailyScheduler, SchedulerSettings  # noqa: E402
 
 
@@ -101,6 +109,11 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--progress-path", type=Path, required=True)
     parser.add_argument("--compute-queue-depth", type=int, default=32)
     parser.add_argument("--materialized-day-limit", type=int, default=2)
+    parser.add_argument(
+        "--engine",
+        choices=("fast_doris", "lifecycle"),
+        default="fast_doris",
+    )
     parser.add_argument(
         "--progress-hot-root",
         type=Path,
@@ -262,6 +275,7 @@ def build_research_manifest(
         "schema_version": "open5m-cancel-lag-run-manifest-v1",
         "created_at": datetime.now(timezone.utc).isoformat(),
         "mode": "execute" if args.execute else "manifest_only",
+        "engine": args.engine,
         "config_path": str(Path(args.config).resolve()),
         "config_sha256": config_hash,
         "start": args.start,
@@ -298,28 +312,27 @@ def build_research_manifest(
             "queries_per_table_per_date_max": 1,
             "data_time_start_inclusive": "09:30:00",
             "data_time_end_exclusive": "09:35:00",
-            "table_parallelism": 3,
-            "order_by_code_only": True,
-            "columns_by_table": REQUIRED_COLUMNS_BY_TABLE,
+            "histogram_interval": "[09:30:00,09:35:00)",
+            "quality_context_end_exclusive": "09:35:00",
+            "fast_doris_generated_read_only_sql": args.engine == "fast_doris",
+            "table_parallelism": 3 if args.engine == "lifecycle" else 1,
+            "order_by_code_only": args.engine == "lifecycle",
+            "columns_by_table": (
+                REQUIRED_COLUMNS_BY_TABLE if args.engine == "lifecycle" else {}
+            ),
             "raw_rows_persisted": False,
         },
     }
 
 
 def build_cancel_lag_query_plan(day: str, codes: Sequence[str]) -> QueryPlan:
-    """Build the one-day plan with the frozen same-day Open5m cutoff."""
+    """Build the lifecycle-oracle plan including pre-open context."""
 
-    interval = DataTimeInterval(
-        start_inclusive=f"{day} 09:30:00",
-        end_exclusive=f"{day} 09:35:00",
-    )
     return QueryPlan.create(
         day,
         codes,
         tables=("order", "trade", "cancel"),
-        data_time_intervals_by_table={
-            table: (interval,) for table in ("order", "trade", "cancel")
-        },
+        data_time_upper_bound=f"{day} 09:35:00",
         columns_by_table=REQUIRED_COLUMNS_BY_TABLE,
         table_parallelism=3,
         order_by_code_only=True,
@@ -398,24 +411,6 @@ def run(args: argparse.Namespace) -> int:
         )
         plans.append(build_cancel_lag_query_plan(day, codes))
 
-    settings = SchedulerSettings.from_env(
-        extract_workers=args.extract_workers,
-        compute_workers=args.compute_workers,
-        compute_queue_depth=args.compute_queue_depth,
-        parser_threads_per_stream=args.parser_threads,
-        materialized_day_limit=args.materialized_day_limit,
-        worker_internal_threads=1,
-    )
-    scheduler = DailyScheduler(
-        settings,
-        telemetry_sink=lambda item: append_query_telemetry(
-            item, output_root=output_root
-        ),
-    )
-    scheduler.register(
-        "cancel_lag",
-        CancelLagConsumer(str(Path(args.config).resolve()), str(output_root)),
-    )
     progress_path = Path(args.progress_path).expanduser().resolve()
     progress_hot_path = (
         Path(args.progress_hot_root).expanduser().resolve()
@@ -439,7 +434,64 @@ def run(args: argparse.Namespace) -> int:
             },
         )
 
-    if plans:
+    if plans and args.engine == "fast_doris":
+        for plan in plans:
+            result = reduce_cancel_lag_day_in_doris(plan.date, plan.codes or ())
+            records = build_fast_task_records(
+                result,
+                plan.codes or (),
+                config_hash=config.config_hash,
+            )
+            finalize_day(type("FastDate", (), {"date": plan.date})(), records)
+            interval = DataTimeInterval(None, f"{plan.date} 09:35:00")
+            for table in ("order", "trade", "cancel"):
+                append_query_telemetry(
+                    QueryTelemetry(
+                        date=plan.date,
+                        table=table,
+                        code_count=len(plan.codes or ()),
+                        rows=0,
+                        bytes_read=result.stdout_bytes,
+                        first_row_seconds=0.0,
+                        elapsed_seconds=result.elapsed_seconds,
+                        peak_rss_bytes=0,
+                        planned_tables=("order", "trade", "cancel"),
+                        data_time_intervals=(interval,),
+                        table_parallelism=1,
+                    ),
+                    output_root=output_root,
+                )
+            _append_jsonl(
+                output_root / "performance/fast_doris_daily.jsonl",
+                {
+                    "schema_version": "open5m-cancel-lag-fast-doris-v1",
+                    "date": plan.date,
+                    "code_count": len(plan.codes or ()),
+                    "elapsed_seconds": result.elapsed_seconds,
+                    "stdout_bytes": result.stdout_bytes,
+                    "result_rows": result.result_rows,
+                    "input_rows_by_market": dict(result.input_rows_by_market),
+                },
+            )
+    elif plans:
+        settings = SchedulerSettings.from_env(
+            extract_workers=args.extract_workers,
+            compute_workers=args.compute_workers,
+            compute_queue_depth=args.compute_queue_depth,
+            parser_threads_per_stream=args.parser_threads,
+            materialized_day_limit=args.materialized_day_limit,
+            worker_internal_threads=1,
+        )
+        scheduler = DailyScheduler(
+            settings,
+            telemetry_sink=lambda item: append_query_telemetry(
+                item, output_root=output_root
+            ),
+        )
+        scheduler.register(
+            "cancel_lag",
+            CancelLagConsumer(str(Path(args.config).resolve()), str(output_root)),
+        )
         scheduler.run(
             plans,
             manifest_path=output_root / "scheduler_manifest.jsonl",
@@ -463,6 +515,14 @@ def run(args: argparse.Namespace) -> int:
         },
     )
     return 0
+
+
+def _append_jsonl(path: Path, payload: Mapping[str, object]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as stream:
+        stream.write(
+            json.dumps(dict(payload), ensure_ascii=False, sort_keys=True) + "\n"
+        )
 
 
 def _canonical_dates(values: Sequence[object]) -> tuple[str, ...]:
