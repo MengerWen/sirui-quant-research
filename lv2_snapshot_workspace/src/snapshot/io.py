@@ -244,6 +244,7 @@ class DorisQuerySpec:
     priority_codes: tuple[str, ...] = ()
     data_time_upper_bound: str | None = None
     data_time_intervals: tuple[DataTimeInterval, ...] = ()
+    order_by_code_only: bool = False
 
     def __post_init__(self) -> None:
         table = validate_table(self.table)
@@ -280,6 +281,8 @@ class DorisQuerySpec:
         )
         object.__setattr__(self, "data_time_upper_bound", upper_bound)
         object.__setattr__(self, "data_time_intervals", intervals)
+        if not isinstance(self.order_by_code_only, bool):
+            raise TypeError("order_by_code_only must be a boolean")
 
 
 def make_query_spec(
@@ -291,6 +294,7 @@ def make_query_spec(
     priority_codes: Sequence[str] = (),
     data_time_upper_bound: str | None = None,
     data_time_intervals: Sequence[DataTimeInterval] = (),
+    order_by_code_only: bool = False,
 ) -> DorisQuerySpec:
     table_name = validate_table(table)
     return DorisQuerySpec(
@@ -301,6 +305,7 @@ def make_query_spec(
         priority_codes=tuple(priority_codes),
         data_time_upper_bound=data_time_upper_bound,
         data_time_intervals=tuple(data_time_intervals),
+        order_by_code_only=order_by_code_only,
     )
 
 
@@ -319,7 +324,9 @@ def build_select_sql(spec: DorisQuerySpec) -> str:
         else:
             quoted = ", ".join(f"'{code}'" for code in spec.codes)
             clauses.append(f"code IN ({quoted})")
-    order_by = "code, channel_no, seq"
+    order_by = (
+        "code" if spec.order_by_code_only else "code, channel_no, seq"
+    )
     if spec.priority_codes:
         quoted_priority = ", ".join(
             f"'{code}'" for code in spec.priority_codes

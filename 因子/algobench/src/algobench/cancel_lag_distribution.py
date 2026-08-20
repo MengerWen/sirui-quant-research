@@ -398,10 +398,15 @@ class CancelLagConsumer:
             "date": str(item.date),
             "code": str(item.code),
             "market": market,
-            "histogram": histogram,
-            # ConsumerOutput crosses a ProcessPoolExecutor boundary. Keep this
-            # compact quality payload pickle-safe; the immutable reducer view
-            # remains internal to the worker process.
+            # A dense stock histogram is 240 KiB.  Sparse IPC preserves every
+            # count while avoiding roughly 1.2 GiB of full-market process-pool
+            # traffic; the day reducer reconstructs the frozen dense grid.
+            "histogram_nonzero_bins": np.flatnonzero(histogram).astype(
+                np.int32, copy=False
+            ),
+            "histogram_nonzero_counts": histogram[histogram != 0].astype(
+                np.int64, copy=False
+            ),
             "quality": dict(quality),
         }
         return ConsumerOutput(payload=payload)
@@ -470,9 +475,7 @@ def finalize_cancel_lag_day(
             raise ValueError(f"stock task config hash mismatch: {day}/{code}")
         if str(payload.get("date")) != day or str(payload.get("market")) != market:
             raise ValueError(f"stock task identity mismatch: {day}/{code}")
-        histogram = np.asarray(payload.get("histogram"))
-        if histogram.dtype != np.dtype("int64") or histogram.shape != (30_000,):
-            raise ValueError(f"invalid stock histogram shape/dtype: {day}/{code}")
+        histogram = _payload_histogram(payload, day=day, code=code)
         if np.any(histogram < 0):
             raise ValueError(f"negative stock histogram count: {day}/{code}")
         quality = payload.get("quality")
@@ -559,6 +562,38 @@ def finalize_cancel_lag_day(
         )
     finally:
         shutil.rmtree(staging, ignore_errors=True)
+
+
+def _payload_histogram(
+    payload: Mapping[str, object], *, day: str, code: str
+) -> np.ndarray:
+    """Decode current sparse payloads and legacy dense resume/test payloads."""
+
+    if "histogram" in payload:
+        histogram = np.asarray(payload.get("histogram"))
+        if histogram.dtype != np.dtype("int64") or histogram.shape != (30_000,):
+            raise ValueError(
+                f"invalid stock histogram shape/dtype: {day}/{code}"
+            )
+        return histogram
+
+    bins = np.asarray(payload.get("histogram_nonzero_bins"))
+    counts = np.asarray(payload.get("histogram_nonzero_counts"))
+    if bins.dtype != np.dtype("int32") or counts.dtype != np.dtype("int64"):
+        raise ValueError(f"invalid sparse histogram dtype: {day}/{code}")
+    if bins.ndim != 1 or counts.ndim != 1 or bins.shape != counts.shape:
+        raise ValueError(f"invalid sparse histogram shape: {day}/{code}")
+    if len(bins) and (
+        int(bins[0]) < 0
+        or int(bins[-1]) >= 30_000
+        or np.any(bins[1:] <= bins[:-1])
+    ):
+        raise ValueError(f"invalid sparse histogram bins: {day}/{code}")
+    if np.any(counts <= 0):
+        raise ValueError(f"invalid sparse histogram counts: {day}/{code}")
+    histogram = np.zeros(30_000, dtype=np.int64)
+    histogram[bins] = counts
+    return histogram
 
 
 def completed_cancel_lag_dates(

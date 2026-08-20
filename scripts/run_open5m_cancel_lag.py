@@ -34,6 +34,7 @@ from algobench.cancel_lag_distribution import (  # noqa: E402
     load_cancel_lag_study_config,
     load_cancel_lag_universe,
 )
+from snapshot.io import DataTimeInterval  # noqa: E402
 from snapshot.query_plan import QueryPlan, append_query_telemetry  # noqa: E402
 from snapshot.scheduler import DailyScheduler, SchedulerSettings  # noqa: E402
 
@@ -53,6 +54,37 @@ EXPECTED_EVIDENCE_DATE_COUNT = 359
 EXPECTED_STUDY_DATE_COUNT = 116
 STUDY_START = "2026-01-05"
 STUDY_END = "2026-06-30"
+REQUIRED_COLUMNS_BY_TABLE = {
+    "order": (
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "side",
+        "order_id",
+        "ord_type",
+    ),
+    "trade": (
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "price",
+        "data_time",
+        "bid_id",
+        "ask_id",
+    ),
+    "cancel": (
+        "seq",
+        "channel_no",
+        "code",
+        "qty",
+        "data_time",
+        "order_id",
+    ),
+}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -264,7 +296,11 @@ def build_research_manifest(
         "query_contract": {
             "tables": ["order", "trade", "cancel"],
             "queries_per_table_per_date_max": 1,
+            "data_time_start_inclusive": "09:30:00",
             "data_time_end_exclusive": "09:35:00",
+            "table_parallelism": 3,
+            "order_by_code_only": True,
+            "columns_by_table": REQUIRED_COLUMNS_BY_TABLE,
             "raw_rows_persisted": False,
         },
     }
@@ -273,12 +309,20 @@ def build_research_manifest(
 def build_cancel_lag_query_plan(day: str, codes: Sequence[str]) -> QueryPlan:
     """Build the one-day plan with the frozen same-day Open5m cutoff."""
 
+    interval = DataTimeInterval(
+        start_inclusive=f"{day} 09:30:00",
+        end_exclusive=f"{day} 09:35:00",
+    )
     return QueryPlan.create(
         day,
         codes,
         tables=("order", "trade", "cancel"),
-        data_time_upper_bound=f"{day} 09:35:00",
-        table_parallelism=1,
+        data_time_intervals_by_table={
+            table: (interval,) for table in ("order", "trade", "cancel")
+        },
+        columns_by_table=REQUIRED_COLUMNS_BY_TABLE,
+        table_parallelism=3,
+        order_by_code_only=True,
     )
 
 

@@ -50,6 +50,7 @@ class QueryPlan:
     )
     priority_codes: tuple[str, ...] = ()
     table_parallelism: int = 1
+    order_by_code_only: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "date", validate_date(self.date))
@@ -144,6 +145,8 @@ class QueryPlan:
             raise TypeError("table_parallelism must be an integer")
         if not 1 <= self.table_parallelism <= 3:
             raise ValueError("table_parallelism must be between 1 and 3")
+        if not isinstance(self.order_by_code_only, bool):
+            raise TypeError("order_by_code_only must be a boolean")
 
     @classmethod
     def create(
@@ -161,6 +164,7 @@ class QueryPlan:
         ] | None = None,
         priority_codes: Sequence[str] = (),
         table_parallelism: int = 1,
+        order_by_code_only: bool = False,
     ) -> "QueryPlan":
         return cls(
             date=date,
@@ -185,6 +189,7 @@ class QueryPlan:
             ),
             priority_codes=tuple(priority_codes),
             table_parallelism=table_parallelism,
+            order_by_code_only=order_by_code_only,
         )
 
     def specs(self) -> tuple[DorisQuerySpec, ...]:
@@ -199,6 +204,7 @@ class QueryPlan:
                 data_time_intervals=self.data_time_intervals_by_table.get(
                     table, ()
                 ),
+                order_by_code_only=self.order_by_code_only,
             )
             for table in self.tables
         )

@@ -435,3 +435,17 @@ def test_mysql_command_uses_stdin_pipes_and_never_capture_output() -> None:
     source = inspect.getsource(doris_io)
     assert "capture_output=True" not in source
     assert "subprocess.run" not in source
+
+
+def test_build_select_sql_can_group_codes_without_global_event_sort() -> None:
+    spec = make_query_spec(
+        "2024-01-02",
+        "cancel",
+        ["000001", "600000"],
+        order_by_code_only=True,
+    )
+
+    sql = build_select_sql(spec)
+
+    assert sql.endswith("ORDER BY code;")
+    assert "ORDER BY code, channel_no, seq" not in sql
