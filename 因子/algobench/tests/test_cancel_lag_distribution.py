@@ -598,12 +598,17 @@ def test_fact_first_report_contract_has_all_sections_without_prefilled_peaks(
         "深市完整 10ms 分布",
         "沪市完整 10ms 分布",
         "沪深合计完整 10ms 分布",
+        "沪深差异与时间变化",
+        "可能的交易机制解释",
         "原始分布检查点状态",
         "运行身份与证据",
     ):
         assert section in text
     for forbidden in ("1秒算法撤单", "3秒整数倍", "5秒算法撤单", "±20ms"):
         assert forbidden not in text
+    assert "P10/P25/P50/P75/P90/P95/P99" in text
+    assert "自动化执行痕迹的描述性证据" in text
+    assert "不能据此把自动化痕迹直接等同于机构身份" in text
 
 
 def test_result_builder_resolves_guard_pointer_and_enforces_complete_gates(
