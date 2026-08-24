@@ -231,6 +231,9 @@ def test_history_analysis_conserves_periods_and_exposes_raw_frequency(
         row["cancel_count"] for row in analysis["periods"].values()
     ) == 6
     assert len(analysis["heatmap"]["counts"]) == 3
+    assert analysis["heatmap"]["lag_bins_ms"] == list(range(0, 10_001, 50))
+    assert all(len(row) == 201 for row in analysis["heatmap"]["counts"])
+    assert analysis["heatmap"]["counts"][0][20] == 1
     assert len(
         analysis["periods"]["2024"]["average_daily_frequency_0_10s"]
     ) == 1001
