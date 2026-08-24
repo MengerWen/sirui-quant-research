@@ -220,6 +220,7 @@ def build_fast_task_records(
     codes: Sequence[str],
     *,
     config_hash: str,
+    markets: Sequence[str] = ("szse", "sse"),
 ) -> list[object]:
     """Adapt aggregate results to the existing atomic daily finalizer."""
 
@@ -229,8 +230,14 @@ def build_fast_task_records(
         "szse": [code for code in codes if str(code)[0] in {"0", "3"}],
         "sse": [code for code in codes if str(code)[0] == "6"],
     }
+    requested_markets = tuple(str(market) for market in markets)
+    if not requested_markets or any(
+        market not in by_market for market in requested_markets
+    ):
+        raise ValueError("fast task record markets must contain szse and/or sse")
     records: list[object] = []
-    for market, market_codes in by_market.items():
+    for market in requested_markets:
+        market_codes = by_market[market]
         if not market_codes:
             raise ValueError(f"fast result has an empty {market} universe")
         aggregate_quality = dict(result.qualities[market])

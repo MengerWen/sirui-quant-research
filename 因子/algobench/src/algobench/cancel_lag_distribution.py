@@ -30,9 +30,22 @@ from .formal_lifecycle import begin_formal_lifecycle_replay
 
 CANCEL_LAG_SCHEMA_VERSION = "open5m-cancel-lag-study-v1"
 CANCEL_LAG_STUDY_ID = "open5m_cancel_lag_sse_szse_2026h1_v1"
+SZSE_HISTORY_STUDY_ID = "open5m_cancel_lag_szse_2024_2026q2_v1"
 EXPECTED_START = date(2026, 1, 5)
 EXPECTED_END = date(2026, 6, 30)
 EXPECTED_MARKETS = ("szse", "sse", "combined")
+STUDY_CONTRACTS = {
+    CANCEL_LAG_STUDY_ID: {
+        "start": EXPECTED_START,
+        "end": EXPECTED_END,
+        "markets": EXPECTED_MARKETS,
+    },
+    SZSE_HISTORY_STUDY_ID: {
+        "start": date(2024, 1, 2),
+        "end": EXPECTED_END,
+        "markets": ("szse",),
+    },
+}
 QUALITY_FIELDS = (
     "stock_count",
     "channel_count",
@@ -85,7 +98,7 @@ class CancelLagStudyConfig:
         }
         return FactorWindowSpec(
             window_id=self.factor_window_id,
-            market="mkt_sse_szse",
+            market="mkt_szse" if self.markets == ("szse",) else "mkt_sse_szse",
             output_token=self.window_token,
             evidence_start=self.evidence_start,
             evidence_end_exclusive=self.evidence_end_exclusive,
@@ -148,12 +161,13 @@ def load_cancel_lag_study_config(path: str | Path) -> CancelLagStudyConfig:
     errors: list[str] = []
     if raw["schema_version"] != CANCEL_LAG_SCHEMA_VERSION:
         errors.append("schema_version is not the frozen study schema")
-    if raw["study_id"] != CANCEL_LAG_STUDY_ID:
-        errors.append("study_id is not the frozen study id")
-    if start != EXPECTED_START:
-        errors.append("start must be 2026-01-05")
-    if end > EXPECTED_END or end < start:
-        errors.append("end must be within the frozen range through 2026-06-30")
+    contract = STUDY_CONTRACTS.get(str(raw["study_id"]))
+    if contract is None:
+        errors.append("study_id is not a frozen cancel-lag study id")
+    elif start != contract["start"] or end != contract["end"]:
+        errors.append(
+            f"date range must be {contract['start']} through {contract['end']}"
+        )
     if str(raw["factor_window_id"]) != "open5m_v1":
         errors.append("factor_window_id must be open5m_v1")
     if str(raw["window_token"]) != "win_0930_0935":
@@ -164,8 +178,8 @@ def load_cancel_lag_study_config(path: str | Path) -> CancelLagStudyConfig:
         errors.append("bin_width_ms must preserve the native 10ms grid")
     if int(raw["lag_end_exclusive_ms"]) != 300_000:
         errors.append("lag_end_exclusive_ms must be 300000")
-    if markets != EXPECTED_MARKETS:
-        errors.append("markets must be [szse, sse, combined]")
+    if contract is not None and markets != contract["markets"]:
+        errors.append(f"markets must be {list(contract['markets'])}")
     if raw["include_calibration_dates"] is not True:
         errors.append("the five calibration dates must be included")
     if peaks:
@@ -418,8 +432,10 @@ def finalize_cancel_lag_day(
     *,
     output_root: str | Path,
     config_hash: str,
+    markets: Sequence[str] = EXPECTED_MARKETS,
+    provenance: Mapping[str, object] | None = None,
 ) -> tuple[Path, ...]:
-    """Atomically publish the three market views for one completed day.
+    """Atomically publish the requested market views for one completed day.
 
     The canonical manifest is the visibility boundary.  Parquet files without
     a valid manifest are never considered resumable.  A retry may safely
@@ -428,11 +444,17 @@ def finalize_cancel_lag_day(
     """
 
     day = _parse_date(date, "date").isoformat()
+    requested_markets = _normalize_output_markets(markets)
+    base_markets = tuple(
+        market for market in requested_markets if market != "combined"
+    )
     root = Path(output_root).expanduser().resolve()
     manifest_path = _daily_manifest_path(root, day)
     if manifest_path.is_file():
         return _validate_daily_manifest(
-            manifest_path, expected_config_hash=config_hash
+            manifest_path,
+            expected_config_hash=config_hash,
+            expected_markets=requested_markets,
         )
 
     failed = [
@@ -450,10 +472,10 @@ def finalize_cancel_lag_day(
 
     histograms = {
         market: np.zeros(30_000, dtype=np.int64)
-        for market in ("szse", "sse")
+        for market in base_markets
     }
     qualities = {
-        market: _empty_quality(day, market) for market in ("szse", "sse")
+        market: _empty_quality(day, market) for market in base_markets
     }
     seen_codes: set[str] = set()
     for record in task_records:
@@ -462,6 +484,8 @@ def finalize_cancel_lag_day(
             raise ValueError(f"duplicate stock task record for {day}/{code}")
         seen_codes.add(code)
         market = _market_for_code(code)
+        if market not in base_markets:
+            raise ValueError(f"{day}/{code} is outside requested markets")
         status = str(getattr(record, "status", ""))
         if status == "skipped_no_data":
             qualities[market]["stock_count"] += 1
@@ -485,13 +509,14 @@ def finalize_cancel_lag_day(
         for field in QUALITY_FIELDS:
             qualities[market][field] += int(quality.get(field, 0))
 
-    histograms["combined"] = histograms["szse"] + histograms["sse"]
-    qualities["combined"] = _empty_quality(day, "combined")
-    for field in QUALITY_FIELDS:
-        qualities["combined"][field] = sum(
-            int(qualities[market][field]) for market in ("szse", "sse")
-        )
-    for market in EXPECTED_MARKETS:
+    if "combined" in requested_markets:
+        histograms["combined"] = histograms["szse"] + histograms["sse"]
+        qualities["combined"] = _empty_quality(day, "combined")
+        for field in QUALITY_FIELDS:
+            qualities["combined"][field] = sum(
+                int(qualities[market][field]) for market in ("szse", "sse")
+            )
+    for market in requested_markets:
         quality = qualities[market]
         quality["cancel_histogram_sum"] = int(histograms[market].sum())
         if quality["cancel_histogram_sum"] != quality["matched_cancel_messages"]:
@@ -512,13 +537,13 @@ def finalize_cancel_lag_day(
     staging.mkdir(parents=True, exist_ok=False)
     try:
         staged_files: dict[str, Path] = {}
-        for market in EXPECTED_MARKETS:
+        for market in requested_markets:
             frame = _sparse_histogram_frame(day, market, histograms[market])
             path = staging / f"market={market}.parquet"
             frame.to_parquet(path, index=False)
             staged_files[f"daily_{market}"] = path
         quality_path = staging / "quality.parquet"
-        pd.DataFrame([qualities[market] for market in EXPECTED_MARKETS]).to_parquet(
+        pd.DataFrame([qualities[market] for market in requested_markets]).to_parquet(
             quality_path, index=False
         )
         staged_files["quality"] = quality_path
@@ -528,7 +553,7 @@ def finalize_cancel_lag_day(
             / "daily"
             / f"market={market}"
             / f"date={day}.parquet"
-            for market in EXPECTED_MARKETS
+            for market in requested_markets
         }
         canonical["quality"] = (
             root / "quality" / "daily" / f"date={day}.parquet"
@@ -550,15 +575,20 @@ def finalize_cancel_lag_day(
             "schema_version": DAILY_COMMIT_SCHEMA_VERSION,
             "date": day,
             "config_hash": str(config_hash),
+            "markets": list(requested_markets),
             "components": components,
             "stock_task_count": len(task_records),
             "market_histogram_sums": {
-                market: int(histograms[market].sum()) for market in EXPECTED_MARKETS
+                market: int(histograms[market].sum()) for market in requested_markets
             },
         }
+        if provenance is not None:
+            manifest["provenance"] = dict(provenance)
         _atomic_write_json(manifest_path, manifest)
         return _validate_daily_manifest(
-            manifest_path, expected_config_hash=config_hash
+            manifest_path,
+            expected_config_hash=config_hash,
+            expected_markets=requested_markets,
         )
     finally:
         shutil.rmtree(staging, ignore_errors=True)
@@ -614,6 +644,7 @@ def aggregate_cancel_lag_days(
     output_root: str | Path,
     *,
     expected_dates: Sequence[str] | None = None,
+    markets: Sequence[str] = EXPECTED_MARKETS,
 ) -> tuple[Path, ...]:
     """Build dense all-period aggregates and the canonical quality table."""
 
@@ -628,6 +659,7 @@ def aggregate_cancel_lag_days(
     )
     if not dates:
         raise ValueError("no committed cancel-lag dates to aggregate")
+    requested_markets = _normalize_output_markets(markets)
     aggregate_dir = root / "aggregate"
     aggregate_dir.mkdir(parents=True, exist_ok=True)
     outputs: list[Path] = []
@@ -640,12 +672,14 @@ def aggregate_cancel_lag_days(
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
         config_hash = str(manifest.get("config_hash", ""))
         paths = _validate_daily_manifest(
-            manifest_path, expected_config_hash=config_hash
+            manifest_path,
+            expected_config_hash=config_hash,
+            expected_markets=requested_markets,
         )
         quality_parts.append(
             pd.read_parquet(next(path for path in paths if "quality" in path.parts))
         )
-    for market in EXPECTED_MARKETS:
+    for market in requested_markets:
         dense = np.zeros(30_000, dtype=np.int64)
         for day in dates:
             frame = pd.read_parquet(
@@ -673,9 +707,8 @@ def aggregate_cancel_lag_days(
         _atomic_write_parquet(frame, parquet)
         _atomic_write_csv(frame, csv)
         outputs.extend((parquet, csv))
-    if not np.array_equal(
-        dense_by_market["combined"],
-        dense_by_market["szse"] + dense_by_market["sse"],
+    if "combined" in requested_markets and not np.array_equal(
+        dense_by_market["combined"], dense_by_market["szse"] + dense_by_market["sse"]
     ):
         raise RuntimeError("all-period combined histogram is not additive")
     quality = pd.concat(quality_parts, ignore_index=True)
@@ -828,7 +861,10 @@ def _daily_manifest_path(root: Path, day: str) -> Path:
 
 
 def _validate_daily_manifest(
-    path: Path, *, expected_config_hash: str
+    path: Path,
+    *,
+    expected_config_hash: str,
+    expected_markets: Sequence[str] | None = None,
 ) -> tuple[Path, ...]:
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
@@ -840,9 +876,21 @@ def _validate_daily_manifest(
         raise ValueError(f"daily commit config hash mismatch: {path}")
     root = path.parents[2]
     outputs: list[Path] = []
+    manifest_markets = tuple(payload.get("markets", EXPECTED_MARKETS))
+    manifest_markets = _normalize_output_markets(manifest_markets)
+    if expected_markets is not None and manifest_markets != _normalize_output_markets(
+        expected_markets
+    ):
+        raise ValueError(f"daily commit market scope mismatch: {path}")
     components = payload.get("components")
-    if not isinstance(components, list) or len(components) != 4:
+    if not isinstance(components, list) or len(components) != len(manifest_markets) + 1:
         raise ValueError(f"daily commit component inventory is incomplete: {path}")
+    expected_names = {"quality", *(f"daily_{market}" for market in manifest_markets)}
+    component_names = {
+        str(component.get("name")) for component in components if isinstance(component, dict)
+    }
+    if component_names != expected_names:
+        raise ValueError(f"daily commit component identities are incomplete: {path}")
     for component in components:
         if not isinstance(component, dict):
             raise ValueError(f"invalid daily commit component: {path}")
@@ -855,6 +903,15 @@ def _validate_daily_manifest(
             raise ValueError(f"daily commit component hash mismatch: {target}")
         outputs.append(target)
     return tuple(outputs) + (path,)
+
+
+def _normalize_output_markets(markets: Sequence[str]) -> tuple[str, ...]:
+    normalized = tuple(str(market) for market in markets)
+    if normalized not in {("szse",), ("sse",), EXPECTED_MARKETS}:
+        raise ValueError(
+            "market outputs must be [szse], [sse], or [szse, sse, combined]"
+        )
+    return normalized
 
 
 def _sha256_file(path: Path) -> str:
@@ -927,6 +984,7 @@ def _parse_time(value: object, label: str) -> time:
 
 __all__ = [
     "CANCEL_LAG_SCHEMA_VERSION",
+    "SZSE_HISTORY_STUDY_ID",
     "CancelLagConsumer",
     "CancelLagReduction",
     "CancelLagStudyConfig",

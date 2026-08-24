@@ -1,0 +1,21 @@
+schema_version: open5m-cancel-lag-study-v1
+study_id: open5m_cancel_lag_szse_2024_2026q2_v1
+start: "2024-01-02"
+end: "2026-06-30"
+factor_window_id: open5m_v1
+window_token: win_0930_0935
+evidence_start: "09:30:00"
+evidence_end_exclusive: "09:35:00"
+bin_width_ms: 10
+lag_end_exclusive_ms: 300000
+markets: [szse]
+include_calibration_dates: true
+predefined_peak_times: []
+reuse:
+  market: szse
+  start: "2026-01-05"
+  end: "2026-06-30"
+  source_study_id: open5m_cancel_lag_sse_szse_2026h1_v1
+  source_config_sha256: 3cffcb782db938469c5953299b1ad110c389a66caafb3a20d692adf009260301
+  source_dates_sha256: c44280e5949e628eba9557f236ade81434f40400d601313be4daad2651818805
+  source_business_revision: 55a72509d9e840bd52b3f7b5cbdace92b08e7dfd
