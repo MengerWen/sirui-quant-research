@@ -57,7 +57,9 @@ def build_analysis(output_root: Path) -> dict[str, object]:
         month = day[:7]
         month_dense[month] += dense
         month_date_counts[month] += 1
-        heatmap_rows.append(dense[:1001].astype(int).tolist())
+        heatmap_rows.append(
+            [int(dense[start : start + 5].sum()) for start in range(0, 1001, 5)]
+        )
         daily_metrics.append(
             {
                 "date": day,
@@ -119,7 +121,7 @@ def build_analysis(output_root: Path) -> dict[str, object]:
         "daily": daily_metrics,
         "heatmap": {
             "dates": list(dates),
-            "lag_bins_ms": list(range(0, 10_001, 10)),
+            "lag_bins_ms": list(range(0, 10_001, 50)),
             "counts": heatmap_rows,
         },
         "lag_bins_0_10s_ms": list(range(0, 10_001, 10)),
