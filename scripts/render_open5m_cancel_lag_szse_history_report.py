@@ -172,7 +172,7 @@ def render_report(output_root: Path, *, make_figures: bool = True) -> Path:
             "",
             "## 逐日与月度结构",
             "",
-            "逐日热力图保留每个交易日在 0—10 秒区间的原始 10ms 频数；月度序列同时报告日中位时间差和 5.5—6.5 秒频带占比，用于判断集中结构是否跨日、跨月持续。",
+            "逐日热力图将每个交易日在 0—10 秒区间的原始 10ms 频数按 50ms 聚合；月度序列同时报告日中位时间差和 5.5—6.5 秒频带占比，用于判断集中结构是否跨日、跨月持续。",
             "",
             "![period frequency](figures/szse_period_frequency_0_10s.png)",
             "",
@@ -275,7 +275,7 @@ def _render_heatmap(analysis: Mapping[str, object], path: Path) -> None:
     fig, axis = plt.subplots(figsize=(14, 9))
     image = axis.imshow(values, aspect="auto", cmap="Reds", interpolation="nearest")
     axis.set_title("SZSE daily raw-frequency structure, log(1+count)", fontweight="bold")
-    axis.set_xlabel("lag bin (0-10s, 10ms)")
+    axis.set_xlabel("lag bin (0-10s, 50ms)")
     axis.set_ylabel("trading day")
     fig.colorbar(image, ax=axis, fraction=0.02, pad=0.02)
     fig.tight_layout()
