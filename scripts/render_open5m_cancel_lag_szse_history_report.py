@@ -155,7 +155,7 @@ def render_report(output_root: Path, *, make_figures: bool = True) -> Path:
         "",
         f"共匹配 {int(overall['cancel_count']):,} 条撤单消息。P10/P25/P50/P75/P90/P95/P99 分别为 {_quantile_text(overall)}。3 秒、5 秒和 10 秒以内占比分别为 {_pct(overall['shares_le_ms']['3000'])}、{_pct(overall['shares_le_ms']['5000'])} 和 {_pct(overall['shares_le_ms']['10000'])}。",
         "",
-        f"最高频 10ms 格点为 {_top_bin_text(overall)}。这些位置是样本内原始频数结构，不预先赋予交易者身份或策略标签。",
+        f"0—10 秒区间最高频 10ms 格点为 {_top_bin_text(overall)}。这些位置是样本内原始频数结构，不预先赋予交易者身份或策略标签。",
         "",
         "## 分时期比较",
         "",
@@ -198,7 +198,8 @@ def render_report(output_root: Path, *, make_figures: bool = True) -> Path:
 
 def _summary(dense: np.ndarray) -> dict[str, object]:
     total = int(dense.sum())
-    top = np.argsort(dense)[-10:][::-1]
+    visible = dense[:1001]
+    top = np.argsort(visible)[-10:][::-1]
     return {
         "cancel_count": total,
         "quantiles_ms": {
@@ -207,7 +208,7 @@ def _summary(dense: np.ndarray) -> dict[str, object]:
         "shares_le_ms": {
             str(limit): _share_le(dense, limit) for limit in THRESHOLDS_MS
         },
-        "mode_ms": int(np.argmax(dense) * 10),
+        "mode_ms": int(np.argmax(visible) * 10),
         "share_5_5_6_5s": _band_share(dense, 5_500, 6_500),
         "top_bins": [
             {

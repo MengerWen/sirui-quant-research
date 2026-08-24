@@ -329,3 +329,15 @@ def test_history_result_builder_enforces_single_market_provenance(
     assert result["status"] == "complete"
     assert result["histogram_sum"] == 2
     assert result["provenance_counts"] == {"computed": 1}
+
+
+def test_history_summary_peak_evidence_is_limited_to_visible_ten_seconds() -> None:
+    module = _load_script("render_open5m_cancel_lag_szse_history_report.py")
+    histogram = np.zeros(30_000, dtype=np.int64)
+    histogram[100] = 10
+    histogram[2_000] = 100
+
+    summary = module._summary(histogram)
+
+    assert summary["mode_ms"] == 1_000
+    assert max(row["lag_ms"] for row in summary["top_bins"]) <= 10_000
