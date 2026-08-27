@@ -1,14 +1,18 @@
 from __future__ import annotations
 
+import re
+
 import numpy as np
 import pandas as pd
 from pandas.testing import assert_frame_equal
 import pyarrow as pa
+import pyarrow.parquet as pq
 import pytest
 
 from algobench.formal_artifact_commit import begin_artifact_generation
 from algobench.formal_calibration_sufficient import (
     CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
+    OPEN5M_KERNEL_CALIBRATION_COLUMNS,
     REAL_COLUMNS,
     CalibrationSelectionState,
     CalibrationSufficientResult,
@@ -20,6 +24,7 @@ from algobench.formal_calibration_sufficient import (
     update_calibration_selection_view,
     write_calibration_sufficient,
 )
+from algobench.formal_derived_fragments import Open5mKernelCalibrationSink
 from algobench.formal_pairing import (
     PAIR_CANDIDATE_ARROW_SCHEMA_V2,
     PAIR_CANDIDATE_ARROW_SCHEMA_V5,
@@ -28,6 +33,7 @@ from algobench.formal_pairing import (
     PAIR_CANDIDATE_SCHEMA_VERSION,
     PairCandidateBatchView,
     PairCandidateBatchConfig,
+    CalibrationObservabilitySink,
     build_pair_candidate_store,
 )
 
@@ -358,6 +364,18 @@ def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):
         }]
     )
     sink = CalibrationSufficientSink()
+    fragment_sink = Open5mKernelCalibrationSink(
+        tmp_path / "fragments",
+        run_id="open5m-calibration-test",
+        date=DAY,
+        code="000001",
+    )
+    unbiased_sink = CalibrationObservabilitySink(
+        fragment_sink,
+        evidence_start_ns=pd.Timestamp(f"{DAY} 09:30:00").value,
+        evidence_end_exclusive_ns=pd.Timestamp(f"{DAY} 09:35:00").value,
+        candidate_window_ns=3_110_000_000,
+    )
     store = build_pair_candidate_store(
         lifecycle,
         prestate,
@@ -367,9 +385,26 @@ def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):
             max_pairs_per_batch=2,
             parquet_row_group_rows=2,
         ),
-        additional_sinks=(sink,),
+        additional_sinks=(sink, unbiased_sink),
     )
     assert isinstance(sink.result, CalibrationSufficientResult)
+    assert fragment_sink.result is not None
+    unbiased = pq.ParquetFile(fragment_sink.result.path).read().to_pandas()
+    assert len(unbiased) == store.stats.accepted_pair_count == 8
+    assert len(unbiased) > sink.result.rows.num_rows
+    assert tuple(unbiased.columns) == OPEN5M_KERNEL_CALIBRATION_COLUMNS
+    assert not any(
+        re.search(
+            r"(?:return|label|target|forward|future|(^|_)ic($|_))",
+            column,
+            re.IGNORECASE,
+        )
+        for column in unbiased.columns
+    )
+    assert fragment_sink.result.metadata["matching_applied"] is False
+    assert fragment_sink.result.metadata["candidate_stage"] == (
+        "fixed_structure_and_overlap_before_scoring"
+    )
     replay = calibration_sufficient_from_store(store, batch_size=3)
 
     assert sink.result.candidate_hash == replay.candidate_hash
@@ -389,10 +424,11 @@ def test_stream_sink_matches_full_store_for_arbitrary_parquet_batches(tmp_path):
     assert stream_telemetry["enabled"] is True
     sink_metrics = dict(stream_telemetry["sinks"])
     assert set(sink_metrics) == {"calibration", "parquet"}
-    for metrics in sink_metrics.values():
-        assert metrics["instance_count"] == 1
-        assert metrics["consume_calls"] == store.stats.batch_count
-        assert metrics["consume_rows"] == store.stats.accepted_pair_count
+    for kind, metrics in sink_metrics.items():
+        multiplier = 2 if kind == "calibration" else 1
+        assert metrics["instance_count"] == multiplier
+        assert metrics["consume_calls"] == store.stats.batch_count * multiplier
+        assert metrics["consume_rows"] == store.stats.accepted_pair_count * multiplier
         assert metrics["consume_seconds"] >= 0.0
         assert metrics["finish_seconds"] >= 0.0
         assert metrics["retained_bytes"] >= 0

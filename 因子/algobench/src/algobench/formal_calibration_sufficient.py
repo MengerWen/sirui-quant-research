@@ -120,6 +120,27 @@ FIXED_POLICY_KERNEL_OPTIONAL_COLUMNS = (
 FIXED_POLICY_KERNEL_SUFFICIENT_SCHEMA_VERSION = (
     "fixed_policy_kernel_sufficient_v1"
 )
+OPEN5M_KERNEL_CALIBRATION_SUFFICIENT_SCHEMA_VERSION = (
+    "open5m_kernel_calibration_candidates_v1"
+)
+OPEN5M_KERNEL_CALIBRATION_COLUMNS = (
+    "date",
+    "code",
+    "cancel_order_id",
+    "cancel_seq",
+    "cancel_ts",
+    "replacement_order_id",
+    "replacement_submit_seq",
+    "replacement_submit_ts",
+    "sequence_mode",
+    "price_gate_lane",
+    "abs_delta_t_seconds",
+    "abs_delta_event_count",
+    "quantity_distance_fraction",
+    "ordinary_price_distance_ticks",
+    "bbo_distance_ticks",
+    "special_marketability_tick_gap",
+)
 GATE_CALIBRATION_COLUMNS = (
     "date",
     "code",
@@ -235,6 +256,12 @@ FIXED_POLICY_KERNEL_ARROW_SCHEMA = pa.schema(
     [
         _gate_calibration_arrow_field(column)
         for column in FIXED_POLICY_KERNEL_PERSISTED_COLUMNS
+    ]
+)
+OPEN5M_KERNEL_CALIBRATION_ARROW_SCHEMA = pa.schema(
+    [
+        _gate_calibration_arrow_field(column)
+        for column in OPEN5M_KERNEL_CALIBRATION_COLUMNS
     ]
 )
 

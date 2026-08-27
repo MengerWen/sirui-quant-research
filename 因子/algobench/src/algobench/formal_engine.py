@@ -79,6 +79,7 @@ from .historical_baselines import (
 )
 from .formal_pairing import (
     PAIR_CANDIDATE_SCHEMA_VERSION,
+    CalibrationObservabilitySink,
     PairCandidateBatchConfig,
     PairCandidateBuildTarget,
     PairCandidateStore,
@@ -1254,6 +1255,39 @@ def _produce_pair_candidate_source(
         _stream_telemetry=outcome.telemetry.as_payload(),
         date=date,
         code=code,
+    )
+
+
+def make_open5m_kernel_calibration_sink(
+    scratch_root: str | Path,
+    *,
+    run_id: str,
+    date: str,
+    code: str,
+    candidate_window_nanoseconds: int,
+    evidence_start: str = "09:30:00",
+    evidence_end_exclusive: str = "09:35:00",
+    artifact_metadata: Mapping[str, object] | None = None,
+) -> CalibrationObservabilitySink:
+    """Bind the unbiased calibration fragment sink to its evidence window."""
+
+    from .formal_derived_fragments import Open5mKernelCalibrationSink
+
+    day = pd.Timestamp(date).date().isoformat()
+    start_ns = pd.Timestamp(f"{day} {evidence_start}").value
+    end_ns = pd.Timestamp(f"{day} {evidence_end_exclusive}").value
+    fragment_sink = Open5mKernelCalibrationSink(
+        scratch_root,
+        run_id=run_id,
+        date=day,
+        code=code,
+        artifact_metadata=artifact_metadata,
+    )
+    return CalibrationObservabilitySink(
+        fragment_sink,
+        evidence_start_ns=start_ns,
+        evidence_end_exclusive_ns=end_ns,
+        candidate_window_ns=candidate_window_nanoseconds,
     )
 
 

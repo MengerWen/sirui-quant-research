@@ -20,6 +20,7 @@ from algobench.formal_engine import (
     ScoreParameters,
     build_shared_artifacts,
     diagnostic_column,
+    make_open5m_kernel_calibration_sink,
 )
 from algobench.formal_artifact_graph import Artifact, persisted_artifacts
 from algobench.formal_calibration_sufficient import CalibrationSufficientSink
@@ -273,6 +274,19 @@ def test_engine_carries_exact_calibration_candidate_window_in_nanoseconds() -> N
     assert config.pair_candidate_window_nanoseconds == 3_110_000_000
     assert config.candidate_gate_config.pair_horizon_nanoseconds == 3_110_000_000
     assert config.candidate_gate_config.event_horizon is None
+
+
+def test_engine_builds_observable_unscored_calibration_sink(tmp_path) -> None:
+    sink = make_open5m_kernel_calibration_sink(
+        tmp_path,
+        run_id="engine-open5m-calibration",
+        date=DAY,
+        code="000001",
+        candidate_window_nanoseconds=3_110_000_000,
+    )
+
+    assert sink._pair_sink_kind == "calibration"
+    assert sink.result is None
 
 
 def test_open3m_shared_artifacts_ignore_events_at_or_after_0933() -> None:

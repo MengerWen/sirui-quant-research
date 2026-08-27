@@ -2459,6 +2459,10 @@ class CalibrationObservabilitySink:
         phases = getattr(self._downstream, "telemetry_phase_seconds", None)
         return phases() if callable(phases) else MappingProxyType({})
 
+    @property
+    def result(self) -> object | None:
+        return getattr(self._downstream, "result", None)
+
 
 def derive_pair_candidate_columns(
     base_batch: pa.RecordBatch | Mapping[str, np.ndarray] | pd.DataFrame,
