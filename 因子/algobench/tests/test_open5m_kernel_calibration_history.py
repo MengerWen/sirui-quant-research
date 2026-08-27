@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import json
 from pathlib import Path
+from types import SimpleNamespace
 import sys
 
 import pandas as pd
@@ -193,6 +194,44 @@ def test_atomic_fragment_publish_and_progress_workload(tmp_path):
     }
     assert progress["stage_wall_seconds"]["doris_read"] == 4.0
     assert progress["stage_wall_seconds"]["date_reduce"] == 0.75
+
+
+def test_explicit_no_data_stock_days_are_committed_with_empty_identity(tmp_path):
+    consumer = runner.CalibrationStockDayConsumer(
+        str(CONFIG),
+        str(tmp_path / "out"),
+        str(tmp_path / "scratch"),
+        "calibration_test_empty",
+        "a" * 40,
+    )
+    committed = runner.commit_no_data_stock_days(
+        consumer,
+        day="2024-01-02",
+        expected_codes=("000001", "000002"),
+        records=(
+            SimpleNamespace(
+                consumer="open5m_kernel_calibration",
+                code="000001",
+                status="skipped_no_data",
+            ),
+            SimpleNamespace(
+                consumer="open5m_kernel_calibration",
+                code="000002",
+                status="done",
+            ),
+        ),
+    )
+    assert committed == ("000001",)
+    marker_path = runner.completion_marker_path(
+        tmp_path / "out", "2024-01-02", "000001"
+    )
+    marker = json.loads(marker_path.read_text(encoding="utf-8"))
+    assert marker["metrics"]["raw_event_count"] == 0
+    assert marker["metrics"]["candidate_edge_count"] == 0
+    assert pd.read_parquet(marker["fragment_path"]).empty
+    assert pd.read_parquet(marker["summary_path"]).iloc[0][
+        "candidate_edge_count"
+    ] == 0
 
 
 def test_result_builder_writes_bundle_and_rejects_incomplete_or_corrupt_inputs(tmp_path):

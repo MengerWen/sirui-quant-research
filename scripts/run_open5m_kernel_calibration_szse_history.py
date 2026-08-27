@@ -645,6 +645,41 @@ def reduce_date_atomic(output_root: Path, day: str) -> Path:
     )
 
 
+def commit_no_data_stock_days(
+    consumer: CalibrationStockDayConsumer,
+    *,
+    day: str,
+    expected_codes: Sequence[str],
+    records: Sequence[object],
+) -> tuple[str, ...]:
+    """Commit explicit source-universe members with no rows in all L2 tables."""
+
+    status_by_code = {
+        str(getattr(record, "code", "")).zfill(6): str(
+            getattr(record, "status", "")
+        )
+        for record in records
+        if str(getattr(record, "consumer", ""))
+        == "open5m_kernel_calibration"
+    }
+    committed: list[str] = []
+    for code in expected_codes:
+        stock = str(code).zfill(6)
+        if status_by_code.get(stock) != "skipped_no_data":
+            continue
+        consumer(
+            CodeDayInput(
+                date=day,
+                code=stock,
+                order=pd.DataFrame(columns=REQUIRED_COLUMNS_BY_TABLE["order"]),
+                trade=pd.DataFrame(columns=REQUIRED_COLUMNS_BY_TABLE["trade"]),
+                cancel=pd.DataFrame(columns=REQUIRED_COLUMNS_BY_TABLE["cancel"]),
+            )
+        )
+        committed.append(stock)
+    return tuple(committed)
+
+
 def _current_revision(explicit: str | None) -> str:
     if explicit:
         value = explicit.strip().lower()
@@ -784,22 +819,26 @@ def run(args: argparse.Namespace) -> int:
         worker_internal_threads=1,
     )
     scheduler = DailyScheduler(settings, telemetry_sink=record_telemetry)
-    scheduler.register(
-        "open5m_kernel_calibration",
-        CalibrationStockDayConsumer(
-            str(Path(args.config).resolve()),
-            str(output_root),
-            str(scratch_root),
-            run_id,
-            revision,
-        ),
+    consumer = CalibrationStockDayConsumer(
+        str(Path(args.config).resolve()),
+        str(output_root),
+        str(scratch_root),
+        run_id,
+        revision,
     )
+    scheduler.register("open5m_kernel_calibration", consumer)
 
     def on_day_complete(date_record: object, records: Sequence[object]) -> None:
         nonlocal date_reduce_wall, date_reduce_cpu
         day = str(getattr(date_record, "date"))
         expected_codes = set(
             universe.loc[universe["date"].astype(str).eq(day), "code"].astype(str)
+        )
+        commit_no_data_stock_days(
+            consumer,
+            day=day,
+            expected_codes=tuple(sorted(expected_codes)),
+            records=records,
         )
         markers = _read_markers_for_date(output_root, day)
         if {str(marker.get("code", "")) for marker in markers} != expected_codes:
