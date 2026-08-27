@@ -1,0 +1,245 @@
+#!/usr/bin/env python3
+"""Validate committed stock-days and freeze the Open5m kernel-scale result."""
+
+from __future__ import annotations
+
+import argparse
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import sys
+import tempfile
+import os
+from typing import Mapping, Sequence
+
+import pandas as pd
+import pyarrow.parquet as pq
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = REPO_ROOT / "scripts"
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+
+from calibrate_kernel_scales import (  # noqa: E402
+    bundle_content_sha256,
+    calibrate_hierarchical_kernel_scales,
+    load_full_period_calibration_config,
+)
+from run_open5m_kernel_calibration_szse_history import (  # noqa: E402
+    atomic_write_json,
+    completion_identity,
+    load_resumable_completion,
+    sequence_hash,
+    sha256_file,
+)
+
+
+FORBIDDEN_COLUMN = re.compile(
+    r"(?:return|label|target|forward|future|收益|(^|_)ic($|_))", re.IGNORECASE
+)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--revision", required=True)
+    return parser
+
+
+def validate_bundle_hash(bundle: Mapping[str, object]) -> None:
+    expected = str(bundle.get("bundle_sha256", ""))
+    actual = bundle_content_sha256(bundle)
+    if expected != actual:
+        raise ValueError("bundle hash mismatch")
+
+
+def _canonical_universe(frame: pd.DataFrame) -> tuple[tuple[str, str], ...]:
+    missing = sorted({"date", "code"} - set(frame.columns))
+    if missing:
+        raise KeyError(f"source universe is missing columns: {missing}")
+    rows = tuple(
+        sorted(
+            (
+                pd.Timestamp(row.date).date().isoformat(),
+                str(row.code).zfill(6),
+            )
+            for row in frame[["date", "code"]].itertuples(index=False)
+        )
+    )
+    if not rows or len(rows) != len(set(rows)):
+        raise ValueError("source universe contains duplicate stock-day identities")
+    return rows
+
+
+def _validate_fragment_schema(path: Path) -> None:
+    names = pq.ParquetFile(path).schema_arrow.names
+    forbidden = sorted(name for name in names if FORBIDDEN_COLUMN.search(str(name)))
+    if forbidden:
+        raise ValueError(f"forbidden label/return columns in fragment: {forbidden}")
+
+
+def collect_committed_stock_days(
+    output_root: str | Path,
+    *,
+    expected_universe: pd.DataFrame,
+    config_hash: str,
+    revision: str,
+) -> list[dict[str, object]]:
+    root = Path(output_root).expanduser().resolve()
+    expected = set(_canonical_universe(expected_universe))
+    markers: list[dict[str, object]] = []
+    identities: list[tuple[str, str]] = []
+    for path in sorted((root / "completed").rglob("*.json")):
+        marker = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(marker, dict):
+            raise ValueError(f"invalid completion marker: {path}")
+        identity = completion_identity(marker)
+        stock_day = (identity["date"], identity["code"])
+        identities.append(stock_day)
+        if identity["config_hash"] != config_hash:
+            raise ValueError(f"config drift in completion marker: {stock_day}")
+        if identity["revision"] != revision:
+            raise ValueError(f"revision drift in completion marker: {stock_day}")
+        load_resumable_completion(path, identity)
+        _validate_fragment_schema(Path(str(marker["fragment_path"])))
+        summary = pd.read_parquet(str(marker["summary_path"]))
+        if len(summary) != 1:
+            raise ValueError(f"stock-day summary must contain one row: {stock_day}")
+        summary_identity = (
+            str(summary.iloc[0]["date"]),
+            str(summary.iloc[0]["code"]).zfill(6),
+        )
+        if summary_identity != stock_day:
+            raise ValueError(f"stock-day summary identity mismatch: {stock_day}")
+        markers.append(marker)
+    if len(identities) != len(set(identities)):
+        raise ValueError("duplicate stock-day completion markers")
+    observed = set(identities)
+    missing = sorted(expected - observed)
+    unexpected = sorted(observed - expected)
+    if missing or unexpected:
+        raise ValueError(
+            "completed stock-days do not match source universe; "
+            f"missing={missing[:10]} unexpected={unexpected[:10]}"
+        )
+    return markers
+
+
+def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False
+    ) as handle:
+        temporary = Path(handle.name)
+    try:
+        frame.to_parquet(temporary, index=False)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def build_calibration_result(
+    *,
+    output_root: str | Path,
+    config_path: str | Path,
+    expected_dates: Sequence[str],
+    expected_universe: pd.DataFrame,
+    revision: str,
+) -> dict[str, object]:
+    root = Path(output_root).expanduser().resolve()
+    config = load_full_period_calibration_config(config_path)
+    dates = tuple(pd.Timestamp(day).date().isoformat() for day in expected_dates)
+    if not dates or dates != tuple(sorted(set(dates))):
+        raise ValueError("expected dates must be sorted and unique")
+    universe_dates = set(expected_universe["date"].astype(str))
+    missing_dates = sorted(set(dates) - universe_dates)
+    unexpected_dates = sorted(universe_dates - set(dates))
+    if missing_dates or unexpected_dates:
+        raise ValueError(
+            f"missing dates or unexpected dates in source universe: "
+            f"missing={missing_dates} unexpected={unexpected_dates}"
+        )
+    markers = collect_committed_stock_days(
+        root,
+        expected_universe=expected_universe,
+        config_hash=config.config_hash,
+        revision=revision,
+    )
+    summaries = [
+        pd.read_parquet(str(marker["summary_path"])).iloc[0].to_dict()
+        for marker in markers
+    ]
+    input_rows = sorted(
+        f"{marker['date']}|{marker['code']}|{marker['input_identity']}"
+        for marker in markers
+    )
+    input_manifest_hash = sequence_hash(input_rows)
+    calibrated = calibrate_hierarchical_kernel_scales(
+        summaries,
+        config=config,
+        expected_dates=dates,
+    )
+    date_medians_path = root / "date_medians.parquet"
+    _atomic_write_parquet(calibrated.date_medians_frame(), date_medians_path)
+    bundle = calibrated.as_bundle(
+        config=config,
+        input_manifest_hash=input_manifest_hash,
+        run_revision=revision,
+    )
+    validate_bundle_hash(bundle)
+    bundle_path = root / "FROZEN_KERNEL_SCALE_BUNDLE.json"
+    atomic_write_json(bundle_path, bundle)
+    persisted_bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+    validate_bundle_hash(persisted_bundle)
+    result: dict[str, object] = {
+        "schema_version": "open5m-kernel-calibration-result-v1",
+        "status": "complete",
+        "completed_at": datetime.now(timezone.utc).isoformat(),
+        "revision": revision,
+        "config_hash": config.config_hash,
+        "input_manifest_hash": input_manifest_hash,
+        "expected_date_count": len(dates),
+        "completed_date_count": len(set(marker["date"] for marker in markers)),
+        "stock_day_count": len(markers),
+        "candidate_edge_count": sum(
+            int(dict(marker.get("metrics", {})).get("candidate_edge_count", 0))
+            for marker in markers
+        ),
+        "date_medians_path": str(date_medians_path),
+        "date_medians_sha256": sha256_file(date_medians_path),
+        "bundle_path": str(bundle_path),
+        "bundle_sha256": bundle["bundle_sha256"],
+        "bundle_file_sha256": sha256_file(bundle_path),
+        "source_universe_sha256": sequence_hash(
+            [f"{day}|{code}" for day, code in _canonical_universe(expected_universe)]
+        ),
+        "labels_or_returns_read": False,
+        "prior_calibration_read": False,
+    }
+    atomic_write_json(root / "OPEN5M_KERNEL_CALIBRATION_RESULT.json", result)
+    return result
+
+
+def run(args: argparse.Namespace) -> int:
+    root = Path(args.output_root).expanduser().resolve()
+    manifest = json.loads((root / "RESEARCH_MANIFEST.json").read_text(encoding="utf-8"))
+    universe = pd.read_parquet(root / "SOURCE_UNIVERSE.parquet")
+    build_calibration_result(
+        output_root=root,
+        config_path=args.config,
+        expected_dates=tuple(str(day) for day in manifest["full_period_dates"]),
+        expected_universe=universe,
+        revision=args.revision,
+    )
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    return run(build_parser().parse_args(argv))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

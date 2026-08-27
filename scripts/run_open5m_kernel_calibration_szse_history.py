@@ -1,0 +1,881 @@
+#!/usr/bin/env python3
+"""Run resumable full-period SZSE Open5m kernel-scale calibration."""
+
+from __future__ import annotations
+
+import argparse
+from dataclasses import dataclass
+from datetime import datetime, timezone
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+import time
+from typing import Mapping, Sequence
+
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+for source in (
+    REPO_ROOT / "scripts",
+    REPO_ROOT / "因子" / "algobench" / "src",
+    REPO_ROOT / "因子" / "lowlat" / "src",
+    REPO_ROOT / "lv2_snapshot_workspace" / "src",
+):
+    if str(source) not in sys.path:
+        sys.path.insert(0, str(source))
+
+from calibrate_kernel_scales import (  # noqa: E402
+    FULL_PERIOD_END,
+    FULL_PERIOD_EXPECTED_TRADING_DAYS,
+    FULL_PERIOD_EXPECTED_YEAR_COUNTS,
+    FULL_PERIOD_START,
+    REGISTERED_SCALE_DEFAULTS,
+    FullPeriodCalibrationConfig,
+    load_full_period_calibration_config,
+    summarize_open5m_calibration_stock_day,
+    write_stock_day_median_atomic,
+)
+from algobench.cancel_lag_distribution import (  # noqa: E402
+    load_cancel_lag_calendar,
+    load_cancel_lag_universe,
+)
+from algobench.formal_artifact_graph import Artifact  # noqa: E402
+from algobench.formal_calibration_sufficient import (  # noqa: E402
+    OPEN5M_KERNEL_CALIBRATION_ARROW_SCHEMA,
+)
+from algobench.formal_engine import (  # noqa: E402
+    NoEvidenceOrders,
+    build_shared_artifacts,
+    make_open5m_kernel_calibration_sink,
+)
+from algobench.formal_evaluation_specs import (  # noqa: E402
+    load_formal_evaluation_specs,
+)
+from algobench.formal_pair_execution import PairExecutionPlan  # noqa: E402
+from snapshot.events import build_event_stream  # noqa: E402
+from snapshot.io import DataTimeInterval, process_peak_rss_bytes  # noqa: E402
+from snapshot.query_plan import (  # noqa: E402
+    QueryPlan,
+    QueryTelemetry,
+    append_query_telemetry,
+)
+from snapshot.scheduler import (  # noqa: E402
+    CodeDayInput,
+    ConsumerOutput,
+    DailyScheduler,
+    SchedulerSettings,
+)
+
+
+EXPECTED_DATE_COUNT = FULL_PERIOD_EXPECTED_TRADING_DAYS
+DEFAULT_REFERENCE_ROOT = Path("/home/wenjie/hdd-store/outputs/sirui/algobench")
+OPEN5M_EVALUATION_CONFIG = (
+    REPO_ROOT
+    / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
+)
+REQUIRED_COLUMNS_BY_TABLE = {
+    "order": (
+        "seq", "channel_no", "code", "qty", "price", "data_time", "side",
+        "order_id", "ord_type",
+    ),
+    "trade": (
+        "seq", "channel_no", "code", "qty", "price", "data_time", "bid_id",
+        "ask_id",
+    ),
+    "cancel": (
+        "seq", "channel_no", "code", "qty", "data_time", "order_id",
+    ),
+}
+FORBIDDEN_COLUMN = re.compile(
+    r"(?:return|label|target|forward|future|收益|(^|_)ic($|_))", re.IGNORECASE
+)
+PAIR_EXECUTION = PairExecutionPlan(
+    create_parquet_sink=False,
+    create_calibration_sink=False,
+    create_reducer_sink=False,
+    persist_full_pairs=False,
+    require_exact_shadow_compare=False,
+)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--start-date", required=True)
+    parser.add_argument("--end-date", required=True)
+    parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--scratch-root", type=Path, required=True)
+    parser.add_argument(
+        "--reference-root",
+        type=Path,
+        default=Path(os.environ.get("SIRUI_REFERENCE_ALGOBENCH_ROOT", DEFAULT_REFERENCE_ROOT)),
+    )
+    parser.add_argument("--revision", default=None)
+    parser.add_argument(
+        "--extract-workers", type=int,
+        default=int(os.environ.get("SIRUI_EXTRACT_WORKERS", "2")),
+    )
+    parser.add_argument(
+        "--compute-workers", type=int,
+        default=int(os.environ.get("SIRUI_COMPUTE_WORKERS", "16")),
+    )
+    parser.add_argument(
+        "--compute-queue-depth", type=int,
+        default=int(os.environ.get("SIRUI_COMPUTE_QUEUE_DEPTH", "32")),
+    )
+    parser.add_argument(
+        "--parser-threads", type=int,
+        default=int(os.environ.get("SIRUI_PARSER_THREADS_PER_STREAM", "4")),
+    )
+    parser.add_argument(
+        "--materialized-day-limit", type=int,
+        default=int(os.environ.get("SIRUI_MATERIALIZED_DAY_LIMIT", "2")),
+    )
+    parser.add_argument("--codes", nargs="*", default=None)
+    parser.add_argument("--manifest-only", action="store_true")
+    return parser
+
+
+def load_history_dates(reference_root: str | Path) -> tuple[str, ...]:
+    dates = tuple(
+        load_cancel_lag_calendar(
+            reference_root, start=FULL_PERIOD_START, end=FULL_PERIOD_END
+        )
+    )
+    year_counts = {
+        year: sum(day.startswith(year) for day in dates)
+        for year in FULL_PERIOD_EXPECTED_YEAR_COUNTS
+    }
+    if (
+        len(dates) != EXPECTED_DATE_COUNT
+        or not dates
+        or dates[0] != FULL_PERIOD_START
+        or dates[-1] != FULL_PERIOD_END
+        or year_counts != dict(FULL_PERIOD_EXPECTED_YEAR_COUNTS)
+        or dates != tuple(sorted(set(dates)))
+    ):
+        raise ValueError(
+            "accepted L1 calendar must contain the frozen 601 dates "
+            "with 242/243/116 observations"
+        )
+    return dates
+
+
+def select_dates(
+    dates: Sequence[str], start_date: str, end_date: str
+) -> tuple[str, ...]:
+    start = pd.Timestamp(start_date).date().isoformat()
+    end = pd.Timestamp(end_date).date().isoformat()
+    if start < FULL_PERIOD_START or end > FULL_PERIOD_END or start > end:
+        raise ValueError("selected dates are outside the frozen calibration period")
+    selected = tuple(day for day in dates if start <= day <= end)
+    if not selected:
+        raise ValueError("selected calibration interval contains no trading dates")
+    return selected
+
+
+def build_calibration_query_plan(day: str, codes: Sequence[str]) -> QueryPlan:
+    interval = DataTimeInterval(
+        f"{day} 09:30:00",
+        f"{day} 09:35:00",
+    )
+    return QueryPlan.create(
+        day,
+        codes,
+        tables=("order", "trade", "cancel"),
+        data_time_intervals_by_table={
+            table: (interval,) for table in ("order", "trade", "cancel")
+        },
+        columns_by_table=REQUIRED_COLUMNS_BY_TABLE,
+        table_parallelism=3,
+        order_by_code_only=True,
+    )
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def sequence_hash(values: Sequence[str]) -> str:
+    return hashlib.sha256(("\n".join(values) + "\n").encode("utf-8")).hexdigest()
+
+
+def atomic_publish_bytes(path: str | Path, payload: bytes) -> Path:
+    target = Path(path).expanduser().resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        dir=target.parent, prefix=f".{target.name}.", suffix=".tmp", delete=False
+    ) as handle:
+        temporary = Path(handle.name)
+        handle.write(payload)
+        handle.flush()
+        os.fsync(handle.fileno())
+    try:
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return target
+
+
+def atomic_write_json(path: str | Path, payload: Mapping[str, object]) -> Path:
+    encoded = (
+        json.dumps(dict(payload), ensure_ascii=False, sort_keys=True, indent=2)
+        + "\n"
+    ).encode("utf-8")
+    return atomic_publish_bytes(path, encoded)
+
+
+def completion_marker_path(output_root: str | Path, day: str, code: str) -> Path:
+    return (
+        Path(output_root).expanduser().resolve()
+        / "completed"
+        / f"date={day}"
+        / f"code={str(code).zfill(6)}.json"
+    )
+
+
+def completion_identity(marker: Mapping[str, object]) -> dict[str, str]:
+    return {
+        name: str(marker.get(name, ""))
+        for name in ("config_hash", "revision", "date", "code", "input_identity")
+    }
+
+
+def build_completion_marker(
+    *,
+    date: str,
+    code: str,
+    config_hash: str,
+    revision: str,
+    input_identity: str,
+    fragment_path: str | Path,
+    summary_path: str | Path,
+    metrics: Mapping[str, object],
+) -> dict[str, object]:
+    fragment = Path(fragment_path).expanduser().resolve()
+    summary = Path(summary_path).expanduser().resolve()
+    return {
+        "schema_version": "open5m-kernel-calibration-stock-day-v1",
+        "status": "complete",
+        "completed_at": datetime.now(timezone.utc).isoformat(),
+        "config_hash": str(config_hash),
+        "revision": str(revision),
+        "date": pd.Timestamp(date).date().isoformat(),
+        "code": str(code).zfill(6),
+        "input_identity": str(input_identity),
+        "fragment_path": str(fragment),
+        "fragment_sha256": sha256_file(fragment),
+        "summary_path": str(summary),
+        "summary_sha256": sha256_file(summary),
+        "metrics": dict(metrics),
+    }
+
+
+def load_resumable_completion(
+    marker_path: str | Path, expected_identity: Mapping[str, object]
+) -> dict[str, object] | None:
+    path = Path(marker_path).expanduser().resolve()
+    if not path.is_file():
+        return None
+    marker = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(marker, dict) or marker.get("status") != "complete":
+        raise ValueError(f"invalid completion marker: {path}")
+    actual = completion_identity(marker)
+    expected = {name: str(value) for name, value in expected_identity.items()}
+    if actual != expected:
+        raise ValueError(
+            f"completion identity mismatch for {actual.get('date')}/{actual.get('code')}"
+        )
+    for name in ("fragment", "summary"):
+        artifact = Path(str(marker.get(f"{name}_path", "")))
+        expected_hash = str(marker.get(f"{name}_sha256", ""))
+        if not artifact.is_file() or sha256_file(artifact) != expected_hash:
+            raise ValueError(f"completion artifact hash mismatch: {name}")
+    return marker
+
+
+def input_frames_identity(item: CodeDayInput) -> str:
+    digest = hashlib.sha256()
+    digest.update(f"{item.date}|{item.code}\0".encode("utf-8"))
+    for name in ("order", "trade", "cancel"):
+        frame = getattr(item, name)
+        digest.update(name.encode("ascii") + b"\0")
+        digest.update("\0".join(str(column) for column in frame.columns).encode("utf-8"))
+        digest.update(b"\0")
+        digest.update("\0".join(str(dtype) for dtype in frame.dtypes).encode("utf-8"))
+        digest.update(b"\0")
+        if not frame.empty:
+            hashes = pd.util.hash_pandas_object(frame, index=True, categorize=True)
+            digest.update(hashes.to_numpy(dtype="<u8", copy=False).tobytes())
+    return digest.hexdigest()
+
+
+def _empty_stock_day_summary(
+    date: str, code: str, config: FullPeriodCalibrationConfig
+) -> dict[str, object]:
+    row: dict[str, object] = {
+        "date": date,
+        "code": str(code).zfill(6),
+        "candidate_edge_count": 0,
+        "sequence_cancel_first_count": 0,
+        "sequence_replace_first_count": 0,
+    }
+    for name in config.scale_names:
+        row[f"{name}__median"] = math.nan
+        row[f"{name}__positive_count"] = 0
+        row[f"{name}__zero_count"] = 0
+        row[f"{name}__missing_count"] = 0
+    return row
+
+
+def _write_empty_fragment(path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False
+    ) as handle:
+        temporary = Path(handle.name)
+    try:
+        pq.write_table(
+            pa.Table.from_batches([], schema=OPEN5M_KERNEL_CALIBRATION_ARROW_SCHEMA),
+            temporary,
+            compression="snappy",
+        )
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+@dataclass
+class CalibrationStockDayConsumer:
+    config_path: str
+    output_root: str
+    scratch_root: str
+    run_id: str
+    revision: str
+
+    def __call__(self, item: CodeDayInput) -> ConsumerOutput:
+        config = load_full_period_calibration_config(self.config_path)
+        identity_started_wall = time.perf_counter()
+        identity_started_cpu = time.process_time()
+        input_identity = input_frames_identity(item)
+        identity_wall = time.perf_counter() - identity_started_wall
+        identity_cpu = time.process_time() - identity_started_cpu
+        expected = {
+            "config_hash": config.config_hash,
+            "revision": self.revision,
+            "date": str(item.date),
+            "code": str(item.code).zfill(6),
+            "input_identity": input_identity,
+        }
+        marker_path = completion_marker_path(self.output_root, item.date, item.code)
+        resumed = load_resumable_completion(marker_path, expected)
+        if resumed is not None:
+            return ConsumerOutput(
+                artifact_paths=(
+                    str(marker_path),
+                    str(resumed["fragment_path"]),
+                    str(resumed["summary_path"]),
+                ),
+                payload={"resumed": True, **dict(resumed.get("metrics", {}))},
+            )
+
+        planned_fragment = (
+            Path(self.scratch_root).expanduser().resolve()
+            / self.run_id
+            / f"date={item.date}"
+            / f"code={str(item.code).zfill(6)}"
+            / "open5m_kernel_calibration_candidates.parquet"
+        )
+        # A visible fragment without its completion marker is not committed.
+        # Remove only this exact stock-day artifact so a killed attempt can resume.
+        planned_fragment.unlink(missing_ok=True)
+        stage_wall: dict[str, float] = {"input_identity": identity_wall}
+        stage_cpu: dict[str, float] = {"input_identity": identity_cpu}
+        wall = time.perf_counter()
+        cpu = time.process_time()
+        events = build_event_stream(item.order, item.trade, item.cancel)
+        stage_wall["normalization"] = time.perf_counter() - wall
+        stage_cpu["normalization"] = time.process_time() - cpu
+
+        sink = _TimedCalibrationSink(
+            make_open5m_kernel_calibration_sink(
+                self.scratch_root,
+                run_id=self.run_id,
+                date=str(item.date),
+                code=str(item.code),
+                candidate_window_nanoseconds=config.pair_candidate_window_nanoseconds,
+                evidence_start=config.evidence_window[0],
+                evidence_end_exclusive=config.evidence_window[1],
+                artifact_metadata={
+                    "config_hash": config.config_hash,
+                    "revision": self.revision,
+                    "input_identity": input_identity,
+                },
+            )
+        )
+        window = load_formal_evaluation_specs(OPEN5M_EVALUATION_CONFIG).factor_windows[
+            "open5m_v1"
+        ]
+        wall = time.perf_counter()
+        cpu = time.process_time()
+        artifact = None
+        phase_seconds: Mapping[str, float] = {}
+        try:
+            artifacts = build_shared_artifacts(
+                events,
+                pair_candidate_window_seconds=3.11,
+                pair_candidate_window_events=None,
+                quantity_gate_fraction=config.quantity_gate_fraction,
+                limit_price_gate_ticks=None,
+                pair_candidate_sinks=(sink,),
+                pair_execution_plan=PAIR_EXECUTION,
+                pair_scoring_mode="stream",
+                required_artifacts={Artifact.PAIRS},
+                window_spec=window,
+                retain_market_impacts_dataframe=False,
+                compute_pair_logical_fingerprint=False,
+            )
+            artifact = sink.result
+            phase_seconds = artifacts.phase_seconds
+        except NoEvidenceOrders:
+            artifact = None
+        total_candidate_wall = time.perf_counter() - wall
+        total_candidate_cpu = time.process_time() - cpu
+
+        if artifact is None:
+            fragment_path = planned_fragment
+            wall = time.perf_counter()
+            cpu = time.process_time()
+            _write_empty_fragment(fragment_path)
+            fragment_write_wall = time.perf_counter() - wall
+            fragment_write_cpu = time.process_time() - cpu
+            summary = _empty_stock_day_summary(str(item.date), str(item.code), config)
+        else:
+            fragment_path = Path(str(artifact.path)).resolve()
+            fragment_write_wall = sink.wall_seconds
+            fragment_write_cpu = sink.cpu_seconds
+            frame = pd.read_parquet(fragment_path)
+            summary = (
+                summarize_open5m_calibration_stock_day(frame, config=config)
+                if not frame.empty
+                else _empty_stock_day_summary(str(item.date), str(item.code), config)
+            )
+        stage_wall["fragment_write"] = fragment_write_wall
+        stage_cpu["fragment_write"] = fragment_write_cpu
+        stage_wall["candidate_build"] = max(0.0, total_candidate_wall - fragment_write_wall)
+        stage_cpu["candidate_build"] = max(0.0, total_candidate_cpu - fragment_write_cpu)
+
+        summary_path = (
+            Path(self.output_root).expanduser().resolve()
+            / "stock_day_medians"
+            / f"date={item.date}"
+            / f"code={str(item.code).zfill(6)}.parquet"
+        )
+        wall = time.perf_counter()
+        cpu = time.process_time()
+        write_stock_day_median_atomic(summary, summary_path)
+        stage_wall["stock_day_reduce"] = time.perf_counter() - wall
+        stage_cpu["stock_day_reduce"] = time.process_time() - cpu
+        metrics = {
+            "stage_wall_seconds": stage_wall,
+            "stage_cpu_seconds": stage_cpu,
+            "engine_phase_wall_seconds": dict(phase_seconds),
+            "raw_event_count": int(len(events)),
+            "candidate_edge_count": int(summary["candidate_edge_count"]),
+            "output_bytes": int(fragment_path.stat().st_size + summary_path.stat().st_size),
+            "peak_rss_bytes": int(process_peak_rss_bytes()),
+        }
+        marker = build_completion_marker(
+            date=str(item.date),
+            code=str(item.code),
+            config_hash=config.config_hash,
+            revision=self.revision,
+            input_identity=input_identity,
+            fragment_path=fragment_path,
+            summary_path=summary_path,
+            metrics=metrics,
+        )
+        atomic_write_json(marker_path, marker)
+        return ConsumerOutput(
+            artifact_paths=(str(marker_path), str(fragment_path), str(summary_path)),
+            payload={"resumed": False, **metrics},
+        )
+
+
+class _TimedCalibrationSink:
+    """Measure persistence cost while preserving the calibration sink contract."""
+
+    _pair_sink_kind = "calibration"
+    _publishes_on_finish = True
+
+    def __init__(self, downstream: object) -> None:
+        self._downstream = downstream
+        self.wall_seconds = 0.0
+        self.cpu_seconds = 0.0
+
+    def set_telemetry_enabled(self, enabled: bool) -> None:
+        setter = getattr(self._downstream, "set_telemetry_enabled", None)
+        if callable(setter):
+            setter(enabled)
+
+    def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
+        self._downstream.begin(schema=schema, metadata=metadata)
+
+    def consume_view(self, view: object) -> None:
+        wall = time.perf_counter()
+        cpu = time.process_time()
+        self._downstream.consume_view(view)
+        self.wall_seconds += time.perf_counter() - wall
+        self.cpu_seconds += time.process_time() - cpu
+
+    def finish(self, *, stats: object) -> object:
+        wall = time.perf_counter()
+        cpu = time.process_time()
+        try:
+            return self._downstream.finish(stats=stats)
+        finally:
+            self.wall_seconds += time.perf_counter() - wall
+            self.cpu_seconds += time.process_time() - cpu
+
+    def abort(self, exc: BaseException) -> None:
+        self._downstream.abort(exc)
+
+    def retained_bytes(self) -> int:
+        retained = getattr(self._downstream, "retained_bytes", None)
+        return max(0, int(retained())) if callable(retained) else 0
+
+    def telemetry_phase_seconds(self) -> Mapping[str, float]:
+        phases = getattr(self._downstream, "telemetry_phase_seconds", None)
+        return phases() if callable(phases) else {}
+
+    @property
+    def result(self) -> object | None:
+        return getattr(self._downstream, "result", None)
+
+
+def _sum_stage(markers: Sequence[Mapping[str, object]], key: str) -> dict[str, float]:
+    totals: dict[str, float] = {}
+    for marker in markers:
+        metrics = marker.get("metrics", {})
+        stages = metrics.get(key, {}) if isinstance(metrics, dict) else {}
+        if isinstance(stages, dict):
+            for name, value in stages.items():
+                totals[str(name)] = totals.get(str(name), 0.0) + float(value)
+    return totals
+
+
+def build_progress_payload(
+    *,
+    selected_dates: Sequence[str],
+    completed_dates: Sequence[str],
+    markers: Sequence[Mapping[str, object]],
+    doris_telemetry: Sequence[Mapping[str, object]],
+    date_reduce_wall_seconds: float,
+    date_reduce_cpu_seconds: float,
+) -> dict[str, object]:
+    wall = _sum_stage(markers, "stage_wall_seconds")
+    cpu = _sum_stage(markers, "stage_cpu_seconds")
+    wall["doris_read"] = sum(float(item.get("elapsed_seconds", 0.0)) for item in doris_telemetry)
+    wall["date_reduce"] = float(date_reduce_wall_seconds)
+    cpu["date_reduce"] = float(date_reduce_cpu_seconds)
+    metrics = [
+        marker.get("metrics", {}) for marker in markers
+        if isinstance(marker.get("metrics", {}), dict)
+    ]
+    workload = {
+        "stock_day_count": len(markers),
+        "raw_event_count": sum(int(item.get("raw_event_count", 0)) for item in metrics),
+        "candidate_edge_count": sum(int(item.get("candidate_edge_count", 0)) for item in metrics),
+        "output_bytes": sum(int(item.get("output_bytes", 0)) for item in metrics),
+        "peak_rss_bytes": max((int(item.get("peak_rss_bytes", 0)) for item in metrics), default=0),
+    }
+    return {
+        "schema_version": "open5m-kernel-calibration-progress-v1",
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "selected_date_count": len(selected_dates),
+        "completed_date_count": len(set(completed_dates)),
+        "completed_dates": sorted(set(completed_dates)),
+        "stage_wall_seconds": wall,
+        "stage_cpu_seconds": cpu,
+        "workload": workload,
+    }
+
+
+def _read_markers_for_date(output_root: Path, day: str) -> list[dict[str, object]]:
+    result = []
+    for path in sorted((output_root / "completed" / f"date={day}").glob("code=*.json")):
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(payload, dict):
+            result.append(payload)
+    return result
+
+
+def reduce_date_atomic(output_root: Path, day: str) -> Path:
+    frames = [
+        pd.read_parquet(path)
+        for path in sorted(
+            (output_root / "stock_day_medians" / f"date={day}").glob("code=*.parquet")
+        )
+    ]
+    if not frames:
+        raise ValueError(f"date reduction has no stock-day summaries: {day}")
+    source = pd.concat(frames, ignore_index=True)
+    row: dict[str, object] = {"date": day, "stock_day_count": len(source)}
+    for name in REGISTERED_SCALE_DEFAULTS:
+        values = pd.to_numeric(source[f"{name}__median"], errors="coerce").to_numpy(float)
+        positive = np.isfinite(values) & (values > 0.0)
+        row[f"{name}__median"] = float(np.median(values[positive])) if positive.any() else math.nan
+        row[f"{name}__defined_stock_day_count"] = int(positive.sum())
+    return write_stock_day_median_atomic(
+        row, output_root / "date_medians" / f"date={day}.parquet"
+    )
+
+
+def _current_revision(explicit: str | None) -> str:
+    if explicit:
+        value = explicit.strip().lower()
+    else:
+        value = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, text=True
+        ).strip().lower()
+    if len(value) != 40 or any(character not in "0123456789abcdef" for character in value):
+        raise ValueError("revision must be a full 40-character git commit")
+    return value
+
+
+def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        dir=path.parent, prefix=f".{path.name}.", suffix=".tmp", delete=False
+    ) as handle:
+        temporary = Path(handle.name)
+    try:
+        frame.to_parquet(temporary, index=False)
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def run(args: argparse.Namespace) -> int:
+    run_started = time.perf_counter()
+    config = load_full_period_calibration_config(args.config)
+    full_dates = load_history_dates(args.reference_root)
+    selected_dates = select_dates(full_dates, args.start_date, args.end_date)
+    universe = load_cancel_lag_universe(args.reference_root, selected_dates)
+    universe = universe.loc[
+        universe["market"].astype(str).eq("szse")
+        & universe["code"].astype(str).str.fullmatch(config.code_pattern)
+    ].copy()
+    if universe.empty or universe.duplicated(["date", "code"]).any():
+        raise ValueError("point-in-time SZSE ordinary-A universe is empty or duplicated")
+    if args.codes:
+        requested = {str(value).split(".", 1)[0].zfill(6) for value in args.codes}
+        missing = sorted(requested - set(universe["code"].astype(str)))
+        if missing:
+            raise ValueError(f"requested canary codes are outside the source universe: {missing}")
+        universe = universe.loc[universe["code"].astype(str).isin(requested)].copy()
+
+    output_root = Path(args.output_root).expanduser().resolve()
+    scratch_root = Path(args.scratch_root).expanduser().resolve()
+    if output_root == scratch_root:
+        raise ValueError("output-root and scratch-root must differ")
+    output_root.mkdir(parents=True, exist_ok=True)
+    scratch_root.mkdir(parents=True, exist_ok=True)
+    revision = _current_revision(args.revision)
+    universe_rows = [
+        f"{row.date}|{str(row.code).zfill(6)}" for row in universe.itertuples(index=False)
+    ]
+    universe_hash = sequence_hash(universe_rows)
+    _atomic_write_parquet(universe[["date", "code", "market", "exchange"]], output_root / "SOURCE_UNIVERSE.parquet")
+    manifest = {
+        "schema_version": "open5m-kernel-calibration-run-v1",
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "status": "manifest_only" if args.manifest_only else "running",
+        "config_path": str(Path(args.config).resolve()),
+        "config_hash": config.config_hash,
+        "revision": revision,
+        "full_period_dates": list(full_dates),
+        "full_period_dates_sha256": sequence_hash(full_dates),
+        "selected_dates": list(selected_dates),
+        "selected_dates_sha256": sequence_hash(selected_dates),
+        "source_universe_sha256": universe_hash,
+        "source_stock_day_count": int(len(universe)),
+        "daily_universe_counts": {
+            day: int(universe["date"].astype(str).eq(day).sum()) for day in selected_dates
+        },
+        "query_contract": {
+            "tables": ["order", "trade", "cancel"],
+            "start_inclusive": "09:30:00",
+            "end_exclusive": "09:35:00",
+            "columns_by_table": REQUIRED_COLUMNS_BY_TABLE,
+            "raw_rows_persisted": False,
+        },
+        "resources": {
+            "extract_workers": args.extract_workers,
+            "compute_workers": args.compute_workers,
+            "compute_queue_depth": args.compute_queue_depth,
+            "parser_threads": args.parser_threads,
+            "materialized_day_limit": args.materialized_day_limit,
+        },
+    }
+    atomic_write_json(output_root / "RESEARCH_MANIFEST.json", manifest)
+    if args.manifest_only:
+        return 0
+
+    run_id = f"calibration_{revision[:12]}_{config.config_hash[:12]}"
+    telemetry: list[dict[str, object]] = []
+
+    def record_telemetry(item: QueryTelemetry) -> None:
+        payload = {
+            "date": item.date,
+            "table": item.table,
+            "rows": item.rows,
+            "bytes_read": item.bytes_read,
+            "elapsed_seconds": item.elapsed_seconds,
+            "peak_rss_bytes": item.peak_rss_bytes,
+        }
+        telemetry.append(payload)
+        append_query_telemetry(item, output_root=output_root)
+
+    completed_dates: list[str] = []
+    date_reduce_wall = 0.0
+    date_reduce_cpu = 0.0
+    plans: list[QueryPlan] = []
+    for day in selected_dates:
+        expected_codes = tuple(
+            universe.loc[universe["date"].astype(str).eq(day), "code"].astype(str)
+        )
+        markers = _read_markers_for_date(output_root, day)
+        marker_codes = {str(marker.get("code", "")) for marker in markers}
+        if marker_codes == set(expected_codes):
+            for marker in markers:
+                identity = completion_identity(marker)
+                if identity["config_hash"] != config.config_hash:
+                    raise ValueError(f"config drift in completed date {day}")
+                if identity["revision"] != revision:
+                    raise ValueError(f"revision drift in completed date {day}")
+                load_resumable_completion(
+                    completion_marker_path(output_root, day, identity["code"]), identity
+                )
+            completed_dates.append(day)
+        else:
+            plans.append(build_calibration_query_plan(day, expected_codes))
+
+    settings = SchedulerSettings.from_env(
+        extract_workers=args.extract_workers,
+        compute_workers=args.compute_workers,
+        compute_queue_depth=args.compute_queue_depth,
+        parser_threads_per_stream=args.parser_threads,
+        materialized_day_limit=args.materialized_day_limit,
+        worker_internal_threads=1,
+    )
+    scheduler = DailyScheduler(settings, telemetry_sink=record_telemetry)
+    scheduler.register(
+        "open5m_kernel_calibration",
+        CalibrationStockDayConsumer(
+            str(Path(args.config).resolve()),
+            str(output_root),
+            str(scratch_root),
+            run_id,
+            revision,
+        ),
+    )
+
+    def on_day_complete(date_record: object, records: Sequence[object]) -> None:
+        nonlocal date_reduce_wall, date_reduce_cpu
+        day = str(getattr(date_record, "date"))
+        expected_codes = set(
+            universe.loc[universe["date"].astype(str).eq(day), "code"].astype(str)
+        )
+        markers = _read_markers_for_date(output_root, day)
+        if {str(marker.get("code", "")) for marker in markers} != expected_codes:
+            raise RuntimeError(f"day completed without all stock-day markers: {day}")
+        wall = time.perf_counter()
+        cpu = time.process_time()
+        reduce_date_atomic(output_root, day)
+        date_reduce_wall += time.perf_counter() - wall
+        date_reduce_cpu += time.process_time() - cpu
+        completed_dates.append(day)
+        all_markers = [
+            marker
+            for selected_day in selected_dates
+            for marker in _read_markers_for_date(output_root, selected_day)
+        ]
+        progress = build_progress_payload(
+            selected_dates=selected_dates,
+            completed_dates=completed_dates,
+            markers=all_markers,
+            doris_telemetry=telemetry,
+            date_reduce_wall_seconds=date_reduce_wall,
+            date_reduce_cpu_seconds=date_reduce_cpu,
+        )
+        atomic_write_json(output_root / "progress.json", progress)
+
+    scheduler.run(
+        plans,
+        manifest_path=output_root / "scheduler_manifest.jsonl",
+        progress_path=output_root / "scheduler_progress.jsonl",
+        on_day_complete=on_day_complete,
+    )
+    if set(completed_dates) != set(selected_dates):
+        missing = sorted(set(selected_dates) - set(completed_dates))
+        raise RuntimeError(f"run ended without completed dates: {missing[:10]}")
+
+    all_markers = [
+        marker for day in selected_dates for marker in _read_markers_for_date(output_root, day)
+    ]
+    progress = build_progress_payload(
+        selected_dates=selected_dates,
+        completed_dates=completed_dates,
+        markers=all_markers,
+        doris_telemetry=telemetry,
+        date_reduce_wall_seconds=date_reduce_wall,
+        date_reduce_cpu_seconds=date_reduce_cpu,
+    )
+    progress["end_to_end_wall_seconds"] = time.perf_counter() - run_started
+    atomic_write_json(output_root / "progress.json", progress)
+    atomic_write_json(
+        output_root / "SELECTED_RUN_COMPLETE.json",
+        {
+            "schema_version": "open5m-kernel-calibration-selected-run-v1",
+            "status": "complete",
+            "revision": revision,
+            "config_hash": config.config_hash,
+            "selected_dates": list(selected_dates),
+            "stock_day_count": len(all_markers),
+            "progress_sha256": sha256_file(output_root / "progress.json"),
+        },
+    )
+    if selected_dates == full_dates:
+        from build_open5m_kernel_calibration_result import build_calibration_result
+
+        build_calibration_result(
+            output_root=output_root,
+            config_path=args.config,
+            expected_dates=full_dates,
+            expected_universe=universe[["date", "code"]],
+            revision=revision,
+        )
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    return run(build_parser().parse_args(argv))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
