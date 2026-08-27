@@ -1,0 +1,15 @@
+schema_version: l2-three-second-gate-audit-v1
+study_id: l2_three_second_gate_audit_szse_2024_2026q2_v1
+start: "2024-01-02"
+end: "2026-06-30"
+market: szse
+evidence_start: "09:30:00"
+evidence_end_exclusive: "09:35:00"
+pair_direction: cancel_first
+quantity_relation: exact_cancel_quantity
+null_shift_milliseconds: [17000, 29000, 43000]
+histogram_bin_ms: 10
+histogram_end_exclusive_ms: 15000
+return_labels_read: false
+model_outputs_read: false
+raw_l2_persisted: false
