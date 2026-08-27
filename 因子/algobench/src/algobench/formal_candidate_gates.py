@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from decimal import Decimal, InvalidOperation
 import hashlib
 import json
 import math
@@ -17,6 +18,7 @@ SPECIAL_MARKETABLE_LANE = "special_or_marketable"
 QUANTITY_CANCELLED_REFERENCE = "cancelled"
 QUANTITY_RESIDUAL_REFERENCE = "residual"
 _RECOGNISED_ORDER_TYPES = frozenset({"L", "M", "U"})
+NANOSECONDS_PER_SECOND = 1_000_000_000
 
 
 @dataclass(frozen=True)
@@ -32,6 +34,7 @@ class CandidateGateConfig:
             self.pair_horizon_seconds,
             "pair_horizon_seconds",
         )
+        pair_horizon_ns = seconds_to_nanoseconds(pair_horizon)
         response_lookback = _positive_finite(
             self.response_lookback_seconds,
             "response_lookback_seconds",
@@ -56,7 +59,11 @@ class CandidateGateConfig:
             raise ValueError(
                 "limit_price_gate_ticks must be a non-negative integer or None"
             )
-        object.__setattr__(self, "pair_horizon_seconds", pair_horizon)
+        object.__setattr__(
+            self,
+            "pair_horizon_seconds",
+            pair_horizon_ns / NANOSECONDS_PER_SECOND,
+        )
         object.__setattr__(self, "response_lookback_seconds", response_lookback)
         object.__setattr__(
             self,
@@ -80,6 +87,10 @@ class CandidateGateConfig:
         ).encode("utf-8")
         return hashlib.sha256(encoded).hexdigest()
 
+    @property
+    def pair_horizon_nanoseconds(self) -> int:
+        return seconds_to_nanoseconds(self.pair_horizon_seconds)
+
 
 @dataclass(frozen=True)
 class QuantityGateResult:
@@ -96,6 +107,36 @@ class PriceGateResult:
     marketability: float
     marketability_tick_gap: float
     rejection_reason: str | None
+
+
+def seconds_to_nanoseconds(value: object) -> int:
+    """Convert a positive seconds contract to an exact integer nanosecond."""
+
+    numeric = _positive_finite(value, "seconds")
+    try:
+        scaled = Decimal(str(numeric)) * NANOSECONDS_PER_SECOND
+    except InvalidOperation as exc:
+        raise ValueError("seconds must resolve to integer nanoseconds") from exc
+    integral = scaled.to_integral_value()
+    if scaled != integral:
+        raise ValueError("seconds must resolve to integer nanoseconds")
+    return int(integral)
+
+
+def inclusive_wall_time_gate_ns(
+    cancel_ts_ns: object,
+    replacement_submit_ts_ns: object,
+    horizon_ns: object,
+) -> bool:
+    """Apply the closed wall-clock gate without floating-point conversion."""
+
+    values = (cancel_ts_ns, replacement_submit_ts_ns, horizon_ns)
+    if any(isinstance(value, bool) or not isinstance(value, Integral) for value in values):
+        raise TypeError("wall-clock gate inputs must be integer nanoseconds")
+    horizon = int(horizon_ns)
+    if horizon < 0:
+        raise ValueError("wall-clock horizon must be non-negative")
+    return abs(int(replacement_submit_ts_ns) - int(cancel_ts_ns)) <= horizon
 
 
 def symmetric_ratio_distance(first: object, second: object) -> float:

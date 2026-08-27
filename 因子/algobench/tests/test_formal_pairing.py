@@ -228,7 +228,7 @@ def test_cancel_first_and_replace_first_legality_uses_overlap_state():
     assert by_replacement.loc[2, "cancel_spread_ticks_pre"] == pytest.approx(2.0)
 
 
-def test_three_second_boundary_is_inclusive_without_an_event_distance_cap():
+def test_calibration_311_second_boundary_is_inclusive_for_both_sequences():
     lifecycle = pd.DataFrame(
         [
             _order(
@@ -239,30 +239,28 @@ def test_three_second_boundary_is_inclusive_without_an_event_distance_cap():
                     _cancel(1_000_000, "09:30:10.000000000", 100, 0)
                 ],
             ),
-            _order(2, 2_000_000, "09:30:13.000000000"),
-            _order(3, 2_000_001, "09:30:13.000000001"),
-            _order(4, 500_000, "09:30:07.000000000"),
+            _order(2, 2_000_000, "09:30:13.109999999"),
+            _order(3, 2_000_001, "09:30:13.110000000"),
+            _order(4, 2_000_002, "09:30:13.110000001"),
+            _order(5, 500_000, "09:30:06.890000001"),
+            _order(6, 499_999, "09:30:06.890000000"),
+            _order(7, 499_998, "09:30:06.889999999"),
         ]
     )
 
     result = build_pair_candidates(
         lifecycle,
         _prestate(1_000_000, 1),
-        max_wall_seconds=3.0,
+        max_wall_seconds=3.11,
         max_event_count=None,
     )
 
-    assert set(result["replacement_order_id"]) == {2, 4}
-    assert (
-        result.set_index("replacement_order_id")
-        .loc[2, "abs_delta_t_seconds"]
-        == 3.0
-    )
-    assert (
-        result.set_index("replacement_order_id")
-        .loc[4, "sequence_mode"]
-        == "replace_first"
-    )
+    assert set(result["replacement_order_id"]) == {2, 3, 5, 6}
+    by_replacement = result.set_index("replacement_order_id")
+    assert by_replacement.loc[2, "abs_delta_t_seconds"] == pytest.approx(3.109999999)
+    assert by_replacement.loc[3, "abs_delta_t_seconds"] == pytest.approx(3.11)
+    assert by_replacement.loc[5, "sequence_mode"] == "replace_first"
+    assert by_replacement.loc[6, "abs_delta_t_seconds"] == pytest.approx(3.11)
     assert result["abs_delta_event_count"].min() > 100_000
 
 

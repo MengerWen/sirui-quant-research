@@ -29,7 +29,11 @@ from .formal_artifact_commit import (
     ArtifactGeneration,
     resolve_artifact_components,
 )
-from .formal_candidate_gates import CandidateGateConfig, evaluate_price_gate
+from .formal_candidate_gates import (
+    CandidateGateConfig,
+    evaluate_price_gate,
+    seconds_to_nanoseconds,
+)
 from .formal_fixed_candidate_policy import (
     FIXED_CANDIDATE_POLICY,
     FIXED_CANDIDATE_POLICY_SCHEMA_VERSION,
@@ -3442,6 +3446,16 @@ def build_pair_candidate_store(
         produce_pair_candidate_stream,
     )
 
+    gate_config = candidate_gate_config or CandidateGateConfig(
+        pair_horizon_seconds=max_wall_seconds,
+        event_horizon=max_event_count,
+    )
+    if gate_config.pair_horizon_nanoseconds != seconds_to_nanoseconds(
+        max_wall_seconds
+    ):
+        raise ValueError(
+            "candidate gate horizon does not match pair enumeration window"
+        )
     outcome = produce_pair_candidate_stream(
         lifecycle,
         event_prestate,
@@ -3453,9 +3467,11 @@ def build_pair_candidate_store(
             *additional_sinks,
         ),
         source_events=source_events,
-        max_wall_seconds=max_wall_seconds,
+        max_wall_seconds=(
+            gate_config.pair_horizon_nanoseconds / 1_000_000_000
+        ),
         max_event_count=max_event_count,
-        candidate_gate_config=candidate_gate_config,
+        candidate_gate_config=gate_config,
         batch_config=batch_config,
         date=date,
         code=code,
@@ -3575,7 +3591,7 @@ def build_pair_candidate_store(
         )
         writer_open_seconds = time.perf_counter() - writer_open_started
         if not segment_lookup.suspended:
-            wall_limit_ns = int(math.floor(wall_limit * 1_000_000_000.0))
+            wall_limit_ns = seconds_to_nanoseconds(wall_limit)
             windows = iter(
                 _iter_candidate_pair_windows(
                     orders,

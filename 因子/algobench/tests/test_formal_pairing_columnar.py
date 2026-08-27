@@ -385,6 +385,51 @@ def test_time_only_searchsorted_window_ignores_event_distance_when_cap_is_none()
     assert replacements.tolist() == [1]
 
 
+def test_time_only_searchsorted_window_keeps_exact_311_second_edges():
+    cancel = _cancel(1_000_000, 10_000, 100, 0)
+    cancel["ts"] = pd.Timestamp(f"{DAY} 09:30:10.000000000")
+    rows = [
+        _order(1, 10, 1_000, cancels=[cancel]),
+        _order(2, 2_000_000, 0),
+        _order(3, 2_000_001, 0),
+        _order(4, 2_000_002, 0),
+        _order(5, 500_000, 0),
+        _order(6, 499_999, 0),
+    ]
+    for row, timestamp in zip(
+        rows[1:],
+        (
+            "09:30:13.109999999",
+            "09:30:13.110000000",
+            "09:30:13.110000001",
+            "09:30:06.890000000",
+            "09:30:06.889999999",
+        ),
+        strict=True,
+    ):
+        row["submit_ts"] = pd.Timestamp(f"{DAY} {timestamp}")
+    lifecycle = pd.DataFrame(
+        rows
+    )
+    orders = pairing._prepare_order_columns(lifecycle)
+    cancels = pairing._flatten_cancel_columns(orders)
+
+    windows = list(
+        pairing._iter_candidate_pair_windows(
+            orders,
+            cancels,
+            wall_limit_ns=3_110_000_000,
+            event_limit=None,
+            batch_config=pairing.PairCandidateBatchConfig(),
+        )
+    )
+
+    replacements = np.concatenate(
+        [replacement for _, replacement in windows]
+    )
+    assert orders.order_id[replacements].tolist() == [5, 2, 3]
+
+
 def test_single_cancel_window_is_sliced_at_hard_pair_bound():
     lifecycle = pd.DataFrame(
         [

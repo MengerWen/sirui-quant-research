@@ -264,6 +264,17 @@ def test_engine_candidate_and_response_windows_are_frozen_and_hashed() -> None:
     ).config_hash
 
 
+def test_engine_carries_exact_calibration_candidate_window_in_nanoseconds() -> None:
+    config = EngineConfig(
+        pair_candidate_window_seconds=3.11,
+        pair_candidate_window_events=None,
+    )
+
+    assert config.pair_candidate_window_nanoseconds == 3_110_000_000
+    assert config.candidate_gate_config.pair_horizon_nanoseconds == 3_110_000_000
+    assert config.candidate_gate_config.event_horizon is None
+
+
 def test_open3m_shared_artifacts_ignore_events_at_or_after_0933() -> None:
     window = load_formal_evaluation_specs().factor_windows["open3m_v1"]
     base = _synthetic_events().loc[

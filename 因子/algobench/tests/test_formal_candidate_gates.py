@@ -7,7 +7,9 @@ import pytest
 from algobench.formal_candidate_gates import (
     CandidateGateConfig,
     evaluate_price_gate,
+    inclusive_wall_time_gate_ns,
     quantity_gate_distances,
+    seconds_to_nanoseconds,
     symmetric_ratio_distance,
 )
 
@@ -81,6 +83,28 @@ def test_candidate_gate_config_is_immutable_validated_and_fully_hashed():
         CandidateGateConfig(limit_price_gate_ticks=1.5)
     with pytest.raises(ValueError, match="response_lookback_seconds"):
         CandidateGateConfig(response_lookback_seconds=0)
+
+
+def test_calibration_wall_gate_uses_exact_inclusive_integer_nanoseconds():
+    horizon = seconds_to_nanoseconds(3.11)
+
+    assert horizon == 3_110_000_000
+    assert inclusive_wall_time_gate_ns(10_000_000_000, 13_109_999_999, horizon)
+    assert inclusive_wall_time_gate_ns(10_000_000_000, 13_110_000_000, horizon)
+    assert not inclusive_wall_time_gate_ns(
+        10_000_000_000, 13_110_000_001, horizon
+    )
+    assert inclusive_wall_time_gate_ns(10_000_000_000, 6_890_000_000, horizon)
+    assert not inclusive_wall_time_gate_ns(
+        10_000_000_000, 6_889_999_999, horizon
+    )
+
+
+def test_candidate_gate_config_exposes_canonical_nanosecond_horizon():
+    config = CandidateGateConfig(pair_horizon_seconds=3.11, event_horizon=None)
+
+    assert config.pair_horizon_nanoseconds == 3_110_000_000
+    assert config.event_horizon is None
 
 
 def test_non_marketable_limit_replacement_uses_literal_tick_lane():

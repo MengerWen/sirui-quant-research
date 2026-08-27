@@ -1099,6 +1099,10 @@ class EngineConfig:
             response_lookback_seconds=self.response_lookback_seconds,
         )
 
+    @property
+    def pair_candidate_window_nanoseconds(self) -> int:
+        return self.candidate_gate_config.pair_horizon_nanoseconds
+
 
 @dataclass(frozen=True)
 class FactorTelemetry:
@@ -1188,14 +1192,20 @@ def _produce_pair_candidate_source(
             )
         )
     sinks.extend(pair_candidate_sinks)
+    resolved_gate_config = candidate_gate_config or CandidateGateConfig(
+        pair_horizon_seconds=max_wall_seconds,
+        event_horizon=max_event_count,
+    )
     outcome = produce_pair_candidate_stream(
         lifecycle,
         event_prestate,
         sinks=sinks,
         source_events=source_events,
-        max_wall_seconds=max_wall_seconds,
+        max_wall_seconds=(
+            resolved_gate_config.pair_horizon_nanoseconds / 1_000_000_000
+        ),
         max_event_count=max_event_count,
-        candidate_gate_config=candidate_gate_config,
+        candidate_gate_config=resolved_gate_config,
         date=date,
         code=code,
         quote_tick_metadata=quote_tick_metadata,
