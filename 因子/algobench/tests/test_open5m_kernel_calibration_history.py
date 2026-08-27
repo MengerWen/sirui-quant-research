@@ -222,9 +222,10 @@ def test_date_publish_compacts_stock_days_and_preserves_candidate_bytes(tmp_path
     universe_hash = runner.sequence_hash([f"{day}|000001", f"{day}|000002"])
     receipt = runner.publish_completed_date(
         hot_output_root=hot_output,
+        hot_scratch_root=hot_scratch,
         output_root=output_root,
         scratch_root=scratch_root,
-        run_id="calibration_test",
+        run_id="run",
         day=day,
         expected_codes=("000001", "000002"),
         config_hash=config_hash,
@@ -242,6 +243,9 @@ def test_date_publish_compacts_stock_days_and_preserves_candidate_bytes(tmp_path
     assert not list((output_root / "completed").rglob("code=*.json"))
     assert len(list(output_root.rglob("*.*"))) == 3
     assert len(list(scratch_root.rglob("*.tar"))) == 1
+    assert not (hot_output / "completed" / f"date={day}").exists()
+    assert not (hot_output / "stock_day_medians" / f"date={day}").exists()
+    assert not (hot_scratch / "run" / f"date={day}").exists()
 
     with tarfile.open(str(receipt["archive_path"]), "r:") as archive:
         for code, expected_bytes in originals.items():
@@ -435,9 +439,10 @@ def test_result_builder_reads_compacted_date_layout(tmp_path):
     universe = pd.DataFrame({"date": [day, day], "code": list(codes)})
     runner.publish_completed_date(
         hot_output_root=hot_output,
+        hot_scratch_root=hot_scratch,
         output_root=output_root,
         scratch_root=scratch_root,
-        run_id="calibration_test",
+        run_id="run",
         day=day,
         expected_codes=codes,
         config_hash=config_hash,

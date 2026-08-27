@@ -174,13 +174,12 @@ def _prepare_inputs(events: pd.DataFrame) -> tuple[np.ndarray, ...] | None:
     order_slot = _slots(order_ids, numeric["order_id"])
     bid_slot = _slots(order_ids, numeric["bid_id"])
     ask_slot = _slots(order_ids, numeric["ask_id"])
-    kind_values = kind.to_numpy(dtype=np.int8)
-    if (
-        np.any(order_slot[kind_values == 2] < 0)
-        or np.any(bid_slot[kind_values == 1] < 0)
-        or np.any(ask_slot[kind_values == 1] < 0)
-    ):
-        return None
+    # Opening-window extracts legitimately contain trades and cancels that
+    # reference orders submitted before the query interval.  The compiled
+    # replay represents those references with slot -1 and already preserves
+    # the public fail-open order-book semantics for them.  Rejecting the whole
+    # stock-day here forced virtually every real extract onto the Python
+    # fallback despite the kernel's explicit missing-reference branches.
     prices = np.unique(
         numeric["price_tick"][(kind.to_numpy(dtype=np.int8) == 0) & (numeric["price_tick"] > 0)]
     ).astype(np.int64, copy=False)

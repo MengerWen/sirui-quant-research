@@ -7,7 +7,10 @@ import pandas as pd
 import pytest
 
 import algobench.event_prestate as prestate_module
-from algobench.event_prestate_accel import acceleration_available
+from algobench.event_prestate_accel import (
+    acceleration_available,
+    build_event_prestate_accelerated,
+)
 from algobench.event_prestate import (
     EVENT_PRESTATE_COLUMNS,
     PRE_STATE_FEATURE_COLUMNS,
@@ -36,6 +39,61 @@ def test_compiled_event_prestate_is_frame_exact() -> None:
         trade_lookback_ms=1000,
     )
 
+    pd.testing.assert_frame_equal(expected, actual, check_exact=True)
+    assert expected.attrs == actual.attrs
+
+
+@pytest.mark.skipif(
+    not acceleration_available(),
+    reason="Numba event-prestate accelerator is not installed",
+)
+def test_compiled_event_prestate_accepts_preinterval_order_references() -> None:
+    windows = split_event_windows(
+        pd.DataFrame(
+            [
+                _event(
+                    10,
+                    "09:30:00.000",
+                    "order",
+                    order_id=10,
+                    qty=50,
+                    price_tick=100,
+                    side="B",
+                    ord_type="L",
+                ),
+                _event(
+                    11,
+                    "09:30:00.010",
+                    "trade",
+                    bid_id=10,
+                    ask_id=900,
+                    qty=10,
+                    price_tick=100,
+                ),
+                _event(
+                    12,
+                    "09:30:00.020",
+                    "cancel",
+                    order_id=901,
+                    qty=10,
+                ),
+            ]
+        )
+    )
+    events = windows.canonical_block.frame.iloc[
+        windows.canonical_block.replay_positions
+    ]
+    expected = build_event_prestate(windows, accelerated=False)
+
+    actual = build_event_prestate_accelerated(
+        windows,
+        events,
+        top_n=5,
+        trade_lookback_ms=1000,
+        event_prestate_columns=EVENT_PRESTATE_COLUMNS,
+    )
+
+    assert actual is not None
     pd.testing.assert_frame_equal(expected, actual, check_exact=True)
     assert expected.attrs == actual.attrs
 

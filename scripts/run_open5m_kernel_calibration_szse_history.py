@@ -927,9 +927,38 @@ def _deterministic_tar_info(archive: tarfile.TarFile, path: Path, arcname: str) 
     return info
 
 
+def cleanup_committed_hot_date(
+    *,
+    hot_output_root: str | Path,
+    hot_scratch_root: str | Path,
+    run_id: str,
+    day: str,
+) -> None:
+    """Remove only one durably committed date from local high-frequency state."""
+
+    date = pd.Timestamp(day).date().isoformat()
+    hot_output = Path(hot_output_root).expanduser().resolve()
+    hot_scratch = Path(hot_scratch_root).expanduser().resolve()
+    targets = (
+        (hot_output, hot_output / "completed" / f"date={date}"),
+        (hot_output, hot_output / "stock_day_medians" / f"date={date}"),
+        (hot_scratch, hot_scratch / run_id / f"date={date}"),
+    )
+    for root, target in targets:
+        if target == root or root not in target.parents:
+            raise ValueError(f"invalid calibration hot cleanup target: {target}")
+        if target.is_symlink():
+            raise ValueError(f"calibration hot cleanup target may not be a symlink: {target}")
+        if target.is_dir():
+            shutil.rmtree(target)
+        elif target.exists():
+            raise ValueError(f"calibration hot cleanup target is not a directory: {target}")
+
+
 def publish_completed_date(
     *,
     hot_output_root: str | Path,
+    hot_scratch_root: str | Path,
     output_root: str | Path,
     scratch_root: str | Path,
     run_id: str,
@@ -1066,6 +1095,12 @@ def publish_completed_date(
         "archive_bytes": archive_bytes,
     }
     atomic_write_json(completed_date_receipt_path(persistent_output, date), receipt)
+    cleanup_committed_hot_date(
+        hot_output_root=hot_output,
+        hot_scratch_root=hot_scratch_root,
+        run_id=run_id,
+        day=date,
+    )
     return receipt
 
 
@@ -1192,6 +1227,12 @@ def run(args: argparse.Namespace) -> int:
             if {str(marker["code"]) for marker in markers} != set(expected_codes):
                 raise ValueError(f"completed-date source universe drift: {day}")
             completed_markers.extend(markers)
+            cleanup_committed_hot_date(
+                hot_output_root=hot_output_root,
+                hot_scratch_root=hot_scratch_root,
+                run_id=run_id,
+                day=day,
+            )
             completed_dates.append(day)
         else:
             plans.append(build_calibration_query_plan(day, expected_codes))
@@ -1236,6 +1277,7 @@ def run(args: argparse.Namespace) -> int:
         )
         publish_completed_date(
             hot_output_root=hot_output_root,
+            hot_scratch_root=hot_scratch_root,
             output_root=output_root,
             scratch_root=scratch_root,
             run_id=run_id,
