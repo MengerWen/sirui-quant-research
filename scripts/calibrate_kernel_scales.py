@@ -19,6 +19,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 import re
+import yaml
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +42,17 @@ FIXED_POLICY_KERNEL_SCALE_SCHEMA_VERSION = (
     "formal_kernel_scales_intraday_fixed_policy_v1"
 )
 FIXED_CANDIDATE_POLICY_SCHEMA_VERSION = "fixed_candidate_policy_v1"
+FULL_PERIOD_CALIBRATION_SCHEMA_VERSION = (
+    "formal_kernel_calibration_open5m_2024_2026q2_v1"
+)
+FULL_PERIOD_KERNEL_SCALE_SCHEMA_VERSION = (
+    "formal_kernel_scales_open5m_2024_2026q2_v1"
+)
+FULL_PERIOD_START = "2024-01-02"
+FULL_PERIOD_END = "2026-06-30"
+FULL_PERIOD_EXPECTED_TRADING_DAYS = 601
+FULL_PERIOD_EXPECTED_YEAR_COUNTS = {"2024": 242, "2025": 243, "2026": 116}
+CALIBRATION_WINDOW_NANOSECONDS = 3_110_000_000
 FIXED_QUANTITY_GATE_FRACTION = 0.10
 QUANTITY_GATE_BOUNDARY_RTOL = 1e-12
 QUANTITY_GATE_BOUNDARY_ATOL = 1e-15
@@ -98,6 +110,282 @@ _FIXED_SCALE_SOURCE_CONTRACT = {
         "special_or_marketable_only",
     ),
 }
+
+
+@dataclass(frozen=True)
+class FullPeriodCalibrationConfig:
+    schema_version: str
+    study_id: str
+    period: tuple[str, str]
+    expected_trading_days: int
+    expected_year_counts: Mapping[str, int]
+    market: str
+    source_universe: str
+    code_pattern: str
+    evidence_window: tuple[str, str]
+    sequence: str
+    sequence_pooling: str
+    pair_candidate_window_nanoseconds: int
+    pair_candidate_window_events: None
+    wall_boundary: str
+    quantity_gate_fraction: float
+    ordinary_price_hard_gate: bool
+    estimator_levels: tuple[str, ...]
+    positive_distance_only: bool
+    kernel: str
+    p: int
+    anchor_weight: float
+    empty_positive_policy: str
+    scale_contract: Mapping[str, tuple[str, str]]
+    input_labels_and_returns: str
+    prior_calibration_results: str
+    config_hash: str
+
+    @property
+    def scale_names(self) -> tuple[str, ...]:
+        return tuple(self.scale_contract)
+
+
+def load_full_period_calibration_config(
+    path: str | Path,
+) -> FullPeriodCalibrationConfig:
+    source = Path(path).expanduser().resolve()
+    raw = yaml.safe_load(source.read_text(encoding="utf-8"))
+    root = _strict_mapping(
+        raw,
+        expected={
+            "schema_version",
+            "study_id",
+            "period",
+            "market",
+            "evidence_window",
+            "candidate_policy",
+            "estimator",
+            "scales",
+            "input_policy",
+        },
+        context="calibration config",
+    )
+    _require_equal(
+        root["schema_version"],
+        FULL_PERIOD_CALIBRATION_SCHEMA_VERSION,
+        "schema_version",
+    )
+
+    period = _strict_mapping(
+        root["period"],
+        expected={"start", "end", "expected_trading_days", "expected_year_counts"},
+        context="period",
+    )
+    start = _iso_date(period["start"], "period.start")
+    end = _iso_date(period["end"], "period.end")
+    _require_equal(start, FULL_PERIOD_START, "period.start")
+    _require_equal(end, FULL_PERIOD_END, "period.end")
+    _require_equal(
+        period["expected_trading_days"],
+        FULL_PERIOD_EXPECTED_TRADING_DAYS,
+        "period.expected_trading_days",
+    )
+    year_counts = _strict_mapping(
+        period["expected_year_counts"],
+        expected=set(FULL_PERIOD_EXPECTED_YEAR_COUNTS),
+        context="period.expected_year_counts",
+    )
+    normalized_year_counts = {str(key): int(value) for key, value in year_counts.items()}
+    _require_equal(
+        normalized_year_counts,
+        FULL_PERIOD_EXPECTED_YEAR_COUNTS,
+        "period.expected_year_counts",
+    )
+
+    market = _strict_mapping(
+        root["market"],
+        expected={"name", "source_universe", "code_pattern"},
+        context="market",
+    )
+    _require_equal(market["name"], "szse", "market.name")
+    _require_equal(
+        market["source_universe"],
+        "point_in_time_szse_ordinary_a_share",
+        "market.source_universe",
+    )
+    _require_equal(market["code_pattern"], r"[03]\d{5}", "market.code_pattern")
+
+    evidence = _strict_mapping(
+        root["evidence_window"],
+        expected={"start", "end_exclusive"},
+        context="evidence_window",
+    )
+    _require_equal(evidence["start"], "09:30:00", "evidence_window.start")
+    _require_equal(
+        evidence["end_exclusive"],
+        "09:35:00",
+        "evidence_window.end_exclusive",
+    )
+
+    policy = _strict_mapping(
+        root["candidate_policy"],
+        expected={
+            "sequence",
+            "sequence_pooling",
+            "pair_candidate_window_seconds",
+            "pair_candidate_window_events",
+            "wall_boundary",
+            "quantity_gate_fraction",
+            "ordinary_price_hard_gate",
+        },
+        context="candidate_policy",
+    )
+    _require_equal(policy["sequence"], "seq_both", "candidate_policy.sequence")
+    _require_equal(
+        policy["sequence_pooling"], "shared", "candidate_policy.sequence_pooling"
+    )
+    if (
+        isinstance(policy["pair_candidate_window_seconds"], bool)
+        or float(policy["pair_candidate_window_seconds"]) != 3.11
+    ):
+        raise ValueError("candidate wall window must be exactly 3.11 seconds")
+    if policy["pair_candidate_window_events"] is not None:
+        raise ValueError("candidate event gate must be null")
+    _require_equal(
+        policy["wall_boundary"], "inclusive", "candidate_policy.wall_boundary"
+    )
+    _require_equal(
+        float(policy["quantity_gate_fraction"]),
+        FIXED_QUANTITY_GATE_FRACTION,
+        "candidate_policy.quantity_gate_fraction",
+    )
+    _require_equal(
+        policy["ordinary_price_hard_gate"],
+        False,
+        "candidate_policy.ordinary_price_hard_gate",
+    )
+
+    estimator = _strict_mapping(
+        root["estimator"],
+        expected={
+            "levels",
+            "positive_distance_only",
+            "kernel",
+            "p",
+            "anchor_weight",
+            "empty_positive_policy",
+        },
+        context="estimator",
+    )
+    levels = tuple(str(value) for value in estimator["levels"])
+    _require_equal(levels, ("stock_day", "date", "full_period"), "estimator.levels")
+    _require_equal(
+        estimator["positive_distance_only"], True, "estimator.positive_distance_only"
+    )
+    _require_equal(estimator["kernel"], "exp(-d/theta)", "estimator.kernel")
+    _require_equal(estimator["p"], 1, "estimator.p")
+    _require_equal(float(estimator["anchor_weight"]), 0.5, "estimator.anchor_weight")
+    _require_equal(
+        estimator["empty_positive_policy"], "fail", "estimator.empty_positive_policy"
+    )
+
+    scales = _strict_mapping(
+        root["scales"],
+        expected=set(_FIXED_SCALE_SOURCE_CONTRACT),
+        context="scales",
+    )
+    scale_contract: dict[str, tuple[str, str]] = {}
+    for name in _FIXED_SCALE_SOURCE_CONTRACT:
+        item = _strict_mapping(
+            scales[name],
+            expected={"source_column", "lane"},
+            context=f"scales.{name}",
+        )
+        actual = (str(item["source_column"]), str(item["lane"]))
+        _require_equal(actual, _FIXED_SCALE_SOURCE_CONTRACT[name], f"scales.{name}")
+        scale_contract[name] = actual
+
+    input_policy = _strict_mapping(
+        root["input_policy"],
+        expected={"labels_and_returns", "prior_calibration_results"},
+        context="input_policy",
+    )
+    _require_equal(
+        input_policy["labels_and_returns"],
+        "forbidden",
+        "input_policy.labels_and_returns",
+    )
+    _require_equal(
+        input_policy["prior_calibration_results"],
+        "forbidden",
+        "input_policy.prior_calibration_results",
+    )
+    canonical = json.dumps(raw, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    return FullPeriodCalibrationConfig(
+        schema_version=FULL_PERIOD_CALIBRATION_SCHEMA_VERSION,
+        study_id=str(root["study_id"]),
+        period=(start, end),
+        expected_trading_days=FULL_PERIOD_EXPECTED_TRADING_DAYS,
+        expected_year_counts=normalized_year_counts,
+        market=str(market["name"]),
+        source_universe=str(market["source_universe"]),
+        code_pattern=str(market["code_pattern"]),
+        evidence_window=(str(evidence["start"]), str(evidence["end_exclusive"])),
+        sequence=str(policy["sequence"]),
+        sequence_pooling=str(policy["sequence_pooling"]),
+        pair_candidate_window_nanoseconds=CALIBRATION_WINDOW_NANOSECONDS,
+        pair_candidate_window_events=None,
+        wall_boundary=str(policy["wall_boundary"]),
+        quantity_gate_fraction=float(policy["quantity_gate_fraction"]),
+        ordinary_price_hard_gate=bool(policy["ordinary_price_hard_gate"]),
+        estimator_levels=levels,
+        positive_distance_only=bool(estimator["positive_distance_only"]),
+        kernel=str(estimator["kernel"]),
+        p=int(estimator["p"]),
+        anchor_weight=float(estimator["anchor_weight"]),
+        empty_positive_policy=str(estimator["empty_positive_policy"]),
+        scale_contract=scale_contract,
+        input_labels_and_returns=str(input_policy["labels_and_returns"]),
+        prior_calibration_results=str(input_policy["prior_calibration_results"]),
+        config_hash=hashlib.sha256(canonical.encode("utf-8")).hexdigest(),
+    )
+
+
+def _strict_mapping(
+    value: object, *, expected: set[str], context: str
+) -> dict[str, object]:
+    if not isinstance(value, dict):
+        raise ValueError(f"{context} must be a mapping")
+    normalized = {str(key): item for key, item in value.items()}
+    unexpected = sorted(set(normalized).difference(expected))
+    if unexpected:
+        key = unexpected[0]
+        lowered = key.lower()
+        if re.search(r"return|label|target|future|(^|_)ic($|_)", lowered):
+            raise ValueError(f"forbidden label/return/target/IC configuration: {key}")
+        if "selection" in lowered:
+            raise ValueError(f"selection configuration is forbidden: {key}")
+        if "stability" in lowered:
+            raise ValueError(f"stability configuration is forbidden: {key}")
+        if "acceptance" in lowered or "threshold" in lowered:
+            raise ValueError(f"acceptance threshold configuration is forbidden: {key}")
+        if "sensitivity" in lowered:
+            raise ValueError(f"sensitivity configuration is forbidden: {key}")
+        if "default" in lowered or "fallback" in lowered:
+            raise ValueError(f"default theta or fallback configuration is forbidden: {key}")
+        raise ValueError(f"{context} has unexpected keys: {unexpected}")
+    missing = sorted(expected.difference(normalized))
+    if missing:
+        raise ValueError(f"{context} is missing keys: {missing}")
+    return normalized
+
+
+def _require_equal(actual: object, expected: object, name: str) -> None:
+    if actual != expected:
+        raise ValueError(f"{name} must equal {expected!r}; got {actual!r}")
+
+
+def _iso_date(value: object, name: str) -> str:
+    try:
+        return pd.Timestamp(value).date().isoformat()
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{name} must be an ISO date") from exc
 
 
 def validate_gate_calibration_columns(columns: object) -> None:

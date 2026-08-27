@@ -9,12 +9,20 @@ import sys
 import numpy as np
 import pandas as pd
 import pytest
+import yaml
 
 from test_formal_candidate_gate_calibration import candidate_fixture
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPT_PATH = REPO_ROOT / "scripts" / "calibrate_kernel_scales.py"
+CONFIG_PATH = (
+    REPO_ROOT
+    / "因子"
+    / "algobench"
+    / "configs"
+    / "formal_kernel_calibration_open5m_2024_2026q2_v1.yaml"
+)
 
 
 def _load_module():
@@ -29,6 +37,86 @@ def _load_module():
 
 
 calibration = _load_module()
+
+
+def test_full_period_config_freezes_calibration_contract():
+    config = calibration.load_full_period_calibration_config(CONFIG_PATH)
+
+    assert config.schema_version == (
+        "formal_kernel_calibration_open5m_2024_2026q2_v1"
+    )
+    assert config.period == ("2024-01-02", "2026-06-30")
+    assert config.expected_trading_days == 601
+    assert config.expected_year_counts == {"2024": 242, "2025": 243, "2026": 116}
+    assert config.evidence_window == ("09:30:00", "09:35:00")
+    assert config.sequence == "seq_both"
+    assert config.sequence_pooling == "shared"
+    assert config.pair_candidate_window_nanoseconds == 3_110_000_000
+    assert config.pair_candidate_window_events is None
+    assert config.wall_boundary == "inclusive"
+    assert config.scale_names == tuple(calibration.REGISTERED_SCALE_DEFAULTS)
+    assert config.estimator_levels == ("stock_day", "date", "full_period")
+    assert config.empty_positive_policy == "fail"
+    assert config.input_labels_and_returns == "forbidden"
+    assert config.prior_calibration_results == "forbidden"
+
+
+@pytest.mark.parametrize(
+    ("mutation", "message"),
+    [
+        (lambda raw: raw.__setitem__("return_column", "forward_return"), "forbidden"),
+        (lambda raw: raw.__setitem__("label_column", "target"), "forbidden"),
+        (
+            lambda raw: raw.__setitem__("selection_dates", ["2024-01-02"]),
+            "selection",
+        ),
+        (
+            lambda raw: raw.__setitem__("stability_dates", ["2026-06-30"]),
+            "stability",
+        ),
+        (
+            lambda raw: raw.__setitem__("acceptance_threshold", 0.8),
+            "acceptance",
+        ),
+        (lambda raw: raw.__setitem__("sensitivity", [3.0, 3.11]), "sensitivity"),
+        (
+            lambda raw: raw["candidate_policy"].__setitem__(
+                "pair_candidate_window_seconds", 3.0
+            ),
+            "3.11",
+        ),
+        (
+            lambda raw: raw["candidate_policy"].__setitem__(
+                "pair_candidate_window_events", 10
+            ),
+            "event",
+        ),
+        (
+            lambda raw: raw["candidate_policy"].__setitem__(
+                "sequence_pooling", "separate"
+            ),
+            "shared",
+        ),
+        (
+            lambda raw: raw["scales"]["theta_wall_seconds"].__setitem__(
+                "default", 1.0
+            ),
+            "default",
+        ),
+    ],
+)
+def test_full_period_config_rejects_out_of_scope_contracts(
+    tmp_path, mutation, message
+):
+    raw = yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8"))
+    mutation(raw)
+    path = tmp_path / "invalid.yaml"
+    path.write_text(
+        yaml.safe_dump(raw, allow_unicode=True, sort_keys=False), encoding="utf-8"
+    )
+
+    with pytest.raises(ValueError, match=message):
+        calibration.load_full_period_calibration_config(path)
 
 
 def gated_candidates() -> pd.DataFrame:
