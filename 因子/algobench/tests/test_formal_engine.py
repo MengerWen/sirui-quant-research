@@ -173,6 +173,21 @@ def test_score_parameters_require_canonical_independent_scales():
     assert not hasattr(params, "c_group")
 
 
+@pytest.mark.parametrize(
+    ("registered_scale", "expected_seconds"),
+    [("scale_1s", 1.0), ("scale_3s", 3.0), ("scale_50ms", 0.05)],
+)
+def test_score_parameters_parse_registered_wall_clock_scales(
+    registered_scale: str, expected_seconds: float
+) -> None:
+    params = ScoreParameters.from_mapping(
+        {},
+        registered_scale=registered_scale,
+    )
+
+    assert params.theta_wall_seconds == expected_seconds
+
+
 def test_ambiguous_legacy_scales_require_an_explicit_v1_artifact_reader():
     with pytest.raises(ValueError, match="legacy parameter alias"):
         ScoreParameters.from_mapping({"c_x": 2.0, "c_group": 3.0})
@@ -643,7 +658,7 @@ def _single_logic_engine(
         scorer_registry=ScorerRegistry(
             (
                 ScorerRegistration(
-                    "cancel_presence",
+                    "cancel_fraction",
                     scorer,
                     clocks=("clock_na",),
                     artifacts=artifacts,

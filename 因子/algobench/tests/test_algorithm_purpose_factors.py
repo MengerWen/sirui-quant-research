@@ -70,7 +70,7 @@ def _fixture(shock_time: str = "09:30:00.950"):
         alias: np.zeros(4, dtype=np.float64)
         for alias in (*registry.scorers, *registry.diagnostics)
     }
-    scores["f01_cancel_c"] = np.full(4, 0.8)
+    scores["f04_fastcancel_1s_c"] = np.full(4, 0.8)
     scores["f03_curg_hybrid_c"] = np.array([0.8, 0.0, 0.0, 0.8])
     scores["f13_refresh_c"] = np.array([0.7, 0.0, 0.0, 0.0])
     mechanisms = build_mechanism_evidence(aggregation.order_id, scores)

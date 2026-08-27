@@ -40,7 +40,7 @@ def _v2_registry():
 def test_frozen_registry_has_expected_factor_and_column_inventory():
     stats = validator.validate_document(_registry(), repo_root=REPO_ROOT)
 
-    assert stats["main_base_factors"] == 53
+    assert stats["main_base_factors"] == 52
     assert stats["ctrl_base_factors"] == 5
     assert stats["specification_variants"] == 71
     assert stats["formal_columns"] == 213
@@ -52,7 +52,7 @@ def test_frozen_registry_has_expected_factor_and_column_inventory():
         "unsupported": {"specifications": 9, "columns": 27},
     }
     assert stats["layers"] == {
-        "layer1": {"base_factors": 9, "specifications": 14, "columns": 42},
+        "layer1": {"base_factors": 8, "specifications": 14, "columns": 42},
         "layer2": {"base_factors": 12, "specifications": 14, "columns": 42},
         "layer3": {"base_factors": 7, "specifications": 7, "columns": 21},
         "layer4": {"base_factors": 13, "specifications": 13, "columns": 39},

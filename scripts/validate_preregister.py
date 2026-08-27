@@ -489,8 +489,14 @@ def _validate_special_variants(records: Sequence[Mapping[str, Any]], errors: lis
             errors.append(f"{base_factor_id}: frozen {field} variants are incomplete")
 
     factor4 = by_base.get("f04", [])
-    if {record.get("scale") for record in factor4} != {"scale_20ms", "scale_50ms"}:
-        errors.append("f04: frozen scale variants must be 20ms rejected plus 50ms preregistered")
+    if {record.get("scale") for record in factor4} != {
+        "scale_20ms",
+        "scale_1s",
+        "scale_3s",
+    }:
+        errors.append(
+            "f04: frozen scale variants must be 20ms rejected plus 1s and 3s preregistered"
+        )
     for record in factor4:
         expected_status = "rejected" if record.get("scale") == "scale_20ms" else "preregistered"
         if record.get("status") != expected_status:
@@ -635,10 +641,10 @@ def _validate_inventory(
 ) -> None:
     main_ids = {str(record.get("base_factor_id")) for record in records if str(record.get("base_factor_id")).startswith("f")}
     ctrl_ids = {str(record.get("base_factor_id")) for record in records if str(record.get("base_factor_id")).startswith("ctrl")}
-    expected_main = {f"f{number:02d}" for number in range(1, 54)}
+    expected_main = {f"f{number:02d}" for number in range(2, 54)}
     expected_ctrl = {f"ctrl{number:02d}" for number in range(1, 6)}
     if main_ids != expected_main:
-        errors.append("main factor inventory must contain exactly f01..f53")
+        errors.append("main factor inventory must contain exactly f02..f53")
     if ctrl_ids != expected_ctrl:
         errors.append("ctrl factor inventory must contain exactly ctrl01..ctrl05")
     expected_inventory = document.get("expected_inventory", {})

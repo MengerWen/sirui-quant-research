@@ -263,7 +263,7 @@ def build_algorithm_purpose_factors(
     cancel = np.maximum.reduce(
         [score(name) for name in (
             "f03_curg_hybrid_c",
-            "f04_subhuman_50ms_c",
+            "f04_fastcancel_1s_c",
             "f05_fleet_c",
             "f06_touchfleet_c",
             "f07_pfexit_c",

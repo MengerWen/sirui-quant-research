@@ -80,10 +80,9 @@ MECHANISM_FAMILY_ALIASES = MappingProxyType(
     {
         **dict(MECHANISM_FAMILY_ALIASES),
         "L": (
-            "f01_cancel_c",
             "f02_cfrac_c",
             "f03_curg_hybrid_c",
-            "f04_subhuman_50ms_c",
+            "f04_fastcancel_1s_c",
             "f05_fleet_c",
             "f06_touchfleet_c",
             "f07_pfexit_c",

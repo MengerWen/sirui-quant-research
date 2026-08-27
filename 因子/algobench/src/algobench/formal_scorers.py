@@ -196,7 +196,6 @@ def build_market_impact_index(frame: pd.DataFrame) -> MarketImpactIndex | None:
 
 
 FORMAL_SCORER_LOGICS = (
-    "cancel_presence",
     "cancel_fraction",
     "cancel_urgency",
     "subhuman_latency_cancel",
@@ -250,22 +249,6 @@ FORMAL_SCORER_LOGICS = (
     "ctrl_one_shot_taker",
     "ctrl_random_cancel",
 )
-
-
-def score_cancel_presence(
-    artifacts: SharedArtifacts, params: ScoreParameters
-) -> pd.Series:
-    del params
-    values, valid = _non_negative_values(
-        artifacts.lifecycle["cancelled_qty"]
-    )
-    scores = np.full(len(values), np.nan, dtype=np.float64)
-    scores[valid] = (values[valid] > 0.0).astype(np.float64)
-    return _lifecycle_score_series(
-        artifacts,
-        "cancel_presence",
-        scores,
-    )
 
 
 def score_cancel_fraction(
@@ -1936,14 +1919,13 @@ def build_formal_scorer_registry() -> ScorerRegistry:
     """Return the first-batch immutable scorer/H_k registry."""
 
     registrations = (
-        ScorerRegistration("cancel_presence", score_cancel_presence, clocks=("clock_na",)),
         ScorerRegistration("cancel_fraction", score_cancel_fraction, clocks=("clock_na",)),
         ScorerRegistration("cancel_urgency", score_cancel_urgency, clocks=("clock_hybrid",)),
         ScorerRegistration(
             "subhuman_latency_cancel",
             score_subhuman_latency_cancel,
             clocks=("clock_wall",),
-            scales=("scale_50ms",),
+            scales=("scale_1s", "scale_3s"),
         ),
         ScorerRegistration("fleeting_unfilled", score_fleeting_unfilled),
         ScorerRegistration("near_touch_fleeting", score_near_touch_fleeting),

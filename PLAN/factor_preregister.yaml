@@ -93,12 +93,6 @@ calibration_protocols:
     baseline_schema_version: "hist_baseline_v1"
     sufficiency_thresholds: "written_per_run_in_date_manifest"
 parameter_sets:
-  params_set01:
-    formula_source: "PLAN §4, factor 1"
-    theta_time: "pending_calibration"
-    theta_qty: "pending_calibration"
-    theta_price: "pending_calibration"
-    theta_other: "pending_calibration"
   params_set02:
     formula_source: "PLAN §4, factor 2"
     theta_time: "pending_calibration"
@@ -136,7 +130,14 @@ parameter_sets:
     theta_qty: "pending_calibration"
     theta_price: "pending_calibration"
     theta_other: "pending_calibration"
-    registered_scale: "50ms"
+    registered_scale: "1s"
+  params_set04c:
+    formula_source: "PLAN §4, factor 4"
+    theta_time: "pending_calibration"
+    theta_qty: "pending_calibration"
+    theta_price: "pending_calibration"
+    theta_other: "pending_calibration"
+    registered_scale: "3s"
   params_set05:
     formula_source: "PLAN §4, factor 5"
     theta_time: "pending_calibration"
@@ -486,110 +487,11 @@ parameter_sets:
     theta_other: "pending_calibration"
     shock_normalization_version: "market_impact_v1"
 expected_inventory:
-  main_base_factors: 53
+  main_base_factors: 52
   ctrl_base_factors: 5
   specification_variants: 71
   formal_columns: 213
 records:
-  - record_id: "f01_default_v1_count"
-    record_version: "v1"
-    base_factor_id: "f01"
-    specification_id: "f01_default_v1"
-    formal_column: "cancel_presence__mkt_szse__win_0930_1030__clock_na__scale_na__seq_na__match_na__calib_na__decomp_raw__params_set01__score_v1__count"
-    short_alias: "f01_cancel_c"
-    plan_layer: "layer1"
-    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f01_cancel_c.ipynb"
-    base_logic: "cancel_presence"
-    formula_source: "PLAN §4, factor 1"
-    logic: "cancel_presence"
-    market: "mkt_szse"
-    window: "win_0930_1030"
-    clock: "clock_na"
-    scale: "scale_na"
-    sequence: "seq_na"
-    matching: "match_na"
-    calibration: "calib_na"
-    decomposition: "decomp_raw"
-    params_set_id: "params_set01"
-    score_version: "score_v1"
-    aggregation: "count"
-    aggregation_family: ["count", "qty", "amount"]
-    calibration_protocol_id: "calibration_protocol_v1"
-    dependencies: ["lifecycle"]
-    train_period: {start: "2020-01-02", end: "2022-12-31"}
-    validation_period: {start: "2023-01-01", end: "2024-12-31"}
-    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
-    decomposition_pair_id: null
-    paired_formal_column: null
-    status: "preregistered"
-    status_reason: null
-    supersedes_record_id: null
-  - record_id: "f01_default_v1_qty"
-    record_version: "v1"
-    base_factor_id: "f01"
-    specification_id: "f01_default_v1"
-    formal_column: "cancel_presence__mkt_szse__win_0930_1030__clock_na__scale_na__seq_na__match_na__calib_na__decomp_raw__params_set01__score_v1__qty"
-    short_alias: "f01_cancel_q"
-    plan_layer: "layer1"
-    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f01_cancel_q.ipynb"
-    base_logic: "cancel_presence"
-    formula_source: "PLAN §4, factor 1"
-    logic: "cancel_presence"
-    market: "mkt_szse"
-    window: "win_0930_1030"
-    clock: "clock_na"
-    scale: "scale_na"
-    sequence: "seq_na"
-    matching: "match_na"
-    calibration: "calib_na"
-    decomposition: "decomp_raw"
-    params_set_id: "params_set01"
-    score_version: "score_v1"
-    aggregation: "qty"
-    aggregation_family: ["count", "qty", "amount"]
-    calibration_protocol_id: "calibration_protocol_v1"
-    dependencies: ["lifecycle"]
-    train_period: {start: "2020-01-02", end: "2022-12-31"}
-    validation_period: {start: "2023-01-01", end: "2024-12-31"}
-    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
-    decomposition_pair_id: null
-    paired_formal_column: null
-    status: "preregistered"
-    status_reason: null
-    supersedes_record_id: null
-  - record_id: "f01_default_v1_amount"
-    record_version: "v1"
-    base_factor_id: "f01"
-    specification_id: "f01_default_v1"
-    formal_column: "cancel_presence__mkt_szse__win_0930_1030__clock_na__scale_na__seq_na__match_na__calib_na__decomp_raw__params_set01__score_v1__amount"
-    short_alias: "f01_cancel_a"
-    plan_layer: "layer1"
-    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f01_cancel_a.ipynb"
-    base_logic: "cancel_presence"
-    formula_source: "PLAN §4, factor 1"
-    logic: "cancel_presence"
-    market: "mkt_szse"
-    window: "win_0930_1030"
-    clock: "clock_na"
-    scale: "scale_na"
-    sequence: "seq_na"
-    matching: "match_na"
-    calibration: "calib_na"
-    decomposition: "decomp_raw"
-    params_set_id: "params_set01"
-    score_version: "score_v1"
-    aggregation: "amount"
-    aggregation_family: ["count", "qty", "amount"]
-    calibration_protocol_id: "calibration_protocol_v1"
-    dependencies: ["lifecycle"]
-    train_period: {start: "2020-01-02", end: "2022-12-31"}
-    validation_period: {start: "2023-01-01", end: "2024-12-31"}
-    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
-    decomposition_pair_id: null
-    paired_formal_column: null
-    status: "preregistered"
-    status_reason: null
-    supersedes_record_id: null
   - record_id: "f02_default_v1_count"
     record_version: "v1"
     base_factor_id: "f02"
@@ -1085,21 +987,21 @@ records:
     status: "rejected"
     status_reason: "data_time 10ms 网格无法分辨 20ms 尺度"
     supersedes_record_id: null
-  - record_id: "f04_50ms_v1_count"
+  - record_id: "f04_1s_v1_count"
     record_version: "v1"
     base_factor_id: "f04"
-    specification_id: "f04_50ms_v1"
-    formal_column: "subhuman_latency_cancel__mkt_szse__win_0930_1030__clock_wall__scale_50ms__seq_na__match_na__calib_na__decomp_raw__params_set04b__score_v1__count"
-    short_alias: "f04_subhuman_50ms_c"
+    specification_id: "f04_1s_v1"
+    formal_column: "subhuman_latency_cancel__mkt_szse__win_0930_1030__clock_wall__scale_1s__seq_na__match_na__calib_na__decomp_raw__params_set04b__score_v1__count"
+    short_alias: "f04_fastcancel_1s_c"
     plan_layer: "layer1"
-    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f04_subhuman_50ms_c.ipynb"
+    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f04_fastcancel_1s_c.ipynb"
     base_logic: "subhuman_latency_cancel"
     formula_source: "PLAN §4, factor 4"
     logic: "subhuman_latency_cancel"
     market: "mkt_szse"
     window: "win_0930_1030"
     clock: "clock_wall"
-    scale: "scale_50ms"
+    scale: "scale_1s"
     sequence: "seq_na"
     matching: "match_na"
     calibration: "calib_na"
@@ -1118,21 +1020,21 @@ records:
     status: "preregistered"
     status_reason: null
     supersedes_record_id: null
-  - record_id: "f04_50ms_v1_qty"
+  - record_id: "f04_1s_v1_qty"
     record_version: "v1"
     base_factor_id: "f04"
-    specification_id: "f04_50ms_v1"
-    formal_column: "subhuman_latency_cancel__mkt_szse__win_0930_1030__clock_wall__scale_50ms__seq_na__match_na__calib_na__decomp_raw__params_set04b__score_v1__qty"
-    short_alias: "f04_subhuman_50ms_q"
+    specification_id: "f04_1s_v1"
+    formal_column: "subhuman_latency_cancel__mkt_szse__win_0930_1030__clock_wall__scale_1s__seq_na__match_na__calib_na__decomp_raw__params_set04b__score_v1__qty"
+    short_alias: "f04_fastcancel_1s_q"
     plan_layer: "layer1"
-    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f04_subhuman_50ms_q.ipynb"
+    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f04_fastcancel_1s_q.ipynb"
     base_logic: "subhuman_latency_cancel"
     formula_source: "PLAN §4, factor 4"
     logic: "subhuman_latency_cancel"
     market: "mkt_szse"
     window: "win_0930_1030"
     clock: "clock_wall"
-    scale: "scale_50ms"
+    scale: "scale_1s"
     sequence: "seq_na"
     matching: "match_na"
     calibration: "calib_na"
@@ -1151,26 +1053,125 @@ records:
     status: "preregistered"
     status_reason: null
     supersedes_record_id: null
-  - record_id: "f04_50ms_v1_amount"
+  - record_id: "f04_1s_v1_amount"
     record_version: "v1"
     base_factor_id: "f04"
-    specification_id: "f04_50ms_v1"
-    formal_column: "subhuman_latency_cancel__mkt_szse__win_0930_1030__clock_wall__scale_50ms__seq_na__match_na__calib_na__decomp_raw__params_set04b__score_v1__amount"
-    short_alias: "f04_subhuman_50ms_a"
+    specification_id: "f04_1s_v1"
+    formal_column: "subhuman_latency_cancel__mkt_szse__win_0930_1030__clock_wall__scale_1s__seq_na__match_na__calib_na__decomp_raw__params_set04b__score_v1__amount"
+    short_alias: "f04_fastcancel_1s_a"
     plan_layer: "layer1"
-    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f04_subhuman_50ms_a.ipynb"
+    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f04_fastcancel_1s_a.ipynb"
     base_logic: "subhuman_latency_cancel"
     formula_source: "PLAN §4, factor 4"
     logic: "subhuman_latency_cancel"
     market: "mkt_szse"
     window: "win_0930_1030"
     clock: "clock_wall"
-    scale: "scale_50ms"
+    scale: "scale_1s"
     sequence: "seq_na"
     matching: "match_na"
     calibration: "calib_na"
     decomposition: "decomp_raw"
     params_set_id: "params_set04b"
+    score_version: "score_v1"
+    aggregation: "amount"
+    aggregation_family: ["count", "qty", "amount"]
+    calibration_protocol_id: "calibration_protocol_v1"
+    dependencies: ["lifecycle"]
+    train_period: {start: "2020-01-02", end: "2022-12-31"}
+    validation_period: {start: "2023-01-01", end: "2024-12-31"}
+    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
+    decomposition_pair_id: null
+    paired_formal_column: null
+    status: "preregistered"
+    status_reason: null
+    supersedes_record_id: null
+  - record_id: "f04_3s_v1_count"
+    record_version: "v1"
+    base_factor_id: "f04"
+    specification_id: "f04_3s_v1"
+    formal_column: "subhuman_latency_cancel__mkt_szse__win_0930_1030__clock_wall__scale_3s__seq_na__match_na__calib_na__decomp_raw__params_set04c__score_v1__count"
+    short_alias: "f04_fastcancel_3s_c"
+    plan_layer: "layer1"
+    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f04_fastcancel_3s_c.ipynb"
+    base_logic: "subhuman_latency_cancel"
+    formula_source: "PLAN §4, factor 4"
+    logic: "subhuman_latency_cancel"
+    market: "mkt_szse"
+    window: "win_0930_1030"
+    clock: "clock_wall"
+    scale: "scale_3s"
+    sequence: "seq_na"
+    matching: "match_na"
+    calibration: "calib_na"
+    decomposition: "decomp_raw"
+    params_set_id: "params_set04c"
+    score_version: "score_v1"
+    aggregation: "count"
+    aggregation_family: ["count", "qty", "amount"]
+    calibration_protocol_id: "calibration_protocol_v1"
+    dependencies: ["lifecycle"]
+    train_period: {start: "2020-01-02", end: "2022-12-31"}
+    validation_period: {start: "2023-01-01", end: "2024-12-31"}
+    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
+    decomposition_pair_id: null
+    paired_formal_column: null
+    status: "preregistered"
+    status_reason: null
+    supersedes_record_id: null
+  - record_id: "f04_3s_v1_qty"
+    record_version: "v1"
+    base_factor_id: "f04"
+    specification_id: "f04_3s_v1"
+    formal_column: "subhuman_latency_cancel__mkt_szse__win_0930_1030__clock_wall__scale_3s__seq_na__match_na__calib_na__decomp_raw__params_set04c__score_v1__qty"
+    short_alias: "f04_fastcancel_3s_q"
+    plan_layer: "layer1"
+    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f04_fastcancel_3s_q.ipynb"
+    base_logic: "subhuman_latency_cancel"
+    formula_source: "PLAN §4, factor 4"
+    logic: "subhuman_latency_cancel"
+    market: "mkt_szse"
+    window: "win_0930_1030"
+    clock: "clock_wall"
+    scale: "scale_3s"
+    sequence: "seq_na"
+    matching: "match_na"
+    calibration: "calib_na"
+    decomposition: "decomp_raw"
+    params_set_id: "params_set04c"
+    score_version: "score_v1"
+    aggregation: "qty"
+    aggregation_family: ["count", "qty", "amount"]
+    calibration_protocol_id: "calibration_protocol_v1"
+    dependencies: ["lifecycle"]
+    train_period: {start: "2020-01-02", end: "2022-12-31"}
+    validation_period: {start: "2023-01-01", end: "2024-12-31"}
+    holdout_period: {start: "2025-01-01", end: "2026-07-01"}
+    decomposition_pair_id: null
+    paired_formal_column: null
+    status: "preregistered"
+    status_reason: null
+    supersedes_record_id: null
+  - record_id: "f04_3s_v1_amount"
+    record_version: "v1"
+    base_factor_id: "f04"
+    specification_id: "f04_3s_v1"
+    formal_column: "subhuman_latency_cancel__mkt_szse__win_0930_1030__clock_wall__scale_3s__seq_na__match_na__calib_na__decomp_raw__params_set04c__score_v1__amount"
+    short_alias: "f04_fastcancel_3s_a"
+    plan_layer: "layer1"
+    notebook: "因子/algobench/research/新factors/第一层*单订单生命周期/f04_fastcancel_3s_a.ipynb"
+    base_logic: "subhuman_latency_cancel"
+    formula_source: "PLAN §4, factor 4"
+    logic: "subhuman_latency_cancel"
+    market: "mkt_szse"
+    window: "win_0930_1030"
+    clock: "clock_wall"
+    scale: "scale_3s"
+    sequence: "seq_na"
+    matching: "match_na"
+    calibration: "calib_na"
+    decomposition: "decomp_raw"
+    params_set_id: "params_set04c"
     score_version: "score_v1"
     aggregation: "amount"
     aggregation_family: ["count", "qty", "amount"]

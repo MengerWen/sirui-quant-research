@@ -26,10 +26,10 @@ count_proxy_registry:
 
   # Exactly one frozen count record feeds every order-level scorer alias.
   source_records:
-    f01_cancel_c: f01_default_v1_count
     f02_cfrac_c: f02_default_v1_count
     f03_curg_hybrid_c: f03_hybrid_v1_count
-    f04_subhuman_50ms_c: f04_50ms_v1_count
+    f04_fastcancel_1s_c: f04_1s_v1_count
+    f04_fastcancel_3s_c: f04_3s_v1_count
     f05_fleet_c: f05_default_v1_count
     f06_touchfleet_c: f06_default_v1_count
     f07_pfexit_c: f07_default_v1_count

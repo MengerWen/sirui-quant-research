@@ -59,7 +59,10 @@ def test_count_proxy_registry_freezes_the_research_contract_and_inventory() -> N
     assert registry.window_state_factor_ids[-1] == "f97_algo_average_opponent_thin"
     assert registry.purpose_factor_ids[0] == "f98_maker_wide_spread"
     assert registry.purpose_factor_ids[-1] == "f133_directional_taker_net"
-    assert registry.formal_factor_ids[0].startswith("f01_cancel_c__side_total__")
+    assert registry.formal_factor_ids[0].startswith("f02_cfrac_c__side_total__")
+    assert not any(value.startswith("f01_cancel_c__") for value in registry.factor_ids)
+    assert any(value.startswith("f04_fastcancel_1s_c__") for value in registry.factor_ids)
+    assert any(value.startswith("f04_fastcancel_3s_c__") for value in registry.factor_ids)
     assert registry.diagnostic_factor_ids[0].startswith(
         "f22_mktfill_c__status_diagnostic__"
     )

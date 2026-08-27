@@ -49,7 +49,7 @@ def _inputs():
         alias: np.zeros(4, dtype=np.float64)
         for alias in (*registry.scorers, *registry.diagnostics)
     }
-    scores["f01_cancel_c"] = np.array([0.2, 0.4, 0.6, 0.8])
+    scores["f04_fastcancel_1s_c"] = np.array([0.2, 0.4, 0.6, 0.8])
     scores["f02_cfrac_c"] = np.array([0.5, 0.1, 0.2, 0.3])
     scores["f10_repost_cf_c"] = np.array([0.1, 0.2, 0.3, 0.4])
     scores["f26_aggburst_c"] = np.array([0.3, 0.1, 0.5, 0.2])
@@ -101,14 +101,14 @@ def test_proxy_bank_builds_exact_490_plus_5_inventory_and_projection_identities(
     assert len(result.formal_factor_ids) == 490
     assert len(result.diagnostic_factor_ids) == 5
     suffix = "__den_all_orders__win_0930_0935"
-    buy = result.factor_values[f"f01_cancel_c__side_buy{suffix}"]
-    sell = result.factor_values[f"f01_cancel_c__side_sell{suffix}"]
+    buy = result.factor_values[f"f04_fastcancel_1s_c__side_buy{suffix}"]
+    sell = result.factor_values[f"f04_fastcancel_1s_c__side_sell{suffix}"]
     assert buy == pytest.approx((0.2 + 0.6) / 4.0)
     assert sell == pytest.approx((0.4 + 0.8) / 4.0)
-    assert result.factor_values[f"f01_cancel_c__side_total{suffix}"] == pytest.approx(
+    assert result.factor_values[f"f04_fastcancel_1s_c__side_total{suffix}"] == pytest.approx(
         buy + sell
     )
-    assert result.factor_values[f"f01_cancel_c__side_absnet{suffix}"] == pytest.approx(
+    assert result.factor_values[f"f04_fastcancel_1s_c__side_absnet{suffix}"] == pytest.approx(
         abs(buy - sell)
     )
     assert result.factor_values[

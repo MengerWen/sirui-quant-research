@@ -320,6 +320,11 @@ class ScoreParameters:
                 wall = float(scale.removesuffix("ms")) / 1000.0
             except ValueError as exc:
                 raise ValueError(f"invalid registered millisecond scale: {scale!r}") from exc
+        elif scale.endswith("s"):
+            try:
+                wall = float(scale.removesuffix("s"))
+            except ValueError as exc:
+                raise ValueError(f"invalid registered second scale: {scale!r}") from exc
         return cls(
             theta_wall_seconds=wall,
             theta_events=_mapping_number(values, "theta_events", default=1.0),

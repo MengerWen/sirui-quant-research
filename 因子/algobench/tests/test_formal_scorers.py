@@ -30,7 +30,6 @@ from algobench.formal_scorers import (
     build_formal_scorer_registry,
     score_cancel_burst_membership,
     score_cancel_fraction,
-    score_cancel_presence,
     score_cancel_urgency,
     score_conditional_lifetime_surprise,
     score_ctrl_one_shot_taker,
@@ -107,8 +106,8 @@ PARAMS = ScoreParameters(
     c_quantity_reduction=1.0,
     c_level_span=1.0,
 )
-PARAMS_50MS = ScoreParameters(
-    theta_wall_seconds=0.05,
+PARAMS_1S = ScoreParameters(
+    theta_wall_seconds=1.0,
     theta_events=1.0,
     p=1.0,
     theta_bbo_ticks=1.0,
@@ -494,15 +493,14 @@ LEVEL_SATURATION = 1.0 - math.exp(-1.0)
 @pytest.mark.parametrize(
     ("logic", "scorer", "params", "score_1", "score_2"),
     [
-        ("cancel_presence", score_cancel_presence, PARAMS, 1.0, 1.0),
         ("cancel_fraction", score_cancel_fraction, PARAMS, 0.4, 1.0),
         ("cancel_urgency", score_cancel_urgency, PARAMS, 0.4 * K_CANCEL_1, K_CANCEL_2),
         (
             "subhuman_latency_cancel",
             score_subhuman_latency_cancel,
-            PARAMS_50MS,
-            0.4 * math.exp(-6.0),
-            math.exp(-2.0),
+            PARAMS_1S,
+            0.4 * math.exp(-0.3),
+            math.exp(-0.1),
         ),
         ("fleeting_unfilled", score_fleeting_unfilled, PARAMS, 0.4 * 0.4 * K_CANCEL_1, K_CANCEL_2),
         (
@@ -626,7 +624,7 @@ def test_active_scorers_register_expected_submit_cancel_chain_or_cluster_anchors
     registry = build_formal_scorer_registry()
 
     assert tuple(registry) == FORMAL_SCORER_LOGICS
-    assert len(registry) == 53
+    assert len(registry) == 52
     assert "two_sided_quote_management" not in registry
     assert "unexpected_response" not in registry
     assert {registration.horizon_anchor_column for registration in registry.values()} == {
