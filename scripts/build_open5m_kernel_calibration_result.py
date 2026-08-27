@@ -29,7 +29,10 @@ from calibrate_kernel_scales import (  # noqa: E402
 )
 from run_open5m_kernel_calibration_szse_history import (  # noqa: E402
     atomic_write_json,
+    compacted_date_markers,
     completion_identity,
+    completed_date_identity,
+    load_completed_date_receipt,
     load_resumable_completion,
     sequence_hash,
     sha256_file,
@@ -90,6 +93,66 @@ def collect_committed_stock_days(
 ) -> list[dict[str, object]]:
     root = Path(output_root).expanduser().resolve()
     expected = set(_canonical_universe(expected_universe))
+    receipt_paths = sorted((root / "completed_dates").glob("date=*.json"))
+    if receipt_paths:
+        expected_by_date: dict[str, list[str]] = {}
+        for day, code in sorted(expected):
+            expected_by_date.setdefault(day, []).append(code)
+        observed_receipt_dates: list[str] = []
+        compacted: list[dict[str, object]] = []
+        for path in receipt_paths:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(raw, dict):
+                raise ValueError(f"invalid completed-date receipt: {path}")
+            identity = completed_date_identity(raw)
+            day = identity["date"]
+            observed_receipt_dates.append(day)
+            codes = expected_by_date.get(day, [])
+            daily_universe_hash = sequence_hash(
+                [f"{day}|{code}" for code in sorted(codes)]
+            )
+            receipt = load_completed_date_receipt(
+                path,
+                {
+                    "config_hash": config_hash,
+                    "revision": revision,
+                    "date": day,
+                    "source_universe_sha256": daily_universe_hash,
+                },
+            )
+            assert receipt is not None
+            forbidden = sorted(
+                name
+                for name in receipt.get("candidate_columns", [])
+                if FORBIDDEN_COLUMN.search(str(name))
+            )
+            if forbidden:
+                raise ValueError(
+                    f"forbidden label/return columns in fragment: {forbidden}"
+                )
+            compacted.extend(compacted_date_markers(receipt))
+        if len(observed_receipt_dates) != len(set(observed_receipt_dates)):
+            raise ValueError("duplicate completed-date receipts")
+        if set(observed_receipt_dates) != set(expected_by_date):
+            missing = sorted(set(expected_by_date) - set(observed_receipt_dates))
+            unexpected = sorted(set(observed_receipt_dates) - set(expected_by_date))
+            raise ValueError(
+                "completed dates do not match source universe; "
+                f"missing={missing[:10]} unexpected={unexpected[:10]}"
+            )
+        identities = [(str(item["date"]), str(item["code"])) for item in compacted]
+        if len(identities) != len(set(identities)):
+            raise ValueError("duplicate stock-day completion markers")
+        observed = set(identities)
+        missing = sorted(expected - observed)
+        unexpected = sorted(observed - expected)
+        if missing or unexpected:
+            raise ValueError(
+                "completed stock-days do not match source universe; "
+                f"missing={missing[:10]} unexpected={unexpected[:10]}"
+            )
+        return sorted(compacted, key=lambda item: (str(item["date"]), str(item["code"])))
+
     markers: list[dict[str, object]] = []
     identities: list[tuple[str, str]] = []
     for path in sorted((root / "completed").rglob("*.json")):
@@ -169,7 +232,9 @@ def build_calibration_result(
         revision=revision,
     )
     summaries = [
-        pd.read_parquet(str(marker["summary_path"])).iloc[0].to_dict()
+        dict(marker["_summary"])
+        if "_summary" in marker
+        else pd.read_parquet(str(marker["summary_path"])).iloc[0].to_dict()
         for marker in markers
     ]
     input_rows = sorted(

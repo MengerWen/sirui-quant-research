@@ -6,14 +6,17 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from functools import lru_cache
 import hashlib
 import json
 import math
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 from typing import Mapping, Sequence
@@ -106,6 +109,15 @@ PAIR_EXECUTION = PairExecutionPlan(
     persist_full_pairs=False,
     require_exact_shadow_compare=False,
 )
+REMOTE_HOT_FILESYSTEMS = {
+    "cifs",
+    "fuse.s3fs",
+    "nfs",
+    "nfs4",
+    "s3fs",
+    "smb3",
+    "sshfs",
+}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -115,6 +127,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--end-date", required=True)
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--scratch-root", type=Path, required=True)
+    parser.add_argument("--hot-root", type=Path, default=None)
     parser.add_argument(
         "--reference-root",
         type=Path,
@@ -214,6 +227,80 @@ def sequence_hash(values: Sequence[str]) -> str:
     return hashlib.sha256(("\n".join(values) + "\n").encode("utf-8")).hexdigest()
 
 
+def _filesystem_type(path: str | Path) -> str:
+    """Return the Linux mount type containing path, or ``unknown`` elsewhere."""
+
+    mountinfo = Path("/proc/self/mountinfo")
+    if not mountinfo.is_file():
+        return "unknown"
+    target = Path(path).expanduser().resolve()
+    best_mount = Path("/")
+    best_type = "unknown"
+    for line in mountinfo.read_text(encoding="utf-8").splitlines():
+        fields = line.split()
+        try:
+            separator = fields.index("-")
+        except ValueError:
+            continue
+        if len(fields) <= separator + 1:
+            continue
+        mount_text = (
+            fields[4]
+            .replace("\\040", " ")
+            .replace("\\011", "\t")
+            .replace("\\012", "\n")
+            .replace("\\134", "\\")
+        )
+        mount = Path(mount_text)
+        try:
+            target.relative_to(mount)
+        except ValueError:
+            continue
+        if len(mount.parts) >= len(best_mount.parts):
+            best_mount = mount
+            best_type = fields[separator + 1].lower()
+    return best_type
+
+
+def _paths_overlap(left: Path, right: Path) -> bool:
+    return left == right or left in right.parents or right in left.parents
+
+
+def resolve_calibration_hot_root(
+    *,
+    configured: str | Path | None,
+    output_root: str | Path,
+    scratch_root: str | Path,
+    revision: str,
+    config_hash: str,
+) -> Path:
+    """Resolve stable local storage for high-frequency stock-day state."""
+
+    persistent_output = Path(output_root).expanduser().resolve()
+    persistent_scratch = Path(scratch_root).expanduser().resolve()
+    environment = os.environ.get("SIRUI_CALIBRATION_HOT_ROOT", "").strip()
+    base = Path(
+        configured
+        or environment
+        or (Path(tempfile.gettempdir()) / "sirui-open5m-kernel-calibration")
+    )
+    base = base.expanduser().resolve()
+    if _paths_overlap(base, persistent_output) or _paths_overlap(base, persistent_scratch):
+        raise ValueError("calibration hot root must be disjoint from persistent roots")
+    filesystem = _filesystem_type(base)
+    if filesystem in REMOTE_HOT_FILESYSTEMS or filesystem.startswith("fuse"):
+        raise ValueError(
+            "calibration hot root must use a local filesystem; "
+            f"observed {filesystem!r} at {base}"
+        )
+    token = hashlib.sha256(
+        f"{persistent_output}|{revision}|{config_hash}".encode("utf-8")
+    ).hexdigest()[:24]
+    root = base / token
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
 def atomic_publish_bytes(path: str | Path, payload: bytes) -> Path:
     target = Path(path).expanduser().resolve()
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -265,6 +352,7 @@ def build_completion_marker(
     fragment_path: str | Path,
     summary_path: str | Path,
     metrics: Mapping[str, object],
+    logical_fingerprint: str | None = None,
 ) -> dict[str, object]:
     fragment = Path(fragment_path).expanduser().resolve()
     summary = Path(summary_path).expanduser().resolve()
@@ -279,6 +367,9 @@ def build_completion_marker(
         "input_identity": str(input_identity),
         "fragment_path": str(fragment),
         "fragment_sha256": sha256_file(fragment),
+        "fragment_logical_fingerprint": str(
+            logical_fingerprint or sha256_file(fragment)
+        ),
         "summary_path": str(summary),
         "summary_sha256": sha256_file(summary),
         "metrics": dict(metrics),
@@ -306,6 +397,90 @@ def load_resumable_completion(
         if not artifact.is_file() or sha256_file(artifact) != expected_hash:
             raise ValueError(f"completion artifact hash mismatch: {name}")
     return marker
+
+
+def completed_date_receipt_path(output_root: str | Path, day: str) -> Path:
+    date = pd.Timestamp(day).date().isoformat()
+    return Path(output_root).expanduser().resolve() / "completed_dates" / f"date={date}.json"
+
+
+def completed_date_identity(receipt: Mapping[str, object]) -> dict[str, str]:
+    return {
+        name: str(receipt.get(name, ""))
+        for name in (
+            "config_hash",
+            "revision",
+            "date",
+            "source_universe_sha256",
+        )
+    }
+
+
+def load_completed_date_receipt(
+    receipt_path: str | Path,
+    expected_identity: Mapping[str, object],
+) -> dict[str, object] | None:
+    path = Path(receipt_path).expanduser().resolve()
+    if not path.is_file():
+        return None
+    receipt = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(receipt, dict) or receipt.get("status") != "complete":
+        raise ValueError(f"invalid completed-date receipt: {path}")
+    actual = completed_date_identity(receipt)
+    expected = {name: str(value) for name, value in expected_identity.items()}
+    if actual != expected:
+        raise ValueError(f"completed-date identity mismatch for {actual.get('date')}")
+    for name in ("summary", "date_median"):
+        artifact = Path(str(receipt.get(f"{name}_path", "")))
+        expected_hash = str(receipt.get(f"{name}_sha256", ""))
+        if not artifact.is_file() or sha256_file(artifact) != expected_hash:
+            raise ValueError(f"completed-date artifact hash mismatch: {name}")
+    archive = Path(str(receipt.get("archive_path", "")))
+    if (
+        not archive.is_file()
+        or archive.stat().st_size != int(receipt.get("archive_bytes", -1))
+    ):
+        raise ValueError("completed-date artifact hash mismatch: archive")
+    return receipt
+
+
+def compacted_date_markers(receipt: Mapping[str, object]) -> list[dict[str, object]]:
+    """Reconstruct lightweight stock-day records from one committed daily summary."""
+
+    frame = pd.read_parquet(str(receipt["summary_path"]))
+    markers: list[dict[str, object]] = []
+    for row in frame.sort_values(["date", "code"]).to_dict(orient="records"):
+        raw_metrics = row.get("metrics_json", "{}")
+        metrics = json.loads(str(raw_metrics)) if raw_metrics else {}
+        summary = {
+            key: value
+            for key, value in row.items()
+            if key
+            not in {
+                "input_identity",
+                "fragment_sha256",
+                "fragment_logical_fingerprint",
+                "fragment_bytes",
+                "fragment_archive_member",
+                "metrics_json",
+            }
+        }
+        markers.append(
+            {
+                "config_hash": str(receipt["config_hash"]),
+                "revision": str(receipt["revision"]),
+                "date": pd.Timestamp(row["date"]).date().isoformat(),
+                "code": str(row["code"]).zfill(6),
+                "input_identity": str(row["input_identity"]),
+                "fragment_sha256": str(row["fragment_sha256"]),
+                "fragment_logical_fingerprint": str(
+                    row.get("fragment_logical_fingerprint", "")
+                ),
+                "metrics": metrics,
+                "_summary": summary,
+            }
+        )
+    return markers
 
 
 def input_frames_identity(item: CodeDayInput) -> str:
@@ -359,6 +534,18 @@ def _write_empty_fragment(path: Path) -> None:
         temporary.unlink(missing_ok=True)
 
 
+@lru_cache(maxsize=8)
+def _load_calibration_config_cached(path: str) -> FullPeriodCalibrationConfig:
+    return load_full_period_calibration_config(path)
+
+
+@lru_cache(maxsize=1)
+def _load_open5m_window_cached() -> object:
+    return load_formal_evaluation_specs(OPEN5M_EVALUATION_CONFIG).factor_windows[
+        "open5m_v1"
+    ]
+
+
 @dataclass
 class CalibrationStockDayConsumer:
     config_path: str
@@ -368,7 +555,7 @@ class CalibrationStockDayConsumer:
     revision: str
 
     def __call__(self, item: CodeDayInput) -> ConsumerOutput:
-        config = load_full_period_calibration_config(self.config_path)
+        config = _load_calibration_config_cached(self.config_path)
         identity_started_wall = time.perf_counter()
         identity_started_cpu = time.process_time()
         input_identity = input_frames_identity(item)
@@ -427,9 +614,7 @@ class CalibrationStockDayConsumer:
                 },
             )
         )
-        window = load_formal_evaluation_specs(OPEN5M_EVALUATION_CONFIG).factor_windows[
-            "open5m_v1"
-        ]
+        window = _load_open5m_window_cached()
         wall = time.perf_counter()
         cpu = time.process_time()
         artifact = None
@@ -508,6 +693,11 @@ class CalibrationStockDayConsumer:
             fragment_path=fragment_path,
             summary_path=summary_path,
             metrics=metrics,
+            logical_fingerprint=(
+                str(getattr(artifact, "logical_fingerprint", ""))
+                if artifact is not None
+                else hashlib.sha256(b"").hexdigest()
+            ),
         )
         atomic_write_json(marker_path, marker)
         return ConsumerOutput(
@@ -705,6 +895,180 @@ def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def _date_median_frame(source: pd.DataFrame, day: str) -> pd.DataFrame:
+    row: dict[str, object] = {"date": day, "stock_day_count": len(source)}
+    for name in REGISTERED_SCALE_DEFAULTS:
+        values = pd.to_numeric(source[f"{name}__median"], errors="coerce").to_numpy(float)
+        positive = np.isfinite(values) & (values > 0.0)
+        row[f"{name}__median"] = (
+            float(np.median(values[positive])) if positive.any() else math.nan
+        )
+        row[f"{name}__defined_stock_day_count"] = int(positive.sum())
+    return pd.DataFrame([row])
+
+
+def _publish_large_file(source: Path, target: Path) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with source.open("rb") as reader, target.open("wb") as writer:
+        shutil.copyfileobj(reader, writer, length=8 * 1024 * 1024)
+        writer.flush()
+        os.fsync(writer.fileno())
+    if target.stat().st_size != source.stat().st_size:
+        raise IOError(f"published file size mismatch: {target}")
+
+
+def _deterministic_tar_info(archive: tarfile.TarFile, path: Path, arcname: str) -> tarfile.TarInfo:
+    info = archive.gettarinfo(str(path), arcname=arcname)
+    info.mtime = 0
+    info.uid = 0
+    info.gid = 0
+    info.uname = ""
+    info.gname = ""
+    return info
+
+
+def publish_completed_date(
+    *,
+    hot_output_root: str | Path,
+    output_root: str | Path,
+    scratch_root: str | Path,
+    run_id: str,
+    day: str,
+    expected_codes: Sequence[str],
+    config_hash: str,
+    revision: str,
+    source_universe_sha256: str,
+) -> dict[str, object]:
+    """Publish one completed day using a bounded number of persistent objects."""
+
+    date = pd.Timestamp(day).date().isoformat()
+    hot_output = Path(hot_output_root).expanduser().resolve()
+    persistent_output = Path(output_root).expanduser().resolve()
+    persistent_scratch = Path(scratch_root).expanduser().resolve()
+    codes = tuple(sorted(str(code).zfill(6) for code in expected_codes))
+    markers = _read_markers_for_date(hot_output, date)
+    by_code = {str(marker.get("code", "")).zfill(6): marker for marker in markers}
+    if len(by_code) != len(markers) or set(by_code) != set(codes):
+        raise RuntimeError(f"day completed without all stock-day markers: {date}")
+
+    rows: list[dict[str, object]] = []
+    candidate_columns: tuple[str, ...] | None = None
+    for code in codes:
+        marker = by_code[code]
+        identity = completion_identity(marker)
+        if identity["config_hash"] != config_hash or identity["revision"] != revision:
+            raise ValueError(f"stock-day identity drift before date publish: {date}/{code}")
+        load_resumable_completion(
+            completion_marker_path(hot_output, date, code), identity
+        )
+        fragment_path = Path(str(marker["fragment_path"]))
+        columns = tuple(pq.ParquetFile(fragment_path).schema_arrow.names)
+        forbidden = sorted(name for name in columns if FORBIDDEN_COLUMN.search(str(name)))
+        if forbidden:
+            raise ValueError(f"forbidden label/return columns in fragment: {forbidden}")
+        if candidate_columns is None:
+            candidate_columns = columns
+        elif columns != candidate_columns:
+            raise ValueError(f"candidate fragment schema drift: {date}/{code}")
+        summary = pd.read_parquet(str(marker["summary_path"]))
+        if len(summary) != 1:
+            raise ValueError(f"stock-day summary must contain one row: {date}/{code}")
+        row = summary.iloc[0].to_dict()
+        if (
+            pd.Timestamp(row.get("date")).date().isoformat() != date
+            or str(row.get("code", "")).zfill(6) != code
+        ):
+            raise ValueError(f"stock-day summary identity mismatch: {date}/{code}")
+        row.update(
+            {
+                "date": date,
+                "code": code,
+                "input_identity": identity["input_identity"],
+                "fragment_sha256": str(marker["fragment_sha256"]),
+                "fragment_logical_fingerprint": str(
+                    marker.get("fragment_logical_fingerprint", "")
+                ),
+                "fragment_bytes": fragment_path.stat().st_size,
+                "fragment_archive_member": (
+                    f"date={date}/code={code}/"
+                    "open5m_kernel_calibration_candidates.parquet"
+                ),
+                "metrics_json": json.dumps(
+                    dict(marker.get("metrics", {})),
+                    ensure_ascii=False,
+                    sort_keys=True,
+                    separators=(",", ":"),
+                ),
+            }
+        )
+        rows.append(row)
+
+    summary_frame = pd.DataFrame(rows).sort_values(["date", "code"]).reset_index(drop=True)
+    summary_path = persistent_output / "stock_day_medians" / f"date={date}.parquet"
+    date_median_path = persistent_output / "date_medians" / f"date={date}.parquet"
+    _atomic_write_parquet(summary_frame, summary_path)
+    _atomic_write_parquet(_date_median_frame(summary_frame, date), date_median_path)
+
+    archive_directory = hot_output / "date-archives"
+    archive_directory.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        dir=archive_directory,
+        prefix=f".date={date}.",
+        suffix=".tar",
+        delete=False,
+    ) as handle:
+        local_archive = Path(handle.name)
+    try:
+        with tarfile.open(local_archive, mode="w") as archive:
+            for code in codes:
+                marker = by_code[code]
+                fragment_path = Path(str(marker["fragment_path"]))
+                arcname = str(
+                    summary_frame.loc[
+                        summary_frame["code"].astype(str).eq(code),
+                        "fragment_archive_member",
+                    ].iloc[0]
+                )
+                info = _deterministic_tar_info(archive, fragment_path, arcname)
+                with fragment_path.open("rb") as source:
+                    archive.addfile(info, source)
+        archive_sha256 = sha256_file(local_archive)
+        archive_path = (
+            persistent_scratch
+            / run_id
+            / "candidate_archives"
+            / f"date={date}-{archive_sha256[:16]}.tar"
+        )
+        _publish_large_file(local_archive, archive_path)
+        archive_bytes = local_archive.stat().st_size
+    finally:
+        local_archive.unlink(missing_ok=True)
+
+    receipt: dict[str, object] = {
+        "schema_version": "open5m-kernel-calibration-date-v1",
+        "status": "complete",
+        "completed_at": datetime.now(timezone.utc).isoformat(),
+        "config_hash": config_hash,
+        "revision": revision,
+        "date": date,
+        "source_universe_sha256": source_universe_sha256,
+        "stock_day_count": len(summary_frame),
+        "candidate_edge_count": int(summary_frame["candidate_edge_count"].sum()),
+        "candidate_columns": list(candidate_columns or ()),
+        "summary_path": str(summary_path),
+        "summary_sha256": sha256_file(summary_path),
+        "summary_bytes": summary_path.stat().st_size,
+        "date_median_path": str(date_median_path),
+        "date_median_sha256": sha256_file(date_median_path),
+        "date_median_bytes": date_median_path.stat().st_size,
+        "archive_path": str(archive_path),
+        "archive_sha256": archive_sha256,
+        "archive_bytes": archive_bytes,
+    }
+    atomic_write_json(completed_date_receipt_path(persistent_output, date), receipt)
+    return receipt
+
+
 def run(args: argparse.Namespace) -> int:
     run_started = time.perf_counter()
     config = load_full_period_calibration_config(args.config)
@@ -731,11 +1095,25 @@ def run(args: argparse.Namespace) -> int:
     output_root.mkdir(parents=True, exist_ok=True)
     scratch_root.mkdir(parents=True, exist_ok=True)
     revision = _current_revision(args.revision)
+    hot_root = resolve_calibration_hot_root(
+        configured=args.hot_root,
+        output_root=output_root,
+        scratch_root=scratch_root,
+        revision=revision,
+        config_hash=config.config_hash,
+    )
+    hot_output_root = hot_root / "stock-days"
+    hot_scratch_root = hot_root / "candidate-fragments"
+    hot_output_root.mkdir(parents=True, exist_ok=True)
+    hot_scratch_root.mkdir(parents=True, exist_ok=True)
     universe_rows = [
         f"{row.date}|{str(row.code).zfill(6)}" for row in universe.itertuples(index=False)
     ]
     universe_hash = sequence_hash(universe_rows)
-    _atomic_write_parquet(universe[["date", "code", "market", "exchange"]], output_root / "SOURCE_UNIVERSE.parquet")
+    _atomic_write_parquet(
+        universe[["date", "code", "market", "exchange"]],
+        output_root / "SOURCE_UNIVERSE.parquet",
+    )
     manifest = {
         "schema_version": "open5m-kernel-calibration-run-v1",
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -749,6 +1127,8 @@ def run(args: argparse.Namespace) -> int:
         "selected_dates_sha256": sequence_hash(selected_dates),
         "source_universe_sha256": universe_hash,
         "source_stock_day_count": int(len(universe)),
+        "local_hot_root": str(hot_root),
+        "persistence_layout": "daily-summary-and-candidate-archive-v1",
         "daily_universe_counts": {
             day: int(universe["date"].astype(str).eq(day).sum()) for day in selected_dates
         },
@@ -787,25 +1167,31 @@ def run(args: argparse.Namespace) -> int:
         append_query_telemetry(item, output_root=output_root)
 
     completed_dates: list[str] = []
+    completed_markers: list[dict[str, object]] = []
     date_reduce_wall = 0.0
     date_reduce_cpu = 0.0
     plans: list[QueryPlan] = []
     for day in selected_dates:
-        expected_codes = tuple(
+        expected_codes = tuple(sorted(
             universe.loc[universe["date"].astype(str).eq(day), "code"].astype(str)
+        ))
+        daily_universe_hash = sequence_hash(
+            [f"{day}|{code}" for code in expected_codes]
         )
-        markers = _read_markers_for_date(output_root, day)
-        marker_codes = {str(marker.get("code", "")) for marker in markers}
-        if marker_codes == set(expected_codes):
-            for marker in markers:
-                identity = completion_identity(marker)
-                if identity["config_hash"] != config.config_hash:
-                    raise ValueError(f"config drift in completed date {day}")
-                if identity["revision"] != revision:
-                    raise ValueError(f"revision drift in completed date {day}")
-                load_resumable_completion(
-                    completion_marker_path(output_root, day, identity["code"]), identity
-                )
+        receipt = load_completed_date_receipt(
+            completed_date_receipt_path(output_root, day),
+            {
+                "config_hash": config.config_hash,
+                "revision": revision,
+                "date": day,
+                "source_universe_sha256": daily_universe_hash,
+            },
+        )
+        if receipt is not None:
+            markers = compacted_date_markers(receipt)
+            if {str(marker["code"]) for marker in markers} != set(expected_codes):
+                raise ValueError(f"completed-date source universe drift: {day}")
+            completed_markers.extend(markers)
             completed_dates.append(day)
         else:
             plans.append(build_calibration_query_plan(day, expected_codes))
@@ -821,8 +1207,8 @@ def run(args: argparse.Namespace) -> int:
     scheduler = DailyScheduler(settings, telemetry_sink=record_telemetry)
     consumer = CalibrationStockDayConsumer(
         str(Path(args.config).resolve()),
-        str(output_root),
-        str(scratch_root),
+        str(hot_output_root),
+        str(hot_scratch_root),
         run_id,
         revision,
     )
@@ -840,24 +1226,33 @@ def run(args: argparse.Namespace) -> int:
             expected_codes=tuple(sorted(expected_codes)),
             records=records,
         )
-        markers = _read_markers_for_date(output_root, day)
+        markers = _read_markers_for_date(hot_output_root, day)
         if {str(marker.get("code", "")) for marker in markers} != expected_codes:
             raise RuntimeError(f"day completed without all stock-day markers: {day}")
         wall = time.perf_counter()
         cpu = time.process_time()
-        reduce_date_atomic(output_root, day)
+        daily_universe_hash = sequence_hash(
+            [f"{day}|{code}" for code in sorted(expected_codes)]
+        )
+        publish_completed_date(
+            hot_output_root=hot_output_root,
+            output_root=output_root,
+            scratch_root=scratch_root,
+            run_id=run_id,
+            day=day,
+            expected_codes=tuple(sorted(expected_codes)),
+            config_hash=config.config_hash,
+            revision=revision,
+            source_universe_sha256=daily_universe_hash,
+        )
         date_reduce_wall += time.perf_counter() - wall
         date_reduce_cpu += time.process_time() - cpu
         completed_dates.append(day)
-        all_markers = [
-            marker
-            for selected_day in selected_dates
-            for marker in _read_markers_for_date(output_root, selected_day)
-        ]
+        completed_markers.extend(markers)
         progress = build_progress_payload(
             selected_dates=selected_dates,
             completed_dates=completed_dates,
-            markers=all_markers,
+            markers=completed_markers,
             doris_telemetry=telemetry,
             date_reduce_wall_seconds=date_reduce_wall,
             date_reduce_cpu_seconds=date_reduce_cpu,
@@ -868,15 +1263,20 @@ def run(args: argparse.Namespace) -> int:
         plans,
         manifest_path=output_root / "scheduler_manifest.jsonl",
         progress_path=output_root / "scheduler_progress.jsonl",
+        progress_hot_path=hot_root / "scheduler" / "scheduler_progress.jsonl",
+        progress_checkpoint_interval_seconds=300.0,
         on_day_complete=on_day_complete,
     )
     if set(completed_dates) != set(selected_dates):
         missing = sorted(set(selected_dates) - set(completed_dates))
         raise RuntimeError(f"run ended without completed dates: {missing[:10]}")
 
-    all_markers = [
-        marker for day in selected_dates for marker in _read_markers_for_date(output_root, day)
-    ]
+    all_markers = completed_markers
+    if len(all_markers) != len(universe):
+        raise RuntimeError(
+            "completed stock-day count does not match source universe: "
+            f"{len(all_markers)} != {len(universe)}"
+        )
     progress = build_progress_payload(
         selected_dates=selected_dates,
         completed_dates=completed_dates,

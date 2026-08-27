@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 import sys
+import tarfile
 
 import pandas as pd
 import pytest
@@ -109,7 +110,7 @@ def _committed_stock_day(
         input_identity="b" * 64,
         fragment_path=fragment,
         summary_path=summary,
-        metrics={"candidate_edge_count": 1},
+        metrics={"candidate_edge_count": 2},
     )
     marker_path = runner.completion_marker_path(root, day, code)
     runner.atomic_write_json(marker_path, marker)
@@ -154,6 +155,119 @@ def test_resume_requires_every_identity_and_artifact_hash(tmp_path):
     Path(marker["fragment_path"]).write_bytes(b"changed")
     with pytest.raises(ValueError, match="artifact hash mismatch"):
         runner.load_resumable_completion(marker_path, expected)
+
+
+def test_calibration_hot_root_is_stable_local_and_disjoint(tmp_path, monkeypatch):
+    output_root = tmp_path / "persistent-output"
+    scratch_root = tmp_path / "persistent-scratch"
+    configured = tmp_path / "local-hot"
+    monkeypatch.setattr(runner, "_filesystem_type", lambda path: "ext4")
+    first = runner.resolve_calibration_hot_root(
+        configured=configured,
+        output_root=output_root,
+        scratch_root=scratch_root,
+        revision="a" * 40,
+        config_hash="b" * 64,
+    )
+    second = runner.resolve_calibration_hot_root(
+        configured=configured,
+        output_root=output_root,
+        scratch_root=scratch_root,
+        revision="a" * 40,
+        config_hash="b" * 64,
+    )
+    assert first == second
+    assert first.parent == configured.resolve()
+
+    monkeypatch.setattr(runner, "_filesystem_type", lambda path: "fuse.s3fs")
+    with pytest.raises(ValueError, match="local filesystem"):
+        runner.resolve_calibration_hot_root(
+            configured=configured,
+            output_root=output_root,
+            scratch_root=scratch_root,
+            revision="a" * 40,
+            config_hash="b" * 64,
+        )
+
+    monkeypatch.setattr(runner, "_filesystem_type", lambda path: "ext4")
+    with pytest.raises(ValueError, match="disjoint"):
+        runner.resolve_calibration_hot_root(
+            configured=output_root / "hot",
+            output_root=output_root,
+            scratch_root=scratch_root,
+            revision="a" * 40,
+            config_hash="b" * 64,
+        )
+
+
+def test_date_publish_compacts_stock_days_and_preserves_candidate_bytes(tmp_path):
+    hot_output = tmp_path / "hot" / "output"
+    hot_scratch = tmp_path / "hot" / "scratch"
+    output_root = tmp_path / "persistent-output"
+    scratch_root = tmp_path / "persistent-scratch"
+    day = "2024-01-02"
+    revision = "a" * 40
+    config_hash = scales.load_full_period_calibration_config(CONFIG).config_hash
+    originals = {}
+    for code in ("000001", "000002"):
+        _, marker = _committed_stock_day(
+            hot_output,
+            hot_scratch,
+            day=day,
+            code=code,
+            revision=revision,
+        )
+        originals[code] = Path(str(marker["fragment_path"])).read_bytes()
+
+    universe_hash = runner.sequence_hash([f"{day}|000001", f"{day}|000002"])
+    receipt = runner.publish_completed_date(
+        hot_output_root=hot_output,
+        output_root=output_root,
+        scratch_root=scratch_root,
+        run_id="calibration_test",
+        day=day,
+        expected_codes=("000001", "000002"),
+        config_hash=config_hash,
+        revision=revision,
+        source_universe_sha256=universe_hash,
+    )
+    receipt_path = runner.completed_date_receipt_path(output_root, day)
+    assert receipt_path.is_file()
+    assert receipt["stock_day_count"] == 2
+    summary_path = Path(str(receipt["summary_path"]))
+    assert summary_path.is_file()
+    summary = pd.read_parquet(summary_path).sort_values("code")
+    assert summary["code"].astype(str).str.zfill(6).tolist() == ["000001", "000002"]
+    assert summary["input_identity"].tolist() == ["b" * 64, "b" * 64]
+    assert not list((output_root / "completed").rglob("code=*.json"))
+    assert len(list(output_root.rglob("*.*"))) == 3
+    assert len(list(scratch_root.rglob("*.tar"))) == 1
+
+    with tarfile.open(str(receipt["archive_path"]), "r:") as archive:
+        for code, expected_bytes in originals.items():
+            member = archive.extractfile(
+                f"date={day}/code={code}/open5m_kernel_calibration_candidates.parquet"
+            )
+            assert member is not None
+            assert member.read() == expected_bytes
+
+    expected_identity = {
+        "config_hash": config_hash,
+        "revision": revision,
+        "date": day,
+        "source_universe_sha256": universe_hash,
+    }
+    assert runner.load_completed_date_receipt(
+        receipt_path, expected_identity
+    )["status"] == "complete"
+    with pytest.raises(ValueError, match="identity mismatch"):
+        runner.load_completed_date_receipt(
+            receipt_path,
+            {**expected_identity, "revision": "c" * 40},
+        )
+    summary_path.write_bytes(b"corrupt")
+    with pytest.raises(ValueError, match="artifact hash mismatch"):
+        runner.load_completed_date_receipt(receipt_path, expected_identity)
 
 
 def test_atomic_fragment_publish_and_progress_workload(tmp_path):
@@ -299,3 +413,83 @@ def test_result_builder_writes_bundle_and_rejects_incomplete_or_corrupt_inputs(t
     bundle["scales"]["theta_wall_seconds"]["theta"] += 1.0
     with pytest.raises(ValueError, match="bundle hash mismatch"):
         builder.validate_bundle_hash(bundle)
+
+
+def test_result_builder_reads_compacted_date_layout(tmp_path):
+    hot_output = tmp_path / "hot" / "output"
+    hot_scratch = tmp_path / "hot" / "scratch"
+    output_root = tmp_path / "persistent-output"
+    scratch_root = tmp_path / "persistent-scratch"
+    day = "2024-01-02"
+    revision = "a" * 40
+    codes = ("000001", "000002")
+    config_hash = scales.load_full_period_calibration_config(CONFIG).config_hash
+    for code in codes:
+        _committed_stock_day(
+            hot_output,
+            hot_scratch,
+            day=day,
+            code=code,
+            revision=revision,
+        )
+    universe = pd.DataFrame({"date": [day, day], "code": list(codes)})
+    runner.publish_completed_date(
+        hot_output_root=hot_output,
+        output_root=output_root,
+        scratch_root=scratch_root,
+        run_id="calibration_test",
+        day=day,
+        expected_codes=codes,
+        config_hash=config_hash,
+        revision=revision,
+        source_universe_sha256=runner.sequence_hash(
+            [f"{day}|{code}" for code in codes]
+        ),
+    )
+
+    markers = builder.collect_committed_stock_days(
+        output_root,
+        expected_universe=universe,
+        config_hash=config_hash,
+        revision=revision,
+    )
+    assert [(item["date"], item["code"]) for item in markers] == [
+        (day, "000001"),
+        (day, "000002"),
+    ]
+    result = builder.build_calibration_result(
+        output_root=output_root,
+        config_path=CONFIG,
+        expected_dates=(day,),
+        expected_universe=universe,
+        revision=revision,
+    )
+    assert result["status"] == "complete"
+    assert result["stock_day_count"] == 2
+    assert result["candidate_edge_count"] == 4
+
+    legacy_root = tmp_path / "legacy-output"
+    legacy_scratch = tmp_path / "legacy-scratch"
+    for code in codes:
+        _committed_stock_day(
+            legacy_root,
+            legacy_scratch,
+            day=day,
+            code=code,
+            revision=revision,
+        )
+    legacy_result = builder.build_calibration_result(
+        output_root=legacy_root,
+        config_path=CONFIG,
+        expected_dates=(day,),
+        expected_universe=universe,
+        revision=revision,
+    )
+    assert result["input_manifest_hash"] == legacy_result["input_manifest_hash"]
+    assert json.loads(Path(str(result["bundle_path"])).read_text(encoding="utf-8")) == json.loads(
+        Path(str(legacy_result["bundle_path"])).read_text(encoding="utf-8")
+    )
+    pd.testing.assert_frame_equal(
+        pd.read_parquet(result["date_medians_path"]),
+        pd.read_parquet(legacy_result["date_medians_path"]),
+    )
