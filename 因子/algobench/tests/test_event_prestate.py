@@ -16,7 +16,7 @@ from algobench.event_prestate import (
     PRE_STATE_FEATURE_COLUMNS,
     build_event_prestate,
 )
-from algobench.event_windows import split_event_windows
+from algobench.event_windows import canonicalize_event_block, split_event_windows
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 
 
@@ -49,7 +49,8 @@ def test_compiled_event_prestate_is_frame_exact() -> None:
 )
 def test_compiled_event_prestate_accepts_preinterval_order_references() -> None:
     windows = split_event_windows(
-        pd.DataFrame(
+        canonicalize_event_block(
+            pd.DataFrame(
             [
                 _event(
                     10,
@@ -78,6 +79,7 @@ def test_compiled_event_prestate_accepts_preinterval_order_references() -> None:
                     qty=10,
                 ),
             ]
+            )
         )
     )
     events = windows.canonical_block.frame.iloc[
