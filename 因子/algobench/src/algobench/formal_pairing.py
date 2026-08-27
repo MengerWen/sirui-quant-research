@@ -39,6 +39,7 @@ from .formal_fixed_candidate_policy import (
     FIXED_CANDIDATE_POLICY_SCHEMA_VERSION,
     PRICE_SEMANTICS_VERSION,
 )
+from .formal_pair_observability import calibration_observability_mask
 from .formal_price_tick_telemetry import PriceTickTelemetry
 from .formal_primitives import positive_exponential_decay_array
 from .formal_price_units import (
@@ -2352,6 +2353,23 @@ class PairCandidateBatchView:
     def arrays(self, columns: Sequence[str]) -> Mapping[str, np.ndarray]:
         return MappingProxyType({column: self.array(column) for column in columns})
 
+    def select(self, mask: np.ndarray) -> "PairCandidateBatchView":
+        selected = np.asarray(mask, dtype=bool)
+        if selected.shape != (self.num_rows,):
+            raise ValueError("pair candidate selection mask has invalid shape")
+        if self.batch is not None:
+            return PairCandidateBatchView.create(
+                self.batch.filter(pa.array(selected)),
+                metadata=self.metadata,
+            )
+        return PairCandidateBatchView.from_arrays(
+            {
+                column: self.array(column)[selected]
+                for column in self.column_names
+            },
+            metadata=self.metadata,
+        )
+
     def pandas_row_hash_bytes(
         self,
         columns: Sequence[str],
@@ -2376,6 +2394,70 @@ class PairCandidateBatchView:
         )
         combined = combine_hash_arrays(hashes, len(requested))
         return combined.astype("<u8", copy=False).tobytes()
+
+
+class CalibrationObservabilitySink:
+    """Filter a calibration sink without changing the shared candidate stream."""
+
+    def __init__(
+        self,
+        downstream: object,
+        *,
+        evidence_start_ns: int,
+        evidence_end_exclusive_ns: int,
+        candidate_window_ns: int,
+    ) -> None:
+        kind = str(getattr(downstream, "_pair_sink_kind", ""))
+        if kind not in {"calibration", "gate_calibration"}:
+            raise TypeError("observability filtering is restricted to calibration sinks")
+        self._downstream = downstream
+        self._evidence_start_ns = int(evidence_start_ns)
+        self._evidence_end_exclusive_ns = int(evidence_end_exclusive_ns)
+        self._candidate_window_ns = int(candidate_window_ns)
+        self._pair_sink_kind = kind
+        self._publishes_on_finish = bool(
+            getattr(downstream, "_publishes_on_finish", False)
+        )
+
+    def set_telemetry_enabled(self, enabled: bool) -> None:
+        setter = getattr(self._downstream, "set_telemetry_enabled", None)
+        if callable(setter):
+            setter(enabled)
+
+    def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
+        self._downstream.begin(schema=schema, metadata=metadata)
+
+    def consume(self, batch: pa.RecordBatch) -> None:
+        self.consume_view(
+            PairCandidateBatchView.create(batch, metadata={})
+        )
+
+    def consume_view(self, view: PairCandidateBatchView) -> None:
+        cancel_ts_ns = np.asarray(view.array("cancel_ts")).astype(
+            "datetime64[ns]"
+        ).astype(np.int64)
+        mask = calibration_observability_mask(
+            cancel_ts_ns,
+            view.array("sequence_mode"),
+            evidence_start_ns=self._evidence_start_ns,
+            evidence_end_exclusive_ns=self._evidence_end_exclusive_ns,
+            candidate_window_ns=self._candidate_window_ns,
+        )
+        self._downstream.consume_view(view.select(mask))
+
+    def finish(self, *, stats: PairCandidateBuildStats) -> object:
+        return self._downstream.finish(stats=stats)
+
+    def abort(self, exc: BaseException) -> None:
+        self._downstream.abort(exc)
+
+    def retained_bytes(self) -> int:
+        retained = getattr(self._downstream, "retained_bytes", None)
+        return max(0, int(retained())) if callable(retained) else 0
+
+    def telemetry_phase_seconds(self) -> Mapping[str, float]:
+        phases = getattr(self._downstream, "telemetry_phase_seconds", None)
+        return phases() if callable(phases) else MappingProxyType({})
 
 
 def derive_pair_candidate_columns(

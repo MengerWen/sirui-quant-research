@@ -8,6 +8,8 @@ import pyarrow as pa
 import pytest
 
 from algobench.formal_pairing import (
+    CalibrationObservabilitySink,
+    PairCandidateBatchView,
     PAIR_CANDIDATE_CANONICAL_COLUMNS,
     PAIR_CANDIDATE_ARROW_SCHEMA_V2,
     _record_batch_array,
@@ -262,6 +264,57 @@ def test_calibration_311_second_boundary_is_inclusive_for_both_sequences():
     assert by_replacement.loc[5, "sequence_mode"] == "replace_first"
     assert by_replacement.loc[6, "abs_delta_t_seconds"] == pytest.approx(3.11)
     assert result["abs_delta_event_count"].min() > 100_000
+
+
+def test_observability_filter_changes_only_the_calibration_sink_view():
+    class RecordingCalibrationSink:
+        _pair_sink_kind = "gate_calibration"
+
+        def __init__(self):
+            self.rows = []
+
+        def begin(self, *, schema, metadata):
+            del schema, metadata
+
+        def consume_view(self, view):
+            self.rows.extend(view.array("replacement_order_id").tolist())
+
+        def finish(self, *, stats):
+            del stats
+            return tuple(self.rows)
+
+        def abort(self, exc):
+            del exc
+
+    start = pd.Timestamp("2024-01-02 09:30:00").value
+    end = pd.Timestamp("2024-01-02 09:35:00").value
+    window = 3_110_000_000
+    arrays = {
+        "cancel_ts": np.asarray(
+            [end - window - 1, end - window, start + window, start + window - 1],
+            dtype="datetime64[ns]",
+        ),
+        "sequence_mode": np.asarray(
+            ["cancel_first", "cancel_first", "replace_first", "replace_first"],
+            dtype=object,
+        ),
+        "replacement_order_id": np.asarray([1, 2, 3, 4], dtype=np.int64),
+    }
+    view = PairCandidateBatchView.from_arrays(arrays, metadata={"date": "2024-01-02"})
+    downstream = RecordingCalibrationSink()
+    sink = CalibrationObservabilitySink(
+        downstream,
+        evidence_start_ns=start,
+        evidence_end_exclusive_ns=end,
+        candidate_window_ns=window,
+    )
+
+    sink.begin(schema=None, metadata=view.metadata)
+    sink.consume_view(view)
+
+    assert downstream.rows == [1, 3]
+    assert view.array("replacement_order_id").tolist() == [1, 2, 3, 4]
+    assert view.num_rows == 4
 
 
 def test_candidate_edges_never_cross_explicit_trading_segments_or_suspension():
