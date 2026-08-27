@@ -51,34 +51,34 @@ def test_compiled_event_prestate_accepts_preinterval_order_references() -> None:
     windows = split_event_windows(
         canonicalize_event_block(
             pd.DataFrame(
-            [
-                _event(
-                    10,
-                    "09:30:00.000",
-                    "order",
-                    order_id=10,
-                    qty=50,
-                    price_tick=100,
-                    side="B",
-                    ord_type="L",
-                ),
-                _event(
-                    11,
-                    "09:30:00.010",
-                    "trade",
-                    bid_id=10,
-                    ask_id=900,
-                    qty=10,
-                    price_tick=100,
-                ),
-                _event(
-                    12,
-                    "09:30:00.020",
-                    "cancel",
-                    order_id=901,
-                    qty=10,
-                ),
-            ]
+                [
+                    _event(
+                        10,
+                        "09:30:00.000",
+                        "order",
+                        order_id=10,
+                        qty=50,
+                        price_tick=100,
+                        side="B",
+                        ord_type="L",
+                    ),
+                    _event(
+                        11,
+                        "09:30:00.010",
+                        "trade",
+                        bid_id=10,
+                        ask_id=900,
+                        qty=10,
+                        price_tick=100,
+                    ),
+                    _event(
+                        12,
+                        "09:30:00.020",
+                        "cancel",
+                        order_id=901,
+                        qty=10,
+                    ),
+                ]
             )
         )
     )

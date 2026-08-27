@@ -690,6 +690,23 @@ def _materialize(
     leg_names = np.asarray(("order", "trade_bid", "trade_ask", "cancel"), dtype=object)
     side_names = np.asarray(("", "B", "S"), dtype=object)
     ord_names = np.asarray(("L", "M", "U", ""), dtype=object)
+    resolved_action_order = action_order.copy()
+    missing_reference = (resolved_action_order == 0) & (leg != 0)
+    if np.any(missing_reference):
+        bid_reference = selected["bid_id"].to_numpy(dtype=np.int64, copy=False)
+        ask_reference = selected["ask_id"].to_numpy(dtype=np.int64, copy=False)
+        cancel_reference = selected["order_id"].to_numpy(
+            dtype=np.int64,
+            copy=False,
+        )
+        raw_reference = np.where(
+            leg == 1,
+            bid_reference,
+            np.where(leg == 2, ask_reference, cancel_reference),
+        )
+        resolved_action_order[missing_reference] = raw_reference[
+            missing_reference
+        ]
 
     def nullable_int(values: np.ndarray) -> pd.arrays.IntegerArray:
         return pd.array(
@@ -713,7 +730,7 @@ def _materialize(
             "event_pos": selected["event_pos"].to_numpy(dtype=np.int64, copy=False),
             "etype": selected["etype"].astype(str).to_numpy(dtype=object),
             "event_leg": leg_names[leg],
-            "action_order_id": action_order,
+            "action_order_id": resolved_action_order,
             "action_side": side_names[np.where(action_side == 1, 1, np.where(action_side == -1, 2, 0))],
             "ord_type": ord_names[np.where(action_ord < 0, 3, action_ord)],
             "price_tick": action_price,
