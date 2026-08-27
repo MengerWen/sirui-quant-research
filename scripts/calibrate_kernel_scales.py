@@ -30,6 +30,7 @@ if str(SRC) not in sys.path:
 from algobench.formal_calibration_sufficient import (  # noqa: E402
     FIXED_POLICY_KERNEL_COLUMNS,
     FIXED_POLICY_KERNEL_OPTIONAL_COLUMNS,
+    OPEN5M_KERNEL_CALIBRATION_COLUMNS,
     validate_fixed_policy_kernel_columns,
 )
 from algobench.formal_candidate_gate_calibration import (  # noqa: E402
@@ -386,6 +387,298 @@ def _iso_date(value: object, name: str) -> str:
         return pd.Timestamp(value).date().isoformat()
     except (TypeError, ValueError) as exc:
         raise ValueError(f"{name} must be an ISO date") from exc
+
+
+@dataclass(frozen=True)
+class HierarchicalScaleEstimate:
+    theta: float
+    full_period_median: float
+    source_column: str
+    lane: str
+    finite_positive_count: int
+    zero_count: int
+    missing_count: int
+    defined_stock_day_count: int
+    defined_date_count: int
+
+    def as_serializable(self) -> dict[str, object]:
+        return {
+            "theta": self.theta,
+            "m": self.full_period_median,
+            "source_column": self.source_column,
+            "lane": self.lane,
+            "finite_positive_count": self.finite_positive_count,
+            "zero_count": self.zero_count,
+            "missing_count": self.missing_count,
+            "defined_stock_day_count": self.defined_stock_day_count,
+            "defined_date_count": self.defined_date_count,
+        }
+
+
+@dataclass(frozen=True)
+class HierarchicalKernelScaleResult:
+    expected_dates: tuple[str, ...]
+    stock_day_count: int
+    date_medians: tuple[Mapping[str, object], ...]
+    scales: Mapping[str, HierarchicalScaleEstimate]
+
+    def date_medians_frame(self) -> pd.DataFrame:
+        return pd.DataFrame([dict(row) for row in self.date_medians])
+
+    def as_bundle(
+        self,
+        *,
+        config: FullPeriodCalibrationConfig,
+        input_manifest_hash: str,
+        run_revision: str,
+    ) -> dict[str, object]:
+        manifest_hash = _sha256_text(input_manifest_hash, "input_manifest_hash")
+        revision = str(run_revision).strip()
+        if not revision:
+            raise ValueError("run_revision must not be empty")
+        payload: dict[str, object] = {
+            "schema_version": FULL_PERIOD_KERNEL_SCALE_SCHEMA_VERSION,
+            "period": list(config.period),
+            "candidate_policy": {
+                "sequence": config.sequence,
+                "sequence_pooling": config.sequence_pooling,
+                "pair_candidate_window_nanoseconds": (
+                    config.pair_candidate_window_nanoseconds
+                ),
+                "pair_candidate_window_events": (
+                    config.pair_candidate_window_events
+                ),
+                "wall_boundary": config.wall_boundary,
+            },
+            "estimator": {
+                "levels": list(config.estimator_levels),
+                "positive_distance_only": config.positive_distance_only,
+                "kernel": config.kernel,
+                "p": config.p,
+                "anchor_weight": config.anchor_weight,
+            },
+            "scales": {
+                name: self.scales[name].as_serializable()
+                for name in REGISTERED_SCALE_DEFAULTS
+            },
+            "config_hash": config.config_hash,
+            "input_manifest_hash": manifest_hash,
+            "run_revision": revision,
+            "dates": list(self.expected_dates),
+            "stock_day_count": self.stock_day_count,
+        }
+        payload["bundle_sha256"] = bundle_content_sha256(payload)
+        return payload
+
+
+def summarize_open5m_calibration_stock_day(
+    frame: pd.DataFrame,
+    *,
+    config: FullPeriodCalibrationConfig,
+) -> dict[str, object]:
+    """Reduce one fragment to bounded per-scale stock-day statistics."""
+
+    if not isinstance(config, FullPeriodCalibrationConfig):
+        raise TypeError("config must be FullPeriodCalibrationConfig")
+    if not isinstance(frame, pd.DataFrame):
+        raise TypeError("calibration stock-day must be a pandas DataFrame")
+    forbidden = sorted(
+        str(column)
+        for column in frame.columns
+        if re.search(
+            r"(?:return|label|target|forward|future|收益|(^|_)ic($|_))",
+            str(column),
+            re.IGNORECASE,
+        )
+    )
+    if forbidden:
+        raise ValueError(f"forbidden label/return/target/IC columns: {forbidden}")
+    missing = sorted(set(OPEN5M_KERNEL_CALIBRATION_COLUMNS) - set(frame.columns))
+    if missing:
+        raise KeyError(f"open5m calibration fragment is missing columns: {missing}")
+    if frame.empty:
+        raise ValueError("open5m calibration stock-day must not be empty")
+    dates = tuple(sorted(frame["date"].astype(str).unique()))
+    codes = tuple(sorted(frame["code"].astype(str).str.zfill(6).unique()))
+    if len(dates) != 1 or len(codes) != 1:
+        raise ValueError("calibration fragment must contain exactly one stock-day")
+    sequences = set(frame["sequence_mode"].astype(str))
+    if not sequences.issubset({"cancel_first", "replace_first"}):
+        raise ValueError("calibration fragment contains unsupported sequence values")
+    lanes = frame["price_gate_lane"].astype(str).to_numpy(dtype=object)
+    result: dict[str, object] = {
+        "date": _iso_date(dates[0], "date"),
+        "code": codes[0],
+        "candidate_edge_count": int(len(frame)),
+        "sequence_cancel_first_count": int(
+            frame["sequence_mode"].astype(str).eq("cancel_first").sum()
+        ),
+        "sequence_replace_first_count": int(
+            frame["sequence_mode"].astype(str).eq("replace_first").sum()
+        ),
+    }
+    for name, (source_column, lane) in config.scale_contract.items():
+        if name == "theta_qty":
+            raw_quantity = pd.to_numeric(
+                frame["quantity_distance_fraction"], errors="coerce"
+            ).to_numpy(dtype=np.float64)
+            if np.any(np.isfinite(raw_quantity) & (raw_quantity < 0.0)):
+                raise ValueError("quantity_distance_fraction must be non-negative")
+            with np.errstate(invalid="ignore"):
+                values = np.log1p(raw_quantity)
+        else:
+            values = pd.to_numeric(
+                frame[source_column], errors="coerce"
+            ).to_numpy(dtype=np.float64)
+        if lane == "all_accepted":
+            eligible = np.ones(len(frame), dtype=bool)
+        elif lane == "ordinary_limit_only":
+            eligible = lanes == "limit_tick"
+        elif lane == "special_or_marketable_only":
+            eligible = lanes == "special_or_marketable"
+        else:
+            raise ValueError(f"unsupported calibration lane: {lane}")
+        selected = values[eligible]
+        finite = np.isfinite(selected)
+        positive = finite & (selected > 0.0)
+        zero = finite & (selected == 0.0)
+        result[f"{name}__median"] = (
+            float(np.median(selected[positive]))
+            if bool(positive.any())
+            else math.nan
+        )
+        result[f"{name}__positive_count"] = int(positive.sum())
+        result[f"{name}__zero_count"] = int(zero.sum())
+        result[f"{name}__missing_count"] = int((~finite).sum())
+    return result
+
+
+def write_stock_day_median_atomic(
+    summary: Mapping[str, object], path: str | Path
+) -> Path:
+    target = Path(path).expanduser().resolve()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        dir=target.parent,
+        prefix=f".{target.name}.",
+        suffix=".tmp",
+        delete=False,
+    ) as handle:
+        temporary = Path(handle.name)
+    try:
+        pd.DataFrame([dict(summary)]).to_parquet(temporary, index=False)
+        temporary.replace(target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return target
+
+
+def calibrate_hierarchical_kernel_scales(
+    stock_day_summaries: Iterable[Mapping[str, object]],
+    *,
+    config: FullPeriodCalibrationConfig,
+    expected_dates: Sequence[str],
+) -> HierarchicalKernelScaleResult:
+    """Estimate stock-day → date → full-period medians from bounded rows."""
+
+    if not isinstance(config, FullPeriodCalibrationConfig):
+        raise TypeError("config must be FullPeriodCalibrationConfig")
+    dates = tuple(_iso_date(value, "expected_dates") for value in expected_dates)
+    if not dates or dates != tuple(sorted(set(dates))):
+        raise ValueError("expected_dates must be non-empty, sorted, and unique")
+    summaries = [dict(value) for value in stock_day_summaries]
+    if not summaries:
+        raise ValueError("stock-day summaries must not be empty")
+    for summary in summaries:
+        summary["date"] = _iso_date(summary.get("date"), "stock-day date")
+        summary["code"] = str(summary.get("code", "")).zfill(6)
+    summaries.sort(key=lambda row: (str(row["date"]), str(row["code"])))
+    identities = [(str(row["date"]), str(row["code"])) for row in summaries]
+    if len(identities) != len(set(identities)):
+        raise ValueError("stock-day summaries contain duplicate identities")
+    observed_dates = {day for day, _ in identities}
+    missing_dates = sorted(set(dates) - observed_dates)
+    unexpected_dates = sorted(observed_dates - set(dates))
+    if missing_dates or unexpected_dates:
+        raise ValueError(
+            "stock-day summary dates do not match expected_dates; "
+            f"missing={missing_dates} unexpected={unexpected_dates}"
+        )
+
+    date_rows: list[dict[str, object]] = []
+    for day in dates:
+        members = [row for row in summaries if row["date"] == day]
+        date_row: dict[str, object] = {"date": day, "stock_day_count": len(members)}
+        for name in config.scale_names:
+            values = np.asarray(
+                [row[f"{name}__median"] for row in members], dtype=np.float64
+            )
+            defined = np.isfinite(values) & (values > 0.0)
+            date_row[f"{name}__median"] = (
+                float(np.median(values[defined]))
+                if bool(defined.any())
+                else math.nan
+            )
+            date_row[f"{name}__defined_stock_day_count"] = int(defined.sum())
+        date_rows.append(date_row)
+
+    estimates: dict[str, HierarchicalScaleEstimate] = {}
+    for name, (source_column, lane) in config.scale_contract.items():
+        date_values = np.asarray(
+            [row[f"{name}__median"] for row in date_rows], dtype=np.float64
+        )
+        defined_dates = np.isfinite(date_values) & (date_values > 0.0)
+        if not bool(defined_dates.any()):
+            raise ValueError(f"{name} has no positive distance in the full period")
+        median = float(np.median(date_values[defined_dates]))
+        estimates[name] = HierarchicalScaleEstimate(
+            theta=half_saturation_scale(median),
+            full_period_median=median,
+            source_column=source_column,
+            lane=lane,
+            finite_positive_count=sum(
+                int(row[f"{name}__positive_count"]) for row in summaries
+            ),
+            zero_count=sum(int(row[f"{name}__zero_count"]) for row in summaries),
+            missing_count=sum(
+                int(row[f"{name}__missing_count"]) for row in summaries
+            ),
+            defined_stock_day_count=sum(
+                math.isfinite(float(row[f"{name}__median"]))
+                and float(row[f"{name}__median"]) > 0.0
+                for row in summaries
+            ),
+            defined_date_count=int(defined_dates.sum()),
+        )
+    return HierarchicalKernelScaleResult(
+        expected_dates=dates,
+        stock_day_count=len(summaries),
+        date_medians=tuple(date_rows),
+        scales=estimates,
+    )
+
+
+def bundle_content_sha256(bundle: Mapping[str, object]) -> str:
+    portable = {
+        str(key): value
+        for key, value in bundle.items()
+        if str(key) != "bundle_sha256"
+    }
+    encoded = json.dumps(
+        portable,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
+def _sha256_text(value: object, name: str) -> str:
+    text = str(value).strip().lower()
+    if len(text) != 64 or any(character not in "0123456789abcdef" for character in text):
+        raise ValueError(f"{name} must be SHA-256")
+    return text
 
 
 def validate_gate_calibration_columns(columns: object) -> None:

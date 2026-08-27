@@ -505,3 +505,162 @@ def test_fixed_policy_accepts_only_machine_precision_quantity_boundary():
             selection_dates=("2026-03-23", "2026-03-24", "2026-03-25"),
             stability_dates=("2026-03-26", "2026-03-27"),
         )
+
+
+def _open5m_stock_day(
+    date: str,
+    code: str,
+    wall_values: tuple[float, ...],
+) -> pd.DataFrame:
+    rows = []
+    for index, wall in enumerate(wall_values):
+        ordinary = index % 2 == 0
+        rows.append(
+            {
+                "date": date,
+                "code": code,
+                "cancel_order_id": index + 1,
+                "cancel_seq": 100 + index * 2,
+                "cancel_ts": pd.Timestamp(f"{date} 09:31:00"),
+                "replacement_order_id": 10_000 + index,
+                "replacement_submit_seq": 101 + index * 2,
+                "replacement_submit_ts": pd.Timestamp(f"{date} 09:31:00.100"),
+                "sequence_mode": "cancel_first" if ordinary else "replace_first",
+                "price_gate_lane": (
+                    "limit_tick" if ordinary else "special_or_marketable"
+                ),
+                "abs_delta_t_seconds": wall,
+                "abs_delta_event_count": float(index + 1),
+                "quantity_distance_fraction": 0.01 * (index + 1),
+                "ordinary_price_distance_ticks": 2.0 if ordinary else np.nan,
+                "bbo_distance_ticks": 3.0 if ordinary else np.nan,
+                "special_marketability_tick_gap": 4.0 if not ordinary else np.nan,
+            }
+        )
+    return pd.DataFrame(rows)
+
+
+def test_hierarchical_medians_do_not_weight_edges_or_stock_counts():
+    config = calibration.load_full_period_calibration_config(CONFIG_PATH)
+    frames = [
+        _open5m_stock_day("2024-01-02", "000001", (100.0,) * 20),
+        _open5m_stock_day("2024-01-02", "000002", (2.0, 2.0)),
+        *[
+            _open5m_stock_day("2024-01-03", f"000{code:03d}", (10.0, 10.0))
+            for code in range(1, 11)
+        ],
+        _open5m_stock_day("2024-01-04", "000001", (20.0, 20.0)),
+    ]
+    summaries = [
+        calibration.summarize_open5m_calibration_stock_day(frame, config=config)
+        for frame in frames
+    ]
+
+    result = calibration.calibrate_hierarchical_kernel_scales(
+        summaries,
+        config=config,
+        expected_dates=("2024-01-02", "2024-01-03", "2024-01-04"),
+    )
+
+    wall = result.scales["theta_wall_seconds"]
+    assert wall.full_period_median == pytest.approx(20.0)
+    assert wall.theta == pytest.approx(20.0 / math.log(2.0))
+    assert wall.defined_stock_day_count == 13
+    assert wall.defined_date_count == 3
+
+
+def test_stock_day_pooling_combines_sequences_and_excludes_zero_from_median():
+    config = calibration.load_full_period_calibration_config(CONFIG_PATH)
+    frame = _open5m_stock_day("2024-01-02", "000001", (0.0, 4.0, np.nan))
+
+    summary = calibration.summarize_open5m_calibration_stock_day(
+        frame.sample(frac=1.0, random_state=7), config=config
+    )
+
+    assert summary["theta_wall_seconds__median"] == pytest.approx(4.0)
+    assert summary["theta_wall_seconds__positive_count"] == 1
+    assert summary["theta_wall_seconds__zero_count"] == 1
+    assert summary["theta_wall_seconds__missing_count"] == 1
+    assert summary["sequence_cancel_first_count"] == 2
+    assert summary["sequence_replace_first_count"] == 1
+
+
+def test_stock_day_summary_is_atomically_recoverable_parquet(tmp_path):
+    config = calibration.load_full_period_calibration_config(CONFIG_PATH)
+    summary = calibration.summarize_open5m_calibration_stock_day(
+        _open5m_stock_day("2024-01-02", "000001", (1.0, 2.0)),
+        config=config,
+    )
+    target = tmp_path / "date=2024-01-02" / "code=000001.parquet"
+
+    written = calibration.write_stock_day_median_atomic(summary, target)
+
+    assert written == target.resolve()
+    assert pd.read_parquet(written).iloc[0].to_dict() == summary
+    assert not list(target.parent.glob("*.tmp"))
+
+
+def test_hierarchical_result_is_stock_day_order_and_input_batch_invariant():
+    config = calibration.load_full_period_calibration_config(CONFIG_PATH)
+    frames = [
+        _open5m_stock_day("2024-01-02", "000001", (1.0, 3.0)),
+        _open5m_stock_day("2024-01-02", "000002", (5.0, 7.0)),
+        _open5m_stock_day("2024-01-03", "000001", (9.0, 11.0)),
+    ]
+    first = [
+        calibration.summarize_open5m_calibration_stock_day(frame, config=config)
+        for frame in frames
+    ]
+    second = [
+        calibration.summarize_open5m_calibration_stock_day(
+            frame.sample(frac=1.0, random_state=index), config=config
+        )
+        for index, frame in enumerate(reversed(frames), start=1)
+    ]
+    dates = ("2024-01-02", "2024-01-03")
+
+    left = calibration.calibrate_hierarchical_kernel_scales(
+        first, config=config, expected_dates=dates
+    )
+    right = calibration.calibrate_hierarchical_kernel_scales(
+        second, config=config, expected_dates=dates
+    )
+
+    assert left == right
+
+
+def test_hierarchical_calibration_fails_when_any_scale_has_no_positive_distance():
+    config = calibration.load_full_period_calibration_config(CONFIG_PATH)
+    frame = _open5m_stock_day("2024-01-02", "000001", (1.0, 2.0))
+    frame["bbo_distance_ticks"] = np.where(
+        frame["price_gate_lane"].eq("limit_tick"), 0.0, np.nan
+    )
+    summary = calibration.summarize_open5m_calibration_stock_day(frame, config=config)
+
+    with pytest.raises(ValueError, match="theta_bbo_ticks has no positive"):
+        calibration.calibrate_hierarchical_kernel_scales(
+            [summary], config=config, expected_dates=("2024-01-02",)
+        )
+
+
+def test_full_period_bundle_contains_one_shared_scale_set_and_content_hash():
+    config = calibration.load_full_period_calibration_config(CONFIG_PATH)
+    summary = calibration.summarize_open5m_calibration_stock_day(
+        _open5m_stock_day("2024-01-02", "000001", (1.0, 2.0)),
+        config=config,
+    )
+    result = calibration.calibrate_hierarchical_kernel_scales(
+        [summary], config=config, expected_dates=("2024-01-02",)
+    )
+
+    bundle = result.as_bundle(
+        config=config,
+        input_manifest_hash="a" * 64,
+        run_revision="b" * 40,
+    )
+
+    assert set(bundle["scales"]) == set(calibration.REGISTERED_SCALE_DEFAULTS)
+    assert "selection" not in json.dumps(bundle).lower()
+    assert "stability" not in json.dumps(bundle).lower()
+    assert bundle["candidate_policy"]["sequence_pooling"] == "shared"
+    assert bundle["bundle_sha256"] == calibration.bundle_content_sha256(bundle)
