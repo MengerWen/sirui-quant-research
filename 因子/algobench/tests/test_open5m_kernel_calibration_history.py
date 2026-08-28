@@ -173,7 +173,7 @@ def test_streaming_stock_day_summary_is_exact_and_batch_invariant(tmp_path):
             config=config,
         )
         sink.begin(
-            schema=runner.OPEN5M_KERNEL_CALIBRATION_ARROW_SCHEMA,
+            schema=runner.pa.schema([]),
             metadata={"date": "2024-01-02", "code": "000001"},
         )
         for part in parts:

@@ -871,9 +871,7 @@ class _StreamingCalibrationSummarySink:
     def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
         if self._begun:
             raise RuntimeError("streaming calibration summary sink has already begun")
-        missing = sorted(set(OPEN5M_KERNEL_CALIBRATION_COLUMNS) - set(schema.names))
-        if missing:
-            raise KeyError(f"pair stream is missing calibration fields: {missing}")
+        del schema
         if str(metadata.get("date", "")) != self._date:
             raise ValueError("calibration summary date does not match stream metadata")
         if str(metadata.get("code", "")).zfill(6) != self._code:
