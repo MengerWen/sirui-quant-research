@@ -796,6 +796,7 @@ def produce_pair_candidate_stream(
     candidate_batch_queue_depth: int | None = None,
     cancel_shard_index: int = 0,
     cancel_shard_count: int = 1,
+    cancel_shard_mode: str = "contiguous",
 ) -> PairCandidateStreamResult:
     """Enumerate accepted candidates once and fan out bounded Arrow batches."""
 
@@ -936,6 +937,7 @@ def produce_pair_candidate_stream(
         "pair_candidate_batch_queue_depth": candidate_queue_depth,
         "pair_cancel_shard_index": int(cancel_shard_index),
         "pair_cancel_shard_count": int(cancel_shard_count),
+        "pair_cancel_shard_mode": str(cancel_shard_mode),
     }
     dispatcher = _PairSinkDispatcher(
         sinks,
@@ -1145,6 +1147,7 @@ def produce_pair_candidate_stream(
                     full_enumeration_audit=full_enumeration_audit,
                     cancel_shard_index=cancel_shard_index,
                     cancel_shard_count=cancel_shard_count,
+                    cancel_shard_mode=cancel_shard_mode,
                 )
             )
             executor = (

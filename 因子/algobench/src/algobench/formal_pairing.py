@@ -1626,6 +1626,7 @@ def _iter_candidate_pair_windows(
     full_enumeration_audit: bool = True,
     cancel_shard_index: int = 0,
     cancel_shard_count: int = 1,
+    cancel_shard_mode: str = "contiguous",
 ) -> Iterator[tuple[np.ndarray, np.ndarray]]:
     """Yield bounded ragged pair indices from intersected seq/time windows."""
 
@@ -1647,10 +1648,17 @@ def _iter_candidate_pair_windows(
         raise ValueError("cancel_shard_index must identify one cancel shard")
     shard_count = int(cancel_shard_count)
     shard_index = int(cancel_shard_index)
+    shard_mode = str(cancel_shard_mode).strip().lower()
+    if shard_mode not in {"contiguous", "interleaved"}:
+        raise ValueError("cancel_shard_mode must be contiguous or interleaved")
     if not len(orders) or not len(cancels):
         return
-    shard_start = len(cancels) * shard_index // shard_count
-    shard_stop = len(cancels) * (shard_index + 1) // shard_count
+    if shard_mode == "interleaved":
+        shard_positions = range(shard_index, len(cancels), shard_count)
+    else:
+        shard_start = len(cancels) * shard_index // shard_count
+        shard_stop = len(cancels) * (shard_index + 1) // shard_count
+        shard_positions = range(shard_start, shard_stop)
     time_sorted_positions = np.argsort(orders.submit_ts_ns, kind="stable")
     time_values = orders.submit_ts_ns[time_sorted_positions]
     if event_limit is None:
@@ -1682,19 +1690,15 @@ def _iter_candidate_pair_windows(
     if quantity_gate_fraction is not None and grouped_index is None:
         raise ValueError("quantity prefilter requires grouped segment indexes")
 
-    for cancel_start in range(
-        shard_start,
-        shard_stop,
-        batch_config.cancel_batch_size,
-    ):
-        cancel_stop = min(
-            cancel_start + batch_config.cancel_batch_size,
-            shard_stop,
+    for batch_start in range(0, len(shard_positions), batch_config.cancel_batch_size):
+        batch_stop = min(
+            batch_start + batch_config.cancel_batch_size,
+            len(shard_positions),
         )
         pending_cancel: list[np.ndarray] = []
         pending_replacement: list[np.ndarray] = []
         pending_count = 0
-        for cancel_position in range(cancel_start, cancel_stop):
+        for cancel_position in shard_positions[batch_start:batch_stop]:
             cancel_seq = int(cancels.cancel_seq[cancel_position])
             cancel_ts = int(cancels.cancel_ts_ns[cancel_position])
             if grouped_index is None or full_enumeration_audit:

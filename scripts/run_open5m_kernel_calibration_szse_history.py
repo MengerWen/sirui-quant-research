@@ -1307,6 +1307,7 @@ def _run_parallel_calibration_shard(
         full_pair_enumeration_audit=False,
         pair_cancel_shard_index=shard_index,
         pair_cancel_shard_count=shard_count,
+        pair_cancel_shard_mode="interleaved",
         event_prestate_projected_columns=PAIR_CANDIDATE_PRESTATE_COLUMNS,
         event_prestate_emitted_legs=PAIR_CANDIDATE_PRESTATE_LEGS,
         prepared_event_prestate=context.event_prestate,

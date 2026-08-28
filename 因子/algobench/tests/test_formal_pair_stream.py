@@ -603,6 +603,74 @@ def test_cancel_shards_form_an_exact_ordered_partition():
     )
 
 
+def test_interleaved_cancel_shards_form_an_exact_partition():
+    lifecycle, prestate = _inputs(replacements=4)
+    for sequence in (11, 12):
+        lifecycle.at[0, "cancel_events"] = [
+            *lifecycle.at[0, "cancel_events"],
+            {
+                "seq": sequence,
+                "ts": _ts(sequence),
+                "qty": 100.0,
+                "remaining_before": 100.0,
+                "remaining_after": 0.0,
+            },
+        ]
+        prestate = pd.concat(
+            [
+                prestate,
+                pd.DataFrame(
+                    [
+                        {
+                            "seq": sequence,
+                            "event_leg": "cancel",
+                            "action_order_id": 1,
+                            "spread_ticks_pre": 2.0 * RAW_UNITS_PER_TICK,
+                        }
+                    ]
+                ),
+            ],
+            ignore_index=True,
+        )
+    full_sink = _RecordingSink()
+    full = produce_pair_candidate_stream(
+        lifecycle,
+        prestate,
+        sinks=(full_sink,),
+        full_enumeration_audit=False,
+    )
+    shard_sinks = [_RecordingSink(), _RecordingSink()]
+    shards = [
+        produce_pair_candidate_stream(
+            lifecycle,
+            prestate,
+            sinks=(shard_sinks[index],),
+            full_enumeration_audit=False,
+            cancel_shard_index=index,
+            cancel_shard_count=2,
+            cancel_shard_mode="interleaved",
+        )
+        for index in range(2)
+    ]
+    sort_keys = [
+        ("cancel_seq", "ascending"),
+        ("replacement_submit_seq", "ascending"),
+    ]
+    expected = pa.Table.from_batches(full_sink.batches).sort_by(sort_keys)
+    actual = pa.Table.from_batches(
+        [batch for sink in shard_sinks for batch in sink.batches]
+    ).sort_by(sort_keys)
+
+    assert expected.equals(actual)
+    assert full.stats.candidate_row_count == sum(
+        shard.stats.candidate_row_count for shard in shards
+    )
+    assert all(
+        sink.metadata["pair_cancel_shard_mode"] == "interleaved"
+        for sink in shard_sinks
+    )
+
+
 def test_summary_abort_clears_mutable_state():
     lifecycle, prestate = _inputs(replacements=1)
     recording = _RecordingSink()

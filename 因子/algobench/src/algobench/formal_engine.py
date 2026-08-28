@@ -1181,6 +1181,7 @@ def _produce_pair_candidate_source(
     candidate_batch_queue_depth: int | None = None,
     cancel_shard_index: int = 0,
     cancel_shard_count: int = 1,
+    cancel_shard_mode: str = "contiguous",
     projected_columns: Sequence[str] | None = None,
 ) -> PairCandidateStore | ReducedPairCandidateSource:
     """Produce one pair stream and select a materialized or summary source."""
@@ -1232,6 +1233,7 @@ def _produce_pair_candidate_source(
         candidate_batch_queue_depth=candidate_batch_queue_depth,
         cancel_shard_index=cancel_shard_index,
         cancel_shard_count=cancel_shard_count,
+        cancel_shard_mode=cancel_shard_mode,
         projected_columns=projected_columns,
     )
     summary = next(
@@ -1339,6 +1341,7 @@ def build_shared_artifacts(
     pair_candidate_batch_queue_depth: int | None = None,
     pair_cancel_shard_index: int = 0,
     pair_cancel_shard_count: int = 1,
+    pair_cancel_shard_mode: str = "contiguous",
     quote_tick_metadata: QuoteTickMetadata | None = None,
     pair_candidate_batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
     pair_candidate_projected_columns: Sequence[str] | None = None,
@@ -1582,6 +1585,7 @@ def build_shared_artifacts(
             candidate_batch_queue_depth=pair_candidate_batch_queue_depth,
             cancel_shard_index=pair_cancel_shard_index,
             cancel_shard_count=pair_cancel_shard_count,
+            cancel_shard_mode=pair_cancel_shard_mode,
             projected_columns=pair_candidate_projected_columns,
         )
         stats = value.stats
