@@ -19,6 +19,7 @@ import threading
 import time
 from typing import Any, Callable, Iterator, Literal, Sequence
 
+import numpy as np
 import pandas as pd
 
 from .paths import DB_LOGIN_PATH, DB_NAME
@@ -665,13 +666,15 @@ def _split_frames_by_code(
     for frame in frames:
         if frame.empty:
             continue
-        normalised_codes = frame["code"].astype("string").str.zfill(6)
-        if normalised_codes.isna().any():
+        code_values = frame["code"].to_numpy(copy=False)
+        if pd.isna(code_values).any():
             raise DorisQueryError("Doris returned NULL in the code column")
-        frame = frame.copy()
-        frame["code"] = normalised_codes
-        for code, group in frame.groupby("code", sort=False, observed=True):
-            code_text = validate_code(str(code))
+        boundaries = np.flatnonzero(code_values[1:] != code_values[:-1]) + 1
+        starts = np.concatenate(([0], boundaries))
+        ends = np.concatenate((boundaries, [len(frame)]))
+        for start, end in zip(starts, ends, strict=True):
+            raw_code = str(code_values[int(start)])
+            code_text = validate_code(raw_code.zfill(6))
             if expected_rank is not None and code_text not in expected_rank:
                 raise DorisQueryError(
                     f"Doris returned code outside the query spec: {code_text}"
@@ -684,7 +687,10 @@ def _split_frames_by_code(
             if regressed:
                 raise DorisQueryError("Doris rows are not ordered by code")
             last_code = code_text
-            group = group.reset_index(drop=True)
+            group = frame.iloc[int(start):int(end)].reset_index(drop=True)
+            if raw_code != code_text:
+                group = group.copy()
+                group["code"] = code_text
             if current_code is None:
                 current_code = code_text
             if code_text != current_code:
