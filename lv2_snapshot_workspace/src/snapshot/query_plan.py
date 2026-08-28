@@ -51,6 +51,9 @@ class QueryPlan:
     priority_codes: tuple[str, ...] = ()
     table_parallelism: int = 1
     order_by_code_only: bool = False
+    stream_query_shards_by_table: Mapping[TableName, int] = field(
+        default_factory=dict
+    )
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "date", validate_date(self.date))
@@ -147,6 +150,32 @@ class QueryPlan:
             raise ValueError("table_parallelism must be between 1 and 3")
         if not isinstance(self.order_by_code_only, bool):
             raise TypeError("order_by_code_only must be a boolean")
+        unknown_shard_tables = sorted(
+            set(self.stream_query_shards_by_table).difference(self.tables)
+        )
+        if unknown_shard_tables:
+            raise ValueError(
+                "stream query shards configured outside planned tables: "
+                f"{unknown_shard_tables}"
+            )
+        stream_shards: dict[TableName, int] = {}
+        for table, value in self.stream_query_shards_by_table.items():
+            if isinstance(value, bool) or not isinstance(value, int):
+                raise TypeError("stream query shard counts must be integers")
+            if not 1 <= value <= 4:
+                raise ValueError(
+                    "stream query shard counts must be between 1 and 4"
+                )
+            if value > 1 and self.codes is None:
+                raise ValueError(
+                    "stream query sharding requires an explicit stock universe"
+                )
+            stream_shards[table] = value
+        object.__setattr__(
+            self,
+            "stream_query_shards_by_table",
+            MappingProxyType(stream_shards),
+        )
 
     @classmethod
     def create(
@@ -165,6 +194,7 @@ class QueryPlan:
         priority_codes: Sequence[str] = (),
         table_parallelism: int = 1,
         order_by_code_only: bool = False,
+        stream_query_shards_by_table: Mapping[TableName, int] | None = None,
     ) -> "QueryPlan":
         return cls(
             date=date,
@@ -190,6 +220,11 @@ class QueryPlan:
             priority_codes=tuple(priority_codes),
             table_parallelism=table_parallelism,
             order_by_code_only=order_by_code_only,
+            stream_query_shards_by_table=(
+                {}
+                if stream_query_shards_by_table is None
+                else dict(stream_query_shards_by_table)
+            ),
         )
 
     def specs(self) -> tuple[DorisQuerySpec, ...]:
@@ -208,6 +243,51 @@ class QueryPlan:
             )
             for table in self.tables
         )
+
+    def streaming_specs(
+        self,
+    ) -> tuple[tuple[TableName, int, DorisQuerySpec], ...]:
+        """Return ordered-stream query shards with disjoint code ownership."""
+
+        if self.codes is None:
+            raise ValueError("stream query sharding requires explicit codes")
+        priority_set = set(self.priority_codes)
+        expected_codes = self.priority_codes + tuple(
+            sorted(code for code in self.codes if code not in priority_set)
+        )
+        result: list[tuple[TableName, int, DorisQuerySpec]] = []
+        for table in self.tables:
+            shard_count = min(
+                self.stream_query_shards_by_table.get(table, 1),
+                len(expected_codes),
+            )
+            partitions = tuple(
+                expected_codes[index::shard_count]
+                for index in range(shard_count)
+            )
+            for shard_index, codes in enumerate(partitions):
+                priority_codes = tuple(
+                    code for code in codes if code in priority_set
+                )
+                result.append(
+                    (
+                        table,
+                        shard_index,
+                        make_query_spec(
+                            self.date,
+                            table,
+                            codes,
+                            columns=self.columns_by_table.get(table),
+                            priority_codes=priority_codes,
+                            data_time_upper_bound=self.data_time_upper_bound,
+                            data_time_intervals=(
+                                self.data_time_intervals_by_table.get(table, ())
+                            ),
+                            order_by_code_only=self.order_by_code_only,
+                        ),
+                    )
+                )
+        return tuple(result)
 
 
 @dataclass(frozen=True)
@@ -229,6 +309,7 @@ class QueryTelemetry:
     retained_rows: int = 0
     discarded_rows: int = 0
     table_parallelism: int = 1
+    query_count: int = 1
 
 
 @dataclass(frozen=True)
@@ -435,13 +516,12 @@ def iter_raw_day_by_code(
     telemetry_sink: TelemetrySink | None = None,
     peak_rss_reader: Callable[[], int] = process_peak_rss_bytes,
 ) -> Iterator[RawCodeFrames]:
-    """Drain the three ordered table queries and release complete codes early.
+    """Drain ordered table-query shards and release complete codes early.
 
-    The SQL contract is unchanged: exactly one query is opened for each L2
-    table.  A stock is yielded only after every table has either supplied that
-    code or advanced beyond it, so a missing table leg is known rather than
-    guessed.  This lets a single-day scheduler overlap extraction with factor
-    workers without retaining an unnecessary whole-day barrier.
+    Shards own disjoint, interleaved code sets. A stock is yielded only after
+    its owning shard for every table has supplied that code or advanced beyond
+    it, so missing table legs remain explicit while large queries drain in
+    parallel.
     """
 
     if plan.codes is None:
@@ -457,14 +537,30 @@ def iter_raw_day_by_code(
     if len(expected_codes) != len(set(expected_codes)):
         raise ValueError("streaming daily extraction codes must be unique")
 
-    specs = plan.specs()
-    spec_by_table = {spec.table: spec for spec in specs}
-    messages: Queue[tuple[str, TableName, object, object]] = Queue(
-        maxsize=256
+    stream_specs = plan.streaming_specs()
+    source_specs = {
+        (table, shard_index): spec
+        for table, shard_index, spec in stream_specs
+    }
+    source_for_code = {
+        table: {
+            code: source
+            for source, spec in source_specs.items()
+            if source[0] == table
+            for code in (spec.codes or ())
+        }
+        for table in TABLE_COLUMNS
+    }
+    messages: Queue[
+        tuple[str, tuple[TableName, int], object, object]
+    ] = Queue(
+        maxsize=max(256, len(expected_codes) * len(stream_specs))
     )
     stop = threading.Event()
 
-    def put_message(message: tuple[str, TableName, object, object]) -> None:
+    def put_message(
+        message: tuple[str, tuple[TableName, int], object, object]
+    ) -> None:
         while not stop.is_set():
             try:
                 messages.put(message, timeout=0.1)
@@ -472,7 +568,7 @@ def iter_raw_day_by_code(
             except Full:
                 continue
 
-    def produce(spec: DorisQuerySpec) -> None:
+    def produce(source: tuple[TableName, int], spec: DorisQuerySpec) -> None:
         metrics = StreamMetrics()
         frame_count = 0
         try:
@@ -488,7 +584,7 @@ def iter_raw_day_by_code(
                 if stop.is_set():
                     return
                 frame_count += 1
-                put_message(("frame", spec.table, code, frame))
+                put_message(("frame", source, code, frame))
             telemetry = QueryTelemetry(
                 date=spec.date,
                 table=spec.table,
@@ -512,23 +608,26 @@ def iter_raw_day_by_code(
                 discarded_rows=metrics.discarded_rows,
                 table_parallelism=plan.table_parallelism,
             )
-            put_message(("done", spec.table, telemetry, None))
+            put_message(("done", source, telemetry, None))
         except BaseException as exc:  # noqa: BLE001 - relay exact query failure.
-            put_message(("error", spec.table, exc, None))
+            put_message(("error", source, exc, None))
 
     executor = ThreadPoolExecutor(
-        max_workers=len(specs),
+        max_workers=len(stream_specs),
         thread_name_prefix="doris-table-stream",
     )
-    futures = [executor.submit(produce, spec) for spec in specs]
-    frames: dict[TableName, dict[str, pd.DataFrame]] = {
-        table: {} for table in TABLE_COLUMNS
+    futures = [
+        executor.submit(produce, (table, shard_index), spec)
+        for table, shard_index, spec in stream_specs
+    ]
+    frames: dict[tuple[TableName, int], dict[str, pd.DataFrame]] = {
+        source: {} for source in source_specs
     }
-    watermarks: dict[TableName, str | None] = {
-        table: None for table in TABLE_COLUMNS
+    watermarks: dict[tuple[TableName, int], str | None] = {
+        source: None for source in source_specs
     }
-    completed: set[TableName] = set()
-    telemetry_by_table: dict[TableName, QueryTelemetry] = {}
+    completed: set[tuple[TableName, int]] = set()
+    telemetry_by_source: dict[tuple[TableName, int], QueryTelemetry] = {}
     expected_set = set(expected_codes)
     expected_rank = {
         code: rank for rank, code in enumerate(expected_codes)
@@ -537,18 +636,23 @@ def iter_raw_day_by_code(
 
     def ready(code: str) -> bool:
         return all(
-            code in frames[table]
-            or table in completed
+            code in frames[source_for_code[table][code]]
+            or source_for_code[table][code] in completed
             or (
-                watermarks[table] is not None
-                and expected_rank[str(watermarks[table])]
+                watermarks[source_for_code[table][code]] is not None
+                and expected_rank[
+                    str(watermarks[source_for_code[table][code]])
+                ]
                 > expected_rank[code]
             )
             for table in TABLE_COLUMNS
         )
 
     try:
-        while next_code < len(expected_codes) or len(completed) < len(specs):
+        while (
+            next_code < len(expected_codes)
+            or len(completed) < len(stream_specs)
+        ):
             while (
                 next_code < len(expected_codes)
                 and ready(expected_codes[next_code])
@@ -556,9 +660,13 @@ def iter_raw_day_by_code(
                 code = expected_codes[next_code]
                 next_code += 1
                 selected = {
-                    table: frames[table].pop(
+                    table: frames[source_for_code[table][code]].pop(
                         code,
-                        pd.DataFrame(columns=spec_by_table[table].columns),
+                        pd.DataFrame(
+                            columns=source_specs[
+                                source_for_code[table][code]
+                            ].columns
+                        ),
                     )
                     for table in TABLE_COLUMNS
                 }
@@ -569,10 +677,13 @@ def iter_raw_day_by_code(
                     trade=selected["trade"],
                     cancel=selected["cancel"],
                 )
-            if next_code >= len(expected_codes) and len(completed) == len(specs):
+            if (
+                next_code >= len(expected_codes)
+                and len(completed) == len(stream_specs)
+            ):
                 break
             try:
-                kind, table, first, second = messages.get(timeout=0.2)
+                kind, source, first, second = messages.get(timeout=0.2)
             except Empty:
                 failed = [future.exception() for future in futures if future.done()]
                 error = next((value for value in failed if value is not None), None)
@@ -583,12 +694,12 @@ def iter_raw_day_by_code(
                 assert isinstance(first, BaseException)
                 raise first
             if kind == "done":
-                completed.add(table)
+                completed.add(source)
                 if not isinstance(first, QueryTelemetry):
                     raise RuntimeError(
-                        f"invalid streaming telemetry for table {table}"
+                        f"invalid streaming telemetry for source {source}"
                     )
-                telemetry_by_table[table] = first
+                telemetry_by_source[source] = first
                 continue
             if kind != "frame":
                 raise RuntimeError(f"unknown streaming query message: {kind}")
@@ -597,26 +708,30 @@ def iter_raw_day_by_code(
                 raise RuntimeError(
                     f"Doris returned code outside the query plan: {code}"
                 )
-            previous = watermarks[table]
+            if code not in (source_specs[source].codes or ()):
+                raise RuntimeError(
+                    f"Doris returned code outside stream shard {source}: {code}"
+                )
+            previous = watermarks[source]
             if (
                 previous is not None
                 and expected_rank[code] <= expected_rank[previous]
             ):
                 raise RuntimeError(
-                    f"streaming table {table} code order regressed: "
+                    f"streaming source {source} code order regressed: "
                     f"{code} after {previous}"
                 )
-            if code in frames[table]:
+            if code in frames[source]:
                 raise RuntimeError(
-                    f"streaming table {table} repeated code: {code}"
+                    f"streaming source {source} repeated code: {code}"
                 )
             assert isinstance(second, pd.DataFrame)
-            watermarks[table] = code
-            frames[table][code] = second
+            watermarks[source] = code
+            frames[source][code] = second
 
         leftovers = {
-            table: tuple(values)
-            for table, values in frames.items()
+            str(source): tuple(values)
+            for source, values in frames.items()
             if values
         }
         if leftovers:
@@ -624,8 +739,50 @@ def iter_raw_day_by_code(
                 f"streaming daily extraction retained unexpected frames: {leftovers}"
             )
         if telemetry_sink is not None:
-            for spec in specs:
-                telemetry_sink(telemetry_by_table[spec.table])
+            for table in plan.tables:
+                shard_telemetry = [
+                    telemetry_by_source[source]
+                    for source in source_specs
+                    if source[0] == table
+                ]
+                first = shard_telemetry[0]
+                telemetry_sink(
+                    QueryTelemetry(
+                        date=first.date,
+                        table=table,
+                        code_count=sum(item.code_count for item in shard_telemetry),
+                        rows=sum(item.rows for item in shard_telemetry),
+                        bytes_read=sum(item.bytes_read for item in shard_telemetry),
+                        first_row_seconds=min(
+                            item.first_row_seconds for item in shard_telemetry
+                        ),
+                        elapsed_seconds=max(
+                            item.elapsed_seconds for item in shard_telemetry
+                        ),
+                        peak_rss_bytes=max(
+                            item.peak_rss_bytes for item in shard_telemetry
+                        ),
+                        planned_tables=first.planned_tables,
+                        data_time_upper_bound=first.data_time_upper_bound,
+                        data_time_intervals=first.data_time_intervals,
+                        data_time_intervals_fingerprint=(
+                            first.data_time_intervals_fingerprint
+                        ),
+                        query_pushdown_fallback=any(
+                            item.query_pushdown_fallback
+                            for item in shard_telemetry
+                        ),
+                        read_rows=sum(item.read_rows for item in shard_telemetry),
+                        retained_rows=sum(
+                            item.retained_rows for item in shard_telemetry
+                        ),
+                        discarded_rows=sum(
+                            item.discarded_rows for item in shard_telemetry
+                        ),
+                        table_parallelism=first.table_parallelism,
+                        query_count=len(shard_telemetry),
+                    )
+                )
     finally:
         stop.set()
         for future in futures:

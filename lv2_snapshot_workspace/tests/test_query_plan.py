@@ -439,6 +439,48 @@ def test_streaming_daily_load_proves_missing_table_legs(monkeypatch) -> None:
     ]
 
 
+def test_streaming_daily_load_merges_interleaved_query_shards(monkeypatch) -> None:
+    calls: list[tuple[str, tuple[str, ...]]] = []
+
+    def fake_iter(spec, **kwargs):
+        calls.append((spec.table, spec.codes))
+        for code in spec.codes:
+            kwargs["metrics"].rows += 1
+            yield code, pd.DataFrame(
+                {
+                    column: [code if column == "code" else 1]
+                    for column in spec.columns
+                }
+            )
+
+    monkeypatch.setattr(query_plan_module, "iter_table_by_code", fake_iter)
+    telemetry: list[QueryTelemetry] = []
+    rows = list(
+        iter_raw_day_by_code(
+            QueryPlan.create(
+                "2024-01-02",
+                ["000001", "000002", "000003", "000004"],
+                table_parallelism=3,
+                stream_query_shards_by_table={"order": 2},
+            ),
+            telemetry_sink=telemetry.append,
+        )
+    )
+
+    assert [row.code for row in rows] == [
+        "000001",
+        "000002",
+        "000003",
+        "000004",
+    ]
+    assert sorted(code_set for table, code_set in calls if table == "order") == [
+        ("000001", "000003"),
+        ("000002", "000004"),
+    ]
+    assert [item.query_count for item in telemetry] == [2, 1, 1]
+    assert [item.rows for item in telemetry] == [4, 4, 4]
+
+
 def test_streaming_daily_load_respects_priority_order_with_missing_legs(
     monkeypatch,
 ) -> None:
@@ -568,6 +610,7 @@ def test_telemetry_append_contains_only_performance_metadata(tmp_path) -> None:
         "peak_rss_bytes": 789,
         "planned_tables": [],
         "query_pushdown_fallback": False,
+        "query_count": 1,
         "read_rows": 0,
         "retained_rows": 0,
         "data_time_upper_bound": None,

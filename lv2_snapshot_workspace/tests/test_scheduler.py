@@ -186,7 +186,7 @@ def test_scheduler_rejects_table_parser_parallelism_above_cpu_quota() -> None:
     )
     scheduler.register("budget", _Consumer("budget"))
 
-    with pytest.raises(ValueError, match="table_parallelism.*CPU quota"):
+    with pytest.raises(ValueError, match="stream query parallelism.*CPU quota"):
         scheduler.run(
             [
                 QueryPlan.create(

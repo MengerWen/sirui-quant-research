@@ -756,17 +756,25 @@ class DailyScheduler:
                 result.write_manifest(manifest_path)
             return result
 
-        maximum_table_parallelism = max(
-            plan.table_parallelism for plan in plan_list
+        maximum_stream_parallelism = max(
+            (
+                sum(
+                    plan.stream_query_shards_by_table.get(table, 1)
+                    for table in plan.tables
+                )
+                if plan.stream_query_shards_by_table
+                else plan.table_parallelism
+            )
+            for plan in plan_list
         )
         extraction_parser_budget = (
-            maximum_table_parallelism
+            maximum_stream_parallelism
             * self.settings.parser_threads_per_stream
         )
         if extraction_parser_budget > self.settings.quota.cpu_cores:
             raise ValueError(
-                "table_parallelism * parser_threads_per_stream exceeds "
-                f"the CPU quota: {maximum_table_parallelism} * "
+                "stream query parallelism * parser_threads_per_stream exceeds "
+                f"the CPU quota: {maximum_stream_parallelism} * "
                 f"{self.settings.parser_threads_per_stream} > "
                 f"{self.settings.quota.cpu_cores}"
             )
@@ -1479,7 +1487,7 @@ class DailyScheduler:
             for raw in stream:
                 measure_started = time.perf_counter()
                 retained = sum(
-                    int(frame.memory_usage(index=True, deep=True).sum())
+                    int(frame.memory_usage(index=True, deep=False).sum())
                     for frame in (raw.order, raw.trade, raw.cancel)
                 )
                 retained_seconds += time.perf_counter() - measure_started
