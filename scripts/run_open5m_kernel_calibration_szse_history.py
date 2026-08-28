@@ -640,6 +640,7 @@ class CalibrationStockDayConsumer:
                 event_prestate_projected_columns=PAIR_CANDIDATE_PRESTATE_COLUMNS,
                 event_prestate_emitted_legs=PAIR_CANDIDATE_PRESTATE_LEGS,
                 build_pair_stock_context_on_return=False,
+                pair_lifecycle_projection=True,
             )
             artifact = sink.result
             phase_seconds = artifacts.phase_seconds

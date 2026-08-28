@@ -448,6 +448,36 @@ def test_shared_artifacts_build_lifecycle_and_prestate_once(monkeypatch):
     artifacts.pair_candidates.close()
 
 
+def test_pair_lifecycle_projection_preserves_exact_candidates():
+    events = _synthetic_events()
+    full = build_shared_artifacts(
+        events,
+        pair_candidate_window_seconds=300.0,
+        pair_candidate_window_events=100_000,
+        build_pair_stock_context_on_return=False,
+    )
+    projected = build_shared_artifacts(
+        events,
+        pair_candidate_window_seconds=300.0,
+        pair_candidate_window_events=100_000,
+        build_pair_stock_context_on_return=False,
+        pair_lifecycle_projection=True,
+    )
+    try:
+        pd.testing.assert_frame_equal(
+            full.pair_candidates.to_frame(),
+            projected.pair_candidates.to_frame(),
+            check_exact=True,
+        )
+        assert (
+            projected.lifecycle.attrs["lifecycle_projection"]
+            == "pair_candidate_v1"
+        )
+    finally:
+        full.pair_candidates.close(remove_owned_staging=True)
+        projected.pair_candidates.close(remove_owned_staging=True)
+
+
 def test_stock_day_shared_phase_telemetry_is_attributable():
     engine = FormalFactorEngine(
         catalog=PreregisterCatalog.from_document(_load_document()),

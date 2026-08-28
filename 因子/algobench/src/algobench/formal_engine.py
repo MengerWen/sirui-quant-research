@@ -54,7 +54,7 @@ from .formal_contexts import (
     build_order_context_matrix,
     build_window_state_vector,
 )
-from .formal_lifecycle import build_formal_lifecycle
+from .formal_lifecycle import build_formal_lifecycle, build_pair_lifecycle
 from .formal_candidate_gates import CandidateGateConfig
 from .formal_fixed_candidate_policy import (
     FIXED_CANDIDATE_POLICY,
@@ -1323,6 +1323,7 @@ def build_shared_artifacts(
     event_prestate_projected_columns: Sequence[str] | None = None,
     event_prestate_emitted_legs: Sequence[str] | None = None,
     build_pair_stock_context_on_return: bool = True,
+    pair_lifecycle_projection: bool = False,
 ) -> SharedArtifacts:
     """Lazily build the selected shared artifacts once for one stock-day."""
 
@@ -1334,6 +1335,12 @@ def build_shared_artifacts(
         or event_prestate_emitted_legs is not None
     ):
         raise ValueError("projected event prestate requires legacy replay mode")
+    if pair_lifecycle_projection and event_replay_mode != "legacy":
+        raise ValueError("pair lifecycle projection requires legacy replay mode")
+    if pair_lifecycle_projection and build_pair_stock_context_on_return:
+        raise ValueError(
+            "pair lifecycle projection cannot build a general pair stock context"
+        )
     candidate_gate_config = CandidateGateConfig(
         pair_horizon_seconds=pair_candidate_window_seconds,
         event_horizon=pair_candidate_window_events,
@@ -1401,8 +1408,14 @@ def build_shared_artifacts(
             value = shared_replay().lifecycle
         else:
             started = time.perf_counter()
-            value = build_formal_lifecycle(
-                windows, event_prestate=graph.get(Artifact.PRESTATE)
+            value = (
+                build_pair_lifecycle(
+                    windows, event_prestate=graph.get(Artifact.PRESTATE)
+                )
+                if pair_lifecycle_projection
+                else build_formal_lifecycle(
+                    windows, event_prestate=graph.get(Artifact.PRESTATE)
+                )
             )
             phase_seconds["lifecycle_build"] = time.perf_counter() - started
         if value.empty:

@@ -82,6 +82,33 @@ _LIFECYCLE_PRESTATE_COLUMNS = (
     "amount_eligible_pre",
 )
 
+PAIR_LIFECYCLE_COLUMNS = (
+    "date",
+    "code",
+    "channel_no",
+    "order_id",
+    "submit_seq",
+    "submit_ts",
+    "side",
+    "ord_type",
+    "submit_price_tick",
+    "submit_qty",
+    "pre_best_bid_tick",
+    "pre_best_ask_tick",
+    "effective_price_tick_pre",
+    "amount_reference_price_tick_pre",
+    "trade_events",
+    "cancel_events",
+)
+
+_PAIR_LIFECYCLE_PRESTATE_COLUMNS = (
+    "seq",
+    "action_order_id",
+    "best_bid_tick_pre",
+    "best_ask_tick_pre",
+    "amount_reference_price_tick_pre",
+)
+
 
 @dataclass
 class _Ledger:
@@ -122,6 +149,26 @@ class _Ledger:
     def add_anomaly(self, reason: str) -> None:
         if reason not in self.anomaly_reasons:
             self.anomaly_reasons.append(reason)
+
+
+@dataclass(slots=True)
+class _PairLedger:
+    date: str
+    code: str
+    channel_no: int
+    order_id: int
+    submit_seq: int
+    submit_ts: pd.Timestamp
+    side: str
+    ord_type: str
+    submit_price_tick: int
+    submit_qty: int
+    pre_best_bid_tick: int | None
+    pre_best_ask_tick: int | None
+    amount_reference_price_tick_pre: int | None
+    remaining: int
+    trade_events: list[dict[str, object]] = field(default_factory=list)
+    cancel_events: list[dict[str, object]] = field(default_factory=list)
 
 
 class FormalLifecycleReplay:
@@ -437,6 +484,158 @@ def build_formal_lifecycle(
         replay._measure_individual_events = True
         replay.elapsed_seconds += time.perf_counter() - replay_started
     return replay.finish()
+
+
+def build_pair_lifecycle(
+    windows: EventWindows,
+    *,
+    event_prestate: pd.DataFrame,
+) -> pd.DataFrame:
+    """Build only lifecycle state that can affect pair enumeration."""
+
+    if not isinstance(event_prestate, pd.DataFrame):
+        raise TypeError("event_prestate must be a pandas DataFrame")
+    missing_prestate = sorted(
+        set(_PAIR_LIFECYCLE_PRESTATE_COLUMNS) - set(event_prestate.columns)
+    )
+    if missing_prestate:
+        raise KeyError(
+            f"event_prestate is missing required columns: {missing_prestate}"
+        )
+
+    events = _formal_lifecycle_events(windows)
+    if events.empty:
+        return _empty_pair_lifecycle(windows.window_spec)
+    day, code, channel_no = _validate_stock_day(events)
+    _validate_view_boundaries(events, day, windows.window_spec)
+    if events.duplicated(["channel_no", "seq"]).any():
+        raise ValueError(
+            "formal lifecycle requires unique seq within the stock-day channel"
+        )
+
+    order_prestate = {
+        (int(row.seq), int(row.action_order_id)): (
+            _optional_int(row.best_bid_tick_pre),
+            _optional_int(row.best_ask_tick_pre),
+            _optional_int(row.amount_reference_price_tick_pre),
+        )
+        for row in event_prestate.loc[
+            event_prestate["event_leg"].eq("order"),
+            _PAIR_LIFECYCLE_PRESTATE_COLUMNS,
+        ].itertuples(index=False)
+    }
+    date_text = day.date().isoformat()
+    ledgers: dict[int, _PairLedger] = {}
+    target_ids: set[int] = set()
+
+    for row in events.itertuples(index=False):
+        event_kind = str(row.etype)
+        event_seq = int(row.seq)
+        if event_kind == "order":
+            order_id = int(row.order_id)
+            pre_bid, pre_ask, amount_reference = order_prestate.get(
+                (event_seq, order_id), (None, None, None)
+            )
+            submit_qty = int(row.qty)
+            ledgers[order_id] = _PairLedger(
+                date=date_text,
+                code=code,
+                channel_no=channel_no,
+                order_id=order_id,
+                submit_seq=event_seq,
+                submit_ts=row.ts,
+                side=str(row.side),
+                ord_type=str(row.ord_type),
+                submit_price_tick=int(row.price_tick),
+                submit_qty=submit_qty,
+                pre_best_bid_tick=pre_bid,
+                pre_best_ask_tick=pre_ask,
+                amount_reference_price_tick_pre=amount_reference,
+                remaining=submit_qty,
+            )
+            if str(row.formal_view) == "evidence":
+                target_ids.add(order_id)
+            continue
+
+        qty = int(row.qty)
+        if event_kind == "trade":
+            for order_id in (int(row.bid_id), int(row.ask_id)):
+                ledger = ledgers.get(order_id)
+                if ledger is None:
+                    continue
+                ledger.trade_events.append({"seq": event_seq, "qty": qty})
+                ledger.remaining -= qty
+            continue
+
+        if event_kind == "cancel":
+            ledger = ledgers.get(int(row.order_id))
+            if ledger is None:
+                continue
+            before = ledger.remaining
+            after = before - qty
+            ledger.cancel_events.append(
+                {
+                    "seq": event_seq,
+                    "ts": row.ts,
+                    "qty": qty,
+                    "remaining_before": before,
+                    "remaining_after": after,
+                }
+            )
+            ledger.remaining = after
+            continue
+
+        raise ValueError(f"unknown event type: {event_kind!r}")
+
+    rows = []
+    for ledger in sorted(
+        (ledgers[order_id] for order_id in target_ids if order_id in ledgers),
+        key=lambda value: value.submit_seq,
+    ):
+        amount_reference = (
+            ledger.amount_reference_price_tick_pre
+            if ledger.amount_reference_price_tick_pre is not None
+            else pd.NA
+        )
+        rows.append(
+            {
+                "date": ledger.date,
+                "code": ledger.code,
+                "channel_no": ledger.channel_no,
+                "order_id": ledger.order_id,
+                "submit_seq": ledger.submit_seq,
+                "submit_ts": ledger.submit_ts,
+                "side": ledger.side,
+                "ord_type": ledger.ord_type,
+                "submit_price_tick": ledger.submit_price_tick,
+                "submit_qty": ledger.submit_qty,
+                "pre_best_bid_tick": (
+                    ledger.pre_best_bid_tick
+                    if ledger.pre_best_bid_tick is not None
+                    else pd.NA
+                ),
+                "pre_best_ask_tick": (
+                    ledger.pre_best_ask_tick
+                    if ledger.pre_best_ask_tick is not None
+                    else pd.NA
+                ),
+                "effective_price_tick_pre": amount_reference,
+                "amount_reference_price_tick_pre": amount_reference,
+                "trade_events": ledger.trade_events,
+                "cancel_events": ledger.cancel_events,
+            }
+        )
+    result = (
+        pd.DataFrame(rows, columns=PAIR_LIFECYCLE_COLUMNS)
+        if rows
+        else _empty_pair_lifecycle(windows.window_spec)
+    )
+    if rows:
+        result["amount_reference_price_tick_pre"] = pd.array(
+            result["amount_reference_price_tick_pre"], dtype="Int64"
+        )
+    _set_pair_lifecycle_attrs(result, windows.window_spec)
+    return result
 
 
 def begin_formal_lifecycle_replay(
@@ -841,6 +1040,24 @@ def _empty_formal_lifecycle(window_spec: FactorWindowSpec) -> pd.DataFrame:
     result.attrs["child_event_window_spec_hash"] = window_spec.spec_hash
     result.attrs["orphan_event_anomalies"] = ()
     return result
+
+
+def _empty_pair_lifecycle(window_spec: FactorWindowSpec) -> pd.DataFrame:
+    result = pd.DataFrame(columns=PAIR_LIFECYCLE_COLUMNS)
+    _set_pair_lifecycle_attrs(result, window_spec)
+    return result
+
+
+def _set_pair_lifecycle_attrs(
+    result: pd.DataFrame,
+    window_spec: FactorWindowSpec,
+) -> None:
+    result.attrs["lifecycle_schema_version"] = FORMAL_LIFECYCLE_SCHEMA_VERSION
+    result.attrs["lifecycle_projection"] = "pair_candidate_v1"
+    result.attrs["window"] = window_spec.output_token
+    result.attrs["factor_window_id"] = window_spec.window_id
+    result.attrs["factor_window_spec_hash"] = window_spec.spec_hash
+    result.attrs["child_event_window_spec_hash"] = window_spec.spec_hash
 
 
 def _time_offset(value) -> pd.Timedelta:

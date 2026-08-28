@@ -2,11 +2,13 @@ from __future__ import annotations
 
 import pandas as pd
 
+from algobench.event_prestate import build_event_prestate
 from algobench.event_windows import split_event_windows
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_lifecycle import (
     FORMAL_LIFECYCLE_COLUMNS,
     build_formal_lifecycle,
+    build_pair_lifecycle,
     write_formal_lifecycle,
 )
 
@@ -124,6 +126,54 @@ def test_formal_lifecycle_emits_only_evidence_orders_and_required_schema():
     assert lifecycle["date"].unique().tolist() == [DAY]
     assert lifecycle["code"].unique().tolist() == [CODE]
     assert lifecycle["channel_no"].unique().tolist() == [CHANNEL]
+
+
+def test_pair_lifecycle_preserves_every_pair_consumed_value():
+    windows = _synthetic_windows()
+    full = build_formal_lifecycle(windows)
+    projected = build_pair_lifecycle(
+        windows,
+        event_prestate=build_event_prestate(windows),
+    )
+
+    scalar_columns = [
+        "date",
+        "code",
+        "channel_no",
+        "order_id",
+        "submit_seq",
+        "submit_ts",
+        "side",
+        "ord_type",
+        "submit_price_tick",
+        "submit_qty",
+        "pre_best_bid_tick",
+        "pre_best_ask_tick",
+        "effective_price_tick_pre",
+        "amount_reference_price_tick_pre",
+    ]
+    pd.testing.assert_frame_equal(
+        full[scalar_columns], projected[scalar_columns], check_exact=True
+    )
+    for expected, actual in zip(full.trade_events, projected.trade_events):
+        assert actual == [
+            {"seq": event["seq"], "qty": event["qty"]} for event in expected
+        ]
+    for expected, actual in zip(full.cancel_events, projected.cancel_events):
+        assert actual == [
+            {
+                key: event[key]
+                for key in (
+                    "seq",
+                    "ts",
+                    "qty",
+                    "remaining_before",
+                    "remaining_after",
+                )
+            }
+            for event in expected
+        ]
+    assert projected.attrs["lifecycle_projection"] == "pair_candidate_v1"
 
 
 def test_partial_fill_then_cancel_has_ordered_children_and_true_terminal_event():
