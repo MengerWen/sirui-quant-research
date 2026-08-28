@@ -315,6 +315,79 @@ def test_single_day_stream_overlaps_query_drain_and_compute() -> None:
     assert result.compute_payloads_in_flight == 0
 
 
+def test_multi_day_stream_reuses_compute_pool_and_commits_each_day() -> None:
+    stream_calls: list[str] = []
+    executor_workers: list[int] = []
+    committed: list[tuple[str, tuple[str, ...]]] = []
+
+    def frame(code: str) -> pd.DataFrame:
+        return pd.DataFrame({"code": [code], "seq": [1]})
+
+    def streaming_loader(plan, **kwargs):
+        stream_calls.append(plan.date)
+        assert kwargs["arrow_threads"] == 1
+        for code in ("000001", "000002"):
+            yield RawCodeFrames(
+                date=plan.date,
+                code=code,
+                order=frame(code),
+                trade=frame(code),
+                cancel=frame(code),
+            )
+
+    def compute_executor_factory(*, max_workers: int):
+        executor_workers.append(max_workers)
+        return ThreadPoolExecutor(max_workers=max_workers)
+
+    scheduler = DailyScheduler(
+        _settings(
+            compute_workers=2,
+            compute_queue_depth=4,
+            parser_threads_per_stream=4,
+        ),
+        loader=query_plan_module.load_raw_day,
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=compute_executor_factory,
+    )
+    scheduler.streaming_loader = streaming_loader
+    scheduler.register("streaming", _Consumer("streaming"))
+    plans = [
+        QueryPlan.create(
+            day,
+            ["000001", "000002"],
+            table_parallelism=3,
+            shared_stream_parser_budget=True,
+        )
+        for day in ("2024-01-02", "2024-01-03")
+    ]
+
+    result = scheduler.run(
+        plans,
+        on_day_complete=lambda date, records: committed.append(
+            (date.date, tuple(record.code for record in records))
+        ),
+    )
+
+    assert stream_calls == ["2024-01-02", "2024-01-03"]
+    assert executor_workers == [2]
+    assert [record.status for record in result.dates] == ["done", "done"]
+    assert [record.date for record in result.tasks] == [
+        "2024-01-02",
+        "2024-01-02",
+        "2024-01-03",
+        "2024-01-03",
+    ]
+    assert committed == [
+        ("2024-01-02", ("000001", "000002")),
+        ("2024-01-03", ("000001", "000002")),
+    ]
+    assert result.max_materialized_days_observed == 1
+    assert result.submitted_stock_frames == 4
+    assert result.completed_stock_frames_released == 4
+    assert result.compute_payloads_in_flight == 0
+    assert all(record.payload is None for record in result.tasks)
+
+
 def test_heavy_codes_are_submitted_first_but_results_remain_code_sorted() -> None:
     plan = QueryPlan.create(
         "2024-01-02",
