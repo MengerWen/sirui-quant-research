@@ -35,4 +35,5 @@ outputs/
 # Local Codex launchers, isolated test roots, and one-off diagnostics
 /.codex-launchers/
 **/.codex-pytest*/
+**/.codex-test-temp*/
 /scripts/.codex_*.py

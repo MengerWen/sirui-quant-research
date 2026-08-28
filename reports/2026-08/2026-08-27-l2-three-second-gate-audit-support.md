@@ -15,26 +15,26 @@
 
 ## 2. 当前三秒合同的精确语义
 
-正式配置把 `pair_candidate_window_seconds` 固定为 `3.0`，把 `pair_candidate_window_events` 固定为 `null`，并对 `cancel_first` 与 `replace_first` 同时启用；数量硬门为 cancelled/residual 两种参考口径中较有利者的 10%，普通限价单没有价格距离硬门。[配置](../因子/algobench/configs/formal_logic_intraday_open5m_2025_2026h1_v1.yaml#L28-L40)
+正式配置把 `pair_candidate_window_seconds` 固定为 `3.0`，把 `pair_candidate_window_events` 固定为 `null`，并对 `cancel_first` 与 `replace_first` 同时启用；数量硬门为 cancelled/residual 两种参考口径中较有利者的 10%，普通限价单没有价格距离硬门。[配置](../../因子/algobench/configs/formal_logic_intraday_open5m_2025_2026h1_v1.yaml#L28-L40)
 
-候选生成器先在撤单时间前后按闭区间枚举订单；只有 `event_horizon` 非空时才与事件序号窗口取交集。当前事件门为空，所以事件差只被记录，不参与资格判断。[formal_pairing.py](../因子/algobench/src/algobench/formal_pairing.py#L1594-L1629)
+候选生成器先在撤单时间前后按闭区间枚举订单；只有 `event_horizon` 非空时才与事件序号窗口取交集。当前事件门为空，所以事件差只被记录，不参与资格判断。[formal_pairing.py](../../因子/algobench/src/algobench/formal_pairing.py#L1594-L1629)
 
-正式候选表本身已经保存 `abs_delta_t_seconds` 与 `abs_delta_event_count`，还保存两端订单标识、序号、时间、`sequence_mode`、数量距离和价格距离等字段。[formal_pairing.py](../因子/algobench/src/algobench/formal_pairing.py#L94-L153) 三秒边界是包含式的；现有测试还明确锁定：事件门为空时，三秒内事件差超过十万的候选仍应被接受。[test_formal_pairing.py](../因子/algobench/tests/test_formal_pairing.py#L231-L266)
+正式候选表本身已经保存 `abs_delta_t_seconds` 与 `abs_delta_event_count`，还保存两端订单标识、序号、时间、`sequence_mode`、数量距离和价格距离等字段。[formal_pairing.py](../../因子/algobench/src/algobench/formal_pairing.py#L94-L153) 三秒边界是包含式的；现有测试还明确锁定：事件门为空时，三秒内事件差超过十万的候选仍应被接受。[test_formal_pairing.py](../../因子/algobench/tests/test_formal_pairing.py#L231-L266)
 
 同一个对称三秒窗承载两种不同关系：
 
 - `cancel_first`：新订单在撤单之后申报；
 - `replace_first`：新订单在旧单撤销前已经申报，并要求撤销时仍存活或已经发生交易。
 
-二者的判定在同一候选批次中完成，最终才写入 `sequence_mode`。[formal_pairing.py](../因子/algobench/src/algobench/formal_pairing.py#L3095-L3112) 这意味着当前三秒并不只表示“撤单后的响应延迟”，还同时表示“先报后撤的重叠期”。
+二者的判定在同一候选批次中完成，最终才写入 `sequence_mode`。[formal_pairing.py](../../因子/algobench/src/algobench/formal_pairing.py#L3095-L3112) 这意味着当前三秒并不只表示“撤单后的响应延迟”，还同时表示“先报后撤的重叠期”。
 
 ## 3. 三秒的来源不是数据定标
 
-参数语义配置把这个参数的 calibrator 直接声明为 `fixed_three_seconds`，固定值为 `3.0`；事件距离则声明为仅审计、不设事件门。[formal_parameter_semantics_intraday_2026q2_v4.yaml](../因子/algobench/configs/formal_parameter_semantics_intraday_2026q2_v4.yaml#L63-L82)
+参数语义配置把这个参数的 calibrator 直接声明为 `fixed_three_seconds`，固定值为 `3.0`；事件距离则声明为仅审计、不设事件门。[formal_parameter_semantics_intraday_2026q2_v4.yaml](../../因子/algobench/configs/formal_parameter_semantics_intraday_2026q2_v4.yaml#L63-L82)
 
-历史实施计划给出的理由是把旧 300 秒候选窗缩到前后 3 秒，在均匀事件密度假设下机械减少约 30 倍候选，从而减少 overlap、Arrow、score、reducer 和 Response 成本。[历史性能计划](2026-07-27-开盘前三分钟连续评分可行性重构实施计划.md#L2944-L2958) 这构成明确的性能理由，但不是行为识别证据。
+历史实施计划给出的理由是把旧 300 秒候选窗缩到前后 3 秒，在均匀事件密度假设下机械减少约 30 倍候选，从而减少 overlap、Arrow、score、reducer 和 Response 成本。[历史性能计划](../../PLAN/2026-07-27-开盘前三分钟连续评分可行性重构实施计划.md#L2944-L2958) 这构成明确的性能理由，但不是行为识别证据。
 
-旧的候选门校准脚本在读取研究配置后，先强制要求时间窗必须恰好三秒、事件门必须为空，才继续运行。[calibrate_candidate_gates.py](../scripts/calibrate_candidate_gates.py#L145-L166) 旧 structural quality 又使用硬编码的 `exp(-wall/3 - event/1000 - ...)`。[formal_candidate_gate_calibration.py](../因子/algobench/src/algobench/formal_candidate_gate_calibration.py#L1789-L1807) 因而旧校准结果不能反过来证明三秒正确，否则会形成“先假设三秒，再用三秒截断和三秒尺度的数据确认三秒”的循环。
+旧的候选门校准脚本在读取研究配置后，先强制要求时间窗必须恰好三秒、事件门必须为空，才继续运行。[calibrate_candidate_gates.py](../../scripts/calibrate_candidate_gates.py#L145-L166) 旧 structural quality 又使用硬编码的 `exp(-wall/3 - event/1000 - ...)`。[formal_candidate_gate_calibration.py](../../因子/algobench/src/algobench/formal_candidate_gate_calibration.py#L1789-L1807) 因而旧校准结果不能反过来证明三秒正确，否则会形成“先假设三秒，再用三秒截断和三秒尺度的数据确认三秒”的循环。
 
 ## 4. 服务器现有真实数据证据
 
@@ -58,7 +58,7 @@ algobench/derived_day_buckets/formal_derived_day_buckets_v1/
     gate_calibration_candidates/bucket=*.parquet
 ```
 
-`GateCalibrationCandidateSink` 的设计目标就是保存候选门研究需要的因果字段，并在元数据中登记 `return_labels_read: false`。[formal_derived_fragments.py](../因子/algobench/src/algobench/formal_derived_fragments.py#L172-L228) 写出描述还登记来源 pair schema、fingerprint 与实际持久化列。[formal_derived_fragments.py](../因子/algobench/src/algobench/formal_derived_fragments.py#L300-L315)
+`GateCalibrationCandidateSink` 的设计目标就是保存候选门研究需要的因果字段，并在元数据中登记 `return_labels_read: false`。[formal_derived_fragments.py](../../因子/algobench/src/algobench/formal_derived_fragments.py#L172-L228) 写出描述还登记来源 pair schema、fingerprint 与实际持久化列。[formal_derived_fragments.py](../../因子/algobench/src/algobench/formal_derived_fragments.py#L300-L315)
 
 ### 4.2 五日总体漏斗
 
@@ -135,19 +135,19 @@ gate_calibration_candidates/bucket=000.parquet
 
 ### 5.1 可以直接复用
 
-1. **三秒内候选结构描述。** `gate_calibration_candidates` 已含 `sequence_mode`、wall/event gap、数量/价格距离、anchor 和 replacement 标识，可直接统计三秒内分布、候选拥挤度以及股票活动度异质性；这些列的投影定义见 [formal_calibration_sufficient.py](../因子/algobench/src/algobench/formal_calibration_sufficient.py#L78-L147)。
+1. **三秒内候选结构描述。** `gate_calibration_candidates` 已含 `sequence_mode`、wall/event gap、数量/价格距离、anchor 和 replacement 标识，可直接统计三秒内分布、候选拥挤度以及股票活动度异质性；这些列的投影定义见 [formal_calibration_sufficient.py](../../因子/algobench/src/algobench/formal_calibration_sufficient.py#L78-L147)。
 
-2. **候选生成和流式执行模块。** `formal_pairing.py` 已参数化支持 wall limit 与非空 event limit，不必重写配对因果语义。正式持久化路径也有清晰的 `code/date/components.parquet` 结构。[paths.py](../因子/algobench/src/algobench/paths.py#L375-L404)
+2. **候选生成和流式执行模块。** `formal_pairing.py` 已参数化支持 wall limit 与非空 event limit，不必重写配对因果语义。正式持久化路径也有清晰的 `code/date/components.parquet` 结构。[paths.py](../../因子/algobench/src/algobench/paths.py#L375-L404)
 
-3. **训练期紧凑产物基础设施。** execution plan 已区分 full、shadow、sufficient，后两者可创建 calibration sink 而不必长期保留全量 pair。[formal_pair_execution.py](../因子/algobench/src/algobench/formal_pair_execution.py#L34-L75)
+3. **训练期紧凑产物基础设施。** execution plan 已区分 full、shadow、sufficient，后两者可创建 calibration sink 而不必长期保留全量 pair。[formal_pair_execution.py](../../因子/algobench/src/algobench/formal_pair_execution.py#L34-L75)
 
-4. **完整日期、窗口和日级运行框架。** 现有 cancel-lag 研究已经固定 `2024-01-02—2026-06-30`、`[09:30,09:35)` 和 10ms bin。[open5m_cancel_lag_szse_2024_2026q2_v1.yaml](../因子/algobench/configs/open5m_cancel_lag_szse_2024_2026q2_v1.yaml#L1-L12) 对应 runner 已校验 601 个交易日及 `242/243/116` 年度计数，并实现日级 universe、Doris 日循环、resume 与进度证据。[run_open5m_cancel_lag_szse_history.py](../scripts/run_open5m_cancel_lag_szse_history.py#L48-L106) [run_open5m_cancel_lag_szse_history.py](../scripts/run_open5m_cancel_lag_szse_history.py#L309-L370)
+4. **完整日期、窗口和日级运行框架。** 现有 cancel-lag 研究已经固定 `2024-01-02—2026-06-30`、`[09:30,09:35)` 和 10ms bin。[open5m_cancel_lag_szse_2024_2026q2_v1.yaml](../../因子/algobench/configs/open5m_cancel_lag_szse_2024_2026q2_v1.yaml#L1-L12) 对应 runner 已校验 601 个交易日及 `242/243/116` 年度计数，并实现日级 universe、Doris 日循环、resume 与进度证据。[run_open5m_cancel_lag_szse_history.py](../../scripts/run_open5m_cancel_lag_szse_history.py#L48-L106) [run_open5m_cancel_lag_szse_history.py](../../scripts/run_open5m_cancel_lag_szse_history.py#L309-L370)
 
 ### 5.2 不能用于判断三秒边界
 
 1. **任何现有三秒候选表或充分统计。** 它们看不到 `abs_delta_t_seconds > 3`，故无法估计漏失量、门外超额关联或三秒处的真实断点。
 
-2. **全历史 490 因子结果。** 正式 stream/sufficient 设计有意要求全量 pair 目录不存在。[历史性能计划](2026-07-27-开盘前三分钟连续评分可行性重构实施计划.md#L2935-L2938) 服务器正式入口：
+2. **全历史 490 因子结果。** 正式 stream/sufficient 设计有意要求全量 pair 目录不存在。[历史性能计划](../../PLAN/2026-07-27-开盘前三分钟连续评分可行性重构实施计划.md#L2935-L2938) 服务器正式入口：
 
    ```text
    /home/wenjie/hdd-store/outputs/sirui/formal-results/01_formal_results/
@@ -231,7 +231,7 @@ R_s(\Delta t,\Delta n)
 6. **流式与 reference 精确一致**：选择少量真实股票日，用现有 materialized reference 与新 streaming sink 比较二维 histogram、anchor 候选数、winner 和 margin 的 exact hash。
 7. **actual/background 同构**：二者除 replacement stream rotation 外，使用完全一致的 universe、gate、bin、overlap 和 scorer；background 不得读取另一套数据列。
 8. **分项守恒**：`raw enumerated = basic rejected + quantity rejected + overlap checked`，`overlap checked = overlap rejected + accepted`；sequence、side、lane、活动度分层合计回到总体。
-9. **无逐边泄漏**：正式审计只保存 histogram、anchor-level compact summary 与 manifest；禁止保存可重建完整原始 L2 的逐笔行，遵守 [storage-boundary.md](../docs/storage-boundary.md#L29-L37)。
+9. **无逐边泄漏**：正式审计只保存 histogram、anchor-level compact summary 与 manifest；禁止保存可重建完整原始 L2 的逐笔行，遵守 [storage-boundary.md](../../docs/storage-boundary.md#L29-L37)。
 10. **资源与退出**：guard exit code 为 0、无 OOM/watchdog、launcher 与业务进程退出、server checkout clean、scratch 无未提交 generation。
 
 ## 8. 对下一步实现的最小建议
