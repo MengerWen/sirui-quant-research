@@ -4,7 +4,8 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor
+from collections import deque
+from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import lru_cache
@@ -132,6 +133,9 @@ CALIBRATION_SUMMARY_STREAM_COLUMNS = (
     "bbo_distance_ticks",
     "special_marketability_tick_gap",
 )
+LARGE_STOCK_EVENT_THRESHOLD = 500_000
+LARGE_STOCK_CANDIDATE_BATCH_WORKERS = 12
+LARGE_STOCK_CALIBRATION_REDUCE_WORKERS = 4
 REMOTE_HOT_FILESYSTEMS = {
     "cifs",
     "fuse.s3fs",
@@ -838,6 +842,14 @@ class _StreamingCalibrationResult:
     fragment_path: str | None = None
 
 
+@dataclass(frozen=True)
+class _CalibrationBatchSummary:
+    candidate_count: int
+    sequence_counts: Mapping[str, int]
+    counts: Mapping[str, Mapping[str, int]]
+    histograms: Mapping[str, tuple[np.ndarray, np.ndarray]]
+
+
 class _StreamingCalibrationSummarySink:
     """Compute exact stock-day histograms without retaining candidate rows."""
 
@@ -853,12 +865,43 @@ class _StreamingCalibrationSummarySink:
         code: str,
         config: FullPeriodCalibrationConfig,
         compute_fingerprint: bool = False,
+        reduce_workers: int = 1,
+        reduce_queue_depth: int | None = None,
     ) -> None:
         del scratch_root, run_id
         self._date = pd.Timestamp(date).date().isoformat()
         self._code = str(code).zfill(6)
         self._config = config
         self._compute_fingerprint = bool(compute_fingerprint)
+        if (
+            isinstance(reduce_workers, bool)
+            or int(reduce_workers) != reduce_workers
+            or int(reduce_workers) <= 0
+        ):
+            raise ValueError("reduce_workers must be a positive integer")
+        self._reduce_workers = int(reduce_workers)
+        if self._compute_fingerprint and self._reduce_workers != 1:
+            raise ValueError(
+                "candidate-row fingerprints require ordered single-worker reduction"
+            )
+        self._reduce_queue_depth = (
+            self._reduce_workers * 2
+            if reduce_queue_depth is None
+            else int(reduce_queue_depth)
+        )
+        if self._reduce_queue_depth < self._reduce_workers:
+            raise ValueError(
+                "reduce_queue_depth must be at least reduce_workers"
+            )
+        self._reduce_executor = (
+            ThreadPoolExecutor(
+                max_workers=self._reduce_workers,
+                thread_name_prefix="calibration-summary",
+            )
+            if self._reduce_workers > 1
+            else None
+        )
+        self._pending_reductions: deque[Future[_CalibrationBatchSummary]] = deque()
         self._histograms: dict[str, dict[float, int]] = {
             name: {}
             for name in config.scale_names
@@ -897,24 +940,30 @@ class _StreamingCalibrationSummarySink:
             self._hasher.update(
                 view.pandas_row_hash_bytes(OPEN5M_KERNEL_CALIBRATION_COLUMNS)
             )
+        if self._reduce_executor is None:
+            self._merge_batch_summary(self._reduce_view(view))
+            return
+        self._pending_reductions.append(
+            self._reduce_executor.submit(self._reduce_view, view)
+        )
+        if len(self._pending_reductions) >= self._reduce_queue_depth:
+            self._merge_batch_summary(
+                self._pending_reductions.popleft().result()
+            )
+
+    def _reduce_view(self, view: object) -> _CalibrationBatchSummary:
         sequence = _view_numpy(view, "sequence_mode").astype(str, copy=False)
         cancel_first = sequence == "cancel_first"
         replace_first = sequence == "replace_first"
         if int(np.count_nonzero(cancel_first | replace_first)) != len(sequence):
             raise ValueError("calibration summary contains unsupported sequence values")
-        self._sequence_counts["cancel_first"] += int(
-            np.count_nonzero(cancel_first)
-        )
-        self._sequence_counts["replace_first"] += int(
-            np.count_nonzero(replace_first)
-        )
         lanes = _view_numpy(view, "price_gate_lane").astype(str, copy=False)
         ordinary_lane = lanes == "limit_tick"
         special_lane = lanes == "special_or_marketable"
         if int(np.count_nonzero(ordinary_lane | special_lane)) != len(lanes):
             raise ValueError("calibration summary contains unsupported price lanes")
-        size = int(len(sequence))
-        self._candidate_count += size
+        counts: dict[str, dict[str, int]] = {}
+        histograms: dict[str, tuple[np.ndarray, np.ndarray]] = {}
         for name, (source_column, lane) in self._config.scale_contract.items():
             physical_column = (
                 "quantity_distance_fraction"
@@ -941,17 +990,75 @@ class _StreamingCalibrationSummarySink:
                 raise ValueError(f"unsupported calibration lane: {lane}")
             finite = np.isfinite(selected)
             positive = selected[finite & (selected > 0.0)]
-            counter = self._counts[name]
-            counter["positive"] += int(positive.size)
-            counter["zero"] += int(np.count_nonzero(finite & (selected == 0.0)))
-            counter["missing"] += int(np.count_nonzero(~finite))
+            counts[name] = {
+                "positive": int(positive.size),
+                "zero": int(np.count_nonzero(finite & (selected == 0.0))),
+                "missing": int(np.count_nonzero(~finite)),
+            }
             if positive.size:
-                self._add_positive(name, positive)
+                if name == "theta_events":
+                    integers = positive.astype(np.int64, copy=False)
+                    if not np.array_equal(
+                        positive,
+                        integers.astype(np.float64),
+                    ):
+                        raise ValueError(
+                            "abs_delta_event_count must be integer-valued"
+                        )
+                    dense_counts = np.bincount(integers)
+                    unique = np.flatnonzero(dense_counts).astype(
+                        np.float64,
+                        copy=False,
+                    )
+                    value_counts = dense_counts[unique.astype(np.int64)]
+                else:
+                    unique, value_counts = np.unique(
+                        positive,
+                        return_counts=True,
+                    )
+                histograms[name] = (unique, value_counts)
+        return _CalibrationBatchSummary(
+            candidate_count=int(len(sequence)),
+            sequence_counts={
+                "cancel_first": int(np.count_nonzero(cancel_first)),
+                "replace_first": int(np.count_nonzero(replace_first)),
+            },
+            counts=counts,
+            histograms=histograms,
+        )
+
+    def _merge_batch_summary(self, batch: _CalibrationBatchSummary) -> None:
+        self._candidate_count += batch.candidate_count
+        for name, count in batch.sequence_counts.items():
+            self._sequence_counts[name] += int(count)
+        for name, counter in batch.counts.items():
+            for kind, count in counter.items():
+                self._counts[name][kind] += int(count)
+        for name, (unique, counts) in batch.histograms.items():
+            if name == "theta_events":
+                positions = unique.astype(np.int64, copy=False)
+                if positions.size:
+                    required = int(positions[-1]) + 1
+                    if required > len(self._event_histogram):
+                        self._event_histogram.resize(required, refcheck=False)
+                    self._event_histogram[positions] += counts
+                continue
+            histogram = self._histograms[name]
+            for value, count in zip(unique, counts, strict=True):
+                key = float(value)
+                histogram[key] = histogram.get(key, 0) + int(count)
 
     def finish(self, *, stats: object) -> object:
         del stats
         if not self._begun:
             raise RuntimeError("streaming calibration summary sink is not active")
+        while self._pending_reductions:
+            self._merge_batch_summary(
+                self._pending_reductions.popleft().result()
+            )
+        if self._reduce_executor is not None:
+            self._reduce_executor.shutdown(wait=True, cancel_futures=False)
+            self._reduce_executor = None
         summary: dict[str, object] = {
             "date": self._date,
             "code": self._code,
@@ -985,6 +1092,12 @@ class _StreamingCalibrationSummarySink:
 
     def abort(self, exc: BaseException) -> None:
         del exc
+        for future in self._pending_reductions:
+            future.cancel()
+        self._pending_reductions.clear()
+        if self._reduce_executor is not None:
+            self._reduce_executor.shutdown(wait=True, cancel_futures=True)
+            self._reduce_executor = None
         self._histograms.clear()
         self._event_histogram = np.zeros(0, dtype=np.int64)
         self.result = None
@@ -994,22 +1107,6 @@ class _StreamingCalibrationSummarySink:
             len(histogram) * 32 for histogram in self._histograms.values()
         )
         return int(self._event_histogram.nbytes + mapping_bytes)
-
-    def _add_positive(self, name: str, values: np.ndarray) -> None:
-        if name == "theta_events":
-            integers = values.astype(np.int64, copy=False)
-            if not np.array_equal(values, integers.astype(np.float64)):
-                raise ValueError("abs_delta_event_count must be integer-valued")
-            counts = np.bincount(integers)
-            if len(counts) > len(self._event_histogram):
-                self._event_histogram.resize(len(counts), refcheck=False)
-            self._event_histogram[: len(counts)] += counts
-            return
-        unique, counts = np.unique(values, return_counts=True)
-        histogram = self._histograms[name]
-        for value, count in zip(unique, counts, strict=True):
-            key = float(value)
-            histogram[key] = histogram.get(key, 0) + int(count)
 
     def _positive_median(self, name: str, positive_count: int) -> float:
         if positive_count <= 0:
@@ -1197,6 +1294,13 @@ class CalibrationStockDayConsumer:
             self.candidate_retention_policy == CANDIDATE_RETENTION_ALL
             or str(item.date) in self.audit_dates
         )
+        large_stock = len(events.frame) >= LARGE_STOCK_EVENT_THRESHOLD
+        candidate_batch_workers = (
+            LARGE_STOCK_CANDIDATE_BATCH_WORKERS if large_stock else 1
+        )
+        calibration_reduce_workers = (
+            LARGE_STOCK_CALIBRATION_REDUCE_WORKERS if large_stock else 1
+        )
         if retain_candidates:
             fragment_sink = make_open5m_kernel_calibration_sink(
                 self.scratch_root,
@@ -1219,6 +1323,7 @@ class CalibrationStockDayConsumer:
                 code=str(item.code),
                 config=config,
                 compute_fingerprint=False,
+                reduce_workers=calibration_reduce_workers,
             )
             downstream_sink = _ArchivedStreamingCalibrationSink(
                 fragment_sink, summary_sink
@@ -1230,6 +1335,7 @@ class CalibrationStockDayConsumer:
                 date=str(item.date),
                 code=str(item.code),
                 config=config,
+                reduce_workers=calibration_reduce_workers,
             )
         sink = _TimedCalibrationSink(downstream_sink)
         window = _load_open5m_window_cached()
@@ -1253,6 +1359,8 @@ class CalibrationStockDayConsumer:
                 compute_pair_logical_fingerprint=False,
                 collect_pair_replacement_order_ids=False,
                 full_pair_enumeration_audit=False,
+                pair_candidate_batch_workers=candidate_batch_workers,
+                pair_candidate_batch_queue_depth=candidate_batch_workers,
                 event_prestate_projected_columns=PAIR_CANDIDATE_PRESTATE_COLUMNS,
                 event_prestate_emitted_legs=PAIR_CANDIDATE_PRESTATE_LEGS,
                 build_pair_stock_context_on_return=False,

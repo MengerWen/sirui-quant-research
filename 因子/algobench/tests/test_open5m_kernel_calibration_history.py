@@ -164,13 +164,14 @@ def test_streaming_stock_day_summary_is_exact_and_batch_invariant(tmp_path):
         frame, config=config
     )
 
-    def run(parts):
+    def run(parts, *, reduce_workers=1):
         sink = runner._StreamingCalibrationSummarySink(
             tmp_path,
             run_id="calibration_streaming_test",
             date="2024-01-02",
             code="000001",
             config=config,
+            reduce_workers=reduce_workers,
         )
         sink.begin(
             schema=runner.pa.schema([]),
@@ -186,9 +187,15 @@ def test_streaming_stock_day_summary_is_exact_and_batch_invariant(tmp_path):
 
     whole = run((frame,))
     split = run((frame.iloc[:1], frame.iloc[1:]))
+    parallel = run(
+        (frame.iloc[:1], frame.iloc[1:2], frame.iloc[2:]),
+        reduce_workers=2,
+    )
     assert dict(whole.summary) == expected
     assert dict(split.summary) == expected
+    assert dict(parallel.summary) == expected
     assert whole.logical_fingerprint == split.logical_fingerprint
+    assert whole.logical_fingerprint == parallel.logical_fingerprint
     assert len(whole.logical_fingerprint) == 64
     assert whole.logical_fingerprint_kind == "sufficient_histograms_v1"
 

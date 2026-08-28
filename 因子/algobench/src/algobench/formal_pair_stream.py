@@ -7,6 +7,8 @@ consume the same immutable accepted batches.
 
 from __future__ import annotations
 
+from collections import deque
+from concurrent.futures import Future, ThreadPoolExecutor
 from dataclasses import dataclass, fields, replace
 import hashlib
 import math
@@ -790,6 +792,8 @@ def produce_pair_candidate_stream(
     telemetry_enabled: bool = True,
     projected_columns: Sequence[str] | None = None,
     full_enumeration_audit: bool = True,
+    candidate_batch_workers: int = 1,
+    candidate_batch_queue_depth: int | None = None,
 ) -> PairCandidateStreamResult:
     """Enumerate accepted candidates once and fan out bounded Arrow batches."""
 
@@ -817,6 +821,22 @@ def produce_pair_candidate_stream(
         )
     if not isinstance(batch_config, pairing.PairCandidateBatchConfig):
         raise TypeError("batch_config must be PairCandidateBatchConfig")
+    if (
+        isinstance(candidate_batch_workers, bool)
+        or int(candidate_batch_workers) != candidate_batch_workers
+        or int(candidate_batch_workers) <= 0
+    ):
+        raise ValueError("candidate_batch_workers must be a positive integer")
+    candidate_workers = int(candidate_batch_workers)
+    candidate_queue_depth = (
+        candidate_workers * 2
+        if candidate_batch_queue_depth is None
+        else int(candidate_batch_queue_depth)
+    )
+    if candidate_queue_depth < candidate_workers:
+        raise ValueError(
+            "candidate_batch_queue_depth must be at least candidate_batch_workers"
+        )
     orders = pairing._prepare_order_columns(lifecycle)
     artifact_date = orders.date or (
         pd.Timestamp(date).date().isoformat() if date is not None else ""
@@ -910,6 +930,8 @@ def produce_pair_candidate_stream(
             if full_enumeration_audit
             else "group_prefiltered_v1"
         ),
+        "pair_candidate_batch_workers": candidate_workers,
+        "pair_candidate_batch_queue_depth": candidate_queue_depth,
     }
     dispatcher = _PairSinkDispatcher(
         sinks,
@@ -991,6 +1013,112 @@ def produce_pair_candidate_stream(
         enumeration_qty_gate_rejected_count += audit.qty_gate_rejected_count
 
     output_anchor_by_key: dict[tuple[int, int], int] = {}
+
+    def build_candidate_batch(
+        cancel_positions: np.ndarray,
+        replacement_positions: np.ndarray,
+        wall_limit_ns: int,
+    ) -> pairing._CandidateBatchResult:
+        return pairing._candidate_record_batch(
+            orders,
+            cancels,
+            child_lookup,
+            cancel_positions=cancel_positions,
+            replacement_positions=replacement_positions,
+            cancel_segments=cancel_segments,
+            order_segments=order_segments,
+            cancel_spreads=cancel_spreads,
+            wall_limit_ns=wall_limit_ns,
+            event_limit=event_limit,
+            candidate_gate_config=gate_config,
+            quote_tick_metadata=quote_metadata,
+            indices_prefiltered=True,
+            projected_columns=stream_columns,
+            encode_arrow=not dispatcher.accepts_array_views,
+        )
+
+    def consume_candidate_batch(candidate: pairing._CandidateBatchResult) -> None:
+        nonlocal basic_rejected_count
+        nonlocal segment_rejected_count
+        nonlocal missing_segment_rejected_count
+        nonlocal qty_gate_rejected_count
+        nonlocal quantity_unobservable_rejected_count
+        nonlocal quantity_distance_rejected_count
+        nonlocal ordinary_price_unobservable_rejected_count
+        nonlocal limit_price_gate_rejected_count
+        nonlocal special_price_unobservable_rejected_count
+        nonlocal gate_accepted_count
+        nonlocal overlap_checked_count
+        nonlocal overlap_lookup_seconds
+        nonlocal gate_seconds
+        nonlocal arrow_encode_seconds
+        nonlocal dispatch_seconds
+        nonlocal candidate_row_count
+        nonlocal batch_count
+        nonlocal max_output_batch_rows
+        nonlocal arrow_bytes
+        nonlocal replace_first_live_count
+        nonlocal replace_first_traded_count
+        _merge_price_tick_accumulator(
+            price_tick_telemetry,
+            candidate.price_tick_telemetry,
+        )
+        basic_rejected_count += candidate.basic_rejected_count
+        segment_rejected_count += candidate.segment_rejected_count
+        missing_segment_rejected_count += candidate.missing_segment_rejected_count
+        qty_gate_rejected_count += candidate.qty_gate_rejected_count
+        quantity_unobservable_rejected_count += (
+            candidate.quantity_unobservable_rejected_count
+        )
+        quantity_distance_rejected_count += (
+            candidate.quantity_distance_rejected_count
+        )
+        ordinary_price_unobservable_rejected_count += (
+            candidate.ordinary_price_unobservable_rejected_count
+        )
+        limit_price_gate_rejected_count += candidate.limit_price_gate_rejected_count
+        special_price_unobservable_rejected_count += (
+            candidate.special_price_unobservable_rejected_count
+        )
+        gate_accepted_count += candidate.gate_accepted_count
+        overlap_checked_count += candidate.overlap_checked_count
+        overlap_lookup_seconds += candidate.overlap_lookup_seconds
+        gate_seconds += candidate.gate_seconds
+        arrow_encode_seconds += candidate.arrow_encode_seconds
+        row_count = len(candidate.accepted_cancel_positions)
+        if row_count == 0:
+            return
+        for cancel_position in np.unique(candidate.accepted_cancel_positions):
+            old_position = int(cancels.cancel_old_position[cancel_position])
+            key = (
+                int(orders.order_id[old_position]),
+                int(cancels.cancel_seq[cancel_position]),
+            )
+            previous = output_anchor_by_key.setdefault(key, int(cancel_position))
+            if previous != int(cancel_position):
+                raise ValueError(
+                    "pair candidate construction produced duplicate edge keys"
+                )
+        if candidate.view_arrays is not None:
+            view = pairing.PairCandidateBatchView.from_arrays(
+                candidate.view_arrays,
+                metadata=metadata,
+            )
+            dispatch_seconds += dispatcher.consume_view(view)
+            batch_bytes = int(
+                sum(values.nbytes for values in candidate.view_arrays.values())
+            )
+        else:
+            batch = candidate.batch
+            dispatch_seconds += dispatcher.consume(batch)
+            batch_bytes = int(batch.nbytes)
+        candidate_row_count += row_count
+        batch_count += 1
+        max_output_batch_rows = max(max_output_batch_rows, row_count)
+        arrow_bytes += batch_bytes
+        replace_first_live_count += candidate.replace_first_live_count
+        replace_first_traded_count += candidate.replace_first_traded_count
+
     try:
         dispatcher.begin(
             schema=stream_schema,
@@ -1013,93 +1141,56 @@ def produce_pair_candidate_stream(
                     full_enumeration_audit=full_enumeration_audit,
                 )
             )
-            while True:
-                enumeration_started = time.perf_counter()
-                try:
-                    cancel_positions, replacement_positions = next(windows)
-                except StopIteration:
-                    window_enumeration_seconds += time.perf_counter() - enumeration_started
-                    break
-                window_enumeration_seconds += time.perf_counter() - enumeration_started
-                max_raw_pair_count = max(max_raw_pair_count, len(cancel_positions))
-                candidate = pairing._candidate_record_batch(
-                    orders,
-                    cancels,
-                    child_lookup,
-                    cancel_positions=cancel_positions,
-                    replacement_positions=replacement_positions,
-                    cancel_segments=cancel_segments,
-                    order_segments=order_segments,
-                    cancel_spreads=cancel_spreads,
-                    wall_limit_ns=wall_limit_ns,
-                    event_limit=event_limit,
-                    candidate_gate_config=gate_config,
-                    quote_tick_metadata=quote_metadata,
-                    indices_prefiltered=True,
-                    projected_columns=stream_columns,
-                    encode_arrow=not dispatcher.accepts_array_views,
+            executor = (
+                ThreadPoolExecutor(
+                    max_workers=candidate_workers,
+                    thread_name_prefix="pair-candidate",
                 )
-                _merge_price_tick_accumulator(
-                    price_tick_telemetry,
-                    candidate.price_tick_telemetry,
-                )
-                basic_rejected_count += candidate.basic_rejected_count
-                segment_rejected_count += candidate.segment_rejected_count
-                missing_segment_rejected_count += candidate.missing_segment_rejected_count
-                qty_gate_rejected_count += candidate.qty_gate_rejected_count
-                quantity_unobservable_rejected_count += (
-                    candidate.quantity_unobservable_rejected_count
-                )
-                quantity_distance_rejected_count += (
-                    candidate.quantity_distance_rejected_count
-                )
-                ordinary_price_unobservable_rejected_count += (
-                    candidate.ordinary_price_unobservable_rejected_count
-                )
-                limit_price_gate_rejected_count += (
-                    candidate.limit_price_gate_rejected_count
-                )
-                special_price_unobservable_rejected_count += (
-                    candidate.special_price_unobservable_rejected_count
-                )
-                gate_accepted_count += candidate.gate_accepted_count
-                overlap_checked_count += candidate.overlap_checked_count
-                overlap_lookup_seconds += candidate.overlap_lookup_seconds
-                gate_seconds += candidate.gate_seconds
-                arrow_encode_seconds += candidate.arrow_encode_seconds
-                row_count = len(candidate.accepted_cancel_positions)
-                if row_count == 0:
-                    continue
-                for cancel_position in np.unique(candidate.accepted_cancel_positions):
-                    old_position = int(cancels.cancel_old_position[cancel_position])
-                    key = (
-                        int(orders.order_id[old_position]),
-                        int(cancels.cancel_seq[cancel_position]),
-                    )
-                    previous = output_anchor_by_key.setdefault(key, int(cancel_position))
-                    if previous != int(cancel_position):
-                        raise ValueError(
-                            "pair candidate construction produced duplicate edge keys"
+                if candidate_workers > 1
+                else None
+            )
+            pending: deque[Future[pairing._CandidateBatchResult]] = deque()
+            try:
+                while True:
+                    enumeration_started = time.perf_counter()
+                    try:
+                        cancel_positions, replacement_positions = next(windows)
+                    except StopIteration:
+                        window_enumeration_seconds += (
+                            time.perf_counter() - enumeration_started
                         )
-                if candidate.view_arrays is not None:
-                    view = pairing.PairCandidateBatchView.from_arrays(
-                        candidate.view_arrays,
-                        metadata=metadata,
+                        break
+                    window_enumeration_seconds += (
+                        time.perf_counter() - enumeration_started
                     )
-                    dispatch_seconds += dispatcher.consume_view(view)
-                    batch_bytes = int(
-                        sum(values.nbytes for values in candidate.view_arrays.values())
+                    max_raw_pair_count = max(
+                        max_raw_pair_count,
+                        len(cancel_positions),
                     )
-                else:
-                    batch = candidate.batch
-                    dispatch_seconds += dispatcher.consume(batch)
-                    batch_bytes = int(batch.nbytes)
-                candidate_row_count += row_count
-                batch_count += 1
-                max_output_batch_rows = max(max_output_batch_rows, row_count)
-                arrow_bytes += batch_bytes
-                replace_first_live_count += candidate.replace_first_live_count
-                replace_first_traded_count += candidate.replace_first_traded_count
+                    if executor is None:
+                        consume_candidate_batch(
+                            build_candidate_batch(
+                                cancel_positions,
+                                replacement_positions,
+                                wall_limit_ns,
+                            )
+                        )
+                    else:
+                        pending.append(
+                            executor.submit(
+                                build_candidate_batch,
+                                cancel_positions,
+                                replacement_positions,
+                                wall_limit_ns,
+                            )
+                        )
+                        if len(pending) >= candidate_queue_depth:
+                            consume_candidate_batch(pending.popleft().result())
+                while pending:
+                    consume_candidate_batch(pending.popleft().result())
+            finally:
+                if executor is not None:
+                    executor.shutdown(wait=True, cancel_futures=True)
         basic_rejected_count += enumeration_basic_rejected_count
         segment_rejected_count += enumeration_segment_rejected_count
         missing_segment_rejected_count += enumeration_missing_segment_rejected_count

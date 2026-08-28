@@ -1466,6 +1466,8 @@ class _OrderGroup:
     canonical_positions: np.ndarray
     seq_sorted_positions: np.ndarray | None
     time_sorted_positions: np.ndarray
+    seq_order_is_canonical: bool
+    time_order_is_canonical: bool
 
 
 @dataclass(frozen=True)
@@ -1504,6 +1506,7 @@ class _GroupedOrderIndex:
         )
         if event_radius is None:
             candidates = time_positions[time_left:time_right]
+            canonical_ordered = group.time_order_is_canonical
         else:
             seq_positions = group.seq_sorted_positions
             if seq_positions is None:
@@ -1530,6 +1533,7 @@ class _GroupedOrderIndex:
                     (values >= cancel_ts_ns - wall_limit_ns)
                     & (values <= cancel_ts_ns + wall_limit_ns)
                 ]
+                canonical_ordered = group.seq_order_is_canonical
             else:
                 candidates = time_positions[time_left:time_right]
                 values = orders.submit_seq[candidates]
@@ -1537,6 +1541,9 @@ class _GroupedOrderIndex:
                     (values >= cancel_seq - event_radius)
                     & (values <= cancel_seq + event_radius)
                 ]
+                canonical_ordered = group.time_order_is_canonical
+        if canonical_ordered:
+            return candidates.astype(np.int64, copy=False)
         return np.sort(
             candidates.astype(np.int64, copy=False),
             kind="stable",
@@ -1580,18 +1587,27 @@ def _build_grouped_order_index(
         positions = np.flatnonzero(
             (orders.side_code == side) & (segment_codes == segment)
         ).astype(np.int64, copy=False)
+        seq_sorted_positions = (
+            positions[
+                np.argsort(orders.submit_seq[positions], kind="stable")
+            ]
+            if include_event_index
+            else None
+        )
+        time_sorted_positions = positions[
+            np.argsort(orders.submit_ts_ns[positions], kind="stable")
+        ]
         groups[key] = _OrderGroup(
             canonical_positions=positions,
-            seq_sorted_positions=(
-                positions[
-                    np.argsort(orders.submit_seq[positions], kind="stable")
-                ]
-                if include_event_index
-                else None
+            seq_sorted_positions=seq_sorted_positions,
+            time_sorted_positions=time_sorted_positions,
+            seq_order_is_canonical=(
+                seq_sorted_positions is None
+                or np.array_equal(seq_sorted_positions, positions)
             ),
-            time_sorted_positions=positions[
-                np.argsort(orders.submit_ts_ns[positions], kind="stable")
-            ],
+            time_order_is_canonical=np.array_equal(
+                time_sorted_positions, positions
+            ),
         )
     return _GroupedOrderIndex(groups=MappingProxyType(groups))
 

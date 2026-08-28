@@ -509,18 +509,27 @@ def test_group_prefiltered_audit_preserves_candidate_stream():
     lifecycle, prestate = _inputs(replacements=7)
     full_sink = _RecordingSink()
     fast_sink = _RecordingSink()
+    config = PairCandidateBatchConfig(
+        cancel_batch_size=1,
+        max_pairs_per_batch=2,
+        parquet_row_group_rows=2,
+    )
 
     full = produce_pair_candidate_stream(
         lifecycle,
         prestate,
         sinks=(full_sink,),
+        batch_config=config,
         full_enumeration_audit=True,
     )
     fast = produce_pair_candidate_stream(
         lifecycle,
         prestate,
         sinks=(fast_sink,),
+        batch_config=config,
         full_enumeration_audit=False,
+        candidate_batch_workers=2,
+        candidate_batch_queue_depth=2,
     )
 
     assert pa.Table.from_batches(full_sink.batches).equals(
@@ -532,6 +541,7 @@ def test_group_prefiltered_audit_preserves_candidate_stream():
         fast_sink.metadata["pair_enumeration_audit_scope"]
         == "group_prefiltered_v1"
     )
+    assert fast_sink.metadata["pair_candidate_batch_workers"] == 2
 
 
 def test_summary_abort_clears_mutable_state():
