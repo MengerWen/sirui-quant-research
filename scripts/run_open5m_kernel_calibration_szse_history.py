@@ -906,8 +906,13 @@ class _StreamingCalibrationSummarySink:
         size = int(len(sequence))
         self._candidate_count += size
         for name, (source_column, lane) in self._config.scale_contract.items():
+            physical_column = (
+                "quantity_distance_fraction"
+                if name == "theta_qty"
+                else source_column
+            )
             values = np.asarray(
-                _view_numpy(view, source_column), dtype=np.float64
+                _view_numpy(view, physical_column), dtype=np.float64
             )
             if name == "theta_qty":
                 if np.any(np.isfinite(values) & (values < 0.0)):
