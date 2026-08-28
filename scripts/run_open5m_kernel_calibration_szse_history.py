@@ -62,6 +62,8 @@ from algobench.event_prestate import (  # noqa: E402
 from algobench.event_windows import CanonicalEventBlock  # noqa: E402
 from algobench.formal_calibration_sufficient import (  # noqa: E402
     OPEN5M_KERNEL_CALIBRATION_ARROW_SCHEMA,
+    OPEN5M_KERNEL_CALIBRATION_COLUMNS,
+    OPEN5M_KERNEL_CALIBRATION_SUFFICIENT_SCHEMA_VERSION,
 )
 from algobench.formal_engine import (  # noqa: E402
     NoEvidenceOrders,
@@ -153,6 +155,18 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--scratch-root", type=Path, required=True)
     parser.add_argument("--hot-root", type=Path, default=None)
+    parser.add_argument(
+        "--reuse-root",
+        type=Path,
+        default=None,
+        help="Import scientifically compatible completed-date receipts.",
+    )
+    parser.add_argument(
+        "--reuse-compatible-revision",
+        action="append",
+        default=[],
+        help="Explicit source revision allowed for --reuse-root; repeatable.",
+    )
     parser.add_argument(
         "--reference-root",
         type=Path,
@@ -593,6 +607,108 @@ def load_completed_date_receipt(
     return receipt
 
 
+def _atomic_copy_verified(source: Path, target: Path, expected_sha256: str) -> Path:
+    source = source.expanduser().resolve()
+    target = target.expanduser().resolve()
+    if sha256_file(source) != expected_sha256:
+        raise ValueError(f"reuse source hash mismatch: {source}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(
+        dir=target.parent,
+        prefix=f".{target.name}.",
+        suffix=".tmp",
+        delete=False,
+    ) as handle:
+        temporary = Path(handle.name)
+    try:
+        _publish_large_file(source, temporary)
+        if sha256_file(temporary) != expected_sha256:
+            raise ValueError(f"reuse copy hash mismatch: {target}")
+        os.replace(temporary, target)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return target
+
+
+def import_compatible_completed_date(
+    *,
+    source_root: str | Path,
+    output_root: str | Path,
+    day: str,
+    config_hash: str,
+    revision: str,
+    source_universe_sha256: str,
+    candidate_retention_policy: str,
+    archive_required: bool,
+    compatible_revisions: Sequence[str],
+) -> dict[str, object] | None:
+    """Import one hash-verified date whose scientific contract is unchanged."""
+
+    source_output = Path(source_root).expanduser().resolve()
+    target_output = Path(output_root).expanduser().resolve()
+    if source_output == target_output:
+        raise ValueError("reuse-root must differ from output-root")
+    source_receipt_path = completed_date_receipt_path(source_output, day)
+    if not source_receipt_path.is_file():
+        return None
+    raw = json.loads(source_receipt_path.read_text(encoding="utf-8"))
+    source_revision = str(raw.get("revision", ""))
+    allowed = {str(value) for value in compatible_revisions}
+    if source_revision not in allowed:
+        raise ValueError(
+            f"reuse source revision is not explicitly compatible: {source_revision}"
+        )
+    source_receipt = load_completed_date_receipt(
+        source_receipt_path,
+        {
+            "config_hash": config_hash,
+            "revision": source_revision,
+            "date": day,
+            "source_universe_sha256": source_universe_sha256,
+        },
+        candidate_retention_policy=candidate_retention_policy,
+        archive_required=archive_required,
+    )
+    if source_receipt is None:
+        return None
+    summary_target = target_output / "stock_day_medians" / f"date={day}.parquet"
+    date_median_target = target_output / "date_medians" / f"date={day}.parquet"
+    _atomic_copy_verified(
+        Path(str(source_receipt["summary_path"])),
+        summary_target,
+        str(source_receipt["summary_sha256"]),
+    )
+    _atomic_copy_verified(
+        Path(str(source_receipt["date_median_path"])),
+        date_median_target,
+        str(source_receipt["date_median_sha256"]),
+    )
+    imported = dict(source_receipt)
+    imported.update(
+        {
+            "revision": revision,
+            "summary_path": str(summary_target),
+            "date_median_path": str(date_median_target),
+            "reuse": {
+                "status": "hash_verified_scientific_contract_match",
+                "source_output_root": str(source_output),
+                "source_revision": source_revision,
+                "source_receipt_path": str(source_receipt_path),
+                "source_receipt_sha256": sha256_file(source_receipt_path),
+                "unchanged_contract": [
+                    "config_hash",
+                    "source_universe_sha256",
+                    "candidate_policy",
+                    "hierarchical_median_estimator",
+                    "candidate_retention_policy",
+                ],
+            },
+        }
+    )
+    atomic_write_json(completed_date_receipt_path(target_output, day), imported)
+    return imported
+
+
 def compacted_date_markers(receipt: Mapping[str, object]) -> list[dict[str, object]]:
     """Reconstruct lightweight stock-day records from one committed daily summary."""
 
@@ -683,6 +799,304 @@ def _write_empty_fragment(path: Path) -> None:
         temporary.unlink(missing_ok=True)
 
 
+def _view_numpy(view: object, column: str) -> np.ndarray:
+    values = view.array(column)
+    if isinstance(values, pa.ChunkedArray):
+        values = values.combine_chunks()
+    if isinstance(values, pa.Array):
+        return values.to_numpy(zero_copy_only=False)
+    return np.asarray(values)
+
+
+@dataclass(frozen=True)
+class _StreamingCalibrationResult:
+    summary: Mapping[str, object]
+    logical_fingerprint: str
+    fragment_path: str | None = None
+
+
+class _StreamingCalibrationSummarySink:
+    """Compute exact stock-day medians without retaining candidate rows."""
+
+    _pair_sink_kind = "calibration"
+    _publishes_on_finish = True
+    _memory_chunk_limit_bytes = 64 * 1024 * 1024
+
+    def __init__(
+        self,
+        scratch_root: str | Path,
+        *,
+        run_id: str,
+        date: str,
+        code: str,
+        config: FullPeriodCalibrationConfig,
+        compute_fingerprint: bool = True,
+    ) -> None:
+        self._date = pd.Timestamp(date).date().isoformat()
+        self._code = str(code).zfill(6)
+        self._config = config
+        self._compute_fingerprint = bool(compute_fingerprint)
+        self._spool_root = (
+            Path(scratch_root).expanduser().resolve()
+            / run_id
+            / f"date={self._date}"
+            / f"code={self._code}"
+            / "median-spool"
+        )
+        self._paths = {
+            name: self._spool_root / f"{name}.float64"
+            for name in config.scale_names
+        }
+        self._handles: dict[str, object] = {}
+        self._chunks: dict[str, list[np.ndarray]] = {
+            name: [] for name in config.scale_names
+        }
+        self._chunk_bytes = 0
+        self._spooled = False
+        self._counts = {
+            name: {"positive": 0, "zero": 0, "missing": 0}
+            for name in config.scale_names
+        }
+        self._candidate_count = 0
+        self._sequence_counts = {"cancel_first": 0, "replace_first": 0}
+        self._hasher = hashlib.sha256()
+        self._hasher.update(
+            f"{OPEN5M_KERNEL_CALIBRATION_SUFFICIENT_SCHEMA_VERSION}\0".encode(
+                "utf-8"
+            )
+        )
+        self._begun = False
+        self.result: _StreamingCalibrationResult | None = None
+
+    def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
+        if self._begun:
+            raise RuntimeError("streaming calibration summary sink has already begun")
+        missing = sorted(set(OPEN5M_KERNEL_CALIBRATION_COLUMNS) - set(schema.names))
+        if missing:
+            raise KeyError(f"pair stream is missing calibration fields: {missing}")
+        if str(metadata.get("date", "")) != self._date:
+            raise ValueError("calibration summary date does not match stream metadata")
+        if str(metadata.get("code", "")).zfill(6) != self._code:
+            raise ValueError("calibration summary code does not match stream metadata")
+        self._begun = True
+
+    def consume_view(self, view: object) -> None:
+        if not self._begun:
+            raise RuntimeError("streaming calibration summary sink is not active")
+        if self._compute_fingerprint:
+            self._hasher.update(
+                view.pandas_row_hash_bytes(OPEN5M_KERNEL_CALIBRATION_COLUMNS)
+            )
+        sequence = _view_numpy(view, "sequence_mode").astype(str, copy=False)
+        cancel_first = sequence == "cancel_first"
+        replace_first = sequence == "replace_first"
+        if int(np.count_nonzero(cancel_first | replace_first)) != len(sequence):
+            raise ValueError("calibration summary contains unsupported sequence values")
+        self._sequence_counts["cancel_first"] += int(
+            np.count_nonzero(cancel_first)
+        )
+        self._sequence_counts["replace_first"] += int(
+            np.count_nonzero(replace_first)
+        )
+        lanes = _view_numpy(view, "price_gate_lane").astype(str, copy=False)
+        ordinary_lane = lanes == "limit_tick"
+        special_lane = lanes == "special_or_marketable"
+        if int(np.count_nonzero(ordinary_lane | special_lane)) != len(lanes):
+            raise ValueError("calibration summary contains unsupported price lanes")
+        size = int(len(sequence))
+        self._candidate_count += size
+        for name, (source_column, lane) in self._config.scale_contract.items():
+            values = np.asarray(
+                _view_numpy(view, source_column), dtype=np.float64
+            )
+            if name == "theta_qty":
+                if np.any(np.isfinite(values) & (values < 0.0)):
+                    raise ValueError(
+                        "quantity_distance_fraction must be non-negative"
+                    )
+                with np.errstate(invalid="ignore"):
+                    values = np.log1p(values)
+            if lane == "all_accepted":
+                selected = values
+            elif lane == "ordinary_limit_only":
+                selected = values[ordinary_lane]
+            elif lane == "special_or_marketable_only":
+                selected = values[special_lane]
+            else:
+                raise ValueError(f"unsupported calibration lane: {lane}")
+            finite = np.isfinite(selected)
+            positive = selected[finite & (selected > 0.0)]
+            counter = self._counts[name]
+            counter["positive"] += int(positive.size)
+            counter["zero"] += int(np.count_nonzero(finite & (selected == 0.0)))
+            counter["missing"] += int(np.count_nonzero(~finite))
+            if positive.size:
+                self._append_positive(name, positive)
+
+    def finish(self, *, stats: object) -> object:
+        del stats
+        if not self._begun:
+            raise RuntimeError("streaming calibration summary sink is not active")
+        self._close_handles()
+        summary: dict[str, object] = {
+            "date": self._date,
+            "code": self._code,
+            "candidate_edge_count": self._candidate_count,
+            "sequence_cancel_first_count": self._sequence_counts["cancel_first"],
+            "sequence_replace_first_count": self._sequence_counts["replace_first"],
+        }
+        try:
+            for name in self._config.scale_names:
+                counter = self._counts[name]
+                positive_count = int(counter["positive"])
+                if self._spooled:
+                    path = self._paths[name]
+                    expected_bytes = positive_count * np.dtype("<f8").itemsize
+                    if path.stat().st_size != expected_bytes:
+                        raise ValueError(f"{name} positive-value spool size mismatch")
+                    values = np.memmap(
+                        path,
+                        dtype="<f8",
+                        mode="r+",
+                        shape=(positive_count,),
+                    )
+                    middle = positive_count // 2
+                    if positive_count % 2:
+                        values.partition(middle)
+                        median = float(values[middle])
+                    else:
+                        values.partition((middle - 1, middle))
+                        median = (
+                            float(values[middle - 1]) + float(values[middle])
+                        ) / 2.0
+                    values.flush()
+                    del values
+                elif positive_count:
+                    chunks = self._chunks[name]
+                    values = (
+                        np.asarray(chunks[0], dtype=np.float64)
+                        if len(chunks) == 1
+                        else np.concatenate(chunks)
+                    )
+                    median = float(np.median(values))
+                else:
+                    median = math.nan
+                summary[f"{name}__median"] = median
+                summary[f"{name}__positive_count"] = positive_count
+                summary[f"{name}__zero_count"] = int(counter["zero"])
+                summary[f"{name}__missing_count"] = int(counter["missing"])
+        finally:
+            self._remove_spool()
+        self.result = _StreamingCalibrationResult(
+            summary=summary,
+            logical_fingerprint=self._hasher.hexdigest(),
+        )
+        return self.result
+
+    def abort(self, exc: BaseException) -> None:
+        del exc
+        self._close_handles()
+        self._remove_spool()
+        self.result = None
+
+    def retained_bytes(self) -> int:
+        return self._chunk_bytes
+
+    def _append_positive(self, name: str, values: np.ndarray) -> None:
+        normalized = np.asarray(values, dtype="<f8")
+        if self._spooled:
+            normalized.tofile(self._handles[name])
+            return
+        owned = normalized.copy()
+        self._chunks[name].append(owned)
+        self._chunk_bytes += int(owned.nbytes)
+        if self._chunk_bytes > self._memory_chunk_limit_bytes:
+            self._start_spool()
+
+    def _start_spool(self) -> None:
+        self._spool_root.mkdir(parents=True, exist_ok=True)
+        self._handles = {
+            name: path.open("wb") for name, path in self._paths.items()
+        }
+        for name, chunks in self._chunks.items():
+            for chunk in chunks:
+                chunk.tofile(self._handles[name])
+            chunks.clear()
+        self._chunk_bytes = 0
+        self._spooled = True
+
+    def _close_handles(self) -> None:
+        for handle in self._handles.values():
+            handle.close()
+        self._handles.clear()
+
+    def _remove_spool(self) -> None:
+        for path in self._paths.values():
+            path.unlink(missing_ok=True)
+        for chunks in self._chunks.values():
+            chunks.clear()
+        self._chunk_bytes = 0
+        if self._spool_root.is_dir():
+            self._spool_root.rmdir()
+
+
+class _ArchivedStreamingCalibrationSink:
+    """Retain an audit fragment while reducing its exact summary in one pass."""
+
+    _pair_sink_kind = "calibration"
+    _publishes_on_finish = True
+
+    def __init__(self, fragment_sink: object, summary_sink: object) -> None:
+        self._fragment_sink = fragment_sink
+        self._summary_sink = summary_sink
+        self.result: _StreamingCalibrationResult | None = None
+
+    def set_telemetry_enabled(self, enabled: bool) -> None:
+        for sink in (self._fragment_sink, self._summary_sink):
+            setter = getattr(sink, "set_telemetry_enabled", None)
+            if callable(setter):
+                setter(enabled)
+
+    def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
+        self._fragment_sink.begin(schema=schema, metadata=metadata)
+        try:
+            self._summary_sink.begin(schema=schema, metadata=metadata)
+        except BaseException as exc:
+            self._fragment_sink.abort(exc)
+            raise
+
+    def consume_view(self, view: object) -> None:
+        self._fragment_sink.consume_view(view)
+        self._summary_sink.consume_view(view)
+
+    def finish(self, *, stats: object) -> object:
+        fragment = self._fragment_sink.finish(stats=stats)
+        try:
+            summary = self._summary_sink.finish(stats=stats)
+        except BaseException as exc:
+            self._fragment_sink.abort(exc)
+            raise
+        self.result = _StreamingCalibrationResult(
+            summary=dict(summary.summary),
+            logical_fingerprint=str(fragment.logical_fingerprint),
+            fragment_path=str(fragment.path),
+        )
+        return self.result
+
+    def abort(self, exc: BaseException) -> None:
+        self._fragment_sink.abort(exc)
+        self._summary_sink.abort(exc)
+        self.result = None
+
+    def retained_bytes(self) -> int:
+        retained = 0
+        for sink in (self._fragment_sink, self._summary_sink):
+            measure = getattr(sink, "retained_bytes", None)
+            if callable(measure):
+                retained += max(0, int(measure()))
+        return retained
+
+
 @lru_cache(maxsize=8)
 def _load_calibration_config_cached(path: str) -> FullPeriodCalibrationConfig:
     return load_full_period_calibration_config(path)
@@ -702,6 +1116,8 @@ class CalibrationStockDayConsumer:
     scratch_root: str
     run_id: str
     revision: str
+    candidate_retention_policy: str = CANDIDATE_RETENTION_ALL
+    audit_dates: tuple[str, ...] = ()
 
     def __call__(self, item: CodeDayInput) -> ConsumerOutput:
         config = _load_calibration_config_cached(self.config_path)
@@ -753,8 +1169,12 @@ class CalibrationStockDayConsumer:
         stage_wall["normalization"] = time.perf_counter() - wall
         stage_cpu["normalization"] = time.process_time() - cpu
 
-        sink = _TimedCalibrationSink(
-            make_open5m_kernel_calibration_sink(
+        retain_candidates = (
+            self.candidate_retention_policy == CANDIDATE_RETENTION_ALL
+            or str(item.date) in self.audit_dates
+        )
+        if retain_candidates:
+            fragment_sink = make_open5m_kernel_calibration_sink(
                 self.scratch_root,
                 run_id=self.run_id,
                 date=str(item.date),
@@ -768,7 +1188,26 @@ class CalibrationStockDayConsumer:
                     "input_identity": input_identity,
                 },
             )
-        )
+            summary_sink = _StreamingCalibrationSummarySink(
+                self.scratch_root,
+                run_id=self.run_id,
+                date=str(item.date),
+                code=str(item.code),
+                config=config,
+                compute_fingerprint=False,
+            )
+            downstream_sink = _ArchivedStreamingCalibrationSink(
+                fragment_sink, summary_sink
+            )
+        else:
+            downstream_sink = _StreamingCalibrationSummarySink(
+                self.scratch_root,
+                run_id=self.run_id,
+                date=str(item.date),
+                code=str(item.code),
+                config=config,
+            )
+        sink = _TimedCalibrationSink(downstream_sink)
         window = _load_open5m_window_cached()
         wall = time.perf_counter()
         cpu = time.process_time()
@@ -808,6 +1247,23 @@ class CalibrationStockDayConsumer:
             fragment_write_wall = time.perf_counter() - wall
             fragment_write_cpu = time.process_time() - cpu
             summary = _empty_stock_day_summary(str(item.date), str(item.code), config)
+        elif isinstance(artifact, _StreamingCalibrationResult):
+            if artifact.fragment_path is None:
+                fragment_path = planned_fragment
+                wall = time.perf_counter()
+                cpu = time.process_time()
+                _write_empty_fragment(fragment_path)
+                fragment_write_wall = (
+                    sink.wall_seconds + time.perf_counter() - wall
+                )
+                fragment_write_cpu = (
+                    sink.cpu_seconds + time.process_time() - cpu
+                )
+            else:
+                fragment_path = Path(artifact.fragment_path).resolve()
+                fragment_write_wall = sink.wall_seconds
+                fragment_write_cpu = sink.cpu_seconds
+            summary = dict(artifact.summary)
         else:
             fragment_path = Path(str(artifact.path)).resolve()
             fragment_write_wall = sink.wall_seconds
@@ -1366,6 +1822,22 @@ def run(args: argparse.Namespace) -> int:
         raise ValueError("output-root and scratch-root must differ")
     output_root.mkdir(parents=True, exist_ok=True)
     scratch_root.mkdir(parents=True, exist_ok=True)
+    reuse_root = (
+        None
+        if args.reuse_root is None
+        else Path(args.reuse_root).expanduser().resolve()
+    )
+    compatible_revisions = tuple(
+        sorted(set(str(value) for value in args.reuse_compatible_revision))
+    )
+    if reuse_root is not None and not compatible_revisions:
+        raise ValueError(
+            "--reuse-root requires at least one --reuse-compatible-revision"
+        )
+    if reuse_root is None and compatible_revisions:
+        raise ValueError(
+            "--reuse-compatible-revision requires --reuse-root"
+        )
     revision = _current_revision(args.revision)
     hot_root = resolve_calibration_hot_root(
         configured=args.hot_root,
@@ -1401,7 +1873,7 @@ def run(args: argparse.Namespace) -> int:
         "source_stock_day_count": int(len(universe)),
         "local_hot_root": str(hot_root),
         "persistence_layout": (
-            "daily-sufficient-statistics-with-selective-audit-archive-v2"
+            "streamed-daily-sufficient-statistics-with-quarterly-audit-v3"
         ),
         "candidate_retention": {
             "policy": args.candidate_retention,
@@ -1417,8 +1889,17 @@ def run(args: argparse.Namespace) -> int:
                 "distance_counts",
                 "candidate_edge_count",
                 "candidate_logical_fingerprint",
-                "candidate_fragment_sha256",
+                "sufficient_receipt_sha256",
             ],
+        },
+        "compatible_result_reuse": {
+            "source_root": str(reuse_root) if reuse_root is not None else None,
+            "allowed_source_revisions": list(compatible_revisions),
+            "validation": (
+                "date/config/universe/retention/hash identity"
+                if reuse_root is not None
+                else None
+            ),
         },
         "daily_universe_counts": {
             day: int(universe["date"].astype(str).eq(day).sum()) for day in selected_dates
@@ -1480,6 +1961,18 @@ def run(args: argparse.Namespace) -> int:
             candidate_retention_policy=args.candidate_retention,
             archive_required=day in audit_date_set,
         )
+        if receipt is None and reuse_root is not None:
+            receipt = import_compatible_completed_date(
+                source_root=reuse_root,
+                output_root=output_root,
+                day=day,
+                config_hash=config.config_hash,
+                revision=revision,
+                source_universe_sha256=daily_universe_hash,
+                candidate_retention_policy=args.candidate_retention,
+                archive_required=day in audit_date_set,
+                compatible_revisions=compatible_revisions,
+            )
         if receipt is not None:
             markers = compacted_date_markers(receipt)
             if {str(marker["code"]) for marker in markers} != set(expected_codes):
@@ -1514,6 +2007,8 @@ def run(args: argparse.Namespace) -> int:
         str(hot_scratch_root),
         run_id,
         revision,
+        candidate_retention_policy=args.candidate_retention,
+        audit_dates=tuple(audit_dates),
     )
     scheduler.register("open5m_kernel_calibration", consumer)
 

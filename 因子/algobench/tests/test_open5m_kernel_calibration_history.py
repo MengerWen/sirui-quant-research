@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import sys
 import tarfile
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -111,6 +112,84 @@ def _fragment(day: str, code: str) -> pd.DataFrame:
             "special_marketability_tick_gap": [float("nan")],
         }
     )
+
+
+class _CalibrationView:
+    def __init__(self, frame: pd.DataFrame) -> None:
+        self.frame = frame.reset_index(drop=True)
+
+    def array(self, column: str):
+        return self.frame[column].to_numpy()
+
+    def pandas_row_hash_bytes(self, columns) -> bytes:
+        return pd.util.hash_pandas_object(
+            self.frame.loc[:, list(columns)], index=False
+        ).to_numpy(dtype="<u8", copy=False).tobytes()
+
+
+def test_streaming_stock_day_summary_is_exact_and_batch_invariant(tmp_path):
+    config = scales.load_full_period_calibration_config(CONFIG)
+    frame = pd.concat(
+        [
+            _fragment("2024-01-02", "000001"),
+            _fragment("2024-01-02", "000001").assign(
+                cancel_order_id=3,
+                cancel_seq=12,
+                replacement_order_id=4,
+                replacement_submit_seq=13,
+                sequence_mode="replace_first",
+                price_gate_lane="special_or_marketable",
+                abs_delta_t_seconds=0.0,
+                abs_delta_event_count=2.0,
+                quantity_distance_fraction=0.0,
+                ordinary_price_distance_ticks=np.nan,
+                bbo_distance_ticks=np.nan,
+                special_marketability_tick_gap=3.0,
+            ),
+            _fragment("2024-01-02", "000001").assign(
+                cancel_order_id=5,
+                cancel_seq=14,
+                replacement_order_id=6,
+                replacement_submit_seq=15,
+                abs_delta_t_seconds=3.0,
+                abs_delta_event_count=0.0,
+                quantity_distance_fraction=np.nan,
+                ordinary_price_distance_ticks=5.0,
+                bbo_distance_ticks=7.0,
+            ),
+        ],
+        ignore_index=True,
+    )
+    expected = scales.summarize_open5m_calibration_stock_day(
+        frame, config=config
+    )
+
+    def run(parts):
+        sink = runner._StreamingCalibrationSummarySink(
+            tmp_path,
+            run_id="calibration_streaming_test",
+            date="2024-01-02",
+            code="000001",
+            config=config,
+        )
+        sink.begin(
+            schema=runner.OPEN5M_KERNEL_CALIBRATION_ARROW_SCHEMA,
+            metadata={"date": "2024-01-02", "code": "000001"},
+        )
+        for part in parts:
+            sink.consume_view(_CalibrationView(part))
+        result = sink.finish(stats=object())
+        assert not list(
+            (tmp_path / "calibration_streaming_test").rglob("*.float64")
+        )
+        return result
+
+    whole = run((frame,))
+    split = run((frame.iloc[:1], frame.iloc[1:]))
+    assert dict(whole.summary) == expected
+    assert dict(split.summary) == expected
+    assert whole.logical_fingerprint == split.logical_fingerprint
+    assert len(whole.logical_fingerprint) == 64
 
 
 def _committed_stock_day(
@@ -441,6 +520,46 @@ def test_date_publish_retains_sufficient_statistics_without_non_audit_archive(
         archive_required=False,
     )
     assert loaded is not None and loaded["status"] == "complete"
+    reused_root = tmp_path / "reused-output"
+    imported = runner.import_compatible_completed_date(
+        source_root=output_root,
+        output_root=reused_root,
+        day=day,
+        config_hash=config_hash,
+        revision="c" * 40,
+        source_universe_sha256=universe_hash,
+        candidate_retention_policy="quarterly_audit",
+        archive_required=False,
+        compatible_revisions=(revision,),
+    )
+    assert imported is not None
+    assert imported["revision"] == "c" * 40
+    assert imported["reuse"]["source_revision"] == revision
+    assert Path(imported["summary_path"]).parent.parent == reused_root
+    assert Path(imported["date_median_path"]).parent.parent == reused_root
+    assert runner.load_completed_date_receipt(
+        runner.completed_date_receipt_path(reused_root, day),
+        {
+            "config_hash": config_hash,
+            "revision": "c" * 40,
+            "date": day,
+            "source_universe_sha256": universe_hash,
+        },
+        candidate_retention_policy="quarterly_audit",
+        archive_required=False,
+    ) is not None
+    with pytest.raises(ValueError, match="not explicitly compatible"):
+        runner.import_compatible_completed_date(
+            source_root=output_root,
+            output_root=tmp_path / "rejected-output",
+            day=day,
+            config_hash=config_hash,
+            revision="d" * 40,
+            source_universe_sha256=universe_hash,
+            candidate_retention_policy="quarterly_audit",
+            archive_required=False,
+            compatible_revisions=("e" * 40,),
+        )
     universe = pd.DataFrame({"date": [day, day], "code": list(codes)})
     universe.to_parquet(output_root / "SOURCE_UNIVERSE.parquet", index=False)
     compacted = builder.collect_committed_stock_days(
