@@ -55,6 +55,7 @@ class QueryPlan:
         default_factory=dict
     )
     shared_stream_parser_budget: bool = False
+    prestart_compute_pool: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "date", validate_date(self.date))
@@ -179,6 +180,8 @@ class QueryPlan:
         )
         if not isinstance(self.shared_stream_parser_budget, bool):
             raise TypeError("shared_stream_parser_budget must be a boolean")
+        if not isinstance(self.prestart_compute_pool, bool):
+            raise TypeError("prestart_compute_pool must be a boolean")
 
     @classmethod
     def create(
@@ -199,6 +202,7 @@ class QueryPlan:
         order_by_code_only: bool = False,
         stream_query_shards_by_table: Mapping[TableName, int] | None = None,
         shared_stream_parser_budget: bool = False,
+        prestart_compute_pool: bool = False,
     ) -> "QueryPlan":
         return cls(
             date=date,
@@ -230,6 +234,7 @@ class QueryPlan:
                 else dict(stream_query_shards_by_table)
             ),
             shared_stream_parser_budget=shared_stream_parser_budget,
+            prestart_compute_pool=prestart_compute_pool,
         )
 
     def specs(self) -> tuple[DorisQuerySpec, ...]:

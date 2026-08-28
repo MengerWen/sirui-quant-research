@@ -61,6 +61,10 @@ _ACTIVE_WORKER_PROGRESS: ContextVar["_WorkerProgressReporter | None"] = (
 )
 
 
+def _compute_worker_ready() -> int:
+    return os.getpid()
+
+
 @dataclass(frozen=True)
 class ResourceQuota:
     cpu_cores: int = DEFAULT_CPU_QUOTA
@@ -1155,6 +1159,13 @@ class DailyScheduler:
             with self.compute_executor_factory(
                 max_workers=self.settings.compute_workers
             ) as compute_executor:
+                if plan.prestart_compute_pool:
+                    warmups = [
+                        compute_executor.submit(_compute_worker_ready)
+                        for _ in range(self.settings.compute_workers)
+                    ]
+                    for future in warmups:
+                        future.result()
                 streamed = self._consume_code_stream(
                     plan,
                     compute_executor=compute_executor,
@@ -1498,7 +1509,7 @@ class DailyScheduler:
             for raw in stream:
                 measure_started = time.perf_counter()
                 retained = sum(
-                    int(frame.memory_usage(index=True, deep=False).sum())
+                    len(frame) * (8 * len(frame.columns) + 8)
                     for frame in (raw.order, raw.trade, raw.cancel)
                 )
                 retained_seconds += time.perf_counter() - measure_started

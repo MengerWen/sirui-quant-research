@@ -4,12 +4,14 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from functools import lru_cache
 import hashlib
 import json
 import math
+import multiprocessing
 import os
 from pathlib import Path
 import re
@@ -126,6 +128,15 @@ REMOTE_HOT_FILESYSTEMS = {
 }
 
 
+def calibration_compute_executor(*, max_workers: int) -> ProcessPoolExecutor:
+    context = (
+        multiprocessing.get_context("fork")
+        if os.name == "posix"
+        else multiprocessing.get_context()
+    )
+    return ProcessPoolExecutor(max_workers=max_workers, mp_context=context)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
@@ -220,6 +231,7 @@ def build_calibration_query_plan(day: str, codes: Sequence[str]) -> QueryPlan:
         order_by_code_only=True,
         stream_query_shards_by_table={"order": 2},
         shared_stream_parser_budget=True,
+        prestart_compute_pool=True,
     )
 
 
@@ -1351,7 +1363,11 @@ def run(args: argparse.Namespace) -> int:
         materialized_day_limit=args.materialized_day_limit,
         worker_internal_threads=1,
     )
-    scheduler = DailyScheduler(settings, telemetry_sink=record_telemetry)
+    scheduler = DailyScheduler(
+        settings,
+        compute_executor_factory=calibration_compute_executor,
+        telemetry_sink=record_telemetry,
+    )
     consumer = CalibrationStockDayConsumer(
         str(Path(args.config).resolve()),
         str(hot_output_root),
