@@ -113,6 +113,8 @@ def _committed_stock_day(
         fragment_path=fragment,
         summary_path=summary,
         metrics={"candidate_edge_count": 2},
+        summary_row=_summary(day, code),
+        candidate_columns=tuple(_fragment(day, code).columns),
     )
     marker_path = runner.completion_marker_path(root, day, code)
     runner.atomic_write_json(marker_path, marker)
@@ -144,6 +146,8 @@ def test_query_plan_is_exactly_the_open_five_minute_interval():
             ),
         )
     assert plan.data_time_upper_bound is None
+    assert dict(plan.stream_query_shards_by_table) == {"order": 2}
+    assert plan.shared_stream_parser_budget is True
 
 
 def test_calibration_event_block_matches_general_canonicalization():

@@ -219,6 +219,7 @@ def build_calibration_query_plan(day: str, codes: Sequence[str]) -> QueryPlan:
         table_parallelism=3,
         order_by_code_only=True,
         stream_query_shards_by_table={"order": 2},
+        shared_stream_parser_budget=True,
     )
 
 
@@ -398,6 +399,14 @@ def completion_identity(marker: Mapping[str, object]) -> dict[str, str]:
     }
 
 
+def _json_summary_value(value: object) -> object:
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, (pd.Timestamp, datetime)):
+        return value.isoformat()
+    return value
+
+
 def build_completion_marker(
     *,
     date: str,
@@ -409,10 +418,12 @@ def build_completion_marker(
     summary_path: str | Path,
     metrics: Mapping[str, object],
     logical_fingerprint: str | None = None,
+    summary_row: Mapping[str, object] | None = None,
+    candidate_columns: Sequence[str] | None = None,
 ) -> dict[str, object]:
     fragment = Path(fragment_path).expanduser().resolve()
     summary = Path(summary_path).expanduser().resolve()
-    return {
+    marker: dict[str, object] = {
         "schema_version": "open5m-kernel-calibration-stock-day-v1",
         "status": "complete",
         "completed_at": datetime.now(timezone.utc).isoformat(),
@@ -430,6 +441,14 @@ def build_completion_marker(
         "summary_sha256": sha256_file(summary),
         "metrics": dict(metrics),
     }
+    if summary_row is not None:
+        marker["summary_row"] = {
+            str(name): _json_summary_value(value)
+            for name, value in summary_row.items()
+        }
+    if candidate_columns is not None:
+        marker["candidate_columns"] = [str(name) for name in candidate_columns]
+    return marker
 
 
 def load_resumable_completion(
@@ -764,6 +783,8 @@ class CalibrationStockDayConsumer:
                 if artifact is not None
                 else hashlib.sha256(b"").hexdigest()
             ),
+            summary_row=summary,
+            candidate_columns=OPEN5M_KERNEL_CALIBRATION_ARROW_SCHEMA.names,
         )
         atomic_write_json(marker_path, marker)
         return ConsumerOutput(
@@ -1033,6 +1054,7 @@ def publish_completed_date(
     config_hash: str,
     revision: str,
     source_universe_sha256: str,
+    validated_markers: Sequence[Mapping[str, object]] | None = None,
 ) -> dict[str, object]:
     """Publish one completed day using a bounded number of persistent objects."""
 
@@ -1041,7 +1063,11 @@ def publish_completed_date(
     persistent_output = Path(output_root).expanduser().resolve()
     persistent_scratch = Path(scratch_root).expanduser().resolve()
     codes = tuple(sorted(str(code).zfill(6) for code in expected_codes))
-    markers = _read_markers_for_date(hot_output, date)
+    markers = (
+        list(validated_markers)
+        if validated_markers is not None
+        else _read_markers_for_date(hot_output, date)
+    )
     by_code = {str(marker.get("code", "")).zfill(6): marker for marker in markers}
     if len(by_code) != len(markers) or set(by_code) != set(codes):
         raise RuntimeError(f"day completed without all stock-day markers: {date}")
@@ -1053,11 +1079,19 @@ def publish_completed_date(
         identity = completion_identity(marker)
         if identity["config_hash"] != config_hash or identity["revision"] != revision:
             raise ValueError(f"stock-day identity drift before date publish: {date}/{code}")
-        load_resumable_completion(
-            completion_marker_path(hot_output, date, code), identity
-        )
+        if validated_markers is None:
+            load_resumable_completion(
+                completion_marker_path(hot_output, date, code), identity
+            )
+        elif marker.get("status") != "complete":
+            raise ValueError(f"invalid completion marker: {date}/{code}")
         fragment_path = Path(str(marker["fragment_path"]))
-        columns = tuple(pq.ParquetFile(fragment_path).schema_arrow.names)
+        marker_columns = marker.get("candidate_columns")
+        columns = (
+            tuple(str(name) for name in marker_columns)
+            if isinstance(marker_columns, list)
+            else tuple(pq.ParquetFile(fragment_path).schema_arrow.names)
+        )
         forbidden = sorted(name for name in columns if FORBIDDEN_COLUMN.search(str(name)))
         if forbidden:
             raise ValueError(f"forbidden label/return columns in fragment: {forbidden}")
@@ -1065,10 +1099,16 @@ def publish_completed_date(
             candidate_columns = columns
         elif columns != candidate_columns:
             raise ValueError(f"candidate fragment schema drift: {date}/{code}")
-        summary = pd.read_parquet(str(marker["summary_path"]))
-        if len(summary) != 1:
-            raise ValueError(f"stock-day summary must contain one row: {date}/{code}")
-        row = summary.iloc[0].to_dict()
+        marker_summary = marker.get("summary_row")
+        if isinstance(marker_summary, dict):
+            row = dict(marker_summary)
+        else:
+            summary = pd.read_parquet(str(marker["summary_path"]))
+            if len(summary) != 1:
+                raise ValueError(
+                    f"stock-day summary must contain one row: {date}/{code}"
+                )
+            row = summary.iloc[0].to_dict()
         if (
             pd.Timestamp(row.get("date")).date().isoformat() != date
             or str(row.get("code", "")).zfill(6) != code
@@ -1352,6 +1392,7 @@ def run(args: argparse.Namespace) -> int:
             config_hash=config.config_hash,
             revision=revision,
             source_universe_sha256=daily_universe_hash,
+            validated_markers=markers,
         )
         date_reduce_wall += time.perf_counter() - wall
         date_reduce_cpu += time.process_time() - cpu

@@ -756,26 +756,27 @@ class DailyScheduler:
                 result.write_manifest(manifest_path)
             return result
 
-        maximum_stream_parallelism = max(
+        extraction_parser_budget = max(
             (
-                sum(
-                    plan.stream_query_shards_by_table.get(table, 1)
-                    for table in plan.tables
+                self.settings.parser_threads_per_stream
+                if plan.shared_stream_parser_budget
+                else (
+                    sum(
+                        plan.stream_query_shards_by_table.get(table, 1)
+                        for table in plan.tables
+                    )
+                    if plan.stream_query_shards_by_table
+                    else plan.table_parallelism
                 )
-                if plan.stream_query_shards_by_table
-                else plan.table_parallelism
+                * self.settings.parser_threads_per_stream
             )
             for plan in plan_list
-        )
-        extraction_parser_budget = (
-            maximum_stream_parallelism
-            * self.settings.parser_threads_per_stream
         )
         if extraction_parser_budget > self.settings.quota.cpu_cores:
             raise ValueError(
                 "stream query parallelism * parser_threads_per_stream exceeds "
-                f"the CPU quota: {maximum_stream_parallelism} * "
-                f"{self.settings.parser_threads_per_stream} > "
+                "the CPU quota: "
+                f"{extraction_parser_budget} > "
                 f"{self.settings.quota.cpu_cores}"
             )
 
@@ -1479,9 +1480,19 @@ class DailyScheduler:
             queue_fill_seconds += time.perf_counter() - fill_started
 
         try:
+            stream_query_count = sum(
+                plan.stream_query_shards_by_table.get(table, 1)
+                for table in plan.tables
+            )
+            parser_threads = self.settings.parser_threads_per_stream
+            if plan.shared_stream_parser_budget:
+                parser_threads = max(
+                    1,
+                    parser_threads // stream_query_count,
+                )
             stream = self.streaming_loader(
                 plan,
-                arrow_threads=self.settings.parser_threads_per_stream,
+                arrow_threads=parser_threads,
                 telemetry_sink=self.telemetry_sink,
             )
             for raw in stream:

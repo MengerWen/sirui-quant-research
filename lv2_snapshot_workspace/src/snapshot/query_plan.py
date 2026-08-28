@@ -54,6 +54,7 @@ class QueryPlan:
     stream_query_shards_by_table: Mapping[TableName, int] = field(
         default_factory=dict
     )
+    shared_stream_parser_budget: bool = False
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "date", validate_date(self.date))
@@ -176,6 +177,8 @@ class QueryPlan:
             "stream_query_shards_by_table",
             MappingProxyType(stream_shards),
         )
+        if not isinstance(self.shared_stream_parser_budget, bool):
+            raise TypeError("shared_stream_parser_budget must be a boolean")
 
     @classmethod
     def create(
@@ -195,6 +198,7 @@ class QueryPlan:
         table_parallelism: int = 1,
         order_by_code_only: bool = False,
         stream_query_shards_by_table: Mapping[TableName, int] | None = None,
+        shared_stream_parser_budget: bool = False,
     ) -> "QueryPlan":
         return cls(
             date=date,
@@ -225,6 +229,7 @@ class QueryPlan:
                 if stream_query_shards_by_table is None
                 else dict(stream_query_shards_by_table)
             ),
+            shared_stream_parser_budget=shared_stream_parser_budget,
         )
 
     def specs(self) -> tuple[DorisQuerySpec, ...]:
@@ -310,6 +315,7 @@ class QueryTelemetry:
     discarded_rows: int = 0
     table_parallelism: int = 1
     query_count: int = 1
+    parser_threads_per_query: int = 1
 
 
 @dataclass(frozen=True)
@@ -607,6 +613,7 @@ def iter_raw_day_by_code(
                 retained_rows=metrics.retained_rows,
                 discarded_rows=metrics.discarded_rows,
                 table_parallelism=plan.table_parallelism,
+                parser_threads_per_query=int(arrow_threads or 1),
             )
             put_message(("done", source, telemetry, None))
         except BaseException as exc:  # noqa: BLE001 - relay exact query failure.
@@ -781,6 +788,7 @@ def iter_raw_day_by_code(
                         ),
                         table_parallelism=first.table_parallelism,
                         query_count=len(shard_telemetry),
+                        parser_threads_per_query=first.parser_threads_per_query,
                     )
                 )
     finally:
@@ -886,6 +894,7 @@ def _load_table(
                 retained_rows=metrics.retained_rows,
                 discarded_rows=metrics.discarded_rows,
                 table_parallelism=table_parallelism,
+                parser_threads_per_query=int(arrow_threads or 1),
             )
         except BaseException as exc:  # noqa: BLE001 - retry must preserve scope.
             last_error = exc

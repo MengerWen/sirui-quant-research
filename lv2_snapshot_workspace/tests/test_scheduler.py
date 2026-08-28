@@ -258,7 +258,7 @@ def test_single_day_stream_overlaps_query_drain_and_compute() -> None:
 
     def streaming_loader(plan, **kwargs):
         stream_calls.append(plan.date)
-        assert kwargs["arrow_threads"] == 2
+        assert kwargs["arrow_threads"] == 1
         yield RawCodeFrames(
             date=plan.date,
             code="000001",
@@ -286,7 +286,7 @@ def test_single_day_stream_overlaps_query_drain_and_compute() -> None:
         _settings(
             compute_workers=8,
             compute_queue_depth=10,
-            parser_threads_per_stream=2,
+            parser_threads_per_stream=4,
         ),
         loader=query_plan_module.load_raw_day,
         extraction_executor_factory=ThreadPoolExecutor,
@@ -300,6 +300,8 @@ def test_single_day_stream_overlaps_query_drain_and_compute() -> None:
                 "2024-01-02",
                 ["000001", "000002"],
                 table_parallelism=3,
+                stream_query_shards_by_table={"order": 2},
+                shared_stream_parser_budget=True,
             )
         ]
     )

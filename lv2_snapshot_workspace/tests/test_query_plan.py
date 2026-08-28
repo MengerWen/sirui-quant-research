@@ -608,6 +608,7 @@ def test_telemetry_append_contains_only_performance_metadata(tmp_path) -> None:
         "elapsed_seconds": 1.2,
         "first_row_seconds": 0.1,
         "peak_rss_bytes": 789,
+        "parser_threads_per_query": 1,
         "planned_tables": [],
         "query_pushdown_fallback": False,
         "query_count": 1,
