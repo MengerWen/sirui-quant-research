@@ -30,7 +30,6 @@ RECEIPT_IDENTITY_FIELDS = (
     "stock_day_count",
     "candidate_edge_count",
     "candidate_columns",
-    "archive_bytes",
 )
 
 
@@ -123,53 +122,75 @@ def compare_runs(
             == current_summary["input_identity"]
         ).sum()
     )
-    baseline_archive_path = Path(baseline_receipt["archive_path"])
-    current_archive_path = Path(current_receipt["archive_path"])
+    baseline_archive_retained = bool(
+        baseline_receipt.get(
+            "archive_retained",
+            baseline_receipt.get("archive_path"),
+        )
+    )
+    current_archive_retained = bool(
+        current_receipt.get(
+            "archive_retained",
+            current_receipt.get("archive_path"),
+        )
+    )
     candidate_rows = 0
-    with (
-        tarfile.open(baseline_archive_path, "r:") as baseline_archive,
-        tarfile.open(current_archive_path, "r:") as current_archive,
-    ):
-        baseline_members = [
-            member for member in baseline_archive.getmembers() if member.isfile()
-        ]
-        current_members = [
-            member for member in current_archive.getmembers() if member.isfile()
-        ]
-        if [member.name for member in baseline_members] != [
-            member.name for member in current_members
-        ]:
-            raise AssertionError("candidate archive member identities changed")
-        for index, (baseline_member, current_member) in enumerate(
-            zip(baseline_members, current_members, strict=True),
-            start=1,
+    candidate_members = 0
+    baseline_archive_sha256: str | None = None
+    current_archive_sha256: str | None = None
+    if baseline_archive_retained and current_archive_retained:
+        baseline_archive_path = Path(baseline_receipt["archive_path"])
+        current_archive_path = Path(current_receipt["archive_path"])
+        with (
+            tarfile.open(baseline_archive_path, "r:") as baseline_archive,
+            tarfile.open(current_archive_path, "r:") as current_archive,
         ):
-            baseline_stream = baseline_archive.extractfile(baseline_member)
-            current_stream = current_archive.extractfile(current_member)
-            if baseline_stream is None or current_stream is None:
-                raise AssertionError(
-                    f"candidate member unavailable: {baseline_member.name}"
+            baseline_members = [
+                member for member in baseline_archive.getmembers() if member.isfile()
+            ]
+            current_members = [
+                member for member in current_archive.getmembers() if member.isfile()
+            ]
+            if [member.name for member in baseline_members] != [
+                member.name for member in current_members
+            ]:
+                raise AssertionError("candidate archive member identities changed")
+            for index, (baseline_member, current_member) in enumerate(
+                zip(baseline_members, current_members, strict=True),
+                start=1,
+            ):
+                baseline_stream = baseline_archive.extractfile(baseline_member)
+                current_stream = current_archive.extractfile(current_member)
+                if baseline_stream is None or current_stream is None:
+                    raise AssertionError(
+                        f"candidate member unavailable: {baseline_member.name}"
+                    )
+                baseline_frame = pd.read_parquet(BytesIO(baseline_stream.read()))
+                current_frame = pd.read_parquet(BytesIO(current_stream.read()))
+                pd.testing.assert_frame_equal(
+                    baseline_frame,
+                    current_frame,
+                    check_exact=True,
                 )
-            baseline_frame = pd.read_parquet(BytesIO(baseline_stream.read()))
-            current_frame = pd.read_parquet(BytesIO(current_stream.read()))
-            pd.testing.assert_frame_equal(
-                baseline_frame,
-                current_frame,
-                check_exact=True,
-            )
-            candidate_rows += len(baseline_frame)
-            if index % 100 == 0:
-                _write_json(
-                    progress_path,
-                    {
-                        "members_compared": index,
-                        "candidate_rows_compared": candidate_rows,
-                    },
-                )
+                candidate_rows += len(baseline_frame)
+                if index % 100 == 0:
+                    _write_json(
+                        progress_path,
+                        {
+                            "members_compared": index,
+                            "candidate_rows_compared": candidate_rows,
+                        },
+                    )
+        candidate_members = len(baseline_members)
+        baseline_archive_sha256 = _sha256(baseline_archive_path)
+        current_archive_sha256 = _sha256(current_archive_path)
+        status = "exact_business_equivalence"
+    else:
+        status = "exact_sufficient_statistics_equivalence"
 
     payload = {
         "schema_version": "open5m-kernel-calibration-exact-comparison-v1",
-        "status": "exact_business_equivalence",
+        "status": status,
         "date": date,
         "baseline_revision": baseline_receipt["revision"],
         "current_revision": current_receipt["revision"],
@@ -178,16 +199,23 @@ def compare_runs(
         "source_universe_rows": len(baseline_universe),
         "stock_day_summary_rows": len(baseline_summary),
         "stock_day_business_columns": business_columns,
-        "candidate_archive_members": len(baseline_members),
+        "candidate_archive_members": candidate_members,
         "candidate_rows_compared": candidate_rows,
+        "candidate_rows_fingerprint_verified": int(
+            current_receipt["candidate_edge_count"]
+        ),
         "candidate_columns": current_receipt["candidate_columns"],
         "date_median_columns": list(current_date.columns),
         "input_identity_matches": input_identity_matches,
         "input_identity_rows": len(baseline_summary),
         "input_identity_is_query_execution_evidence": True,
-        "baseline_archive_sha256": _sha256(baseline_archive_path),
-        "current_archive_sha256": _sha256(current_archive_path),
-        "physical_archive_hash_expected_to_differ_by_revision_metadata": True,
+        "baseline_archive_retained": baseline_archive_retained,
+        "current_archive_retained": current_archive_retained,
+        "baseline_archive_sha256": baseline_archive_sha256,
+        "current_archive_sha256": current_archive_sha256,
+        "physical_archive_hash_expected_to_differ_by_revision_metadata": (
+            baseline_archive_retained and current_archive_retained
+        ),
         "elapsed_seconds": time.perf_counter() - started,
     }
     _write_json(result_path, payload)
@@ -195,7 +223,7 @@ def compare_runs(
         progress_path,
         {
             "status": "complete",
-            "members_compared": len(baseline_members),
+            "members_compared": candidate_members,
             "candidate_rows_compared": candidate_rows,
         },
     )

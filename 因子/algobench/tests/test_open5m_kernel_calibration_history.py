@@ -31,6 +31,7 @@ def _load_script(name: str):
 
 runner = _load_script("run_open5m_kernel_calibration_szse_history")
 builder = _load_script("build_open5m_kernel_calibration_result")
+comparator = _load_script("compare_open5m_kernel_calibration_exact")
 scales = _load_script("calibrate_kernel_scales")
 
 
@@ -49,6 +50,28 @@ def _calendar() -> tuple[str, ...]:
     parts[0] = "2024-01-02"
     parts[-1] = "2026-06-30"
     return tuple(parts)
+
+
+def test_quarter_end_audit_dates_are_mechanical_last_trading_days():
+    dates = (
+        "2024-01-02",
+        "2024-03-29",
+        "2024-04-01",
+        "2024-06-28",
+        "2024-07-01",
+        "2024-09-30",
+        "2024-10-08",
+        "2024-12-31",
+        "2025-01-02",
+        "2025-03-31",
+    )
+    assert runner.quarter_end_audit_dates(dates) == (
+        "2024-03-29",
+        "2024-06-28",
+        "2024-09-30",
+        "2024-12-31",
+        "2025-03-31",
+    )
 
 
 def _summary(day: str, code: str) -> dict[str, object]:
@@ -136,6 +159,16 @@ def test_history_calendar_and_cli_support_single_day_or_full_period(monkeypatch)
         ]
     )
     assert (args.start_date, args.end_date) == ("2024-01-02", "2024-01-02")
+    assert args.candidate_retention == "all"
+    quarterly = runner.build_parser().parse_args(
+        [
+            "--config", str(CONFIG), "--start-date", "2024-01-02",
+            "--end-date", "2024-01-02", "--output-root", "out",
+            "--scratch-root", "scratch", "--candidate-retention",
+            "quarterly_audit",
+        ]
+    )
+    assert quarterly.candidate_retention == "quarterly_audit"
 
 
 def test_query_plan_is_exactly_the_open_five_minute_interval():
@@ -345,6 +378,97 @@ def test_date_publish_compacts_stock_days_and_preserves_candidate_bytes(tmp_path
     summary_path.write_bytes(b"corrupt")
     with pytest.raises(ValueError, match="artifact hash mismatch"):
         runner.load_completed_date_receipt(receipt_path, expected_identity)
+
+
+def test_date_publish_retains_sufficient_statistics_without_non_audit_archive(
+    tmp_path,
+):
+    hot_output = tmp_path / "hot" / "output"
+    hot_scratch = tmp_path / "hot" / "scratch"
+    output_root = tmp_path / "persistent-output"
+    scratch_root = tmp_path / "persistent-scratch"
+    day = "2024-01-02"
+    revision = "a" * 40
+    config_hash = scales.load_full_period_calibration_config(CONFIG).config_hash
+    codes = ("000001", "000002")
+    for code in codes:
+        _committed_stock_day(
+            hot_output,
+            hot_scratch,
+            day=day,
+            code=code,
+            revision=revision,
+        )
+
+    universe_hash = runner.sequence_hash([f"{day}|{code}" for code in codes])
+    receipt = runner.publish_completed_date(
+        hot_output_root=hot_output,
+        hot_scratch_root=hot_scratch,
+        output_root=output_root,
+        scratch_root=scratch_root,
+        run_id="run",
+        day=day,
+        expected_codes=codes,
+        config_hash=config_hash,
+        revision=revision,
+        source_universe_sha256=universe_hash,
+        candidate_retention_policy="quarterly_audit",
+        retain_candidate_archive=False,
+    )
+
+    assert receipt["archive_retained"] is False
+    assert receipt["archive_path"] is None
+    assert receipt["archive_sha256"] is None
+    assert receipt["archive_bytes"] == 0
+    assert receipt["candidate_fragment_bytes"] > 0
+    assert len(receipt["candidate_fingerprint_manifest_sha256"]) == 64
+    assert not scratch_root.exists() or not list(scratch_root.rglob("*"))
+    summary = pd.read_parquet(receipt["summary_path"])
+    assert summary["fragment_logical_fingerprint"].str.len().eq(64).all()
+    assert summary["fragment_sha256"].str.len().eq(64).all()
+    assert not (hot_scratch / "run" / f"date={day}").exists()
+
+    expected_identity = {
+        "config_hash": config_hash,
+        "revision": revision,
+        "date": day,
+        "source_universe_sha256": universe_hash,
+    }
+    loaded = runner.load_completed_date_receipt(
+        runner.completed_date_receipt_path(output_root, day),
+        expected_identity,
+        candidate_retention_policy="quarterly_audit",
+        archive_required=False,
+    )
+    assert loaded is not None and loaded["status"] == "complete"
+    universe = pd.DataFrame({"date": [day, day], "code": list(codes)})
+    universe.to_parquet(output_root / "SOURCE_UNIVERSE.parquet", index=False)
+    compacted = builder.collect_committed_stock_days(
+        output_root,
+        expected_universe=universe,
+        config_hash=config_hash,
+        revision=revision,
+        candidate_retention_policy="quarterly_audit",
+        audit_dates=(),
+    )
+    assert [item["code"] for item in compacted] == list(codes)
+    comparison = comparator.compare_runs(
+        output_root,
+        output_root,
+        date=day,
+        result_path=output_root / "EXACT_COMPARISON.json",
+        progress_path=output_root / "comparison_progress.json",
+    )
+    assert comparison["status"] == "exact_sufficient_statistics_equivalence"
+    assert comparison["candidate_archive_members"] == 0
+    assert comparison["candidate_rows_fingerprint_verified"] == 4
+    with pytest.raises(ValueError, match="retention policy mismatch"):
+        runner.load_completed_date_receipt(
+            runner.completed_date_receipt_path(output_root, day),
+            expected_identity,
+            candidate_retention_policy="all",
+            archive_required=True,
+        )
 
 
 def test_atomic_fragment_publish_and_progress_workload(tmp_path):

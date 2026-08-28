@@ -126,6 +126,14 @@ REMOTE_HOT_FILESYSTEMS = {
     "smb3",
     "sshfs",
 }
+CANDIDATE_RETENTION_ALL = "all"
+CANDIDATE_RETENTION_NONE = "none"
+CANDIDATE_RETENTION_QUARTERLY_AUDIT = "quarterly_audit"
+CANDIDATE_RETENTION_CHOICES = (
+    CANDIDATE_RETENTION_ALL,
+    CANDIDATE_RETENTION_NONE,
+    CANDIDATE_RETENTION_QUARTERLY_AUDIT,
+)
 
 
 def calibration_compute_executor(*, max_workers: int) -> ProcessPoolExecutor:
@@ -172,6 +180,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=int(os.environ.get("SIRUI_MATERIALIZED_DAY_LIMIT", "2")),
     )
     parser.add_argument("--codes", nargs="*", default=None)
+    parser.add_argument(
+        "--candidate-retention",
+        choices=CANDIDATE_RETENTION_CHOICES,
+        default=CANDIDATE_RETENTION_ALL,
+    )
     parser.add_argument("--manifest-only", action="store_true")
     return parser
 
@@ -212,6 +225,38 @@ def select_dates(
     if not selected:
         raise ValueError("selected calibration interval contains no trading dates")
     return selected
+
+
+def quarter_end_audit_dates(dates: Sequence[str]) -> tuple[str, ...]:
+    """Return the last frozen trading date in every represented calendar quarter."""
+
+    normalized = tuple(pd.Timestamp(day).date().isoformat() for day in dates)
+    if not normalized or normalized != tuple(sorted(set(normalized))):
+        raise ValueError("audit source dates must be sorted and unique")
+    latest_by_quarter: dict[tuple[int, int], str] = {}
+    for day in normalized:
+        timestamp = pd.Timestamp(day)
+        quarter = (int(timestamp.year), (int(timestamp.month) - 1) // 3 + 1)
+        latest_by_quarter[quarter] = day
+    return tuple(latest_by_quarter[key] for key in sorted(latest_by_quarter))
+
+
+def retained_audit_dates(
+    policy: str,
+    *,
+    full_dates: Sequence[str],
+    selected_dates: Sequence[str],
+) -> tuple[str, ...]:
+    selected = set(selected_dates)
+    if policy == CANDIDATE_RETENTION_ALL:
+        return tuple(day for day in full_dates if day in selected)
+    if policy == CANDIDATE_RETENTION_NONE:
+        return ()
+    if policy == CANDIDATE_RETENTION_QUARTERLY_AUDIT:
+        return tuple(
+            day for day in quarter_end_audit_dates(full_dates) if day in selected
+        )
+    raise ValueError(f"unsupported candidate retention policy: {policy}")
 
 
 def build_calibration_query_plan(day: str, codes: Sequence[str]) -> QueryPlan:
@@ -507,6 +552,9 @@ def completed_date_identity(receipt: Mapping[str, object]) -> dict[str, str]:
 def load_completed_date_receipt(
     receipt_path: str | Path,
     expected_identity: Mapping[str, object],
+    *,
+    candidate_retention_policy: str = CANDIDATE_RETENTION_ALL,
+    archive_required: bool = True,
 ) -> dict[str, object] | None:
     path = Path(receipt_path).expanduser().resolve()
     if not path.is_file():
@@ -518,17 +566,30 @@ def load_completed_date_receipt(
     expected = {name: str(value) for name, value in expected_identity.items()}
     if actual != expected:
         raise ValueError(f"completed-date identity mismatch for {actual.get('date')}")
+    if receipt.get("candidate_retention_policy") != candidate_retention_policy:
+        raise ValueError("completed-date retention policy mismatch")
+    if receipt.get("archive_retained") is not archive_required:
+        raise ValueError("completed-date archive retention mismatch")
     for name in ("summary", "date_median"):
         artifact = Path(str(receipt.get(f"{name}_path", "")))
         expected_hash = str(receipt.get(f"{name}_sha256", ""))
         if not artifact.is_file() or sha256_file(artifact) != expected_hash:
             raise ValueError(f"completed-date artifact hash mismatch: {name}")
-    archive = Path(str(receipt.get("archive_path", "")))
-    if (
-        not archive.is_file()
-        or archive.stat().st_size != int(receipt.get("archive_bytes", -1))
+    if archive_required:
+        archive = Path(str(receipt.get("archive_path", "")))
+        if (
+            not archive.is_file()
+            or archive.stat().st_size != int(receipt.get("archive_bytes", -1))
+        ):
+            raise ValueError("completed-date artifact hash mismatch: archive")
+    elif any(
+        (
+            receipt.get("archive_path") is not None,
+            receipt.get("archive_sha256") is not None,
+            int(receipt.get("archive_bytes", -1)) != 0,
+        )
     ):
-        raise ValueError("completed-date artifact hash mismatch: archive")
+        raise ValueError("non-audit date unexpectedly retained a candidate archive")
     return receipt
 
 
@@ -1027,6 +1088,25 @@ def _deterministic_tar_info(archive: tarfile.TarFile, path: Path, arcname: str) 
     return info
 
 
+def candidate_fingerprint_manifest_sha256(summary: pd.DataFrame) -> str:
+    required = {
+        "date",
+        "code",
+        "candidate_edge_count",
+        "fragment_logical_fingerprint",
+    }
+    missing = sorted(required - set(summary.columns))
+    if missing:
+        raise KeyError(f"candidate fingerprint manifest is missing columns: {missing}")
+    rows = (
+        f"{pd.Timestamp(row.date).date().isoformat()}|"
+        f"{str(row.code).zfill(6)}|{int(row.candidate_edge_count)}|"
+        f"{row.fragment_logical_fingerprint}"
+        for row in summary.sort_values(["date", "code"]).itertuples(index=False)
+    )
+    return sequence_hash(rows)
+
+
 def cleanup_committed_hot_date(
     *,
     hot_output_root: str | Path,
@@ -1067,11 +1147,25 @@ def publish_completed_date(
     config_hash: str,
     revision: str,
     source_universe_sha256: str,
+    candidate_retention_policy: str = CANDIDATE_RETENTION_ALL,
+    retain_candidate_archive: bool = True,
     validated_markers: Sequence[Mapping[str, object]] | None = None,
 ) -> dict[str, object]:
     """Publish one completed day using a bounded number of persistent objects."""
 
     date = pd.Timestamp(day).date().isoformat()
+    if candidate_retention_policy not in CANDIDATE_RETENTION_CHOICES:
+        raise ValueError(
+            f"unsupported candidate retention policy: {candidate_retention_policy}"
+        )
+    if (
+        candidate_retention_policy == CANDIDATE_RETENTION_ALL
+        and not retain_candidate_archive
+    ) or (
+        candidate_retention_policy == CANDIDATE_RETENTION_NONE
+        and retain_candidate_archive
+    ):
+        raise ValueError("candidate archive retention contradicts its policy")
     hot_output = Path(hot_output_root).expanduser().resolve()
     persistent_output = Path(output_root).expanduser().resolve()
     persistent_scratch = Path(scratch_root).expanduser().resolve()
@@ -1165,43 +1259,47 @@ def publish_completed_date(
     _atomic_write_parquet(summary_frame, summary_path)
     _atomic_write_parquet(_date_median_frame(summary_frame, date), date_median_path)
 
-    archive_directory = hot_output / "date-archives"
-    archive_directory.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        dir=archive_directory,
-        prefix=f".date={date}.",
-        suffix=".tar",
-        delete=False,
-    ) as handle:
-        local_archive = Path(handle.name)
-    try:
-        with tarfile.open(local_archive, mode="w") as archive:
-            for code in codes:
-                marker = by_code[code]
-                fragment_path = Path(str(marker["fragment_path"]))
-                arcname = str(
-                    summary_frame.loc[
-                        summary_frame["code"].astype(str).eq(code),
-                        "fragment_archive_member",
-                    ].iloc[0]
-                )
-                info = _deterministic_tar_info(archive, fragment_path, arcname)
-                with fragment_path.open("rb") as source:
-                    archive.addfile(info, source)
-        archive_sha256 = sha256_file(local_archive)
-        archive_path = (
-            persistent_scratch
-            / run_id
-            / "candidate_archives"
-            / f"date={date}-{archive_sha256[:16]}.tar"
-        )
-        _publish_large_file(local_archive, archive_path)
-        archive_bytes = local_archive.stat().st_size
-    finally:
-        local_archive.unlink(missing_ok=True)
+    archive_path: Path | None = None
+    archive_sha256: str | None = None
+    archive_bytes = 0
+    if retain_candidate_archive:
+        archive_directory = hot_output / "date-archives"
+        archive_directory.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            dir=archive_directory,
+            prefix=f".date={date}.",
+            suffix=".tar",
+            delete=False,
+        ) as handle:
+            local_archive = Path(handle.name)
+        try:
+            with tarfile.open(local_archive, mode="w") as archive:
+                for code in codes:
+                    marker = by_code[code]
+                    fragment_path = Path(str(marker["fragment_path"]))
+                    arcname = str(
+                        summary_frame.loc[
+                            summary_frame["code"].astype(str).eq(code),
+                            "fragment_archive_member",
+                        ].iloc[0]
+                    )
+                    info = _deterministic_tar_info(archive, fragment_path, arcname)
+                    with fragment_path.open("rb") as source:
+                        archive.addfile(info, source)
+            archive_sha256 = sha256_file(local_archive)
+            archive_path = (
+                persistent_scratch
+                / run_id
+                / "candidate_archives"
+                / f"date={date}-{archive_sha256[:16]}.tar"
+            )
+            _publish_large_file(local_archive, archive_path)
+            archive_bytes = local_archive.stat().st_size
+        finally:
+            local_archive.unlink(missing_ok=True)
 
     receipt: dict[str, object] = {
-        "schema_version": "open5m-kernel-calibration-date-v1",
+        "schema_version": "open5m-kernel-calibration-date-v2",
         "status": "complete",
         "completed_at": datetime.now(timezone.utc).isoformat(),
         "config_hash": config_hash,
@@ -1211,13 +1309,19 @@ def publish_completed_date(
         "stock_day_count": len(summary_frame),
         "candidate_edge_count": int(summary_frame["candidate_edge_count"].sum()),
         "candidate_columns": list(candidate_columns or ()),
+        "candidate_retention_policy": candidate_retention_policy,
+        "candidate_fingerprint_manifest_sha256": (
+            candidate_fingerprint_manifest_sha256(summary_frame)
+        ),
+        "candidate_fragment_bytes": int(summary_frame["fragment_bytes"].sum()),
         "summary_path": str(summary_path),
         "summary_sha256": sha256_file(summary_path),
         "summary_bytes": summary_path.stat().st_size,
         "date_median_path": str(date_median_path),
         "date_median_sha256": sha256_file(date_median_path),
         "date_median_bytes": date_median_path.stat().st_size,
-        "archive_path": str(archive_path),
+        "archive_retained": retain_candidate_archive,
+        "archive_path": str(archive_path) if archive_path is not None else None,
         "archive_sha256": archive_sha256,
         "archive_bytes": archive_bytes,
     }
@@ -1236,6 +1340,12 @@ def run(args: argparse.Namespace) -> int:
     config = load_full_period_calibration_config(args.config)
     full_dates = load_history_dates(args.reference_root)
     selected_dates = select_dates(full_dates, args.start_date, args.end_date)
+    audit_dates = retained_audit_dates(
+        args.candidate_retention,
+        full_dates=full_dates,
+        selected_dates=selected_dates,
+    )
+    audit_date_set = set(audit_dates)
     universe = load_cancel_lag_universe(args.reference_root, selected_dates)
     universe = universe.loc[
         universe["market"].astype(str).eq("szse")
@@ -1290,7 +1400,26 @@ def run(args: argparse.Namespace) -> int:
         "source_universe_sha256": universe_hash,
         "source_stock_day_count": int(len(universe)),
         "local_hot_root": str(hot_root),
-        "persistence_layout": "daily-summary-and-candidate-archive-v1",
+        "persistence_layout": (
+            "daily-sufficient-statistics-with-selective-audit-archive-v2"
+        ),
+        "candidate_retention": {
+            "policy": args.candidate_retention,
+            "audit_date_rule": (
+                "last_frozen_trading_day_of_calendar_quarter"
+                if args.candidate_retention == CANDIDATE_RETENTION_QUARTERLY_AUDIT
+                else None
+            ),
+            "audit_dates": list(audit_dates),
+            "audit_dates_sha256": sequence_hash(audit_dates),
+            "non_audit_sufficient_statistics": [
+                "stock_day_medians",
+                "distance_counts",
+                "candidate_edge_count",
+                "candidate_logical_fingerprint",
+                "candidate_fragment_sha256",
+            ],
+        },
         "daily_universe_counts": {
             day: int(universe["date"].astype(str).eq(day).sum()) for day in selected_dates
         },
@@ -1348,6 +1477,8 @@ def run(args: argparse.Namespace) -> int:
                 "date": day,
                 "source_universe_sha256": daily_universe_hash,
             },
+            candidate_retention_policy=args.candidate_retention,
+            archive_required=day in audit_date_set,
         )
         if receipt is not None:
             markers = compacted_date_markers(receipt)
@@ -1417,6 +1548,8 @@ def run(args: argparse.Namespace) -> int:
             config_hash=config.config_hash,
             revision=revision,
             source_universe_sha256=daily_universe_hash,
+            candidate_retention_policy=args.candidate_retention,
+            retain_candidate_archive=day in audit_date_set,
             validated_markers=markers,
         )
         date_reduce_wall += time.perf_counter() - wall
@@ -1469,6 +1602,8 @@ def run(args: argparse.Namespace) -> int:
             "revision": revision,
             "config_hash": config.config_hash,
             "selected_dates": list(selected_dates),
+            "candidate_retention_policy": args.candidate_retention,
+            "candidate_archive_dates": list(audit_dates),
             "stock_day_count": len(all_markers),
             "progress_sha256": sha256_file(output_root / "progress.json"),
         },
@@ -1482,6 +1617,8 @@ def run(args: argparse.Namespace) -> int:
             expected_dates=full_dates,
             expected_universe=universe[["date", "code"]],
             revision=revision,
+            candidate_retention_policy=args.candidate_retention,
+            audit_dates=audit_dates,
         )
     return 0
 

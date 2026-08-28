@@ -28,6 +28,8 @@ from calibrate_kernel_scales import (  # noqa: E402
     load_full_period_calibration_config,
 )
 from run_open5m_kernel_calibration_szse_history import (  # noqa: E402
+    CANDIDATE_RETENTION_ALL,
+    CANDIDATE_RETENTION_QUARTERLY_AUDIT,
     atomic_write_json,
     compacted_date_markers,
     completion_identity,
@@ -90,11 +92,16 @@ def collect_committed_stock_days(
     expected_universe: pd.DataFrame,
     config_hash: str,
     revision: str,
+    candidate_retention_policy: str = CANDIDATE_RETENTION_ALL,
+    audit_dates: Sequence[str] = (),
 ) -> list[dict[str, object]]:
     root = Path(output_root).expanduser().resolve()
     expected = set(_canonical_universe(expected_universe))
     receipt_paths = sorted((root / "completed_dates").glob("date=*.json"))
     if receipt_paths:
+        audit_date_set = {
+            pd.Timestamp(day).date().isoformat() for day in audit_dates
+        }
         expected_by_date: dict[str, list[str]] = {}
         for day, code in sorted(expected):
             expected_by_date.setdefault(day, []).append(code)
@@ -119,6 +126,15 @@ def collect_committed_stock_days(
                     "date": day,
                     "source_universe_sha256": daily_universe_hash,
                 },
+                candidate_retention_policy=candidate_retention_policy,
+                archive_required=(
+                    candidate_retention_policy == CANDIDATE_RETENTION_ALL
+                    or (
+                        candidate_retention_policy
+                        == CANDIDATE_RETENTION_QUARTERLY_AUDIT
+                        and day in audit_date_set
+                    )
+                ),
             )
             assert receipt is not None
             forbidden = sorted(
@@ -211,6 +227,8 @@ def build_calibration_result(
     expected_dates: Sequence[str],
     expected_universe: pd.DataFrame,
     revision: str,
+    candidate_retention_policy: str = CANDIDATE_RETENTION_ALL,
+    audit_dates: Sequence[str] = (),
 ) -> dict[str, object]:
     root = Path(output_root).expanduser().resolve()
     config = load_full_period_calibration_config(config_path)
@@ -230,6 +248,8 @@ def build_calibration_result(
         expected_universe=expected_universe,
         config_hash=config.config_hash,
         revision=revision,
+        candidate_retention_policy=candidate_retention_policy,
+        audit_dates=audit_dates,
     )
     summaries = [
         dict(marker["_summary"])
@@ -269,6 +289,10 @@ def build_calibration_result(
         "expected_date_count": len(dates),
         "completed_date_count": len(set(marker["date"] for marker in markers)),
         "stock_day_count": len(markers),
+        "candidate_retention_policy": candidate_retention_policy,
+        "candidate_archive_dates": [
+            pd.Timestamp(day).date().isoformat() for day in audit_dates
+        ],
         "candidate_edge_count": sum(
             int(dict(marker.get("metrics", {})).get("candidate_edge_count", 0))
             for marker in markers
@@ -292,12 +316,19 @@ def run(args: argparse.Namespace) -> int:
     root = Path(args.output_root).expanduser().resolve()
     manifest = json.loads((root / "RESEARCH_MANIFEST.json").read_text(encoding="utf-8"))
     universe = pd.read_parquet(root / "SOURCE_UNIVERSE.parquet")
+    retention = manifest.get("candidate_retention", {})
+    if not isinstance(retention, dict):
+        raise ValueError("research manifest candidate retention must be a mapping")
     build_calibration_result(
         output_root=root,
         config_path=args.config,
         expected_dates=tuple(str(day) for day in manifest["full_period_dates"]),
         expected_universe=universe,
         revision=args.revision,
+        candidate_retention_policy=str(
+            retention.get("policy", CANDIDATE_RETENTION_ALL)
+        ),
+        audit_dates=tuple(str(day) for day in retention.get("audit_dates", ())),
     )
     return 0
 
