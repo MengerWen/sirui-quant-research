@@ -79,6 +79,12 @@ def build_event_prestate_accelerated(
     top_n: int,
     trade_lookback_ms: int,
     event_prestate_columns: tuple[str, ...],
+    emitted_event_legs: tuple[str, ...] = (
+        "order",
+        "trade_bid",
+        "trade_ask",
+        "cancel",
+    ),
 ) -> pd.DataFrame | None:
     """Return an exact accelerated prestate, or ``None`` for safe fallback."""
 
@@ -103,6 +109,26 @@ def build_event_prestate_accelerated(
         order_ids,
         prices,
     ) = prepared
+    legs = set(emitted_event_legs)
+    emit_mask = (
+        (1 if "order" in legs else 0)
+        | (2 if "trade_bid" in legs and "trade_ask" in legs else 0)
+        | (4 if "cancel" in legs else 0)
+    )
+    needs_top_n = bool(
+        set(event_prestate_columns)
+        & {
+            "bid_prices_topn_pre",
+            "bid_qty_topn_pre",
+            "ask_prices_topn_pre",
+            "ask_qty_topn_pre",
+            "bid_depth_topn_pre",
+            "ask_depth_topn_pre",
+            "same_depth_topn_pre",
+            "opponent_depth_topn_pre",
+            "book_imbalance_pre",
+        }
+    )
     output = _compiled_replay(
         kind,
         evidence,
@@ -118,8 +144,9 @@ def build_event_prestate_accelerated(
         ord_type,
         order_ids,
         prices,
-        int(top_n),
+        int(top_n) if needs_top_n else 0,
         int(trade_lookback_ms) * 1_000_000,
+        emit_mask,
     )
     return _materialize(
         windows,
@@ -267,12 +294,18 @@ def _compiled_replay_impl(
     prices,
     top_n,
     lookback_ns,
+    emit_mask,
 ):
     event_count = len(kind)
     output_count = 0
     for index in range(event_count):
         if evidence[index]:
-            output_count += 2 if kind[index] == 1 else 1
+            if kind[index] == 0 and emit_mask & 1:
+                output_count += 1
+            elif kind[index] == 1 and emit_mask & 2:
+                output_count += 2
+            elif kind[index] == 2 and emit_mask & 4:
+                output_count += 1
 
     source = np.empty(output_count, dtype=np.int64)
     leg = np.empty(output_count, dtype=np.int8)  # order=0, trade_bid=1, trade_ask=2, cancel=3
@@ -338,7 +371,12 @@ def _compiled_replay_impl(
             best_ask_pos += 1
         if best_ask_pos >= price_count:
             best_ask_pos = -1
-        if evidence[index]:
+        should_emit = evidence[index] and (
+            (kind[index] == 0 and emit_mask & 1)
+            or (kind[index] == 1 and emit_mask & 2)
+            or (kind[index] == 2 and emit_mask & 4)
+        )
+        if should_emit:
             cutoff = ts_ns[index] - lookback_ns
             while recent_head < recent_tail and recent_ts[recent_head] < cutoff:
                 recent_count -= 1
@@ -720,56 +758,88 @@ def _materialize(
             dtype="boolean",
         )
 
+    factories = {
+        "date": lambda: [day] * row_count,
+        "code": lambda: [code] * row_count,
+        "channel_no": lambda: np.full(row_count, channel, dtype=np.int64),
+        "seq": lambda: selected["seq"].to_numpy(dtype=np.int64, copy=False),
+        "ts": lambda: selected["ts"].to_numpy(copy=False),
+        "event_pos": lambda: selected["event_pos"].to_numpy(
+            dtype=np.int64, copy=False
+        ),
+        "etype": lambda: selected["etype"].astype(str).to_numpy(dtype=object),
+        "event_leg": lambda: leg_names[leg],
+        "action_order_id": lambda: resolved_action_order,
+        "action_side": lambda: side_names[
+            np.where(action_side == 1, 1, np.where(action_side == -1, 2, 0))
+        ],
+        "ord_type": lambda: ord_names[np.where(action_ord < 0, 3, action_ord)],
+        "price_tick": lambda: action_price,
+        "qty": lambda: selected["qty"].to_numpy(dtype=np.int64, copy=False),
+        "best_bid_tick_pre": lambda: nullable_int(scalar[:, _BEST_BID]),
+        "best_ask_tick_pre": lambda: nullable_int(scalar[:, _BEST_ASK]),
+        "best_bid_qty_pre": lambda: scalar[:, _BEST_BID_QTY],
+        "best_ask_qty_pre": lambda: scalar[:, _BEST_ASK_QTY],
+        "bid_prices_topn_pre": lambda: [
+            bid_top_prices[i, : bid_top_count[i]].tolist()
+            for i in range(row_count)
+        ],
+        "bid_qty_topn_pre": lambda: [
+            bid_top_qty[i, : bid_top_count[i]].tolist()
+            for i in range(row_count)
+        ],
+        "ask_prices_topn_pre": lambda: [
+            ask_top_prices[i, : ask_top_count[i]].tolist()
+            for i in range(row_count)
+        ],
+        "ask_qty_topn_pre": lambda: [
+            ask_top_qty[i, : ask_top_count[i]].tolist()
+            for i in range(row_count)
+        ],
+        "bid_depth_topn_pre": lambda: scalar[:, _BID_TOP_QTY],
+        "ask_depth_topn_pre": lambda: scalar[:, _ASK_TOP_QTY],
+        "bid_depth_total_pre": lambda: scalar[:, _BID_TOTAL_QTY],
+        "ask_depth_total_pre": lambda: scalar[:, _ASK_TOTAL_QTY],
+        "spread_ticks_pre": lambda: nullable_int(scalar[:, _SPREAD]),
+        "same_best_qty_pre": lambda: scalar[:, _SAME_BEST_QTY],
+        "opponent_best_qty_pre": lambda: scalar[:, _OPP_BEST_QTY],
+        "same_depth_topn_pre": lambda: scalar[:, _SAME_TOP_QTY],
+        "opponent_depth_topn_pre": lambda: scalar[:, _OPP_TOP_QTY],
+        "book_imbalance_pre": lambda: floats[:, 0],
+        "microprice_tick_pre": lambda: floats[:, 1],
+        "price_level_qty_pre": lambda: scalar[:, _LEVEL_QTY],
+        "qty_ahead_pre": lambda: nullable_int(scalar[:, _QTY_AHEAD]),
+        "last_trade_side_pre": lambda: np.where(
+            scalar[:, _LAST_DIRECTION] > 0,
+            "B",
+            np.where(scalar[:, _LAST_DIRECTION] < 0, "S", ""),
+        ),
+        "last_trade_direction_pre": lambda: scalar[:, _LAST_DIRECTION],
+        "last_trade_qty_pre": lambda: scalar[:, _LAST_QTY],
+        "recent_trade_count_pre": lambda: scalar[:, _RECENT_COUNT],
+        "recent_trade_qty_pre": lambda: scalar[:, _RECENT_QTY],
+        "trade_intensity_pre": lambda: scalar[:, _RECENT_QTY].astype(np.float64)
+        / (trade_lookback_ms / 1000.0),
+        "pre_state_complete_pre": lambda: pd.array(
+            scalar[:, _PRE_COMPLETE].astype(bool), dtype="boolean"
+        ),
+        "ref_complete_pre": lambda: pd.array(
+            scalar[:, _REF_COMPLETE].astype(bool), dtype="boolean"
+        ),
+        "amount_reference_price_tick_pre": lambda: nullable_int(
+            scalar[:, _AMOUNT_REF]
+        ),
+        "amount_reference_reason_pre": lambda: np.asarray(
+            _AMOUNT_REASONS, dtype=object
+        )[scalar[:, _AMOUNT_REASON]],
+        "count_eligible_pre": lambda: nullable_bool(scalar[:, _COUNT_ELIGIBLE]),
+        "qty_eligible_pre": lambda: nullable_bool(scalar[:, _QTY_ELIGIBLE]),
+        "amount_eligible_pre": lambda: nullable_bool(
+            scalar[:, _AMOUNT_ELIGIBLE]
+        ),
+    }
     result = pd.DataFrame(
-        {
-            "date": [day] * row_count,
-            "code": [code] * row_count,
-            "channel_no": np.full(row_count, channel, dtype=np.int64),
-            "seq": selected["seq"].to_numpy(dtype=np.int64, copy=False),
-            "ts": selected["ts"].to_numpy(copy=False),
-            "event_pos": selected["event_pos"].to_numpy(dtype=np.int64, copy=False),
-            "etype": selected["etype"].astype(str).to_numpy(dtype=object),
-            "event_leg": leg_names[leg],
-            "action_order_id": resolved_action_order,
-            "action_side": side_names[np.where(action_side == 1, 1, np.where(action_side == -1, 2, 0))],
-            "ord_type": ord_names[np.where(action_ord < 0, 3, action_ord)],
-            "price_tick": action_price,
-            "qty": selected["qty"].to_numpy(dtype=np.int64, copy=False),
-            "best_bid_tick_pre": nullable_int(scalar[:, _BEST_BID]),
-            "best_ask_tick_pre": nullable_int(scalar[:, _BEST_ASK]),
-            "best_bid_qty_pre": scalar[:, _BEST_BID_QTY],
-            "best_ask_qty_pre": scalar[:, _BEST_ASK_QTY],
-            "bid_prices_topn_pre": [bid_top_prices[i, : bid_top_count[i]].tolist() for i in range(row_count)],
-            "bid_qty_topn_pre": [bid_top_qty[i, : bid_top_count[i]].tolist() for i in range(row_count)],
-            "ask_prices_topn_pre": [ask_top_prices[i, : ask_top_count[i]].tolist() for i in range(row_count)],
-            "ask_qty_topn_pre": [ask_top_qty[i, : ask_top_count[i]].tolist() for i in range(row_count)],
-            "bid_depth_topn_pre": scalar[:, _BID_TOP_QTY],
-            "ask_depth_topn_pre": scalar[:, _ASK_TOP_QTY],
-            "bid_depth_total_pre": scalar[:, _BID_TOTAL_QTY],
-            "ask_depth_total_pre": scalar[:, _ASK_TOTAL_QTY],
-            "spread_ticks_pre": nullable_int(scalar[:, _SPREAD]),
-            "same_best_qty_pre": scalar[:, _SAME_BEST_QTY],
-            "opponent_best_qty_pre": scalar[:, _OPP_BEST_QTY],
-            "same_depth_topn_pre": scalar[:, _SAME_TOP_QTY],
-            "opponent_depth_topn_pre": scalar[:, _OPP_TOP_QTY],
-            "book_imbalance_pre": floats[:, 0],
-            "microprice_tick_pre": floats[:, 1],
-            "price_level_qty_pre": scalar[:, _LEVEL_QTY],
-            "qty_ahead_pre": nullable_int(scalar[:, _QTY_AHEAD]),
-            "last_trade_side_pre": np.where(scalar[:, _LAST_DIRECTION] > 0, "B", np.where(scalar[:, _LAST_DIRECTION] < 0, "S", "")),
-            "last_trade_direction_pre": scalar[:, _LAST_DIRECTION],
-            "last_trade_qty_pre": scalar[:, _LAST_QTY],
-            "recent_trade_count_pre": scalar[:, _RECENT_COUNT],
-            "recent_trade_qty_pre": scalar[:, _RECENT_QTY],
-            "trade_intensity_pre": scalar[:, _RECENT_QTY].astype(np.float64) / (trade_lookback_ms / 1000.0),
-            "pre_state_complete_pre": pd.array(scalar[:, _PRE_COMPLETE].astype(bool), dtype="boolean"),
-            "ref_complete_pre": pd.array(scalar[:, _REF_COMPLETE].astype(bool), dtype="boolean"),
-            "amount_reference_price_tick_pre": nullable_int(scalar[:, _AMOUNT_REF]),
-            "amount_reference_reason_pre": np.asarray(_AMOUNT_REASONS, dtype=object)[scalar[:, _AMOUNT_REASON]],
-            "count_eligible_pre": nullable_bool(scalar[:, _COUNT_ELIGIBLE]),
-            "qty_eligible_pre": nullable_bool(scalar[:, _QTY_ELIGIBLE]),
-            "amount_eligible_pre": nullable_bool(scalar[:, _AMOUNT_ELIGIBLE]),
-        },
+        {name: factories[name]() for name in columns},
         columns=columns,
     )
     result.attrs["event_prestate_schema_version"] = "event_prestate_v1"

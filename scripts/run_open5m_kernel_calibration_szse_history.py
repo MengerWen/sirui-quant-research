@@ -53,6 +53,10 @@ from algobench.cancel_lag_distribution import (  # noqa: E402
     load_cancel_lag_universe,
 )
 from algobench.formal_artifact_graph import Artifact  # noqa: E402
+from algobench.event_prestate import (  # noqa: E402
+    PAIR_CANDIDATE_PRESTATE_COLUMNS,
+    PAIR_CANDIDATE_PRESTATE_LEGS,
+)
 from algobench.formal_calibration_sufficient import (  # noqa: E402
     OPEN5M_KERNEL_CALIBRATION_ARROW_SCHEMA,
 )
@@ -633,6 +637,9 @@ class CalibrationStockDayConsumer:
                 window_spec=window,
                 retain_market_impacts_dataframe=False,
                 compute_pair_logical_fingerprint=False,
+                event_prestate_projected_columns=PAIR_CANDIDATE_PRESTATE_COLUMNS,
+                event_prestate_emitted_legs=PAIR_CANDIDATE_PRESTATE_LEGS,
+                build_pair_stock_context_on_return=False,
             )
             artifact = sink.result
             phase_seconds = artifacts.phase_seconds

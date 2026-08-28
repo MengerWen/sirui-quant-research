@@ -1320,12 +1320,20 @@ def build_shared_artifacts(
     quote_tick_metadata: QuoteTickMetadata | None = None,
     pair_candidate_batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
     pair_candidate_projected_columns: Sequence[str] | None = None,
+    event_prestate_projected_columns: Sequence[str] | None = None,
+    event_prestate_emitted_legs: Sequence[str] | None = None,
+    build_pair_stock_context_on_return: bool = True,
 ) -> SharedArtifacts:
     """Lazily build the selected shared artifacts once for one stock-day."""
 
     window = window_spec or default_factor_window_spec()
     if not isinstance(window, FactorWindowSpec):
         raise TypeError("window_spec must be a FactorWindowSpec")
+    if event_replay_mode != "legacy" and (
+        event_prestate_projected_columns is not None
+        or event_prestate_emitted_legs is not None
+    ):
+        raise ValueError("projected event prestate requires legacy replay mode")
     candidate_gate_config = CandidateGateConfig(
         pair_horizon_seconds=pair_candidate_window_seconds,
         event_horizon=pair_candidate_window_events,
@@ -1381,6 +1389,8 @@ def build_shared_artifacts(
             windows,
             top_n=prestate_top_n,
             trade_lookback_ms=trade_lookback_ms,
+            projected_columns=event_prestate_projected_columns,
+            emitted_event_legs=event_prestate_emitted_legs,
         )
         phase_seconds["event_prestate_build"] = time.perf_counter() - started
         return value
@@ -1625,7 +1635,7 @@ def build_shared_artifacts(
         ),
         exactness_evidence=MappingProxyType(exactness_evidence),
     )
-    if pair_stock_context is None:
+    if pair_stock_context is None and build_pair_stock_context_on_return:
         pair_stock_context = build_pair_stock_context(artifacts)
     retained_market_impacts = market_impacts
     if not retain_market_impacts_dataframe:

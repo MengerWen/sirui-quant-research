@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from bisect import bisect_left, insort
 from collections import deque
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
@@ -68,6 +69,20 @@ PRE_STATE_FEATURE_COLUMNS = (
 )
 
 EVENT_PRESTATE_COLUMNS = EVENT_IDENTITY_COLUMNS + PRE_STATE_FEATURE_COLUMNS
+PAIR_CANDIDATE_PRESTATE_COLUMNS = (
+    "seq",
+    "event_leg",
+    "action_order_id",
+    "best_bid_tick_pre",
+    "best_ask_tick_pre",
+    "spread_ticks_pre",
+    "amount_reference_price_tick_pre",
+    "amount_reference_reason_pre",
+    "count_eligible_pre",
+    "qty_eligible_pre",
+    "amount_eligible_pre",
+)
+PAIR_CANDIDATE_PRESTATE_LEGS = ("order", "cancel")
 
 
 @dataclass(frozen=True)
@@ -408,6 +423,8 @@ def build_event_prestate(
     trade_lookback_ms: int = 1000,
     lifecycle_replay: object | None = None,
     accelerated: bool = True,
+    projected_columns: Sequence[str] | None = None,
+    emitted_event_legs: Sequence[str] | None = None,
 ) -> pd.DataFrame:
     """Capture one causal pre-state row per evidence action.
 
@@ -425,14 +442,44 @@ def build_event_prestate(
         getattr(lifecycle_replay, "consume", None)
     ):
         raise TypeError("lifecycle_replay must expose consume(row, submit_pre=...)")
+    columns = (
+        EVENT_PRESTATE_COLUMNS
+        if projected_columns is None
+        else tuple(dict.fromkeys(str(value) for value in projected_columns))
+    )
+    unknown_columns = sorted(set(columns) - set(EVENT_PRESTATE_COLUMNS))
+    if unknown_columns or not columns:
+        raise ValueError(
+            "event prestate projection contains invalid columns: "
+            f"{unknown_columns or ['<empty>']}"
+        )
+    legs = (
+        ("order", "trade_bid", "trade_ask", "cancel")
+        if emitted_event_legs is None
+        else tuple(dict.fromkeys(str(value) for value in emitted_event_legs))
+    )
+    unknown_legs = sorted(
+        set(legs) - {"order", "trade_bid", "trade_ask", "cancel"}
+    )
+    if unknown_legs or not legs:
+        raise ValueError(
+            "event prestate emitted legs contain invalid values: "
+            f"{unknown_legs or ['<empty>']}"
+        )
+    if ("trade_bid" in legs) != ("trade_ask" in legs):
+        raise ValueError("trade bid and ask prestate legs must be emitted together")
 
     context = windows.context_events
     evidence = windows.evidence_events
     if context.empty and evidence.empty:
-        return _empty_event_prestate(
-            top_n=top_n,
-            trade_lookback_ms=trade_lookback_ms,
-            window_spec=windows.window_spec,
+        return _project_event_prestate(
+            _empty_event_prestate(
+                top_n=top_n,
+                trade_lookback_ms=trade_lookback_ms,
+                window_spec=windows.window_spec,
+            ),
+            columns=columns,
+            legs=legs,
         )
     if windows.canonical_block is not None:
         events = windows.canonical_block.frame.iloc[
@@ -464,7 +511,8 @@ def build_event_prestate(
             events,
             top_n=int(top_n),
             trade_lookback_ms=int(trade_lookback_ms),
-            event_prestate_columns=EVENT_PRESTATE_COLUMNS,
+            event_prestate_columns=columns,
+            emitted_event_legs=legs,
         )
         if accelerated is not None:
             return accelerated
@@ -726,7 +774,7 @@ def build_event_prestate(
     result.attrs["top_n"] = int(top_n)
     result.attrs["trade_lookback_ms"] = int(trade_lookback_ms)
     result.attrs["fifo_queue_schema_version"] = "fifo_queue_v1"
-    return result
+    return _project_event_prestate(result, columns=columns, legs=legs)
 
 
 def _validate_stock_day(events: pd.DataFrame) -> tuple[pd.Timestamp, str, int]:
@@ -1025,6 +1073,23 @@ def _empty_event_prestate(
     result.attrs["top_n"] = int(top_n)
     result.attrs["trade_lookback_ms"] = int(trade_lookback_ms)
     result.attrs["fifo_queue_schema_version"] = "fifo_queue_v1"
+    return result
+
+
+def _project_event_prestate(
+    frame: pd.DataFrame,
+    *,
+    columns: Sequence[str],
+    legs: Sequence[str],
+) -> pd.DataFrame:
+    if (
+        tuple(columns) == EVENT_PRESTATE_COLUMNS
+        and tuple(legs) == ("order", "trade_bid", "trade_ask", "cancel")
+    ):
+        return frame
+    selected = frame.loc[frame["event_leg"].isin(legs)]
+    result = selected.loc[:, list(columns)].reset_index(drop=True).copy()
+    result.attrs.update(frame.attrs)
     return result
 
 

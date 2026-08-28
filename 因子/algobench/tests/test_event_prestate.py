@@ -13,6 +13,8 @@ from algobench.event_prestate_accel import (
 )
 from algobench.event_prestate import (
     EVENT_PRESTATE_COLUMNS,
+    PAIR_CANDIDATE_PRESTATE_COLUMNS,
+    PAIR_CANDIDATE_PRESTATE_LEGS,
     PRE_STATE_FEATURE_COLUMNS,
     build_event_prestate,
 )
@@ -344,6 +346,29 @@ def test_event_prestate_schema_is_evidence_only_and_pre_only():
     assert "qty_ahead_pre" in frame.columns
     source = inspect.getsource(build_event_prestate)
     assert "snapshot.snapshot" not in source
+
+
+def test_pair_candidate_prestate_projection_is_exact() -> None:
+    full = build_event_prestate(_causal_windows(), top_n=2)
+    expected = (
+        full.loc[
+            full["event_leg"].isin(PAIR_CANDIDATE_PRESTATE_LEGS),
+            list(PAIR_CANDIDATE_PRESTATE_COLUMNS),
+        ]
+        .reset_index(drop=True)
+        .copy()
+    )
+    expected.attrs.update(full.attrs)
+
+    actual = build_event_prestate(
+        _causal_windows(),
+        top_n=2,
+        projected_columns=PAIR_CANDIDATE_PRESTATE_COLUMNS,
+        emitted_event_legs=PAIR_CANDIDATE_PRESTATE_LEGS,
+    )
+
+    pd.testing.assert_frame_equal(expected, actual, check_exact=True)
+    assert expected.attrs == actual.attrs
 
 
 def test_order_prestate_excludes_the_current_order_and_restores_context_book():
