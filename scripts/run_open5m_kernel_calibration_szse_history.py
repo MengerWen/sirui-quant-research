@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import tarfile
@@ -489,6 +490,7 @@ def build_completion_marker(
     summary_path: str | Path,
     metrics: Mapping[str, object],
     logical_fingerprint: str | None = None,
+    logical_fingerprint_kind: str = "candidate_rows_v1",
     summary_row: Mapping[str, object] | None = None,
     candidate_columns: Sequence[str] | None = None,
 ) -> dict[str, object]:
@@ -508,6 +510,7 @@ def build_completion_marker(
         "fragment_logical_fingerprint": str(
             logical_fingerprint or sha256_file(fragment)
         ),
+        "fragment_logical_fingerprint_kind": str(logical_fingerprint_kind),
         "summary_path": str(summary),
         "summary_sha256": sha256_file(summary),
         "metrics": dict(metrics),
@@ -725,6 +728,7 @@ def compacted_date_markers(receipt: Mapping[str, object]) -> list[dict[str, obje
                 "input_identity",
                 "fragment_sha256",
                 "fragment_logical_fingerprint",
+                "fragment_logical_fingerprint_kind",
                 "fragment_bytes",
                 "fragment_archive_member",
                 "metrics_json",
@@ -740,6 +744,12 @@ def compacted_date_markers(receipt: Mapping[str, object]) -> list[dict[str, obje
                 "fragment_sha256": str(row["fragment_sha256"]),
                 "fragment_logical_fingerprint": str(
                     row.get("fragment_logical_fingerprint", "")
+                ),
+                "fragment_logical_fingerprint_kind": str(
+                    row.get(
+                        "fragment_logical_fingerprint_kind",
+                        "candidate_rows_v1",
+                    )
                 ),
                 "metrics": metrics,
                 "_summary": summary,
@@ -812,15 +822,15 @@ def _view_numpy(view: object, column: str) -> np.ndarray:
 class _StreamingCalibrationResult:
     summary: Mapping[str, object]
     logical_fingerprint: str
+    logical_fingerprint_kind: str
     fragment_path: str | None = None
 
 
 class _StreamingCalibrationSummarySink:
-    """Compute exact stock-day medians without retaining candidate rows."""
+    """Compute exact stock-day histograms without retaining candidate rows."""
 
     _pair_sink_kind = "calibration"
     _publishes_on_finish = True
-    _memory_chunk_limit_bytes = 64 * 1024 * 1024
 
     def __init__(
         self,
@@ -830,29 +840,19 @@ class _StreamingCalibrationSummarySink:
         date: str,
         code: str,
         config: FullPeriodCalibrationConfig,
-        compute_fingerprint: bool = True,
+        compute_fingerprint: bool = False,
     ) -> None:
+        del scratch_root, run_id
         self._date = pd.Timestamp(date).date().isoformat()
         self._code = str(code).zfill(6)
         self._config = config
         self._compute_fingerprint = bool(compute_fingerprint)
-        self._spool_root = (
-            Path(scratch_root).expanduser().resolve()
-            / run_id
-            / f"date={self._date}"
-            / f"code={self._code}"
-            / "median-spool"
-        )
-        self._paths = {
-            name: self._spool_root / f"{name}.float64"
+        self._histograms: dict[str, dict[float, int]] = {
+            name: {}
             for name in config.scale_names
+            if name != "theta_events"
         }
-        self._handles: dict[str, object] = {}
-        self._chunks: dict[str, list[np.ndarray]] = {
-            name: [] for name in config.scale_names
-        }
-        self._chunk_bytes = 0
-        self._spooled = False
+        self._event_histogram = np.zeros(0, dtype=np.int64)
         self._counts = {
             name: {"positive": 0, "zero": 0, "missing": 0}
             for name in config.scale_names
@@ -934,13 +934,12 @@ class _StreamingCalibrationSummarySink:
             counter["zero"] += int(np.count_nonzero(finite & (selected == 0.0)))
             counter["missing"] += int(np.count_nonzero(~finite))
             if positive.size:
-                self._append_positive(name, positive)
+                self._add_positive(name, positive)
 
     def finish(self, *, stats: object) -> object:
         del stats
         if not self._begun:
             raise RuntimeError("streaming calibration summary sink is not active")
-        self._close_handles()
         summary: dict[str, object] = {
             "date": self._date,
             "code": self._code,
@@ -948,99 +947,108 @@ class _StreamingCalibrationSummarySink:
             "sequence_cancel_first_count": self._sequence_counts["cancel_first"],
             "sequence_replace_first_count": self._sequence_counts["replace_first"],
         }
-        try:
-            for name in self._config.scale_names:
-                counter = self._counts[name]
-                positive_count = int(counter["positive"])
-                if self._spooled:
-                    path = self._paths[name]
-                    expected_bytes = positive_count * np.dtype("<f8").itemsize
-                    if path.stat().st_size != expected_bytes:
-                        raise ValueError(f"{name} positive-value spool size mismatch")
-                    values = np.memmap(
-                        path,
-                        dtype="<f8",
-                        mode="r+",
-                        shape=(positive_count,),
-                    )
-                    middle = positive_count // 2
-                    if positive_count % 2:
-                        values.partition(middle)
-                        median = float(values[middle])
-                    else:
-                        values.partition((middle - 1, middle))
-                        median = (
-                            float(values[middle - 1]) + float(values[middle])
-                        ) / 2.0
-                    values.flush()
-                    del values
-                elif positive_count:
-                    chunks = self._chunks[name]
-                    values = (
-                        np.asarray(chunks[0], dtype=np.float64)
-                        if len(chunks) == 1
-                        else np.concatenate(chunks)
-                    )
-                    median = float(np.median(values))
-                else:
-                    median = math.nan
-                summary[f"{name}__median"] = median
-                summary[f"{name}__positive_count"] = positive_count
-                summary[f"{name}__zero_count"] = int(counter["zero"])
-                summary[f"{name}__missing_count"] = int(counter["missing"])
-        finally:
-            self._remove_spool()
+        for name in self._config.scale_names:
+            counter = self._counts[name]
+            positive_count = int(counter["positive"])
+            median = self._positive_median(name, positive_count)
+            summary[f"{name}__median"] = median
+            summary[f"{name}__positive_count"] = positive_count
+            summary[f"{name}__zero_count"] = int(counter["zero"])
+            summary[f"{name}__missing_count"] = int(counter["missing"])
+        logical_fingerprint = (
+            self._hasher.hexdigest()
+            if self._compute_fingerprint
+            else self._sufficient_fingerprint(summary)
+        )
         self.result = _StreamingCalibrationResult(
             summary=summary,
-            logical_fingerprint=self._hasher.hexdigest(),
+            logical_fingerprint=logical_fingerprint,
+            logical_fingerprint_kind=(
+                "candidate_rows_v1"
+                if self._compute_fingerprint
+                else "sufficient_histograms_v1"
+            ),
         )
         return self.result
 
     def abort(self, exc: BaseException) -> None:
         del exc
-        self._close_handles()
-        self._remove_spool()
+        self._histograms.clear()
+        self._event_histogram = np.zeros(0, dtype=np.int64)
         self.result = None
 
     def retained_bytes(self) -> int:
-        return self._chunk_bytes
+        mapping_bytes = sum(
+            len(histogram) * 32 for histogram in self._histograms.values()
+        )
+        return int(self._event_histogram.nbytes + mapping_bytes)
 
-    def _append_positive(self, name: str, values: np.ndarray) -> None:
-        normalized = np.asarray(values, dtype="<f8")
-        if self._spooled:
-            normalized.tofile(self._handles[name])
+    def _add_positive(self, name: str, values: np.ndarray) -> None:
+        if name == "theta_events":
+            integers = values.astype(np.int64, copy=False)
+            if not np.array_equal(values, integers.astype(np.float64)):
+                raise ValueError("abs_delta_event_count must be integer-valued")
+            counts = np.bincount(integers)
+            if len(counts) > len(self._event_histogram):
+                self._event_histogram.resize(len(counts), refcheck=False)
+            self._event_histogram[: len(counts)] += counts
             return
-        owned = normalized.copy()
-        self._chunks[name].append(owned)
-        self._chunk_bytes += int(owned.nbytes)
-        if self._chunk_bytes > self._memory_chunk_limit_bytes:
-            self._start_spool()
+        unique, counts = np.unique(values, return_counts=True)
+        histogram = self._histograms[name]
+        for value, count in zip(unique, counts, strict=True):
+            key = float(value)
+            histogram[key] = histogram.get(key, 0) + int(count)
 
-    def _start_spool(self) -> None:
-        self._spool_root.mkdir(parents=True, exist_ok=True)
-        self._handles = {
-            name: path.open("wb") for name, path in self._paths.items()
-        }
-        for name, chunks in self._chunks.items():
-            for chunk in chunks:
-                chunk.tofile(self._handles[name])
-            chunks.clear()
-        self._chunk_bytes = 0
-        self._spooled = True
+    def _positive_median(self, name: str, positive_count: int) -> float:
+        if positive_count <= 0:
+            return math.nan
+        lower_rank = (positive_count - 1) // 2
+        upper_rank = positive_count // 2
+        if name == "theta_events":
+            cumulative = np.cumsum(self._event_histogram, dtype=np.int64)
+            lower = float(np.searchsorted(cumulative, lower_rank + 1))
+            upper = float(np.searchsorted(cumulative, upper_rank + 1))
+            return (lower + upper) / 2.0
+        histogram = self._histograms[name]
+        cumulative = 0
+        lower: float | None = None
+        for value in sorted(histogram):
+            cumulative += histogram[value]
+            if lower is None and cumulative > lower_rank:
+                lower = value
+            if cumulative > upper_rank:
+                assert lower is not None
+                return (lower + value) / 2.0
+        raise RuntimeError(f"{name} histogram does not contain its positive count")
 
-    def _close_handles(self) -> None:
-        for handle in self._handles.values():
-            handle.close()
-        self._handles.clear()
-
-    def _remove_spool(self) -> None:
-        for path in self._paths.values():
-            path.unlink(missing_ok=True)
-        for chunks in self._chunks.values():
-            chunks.clear()
-        self._chunk_bytes = 0
-        if self._spool_root.is_dir():
-            self._spool_root.rmdir()
+    def _sufficient_fingerprint(self, summary: Mapping[str, object]) -> str:
+        digest = hashlib.sha256()
+        digest.update(b"open5m-kernel-calibration-sufficient-fingerprint-v1\0")
+        digest.update(f"{self._date}|{self._code}\0".encode("ascii"))
+        for key in (
+            "candidate_edge_count",
+            "sequence_cancel_first_count",
+            "sequence_replace_first_count",
+        ):
+            digest.update(struct.pack("<Q", int(summary[key])))
+        for name in self._config.scale_names:
+            digest.update(name.encode("ascii") + b"\0")
+            for suffix in ("positive_count", "zero_count", "missing_count"):
+                digest.update(struct.pack("<Q", int(summary[f"{name}__{suffix}"])))
+            if name == "theta_events":
+                positions = np.flatnonzero(self._event_histogram)
+                for position in positions:
+                    digest.update(
+                        struct.pack(
+                            "<dQ",
+                            float(position),
+                            int(self._event_histogram[position]),
+                        )
+                    )
+            else:
+                for value, count in sorted(self._histograms[name].items()):
+                    digest.update(struct.pack("<dQ", value, count))
+        return digest.hexdigest()
 
 
 class _ArchivedStreamingCalibrationSink:
@@ -1082,6 +1090,7 @@ class _ArchivedStreamingCalibrationSink:
         self.result = _StreamingCalibrationResult(
             summary=dict(summary.summary),
             logical_fingerprint=str(fragment.logical_fingerprint),
+            logical_fingerprint_kind="candidate_rows_v1",
             fragment_path=str(fragment.path),
         )
         return self.result
@@ -1315,6 +1324,17 @@ class CalibrationStockDayConsumer:
                 str(getattr(artifact, "logical_fingerprint", ""))
                 if artifact is not None
                 else hashlib.sha256(b"").hexdigest()
+            ),
+            logical_fingerprint_kind=(
+                str(
+                    getattr(
+                        artifact,
+                        "logical_fingerprint_kind",
+                        "candidate_rows_v1",
+                    )
+                )
+                if artifact is not None
+                else "sufficient_histograms_v1"
             ),
             summary_row=summary,
             candidate_columns=OPEN5M_KERNEL_CALIBRATION_ARROW_SCHEMA.names,
@@ -1560,6 +1580,7 @@ def candidate_fingerprint_manifest_sha256(summary: pd.DataFrame) -> str:
     rows = (
         f"{pd.Timestamp(row.date).date().isoformat()}|"
         f"{str(row.code).zfill(6)}|{int(row.candidate_edge_count)}|"
+        f"{getattr(row, 'fragment_logical_fingerprint_kind', 'candidate_rows_v1')}|"
         f"{row.fragment_logical_fingerprint}"
         for row in summary.sort_values(["date", "code"]).itertuples(index=False)
     )
@@ -1696,6 +1717,12 @@ def publish_completed_date(
                 "fragment_sha256": str(marker["fragment_sha256"]),
                 "fragment_logical_fingerprint": str(
                     marker.get("fragment_logical_fingerprint", "")
+                ),
+                "fragment_logical_fingerprint_kind": str(
+                    marker.get(
+                        "fragment_logical_fingerprint_kind",
+                        "candidate_rows_v1",
+                    )
                 ),
                 "fragment_bytes": fragment_path.stat().st_size,
                 "fragment_archive_member": (
@@ -1891,7 +1918,7 @@ def run(args: argparse.Namespace) -> int:
                 "stock_day_medians",
                 "distance_counts",
                 "candidate_edge_count",
-                "candidate_logical_fingerprint",
+                "sufficient_histogram_fingerprint",
                 "sufficient_receipt_sha256",
             ],
         },

@@ -190,6 +190,7 @@ def test_streaming_stock_day_summary_is_exact_and_batch_invariant(tmp_path):
     assert dict(split.summary) == expected
     assert whole.logical_fingerprint == split.logical_fingerprint
     assert len(whole.logical_fingerprint) == 64
+    assert whole.logical_fingerprint_kind == "sufficient_histograms_v1"
 
 
 def _committed_stock_day(

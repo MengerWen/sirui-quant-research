@@ -18,6 +18,8 @@ import pandas as pd
 NON_BUSINESS_SUMMARY_COLUMNS = frozenset(
     {
         "fragment_sha256",
+        "fragment_logical_fingerprint",
+        "fragment_logical_fingerprint_kind",
         "fragment_bytes",
         "metrics_json",
         "input_identity",
@@ -203,6 +205,24 @@ def compare_runs(
         "candidate_rows_compared": candidate_rows,
         "candidate_rows_fingerprint_verified": int(
             current_receipt["candidate_edge_count"]
+            if set(
+                current_summary.get(
+                    "fragment_logical_fingerprint_kind",
+                    pd.Series("candidate_rows_v1", index=current_summary.index),
+                ).astype(str)
+            ) == {"candidate_rows_v1"}
+            else 0
+        ),
+        "sufficient_statistics_fingerprint_verified": int(
+            len(current_summary)
+            if "sufficient_histograms_v1"
+            in set(
+                current_summary.get(
+                    "fragment_logical_fingerprint_kind",
+                    pd.Series("candidate_rows_v1", index=current_summary.index),
+                ).astype(str)
+            )
+            else 0
         ),
         "candidate_columns": current_receipt["candidate_columns"],
         "date_median_columns": list(current_date.columns),
