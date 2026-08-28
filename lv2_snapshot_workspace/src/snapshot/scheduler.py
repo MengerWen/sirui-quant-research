@@ -1471,21 +1471,9 @@ class DailyScheduler:
             queue_fill_seconds += time.perf_counter() - fill_started
 
         try:
-            parser_budget = max(
-                1,
-                (
-                    self.settings.quota.cpu_cores
-                    - self.settings.compute_workers
-                )
-                // max(len(plan.tables), 1),
-            )
-            streaming_parser_threads = min(
-                self.settings.parser_threads_per_stream,
-                parser_budget,
-            )
             stream = self.streaming_loader(
                 plan,
-                arrow_threads=streaming_parser_threads,
+                arrow_threads=self.settings.parser_threads_per_stream,
                 telemetry_sink=self.telemetry_sink,
             )
             for raw in stream:
