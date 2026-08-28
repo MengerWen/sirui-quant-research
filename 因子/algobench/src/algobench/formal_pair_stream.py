@@ -118,6 +118,15 @@ class PairCandidateStreamResult:
 
 
 @dataclass(frozen=True)
+class PreparedPairCandidateInputs:
+    """Compact replay output consumed directly by pair enumeration."""
+
+    orders: pairing._OrderColumns
+    cancels: pairing._CancelColumns
+    child_csr: pairing._ChildEventCSR
+
+
+@dataclass(frozen=True)
 class PairStreamSummary:
     stats: pairing.PairCandidateBuildStats
     replacement_order_ids: np.ndarray
@@ -797,6 +806,7 @@ def produce_pair_candidate_stream(
     cancel_shard_index: int = 0,
     cancel_shard_count: int = 1,
     cancel_shard_mode: str = "contiguous",
+    prepared_inputs: PreparedPairCandidateInputs | None = None,
 ) -> PairCandidateStreamResult:
     """Enumerate accepted candidates once and fan out bounded Arrow batches."""
 
@@ -840,7 +850,18 @@ def produce_pair_candidate_stream(
         raise ValueError(
             "candidate_batch_queue_depth must be at least candidate_batch_workers"
         )
-    orders = pairing._prepare_order_columns(lifecycle)
+    if prepared_inputs is None:
+        orders = pairing._prepare_order_columns(lifecycle)
+        cancels = pairing._flatten_cancel_columns(orders)
+        csr = pairing._build_child_event_csr(orders)
+    else:
+        if not isinstance(prepared_inputs, PreparedPairCandidateInputs):
+            raise TypeError(
+                "prepared_inputs must be PreparedPairCandidateInputs or None"
+            )
+        orders = prepared_inputs.orders
+        cancels = prepared_inputs.cancels
+        csr = prepared_inputs.child_csr
     artifact_date = orders.date or (
         pd.Timestamp(date).date().isoformat() if date is not None else ""
     )
@@ -866,8 +887,6 @@ def produce_pair_candidate_stream(
         )
     spread_lookup = pairing._prepare_spread_lookup(event_prestate)
     segment_lookup = pairing._encode_segments(source_events)
-    cancels = pairing._flatten_cancel_columns(orders)
-    csr = pairing._build_child_event_csr(orders)
     child_lookup = pairing._build_child_event_lookup(csr)
     cancel_segments = segment_lookup.lookup(cancels.cancel_seq)
     order_segments = segment_lookup.lookup(orders.submit_seq)

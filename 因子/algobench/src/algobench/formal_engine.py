@@ -28,9 +28,11 @@ import yaml
 from .event_prestate import build_event_prestate
 from .event_windows import (
     CanonicalEventBlock,
+    EventWindows,
     canonicalize_event_block,
     split_event_windows,
 )
+from . import formal_pairing as pairing
 from .formal_exactness import frame_exactness_identity, identities_sha256
 from .formal_event_replay import (
     EVENT_REPLAY_MODES,
@@ -101,6 +103,7 @@ from .formal_pair_stream import (
     PairStreamSummary,
     PairStreamSummarySink,
     ParquetPairCandidateSink,
+    PreparedPairCandidateInputs,
     ReducedPairCandidateSource,
     produce_pair_candidate_stream,
 )
@@ -1182,6 +1185,7 @@ def _produce_pair_candidate_source(
     cancel_shard_index: int = 0,
     cancel_shard_count: int = 1,
     cancel_shard_mode: str = "contiguous",
+    prepared_inputs: PreparedPairCandidateInputs | None = None,
     projected_columns: Sequence[str] | None = None,
 ) -> PairCandidateStore | ReducedPairCandidateSource:
     """Produce one pair stream and select a materialized or summary source."""
@@ -1234,6 +1238,7 @@ def _produce_pair_candidate_source(
         cancel_shard_index=cancel_shard_index,
         cancel_shard_count=cancel_shard_count,
         cancel_shard_mode=cancel_shard_mode,
+        prepared_inputs=prepared_inputs,
         projected_columns=projected_columns,
     )
     summary = next(
@@ -1314,6 +1319,285 @@ def make_open5m_kernel_calibration_sink(
     )
 
 
+def _prepare_direct_pair_inputs(
+    windows: EventWindows,
+    event_prestate: pd.DataFrame,
+) -> tuple[pd.DataFrame, PreparedPairCandidateInputs]:
+    if windows.canonical_block is None:
+        raise ValueError("direct pair preparation requires a canonical event block")
+    block = windows.canonical_block
+    events = block.frame.iloc[block.replay_positions]
+    if events.empty:
+        raise NoEvidenceOrders("formal stock-day has no evidence-window order")
+    dates = events["ts"].dt.normalize().drop_duplicates()
+    codes = events["code"].astype(str).drop_duplicates()
+    channels = events["channel_no"].astype("int64").drop_duplicates()
+    if len(dates) != 1 or len(codes) != 1 or len(channels) != 1:
+        raise ValueError("direct pair preparation requires one stock-day channel")
+    if events.duplicated(["channel_no", "seq"]).any():
+        raise ValueError(
+            "formal lifecycle requires unique seq within the stock-day channel"
+        )
+
+    kinds = events["etype"].astype(str).to_numpy(copy=False)
+    views = events["formal_view"].astype(str).to_numpy(copy=False)
+    target_mask = (kinds == "order") & (views == "evidence")
+    target_event_positions = np.flatnonzero(target_mask)
+    if not target_event_positions.size:
+        raise NoEvidenceOrders("formal stock-day has no evidence-window order")
+    target = events.iloc[target_event_positions]
+    order_sort = np.argsort(
+        target["seq"].to_numpy(dtype=np.int64, copy=False),
+        kind="stable",
+    )
+    target = target.iloc[order_sort]
+    target_event_positions = target_event_positions[order_sort]
+    order_id = target["order_id"].to_numpy(dtype=np.int64, copy=True)
+    if len(np.unique(order_id)) != len(order_id):
+        raise ValueError("pair candidate lifecycle requires unique order_id")
+    submit_seq = target["seq"].to_numpy(dtype=np.int64, copy=True)
+
+    prestate_orders = event_prestate.loc[
+        event_prestate["event_leg"].eq("order")
+    ]
+    prestate_keys = pairing._structured_pair_keys(
+        pd.to_numeric(prestate_orders["seq"], errors="coerce").to_numpy(
+            dtype=np.int64,
+            copy=False,
+        ),
+        pd.to_numeric(
+            prestate_orders["action_order_id"], errors="coerce"
+        ).to_numpy(dtype=np.int64, copy=False),
+    )
+    prestate_sort = np.argsort(prestate_keys, kind="stable")
+    prestate_keys = prestate_keys[prestate_sort]
+    if prestate_keys.size:
+        duplicate = (
+            (prestate_keys["seq"][1:] == prestate_keys["seq"][:-1])
+            & (
+                prestate_keys["order_id"][1:]
+                == prestate_keys["order_id"][:-1]
+            )
+        )
+        if duplicate.any():
+            raise ValueError("duplicate order event pre-state row")
+    order_keys = pairing._structured_pair_keys(submit_seq, order_id)
+
+    def prestate_values(column: str) -> np.ndarray:
+        values = pd.to_numeric(
+            prestate_orders[column], errors="coerce"
+        ).to_numpy(dtype=np.float64, copy=True)[prestate_sort]
+        return pairing._lookup_structured_keys(
+            prestate_keys,
+            values,
+            order_keys,
+            missing=np.nan,
+        )
+
+    side_text = target["side"].astype(str).str.strip().str.upper().to_numpy()
+    side_code = np.where(side_text == "B", 1, np.where(side_text == "S", -1, 0))
+    ord_type_text = (
+        target["ord_type"].astype(str).str.strip().str.upper().to_numpy()
+    )
+    ord_type_code = np.where(
+        ord_type_text == "L",
+        1,
+        np.where(ord_type_text == "M", 2, np.where(ord_type_text == "U", 3, 0)),
+    ).astype(np.int8)
+    submit_price_tick = target["price_tick"].to_numpy(
+        dtype=np.float64,
+        copy=True,
+    )
+    effective_price = prestate_values("amount_reference_price_tick_pre")
+    limit_fallback = (ord_type_code == 1) & (
+        ~np.isfinite(effective_price) | (effective_price <= 0)
+    )
+    effective_price[limit_fallback] = submit_price_tick[limit_fallback]
+    empty_events = np.empty(len(target), dtype=object)
+    empty_events.fill(None)
+    orders = pairing._OrderColumns(
+        date=pd.Timestamp(dates.iloc[0]).date().isoformat(),
+        code=str(codes.iloc[0]),
+        order_id=order_id,
+        submit_seq=submit_seq,
+        submit_ts_ns=target["ts"].to_numpy(dtype="datetime64[ns]").astype(np.int64),
+        side_code=side_code.astype(np.int8),
+        ord_type_code=ord_type_code,
+        submit_price_tick=submit_price_tick,
+        pre_best_bid_tick=prestate_values("best_bid_tick_pre"),
+        pre_best_ask_tick=prestate_values("best_ask_tick_pre"),
+        effective_price_tick_pre=effective_price,
+        submit_qty=target["qty"].to_numpy(dtype=np.float64, copy=True),
+        channel_no=target["channel_no"].to_numpy(dtype=np.int64, copy=True),
+        canonical_position=np.arange(len(target), dtype=np.int64),
+        trade_events=empty_events.copy(),
+        cancel_events=empty_events.copy(),
+    )
+
+    id_sort = np.argsort(order_id, kind="stable")
+    sorted_ids = order_id[id_sort]
+
+    def lookup_order_positions(ids: np.ndarray) -> np.ndarray:
+        query = np.asarray(ids, dtype=np.int64)
+        positions = np.searchsorted(sorted_ids, query, side="left")
+        valid = positions < len(sorted_ids)
+        clipped = np.minimum(positions, len(sorted_ids) - 1)
+        valid &= sorted_ids[clipped] == query
+        result = np.full(query.shape, -1, dtype=np.int64)
+        result[valid] = id_sort[clipped[valid]]
+        return result
+
+    event_seq = events["seq"].to_numpy(dtype=np.int64, copy=False)
+    event_qty = events["qty"].to_numpy(dtype=np.float64, copy=False)
+    event_ts_ns = events["ts"].to_numpy(dtype="datetime64[ns]").astype(np.int64)
+    trade_positions = np.flatnonzero(kinds == "trade")
+    cancel_positions = np.flatnonzero(kinds == "cancel")
+    child_order_positions = np.concatenate(
+        [
+            lookup_order_positions(
+                events.iloc[trade_positions]["bid_id"].to_numpy(
+                    dtype=np.int64,
+                    copy=False,
+                )
+            ),
+            lookup_order_positions(
+                events.iloc[trade_positions]["ask_id"].to_numpy(
+                    dtype=np.int64,
+                    copy=False,
+                )
+            ),
+            lookup_order_positions(
+                events.iloc[cancel_positions]["order_id"].to_numpy(
+                    dtype=np.int64,
+                    copy=False,
+                )
+            ),
+        ]
+    )
+    child_event_positions = np.concatenate(
+        [trade_positions, trade_positions, cancel_positions]
+    )
+    child_is_trade = np.concatenate(
+        [
+            np.ones(len(trade_positions) * 2, dtype=np.bool_),
+            np.zeros(len(cancel_positions), dtype=np.bool_),
+        ]
+    )
+    valid_child = child_order_positions >= 0
+    clipped_child = np.maximum(child_order_positions, 0)
+    valid_child &= (
+        child_event_positions > target_event_positions[clipped_child]
+    )
+    child_order_positions = child_order_positions[valid_child]
+    child_event_positions = child_event_positions[valid_child]
+    child_is_trade = child_is_trade[valid_child]
+    child_seq = event_seq[child_event_positions]
+    child_qty = event_qty[child_event_positions]
+    child_ts_ns = event_ts_ns[child_event_positions]
+    valid_quantity = np.isfinite(child_qty) & (child_qty >= 0.0)
+    child_order_positions = child_order_positions[valid_quantity]
+    child_is_trade = child_is_trade[valid_quantity]
+    child_seq = child_seq[valid_quantity]
+    child_qty = child_qty[valid_quantity]
+    child_ts_ns = child_ts_ns[valid_quantity]
+    child_order = np.lexsort((child_seq, child_order_positions))
+    child_order_positions = child_order_positions[child_order]
+    child_is_trade = child_is_trade[child_order]
+    child_seq = child_seq[child_order]
+    child_qty = child_qty[child_order]
+    child_ts_ns = child_ts_ns[child_order]
+    child_counts = np.bincount(
+        child_order_positions,
+        minlength=len(orders),
+    )
+    child_offsets = np.concatenate(
+        [np.array([0], dtype=np.int64), np.cumsum(child_counts, dtype=np.int64)]
+    )
+    cumulative_consumed = np.cumsum(child_qty, dtype=np.float64)
+    cumulative_trades = np.cumsum(
+        child_is_trade & (child_qty > 0.0),
+        dtype=np.int64,
+    )
+    group_prefix_qty = np.zeros(len(orders), dtype=np.float64)
+    group_prefix_trades = np.zeros(len(orders), dtype=np.int64)
+    noninitial = child_offsets[:-1] > 0
+    group_prefix_qty[noninitial] = cumulative_consumed[
+        child_offsets[:-1][noninitial] - 1
+    ]
+    group_prefix_trades[noninitial] = cumulative_trades[
+        child_offsets[:-1][noninitial] - 1
+    ]
+    repeated_prefix_qty = np.repeat(group_prefix_qty, child_counts)
+    repeated_prefix_trades = np.repeat(group_prefix_trades, child_counts)
+    cumulative_consumed -= repeated_prefix_qty
+    cumulative_trades -= repeated_prefix_trades
+    csr = pairing._ChildEventCSR(
+        child_offsets=child_offsets,
+        child_seq=child_seq.astype(np.int64, copy=False),
+        child_cum_consumed=cumulative_consumed,
+        child_cum_trade_count=cumulative_trades,
+    )
+
+    is_cancel = ~child_is_trade
+    cancel_old_position = child_order_positions[is_cancel]
+    cancel_seq = child_seq[is_cancel].astype(np.int64, copy=False)
+    cancel_qty = child_qty[is_cancel]
+    cancel_cumulative = cumulative_consumed[is_cancel]
+    remaining_before = (
+        orders.submit_qty[cancel_old_position]
+        - cancel_cumulative
+        + cancel_qty
+    )
+    remaining_after = remaining_before - cancel_qty
+    cancel_counts = np.bincount(
+        cancel_old_position,
+        minlength=len(orders),
+    )
+    cancel_offsets = np.concatenate(
+        [np.array([0], dtype=np.int64), np.cumsum(cancel_counts, dtype=np.int64)]
+    )
+    cancel_ordinals = np.arange(len(cancel_old_position), dtype=np.int64) - np.repeat(
+        cancel_offsets[:-1], cancel_counts
+    )
+    cancel_ts_ns = child_ts_ns[is_cancel].astype(np.int64, copy=False)
+    valid_cancel = (
+        (orders.side_code[cancel_old_position] != 0)
+        & np.isfinite(remaining_before)
+        & np.isfinite(remaining_after)
+        & (remaining_before >= 0.0)
+        & (remaining_after >= 0.0)
+        & (remaining_after <= remaining_before)
+        & (cancel_qty > 0.0)
+        & (cancel_ts_ns != np.iinfo(np.int64).min)
+    )
+    cancels = pairing._CancelColumns(
+        cancel_old_position=cancel_old_position[valid_cancel],
+        cancel_original_ordinal=cancel_ordinals[valid_cancel],
+        cancel_seq=cancel_seq[valid_cancel],
+        cancel_ts_ns=cancel_ts_ns[valid_cancel],
+        remaining_before=remaining_before[valid_cancel],
+        cancel_event_qty=cancel_qty[valid_cancel],
+    )
+    lifecycle_identity = pd.DataFrame(
+        {"date": [orders.date], "code": [orders.code]}
+    )
+    lifecycle_identity.attrs.update(
+        {
+            "lifecycle_projection": "pair_candidate_columns_v1",
+            "factor_window_id": windows.window_spec.window_id,
+            "factor_window_spec_hash": windows.window_spec.spec_hash,
+            "window": windows.window_spec.output_token,
+        }
+    )
+    prepared = PreparedPairCandidateInputs(
+        orders=orders,
+        cancels=cancels,
+        child_csr=csr,
+    )
+    lifecycle_identity.attrs["_prepared_pair_candidate_inputs"] = prepared
+    return lifecycle_identity, prepared
+
+
 def build_shared_artifacts(
     events: pd.DataFrame | CanonicalEventBlock,
     *,
@@ -1351,6 +1635,7 @@ def build_shared_artifacts(
     prepared_pair_lifecycle: pd.DataFrame | None = None,
     build_pair_stock_context_on_return: bool = True,
     pair_lifecycle_projection: bool = False,
+    pair_direct_preparation: bool = False,
 ) -> SharedArtifacts:
     """Lazily build the selected shared artifacts once for one stock-day."""
 
@@ -1375,6 +1660,10 @@ def build_shared_artifacts(
     if prepared_pair_lifecycle is not None and not pair_lifecycle_projection:
         raise ValueError(
             "prepared pair lifecycle requires pair lifecycle projection"
+        )
+    if pair_direct_preparation and not pair_lifecycle_projection:
+        raise ValueError(
+            "direct pair preparation requires pair lifecycle projection"
         )
     candidate_gate_config = CandidateGateConfig(
         pair_horizon_seconds=pair_candidate_window_seconds,
@@ -1455,6 +1744,13 @@ def build_shared_artifacts(
         if prepared_pair_lifecycle is not None:
             graph.get(Artifact.PRESTATE)
             value = prepared_pair_lifecycle
+        elif pair_direct_preparation:
+            started = time.perf_counter()
+            value, _ = _prepare_direct_pair_inputs(
+                windows,
+                graph.get(Artifact.PRESTATE),
+            )
+            phase_seconds["lifecycle_build"] = time.perf_counter() - started
         elif event_replay_mode != "legacy":
             graph.get(Artifact.PRESTATE)
             value = shared_replay().lifecycle
@@ -1586,6 +1882,11 @@ def build_shared_artifacts(
             cancel_shard_index=pair_cancel_shard_index,
             cancel_shard_count=pair_cancel_shard_count,
             cancel_shard_mode=pair_cancel_shard_mode,
+            prepared_inputs=(
+                lifecycle.attrs.get("_prepared_pair_candidate_inputs")
+                if pair_direct_preparation
+                else None
+            ),
             projected_columns=pair_candidate_projected_columns,
         )
         stats = value.stats

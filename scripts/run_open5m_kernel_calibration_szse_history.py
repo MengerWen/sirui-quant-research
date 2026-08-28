@@ -1315,6 +1315,7 @@ def _run_parallel_calibration_shard(
         prepared_pair_lifecycle=context.lifecycle,
         build_pair_stock_context_on_return=False,
         pair_lifecycle_projection=True,
+        pair_direct_preparation=True,
         pair_candidate_projected_columns=CALIBRATION_SUMMARY_STREAM_COLUMNS,
     )
     if sink.result is None:
@@ -1466,6 +1467,7 @@ class CalibrationStockDayConsumer:
                     event_prestate_emitted_legs=PAIR_CANDIDATE_PRESTATE_LEGS,
                     build_pair_stock_context_on_return=False,
                     pair_lifecycle_projection=True,
+                    pair_direct_preparation=True,
                 )
                 global _PARALLEL_CALIBRATION_CONTEXT
                 _PARALLEL_CALIBRATION_CONTEXT = _ParallelCalibrationContext(
@@ -1538,6 +1540,7 @@ class CalibrationStockDayConsumer:
                     event_prestate_emitted_legs=PAIR_CANDIDATE_PRESTATE_LEGS,
                     build_pair_stock_context_on_return=False,
                     pair_lifecycle_projection=True,
+                    pair_direct_preparation=True,
                     pair_candidate_projected_columns=(
                         None
                         if retain_candidates

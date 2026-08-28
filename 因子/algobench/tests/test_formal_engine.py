@@ -524,6 +524,34 @@ def test_prepared_pair_lifecycle_preserves_exact_candidates(monkeypatch):
         reused.pair_candidates.close(remove_owned_staging=True)
 
 
+def test_direct_pair_preparation_preserves_exact_candidates():
+    events = canonicalize_event_block(_synthetic_events())
+    reference = build_shared_artifacts(
+        events,
+        pair_candidate_window_seconds=300.0,
+        pair_candidate_window_events=100_000,
+        build_pair_stock_context_on_return=False,
+        pair_lifecycle_projection=True,
+    )
+    direct = build_shared_artifacts(
+        events,
+        pair_candidate_window_seconds=300.0,
+        pair_candidate_window_events=100_000,
+        build_pair_stock_context_on_return=False,
+        pair_lifecycle_projection=True,
+        pair_direct_preparation=True,
+    )
+    try:
+        pd.testing.assert_frame_equal(
+            reference.pair_candidates.to_frame(),
+            direct.pair_candidates.to_frame(),
+            check_exact=True,
+        )
+    finally:
+        reference.pair_candidates.close(remove_owned_staging=True)
+        direct.pair_candidates.close(remove_owned_staging=True)
+
+
 def test_stock_day_shared_phase_telemetry_is_attributable():
     engine = FormalFactorEngine(
         catalog=PreregisterCatalog.from_document(_load_document()),
