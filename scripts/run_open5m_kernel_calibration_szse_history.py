@@ -137,7 +137,6 @@ LARGE_STOCK_EVENT_THRESHOLD = 500_000
 LARGE_STOCK_PROCESS_SHARDS = 16
 LARGE_STOCK_CANDIDATE_BATCH_WORKERS = 12
 LARGE_STOCK_CALIBRATION_REDUCE_WORKERS = 4
-CALIBRATION_PRIORITY_CODES = ("001391",)
 REMOTE_HOT_FILESYSTEMS = {
     "cifs",
     "fuse.s3fs",
@@ -177,8 +176,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--reuse-root",
         type=Path,
-        default=None,
-        help="Import scientifically compatible completed-date receipts.",
+        action="append",
+        default=[],
+        help=(
+            "Import scientifically compatible completed-date receipts; "
+            "repeatable."
+        ),
     )
     parser.add_argument(
         "--reuse-compatible-revision",
@@ -300,11 +303,6 @@ def build_calibration_query_plan(day: str, codes: Sequence[str]) -> QueryPlan:
     return QueryPlan.create(
         day,
         codes,
-        priority_codes=tuple(
-            code
-            for code in CALIBRATION_PRIORITY_CODES
-            if code in set(codes)
-        ),
         tables=("order", "trade", "cancel"),
         data_time_intervals_by_table={
             table: (interval,) for table in ("order", "trade", "cancel")
@@ -2160,19 +2158,20 @@ def run(args: argparse.Namespace) -> int:
         raise ValueError("output-root and scratch-root must differ")
     output_root.mkdir(parents=True, exist_ok=True)
     scratch_root.mkdir(parents=True, exist_ok=True)
-    reuse_root = (
-        None
-        if args.reuse_root is None
-        else Path(args.reuse_root).expanduser().resolve()
+    reuse_roots = tuple(
+        dict.fromkeys(
+            Path(value).expanduser().resolve()
+            for value in args.reuse_root
+        )
     )
     compatible_revisions = tuple(
         sorted(set(str(value) for value in args.reuse_compatible_revision))
     )
-    if reuse_root is not None and not compatible_revisions:
+    if reuse_roots and not compatible_revisions:
         raise ValueError(
             "--reuse-root requires at least one --reuse-compatible-revision"
         )
-    if reuse_root is None and compatible_revisions:
+    if not reuse_roots and compatible_revisions:
         raise ValueError(
             "--reuse-compatible-revision requires --reuse-root"
         )
@@ -2231,11 +2230,11 @@ def run(args: argparse.Namespace) -> int:
             ],
         },
         "compatible_result_reuse": {
-            "source_root": str(reuse_root) if reuse_root is not None else None,
+            "source_roots": [str(root) for root in reuse_roots],
             "allowed_source_revisions": list(compatible_revisions),
             "validation": (
                 "date/config/universe/retention/hash identity"
-                if reuse_root is not None
+                if reuse_roots
                 else None
             ),
         },
@@ -2299,18 +2298,21 @@ def run(args: argparse.Namespace) -> int:
             candidate_retention_policy=args.candidate_retention,
             archive_required=day in audit_date_set,
         )
-        if receipt is None and reuse_root is not None:
-            receipt = import_compatible_completed_date(
-                source_root=reuse_root,
-                output_root=output_root,
-                day=day,
-                config_hash=config.config_hash,
-                revision=revision,
-                source_universe_sha256=daily_universe_hash,
-                candidate_retention_policy=args.candidate_retention,
-                archive_required=day in audit_date_set,
-                compatible_revisions=compatible_revisions,
-            )
+        if receipt is None:
+            for reuse_root in reuse_roots:
+                receipt = import_compatible_completed_date(
+                    source_root=reuse_root,
+                    output_root=output_root,
+                    day=day,
+                    config_hash=config.config_hash,
+                    revision=revision,
+                    source_universe_sha256=daily_universe_hash,
+                    candidate_retention_policy=args.candidate_retention,
+                    archive_required=day in audit_date_set,
+                    compatible_revisions=compatible_revisions,
+                )
+                if receipt is not None:
+                    break
         if receipt is not None:
             markers = compacted_date_markers(receipt)
             if {str(marker["code"]) for marker in markers} != set(expected_codes):
