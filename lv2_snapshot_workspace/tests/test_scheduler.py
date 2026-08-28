@@ -315,6 +315,56 @@ def test_single_day_stream_overlaps_query_drain_and_compute() -> None:
     assert result.compute_payloads_in_flight == 0
 
 
+def test_single_day_stream_prioritizes_heavy_items_within_lookahead() -> None:
+    calls: list[str] = []
+
+    def frame(code: str, rows: int) -> pd.DataFrame:
+        return pd.DataFrame({"code": [code] * rows, "seq": range(rows)})
+
+    def streaming_loader(plan, **_kwargs):
+        for code, rows in (("000001", 1), ("000002", 5), ("000003", 2)):
+            yield RawCodeFrames(
+                date=plan.date,
+                code=code,
+                order=frame(code, rows),
+                trade=frame(code, rows),
+                cancel=frame(code, rows),
+            )
+
+    class RecordingConsumer:
+        def __call__(self, item: CodeDayInput) -> ConsumerOutput:
+            calls.append(item.code)
+            return ConsumerOutput()
+
+    settings = SchedulerSettings(
+        quota=ResourceQuota(cpu_cores=8, memory_gib=64),
+        extract_workers=2,
+        compute_workers=1,
+        compute_queue_depth=1,
+        parser_threads_per_stream=1,
+        streaming_priority_lookahead=3,
+    )
+    scheduler = DailyScheduler(
+        settings,
+        loader=query_plan_module.load_raw_day,
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=ThreadPoolExecutor,
+    )
+    scheduler.streaming_loader = streaming_loader
+    scheduler.register("streaming", RecordingConsumer())
+    scheduler.run(
+        [
+            QueryPlan.create(
+                "2024-01-02",
+                ["000001", "000002", "000003"],
+                table_parallelism=3,
+            )
+        ]
+    )
+
+    assert calls == ["000002", "000003", "000001"]
+
+
 def test_multi_day_stream_reuses_compute_pool_and_commits_each_day() -> None:
     stream_calls: list[str] = []
     executor_workers: list[int] = []

@@ -102,6 +102,7 @@ class SchedulerSettings:
     worker_internal_threads: int = DEFAULT_WORKER_INTERNAL_THREADS
     pure_extract: bool = False
     estimated_day_gib: float = 12.5
+    streaming_priority_lookahead: int = 1
 
     def __post_init__(self) -> None:
         extract_workers = _positive_int(self.extract_workers, "extract_workers")
@@ -170,6 +171,10 @@ class SchedulerSettings:
             raise ValueError("worker_internal_threads is fixed at 1")
         if float(self.estimated_day_gib) <= 0:
             raise ValueError("estimated_day_gib must be positive")
+        streaming_priority_lookahead = _positive_int(
+            self.streaming_priority_lookahead,
+            "streaming_priority_lookahead",
+        )
         # Concurrency is an operator-approved setting; retain the hard check
         # that even one complete trading day fits inside the memory envelope.
         if float(self.estimated_day_gib) > self.quota.memory_gib * 0.8:
@@ -193,6 +198,11 @@ class SchedulerSettings:
             "worker_internal_threads",
             worker_internal_threads,
         )
+        object.__setattr__(
+            self,
+            "streaming_priority_lookahead",
+            streaming_priority_lookahead,
+        )
 
     @classmethod
     def from_env(
@@ -205,6 +215,7 @@ class SchedulerSettings:
         materialized_day_limit: int = MATERIALIZED_DAY_LIMIT,
         worker_internal_threads: int = DEFAULT_WORKER_INTERNAL_THREADS,
         pure_extract: bool = False,
+        streaming_priority_lookahead: int = 1,
         environ: Mapping[str, str] | None = None,
     ) -> "SchedulerSettings":
         return cls(
@@ -220,6 +231,7 @@ class SchedulerSettings:
             materialized_day_limit=materialized_day_limit,
             worker_internal_threads=worker_internal_threads,
             pure_extract=pure_extract,
+            streaming_priority_lookahead=streaming_priority_lookahead,
         )
 
 
@@ -364,6 +376,9 @@ class SchedulerRun:
             "parser_threads_per_stream": self.settings.parser_threads_per_stream,
             "materialized_day_limit": self.settings.materialized_day_limit,
             "worker_internal_threads": self.settings.worker_internal_threads,
+            "streaming_priority_lookahead": (
+                self.settings.streaming_priority_lookahead
+            ),
             "max_materialized_days_observed": (
                 self.max_materialized_days_observed
             ),
@@ -1566,7 +1581,8 @@ class DailyScheduler:
                 retained_current += retained
                 retained_peak = max(retained_peak, retained_current)
                 harvest_ready()
-                fill_pending()
+                if ordinal >= self.settings.streaming_priority_lookahead:
+                    fill_pending()
                 if progress_persistence is not None:
                     progress_persistence.publish_checkpoint()
             extraction_seconds = time.perf_counter() - stream_started
