@@ -1179,6 +1179,8 @@ def _produce_pair_candidate_source(
     full_enumeration_audit: bool = True,
     candidate_batch_workers: int = 1,
     candidate_batch_queue_depth: int | None = None,
+    cancel_shard_index: int = 0,
+    cancel_shard_count: int = 1,
     projected_columns: Sequence[str] | None = None,
 ) -> PairCandidateStore | ReducedPairCandidateSource:
     """Produce one pair stream and select a materialized or summary source."""
@@ -1228,6 +1230,8 @@ def _produce_pair_candidate_source(
         full_enumeration_audit=full_enumeration_audit,
         candidate_batch_workers=candidate_batch_workers,
         candidate_batch_queue_depth=candidate_batch_queue_depth,
+        cancel_shard_index=cancel_shard_index,
+        cancel_shard_count=cancel_shard_count,
         projected_columns=projected_columns,
     )
     summary = next(
@@ -1333,6 +1337,8 @@ def build_shared_artifacts(
     full_pair_enumeration_audit: bool = True,
     pair_candidate_batch_workers: int = 1,
     pair_candidate_batch_queue_depth: int | None = None,
+    pair_cancel_shard_index: int = 0,
+    pair_cancel_shard_count: int = 1,
     quote_tick_metadata: QuoteTickMetadata | None = None,
     pair_candidate_batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
     pair_candidate_projected_columns: Sequence[str] | None = None,
@@ -1559,6 +1565,8 @@ def build_shared_artifacts(
             full_enumeration_audit=full_pair_enumeration_audit,
             candidate_batch_workers=pair_candidate_batch_workers,
             candidate_batch_queue_depth=pair_candidate_batch_queue_depth,
+            cancel_shard_index=pair_cancel_shard_index,
+            cancel_shard_count=pair_cancel_shard_count,
             projected_columns=pair_candidate_projected_columns,
         )
         stats = value.stats

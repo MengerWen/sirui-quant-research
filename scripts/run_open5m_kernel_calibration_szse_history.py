@@ -134,6 +134,7 @@ CALIBRATION_SUMMARY_STREAM_COLUMNS = (
     "special_marketability_tick_gap",
 )
 LARGE_STOCK_EVENT_THRESHOLD = 500_000
+LARGE_STOCK_PROCESS_SHARDS = 12
 LARGE_STOCK_CANDIDATE_BATCH_WORKERS = 12
 LARGE_STOCK_CALIBRATION_REDUCE_WORKERS = 4
 REMOTE_HOT_FILESYSTEMS = {
@@ -1048,6 +1049,49 @@ class _StreamingCalibrationSummarySink:
                 key = float(value)
                 histogram[key] = histogram.get(key, 0) + int(count)
 
+    def merge_state(self, state: _CalibrationBatchSummary) -> None:
+        if not self._begun:
+            raise RuntimeError("streaming calibration summary sink is not active")
+        self._merge_batch_summary(state)
+
+    def export_state(self) -> _CalibrationBatchSummary:
+        if not self._begun:
+            raise RuntimeError("streaming calibration summary sink is not active")
+        if self._pending_reductions:
+            raise RuntimeError("calibration summary has unfinished reductions")
+        histograms: dict[str, tuple[np.ndarray, np.ndarray]] = {}
+        event_positions = np.flatnonzero(self._event_histogram)
+        if event_positions.size:
+            histograms["theta_events"] = (
+                event_positions.astype(np.float64, copy=False),
+                self._event_histogram[event_positions].copy(),
+            )
+        for name, histogram in self._histograms.items():
+            if not histogram:
+                continue
+            ordered = sorted(histogram.items())
+            histograms[name] = (
+                np.fromiter(
+                    (value for value, _ in ordered),
+                    dtype=np.float64,
+                    count=len(ordered),
+                ),
+                np.fromiter(
+                    (count for _, count in ordered),
+                    dtype=np.int64,
+                    count=len(ordered),
+                ),
+            )
+        return _CalibrationBatchSummary(
+            candidate_count=self._candidate_count,
+            sequence_counts=dict(self._sequence_counts),
+            counts={
+                name: dict(counter)
+                for name, counter in self._counts.items()
+            },
+            histograms=histograms,
+        )
+
     def finish(self, *, stats: object) -> object:
         del stats
         if not self._begun:
@@ -1218,6 +1262,60 @@ class _ArchivedStreamingCalibrationSink:
         return retained
 
 
+@dataclass(frozen=True)
+class _ParallelCalibrationContext:
+    events: CanonicalEventBlock
+    config: FullPeriodCalibrationConfig
+    window: object
+    date: str
+    code: str
+
+
+_PARALLEL_CALIBRATION_CONTEXT: _ParallelCalibrationContext | None = None
+
+
+def _run_parallel_calibration_shard(
+    shard_index: int,
+    shard_count: int,
+) -> tuple[_CalibrationBatchSummary, Mapping[str, float]]:
+    context = _PARALLEL_CALIBRATION_CONTEXT
+    if context is None:
+        raise RuntimeError("parallel calibration context is not initialized")
+    sink = _StreamingCalibrationSummarySink(
+        ".",
+        run_id="parallel_calibration_shard",
+        date=context.date,
+        code=context.code,
+        config=context.config,
+    )
+    artifacts = build_shared_artifacts(
+        context.events,
+        pair_candidate_window_seconds=3.11,
+        pair_candidate_window_events=None,
+        quantity_gate_fraction=context.config.quantity_gate_fraction,
+        limit_price_gate_ticks=None,
+        pair_candidate_sinks=(sink,),
+        pair_execution_plan=PAIR_EXECUTION,
+        pair_scoring_mode="stream",
+        required_artifacts={Artifact.PAIRS},
+        window_spec=context.window,
+        retain_market_impacts_dataframe=False,
+        compute_pair_logical_fingerprint=False,
+        collect_pair_replacement_order_ids=False,
+        full_pair_enumeration_audit=False,
+        pair_cancel_shard_index=shard_index,
+        pair_cancel_shard_count=shard_count,
+        event_prestate_projected_columns=PAIR_CANDIDATE_PRESTATE_COLUMNS,
+        event_prestate_emitted_legs=PAIR_CANDIDATE_PRESTATE_LEGS,
+        build_pair_stock_context_on_return=False,
+        pair_lifecycle_projection=True,
+        pair_candidate_projected_columns=CALIBRATION_SUMMARY_STREAM_COLUMNS,
+    )
+    if sink.result is None:
+        raise RuntimeError("parallel calibration shard did not finish")
+    return sink.export_state(), dict(artifacts.phase_seconds)
+
+
 @lru_cache(maxsize=8)
 def _load_calibration_config_cached(path: str) -> FullPeriodCalibrationConfig:
     return load_full_period_calibration_config(path)
@@ -1295,11 +1393,18 @@ class CalibrationStockDayConsumer:
             or str(item.date) in self.audit_dates
         )
         large_stock = len(events.frame) >= LARGE_STOCK_EVENT_THRESHOLD
+        use_process_shards = (
+            large_stock and not retain_candidates and os.name == "posix"
+        )
         candidate_batch_workers = (
-            LARGE_STOCK_CANDIDATE_BATCH_WORKERS if large_stock else 1
+            LARGE_STOCK_CANDIDATE_BATCH_WORKERS
+            if large_stock and not use_process_shards
+            else 1
         )
         calibration_reduce_workers = (
-            LARGE_STOCK_CALIBRATION_REDUCE_WORKERS if large_stock else 1
+            LARGE_STOCK_CALIBRATION_REDUCE_WORKERS
+            if large_stock and not use_process_shards
+            else 1
         )
         if retain_candidates:
             fragment_sink = make_open5m_kernel_calibration_sink(
@@ -1344,35 +1449,83 @@ class CalibrationStockDayConsumer:
         artifact = None
         phase_seconds: Mapping[str, float] = {}
         try:
-            artifacts = build_shared_artifacts(
-                events,
-                pair_candidate_window_seconds=3.11,
-                pair_candidate_window_events=None,
-                quantity_gate_fraction=config.quantity_gate_fraction,
-                limit_price_gate_ticks=None,
-                pair_candidate_sinks=(sink,),
-                pair_execution_plan=PAIR_EXECUTION,
-                pair_scoring_mode="stream",
-                required_artifacts={Artifact.PAIRS},
-                window_spec=window,
-                retain_market_impacts_dataframe=False,
-                compute_pair_logical_fingerprint=False,
-                collect_pair_replacement_order_ids=False,
-                full_pair_enumeration_audit=False,
-                pair_candidate_batch_workers=candidate_batch_workers,
-                pair_candidate_batch_queue_depth=candidate_batch_workers,
-                event_prestate_projected_columns=PAIR_CANDIDATE_PRESTATE_COLUMNS,
-                event_prestate_emitted_legs=PAIR_CANDIDATE_PRESTATE_LEGS,
-                build_pair_stock_context_on_return=False,
-                pair_lifecycle_projection=True,
-                pair_candidate_projected_columns=(
-                    None
-                    if retain_candidates
-                    else CALIBRATION_SUMMARY_STREAM_COLUMNS
-                ),
-            )
-            artifact = sink.result
-            phase_seconds = artifacts.phase_seconds
+            if use_process_shards:
+                global _PARALLEL_CALIBRATION_CONTEXT
+                _PARALLEL_CALIBRATION_CONTEXT = _ParallelCalibrationContext(
+                    events=events,
+                    config=config,
+                    window=window,
+                    date=str(item.date),
+                    code=str(item.code),
+                )
+                sink.begin(
+                    schema=pa.schema([]),
+                    metadata={"date": str(item.date), "code": str(item.code)},
+                )
+                try:
+                    process_context = multiprocessing.get_context("fork")
+                    with ProcessPoolExecutor(
+                        max_workers=LARGE_STOCK_PROCESS_SHARDS,
+                        mp_context=process_context,
+                    ) as executor:
+                        futures = [
+                            executor.submit(
+                                _run_parallel_calibration_shard,
+                                shard_index,
+                                LARGE_STOCK_PROCESS_SHARDS,
+                            )
+                            for shard_index in range(LARGE_STOCK_PROCESS_SHARDS)
+                        ]
+                        shard_results = [future.result() for future in futures]
+                    for state, _ in shard_results:
+                        downstream_sink.merge_state(state)
+                    artifact = sink.finish(stats=object())
+                    phase_seconds = {
+                        name: max(
+                            float(phases.get(name, 0.0))
+                            for _, phases in shard_results
+                        )
+                        for name in {
+                            key
+                            for _, phases in shard_results
+                            for key in phases
+                        }
+                    }
+                except BaseException as exc:
+                    sink.abort(exc)
+                    raise
+                finally:
+                    _PARALLEL_CALIBRATION_CONTEXT = None
+            else:
+                artifacts = build_shared_artifacts(
+                    events,
+                    pair_candidate_window_seconds=3.11,
+                    pair_candidate_window_events=None,
+                    quantity_gate_fraction=config.quantity_gate_fraction,
+                    limit_price_gate_ticks=None,
+                    pair_candidate_sinks=(sink,),
+                    pair_execution_plan=PAIR_EXECUTION,
+                    pair_scoring_mode="stream",
+                    required_artifacts={Artifact.PAIRS},
+                    window_spec=window,
+                    retain_market_impacts_dataframe=False,
+                    compute_pair_logical_fingerprint=False,
+                    collect_pair_replacement_order_ids=False,
+                    full_pair_enumeration_audit=False,
+                    pair_candidate_batch_workers=candidate_batch_workers,
+                    pair_candidate_batch_queue_depth=candidate_batch_workers,
+                    event_prestate_projected_columns=PAIR_CANDIDATE_PRESTATE_COLUMNS,
+                    event_prestate_emitted_legs=PAIR_CANDIDATE_PRESTATE_LEGS,
+                    build_pair_stock_context_on_return=False,
+                    pair_lifecycle_projection=True,
+                    pair_candidate_projected_columns=(
+                        None
+                        if retain_candidates
+                        else CALIBRATION_SUMMARY_STREAM_COLUMNS
+                    ),
+                )
+                artifact = sink.result
+                phase_seconds = artifacts.phase_seconds
         except NoEvidenceOrders:
             artifact = None
         total_candidate_wall = time.perf_counter() - wall

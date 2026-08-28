@@ -544,6 +544,65 @@ def test_group_prefiltered_audit_preserves_candidate_stream():
     assert fast_sink.metadata["pair_candidate_batch_workers"] == 2
 
 
+def test_cancel_shards_form_an_exact_ordered_partition():
+    lifecycle, prestate = _inputs(replacements=4)
+    second_cancel = {
+        "seq": 11,
+        "ts": _ts(11),
+        "qty": 100.0,
+        "remaining_before": 100.0,
+        "remaining_after": 0.0,
+    }
+    lifecycle.at[0, "cancel_events"] = [
+        *lifecycle.at[0, "cancel_events"],
+        second_cancel,
+    ]
+    prestate = pd.concat(
+        [
+            prestate,
+            pd.DataFrame(
+                [
+                    {
+                        "seq": 11,
+                        "event_leg": "cancel",
+                        "action_order_id": 1,
+                        "spread_ticks_pre": 2.0 * RAW_UNITS_PER_TICK,
+                    }
+                ]
+            ),
+        ],
+        ignore_index=True,
+    )
+    full_sink = _RecordingSink()
+    full = produce_pair_candidate_stream(
+        lifecycle,
+        prestate,
+        sinks=(full_sink,),
+        full_enumeration_audit=False,
+    )
+    shard_sinks = [_RecordingSink(), _RecordingSink()]
+    shards = [
+        produce_pair_candidate_stream(
+            lifecycle,
+            prestate,
+            sinks=(shard_sinks[index],),
+            full_enumeration_audit=False,
+            cancel_shard_index=index,
+            cancel_shard_count=2,
+        )
+        for index in range(2)
+    ]
+
+    assert pa.Table.from_batches(full_sink.batches).equals(
+        pa.Table.from_batches(
+            [batch for sink in shard_sinks for batch in sink.batches]
+        )
+    )
+    assert full.stats.candidate_row_count == sum(
+        shard.stats.candidate_row_count for shard in shards
+    )
+
+
 def test_summary_abort_clears_mutable_state():
     lifecycle, prestate = _inputs(replacements=1)
     recording = _RecordingSink()

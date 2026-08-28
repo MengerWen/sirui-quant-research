@@ -199,6 +199,39 @@ def test_streaming_stock_day_summary_is_exact_and_batch_invariant(tmp_path):
     assert len(whole.logical_fingerprint) == 64
     assert whole.logical_fingerprint_kind == "sufficient_histograms_v1"
 
+    shard_states = []
+    for part in (frame.iloc[:1], frame.iloc[1:]):
+        shard = runner._StreamingCalibrationSummarySink(
+            tmp_path,
+            run_id="calibration_merge_shard",
+            date="2024-01-02",
+            code="000001",
+            config=config,
+        )
+        shard.begin(
+            schema=runner.pa.schema([]),
+            metadata={"date": "2024-01-02", "code": "000001"},
+        )
+        shard.consume_view(_CalibrationView(part))
+        shard.finish(stats=object())
+        shard_states.append(shard.export_state())
+    merged = runner._StreamingCalibrationSummarySink(
+        tmp_path,
+        run_id="calibration_merge_result",
+        date="2024-01-02",
+        code="000001",
+        config=config,
+    )
+    merged.begin(
+        schema=runner.pa.schema([]),
+        metadata={"date": "2024-01-02", "code": "000001"},
+    )
+    for state in shard_states:
+        merged.merge_state(state)
+    merged_result = merged.finish(stats=object())
+    assert dict(merged_result.summary) == expected
+    assert merged_result.logical_fingerprint == whole.logical_fingerprint
+
 
 def _committed_stock_day(
     root: Path,

@@ -794,6 +794,8 @@ def produce_pair_candidate_stream(
     full_enumeration_audit: bool = True,
     candidate_batch_workers: int = 1,
     candidate_batch_queue_depth: int | None = None,
+    cancel_shard_index: int = 0,
+    cancel_shard_count: int = 1,
 ) -> PairCandidateStreamResult:
     """Enumerate accepted candidates once and fan out bounded Arrow batches."""
 
@@ -932,6 +934,8 @@ def produce_pair_candidate_stream(
         ),
         "pair_candidate_batch_workers": candidate_workers,
         "pair_candidate_batch_queue_depth": candidate_queue_depth,
+        "pair_cancel_shard_index": int(cancel_shard_index),
+        "pair_cancel_shard_count": int(cancel_shard_count),
     }
     dispatcher = _PairSinkDispatcher(
         sinks,
@@ -1139,6 +1143,8 @@ def produce_pair_candidate_stream(
                     quantity_gate_fraction=gate_config.quantity_gate_fraction,
                     audit_sink=collect_enumeration_audit,
                     full_enumeration_audit=full_enumeration_audit,
+                    cancel_shard_index=cancel_shard_index,
+                    cancel_shard_count=cancel_shard_count,
                 )
             )
             executor = (
