@@ -666,9 +666,11 @@ def _split_frames_by_code(
     for frame in frames:
         if frame.empty:
             continue
-        code_values = frame["code"].to_numpy(copy=False)
-        if pd.isna(code_values).any():
+        normalised_codes = frame["code"].astype("string")
+        if normalised_codes.isna().any():
             raise DorisQueryError("Doris returned NULL in the code column")
+        frame["code"] = normalised_codes
+        code_values = normalised_codes.to_numpy(copy=False)
         boundaries = np.flatnonzero(code_values[1:] != code_values[:-1]) + 1
         starts = np.concatenate(([0], boundaries))
         ends = np.concatenate((boundaries, [len(frame)]))

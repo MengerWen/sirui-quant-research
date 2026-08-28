@@ -458,6 +458,7 @@ def build_completion_marker(
             str(name): _json_summary_value(value)
             for name, value in summary_row.items()
         }
+        marker["summary_columns"] = [str(name) for name in summary_row]
     if candidate_columns is not None:
         marker["candidate_columns"] = [str(name) for name in candidate_columns]
     return marker
@@ -1113,7 +1114,15 @@ def publish_completed_date(
             raise ValueError(f"candidate fragment schema drift: {date}/{code}")
         marker_summary = marker.get("summary_row")
         if isinstance(marker_summary, dict):
-            row = dict(marker_summary)
+            marker_summary_columns = marker.get("summary_columns")
+            row = (
+                {
+                    str(name): marker_summary[str(name)]
+                    for name in marker_summary_columns
+                }
+                if isinstance(marker_summary_columns, list)
+                else dict(marker_summary)
+            )
         else:
             summary = pd.read_parquet(str(marker["summary_path"]))
             if len(summary) != 1:

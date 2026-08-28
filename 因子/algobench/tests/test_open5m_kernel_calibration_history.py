@@ -118,6 +118,7 @@ def _committed_stock_day(
     )
     marker_path = runner.completion_marker_path(root, day, code)
     runner.atomic_write_json(marker_path, marker)
+    assert marker["summary_columns"] == list(_summary(day, code))
     return marker_path, marker
 
 
@@ -307,6 +308,9 @@ def test_date_publish_compacts_stock_days_and_preserves_candidate_bytes(tmp_path
     summary_path = Path(str(receipt["summary_path"]))
     assert summary_path.is_file()
     summary = pd.read_parquet(summary_path).sort_values("code")
+    assert list(summary.columns[: len(_summary(day, "000001"))]) == list(
+        _summary(day, "000001")
+    )
     assert summary["code"].astype(str).str.zfill(6).tolist() == ["000001", "000002"]
     assert summary["input_identity"].tolist() == ["b" * 64, "b" * 64]
     assert not list((output_root / "completed").rglob("code=*.json"))
