@@ -137,6 +137,7 @@ LARGE_STOCK_EVENT_THRESHOLD = 500_000
 LARGE_STOCK_PROCESS_SHARDS = 16
 LARGE_STOCK_CANDIDATE_BATCH_WORKERS = 12
 LARGE_STOCK_CALIBRATION_REDUCE_WORKERS = 4
+CALIBRATION_PRIORITY_CODES = ("001391",)
 REMOTE_HOT_FILESYSTEMS = {
     "cifs",
     "fuse.s3fs",
@@ -299,6 +300,11 @@ def build_calibration_query_plan(day: str, codes: Sequence[str]) -> QueryPlan:
     return QueryPlan.create(
         day,
         codes,
+        priority_codes=tuple(
+            code
+            for code in CALIBRATION_PRIORITY_CODES
+            if code in set(codes)
+        ),
         tables=("order", "trade", "cancel"),
         data_time_intervals_by_table={
             table: (interval,) for table in ("order", "trade", "cancel")

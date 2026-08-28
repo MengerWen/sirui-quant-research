@@ -292,7 +292,9 @@ def test_history_calendar_and_cli_support_single_day_or_full_period(monkeypatch)
 
 
 def test_query_plan_is_exactly_the_open_five_minute_interval():
-    plan = runner.build_calibration_query_plan("2024-01-02", ("000001",))
+    plan = runner.build_calibration_query_plan(
+        "2024-01-02", ("000001", "001391")
+    )
     for interval in plan.data_time_intervals_by_table.values():
         assert interval == (
             runner.DataTimeInterval(
@@ -303,6 +305,7 @@ def test_query_plan_is_exactly_the_open_five_minute_interval():
     assert dict(plan.stream_query_shards_by_table) == {"order": 2, "trade": 2}
     assert plan.shared_stream_parser_budget is True
     assert plan.prestart_compute_pool is True
+    assert plan.priority_codes == ("001391",)
 
 
 def test_calibration_event_block_matches_general_canonicalization():
