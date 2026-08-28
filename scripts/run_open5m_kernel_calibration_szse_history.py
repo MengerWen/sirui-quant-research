@@ -120,6 +120,18 @@ PAIR_EXECUTION = PairExecutionPlan(
     persist_full_pairs=False,
     require_exact_shadow_compare=False,
 )
+CALIBRATION_SUMMARY_STREAM_COLUMNS = (
+    "cancel_seq",
+    "cancel_ts",
+    "replacement_submit_seq",
+    "replacement_submit_ts",
+    "sequence_mode",
+    "price_gate_lane",
+    "quantity_distance_fraction",
+    "ordinary_price_distance_ticks",
+    "bbo_distance_ticks",
+    "special_marketability_tick_gap",
+)
 REMOTE_HOT_FILESYSTEMS = {
     "cifs",
     "fuse.s3fs",
@@ -1243,6 +1255,11 @@ class CalibrationStockDayConsumer:
                 event_prestate_emitted_legs=PAIR_CANDIDATE_PRESTATE_LEGS,
                 build_pair_stock_context_on_return=False,
                 pair_lifecycle_projection=True,
+                pair_candidate_projected_columns=(
+                    None
+                    if retain_candidates
+                    else CALIBRATION_SUMMARY_STREAM_COLUMNS
+                ),
             )
             artifact = sink.result
             phase_seconds = artifacts.phase_seconds

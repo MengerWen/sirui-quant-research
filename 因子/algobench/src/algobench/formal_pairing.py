@@ -3255,78 +3255,90 @@ def _candidate_record_batch(
         accepted_positions
     ]
 
-    raw_units_per_tick = quote_tick_metadata.raw_units_per_tick
-    old_price_raw = orders.submit_price_tick[old]
-    new_price_raw = orders.submit_price_tick[replacement]
-    old_kind = orders.ord_type_code[old]
-    new_kind = orders.ord_type_code[replacement]
-    old_price = np.full(old_price_raw.shape, np.nan, dtype=np.float64)
-    new_price = np.full(new_price_raw.shape, np.nan, dtype=np.float64)
-    valid_old_limit_price = (
-        (old_kind == 1)
-        & np.isfinite(old_price_raw)
-        & (old_price_raw > 0)
-    )
-    valid_new_limit_price = (
-        (new_kind == 1)
-        & np.isfinite(new_price_raw)
-        & (new_price_raw > 0)
-    )
-    old_price[valid_old_limit_price] = raw_prices_to_ticks(
-        old_price_raw[valid_old_limit_price],
-        raw_units_per_tick,
-    )
-    new_price[valid_new_limit_price] = raw_prices_to_ticks(
-        new_price_raw[valid_new_limit_price],
-        raw_units_per_tick,
-    )
-    valid_prices = valid_old_limit_price & valid_new_limit_price
-    change = new_price - old_price
-    directed = np.where(orders.side_code[old] == 1, change, -change)
-    selected_cancel_spreads = np.asarray(
-        cancel_spreads[cancel_index], dtype=np.float64
-    )
-    normalised_cancel_spreads = np.full(
-        selected_cancel_spreads.shape, np.nan, dtype=np.float64
-    )
-    observable_spread = np.isfinite(selected_cancel_spreads) & (
-        selected_cancel_spreads >= 0
-    )
-    if np.any(observable_spread):
-        normalised_cancel_spreads[observable_spread] = raw_gaps_to_ticks(
-            selected_cancel_spreads[observable_spread],
-            raw_units_per_tick,
-            absolute=True,
+    requested = set(output_columns)
+    price_context_columns = {
+        "old_price_tick",
+        "directed_price_change_ticks",
+        "cancel_spread_ticks_pre",
+    }
+    if requested & price_context_columns:
+        raw_units_per_tick = quote_tick_metadata.raw_units_per_tick
+        old_price_raw = orders.submit_price_tick[old]
+        new_price_raw = orders.submit_price_tick[replacement]
+        old_kind = orders.ord_type_code[old]
+        new_kind = orders.ord_type_code[replacement]
+        old_price = np.full(old_price_raw.shape, np.nan, dtype=np.float64)
+        new_price = np.full(new_price_raw.shape, np.nan, dtype=np.float64)
+        valid_old_limit_price = (
+            (old_kind == 1)
+            & np.isfinite(old_price_raw)
+            & (old_price_raw > 0)
         )
-    directed = directed.astype(np.float64, copy=False)
-    directed[~valid_prices] = np.nan
-    side = np.where(orders.side_code[old] == 1, "B", "S")
+        valid_new_limit_price = (
+            (new_kind == 1)
+            & np.isfinite(new_price_raw)
+            & (new_price_raw > 0)
+        )
+        old_price[valid_old_limit_price] = raw_prices_to_ticks(
+            old_price_raw[valid_old_limit_price],
+            raw_units_per_tick,
+        )
+        new_price[valid_new_limit_price] = raw_prices_to_ticks(
+            new_price_raw[valid_new_limit_price],
+            raw_units_per_tick,
+        )
+        valid_prices = valid_old_limit_price & valid_new_limit_price
+        change = new_price - old_price
+        directed = np.where(orders.side_code[old] == 1, change, -change)
+        selected_cancel_spreads = np.asarray(
+            cancel_spreads[cancel_index], dtype=np.float64
+        )
+        normalised_cancel_spreads = np.full(
+            selected_cancel_spreads.shape, np.nan, dtype=np.float64
+        )
+        observable_spread = np.isfinite(selected_cancel_spreads) & (
+            selected_cancel_spreads >= 0
+        )
+        if np.any(observable_spread):
+            normalised_cancel_spreads[observable_spread] = raw_gaps_to_ticks(
+                selected_cancel_spreads[observable_spread],
+                raw_units_per_tick,
+                absolute=True,
+            )
+        directed = directed.astype(np.float64, copy=False)
+        directed[~valid_prices] = np.nan
+    if "side" in requested:
+        side = np.where(orders.side_code[old] == 1, "B", "S")
     sequence_mode = np.where(cancel_first, "cancel_first", "replace_first")
-    replacement_best_opponent = np.where(
-        orders.side_code[replacement] == 1,
-        orders.pre_best_ask_tick[replacement],
-        orders.pre_best_bid_tick[replacement],
-    ).astype(np.float64, copy=False)
-    replacement_effective_price = orders.effective_price_tick_pre[
-        replacement
-    ].astype(np.float64, copy=False)
-    fixed_policy = (
-        candidate_gate_config.quantity_gate_fraction
-        == FIXED_CANDIDATE_POLICY.quantity_gate_fraction
-        and candidate_gate_config.limit_price_gate_ticks is None
-    )
-    candidate_policy_schema_version = (
-        FIXED_CANDIDATE_POLICY_SCHEMA_VERSION
-        if fixed_policy
-        else "diagnostic_candidate_gate_v2"
-    )
-    candidate_policy_hash = (
-        FIXED_CANDIDATE_POLICY.policy_hash
-        if fixed_policy
-        else candidate_gate_config.config_hash
-    )
+    if "replacement_best_opponent_tick_pre" in requested:
+        replacement_best_opponent = np.where(
+            orders.side_code[replacement] == 1,
+            orders.pre_best_ask_tick[replacement],
+            orders.pre_best_bid_tick[replacement],
+        ).astype(np.float64, copy=False)
+    if "replacement_effective_price_tick_pre" in requested:
+        replacement_effective_price = orders.effective_price_tick_pre[
+            replacement
+        ].astype(np.float64, copy=False)
+    if requested & {"candidate_policy_schema_version", "candidate_policy_hash"}:
+        fixed_policy = (
+            candidate_gate_config.quantity_gate_fraction
+            == FIXED_CANDIDATE_POLICY.quantity_gate_fraction
+            and candidate_gate_config.limit_price_gate_ticks is None
+        )
+        candidate_policy_schema_version = (
+            FIXED_CANDIDATE_POLICY_SCHEMA_VERSION
+            if fixed_policy
+            else "diagnostic_candidate_gate_v2"
+        )
+        candidate_policy_hash = (
+            FIXED_CANDIDATE_POLICY.policy_hash
+            if fixed_policy
+            else candidate_gate_config.config_hash
+        )
 
-    ord_type_labels = np.asarray(("", "L", "M", "U"), dtype=object)
+    if requested & {"cancel_ord_type", "replacement_ord_type"}:
+        ord_type_labels = np.asarray(("", "L", "M", "U"), dtype=object)
     constant_true = lambda: np.ones(len(cancel_index), dtype=bool)
     factories: Mapping[str, Callable[[], np.ndarray]] = {
         "channel_no": lambda: orders.channel_no[old],
