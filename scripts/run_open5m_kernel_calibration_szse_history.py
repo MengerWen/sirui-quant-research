@@ -137,7 +137,6 @@ LARGE_STOCK_EVENT_THRESHOLD = 500_000
 LARGE_STOCK_PROCESS_SHARDS = 16
 LARGE_STOCK_CANDIDATE_BATCH_WORKERS = 12
 LARGE_STOCK_CALIBRATION_REDUCE_WORKERS = 4
-CALIBRATION_STREAM_PRIORITY_LOOKAHEAD = 512
 REMOTE_HOT_FILESYSTEMS = {
     "cifs",
     "fuse.s3fs",
@@ -2328,7 +2327,6 @@ def run(args: argparse.Namespace) -> int:
         parser_threads_per_stream=args.parser_threads,
         materialized_day_limit=args.materialized_day_limit,
         worker_internal_threads=1,
-        streaming_priority_lookahead=CALIBRATION_STREAM_PRIORITY_LOOKAHEAD,
     )
     scheduler = DailyScheduler(
         settings,
