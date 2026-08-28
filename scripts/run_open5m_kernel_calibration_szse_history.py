@@ -57,6 +57,7 @@ from algobench.event_prestate import (  # noqa: E402
     PAIR_CANDIDATE_PRESTATE_COLUMNS,
     PAIR_CANDIDATE_PRESTATE_LEGS,
 )
+from algobench.event_windows import CanonicalEventBlock  # noqa: E402
 from algobench.formal_calibration_sufficient import (  # noqa: E402
     OPEN5M_KERNEL_CALIBRATION_ARROW_SCHEMA,
 )
@@ -69,6 +70,7 @@ from algobench.formal_evaluation_specs import (  # noqa: E402
     load_formal_evaluation_specs,
 )
 from algobench.formal_pair_execution import PairExecutionPlan  # noqa: E402
+from lowlat.events import normalize_code  # noqa: E402
 from snapshot.events import build_event_stream  # noqa: E402
 from snapshot.io import DataTimeInterval, process_peak_rss_bytes  # noqa: E402
 from snapshot.query_plan import (  # noqa: E402
@@ -216,6 +218,55 @@ def build_calibration_query_plan(day: str, codes: Sequence[str]) -> QueryPlan:
         columns_by_table=REQUIRED_COLUMNS_BY_TABLE,
         table_parallelism=3,
         order_by_code_only=True,
+    )
+
+
+def build_calibration_event_block(
+    order: pd.DataFrame,
+    trade: pd.DataFrame,
+    cancel: pd.DataFrame,
+    *,
+    date: str,
+    code: str,
+) -> CanonicalEventBlock:
+    """Build the canonical block directly from the frozen Open5m extract."""
+
+    frame = build_event_stream(order, trade, cancel)
+    frame.rename(
+        columns={"evtype": "etype", "price_i": "price_tick"},
+        inplace=True,
+    )
+    expected_code = normalize_code(code)
+    observed_codes = {
+        normalize_code(value) for value in frame["code"].unique().tolist()
+    }
+    if observed_codes and observed_codes != {expected_code}:
+        raise ValueError(
+            f"calibration event code mismatch: {sorted(observed_codes)}"
+        )
+    day = pd.Timestamp(date).date().isoformat()
+    start = pd.Timestamp(f"{day} 09:30:00")
+    end = pd.Timestamp(f"{day} 09:35:00")
+    if frame["ts"].isna().any() or not (
+        frame["ts"].ge(start) & frame["ts"].lt(end)
+    ).all():
+        raise ValueError("calibration events must stay inside [09:30, 09:35)")
+    frame["code"] = expected_code
+    frame["side"] = frame["side"].fillna("").astype(str).str.upper()
+    frame["ord_type"] = (
+        frame["ord_type"].fillna("").astype(str).str.upper().str[:1]
+    )
+    frame["phase"] = pd.Series("cont", index=frame.index, dtype="object")
+    frame["event_pos"] = np.arange(len(frame), dtype=np.int64)
+    frame["formal_view"] = "evidence"
+    evidence = np.arange(len(frame), dtype=np.int64)
+    empty = np.empty(0, dtype=np.int64)
+    return CanonicalEventBlock(
+        frame=frame,
+        context_positions=empty.copy(),
+        evidence_positions=evidence,
+        future_positions=empty.copy(),
+        window_spec=_load_open5m_window_cached(),
     )
 
 
@@ -598,7 +649,13 @@ class CalibrationStockDayConsumer:
         stage_cpu: dict[str, float] = {"input_identity": identity_cpu}
         wall = time.perf_counter()
         cpu = time.process_time()
-        events = build_event_stream(item.order, item.trade, item.cancel)
+        events = build_calibration_event_block(
+            item.order,
+            item.trade,
+            item.cancel,
+            date=str(item.date),
+            code=str(item.code),
+        )
         stage_wall["normalization"] = time.perf_counter() - wall
         stage_cpu["normalization"] = time.process_time() - cpu
 
@@ -687,7 +744,7 @@ class CalibrationStockDayConsumer:
             "stage_wall_seconds": stage_wall,
             "stage_cpu_seconds": stage_cpu,
             "engine_phase_wall_seconds": dict(phase_seconds),
-            "raw_event_count": int(len(events)),
+            "raw_event_count": int(len(events.frame)),
             "candidate_edge_count": int(summary["candidate_edge_count"]),
             "output_bytes": int(fragment_path.stat().st_size + summary_path.stat().st_size),
             "peak_rss_bytes": int(process_peak_rss_bytes()),

@@ -26,7 +26,11 @@ import pandas as pd
 import yaml
 
 from .event_prestate import build_event_prestate
-from .event_windows import canonicalize_event_block, split_event_windows
+from .event_windows import (
+    CanonicalEventBlock,
+    canonicalize_event_block,
+    split_event_windows,
+)
 from .formal_exactness import frame_exactness_identity, identities_sha256
 from .formal_event_replay import (
     EVENT_REPLAY_MODES,
@@ -1297,7 +1301,7 @@ def make_open5m_kernel_calibration_sink(
 
 
 def build_shared_artifacts(
-    events: pd.DataFrame,
+    events: pd.DataFrame | CanonicalEventBlock,
     *,
     prestate_top_n: int = 5,
     trade_lookback_ms: int = 1000,
@@ -1350,7 +1354,19 @@ def build_shared_artifacts(
     )
     phase_seconds = {name: 0.0 for name in SHARED_ARTIFACT_PHASES}
     phase_started = time.perf_counter()
-    canonical_events = canonicalize_event_block(events, window_spec=window)
+    if isinstance(events, CanonicalEventBlock):
+        if events.window_spec.spec_hash == window.spec_hash:
+            canonical_events = events
+        else:
+            canonical_events = split_event_windows(
+                events, window_spec=window
+            ).canonical_block
+            if canonical_events is None:
+                raise RuntimeError(
+                    "canonical event retargeting lost its source block"
+                )
+    else:
+        canonical_events = canonicalize_event_block(events, window_spec=window)
     windows = split_event_windows(canonical_events)
     phase_seconds["event_window_prepare"] = (
         time.perf_counter() - phase_started
@@ -1581,7 +1597,9 @@ def build_shared_artifacts(
             )
         )
         artifact_identities = {
-            "input_events": frame_exactness_identity(events),
+            "input_events": frame_exactness_identity(
+                events.frame if isinstance(events, CanonicalEventBlock) else events
+            ),
             "canonical_events": {
                 **frame_exactness_identity(canonical_events.frame),
                 "context_rows": int(

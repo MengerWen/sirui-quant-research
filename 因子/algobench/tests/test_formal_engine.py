@@ -28,6 +28,7 @@ from algobench.formal_pairing import PairCandidateStore, pair_candidate_fingerpr
 from algobench.formal_pair_stream import ReducedPairCandidateSource
 from algobench.formal_scorers import FORMAL_SCORER_LOGICS, build_formal_scorer_registry
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+from algobench.event_windows import canonicalize_event_block
 from algobench.formal_naming import FORMAL_NAME_DIMENSIONS, parse_formal_column_name
 from algobench.historical_baselines import HIST_BASELINE_SCHEMA_VERSION
 
@@ -457,7 +458,7 @@ def test_pair_lifecycle_projection_preserves_exact_candidates():
         build_pair_stock_context_on_return=False,
     )
     projected = build_shared_artifacts(
-        events,
+        canonicalize_event_block(events),
         pair_candidate_window_seconds=300.0,
         pair_candidate_window_events=100_000,
         build_pair_stock_context_on_return=False,

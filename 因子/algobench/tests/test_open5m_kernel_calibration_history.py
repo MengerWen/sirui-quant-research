@@ -10,6 +10,8 @@ import tarfile
 import pandas as pd
 import pytest
 
+from algobench.event_windows import canonicalize_event_block
+
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPTS = REPO_ROOT / "scripts"
@@ -142,6 +144,68 @@ def test_query_plan_is_exactly_the_open_five_minute_interval():
             ),
         )
     assert plan.data_time_upper_bound is None
+
+
+def test_calibration_event_block_matches_general_canonicalization():
+    day = "2024-01-02"
+    order = pd.DataFrame(
+        {
+            "seq": [1, 3],
+            "channel_no": [2014, 2014],
+            "code": [b"000001", b"000001"],
+            "qty": [100, 80],
+            "price": [10.0, 10.01],
+            "data_time": [
+                f"{day} 09:30:00.000",
+                f"{day} 09:30:00.020",
+            ],
+            "side": [b"b", b"s"],
+            "order_id": [101, 102],
+            "ord_type": [b"limit", b"limit"],
+        }
+    )
+    trade = pd.DataFrame(
+        {
+            "seq": [4],
+            "channel_no": [2014],
+            "code": [b"000001"],
+            "qty": [20],
+            "price": [10.01],
+            "data_time": [f"{day} 09:30:00.030"],
+            "bid_id": [101],
+            "ask_id": [102],
+        }
+    )
+    cancel = pd.DataFrame(
+        {
+            "seq": [2],
+            "channel_no": [2014],
+            "code": [b"000001"],
+            "qty": [10],
+            "data_time": [f"{day} 09:30:00.010"],
+            "order_id": [101],
+        }
+    )
+    general = canonicalize_event_block(
+        runner.build_event_stream(order, trade, cancel),
+        window_spec=runner._load_open5m_window_cached(),
+    )
+    specialized = runner.build_calibration_event_block(
+        order,
+        trade,
+        cancel,
+        date=day,
+        code="000001",
+    )
+
+    pd.testing.assert_frame_equal(
+        general.frame.loc[:, specialized.frame.columns],
+        specialized.frame,
+        check_exact=True,
+    )
+    assert specialized.context_positions.size == 0
+    assert specialized.future_positions.size == 0
+    assert specialized.evidence_positions.tolist() == list(range(4))
 
 
 def test_resume_requires_every_identity_and_artifact_hash(tmp_path):
