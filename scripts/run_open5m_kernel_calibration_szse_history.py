@@ -121,6 +121,7 @@ PAIR_EXECUTION = PairExecutionPlan(
     require_exact_shadow_compare=False,
 )
 CALIBRATION_SUMMARY_STREAM_COLUMNS = (
+    "replacement_order_id",
     "cancel_seq",
     "cancel_ts",
     "replacement_submit_seq",
