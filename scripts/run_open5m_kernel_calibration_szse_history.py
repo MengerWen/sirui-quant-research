@@ -1265,6 +1265,8 @@ class _ArchivedStreamingCalibrationSink:
 @dataclass(frozen=True)
 class _ParallelCalibrationContext:
     events: CanonicalEventBlock
+    event_prestate: pd.DataFrame
+    lifecycle: pd.DataFrame
     config: FullPeriodCalibrationConfig
     window: object
     date: str
@@ -1307,6 +1309,8 @@ def _run_parallel_calibration_shard(
         pair_cancel_shard_count=shard_count,
         event_prestate_projected_columns=PAIR_CANDIDATE_PRESTATE_COLUMNS,
         event_prestate_emitted_legs=PAIR_CANDIDATE_PRESTATE_LEGS,
+        prepared_event_prestate=context.event_prestate,
+        prepared_pair_lifecycle=context.lifecycle,
         build_pair_stock_context_on_return=False,
         pair_lifecycle_projection=True,
         pair_candidate_projected_columns=CALIBRATION_SUMMARY_STREAM_COLUMNS,
@@ -1450,9 +1454,22 @@ class CalibrationStockDayConsumer:
         phase_seconds: Mapping[str, float] = {}
         try:
             if use_process_shards:
+                prepared = build_shared_artifacts(
+                    events,
+                    required_artifacts={Artifact.LIFECYCLE},
+                    window_spec=window,
+                    event_prestate_projected_columns=(
+                        PAIR_CANDIDATE_PRESTATE_COLUMNS
+                    ),
+                    event_prestate_emitted_legs=PAIR_CANDIDATE_PRESTATE_LEGS,
+                    build_pair_stock_context_on_return=False,
+                    pair_lifecycle_projection=True,
+                )
                 global _PARALLEL_CALIBRATION_CONTEXT
                 _PARALLEL_CALIBRATION_CONTEXT = _ParallelCalibrationContext(
                     events=events,
+                    event_prestate=prepared.event_prestate,
+                    lifecycle=prepared.lifecycle,
                     config=config,
                     window=window,
                     date=str(item.date),
@@ -1481,15 +1498,16 @@ class CalibrationStockDayConsumer:
                         downstream_sink.merge_state(state)
                     artifact = sink.finish(stats=object())
                     phase_seconds = {
-                        name: max(
+                        name: float(prepared.phase_seconds.get(name, 0.0))
+                        + max(
                             float(phases.get(name, 0.0))
                             for _, phases in shard_results
                         )
-                        for name in {
+                        for name in set(prepared.phase_seconds).union(
                             key
                             for _, phases in shard_results
                             for key in phases
-                        }
+                        )
                     }
                 except BaseException as exc:
                     sink.abort(exc)

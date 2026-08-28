@@ -1344,6 +1344,8 @@ def build_shared_artifacts(
     pair_candidate_projected_columns: Sequence[str] | None = None,
     event_prestate_projected_columns: Sequence[str] | None = None,
     event_prestate_emitted_legs: Sequence[str] | None = None,
+    prepared_event_prestate: pd.DataFrame | None = None,
+    prepared_pair_lifecycle: pd.DataFrame | None = None,
     build_pair_stock_context_on_return: bool = True,
     pair_lifecycle_projection: bool = False,
 ) -> SharedArtifacts:
@@ -1362,6 +1364,14 @@ def build_shared_artifacts(
     if pair_lifecycle_projection and build_pair_stock_context_on_return:
         raise ValueError(
             "pair lifecycle projection cannot build a general pair stock context"
+        )
+    if (prepared_event_prestate is None) != (prepared_pair_lifecycle is None):
+        raise ValueError(
+            "prepared event prestate and pair lifecycle must be supplied together"
+        )
+    if prepared_pair_lifecycle is not None and not pair_lifecycle_projection:
+        raise ValueError(
+            "prepared pair lifecycle requires pair lifecycle projection"
         )
     candidate_gate_config = CandidateGateConfig(
         pair_horizon_seconds=pair_candidate_window_seconds,
@@ -1423,6 +1433,8 @@ def build_shared_artifacts(
         return replay_result
 
     def build_prestate(_: ArtifactGraph) -> pd.DataFrame:
+        if prepared_event_prestate is not None:
+            return prepared_event_prestate
         if event_replay_mode != "legacy":
             return shared_replay().event_prestate
         started = time.perf_counter()
@@ -1437,7 +1449,10 @@ def build_shared_artifacts(
         return value
 
     def build_lifecycle(graph: ArtifactGraph) -> pd.DataFrame:
-        if event_replay_mode != "legacy":
+        if prepared_pair_lifecycle is not None:
+            graph.get(Artifact.PRESTATE)
+            value = prepared_pair_lifecycle
+        elif event_replay_mode != "legacy":
             graph.get(Artifact.PRESTATE)
             value = shared_replay().lifecycle
         else:

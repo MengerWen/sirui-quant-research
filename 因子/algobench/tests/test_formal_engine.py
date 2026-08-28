@@ -479,6 +479,51 @@ def test_pair_lifecycle_projection_preserves_exact_candidates():
         projected.pair_candidates.close(remove_owned_staging=True)
 
 
+def test_prepared_pair_lifecycle_preserves_exact_candidates(monkeypatch):
+    import algobench.formal_engine as module
+
+    events = canonicalize_event_block(_synthetic_events())
+    prepared = build_shared_artifacts(
+        events,
+        required_artifacts={Artifact.LIFECYCLE},
+        build_pair_stock_context_on_return=False,
+        pair_lifecycle_projection=True,
+    )
+    reference = build_shared_artifacts(
+        events,
+        pair_candidate_window_seconds=300.0,
+        pair_candidate_window_events=100_000,
+        build_pair_stock_context_on_return=False,
+        pair_lifecycle_projection=True,
+    )
+
+    def unexpected_build(*args, **kwargs):
+        raise AssertionError("prepared artifacts must bypass replay construction")
+
+    monkeypatch.setattr(module, "build_event_prestate", unexpected_build)
+    monkeypatch.setattr(module, "build_pair_lifecycle", unexpected_build)
+    reused = build_shared_artifacts(
+        events,
+        pair_candidate_window_seconds=300.0,
+        pair_candidate_window_events=100_000,
+        prepared_event_prestate=prepared.event_prestate,
+        prepared_pair_lifecycle=prepared.lifecycle,
+        build_pair_stock_context_on_return=False,
+        pair_lifecycle_projection=True,
+    )
+    try:
+        pd.testing.assert_frame_equal(
+            reference.pair_candidates.to_frame(),
+            reused.pair_candidates.to_frame(),
+            check_exact=True,
+        )
+        assert reused.phase_seconds["event_prestate_build"] == 0.0
+        assert reused.phase_seconds["lifecycle_build"] == 0.0
+    finally:
+        reference.pair_candidates.close(remove_owned_staging=True)
+        reused.pair_candidates.close(remove_owned_staging=True)
+
+
 def test_stock_day_shared_phase_telemetry_is_attributable():
     engine = FormalFactorEngine(
         catalog=PreregisterCatalog.from_document(_load_document()),
