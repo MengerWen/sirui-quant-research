@@ -229,7 +229,7 @@ def build_calibration_query_plan(day: str, codes: Sequence[str]) -> QueryPlan:
         columns_by_table=REQUIRED_COLUMNS_BY_TABLE,
         table_parallelism=3,
         order_by_code_only=True,
-        stream_query_shards_by_table={"order": 2},
+        stream_query_shards_by_table={"order": 2, "trade": 2},
         shared_stream_parser_budget=True,
         prestart_compute_pool=True,
     )

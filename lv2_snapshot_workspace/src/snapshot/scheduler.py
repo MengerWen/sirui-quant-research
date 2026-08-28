@@ -762,7 +762,13 @@ class DailyScheduler:
 
         extraction_parser_budget = max(
             (
-                self.settings.parser_threads_per_stream
+                max(
+                    self.settings.parser_threads_per_stream,
+                    sum(
+                        plan.stream_query_shards_by_table.get(table, 1)
+                        for table in plan.tables
+                    ),
+                )
                 if plan.shared_stream_parser_budget
                 else (
                     sum(

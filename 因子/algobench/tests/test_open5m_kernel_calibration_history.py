@@ -146,7 +146,7 @@ def test_query_plan_is_exactly_the_open_five_minute_interval():
             ),
         )
     assert plan.data_time_upper_bound is None
-    assert dict(plan.stream_query_shards_by_table) == {"order": 2}
+    assert dict(plan.stream_query_shards_by_table) == {"order": 2, "trade": 2}
     assert plan.shared_stream_parser_budget is True
     assert plan.prestart_compute_pool is True
 
