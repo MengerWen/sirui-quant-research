@@ -1175,12 +1175,15 @@ def _produce_pair_candidate_source(
     quote_tick_metadata: QuoteTickMetadata | None = None,
     batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
     compute_logical_fingerprint: bool = True,
+    collect_replacement_order_ids: bool = True,
+    full_enumeration_audit: bool = True,
     projected_columns: Sequence[str] | None = None,
 ) -> PairCandidateStore | ReducedPairCandidateSource:
     """Produce one pair stream and select a materialized or summary source."""
 
     summary_sink = PairStreamSummarySink(
-        compute_logical_fingerprint=compute_logical_fingerprint
+        compute_logical_fingerprint=compute_logical_fingerprint,
+        collect_replacement_order_ids=collect_replacement_order_ids,
     )
     sinks: list[object] = [summary_sink]
     if execution.create_parquet_sink:
@@ -1220,6 +1223,7 @@ def _produce_pair_candidate_source(
         code=code,
         quote_tick_metadata=quote_tick_metadata,
         batch_config=batch_config,
+        full_enumeration_audit=full_enumeration_audit,
         projected_columns=projected_columns,
     )
     summary = next(
@@ -1321,6 +1325,8 @@ def build_shared_artifacts(
     retain_market_impacts_dataframe: bool = True,
     capture_exactness_evidence: bool = False,
     compute_pair_logical_fingerprint: bool = True,
+    collect_pair_replacement_order_ids: bool = True,
+    full_pair_enumeration_audit: bool = True,
     quote_tick_metadata: QuoteTickMetadata | None = None,
     pair_candidate_batch_config: PairCandidateBatchConfig = PairCandidateBatchConfig(),
     pair_candidate_projected_columns: Sequence[str] | None = None,
@@ -1543,6 +1549,8 @@ def build_shared_artifacts(
             quote_tick_metadata=resolved_quote_metadata(),
             batch_config=pair_candidate_batch_config,
             compute_logical_fingerprint=compute_pair_logical_fingerprint,
+            collect_replacement_order_ids=collect_pair_replacement_order_ids,
+            full_enumeration_audit=full_pair_enumeration_audit,
             projected_columns=pair_candidate_projected_columns,
         )
         stats = value.stats

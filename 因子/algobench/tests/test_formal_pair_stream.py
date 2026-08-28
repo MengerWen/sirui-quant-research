@@ -484,6 +484,56 @@ def test_summary_can_skip_row_fingerprint_without_losing_identity_evidence():
     )
 
 
+def test_summary_can_skip_replacement_identity_collection():
+    lifecycle, prestate = _inputs(replacements=2)
+    summary = PairStreamSummarySink(
+        compute_logical_fingerprint=False,
+        collect_replacement_order_ids=False,
+    )
+
+    stream = produce_pair_candidate_stream(
+        lifecycle,
+        prestate,
+        sinks=(summary,),
+        projected_columns=("cancel_seq",),
+    )
+    result = stream.sink_results[0]
+
+    assert result.logical_fingerprint is None
+    assert result.replacement_order_ids.size == 0
+    assert result.stats.candidate_row_count == 2
+    assert result.stats.arrow_bytes == result.stats.candidate_row_count * 8
+
+
+def test_group_prefiltered_audit_preserves_candidate_stream():
+    lifecycle, prestate = _inputs(replacements=7)
+    full_sink = _RecordingSink()
+    fast_sink = _RecordingSink()
+
+    full = produce_pair_candidate_stream(
+        lifecycle,
+        prestate,
+        sinks=(full_sink,),
+        full_enumeration_audit=True,
+    )
+    fast = produce_pair_candidate_stream(
+        lifecycle,
+        prestate,
+        sinks=(fast_sink,),
+        full_enumeration_audit=False,
+    )
+
+    assert pa.Table.from_batches(full_sink.batches).equals(
+        pa.Table.from_batches(fast_sink.batches)
+    )
+    assert full.stats.candidate_row_count == fast.stats.candidate_row_count
+    assert full_sink.metadata["pair_enumeration_audit_scope"] == "full_window_v1"
+    assert (
+        fast_sink.metadata["pair_enumeration_audit_scope"]
+        == "group_prefiltered_v1"
+    )
+
+
 def test_summary_abort_clears_mutable_state():
     lifecycle, prestate = _inputs(replacements=1)
     recording = _RecordingSink()

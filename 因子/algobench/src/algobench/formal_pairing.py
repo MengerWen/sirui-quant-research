@@ -1607,6 +1607,7 @@ def _iter_candidate_pair_windows(
     order_segments: np.ndarray | None = None,
     quantity_gate_fraction: float | None = None,
     audit_sink: Callable[[_PairEnumerationAudit], None] | None = None,
+    full_enumeration_audit: bool = True,
 ) -> Iterator[tuple[np.ndarray, np.ndarray]]:
     """Yield bounded ragged pair indices from intersected seq/time windows."""
 
@@ -1658,60 +1659,64 @@ def _iter_candidate_pair_windows(
         for cancel_position in range(cancel_start, cancel_stop):
             cancel_seq = int(cancels.cancel_seq[cancel_position])
             cancel_ts = int(cancels.cancel_ts_ns[cancel_position])
-            time_left = int(
-                np.searchsorted(
-                    time_values,
-                    cancel_ts - wall_limit_ns,
-                    side="left",
-                )
-            )
-            time_right = int(
-                np.searchsorted(
-                    time_values,
-                    cancel_ts + wall_limit_ns,
-                    side="right",
-                )
-            )
-            if event_radius is None:
-                candidates = time_sorted_positions[time_left:time_right]
-            else:
-                if seq_sorted_positions is None or seq_values is None:
-                    raise RuntimeError(
-                        "event-bounded enumeration lacks a seq index"
-                    )
-                seq_left = int(
+            if grouped_index is None or full_enumeration_audit:
+                time_left = int(
                     np.searchsorted(
-                        seq_values,
-                        cancel_seq - event_radius,
+                        time_values,
+                        cancel_ts - wall_limit_ns,
                         side="left",
                     )
                 )
-                seq_right = int(
+                time_right = int(
                     np.searchsorted(
-                        seq_values,
-                        cancel_seq + event_radius,
+                        time_values,
+                        cancel_ts + wall_limit_ns,
                         side="right",
                     )
                 )
-                if seq_right - seq_left <= time_right - time_left:
-                    candidates = seq_sorted_positions[seq_left:seq_right]
-                    values = orders.submit_ts_ns[candidates]
-                    candidates = candidates[
-                        (values >= cancel_ts - wall_limit_ns)
-                        & (values <= cancel_ts + wall_limit_ns)
-                    ]
-                else:
+                if event_radius is None:
                     candidates = time_sorted_positions[time_left:time_right]
-                    values = orders.submit_seq[candidates]
-                    candidates = candidates[
-                        (values >= cancel_seq - event_radius)
-                        & (values <= cancel_seq + event_radius)
-                    ]
-            candidates = np.sort(
-                candidates.astype(np.int64, copy=False),
-                kind="stable",
-            )
-            raw_pair_count = len(candidates)
+                else:
+                    if seq_sorted_positions is None or seq_values is None:
+                        raise RuntimeError(
+                            "event-bounded enumeration lacks a seq index"
+                        )
+                    seq_left = int(
+                        np.searchsorted(
+                            seq_values,
+                            cancel_seq - event_radius,
+                            side="left",
+                        )
+                    )
+                    seq_right = int(
+                        np.searchsorted(
+                            seq_values,
+                            cancel_seq + event_radius,
+                            side="right",
+                        )
+                    )
+                    if seq_right - seq_left <= time_right - time_left:
+                        candidates = seq_sorted_positions[seq_left:seq_right]
+                        values = orders.submit_ts_ns[candidates]
+                        candidates = candidates[
+                            (values >= cancel_ts - wall_limit_ns)
+                            & (values <= cancel_ts + wall_limit_ns)
+                        ]
+                    else:
+                        candidates = time_sorted_positions[time_left:time_right]
+                        values = orders.submit_seq[candidates]
+                        candidates = candidates[
+                            (values >= cancel_seq - event_radius)
+                            & (values <= cancel_seq + event_radius)
+                        ]
+                candidates = np.sort(
+                    candidates.astype(np.int64, copy=False),
+                    kind="stable",
+                )
+                raw_pair_count = len(candidates)
+            else:
+                candidates = np.empty(0, dtype=np.int64)
+                raw_pair_count = 0
             basic_rejected_count = 0
             segment_rejected_count = 0
             missing_segment_rejected_count = 0
@@ -1724,40 +1729,41 @@ def _iter_candidate_pair_windows(
                 )
                 old_side = int(orders.side_code[old_position])
                 cancel_segment = int(cancel_segments[cancel_position])
-                basic = (
-                    (
-                        orders.order_id[candidates]
-                        != orders.order_id[old_position]
+                if full_enumeration_audit:
+                    basic = (
+                        (
+                            orders.order_id[candidates]
+                            != orders.order_id[old_position]
+                        )
+                        & (orders.side_code[candidates] == old_side)
+                        & (old_side != 0)
+                        & (
+                            orders.submit_seq[candidates]
+                            > orders.submit_seq[old_position]
+                        )
+                        & (
+                            orders.submit_ts_ns[candidates]
+                            >= orders.submit_ts_ns[old_position]
+                        )
                     )
-                    & (orders.side_code[candidates] == old_side)
-                    & (old_side != 0)
-                    & (
-                        orders.submit_seq[candidates]
-                        > orders.submit_seq[old_position]
+                    replacement_segments = order_segments[candidates]
+                    missing_segment = basic & (
+                        (cancel_segment < 0) | (replacement_segments < 0)
                     )
-                    & (
-                        orders.submit_ts_ns[candidates]
-                        >= orders.submit_ts_ns[old_position]
+                    segment_mismatch = (
+                        basic
+                        & ~missing_segment
+                        & (replacement_segments != cancel_segment)
                     )
-                )
-                replacement_segments = order_segments[candidates]
-                missing_segment = basic & (
-                    (cancel_segment < 0) | (replacement_segments < 0)
-                )
-                segment_mismatch = (
-                    basic
-                    & ~missing_segment
-                    & (replacement_segments != cancel_segment)
-                )
-                basic_rejected_count = int(
-                    len(candidates) - np.count_nonzero(basic)
-                )
-                segment_rejected_count = int(
-                    np.count_nonzero(segment_mismatch)
-                )
-                missing_segment_rejected_count = int(
-                    np.count_nonzero(missing_segment)
-                )
+                    basic_rejected_count = int(
+                        len(candidates) - np.count_nonzero(basic)
+                    )
+                    segment_rejected_count = int(
+                        np.count_nonzero(segment_mismatch)
+                    )
+                    missing_segment_rejected_count = int(
+                        np.count_nonzero(missing_segment)
+                    )
                 if old_side == 0 or cancel_segment < 0:
                     candidates = np.empty(0, dtype=np.int64)
                 else:
@@ -1770,7 +1776,7 @@ def _iter_candidate_pair_windows(
                         wall_limit_ns=wall_limit_ns,
                         event_radius=event_radius,
                     )
-                    candidates = candidates[
+                    eligible = (
                         (orders.order_id[candidates] != orders.order_id[old_position])
                         & (
                             orders.submit_seq[candidates]
@@ -1780,7 +1786,13 @@ def _iter_candidate_pair_windows(
                             orders.submit_ts_ns[candidates]
                             >= orders.submit_ts_ns[old_position]
                         )
-                    ]
+                    )
+                    if not full_enumeration_audit:
+                        raw_pair_count = len(candidates)
+                        basic_rejected_count = int(
+                            len(candidates) - np.count_nonzero(eligible)
+                        )
+                    candidates = candidates[eligible]
                     if quantity_gate_fraction is not None and len(candidates):
                         replacement_qty = orders.submit_qty[candidates].astype(
                             np.float64,

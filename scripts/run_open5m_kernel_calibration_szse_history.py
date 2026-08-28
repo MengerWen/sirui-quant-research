@@ -121,7 +121,6 @@ PAIR_EXECUTION = PairExecutionPlan(
     require_exact_shadow_compare=False,
 )
 CALIBRATION_SUMMARY_STREAM_COLUMNS = (
-    "replacement_order_id",
     "cancel_seq",
     "cancel_ts",
     "replacement_submit_seq",
@@ -1252,6 +1251,8 @@ class CalibrationStockDayConsumer:
                 window_spec=window,
                 retain_market_impacts_dataframe=False,
                 compute_pair_logical_fingerprint=False,
+                collect_pair_replacement_order_ids=False,
+                full_pair_enumeration_audit=False,
                 event_prestate_projected_columns=PAIR_CANDIDATE_PRESTATE_COLUMNS,
                 event_prestate_emitted_legs=PAIR_CANDIDATE_PRESTATE_LEGS,
                 build_pair_stock_context_on_return=False,

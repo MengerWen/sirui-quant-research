@@ -190,11 +190,19 @@ class PairStreamSummarySink:
 
     _pair_sink_kind = "summary"
 
-    def __init__(self, *, compute_logical_fingerprint: bool = True) -> None:
+    def __init__(
+        self,
+        *,
+        compute_logical_fingerprint: bool = True,
+        collect_replacement_order_ids: bool = True,
+    ) -> None:
         self._metadata: dict[str, object] = {}
         self._replacement_order_ids = np.empty(0, dtype=np.int64)
         self._fingerprint_hasher: object | None = None
         self._compute_logical_fingerprint = bool(compute_logical_fingerprint)
+        self._collect_replacement_order_ids = bool(
+            collect_replacement_order_ids
+        )
         self._begun = False
         self._telemetry_enabled = True
         self._fingerprint_seconds = 0.0
@@ -206,11 +214,11 @@ class PairStreamSummarySink:
     def begin(self, *, schema: pa.Schema, metadata: Mapping[str, object]) -> None:
         if self._begun:
             raise RuntimeError("pair stream summary sink has already begun")
-        required_fields = (
-            set(pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V5.names)
-            if self._compute_logical_fingerprint
-            else {"replacement_order_id"}
-        )
+        required_fields = set()
+        if self._compute_logical_fingerprint:
+            required_fields.update(pairing.PAIR_CANDIDATE_ARROW_SCHEMA_V5.names)
+        if self._collect_replacement_order_ids:
+            required_fields.add("replacement_order_id")
         missing = sorted(
             required_fields - set(schema.names)
         )
@@ -263,11 +271,12 @@ class PairStreamSummarySink:
     def consume_view(self, view: pairing.PairCandidateBatchView) -> None:
         if not self._begun:
             raise RuntimeError("pair stream summary sink is not active")
-        replacement = view.array("replacement_order_id")
-        self._replacement_order_ids = pairing._merge_sorted_unique_int64(
-            self._replacement_order_ids,
-            replacement,
-        )
+        if self._collect_replacement_order_ids:
+            replacement = view.array("replacement_order_id")
+            self._replacement_order_ids = pairing._merge_sorted_unique_int64(
+                self._replacement_order_ids,
+                replacement,
+            )
         if self._fingerprint_hasher is not None:
             fingerprint_started = (
                 time.perf_counter() if self._telemetry_enabled else None
@@ -780,6 +789,7 @@ def produce_pair_candidate_stream(
     quote_tick_metadata: QuoteTickMetadata | None = None,
     telemetry_enabled: bool = True,
     projected_columns: Sequence[str] | None = None,
+    full_enumeration_audit: bool = True,
 ) -> PairCandidateStreamResult:
     """Enumerate accepted candidates once and fan out bounded Arrow batches."""
 
@@ -895,6 +905,11 @@ def produce_pair_candidate_stream(
         "pair_candidate_fingerprint_version": (
             pairing.PAIR_CANDIDATE_FINGERPRINT_VERSION_V5
         ),
+        "pair_enumeration_audit_scope": (
+            "full_window_v1"
+            if full_enumeration_audit
+            else "group_prefiltered_v1"
+        ),
     }
     dispatcher = _PairSinkDispatcher(
         sinks,
@@ -995,6 +1010,7 @@ def produce_pair_candidate_stream(
                     order_segments=order_segments,
                     quantity_gate_fraction=gate_config.quantity_gate_fraction,
                     audit_sink=collect_enumeration_audit,
+                    full_enumeration_audit=full_enumeration_audit,
                 )
             )
             while True:
