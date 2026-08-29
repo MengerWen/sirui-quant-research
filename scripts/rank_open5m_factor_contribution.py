@@ -432,6 +432,21 @@ def run(args: argparse.Namespace) -> None:
     if len(factor_columns) != len(set(factor_columns)):
         raise ValueError("duplicate formal columns in registry manifest")
 
+    # The registry snapshot must describe exactly the columns the business run
+    # evaluated; otherwise the metadata belongs to a different registry vintage.
+    evaluated = pd.read_parquet(args.published_period_summary, columns=["formal_column"])
+    evaluated_formal = {
+        str(value)
+        for value in evaluated["formal_column"].unique()
+        if "__status_diagnostic__" not in str(value)
+    }
+    if evaluated_formal != set(factor_columns):
+        raise ValueError(
+            "registry snapshot does not match the evaluated run: "
+            f"registry_only={sorted(set(factor_columns) - evaluated_formal)[:5]} "
+            f"run_only={sorted(evaluated_formal - set(factor_columns))[:5]}"
+        )
+
     panel_root = Path(args.panel_root)
     label_root = Path(args.label_root)
     panel_shards = _dated_shards(panel_root)
@@ -791,6 +806,7 @@ def run(args: argparse.Namespace) -> None:
         "panel_root": str(panel_root),
         "label_root": str(label_root),
         "published_daily_ic": str(args.published_daily_ic),
+        "published_period_summary": str(args.published_period_summary),
         "l1_bars_cache": str(args.l1_bars),
         "registry_path": str(args.registry_path),
         "registry_hash": registry.registry_hash,
@@ -833,6 +849,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--panel-root", required=True)
     parser.add_argument("--label-root", required=True)
     parser.add_argument("--published-daily-ic", required=True)
+    parser.add_argument("--published-period-summary", required=True)
     parser.add_argument("--l1-bars", required=True)
     parser.add_argument("--registry-path", default=str(REGISTRY_PATH))
     parser.add_argument("--output-root", required=True)
