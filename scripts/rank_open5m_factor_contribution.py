@@ -47,7 +47,7 @@ from algobench.formal_preregister_loader import load_count_proxy_registry  # noq
 REGISTRY_PATH = REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v2.yaml"
 LABEL_COLUMN = "ret_intraday_vwap_0944_0945_from_d1_0935_last"
 ANCHOR_PRICE_COLUMN = "price_d1_0935_last_raw"
-ORDINARY_FLOW_COLUMN = "diag__f01_default_v1__window_total_count"
+ORDINARY_FLOW_COLUMN = "window_order_messages"
 MIN_NAMES = 30
 DEV_END = "2026-03-31"
 Q2_START = "2026-04-01"
@@ -106,9 +106,7 @@ def _residualise(target: np.ndarray, design: np.ndarray) -> np.ndarray:
 
 def _day_payload(job):
     day, panel_path, label_path, factor_columns, style_payload = job
-    panel = pd.read_parquet(
-        panel_path, columns=["code", ORDINARY_FLOW_COLUMN, *factor_columns]
-    )
+    panel = pd.read_parquet(panel_path, columns=["code", *factor_columns])
     label = pd.read_parquet(
         label_path, columns=["code", ANCHOR_PRICE_COLUMN, LABEL_COLUMN]
     )
@@ -120,7 +118,7 @@ def _day_payload(job):
         style_frame = pd.DataFrame(style_payload["rows"])
         style_frame["code"] = style_frame["code"].astype(str).str.zfill(6)
         frame = frame.merge(style_frame, on="code", how="left", validate="one_to_one")
-    for column in PREV_STYLE_COLUMNS:
+    for column in (*PREV_STYLE_COLUMNS, ORDINARY_FLOW_COLUMN):
         if column not in frame.columns:
             frame[column] = np.nan
 
@@ -460,14 +458,28 @@ def run(args: argparse.Namespace) -> None:
     absent = [c for c in factor_columns if c not in schema_names]
     if absent:
         raise ValueError(f"panel missing formal columns: {absent[:5]}")
-    if ORDINARY_FLOW_COLUMN not in schema_names:
-        raise ValueError(f"panel missing {ORDINARY_FLOW_COLUMN}")
 
     style_by_day = _prepare_style(Path(args.l1_bars))
+    flow_raw = pd.read_parquet(args.order_flow)
+    flow_raw["code"] = flow_raw["code"].astype(str).str.zfill(6)
+    flow_raw["date"] = flow_raw["date"].astype(str)
+    flow_raw[ORDINARY_FLOW_COLUMN] = pd.to_numeric(
+        flow_raw[ORDINARY_FLOW_COLUMN], errors="coerce"
+    )
+    flow_by_day = {
+        day: frame.loc[:, ["code", ORDINARY_FLOW_COLUMN]].reset_index(drop=True)
+        for day, frame in flow_raw.groupby("date", sort=False)
+    }
 
     jobs = []
     for day in days:
-        rows = style_by_day.get(day)
+        parts = [f for f in (style_by_day.get(day), flow_by_day.get(day)) if f is not None]
+        if parts:
+            rows = parts[0]
+            for extra in parts[1:]:
+                rows = rows.merge(extra, on="code", how="outer", validate="one_to_one")
+        else:
+            rows = None
         payload = {"rows": rows.to_dict("list") if rows is not None else {}}
         jobs.append(
             (day, str(panel_shards[day]), str(label_shards[day]), factor_columns, payload)
@@ -522,6 +534,14 @@ def run(args: argparse.Namespace) -> None:
             zip(STYLE_COLUMNS, np.median(style_coverage, axis=0).round(6).tolist())
         ),
     }
+    thin = {
+        name: value
+        for name, value in contracts["style_coverage_median_by_column"].items()
+        if value < 0.90
+    }
+    if thin:
+        raise ValueError(f"style controls are not populated: {thin}")
+
     published = pd.read_parquet(
         args.published_daily_ic, columns=["date", "formal_column", "rank_ic"]
     )
@@ -733,7 +753,11 @@ def run(args: argparse.Namespace) -> None:
             "folds": folds,
             "mean_test_ir_by_k": mean_oos_ir.tolist(),
             "mean_test_mean_ic_by_k": np.nanmean(oos_ic, axis=0).tolist(),
-            "best_k_by_mean_test_ir": int(np.nanargmax(mean_oos_ir) + 1),
+            "best_k_by_mean_test_ir": (
+                int(np.nanargmax(mean_oos_ir) + 1)
+                if np.isfinite(mean_oos_ir).any()
+                else None
+            ),
             "selection_stability": stability[:40],
         }
         selection[variant] = variant_out
@@ -808,6 +832,7 @@ def run(args: argparse.Namespace) -> None:
         "published_daily_ic": str(args.published_daily_ic),
         "published_period_summary": str(args.published_period_summary),
         "l1_bars_cache": str(args.l1_bars),
+        "order_flow_cache": str(args.order_flow),
         "registry_path": str(args.registry_path),
         "registry_hash": registry.registry_hash,
         "label_column": LABEL_COLUMN,
@@ -851,6 +876,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--published-daily-ic", required=True)
     parser.add_argument("--published-period-summary", required=True)
     parser.add_argument("--l1-bars", required=True)
+    parser.add_argument("--order-flow", required=True)
     parser.add_argument("--registry-path", default=str(REGISTRY_PATH))
     parser.add_argument("--output-root", required=True)
     parser.add_argument(
