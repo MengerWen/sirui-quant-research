@@ -431,3 +431,50 @@ def test_event_table_fails_closed_for_off_grid_or_inconsistent_lifecycle() -> No
     inconsistent.loc[0, "anomaly_reasons"] = ["quantity_error"]
     with pytest.raises(ValueError, match="lifecycle contract"):
         build_cancel_phase_event_table(inconsistent, off_grid.iloc[0:0])
+
+
+def test_bank_reuses_kernel_cycle_spectra_and_bounds_order_blocks(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    original_rfft = np.fft.rfft
+    rfft_shapes: list[tuple[int, ...]] = []
+
+    def recording_rfft(values, *args, **kwargs):
+        rfft_shapes.append(np.asarray(values).shape)
+        return original_rfft(values, *args, **kwargs)
+
+    monkeypatch.setattr(np.fft, "rfft", recording_rfft)
+    event_count = 137
+    lag_ticks = 100 + (np.arange(event_count, dtype=np.int64) * 37) % 900
+    order_index = np.arange(event_count, dtype=np.int64)
+    block_size = 7
+
+    first = compute_cancel_phase_bank(
+        lag_ns=lag_ticks * TICK_NS,
+        order_index=order_index,
+        all_order_count=event_count,
+        order_block_size=block_size,
+    )
+    second = compute_cancel_phase_bank(
+        lag_ns=lag_ticks * TICK_NS,
+        order_index=order_index,
+        all_order_count=event_count,
+        order_block_size=31,
+    )
+
+    assert cancel_phase_kernel(500) is cancel_phase_kernel(500)
+    assert cancel_phase_kernel(1000) is cancel_phase_kernel(1000)
+    np.testing.assert_allclose(first, second, rtol=1e-14, atol=1e-14, equal_nan=True)
+    two_dimensional = [shape for shape in rfft_shapes if len(shape) == 2]
+    for bins in (50, 100):
+        matching = [shape for shape in two_dimensional if shape[1] == bins]
+        # 每次 bank 调用各有一个 cycle×phase FFT；其余均为 order block。
+        assert matching[0][0] <= 18
+        second_cycle = next(
+            index
+            for index, shape in enumerate(matching[1:], start=1)
+            if shape[0] > block_size
+        )
+        assert all(shape[0] <= block_size for shape in matching[1:second_cycle])
+        assert all(shape[0] <= 31 for shape in matching[second_cycle + 1 :])
+    assert sum(len(shape) == 1 for shape in rfft_shapes) == 16
