@@ -25,7 +25,7 @@ PREPARER_PATH = (
 )
 REVISION = "a" * 40
 REGISTRY_PATH = (
-    REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v2.yaml"
+    REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_cancel_phase_v1.yaml"
 )
 FROZEN_GATE_BUNDLE_HASH = (
     "809263ff18aba5e75f5a8843720d31ff3938f5b52c0a512d502b92cc5faf1004"
@@ -67,13 +67,18 @@ def test_renderer_freezes_every_business_input_and_fresh_root_guard() -> None:
         "open5m_count_proxy_factor_matrix_v2.yaml",
         "formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml",
         "formal_logic_intraday_open5m_count_proxy_v2.yaml",
-        "factor_preregister_intraday_open5m_count_proxy_v2.yaml",
+        "factor_preregister_intraday_open5m_cancel_phase_v1.yaml",
         "open5m_frozen_20260806T165400_493ee169/parameters.yaml",
         "c17e8f58a4d85a664833bc0a06e7d9dd727091f7e803da00c97a00c5dac7b9db",
     ):
         assert exact in rendered
     assert 'test ! -e "$OUTPUT_ROOT"' in rendered
     assert 'test ! -e "$SCRATCH_ROOT"' in rendered
+    assert "cd /home/wenjie/src/sirui-quant-research" in rendered
+    assert '--registry "$PROXY_REGISTRY"' in rendered
+    assert 'FORMAL_RESULTS_ROOT=/home/wenjie/hdd-store/outputs/sirui/formal-results' in rendered
+    assert 'ln -s "$RESULT_JSON" "$FORMAL_LINK"' in rendered
+    assert "ln -sfn" not in rendered
     assert 'export SIRUI_OUTPUT_ROOT="$OUTPUT_ROOT"' not in rendered
     assert "--resume" not in rendered
 
@@ -128,6 +133,7 @@ def test_server_runner_is_valid_sequential_guarded_shell() -> None:
     assert text.count("--memory-max 100G") == 2
     assert text.count("--lock-name heavy_task") == 2
     assert text.count("--watchdog-timeout 7200") == 2
+    assert text.count("--watchdog-check-interval 30") == 2
     assert text.count("--watchdog-cpu-progress") == 2
     assert text.count("--phase evaluation") == 1
     assert "--resume is forbidden" in text
@@ -143,6 +149,9 @@ def test_server_runner_is_valid_sequential_guarded_shell() -> None:
     assert "prepare_open5m_count_proxy_history_contract.py" in text
     assert 'INTERVAL_CONTRACT_ARGS=(--interval-contract "$INTERVAL_CONTRACT")' in text
     assert '"${INTERVAL_CONTRACT_ARGS[@]}"' in text
+    assert text.count('--registry "$PROXY_REGISTRY"') == 4
+    assert "factor_preregister_intraday_open5m_cancel_phase_v1.yaml" in text
+    assert "output/cancel_phase" not in text
     assert "FULL_HISTORY_COMPLETENESS_SHA256" in text
     assert 'if [[ "$RUN_KIND" == canary ]]' in text
     positions = [
@@ -180,6 +189,10 @@ def test_resume_server_runner_reuses_exact_completed_shards() -> None:
     assert 'mv -- "$FORMAL_GUARD_POINTER" "$FORMAL_GUARD_BACKUP"' in text
     assert text.count("--memory-max 100G") == 2
     assert text.count("--lock-name heavy_task") == 2
+    assert text.count("--watchdog-check-interval 30") == 2
+    assert text.count('--registry "$PROXY_REGISTRY"') == 3
+    assert "factor_preregister_intraday_open5m_cancel_phase_v1.yaml" in text
+    assert "output/cancel_phase" not in text
     assert text.index("run_formal_panel.py") < text.index(
         "evaluate_open5m_count_proxy_bank.py"
     ) < text.index("build_open5m_count_proxy_bank_result.py")
@@ -342,7 +355,7 @@ def _completed_fixture(tmp_path: Path, *, lock_name: str = "heavy_task"):
         json.dumps(
             {
                 "metadata": {
-                    "factor_count": 495,
+                    "factor_count": 520,
                     "registry_hash": registry.registry_hash,
                     "blocks": [{"factor_ids": list(registry.factor_ids)}],
                 }
@@ -402,9 +415,18 @@ def test_result_builder_only_completes_a_fully_validated_run(tmp_path: Path) -> 
     payload = json.loads(result.read_text(encoding="utf-8"))
     assert payload["status"] == "complete"
     assert payload["factor_contract"] == {
-        "formal_candidates": 490,
+        "formal_candidates": 515,
         "diagnostics": 5,
-        "total_columns": 495,
+        "total_columns": 520,
+    }
+    assert payload["phase_family_counts"] == {
+        "f136_cancel_phase_kernel_energy": 4,
+        "f137_cancel_phase_cross_cycle_coherence": 4,
+        "f138_cancel_phase_cross_fitted_total_variation": 4,
+        "f139_cancel_phase_kernel_attention_energy": 4,
+        "f140_cancel_phase_cross_order_kernel_energy": 4,
+        "f141_cancel_phase_sharp_kernel_energy": 2,
+        "f142_cancel_phase_cross_order_sharp_kernel_energy": 2,
     }
     assert all(payload["validations"].values())
     assert payload["measurement_scope"] == "panel_factor_only"

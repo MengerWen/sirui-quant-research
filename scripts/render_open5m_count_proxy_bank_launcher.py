@@ -16,7 +16,8 @@ RUN_PERIODS = {
     "q2": ("2026-04-01", "2026-06-30"),
     "full_history": ("2025-01-02", "2026-06-30"),
 }
-SERVER_REPO = "/home/wenjie/hdd-store/sirui-quant-research"
+SERVER_REPO = "/home/wenjie/src/sirui-quant-research"
+FORMAL_RESULTS_ROOT = "/home/wenjie/hdd-store/outputs/sirui/formal-results"
 CONFIG = "因子/algobench/configs/open5m_count_proxy_factor_matrix_v2.yaml"
 EVALUATION_CONFIG = (
     "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
@@ -24,7 +25,7 @@ EVALUATION_CONFIG = (
 STUDY_CONFIG = (
     "因子/algobench/configs/formal_logic_intraday_open5m_count_proxy_v2.yaml"
 )
-REGISTRY = "PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml"
+REGISTRY = "PLAN/factor_preregister_intraday_open5m_cancel_phase_v1.yaml"
 FROZEN_PARAMETERS = (
     "/home/wenjie/hdd-store/outputs/sirui/open5m-frozen/"
     "open5m_frozen_20260806T165400_493ee169/parameters.yaml"
@@ -60,6 +61,7 @@ def render_launcher(
     result = output / "FORMAL_STUDY_RESULT.json"
     values = {
         "repo": SERVER_REPO,
+        "formal_results_root": FORMAL_RESULTS_ROOT,
         "revision": revision,
         "output": str(output),
         "scratch": str(scratch),
@@ -92,6 +94,7 @@ FORMAL_CONFIG={quoted['config']}
 EVALUATION_CONFIG={quoted['evaluation_config']}
 STUDY_CONFIG={quoted['study_config']}
 PROXY_REGISTRY={quoted['registry']}
+FORMAL_RESULTS_ROOT={quoted['formal_results_root']}
 FROZEN_PARAMETERS={quoted['frozen_parameters']}
 FROZEN_PARAMETERS_SHA256={quoted['frozen_parameters_sha256']}
 
@@ -115,10 +118,15 @@ bash scripts/run_open5m_count_proxy_bank_server_task.sh \\
   --start "$START_DATE" \\
   --end "$END_DATE" \\
   --study-config "$STUDY_CONFIG" \\
+  --registry "$PROXY_REGISTRY" \\
   --frozen-parameters "$FROZEN_PARAMETERS" \\
   --frozen-parameters-sha256 "$FROZEN_PARAMETERS_SHA256"
 
 test -s "$RESULT_JSON"
+test -d "$FORMAL_RESULTS_ROOT"
+FORMAL_LINK="$FORMAL_RESULTS_ROOT/$(basename "$OUTPUT_ROOT")"
+test ! -e "$FORMAL_LINK"
+ln -s "$RESULT_JSON" "$FORMAL_LINK"
 """
 
 

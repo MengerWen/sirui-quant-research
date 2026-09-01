@@ -20,11 +20,14 @@ ALGOBENCH_SRC = REPO_ROOT / "因子" / "algobench" / "src"
 if str(ALGOBENCH_SRC) not in sys.path:
     sys.path.insert(0, str(ALGOBENCH_SRC))
 
+from algobench.cancel_phase_registry import CANCEL_PHASE_FAMILY_SIZES
 from algobench.formal_preregister_loader import load_count_proxy_registry
 
 
 SCHEMA_VERSION = "open5m-count-proxy-study-result-v3"
-DEFAULT_REGISTRY = REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml"
+DEFAULT_REGISTRY = (
+    REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_cancel_phase_v1.yaml"
+)
 DEFAULT_FROZEN_GATE_BUNDLE_HASH = (
     "809263ff18aba5e75f5a8843720d31ff3938f5b52c0a512d502b92cc5faf1004"
 )
@@ -62,6 +65,7 @@ def build_result(
     if revision != expected_revision:
         raise ValueError("business revision differs from the expected revision")
     registry = load_count_proxy_registry(registry_path)
+    family_counts = phase_family_counts(registry)
     expected_gate_hash = str(expected_frozen_gate_bundle_hash).strip().lower()
     if not re.fullmatch(r"[0-9a-f]{64}", expected_gate_hash):
         raise ValueError("expected frozen gate bundle hash must be SHA-256")
@@ -104,7 +108,7 @@ def build_result(
             "run_kind": run_kind,
             "start": start,
             "end": end,
-            "factor_count": 495,
+            "factor_count": len(registry.factor_ids),
             "min_names": 30,
         }
         for key, value in expected_evaluation.items():
@@ -165,7 +169,9 @@ def build_result(
             raise ValueError(f"factor block manifest is missing: {day}")
         block = _read_json(block_manifest)
         metadata = block.get("metadata", {})
-        if not isinstance(metadata, Mapping) or metadata.get("factor_count") != 495:
+        if not isinstance(metadata, Mapping) or metadata.get("factor_count") != len(
+            registry.factor_ids
+        ):
             raise ValueError(f"factor block count mismatch: {day}")
         if metadata.get("registry_hash") != registry.registry_hash:
             raise ValueError(f"factor block registry hash mismatch: {day}")
@@ -229,10 +235,11 @@ def build_result(
         "wall_seconds": max(0.0, now_epoch - started_epoch),
         **modes,
         "factor_contract": {
-            "formal_candidates": 490,
+            "formal_candidates": len(registry.formal_factor_ids),
             "diagnostics": 5,
-            "total_columns": 495,
+            "total_columns": len(registry.factor_ids),
         },
+        "phase_family_counts": family_counts,
         "resource_usage": {
             "formal_panel": formal_resource,
             **(
@@ -315,6 +322,21 @@ def build_result(
     }
     _atomic_write_json(payload, result_path)
     return result_path
+
+
+def phase_family_counts(registry) -> dict[str, int]:
+    """Return and validate the frozen cancel-phase family inventory."""
+
+    counts = {family_id: 0 for family_id in CANCEL_PHASE_FAMILY_SIZES}
+    for spec in registry.cancel_phase_specs:
+        if spec.family_id not in counts:
+            raise ValueError(f"unexpected cancel phase family: {spec.family_id}")
+        counts[spec.family_id] += 1
+    if counts != CANCEL_PHASE_FAMILY_SIZES:
+        raise ValueError(
+            "cancel phase family inventory differs from the frozen contract"
+        )
+    return counts
 
 
 def _observed_modes(telemetry: Mapping[str, object]) -> dict[str, object]:

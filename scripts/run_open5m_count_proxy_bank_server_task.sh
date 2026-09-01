@@ -13,7 +13,7 @@ FROZEN_PARAMETERS_SHA256=''
 FROZEN_GATE_BUNDLE_HASH='809263ff18aba5e75f5a8843720d31ff3938f5b52c0a512d502b92cc5faf1004'
 FORMAL_CONFIG='因子/algobench/configs/open5m_count_proxy_factor_matrix_v2.yaml'
 EVALUATION_CONFIG='因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml'
-PROXY_REGISTRY='PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml'
+PROXY_REGISTRY='PLAN/factor_preregister_intraday_open5m_cancel_phase_v1.yaml'
 FULL_HISTORY_COMPLETENESS='/home/wenjie/hdd-store/outputs/sirui/open5m-readiness/open5m_20250102_20260630_ced0f4b06c9b46e9c22d191715d9edc21a09b3bf/DATA_COMPLETENESS.json'
 FULL_HISTORY_COMPLETENESS_SHA256='bdacaed81d4ff8da05906c7cdb4fcfc8e043cdf9215e9677d0b1c330c9c2b555'
 while (($#)); do
@@ -25,6 +25,7 @@ while (($#)); do
     --start) START_DATE="$2"; shift 2 ;;
     --end) END_DATE="$2"; shift 2 ;;
     --study-config) STUDY_CONFIG="$2"; shift 2 ;;
+    --registry) PROXY_REGISTRY="$2"; shift 2 ;;
     --frozen-parameters) FROZEN_PARAMETERS="$2"; shift 2 ;;
     --frozen-parameters-sha256) FROZEN_PARAMETERS_SHA256="$2"; shift 2 ;;
     --resume) printf '%s\n' '--resume is forbidden' >&2; exit 64 ;;
@@ -39,6 +40,7 @@ done
 [[ "$FROZEN_PARAMETERS_SHA256" =~ ^[0-9a-f]{64}$ ]]
 
 [[ "$STUDY_CONFIG" == "因子/algobench/configs/formal_logic_intraday_open5m_count_proxy_v2.yaml" ]]
+[[ "$PROXY_REGISTRY" == "PLAN/factor_preregister_intraday_open5m_cancel_phase_v1.yaml" ]]
 [[ "$OUTPUT_ROOT" != "$SCRATCH_ROOT" ]]
 case "$RUN_KIND:$START_DATE:$END_DATE" in
   canary:2026-04-01:2026-04-01|q2:2026-04-01:2026-06-30|full_history:2025-01-02:2026-06-30) ;;
@@ -116,7 +118,7 @@ python -u scripts/run_guarded.py \
   --manifest-out "$FORMAL_GUARD_POINTER" \
   --log "$FORMAL_LOG" \
   --watchdog-timeout 7200 \
-  --watchdog-check-interval 60 \
+  --watchdog-check-interval 30 \
   --watchdog-path "$OUTPUT_ROOT/output" \
   --watchdog-cpu-progress \
   -- \
@@ -155,7 +157,7 @@ python -u scripts/run_guarded.py \
   --manifest-out "$EVALUATION_GUARD_POINTER" \
   --log "$EVALUATION_LOG" \
   --watchdog-timeout 7200 \
-  --watchdog-check-interval 60 \
+  --watchdog-check-interval 30 \
   --watchdog-path "$OUTPUT_ROOT/evaluation" \
   --watchdog-cpu-progress \
   -- \
@@ -165,6 +167,7 @@ python -u scripts/run_guarded.py \
     --run-kind "$RUN_KIND" \
     --start "$START_DATE" \
     --end "$END_DATE" \
+    --registry "$PROXY_REGISTRY" \
     --result-json "$OUTPUT_ROOT/evaluation/EVALUATION_RESULT.json"
 fi
 
