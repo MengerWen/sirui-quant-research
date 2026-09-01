@@ -1,0 +1,73 @@
+base_registry: factor_preregister_intraday_open5m_count_proxy_v2.yaml
+
+count_proxy_registry:
+  schema_version: open5m-count-proxy-registry-v3
+  consensus:
+    - {id: cons_union, factor_id: f54_algo_union_strength, layer: L2, definition: calibrated_dependency_adjusted_noisy_or, value_range: [0.0, 1.0]}
+    - {id: cons_breadth, factor_id: f55_algo_family_breadth, layer: L2, definition: calibrated_active_family_count, value_range: [0.0, 1.0]}
+    - {id: cons_top2, factor_id: f56_algo_second_strongest_family, layer: L2, definition: calibrated_second_order_statistic, value_range: [0.0, 1.0]}
+    - {id: cons_top3, factor_id: f57_algo_third_strongest_family, layer: L2, definition: calibrated_third_order_statistic, value_range: [0.0, 1.0]}
+    - {id: cons_effective_count, factor_id: f134_algo_effective_family_count, layer: L2, definition: thresholded_inverse_simpson_family_count, value_range: [0.0, 4.0]}
+
+  # This behavior-only structural bundle is deliberately marked unapproved.
+  # It enables real-data canaries without representing an approved production calibration.
+  consensus_calibration:
+    schema_version: open5m-consensus-calibration-v1
+    calibration_id: scheme_b_structural_v1
+    calibration_status: research_canary
+    training_period: {start: "2026-03-23", end: "2026-03-27"}
+    return_labels_read: false
+    scorer_transform: identity_v1
+    unapproved_default: true
+
+    # A deterministic copy within one group cannot increase family evidence.
+    dependency_groups:
+      L:
+        - {id: cancel_urgency, members: [f03_curg_hybrid_c]}
+        - {id: fast_cancel_1s, members: [f04_fastcancel_1s_c]}
+        - {id: cancel_fleet, members: [f05_fleet_c]}
+        - {id: touch_cancel_fleet, members: [f06_touchfleet_c]}
+        - {id: partial_fill_exit, members: [f07_pfexit_c]}
+      P:
+        - {id: repost_variants, members: [f10_repost_cf_c, f10_repost_rf_c, f10_repost_both_c]}
+        - {id: urgent_repost, members: [f11_urgentrep_c]}
+        - {id: residual_repost, members: [f12_residrep_c]}
+        - {id: refresh, members: [f13_refresh_c]}
+        - {id: price_save, members: [f14_pricesave_c]}
+        - {id: aggressive_repost, members: [f15_aggrep_c]}
+        - {id: queue_improvement, members: [f16_queueimp_c]}
+        - {id: cancel_to_market, members: [f19_c2mkt_c]}
+        - {id: reverse_cycle, members: [f51_revcycle_c]}
+      C:
+        - {id: burst_sequence, members: [f26_aggburst_c, f27_childseq_c]}
+        - {id: liquidity_switch, members: [f28_liqswitch_c]}
+        - {id: run_structure, members: [f29_softrun_c, f30_longrun_c, f31_hcrun_c]}
+        - {id: reprice, members: [f32_reprice_c]}
+        - {id: bbo_follow, members: [f33_bbofollow_c]}
+        - {id: queue_optimize, members: [f34_queueopt_c]}
+        - {id: cost_save, members: [f35_costsave_c]}
+        - {id: escalate, members: [f36_escalate_c]}
+        - {id: completion, members: [f37_complete_c]}
+        - {id: adaptive, members: [f38_adaptive_c]}
+        - {id: iceberg_refill, members: [f40_iceberg_c]}
+        - {id: reactive, members: [f41_reactive_c]}
+      R:
+        - {id: best_quote_response, members: [f42_bq_own_c, f42_bq_opp_c]}
+        - {id: queue_dilution_formal, members: [f43_qdformal_c]}
+        - {id: depletion, members: [f44_deplete_c]}
+        - {id: spread_response, members: [f45_spread_nar_c, f45_spread_wid_c]}
+        - {id: imbalance_flip, members: [f46_imbflip_c]}
+        - {id: volume_jump, members: [f47_voljump_c]}
+
+    # The strongest group/family is an undiscounted anchor. The remaining
+    # ranks share one unit of incremental-evidence budget, controlling family size.
+    within_family_increment_budget: {L: 1.0, P: 1.0, C: 1.0, R: 1.0}
+    family_power: {L: 1.0, P: 1.0, C: 1.0, R: 1.0}
+    family_threshold: {L: 0.5, P: 0.5, C: 0.5, R: 0.5}
+    cross_family_increment_budget: 1.0
+
+  output_contract:
+    consensus_factors: 5
+    formal_candidates: 491
+    diagnostics: 5
+    total_columns: 496
