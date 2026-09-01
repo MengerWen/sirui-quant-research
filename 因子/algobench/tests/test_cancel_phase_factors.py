@@ -3,9 +3,12 @@ from __future__ import annotations
 import math
 
 import numpy as np
+import pandas as pd
 import pytest
 
 from algobench.cancel_phase_factors import (
+    CancelPhaseEventTable,
+    build_cancel_phase_event_table,
     cancel_phase_kernel,
     compute_cancel_phase_bank,
 )
@@ -336,3 +339,95 @@ def test_narrow_peak_has_more_sharp_energy_than_a_broad_envelope() -> None:
     assert _score(narrow_scores, "f141_", 500, "sharp_20_50ms") > _score(
         broad_scores, "f141_", 500, "sharp_20_50ms"
     )
+
+
+def _lifecycle_row(
+    channel_no: int,
+    order_id: int,
+    submit: str,
+    *,
+    eligible: bool = True,
+    observable: bool = True,
+) -> dict[str, object]:
+    return {
+        "channel_no": channel_no,
+        "order_id": order_id,
+        "submit_ts": pd.Timestamp(submit),
+        "count_eligible_pre": eligible,
+        "conservation_ok": observable,
+        "ref_complete": observable,
+        "anomaly_reasons": [] if observable else ["synthetic_invalid"],
+        "observable_for_lifecycle": observable,
+    }
+
+
+def test_event_table_extracts_each_eligible_message_once_with_composite_keys() -> None:
+    lifecycle = pd.DataFrame(
+        [
+            _lifecycle_row(1, 7, "2026-09-01 09:30:01"),
+            _lifecycle_row(2, 7, "2026-09-01 09:30:02"),
+            _lifecycle_row(1, 8, "2026-09-01 09:30:03", eligible=False),
+            _lifecycle_row(1, 9, "2026-09-01 09:30:04", observable=False),
+            _lifecycle_row(1, 10, "2026-09-01 09:29:59"),
+            _lifecycle_row(1, 11, "2026-09-01 09:34:59"),
+        ]
+    )
+    cancel_rows = pd.DataFrame(
+        {
+            "channel_no": [2, 1, 1, 1, 1, 1, 1],
+            "order_id": [7, 7, 7, 8, 9, 10, 11],
+            "etype": ["cancel"] * 7,
+            "ts": pd.to_datetime(
+                [
+                    "2026-09-01 09:30:03",
+                    "2026-09-01 09:30:02",
+                    "2026-09-01 09:30:02.500",
+                    "2026-09-01 09:30:04",
+                    "2026-09-01 09:30:05",
+                    "2026-09-01 09:30:01",
+                    "2026-09-01 09:35:00",
+                ],
+                format="mixed",
+            ),
+        }
+    )
+
+    table = build_cancel_phase_event_table(lifecycle, cancel_rows)
+
+    assert isinstance(table, CancelPhaseEventTable)
+    assert table.all_order_count == 3
+    assert table.lag_ns.tolist() == [1_000_000_000, 1_000_000_000, 1_500_000_000]
+    assert table.order_index.tolist() == [0, 1, 1]
+    assert table.phase_bins(500).tolist() == [0, 0, 0]
+    assert table.cycle_indices(500).tolist() == [2, 2, 3]
+    for array in (
+        table.lag_ns,
+        table.order_index,
+        table.phase_bins(500),
+        table.cycle_indices(500),
+    ):
+        assert array.dtype == np.int64
+        assert array.flags.c_contiguous
+        assert not array.flags.writeable
+
+
+def test_event_table_fails_closed_for_off_grid_or_inconsistent_lifecycle() -> None:
+    lifecycle = pd.DataFrame(
+        [_lifecycle_row(1, 7, "2026-09-01 09:30:01")]
+    )
+    off_grid = pd.DataFrame(
+        {
+            "channel_no": [1],
+            "order_id": [7],
+            "etype": ["cancel"],
+            "ts": [pd.Timestamp("2026-09-01 09:30:02.005")],
+        }
+    )
+
+    with pytest.raises(ValueError, match="10ms grid"):
+        build_cancel_phase_event_table(lifecycle, off_grid)
+
+    inconsistent = lifecycle.copy()
+    inconsistent.loc[0, "anomaly_reasons"] = ["quantity_error"]
+    with pytest.raises(ValueError, match="lifecycle contract"):
+        build_cancel_phase_event_table(inconsistent, off_grid.iloc[0:0])

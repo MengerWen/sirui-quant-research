@@ -7,6 +7,7 @@ from functools import lru_cache
 import math
 
 import numpy as np
+import pandas as pd
 
 from .cancel_phase_registry import (
     CANCEL_PHASE_HEAT_KERNELS,
@@ -19,6 +20,196 @@ from .cancel_phase_registry import (
 LAG_TICK_NS = 10_000_000
 AGE_MIN_NS = 1_000_000_000
 AGE_MAX_NS = 10_000_000_000
+
+
+@dataclass(frozen=True, slots=True)
+class CancelPhaseEventTable:
+    """从共享 lifecycle 与 canonical cancel rows 生成的扁平事件表。"""
+
+    lag_ns: np.ndarray
+    order_index: np.ndarray
+    all_order_count: int
+
+    def __post_init__(self) -> None:
+        lags = np.ascontiguousarray(self.lag_ns, dtype=np.int64)
+        orders = np.ascontiguousarray(self.order_index, dtype=np.int64)
+        if lags.ndim != 1 or orders.ndim != 1 or lags.shape != orders.shape:
+            raise ValueError("cancel phase event arrays must be aligned and flat")
+        if len(orders):
+            unique = np.unique(orders)
+            if not np.array_equal(unique, np.arange(len(unique), dtype=np.int64)):
+                raise ValueError("cancel phase event order indices must be contiguous")
+        lags.setflags(write=False)
+        orders.setflags(write=False)
+        object.__setattr__(self, "lag_ns", lags)
+        object.__setattr__(self, "order_index", orders)
+        object.__setattr__(self, "all_order_count", int(self.all_order_count))
+
+    def phase_bins(self, period_ms: int) -> np.ndarray:
+        kernel = cancel_phase_kernel(period_ms)
+        values = np.ascontiguousarray(
+            (self.lag_ns // LAG_TICK_NS) % kernel.bins,
+            dtype=np.int64,
+        )
+        values.setflags(write=False)
+        return values
+
+    def cycle_indices(self, period_ms: int) -> np.ndarray:
+        kernel = cancel_phase_kernel(period_ms)
+        values = np.ascontiguousarray(
+            (self.lag_ns // LAG_TICK_NS) // kernel.bins,
+            dtype=np.int64,
+        )
+        values.setflags(write=False)
+        return values
+
+
+def build_cancel_phase_event_table(
+    lifecycle: pd.DataFrame,
+    canonical_events: pd.DataFrame,
+) -> CancelPhaseEventTable:
+    """通过复合订单键一次性匹配窗口内合格撤单消息。"""
+
+    if not isinstance(lifecycle, pd.DataFrame) or not isinstance(
+        canonical_events, pd.DataFrame
+    ):
+        raise TypeError("cancel phase extraction requires DataFrame boundaries")
+    lifecycle_required = {
+        "channel_no",
+        "order_id",
+        "submit_ts",
+        "count_eligible_pre",
+        "conservation_ok",
+        "ref_complete",
+        "anomaly_reasons",
+        "observable_for_lifecycle",
+    }
+    cancel_required = {"channel_no", "order_id", "etype", "ts"}
+    missing_lifecycle = sorted(lifecycle_required.difference(lifecycle.columns))
+    missing_cancel = sorted(cancel_required.difference(canonical_events.columns))
+    if missing_lifecycle:
+        raise ValueError(f"cancel phase lifecycle missing columns: {missing_lifecycle}")
+    if missing_cancel:
+        raise ValueError(f"cancel phase canonical events missing columns: {missing_cancel}")
+
+    channel = lifecycle["channel_no"].to_numpy(dtype=np.int64, copy=True)
+    order = lifecycle["order_id"].to_numpy(dtype=np.int64, copy=True)
+    key_pairs = np.column_stack((channel, order))
+    if len(key_pairs) and len(np.unique(key_pairs, axis=0)) != len(key_pairs):
+        raise ValueError("cancel phase lifecycle contains duplicate composite order keys")
+    submit_ts = pd.to_datetime(lifecycle["submit_ts"], errors="raise")
+    if submit_ts.isna().any():
+        raise ValueError("cancel phase lifecycle contains missing submit timestamps")
+    submit_ns = submit_ts.astype("int64").to_numpy(dtype=np.int64, copy=True)
+
+    eligible = lifecycle["count_eligible_pre"].to_numpy(dtype=bool, copy=True)
+    conservation = lifecycle["conservation_ok"].to_numpy(dtype=bool, copy=True)
+    complete = lifecycle["ref_complete"].to_numpy(dtype=bool, copy=True)
+    observable = lifecycle["observable_for_lifecycle"].to_numpy(dtype=bool, copy=True)
+    has_anomaly = np.fromiter(
+        (bool(value) for value in lifecycle["anomaly_reasons"]),
+        dtype=bool,
+        count=len(lifecycle),
+    )
+    inconsistent = observable & (~conservation | ~complete | has_anomaly)
+    if np.any(inconsistent):
+        raise ValueError("cancel phase lifecycle contract is internally inconsistent")
+
+    timestamp_sources: list[pd.Timestamp] = [
+        pd.Timestamp(value) for value in submit_ts if not pd.isna(value)
+    ]
+    if not canonical_events.empty:
+        canonical_ts = pd.to_datetime(canonical_events["ts"], errors="raise")
+        timestamp_sources.extend(
+            pd.Timestamp(value) for value in canonical_ts if not pd.isna(value)
+        )
+    else:
+        canonical_ts = pd.Series([], dtype="datetime64[ns]")
+    if not timestamp_sources:
+        return CancelPhaseEventTable(
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.int64),
+            0,
+        )
+    days = {value.normalize() for value in timestamp_sources}
+    if len(days) != 1:
+        raise ValueError("cancel phase extraction requires one stock-day")
+    day = next(iter(days))
+    window_start_ns = int((day + pd.Timedelta(hours=9, minutes=30)).value)
+    window_end_ns = int((day + pd.Timedelta(hours=9, minutes=35)).value)
+    submit_in_window = (submit_ns >= window_start_ns) & (submit_ns < window_end_ns)
+    valid_lifecycle = eligible & observable & conservation & complete & ~has_anomaly & submit_in_window
+    valid_positions = np.flatnonzero(valid_lifecycle).astype(np.int64, copy=False)
+    all_order_count = int(len(valid_positions))
+
+    cancel_kind = canonical_events["etype"].astype(str).eq("cancel").to_numpy()
+    cancel_ns_all = canonical_ts.astype("int64").to_numpy(dtype=np.int64, copy=True)
+    cancel_in_window = (cancel_ns_all >= window_start_ns) & (
+        cancel_ns_all < window_end_ns
+    )
+    selected_cancel = np.flatnonzero(cancel_kind & cancel_in_window)
+    if not len(selected_cancel) or not len(valid_positions):
+        return CancelPhaseEventTable(
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.int64),
+            all_order_count,
+        )
+
+    key_dtype = np.dtype([("channel", "<i8"), ("order", "<i8")])
+    lifecycle_keys = np.empty(len(valid_positions), dtype=key_dtype)
+    lifecycle_keys["channel"] = channel[valid_positions]
+    lifecycle_keys["order"] = order[valid_positions]
+    key_order = np.argsort(lifecycle_keys, order=("channel", "order"), kind="stable")
+    sorted_keys = lifecycle_keys[key_order]
+
+    cancel_keys = np.empty(len(selected_cancel), dtype=key_dtype)
+    cancel_keys["channel"] = canonical_events["channel_no"].to_numpy(
+        dtype=np.int64, copy=False
+    )[selected_cancel]
+    cancel_keys["order"] = canonical_events["order_id"].to_numpy(
+        dtype=np.int64, copy=False
+    )[selected_cancel]
+    insertion = np.searchsorted(sorted_keys, cancel_keys)
+    in_bounds = insertion < len(sorted_keys)
+    matched = np.zeros(len(cancel_keys), dtype=bool)
+    matched[in_bounds] = sorted_keys[insertion[in_bounds]] == cancel_keys[in_bounds]
+    matched_cancel_positions = selected_cancel[matched]
+    if not len(matched_cancel_positions):
+        return CancelPhaseEventTable(
+            np.empty(0, dtype=np.int64),
+            np.empty(0, dtype=np.int64),
+            all_order_count,
+        )
+    matched_lifecycle_positions = valid_positions[key_order[insertion[matched]]]
+    lags = cancel_ns_all[matched_cancel_positions] - submit_ns[matched_lifecycle_positions]
+    if np.any(lags < 0):
+        raise ValueError("cancel phase matched cancellation precedes its submission")
+    in_age = (lags >= AGE_MIN_NS) & (lags < AGE_MAX_NS)
+    lags = lags[in_age]
+    matched_lifecycle_positions = matched_lifecycle_positions[in_age]
+    if np.any(lags % LAG_TICK_NS != 0):
+        raise ValueError("cancel phase lag must lie on the 10ms grid")
+
+    order_indices = _stable_contiguous_codes(matched_lifecycle_positions)
+    return CancelPhaseEventTable(
+        np.ascontiguousarray(lags, dtype=np.int64),
+        order_indices,
+        all_order_count,
+    )
+
+
+def _stable_contiguous_codes(values: np.ndarray) -> np.ndarray:
+    if not len(values):
+        return np.empty(0, dtype=np.int64)
+    _, first_position, sorted_inverse = np.unique(
+        values,
+        return_index=True,
+        return_inverse=True,
+    )
+    first_seen_order = np.argsort(first_position, kind="stable")
+    remap = np.empty(len(first_seen_order), dtype=np.int64)
+    remap[first_seen_order] = np.arange(len(first_seen_order), dtype=np.int64)
+    return np.ascontiguousarray(remap[sorted_inverse], dtype=np.int64)
 
 
 @dataclass(frozen=True, slots=True)
