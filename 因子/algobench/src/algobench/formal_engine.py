@@ -25,6 +25,11 @@ import numpy as np
 import pandas as pd
 import yaml
 
+from .cancel_phase_factors import (
+    build_cancel_phase_event_table,
+    compute_cancel_phase_bank,
+)
+from .cancel_phase_registry import render_cancel_phase_column
 from .event_prestate import build_event_prestate
 from .event_windows import (
     CanonicalEventBlock,
@@ -452,6 +457,7 @@ class SharedArtifacts:
     exactness_evidence: Mapping[str, object] = field(
         default_factory=lambda: MappingProxyType({})
     )
+    canonical_events: pd.DataFrame = field(default_factory=pd.DataFrame)
 
 
 @dataclass(frozen=True)
@@ -2009,6 +2015,7 @@ def build_shared_artifacts(
             candidate_gate_config.response_lookback_seconds
         ),
         exactness_evidence=MappingProxyType(exactness_evidence),
+        canonical_events=canonical_events.frame,
     )
     if pair_stock_context is None and build_pair_stock_context_on_return:
         pair_stock_context = build_pair_stock_context(artifacts)
@@ -2826,6 +2833,49 @@ class FormalFactorEngine:
             )
             if window_states.ids != tuple(self.count_proxy_registry.window_states):
                 raise ValueError("computed window-state schema differs from proxy registry")
+            phase_values: dict[str, float] = {}
+            if self.count_proxy_registry.cancel_phase_specs:
+                phase_event_table = workspace.get_or_compute(
+                    "cancel_phase_event_table",
+                    (
+                        self.count_proxy_registry.registry_hash,
+                        artifacts.date,
+                        artifacts.code,
+                        "events",
+                    ),
+                    lambda: build_cancel_phase_event_table(
+                        artifacts.lifecycle,
+                        artifacts.canonical_events,
+                    ),
+                    phase="proxy_context",
+                )
+                phase_bank = workspace.get_or_compute(
+                    "cancel_phase_bank",
+                    (
+                        self.count_proxy_registry.registry_hash,
+                        artifacts.date,
+                        artifacts.code,
+                        "bank",
+                    ),
+                    lambda: compute_cancel_phase_bank(
+                        lag_ns=phase_event_table.lag_ns,
+                        order_index=phase_event_table.order_index,
+                        all_order_count=int(aggregation_context.window_count),
+                    ),
+                    phase="proxy_reduction",
+                )
+                if np.asarray(phase_bank).shape != (
+                    len(self.count_proxy_registry.cancel_phase_specs),
+                ):
+                    raise ValueError("cancel phase bank returned an invalid inventory")
+                phase_values = {
+                    render_cancel_phase_column(spec): float(value)
+                    for spec, value in zip(
+                        self.count_proxy_registry.cancel_phase_specs,
+                        phase_bank,
+                        strict=True,
+                    )
+                }
             mechanisms = build_mechanism_evidence(
                 aggregation_context.order_id,
                 proxy_scores,
@@ -2876,6 +2926,7 @@ class FormalFactorEngine:
                     purpose_values=purpose_result.values,
                     mechanisms=mechanisms,
                     scorer_observable=proxy_observable,
+                    phase_values=phase_values,
                 ),
                 phase="proxy_reduction",
             )
@@ -2898,6 +2949,12 @@ class FormalFactorEngine:
                 "chain_shared_count": 1,
                 "impact_build_count": 1,
                 "context_schema_hash": _mapping_hash(ORDER_CONTEXT_IDS),
+                "cancel_phase_event_table_build_count": int(
+                    bool(self.count_proxy_registry.cancel_phase_specs)
+                ),
+                "cancel_phase_bank_build_count": int(
+                    bool(self.count_proxy_registry.cancel_phase_specs)
+                ),
                 "window_state_schema_hash": _mapping_hash(WINDOW_STATE_IDS),
                 "denominator_schema_hash": _mapping_hash(
                     {

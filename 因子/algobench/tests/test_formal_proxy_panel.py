@@ -19,7 +19,7 @@ from algobench.formal_scorers import build_formal_scorer_registry
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
-REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v2.yaml"
+REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_cancel_phase_v1.yaml"
 EVALUATION = next(
     REPO_ROOT.rglob("formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
 )
@@ -55,6 +55,10 @@ def _events() -> pd.DataFrame:
             _event(21, "09:31:00.010", "cancel", order_id=2, qty=200),
             _event(30, "09:32:00.000", "cancel", order_id=902, qty=260),
             _event(32, "09:32:01.000", "order", order_id=3, qty=300, side="B", ord_type="M"),
+            _event(40, "09:33:00.000", "order", order_id=4, qty=100, price_tick=99, side="B", ord_type="L"),
+            _event(41, "09:33:01.000", "cancel", order_id=4, qty=100),
+            _event(50, "09:33:10.000", "order", order_id=5, qty=100, price_tick=102, side="S", ord_type="L"),
+            _event(51, "09:33:11.500", "cancel", order_id=5, qty=100),
         ]
     )
 
@@ -102,20 +106,26 @@ def _engine(tmp_path: Path) -> FormalFactorEngine:
     )
 
 
-def test_proxy_engine_emits_495_columns_once_and_writes_64_column_blocks(
+def test_proxy_engine_emits_520_columns_once_and_writes_64_column_blocks(
     tmp_path: Path,
 ) -> None:
     engine = _engine(tmp_path)
     result = engine.run_stock_day(_events(), code="000001", date=DAY)
     registry = engine.count_proxy_registry
     assert registry is not None
-    assert len(engine.formal_columns) == 495
+    assert len(engine.formal_columns) == 520
     assert list(result.row.loc[:, engine.formal_columns].columns) == list(
         registry.factor_ids
     )
-    assert result.row.loc[:, engine.formal_columns].notna().all(axis=None)
+    assert result.row.loc[:, registry.formal_factor_ids[:491]].notna().all(axis=None)
+    assert result.row.loc[:, registry.diagnostic_factor_ids].notna().all(axis=None)
+    phase_frame = result.row.loc[:, registry.formal_factor_ids[-24:]]
+    assert all(dtype == "float64" for dtype in phase_frame.dtypes.astype(str))
+    assert phase_frame.notna().any(axis=None)
     assert result.proxy_bank_telemetry["l2_read_count"] == 1
     assert result.proxy_bank_telemetry["event_replay_count"] == 1
+    assert result.proxy_bank_telemetry["cancel_phase_event_table_build_count"] == 1
+    assert result.proxy_bank_telemetry["cancel_phase_bank_build_count"] == 1
     assert result.proxy_bank_telemetry["buy_sell_grouped_sum_passes"] == 1
     assert (
         result.proxy_bank_telemetry["purposes"]["retreat_source"]
@@ -148,8 +158,8 @@ def test_proxy_engine_emits_495_columns_once_and_writes_64_column_blocks(
     assert manifest_path is not None
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     assert manifest["metadata"]["registry_hash"] == registry.registry_hash
-    assert manifest["metadata"]["factor_count"] == 495
-    assert manifest["metadata"]["block_count"] == 8
+    assert manifest["metadata"]["factor_count"] == 520
+    assert manifest["metadata"]["block_count"] == 9
     assert [row["factor_count"] for row in manifest["metadata"]["blocks"]] == [
         64,
         64,
@@ -158,7 +168,8 @@ def test_proxy_engine_emits_495_columns_once_and_writes_64_column_blocks(
         64,
         64,
         64,
-        47,
+        64,
+        8,
     ]
     first = (
         manifest_path.parent

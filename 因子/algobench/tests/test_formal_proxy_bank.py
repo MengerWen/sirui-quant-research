@@ -14,6 +14,7 @@ from algobench.formal_contexts import (
     WindowStateResult,
 )
 from algobench.formal_preregister_loader import load_count_proxy_registry
+from algobench.cancel_phase_registry import render_cancel_phase_column
 from algobench.formal_proxy_bank import (
     build_formal_proxy_bank,
     build_mechanism_evidence,
@@ -25,6 +26,9 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v2.yaml"
 CALIBRATED_REGISTRY = (
     REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v3.yaml"
+)
+CANCEL_PHASE_REGISTRY = (
+    REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_cancel_phase_v1.yaml"
 )
 
 
@@ -148,4 +152,60 @@ def test_proxy_bank_rejects_unknown_side_activity() -> None:
             order_contexts=contexts,
             window_states=states,
             purpose_values=purposes,
+        )
+
+
+def test_proxy_bank_publishes_phase_values_in_the_overlay_registry_order() -> None:
+    _, context, scores, contexts, states, purposes = _inputs()
+    registry = load_count_proxy_registry(CANCEL_PHASE_REGISTRY)
+    phase_values = {
+        render_cancel_phase_column(spec): (np.nan if index == 0 else float(index))
+        for index, spec in enumerate(registry.cancel_phase_specs)
+    }
+
+    result = build_formal_proxy_bank(
+        registry=registry,
+        aggregation_context=context,
+        scorer_scores=scores,
+        order_contexts=contexts,
+        window_states=states,
+        purpose_values=purposes,
+        phase_values=phase_values,
+    )
+
+    assert tuple(result.factor_values) == registry.factor_ids
+    assert len(result.formal_factor_ids) == 515
+    assert len(result.diagnostic_factor_ids) == 5
+    assert np.isnan(result.factor_values[registry.formal_factor_ids[-24]])
+    assert result.factor_values[registry.formal_factor_ids[-1]] == 23.0
+    assert result.telemetry["formal_candidates"] == 515
+    assert result.telemetry["total_columns"] == 520
+    blocks = factor_blocks(result, block_columns=64)
+    assert [len(block.factor_ids) for block in blocks] == [64] * 8 + [8]
+
+
+@pytest.mark.parametrize("mode", ["missing", "extra", "non_scalar"])
+def test_proxy_bank_rejects_invalid_phase_value_contract(mode: str) -> None:
+    _, context, scores, contexts, states, purposes = _inputs()
+    registry = load_count_proxy_registry(CANCEL_PHASE_REGISTRY)
+    phase_values: dict[str, object] = {
+        render_cancel_phase_column(spec): float(index)
+        for index, spec in enumerate(registry.cancel_phase_specs)
+    }
+    if mode == "missing":
+        phase_values.pop(next(iter(phase_values)))
+    elif mode == "extra":
+        phase_values["unexpected"] = 1.0
+    else:
+        phase_values[next(iter(phase_values))] = np.asarray([1.0])
+
+    with pytest.raises(ValueError, match="phase values"):
+        build_formal_proxy_bank(
+            registry=registry,
+            aggregation_context=context,
+            scorer_scores=scores,
+            order_contexts=contexts,
+            window_states=states,
+            purpose_values=purposes,
+            phase_values=phase_values,
         )

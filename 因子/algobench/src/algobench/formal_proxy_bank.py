@@ -19,6 +19,7 @@ from .formal_aggregation import (
 from .formal_contexts import ContextMatrixResult, WindowStateResult
 from .formal_consensus import FrozenConsensusCalibration
 from .formal_preregister_loader import CountProxyRegistry
+from .cancel_phase_registry import render_cancel_phase_column
 
 MECHANISM_FAMILY_ALIASES: Mapping[str, tuple[str, ...]] = MappingProxyType(
     {
@@ -419,6 +420,7 @@ def build_formal_proxy_bank(
     purpose_values: Mapping[str, float],
     mechanisms: MechanismEvidence | None = None,
     scorer_observable: Mapping[str, object] | None = None,
+    phase_values: Mapping[str, object] | None = None,
 ) -> ProxyBankResult:
     """Generate the complete versioned count-proxy bank."""
 
@@ -533,6 +535,25 @@ def build_formal_proxy_bank(
         if denominator and not math.isfinite(value):
             raise ValueError(f"purpose factor {purpose_id} is missing or non-finite")
         values[factor_id] = value
+
+    expected_phase_ids = tuple(
+        render_cancel_phase_column(spec) for spec in registry.cancel_phase_specs
+    )
+    supplied_phase = dict(phase_values or {})
+    if set(supplied_phase) != set(expected_phase_ids):
+        missing = sorted(set(expected_phase_ids).difference(supplied_phase))
+        unexpected = sorted(set(supplied_phase).difference(expected_phase_ids))
+        raise ValueError(
+            f"phase values differ from registry: missing={missing} unexpected={unexpected}"
+        )
+    for factor_id in expected_phase_ids:
+        raw_phase_value = np.asarray(supplied_phase[factor_id])
+        if raw_phase_value.ndim != 0 or raw_phase_value.dtype.kind not in "iuf":
+            raise ValueError(f"phase values must be numeric scalars: {factor_id}")
+        phase_value = float(raw_phase_value)
+        if math.isinf(phase_value):
+            raise ValueError(f"phase values cannot be infinite: {factor_id}")
+        values[factor_id] = phase_value
 
     for alias, factor_id in zip(
         registry.diagnostics,
