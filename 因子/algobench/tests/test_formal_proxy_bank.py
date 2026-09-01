@@ -23,6 +23,9 @@ from algobench.formal_proxy_bank import (
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v2.yaml"
+CALIBRATED_REGISTRY = (
+    REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v3.yaml"
+)
 
 
 def _aggregation_context(sides: tuple[str, ...] = ("B", "S", "B", "S")) -> AggregationContext:

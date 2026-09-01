@@ -12,6 +12,13 @@ from typing import Mapping, Sequence
 
 import yaml
 
+from .cancel_phase_registry import (
+    CancelPhaseFactorSpec,
+    render_cancel_phase_column,
+    validate_cancel_phase_declaration,
+)
+from .formal_consensus import FrozenConsensusCalibration
+
 from .formal_naming import render_formal_column_for_window
 
 
@@ -97,9 +104,11 @@ class CountProxyRegistry:
     window_states: tuple[str, ...]
     purposes: tuple[str, ...]
     consensus_factor_ids: tuple[str, ...]
+    consensus_calibration: FrozenConsensusCalibration | None
     context_factor_ids: tuple[str, ...]
     window_state_factor_ids: tuple[str, ...]
     purpose_factor_ids: tuple[str, ...]
+    cancel_phase_specs: tuple[CancelPhaseFactorSpec, ...]
     source_records: Mapping[str, str]
     diagnostic_source_records: Mapping[str, str]
     formal_factor_ids: tuple[str, ...]
@@ -113,16 +122,17 @@ class CountProxyRegistry:
 
 
 def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
-    """Load and expand the compact 490+5 Open5m factor declaration."""
+    """Load and expand one versioned Open5m count-proxy declaration."""
 
     source = Path(path).expanduser().resolve()
     document = load_preregister_document(source)
     raw = document.get("count_proxy_registry")
     if not isinstance(raw, Mapping):
         raise ValueError("count_proxy_registry must be a mapping")
-    if str(raw.get("schema_version", "")) != COUNT_PROXY_SCHEMA_VERSION:
+    schema_version = str(raw.get("schema_version", ""))
+    if schema_version not in {COUNT_PROXY_SCHEMA_VERSION, "open5m-count-proxy-registry-v3"}:
         raise ValueError(
-            f"count_proxy_registry.schema_version must be {COUNT_PROXY_SCHEMA_VERSION}"
+            "count_proxy_registry.schema_version must be a supported v2/v3 contract"
         )
     identity = _required_mapping(raw, "identity")
     aggregation_scope = _string_tuple(
@@ -144,7 +154,11 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
     scorers = tuple(source_records)
     diagnostics = tuple(diagnostic_sources)
     consensus, consensus_factor_ids = _numbered_definitions(
-        raw.get("consensus"), "consensus", start=54, layer="L2"
+        raw.get("consensus"),
+        "consensus",
+        start=54,
+        layer="L2",
+        contiguous=(schema_version == COUNT_PROXY_SCHEMA_VERSION),
     )
     contexts, context_factor_ids = _numbered_definitions(
         raw.get("contexts"), "contexts", start=58, layer="L3"
@@ -159,8 +173,23 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
         raise ValueError("count proxy source inventory must be 50 formal + 5 diagnostic")
     if len(contexts) != 28 or len(states) != 12 or len(purposes) != 36:
         raise ValueError("count proxy context/state/purpose inventory mismatch")
-    if len(consensus) != 4:
-        raise ValueError("count proxy consensus inventory must contain four factors")
+    expected_consensus_count = 4 if schema_version == COUNT_PROXY_SCHEMA_VERSION else 5
+    if len(consensus) != expected_consensus_count:
+        raise ValueError(
+            f"count proxy consensus inventory must contain {expected_consensus_count} factors"
+        )
+    calibration_raw = raw.get("consensus_calibration")
+    if schema_version == COUNT_PROXY_SCHEMA_VERSION:
+        if calibration_raw is not None:
+            raise ValueError("the v2 proxy registry cannot bind a Scheme-B calibration")
+        consensus_calibration = None
+    else:
+        if not isinstance(calibration_raw, Mapping):
+            raise ValueError("the v3 proxy registry requires consensus_calibration")
+        consensus_calibration = FrozenConsensusCalibration.from_mapping(
+            calibration_raw,
+            available_scorers=scorers,
+        )
 
     records = document.get("records")
     if not isinstance(records, list):
@@ -206,6 +235,11 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
     for component_id, numbered_id in zip(
         consensus, consensus_factor_ids, strict=True
     ):
+        definition = next(
+            item
+            for item in raw["consensus"]
+            if isinstance(item, Mapping) and item.get("id") == component_id
+        )
         manifest.append(
             {
                 "factor_id": f"{numbered_id}{suffix}",
@@ -216,6 +250,13 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
                 "source_scorer": "L/P/C/R",
                 "projection": "total",
                 "denominator": denominator,
+                "definition": str(definition.get("definition", "legacy_v2")),
+                "value_range": list(definition.get("value_range", [0.0, 1.0])),
+                "consensus_calibration_sha256": (
+                    consensus_calibration.bundle_hash
+                    if consensus_calibration is not None
+                    else ""
+                ),
             }
         )
     for context_id, numbered_id in zip(contexts, context_factor_ids, strict=True):
@@ -259,6 +300,35 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
                 "denominator": denominator,
             }
         )
+    base_formal_count = len(manifest)
+    cancel_phase_raw = document.get("cancel_phase_registry")
+    if cancel_phase_raw is None:
+        cancel_phase_specs: tuple[CancelPhaseFactorSpec, ...] = ()
+    else:
+        if schema_version != "open5m-count-proxy-registry-v3":
+            raise ValueError("cancel phase overlay requires the v3 count proxy registry")
+        if not isinstance(cancel_phase_raw, Mapping):
+            raise ValueError("cancel_phase_registry must be a mapping")
+        cancel_phase_specs = validate_cancel_phase_declaration(cancel_phase_raw)
+        base_logical_ids = {str(item["logical_factor_id"]) for item in manifest}
+        phase_family_ids = {spec.family_id for spec in cancel_phase_specs}
+        if base_logical_ids.intersection(phase_family_ids):
+            raise ValueError("cancel phase family id conflicts with the base registry")
+        manifest.extend(
+            {
+                "factor_id": render_cancel_phase_column(spec),
+                "kind": "cancel_phase_factor",
+                "layer": "cancel_phase_v1",
+                "logical_factor_id": spec.family_id,
+                "age": spec.age_token,
+                "period_ms": spec.period_ms,
+                "kernel": spec.kernel,
+                "projection": "total",
+                "denominator": spec.denominator,
+                "window": spec.window_token,
+            }
+            for spec in cancel_phase_specs
+        )
     formal_count = len(manifest)
     for diagnostic in diagnostics:
         source_record_id = diagnostic_sources[diagnostic]
@@ -280,13 +350,50 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
             }
         )
     factor_ids = tuple(str(item["factor_id"]) for item in manifest)
-    if formal_count != 490 or len(factor_ids) != 495 or len(set(factor_ids)) != 495:
-        raise ValueError("expanded count proxy manifest must contain 490+5 unique factors")
+    output_contract = _required_mapping(raw, "output_contract")
+    expected_base_formal = _expected_count(
+        output_contract, "formal_candidates", base_formal_count
+    )
+    expected_diagnostics = _expected_count(
+        output_contract, "diagnostics", len(diagnostics)
+    )
+    expected_base_total = _expected_count(
+        output_contract, "total_columns", base_formal_count + len(diagnostics)
+    )
+    if (
+        base_formal_count != expected_base_formal
+        or len(diagnostics) != expected_diagnostics
+        or base_formal_count + len(diagnostics) != expected_base_total
+        or len(set(factor_ids)) != len(factor_ids)
+    ):
+        raise ValueError("expanded count proxy manifest differs from its output contract")
+    if cancel_phase_raw is not None:
+        phase_contract = _required_mapping(cancel_phase_raw, "output_contract")
+        expected_values = {
+            "legacy_formal_candidates": base_formal_count,
+            "cancel_phase_formal_candidates": len(cancel_phase_specs),
+            "formal_candidates": formal_count,
+            "diagnostics": len(diagnostics),
+            "total_columns": len(factor_ids),
+            "block_columns": 64,
+        }
+        for key, actual in expected_values.items():
+            if _expected_count(phase_contract, key, actual) != actual:
+                raise ValueError(f"cancel phase output contract mismatch: {key}")
     if any("__qty" in value or "__amount" in value for value in factor_ids):
         raise ValueError("count proxy factor ids cannot contain qty/amount aggregations")
     digest = hashlib.sha256(
         yaml.safe_dump(
-            {"contract": dict(raw), "manifest": manifest},
+            {
+                "contract": dict(raw),
+                "cancel_phase_contract": (
+                    dict(cancel_phase_raw) if cancel_phase_raw is not None else None
+                ),
+                "base_registry_sha256": str(
+                    document.get("base_registry_sha256", "")
+                ),
+                "manifest": manifest,
+            },
             allow_unicode=True,
             sort_keys=True,
         ).encode("utf-8")
@@ -308,9 +415,11 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
         window_states=states,
         purposes=purposes,
         consensus_factor_ids=consensus_factor_ids,
+        consensus_calibration=consensus_calibration,
         context_factor_ids=context_factor_ids,
         window_state_factor_ids=state_factor_ids,
         purpose_factor_ids=purpose_factor_ids,
+        cancel_phase_specs=cancel_phase_specs,
         source_records=MappingProxyType(dict(source_records)),
         diagnostic_source_records=MappingProxyType(dict(diagnostic_sources)),
         formal_factor_ids=factor_ids[:formal_count],
@@ -570,6 +679,7 @@ def _numbered_definitions(
     *,
     start: int,
     layer: str,
+    contiguous: bool = True,
 ) -> tuple[tuple[str, ...], tuple[str, ...]]:
     if not isinstance(value, Sequence) or isinstance(value, (str, bytes)):
         raise ValueError(f"{label} must be a list")
@@ -581,7 +691,7 @@ def _numbered_definitions(
         component_ids.append(_required_string(item, "id"))
         factor_id = _required_string(item, "factor_id")
         match = re.fullmatch(r"f(\d+)_([a-z0-9_]+)", factor_id)
-        if match is None or int(match.group(1)) != start + offset:
+        if match is None or (contiguous and int(match.group(1)) != start + offset):
             raise ValueError(
                 f"{label} factor ids must be contiguous from f{start}"
             )
@@ -638,12 +748,34 @@ def _load(path: Path, *, seen: frozenset[Path]) -> dict[str, object]:
             "study preregister overlay cannot replace frozen inventory: "
             + ", ".join(sorted(overlap))
         )
+    if "count_proxy_registry" in overlay and isinstance(
+        base.get("count_proxy_registry"), Mapping
+    ):
+        override = overlay["count_proxy_registry"]
+        if not isinstance(override, Mapping):
+            raise ValueError("count_proxy_registry overlay must be a mapping")
+        overlay["count_proxy_registry"] = _deep_merge_mapping(
+            base["count_proxy_registry"], override
+        )
     return {
         **base,
         **overlay,
         "base_registry_source": base_value,
         "base_registry_sha256": hashlib.sha256(resolved_base.read_bytes()).hexdigest(),
     }
+
+
+def _deep_merge_mapping(
+    base: Mapping[str, object], override: Mapping[str, object]
+) -> dict[str, object]:
+    result = deepcopy(dict(base))
+    for key, value in override.items():
+        existing = result.get(key)
+        if isinstance(existing, Mapping) and isinstance(value, Mapping):
+            result[key] = _deep_merge_mapping(existing, value)
+        else:
+            result[key] = deepcopy(value)
+    return result
 
 
 def _expected_count(mapping: Mapping[str, object], key: str, default: int) -> int:

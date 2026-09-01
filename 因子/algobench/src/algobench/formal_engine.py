@@ -2470,6 +2470,7 @@ class FormalFactorEngine:
         }
         telemetry: list[FactorTelemetry] = []
         proxy_scores: dict[str, np.ndarray] = {}
+        proxy_observable: dict[str, np.ndarray] = {}
         proxy_bank_telemetry: dict[str, object] = {}
         for specification in self.specifications:
             registration = self.scorer_registry[specification.base_logic]
@@ -2515,6 +2516,9 @@ class FormalFactorEngine:
                         )
                     proxy_scores[alias] = np.zeros(
                         len(aggregation_context.order_id), dtype=np.float64
+                    )
+                    proxy_observable[alias] = np.zeros(
+                        len(aggregation_context.order_id), dtype=bool
                     )
                 continue
 
@@ -2583,6 +2587,9 @@ class FormalFactorEngine:
                         )
                     proxy_scores[alias] = np.zeros(
                         len(aggregation_context.order_id), dtype=np.float64
+                    )
+                    proxy_observable[alias] = np.zeros(
+                        len(aggregation_context.order_id), dtype=bool
                     )
                 continue
             scorer_seconds = time.perf_counter() - scorer_started
@@ -2677,6 +2684,9 @@ class FormalFactorEngine:
                 )
                 proxy_score.setflags(write=False)
                 proxy_scores[alias] = proxy_score
+                proxy_observable_value = np.asarray(available, dtype=bool)
+                proxy_observable_value.setflags(write=False)
+                proxy_observable[alias] = proxy_observable_value
                 telemetry.append(
                     FactorTelemetry(
                         specification_id=specification.specification_id,
@@ -2769,6 +2779,8 @@ class FormalFactorEngine:
                     f"missing={sorted(expected_aliases.difference(proxy_scores))} "
                     f"unexpected={sorted(set(proxy_scores).difference(expected_aliases))}"
                 )
+            if set(proxy_observable) != expected_aliases:
+                raise ValueError("count proxy scorer observability matrix is incomplete")
             if aggregation_context is None:
                 raise RuntimeError("count proxy bank requires an aggregation context")
             proxy_started = time.perf_counter()
@@ -2817,6 +2829,8 @@ class FormalFactorEngine:
             mechanisms = build_mechanism_evidence(
                 aggregation_context.order_id,
                 proxy_scores,
+                scorer_observable=proxy_observable,
+                calibration=self.count_proxy_registry.consensus_calibration,
             )
             retreat_profile = self._count_proxy_retreat_profile(artifacts)
             purpose_result = workspace.get_or_compute(
@@ -2861,6 +2875,7 @@ class FormalFactorEngine:
                     window_states=window_states,
                     purpose_values=purpose_result.values,
                     mechanisms=mechanisms,
+                    scorer_observable=proxy_observable,
                 ),
                 phase="proxy_reduction",
             )

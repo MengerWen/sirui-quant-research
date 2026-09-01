@@ -17,8 +17,8 @@ from .formal_aggregation import (
     reduce_count_directional_matrix,
 )
 from .formal_contexts import ContextMatrixResult, WindowStateResult
+from .formal_consensus import FrozenConsensusCalibration
 from .formal_preregister_loader import CountProxyRegistry
-
 
 MECHANISM_FAMILY_ALIASES: Mapping[str, tuple[str, ...]] = MappingProxyType(
     {
@@ -96,27 +96,73 @@ class MechanismEvidence:
     family_ids: tuple[str, ...]
     family_values: np.ndarray
     union: np.ndarray
+    observable: np.ndarray | None = None
+    family_observable: np.ndarray | None = None
+    active_family_count: np.ndarray | None = None
+    effective_family_count: np.ndarray | None = None
+    audit: Mapping[str, object] | None = None
 
     def __post_init__(self) -> None:
         order_ids = np.asarray(self.order_ids, dtype=np.int64)
         family = np.asarray(self.family_values, dtype=np.float64)
         union = np.asarray(self.union, dtype=np.float64)
+        observable = (
+            np.ones(len(order_ids), dtype=bool)
+            if self.observable is None
+            else np.asarray(self.observable, dtype=bool)
+        )
+        family_observable = (
+            np.ones_like(family, dtype=bool)
+            if self.family_observable is None
+            else np.asarray(self.family_observable, dtype=bool)
+        )
+        active_family_count = (
+            np.zeros(len(order_ids), dtype=np.float64)
+            if self.active_family_count is None
+            else np.asarray(self.active_family_count, dtype=np.float64)
+        )
+        effective_family_count = (
+            np.zeros(len(order_ids), dtype=np.float64)
+            if self.effective_family_count is None
+            else np.asarray(self.effective_family_count, dtype=np.float64)
+        )
         if family.shape != (len(order_ids), len(self.family_ids)):
             raise ValueError("mechanism family matrix has invalid shape")
         if union.shape != order_ids.shape:
             raise ValueError("mechanism union must match the order axis")
+        if observable.shape != order_ids.shape:
+            raise ValueError("mechanism observability must match the order axis")
+        if family_observable.shape != family.shape:
+            raise ValueError("mechanism family observability has invalid shape")
+        if active_family_count.shape != order_ids.shape:
+            raise ValueError("active family count must match the order axis")
+        if effective_family_count.shape != order_ids.shape:
+            raise ValueError("effective family count must match the order axis")
         if not np.isfinite(family).all() or not np.isfinite(union).all():
             raise ValueError("mechanism evidence must be finite")
         if np.any((family < 0.0) | (family > 1.0)) or np.any(
             (union < 0.0) | (union > 1.0)
         ):
             raise ValueError("mechanism evidence must be inside [0, 1]")
+        if np.any((active_family_count < 0.0) | (active_family_count > 4.0)):
+            raise ValueError("active family count must be inside [0, 4]")
+        if np.any((effective_family_count < 0.0) | (effective_family_count > 4.0)):
+            raise ValueError("effective family count must be inside [0, 4]")
         order_ids.setflags(write=False)
         family.setflags(write=False)
         union.setflags(write=False)
+        observable.setflags(write=False)
+        family_observable.setflags(write=False)
+        active_family_count.setflags(write=False)
+        effective_family_count.setflags(write=False)
         object.__setattr__(self, "order_ids", order_ids)
         object.__setattr__(self, "family_values", family)
         object.__setattr__(self, "union", union)
+        object.__setattr__(self, "observable", observable)
+        object.__setattr__(self, "family_observable", family_observable)
+        object.__setattr__(self, "active_family_count", active_family_count)
+        object.__setattr__(self, "effective_family_count", effective_family_count)
+        object.__setattr__(self, "audit", MappingProxyType(dict(self.audit or {})))
 
     def family(self, family_id: str) -> np.ndarray:
         return self.family_values[:, self.family_ids.index(family_id)]
@@ -136,8 +182,8 @@ class ProxyBankResult:
         expected = (*self.formal_factor_ids, *self.diagnostic_factor_ids)
         if tuple(values) != expected:
             raise ValueError("proxy-bank values must follow the registry order")
-        if len(values) != 495 or len(self.formal_factor_ids) != 490:
-            raise ValueError("proxy-bank result must contain 490+5 factors")
+        if len(values) != len(expected):
+            raise ValueError("proxy-bank result inventory is inconsistent")
         object.__setattr__(self, "factor_values", MappingProxyType(values))
         object.__setattr__(self, "telemetry", MappingProxyType(dict(self.telemetry)))
 
@@ -161,10 +207,20 @@ class ProxyFactorBlock:
 def build_mechanism_evidence(
     order_ids: np.ndarray,
     scorer_scores: Mapping[str, object],
+    *,
+    scorer_observable: Mapping[str, object] | None = None,
+    calibration: FrozenConsensusCalibration | None = None,
 ) -> MechanismEvidence:
-    """Take the row-wise maximum inside L/P/C/R and then across families."""
+    """Build either the frozen legacy maximum or Scheme-B consensus evidence."""
 
     ids = np.asarray(order_ids, dtype=np.int64)
+    if calibration is not None:
+        return _build_calibrated_mechanism_evidence(
+            ids,
+            scorer_scores,
+            scorer_observable=scorer_observable,
+            calibration=calibration,
+        )
     family_ids = tuple(MECHANISM_FAMILY_ALIASES)
     family_values = np.zeros((len(ids), len(family_ids)), dtype=np.float64)
     for family_position, family_id in enumerate(family_ids):
@@ -182,6 +238,174 @@ def build_mechanism_evidence(
         family_ids=family_ids,
         family_values=family_values,
         union=union,
+        audit={"definition": "legacy_nested_max_v2"},
+    )
+
+
+def _build_calibrated_mechanism_evidence(
+    ids: np.ndarray,
+    scorer_scores: Mapping[str, object],
+    *,
+    scorer_observable: Mapping[str, object] | None,
+    calibration: FrozenConsensusCalibration,
+) -> MechanismEvidence:
+    family_ids = calibration.family_ids
+    family_values = np.zeros((len(ids), len(family_ids)), dtype=np.float64)
+    family_observable = np.zeros_like(family_values, dtype=bool)
+    representative_counts: dict[str, int] = {}
+    group_anchor_counts: dict[str, int] = {}
+    family_anchor_counts = {family_id: 0 for family_id in family_ids}
+    family_group_count: dict[str, int] = {}
+
+    for family_position, family_id in enumerate(family_ids):
+        groups = calibration.family_groups[family_id]
+        group_values = np.zeros((len(ids), len(groups)), dtype=np.float64)
+        group_observable = np.zeros_like(group_values, dtype=bool)
+        for group_position, group in enumerate(groups):
+            missing = [name for name in group.members if name not in scorer_scores]
+            if missing:
+                raise KeyError(
+                    f"mechanism dependency group {group.group_id} is missing scorers: {missing}"
+                )
+            matrix = np.column_stack(
+                [
+                    calibration.calibrate_scorer(
+                        _aligned_scores(scorer_scores[name], ids)
+                    )
+                    for name in group.members
+                ]
+            )
+            if scorer_observable is None:
+                observed = np.ones_like(matrix, dtype=bool)
+            else:
+                observed = np.column_stack(
+                    [
+                        _aligned_observable(scorer_observable.get(name), ids)
+                        for name in group.members
+                    ]
+                )
+            complete = np.all(observed, axis=1)
+            representative = np.max(matrix, axis=1)
+            representative = np.where(complete, representative, 0.0)
+            group_values[:, group_position] = representative
+            group_observable[:, group_position] = complete
+            positive = complete & (representative > 0.0)
+            if np.any(positive):
+                winners = np.argmax(matrix[positive], axis=1)
+                for member_position, member in enumerate(group.members):
+                    representative_counts[member] = representative_counts.get(member, 0) + int(
+                        np.count_nonzero(winners == member_position)
+                    )
+
+        complete_family = np.all(group_observable, axis=1)
+        order = np.argsort(group_values, axis=1, kind="stable")[:, ::-1]
+        sorted_groups = np.take_along_axis(group_values, order, axis=1)
+        discounts = calibration.rank_discounts(family_id, len(groups))
+        family_raw = 1.0 - (1.0 - sorted_groups[:, 0]) * np.prod(
+            1.0 - sorted_groups[:, 1:] * discounts[1:], axis=1
+        )
+        calibrated_family = calibration.calibrate_family(family_id, family_raw)
+        family_values[:, family_position] = np.where(
+            complete_family, calibrated_family, 0.0
+        )
+        family_observable[:, family_position] = complete_family
+        positive_family = complete_family & (family_raw > 0.0)
+        if np.any(positive_family):
+            winning_groups = order[positive_family, 0]
+            for group_position, group in enumerate(groups):
+                key = f"{family_id}:{group.group_id}"
+                group_anchor_counts[key] = int(
+                    np.count_nonzero(winning_groups == group_position)
+                )
+        family_group_count[family_id] = len(groups)
+
+    observable = np.all(family_observable, axis=1)
+    family_order = np.argsort(family_values, axis=1, kind="stable")[:, ::-1]
+    sorted_families = np.take_along_axis(family_values, family_order, axis=1)
+    cross_discounts = calibration.cross_family_rank_discounts()
+    union = 1.0 - (1.0 - sorted_families[:, 0]) * np.prod(
+        1.0 - sorted_families[:, 1:] * cross_discounts[1:], axis=1
+    )
+    union = np.where(observable, union, 0.0)
+    positive_union = observable & (union > 0.0)
+    if np.any(positive_union):
+        winners = family_order[positive_union, 0]
+        for family_position, family_id in enumerate(family_ids):
+            family_anchor_counts[family_id] = int(
+                np.count_nonzero(winners == family_position)
+            )
+
+    thresholds = np.asarray(
+        [calibration.family_threshold[family_id] for family_id in family_ids],
+        dtype=np.float64,
+    )
+    active = np.sum(family_values >= thresholds[None, :], axis=1).astype(np.float64)
+    active = np.where(observable, active, 0.0)
+    excess = np.maximum(
+        (family_values - thresholds[None, :]) / (1.0 - thresholds[None, :]),
+        0.0,
+    )
+    excess_sum = np.sum(excess, axis=1)
+    excess_square_sum = np.sum(excess * excess, axis=1)
+    effective = np.zeros(len(ids), dtype=np.float64)
+    positive_excess = observable & (excess_sum > 0.0)
+    effective[positive_excess] = (
+        excess_sum[positive_excess] ** 2 / excess_square_sum[positive_excess]
+    )
+
+    active_combinations: dict[str, int] = {}
+    active_matrix = family_values >= thresholds[None, :]
+    for mask_value in range(1, 1 << len(family_ids)):
+        expected = np.asarray(
+            [bool(mask_value & (1 << index)) for index in range(len(family_ids))]
+        )
+        label = "+".join(
+            family_id
+            for index, family_id in enumerate(family_ids)
+            if mask_value & (1 << index)
+        )
+        active_combinations[label] = int(
+            np.count_nonzero(observable & np.all(active_matrix == expected, axis=1))
+        )
+
+    anchor = sorted_families[:, 0]
+    increment = np.where(observable, union - anchor, 0.0)
+    audit = {
+        "schema_version": "open5m-consensus-audit-v1",
+        "definition": "calibrated_dependency_adjusted_noisy_or",
+        "calibration_id": calibration.calibration_id,
+        "calibration_status": calibration.calibration_status,
+        "calibration_sha256": calibration.bundle_hash,
+        "unapproved_default": calibration.unapproved_default,
+        "order_count": int(len(ids)),
+        "consensus_observable_count": int(np.count_nonzero(observable)),
+        "family_observable_count": {
+            family_id: int(np.count_nonzero(family_observable[:, position]))
+            for position, family_id in enumerate(family_ids)
+        },
+        "family_group_count": family_group_count,
+        "scorer_representative_count": dict(sorted(representative_counts.items())),
+        "group_family_anchor_count": dict(sorted(group_anchor_counts.items())),
+        "family_union_anchor_count": family_anchor_counts,
+        "active_family_combination_count": active_combinations,
+        "positive_union_count": int(np.count_nonzero(positive_union)),
+        "multi_family_increment_count": int(np.count_nonzero(increment > 1e-12)),
+        "union_sum": float(np.sum(union)),
+        "strongest_family_sum": float(np.sum(np.where(observable, anchor, 0.0))),
+        "multi_family_increment_sum": float(np.sum(increment)),
+        "active_family_count_sum": float(np.sum(active)),
+        "effective_family_count_sum": float(np.sum(effective)),
+    }
+    return MechanismEvidence(
+        order_ids=ids,
+        family_ids=family_ids,
+        family_values=family_values,
+        union=union,
+        observable=observable,
+        family_observable=family_observable,
+        active_family_count=active,
+        effective_family_count=effective,
+        audit=audit,
     )
 
 
@@ -194,8 +418,9 @@ def build_formal_proxy_bank(
     window_states: WindowStateResult,
     purpose_values: Mapping[str, float],
     mechanisms: MechanismEvidence | None = None,
+    scorer_observable: Mapping[str, object] | None = None,
 ) -> ProxyBankResult:
-    """Generate the complete 495-column bank from shared stock-day matrices."""
+    """Generate the complete versioned count-proxy bank."""
 
     if not isinstance(registry, CountProxyRegistry):
         raise TypeError("registry must be a CountProxyRegistry")
@@ -208,7 +433,10 @@ def build_formal_proxy_bank(
         [_aligned_scores(scorer_scores[name], aggregation_context.order_id) for name in registry.scorers]
     )
     mechanisms = mechanisms or build_mechanism_evidence(
-        aggregation_context.order_id, scorer_scores
+        aggregation_context.order_id,
+        scorer_scores,
+        scorer_observable=scorer_observable,
+        calibration=registry.consensus_calibration,
     )
     if not np.array_equal(mechanisms.order_ids, aggregation_context.order_id):
         raise ValueError("mechanism evidence differs from the aggregation order axis")
@@ -236,15 +464,25 @@ def build_formal_proxy_bank(
     base_mask = aggregation_context.count_base_mask
     denominator = float(aggregation_context.window_count)
     sorted_families = np.sort(mechanisms.family_values, axis=1)[:, ::-1]
+    eligible = base_mask & mechanisms.observable
     if denominator:
-        consensus = (
-            float(np.sum(sorted_families[base_mask, 0]) / denominator),
-            float(np.sum(mechanisms.family_values[base_mask]) / (4.0 * denominator)),
-            float(np.sum(sorted_families[base_mask, 1]) / denominator),
-            float(np.sum(sorted_families[base_mask, 2]) / denominator),
-        )
+        if registry.consensus_calibration is None:
+            consensus = (
+                float(np.sum(sorted_families[base_mask, 0]) / denominator),
+                float(np.sum(mechanisms.family_values[base_mask]) / (4.0 * denominator)),
+                float(np.sum(sorted_families[base_mask, 1]) / denominator),
+                float(np.sum(sorted_families[base_mask, 2]) / denominator),
+            )
+        else:
+            consensus = (
+                float(np.sum(mechanisms.union[eligible]) / denominator),
+                float(np.sum(mechanisms.active_family_count[eligible]) / (4.0 * denominator)),
+                float(np.sum(sorted_families[eligible, 1]) / denominator),
+                float(np.sum(sorted_families[eligible, 2]) / denominator),
+                float(np.sum(mechanisms.effective_family_count[eligible]) / denominator),
+            )
     else:
-        consensus = (math.nan,) * 4
+        consensus = (math.nan,) * len(registry.consensus_factor_ids)
     suffix = f"__den_all_orders__{registry.factor_window_token}"
     for factor_id, value in zip(
         registry.consensus_factor_ids, consensus, strict=True
@@ -325,6 +563,11 @@ def build_formal_proxy_bank(
         "all_order_denominator": denominator,
         "scorer_matrix_shape": list(formal_matrix.shape),
         "mechanism_matrix_shape": list(mechanisms.family_values.shape),
+        "mechanism_consensus_observable_count": int(np.count_nonzero(eligible)),
+        "mechanism_consensus_observable_share": (
+            float(np.count_nonzero(eligible) / denominator) if denominator else math.nan
+        ),
+        "mechanism_audit": dict(mechanisms.audit),
         "context_matrix_shape": list(order_contexts.values.shape),
         "window_state_shape": list(window_states.values.shape),
         "buy_sell_grouped_sum_passes": 1,
@@ -451,5 +694,31 @@ def _aligned_scores(raw: object, order_ids: np.ndarray) -> np.ndarray:
     if np.any(observed & ((values < 0.0) | (values > 1.0))):
         raise ValueError("scorer evidence must be inside [0, 1]")
     result = np.where(observed, values, 0.0).astype(np.float64, copy=False)
+    result.setflags(write=False)
+    return result
+
+
+def _aligned_observable(raw: object, order_ids: np.ndarray) -> np.ndarray:
+    if raw is None:
+        return np.zeros(len(order_ids), dtype=bool)
+    if isinstance(raw, np.ndarray):
+        values = np.asarray(raw, dtype=bool)
+    else:
+        try:
+            import pandas as pd
+
+            if isinstance(raw, pd.Series):
+                values = raw.reindex(order_ids, fill_value=False).to_numpy(
+                    dtype=bool, copy=True
+                )
+            else:
+                values = np.asarray(raw, dtype=bool)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                "scorer observability must be an aligned array or indexed Series"
+            ) from exc
+    if values.shape != order_ids.shape:
+        raise ValueError("scorer observability must match the order axis")
+    result = values.astype(bool, copy=False)
     result.setflags(write=False)
     return result
