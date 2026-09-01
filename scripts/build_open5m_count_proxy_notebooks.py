@@ -26,8 +26,8 @@ from algobench.formal_preregister_loader import (  # noqa: E402
 )
 
 
-DEFAULT_REGISTRY = REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml"
-DEFAULT_OUTPUT = REPO_ROOT / "因子/algobench/research/新factors_open5m_count_proxy_v2"
+DEFAULT_REGISTRY = REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_cancel_phase_v1.yaml"
+DEFAULT_OUTPUT = REPO_ROOT / "因子/algobench/research/新factors_open5m_cancel_phase_v1"
 LAYER_DIRECTORIES = {
     "L1": "第一层_L1_老scorer计数侧投影",
     "L1_diagnostic": "诊断层_L1_市场行为状态",
@@ -35,6 +35,7 @@ LAYER_DIRECTORIES = {
     "L3": "第三层_L3_订单微观结构情境",
     "L4": "第四层_L4_股票日窗口状态",
     "L5": "第五层_L5_算法目的与流动性机制",
+    "cancel_phase_v1": "撤单相位_cancel_phase_v1",
 }
 KIND_DESCRIPTIONS = {
     "base_scorer_projection": "老 scorer 的 count 定义加买卖侧投影；沿用原因子编号。",
@@ -43,6 +44,7 @@ KIND_DESCRIPTIONS = {
     "order_context_interaction": "算法联合强度与订单级微观结构情境的交互。",
     "window_state_interaction": "算法联合强度与股票日窗口状态的交互。",
     "algorithm_purpose": "算法目的或流动性机制的定向聚合。",
+    "cancel_phase_factor": "等权撤单消息的跨事件、跨周期或跨订单圆周相位效应量。",
 }
 SAFE_ALIAS = re.compile(r"[^0-9A-Za-z_-]+")
 
@@ -60,6 +62,15 @@ def _definition_lookup(document: Mapping[str, object]) -> dict[str, Mapping[str,
             if not isinstance(row, Mapping) or not str(row.get("id", "")):
                 raise ValueError(f"invalid {key} declaration")
             result[str(row["id"])] = dict(row)
+    phase = document.get("cancel_phase_registry")
+    if isinstance(phase, Mapping):
+        families = phase.get("families")
+        if not isinstance(families, list):
+            raise ValueError("cancel_phase_registry.families must be a list")
+        for row in families:
+            if not isinstance(row, Mapping) or not str(row.get("family_id", "")):
+                raise ValueError("invalid cancel phase family declaration")
+            result[str(row["family_id"])] = dict(row)
     records = document.get("records")
     if not isinstance(records, list):
         raise ValueError("base factor records are required")
@@ -73,7 +84,12 @@ def _short_alias(item: Mapping[str, object]) -> str:
     kind = str(item["kind"])
     logical = str(item["logical_factor_id"])
     projection = str(item.get("projection", ""))
-    if kind == "base_scorer_projection":
+    if kind == "cancel_phase_factor":
+        value = (
+            f"{logical}__p{item['period_ms']}"
+            f"__{item['kernel']}"
+        )
+    elif kind == "base_scorer_projection":
         value = f"{item['source_scorer']}__{projection}"
     elif kind == "market_behavior_diagnostic":
         value = f"{item['source_scorer']}__diagnostic"
@@ -94,6 +110,7 @@ def _factor_definition(
         item.get("source_record_id")
         or item.get("component_id")
         or item.get("context")
+        or item.get("logical_factor_id")
         or ""
     )
     source = dict(definitions.get(key, {}))
@@ -107,6 +124,7 @@ def _factor_definition(
             "order_context_interaction": "algobench.formal_contexts",
             "window_state_interaction": "algobench.formal_contexts",
             "algorithm_purpose": "algobench.algorithm_purpose_factors",
+            "cancel_phase_factor": "algobench.cancel_phase_factors",
         }[str(item["kind"])],
     }
 
@@ -129,7 +147,9 @@ def build_notebook(
         "layer": layer,
         "projection": str(item.get("projection", "")),
         "denominator": str(item["denominator"]),
-        "source_scorer": str(item["source_scorer"]),
+        "source_scorer": str(item.get("source_scorer", "")),
+        "period_ms": item.get("period_ms"),
+        "kernel": item.get("kernel"),
         "definition": dict(definition),
         "registry_hash": registry_hash,
         "evaluation_id": "intraday_open5m_vwap0944_0945_v1",

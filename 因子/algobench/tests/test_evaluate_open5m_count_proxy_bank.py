@@ -15,6 +15,9 @@ MODULE = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(MODULE)
 LABEL = "ret_intraday_vwap_0944_0945_from_d1_0935_last"
+CANCEL_PHASE_REGISTRY = (
+    REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_cancel_phase_v1.yaml"
+)
 
 
 def _frames(days: tuple[str, ...], names: int = 30):
@@ -103,3 +106,46 @@ def test_rejects_any_nonfrozen_label() -> None:
             start="2026-04-01",
             end="2026-04-01",
         )
+
+
+def test_overlay_metadata_uses_the_shared_ic_pipeline_for_all_520_columns() -> None:
+    registry = MODULE.load_count_proxy_registry(CANCEL_PHASE_REGISTRY)
+    metadata = MODULE.proxy_factor_metadata(registry)
+    days = ("2026-04-01", "2026-04-02", "2026-04-03")
+    names = 31
+    panels: dict[str, pd.DataFrame] = {}
+    labels: dict[str, pd.DataFrame] = {}
+    for day_index, day in enumerate(days):
+        value = np.arange(names, dtype=np.float64) + day_index
+        identity = {
+            "date": [day] * names,
+            "code": [f"{index:06d}" for index in range(names)],
+        }
+        factor_values = {
+            factor_id: (value if index % 2 == 0 else -value)
+            for index, factor_id in enumerate(registry.factor_ids)
+        }
+        factor_values[registry.formal_factor_ids[-24]] = np.full(names, np.nan)
+        panels[day] = pd.DataFrame({**identity, **factor_values})
+        labels[day] = pd.DataFrame({**identity, LABEL: value})
+
+    daily, summary = MODULE.evaluate_daily_frames(
+        panels,
+        labels,
+        factor_metadata=metadata,
+        return_column=registry.return_column,
+        run_kind="q2",
+        start="2026-04-01",
+        end="2026-06-30",
+    )
+
+    phase_metadata = metadata.loc[metadata["kind"].eq("cancel_phase_factor")]
+    assert len(metadata) == 520
+    assert len(phase_metadata) == 24
+    assert phase_metadata["period_ms"].dropna().astype(int).isin([500, 1000]).all()
+    assert phase_metadata["kernel"].str.startswith(("heat_", "sharp_")).all()
+    assert len(daily) == 520 * 3
+    assert set(daily["record_id"]) == set(registry.factor_ids)
+    assert set(summary["record_id"]) == set(registry.factor_ids)
+    missing = daily.loc[daily["record_id"].eq(registry.formal_factor_ids[-24])]
+    assert missing[["pearson_ic", "rank_ic"]].isna().all(axis=None)

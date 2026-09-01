@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Evaluate the frozen Open5m 495-column count-proxy bank."""
+"""Evaluate a frozen, versioned Open5m count-proxy bank."""
 
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ from algobench.interday_count_comparison import (  # noqa: E402
 
 SCHEMA_VERSION = "open5m-count-proxy-evaluation-v2"
 REGISTRY_PATH = (
-    REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v2.yaml"
+    REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_cancel_phase_v1.yaml"
 )
 MIN_NAMES = 30
 RUN_PERIODS = {
@@ -56,13 +56,18 @@ def proxy_factor_metadata(registry: CountProxyRegistry) -> pd.DataFrame:
     """Adapt the immutable proxy manifest to the shared IC helper contract."""
 
     rows = []
-    for factor_id in registry.factor_ids:
+    for item in registry.manifest:
+        factor_id = str(item["factor_id"])
         rows.append(
             {
                 "record_id": factor_id,
                 "short_alias": factor_id,
                 "formal_column": factor_id,
                 "aggregation": "count",
+                "kind": str(item["kind"]),
+                "family_id": str(item["logical_factor_id"]),
+                "period_ms": item.get("period_ms"),
+                "kernel": item.get("kernel"),
             }
         )
     return pd.DataFrame(rows)

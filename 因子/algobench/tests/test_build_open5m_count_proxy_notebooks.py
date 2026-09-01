@@ -10,7 +10,7 @@ import nbformat
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = REPO_ROOT / "scripts/build_open5m_count_proxy_notebooks.py"
-REGISTRY = REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml"
+REGISTRY = REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_cancel_phase_v1.yaml"
 
 
 def _load():
@@ -30,17 +30,20 @@ def test_generates_exact_expanded_registry_inventory(tmp_path: Path) -> None:
     )
     index = json.loads(index_path.read_text(encoding="utf-8"))
     registry = module.load_count_proxy_registry(REGISTRY)
-    assert len(paths) == index["factor_count"] == 495
-    assert index["formal_factor_count"] == 490
+    assert len(paths) == index["factor_count"] == 520
+    assert index["formal_factor_count"] == 515
     assert index["diagnostic_factor_count"] == 5
     assert index["registry_hash"] == registry.registry_hash
     assert tuple(row["factor_id"] for row in index["notebooks"]) == registry.factor_ids
-    assert len({row["relative_path"] for row in index["notebooks"]}) == 495
+    assert len({row["relative_path"] for row in index["notebooks"]}) == 520
+    phase_rows = [row for row in index["notebooks"] if row["kind"] == "cancel_phase_factor"]
+    assert len(phase_rows) == 24
+    assert tuple(row["factor_id"] for row in phase_rows) == registry.formal_factor_ids[-24:]
     assert {row["layer"] for row in index["notebooks"]} == {
-        "L1", "L1_diagnostic", "L2", "L3", "L4", "L5"
+        "L1", "L1_diagnostic", "L2", "L3", "L4", "L5", "cancel_phase_v1"
     }
 
-    for path in (paths[0], paths[250], paths[-1]):
+    for path in (paths[0], paths[491], paths[-1]):
         notebook = nbformat.read(path, as_version=4)
         assert len(notebook.cells) == 6
         assert sum(cell.cell_type == "code" for cell in notebook.cells) == 4
