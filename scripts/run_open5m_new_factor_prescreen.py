@@ -40,7 +40,7 @@ for source_root in (
     sys.path.insert(0, str(source_root))
 
 from algobench.cross_stock_prescreen import (  # noqa: E402
-    circular_shift_stocks,
+    circular_shift_pair_null_histograms,
     cross_stock_same_qty_pairs,
     seq_neighbor_count_arrays,
     sequence_neighbor_null_histograms,
@@ -660,6 +660,17 @@ def _null_diagnostics(
             ks=neighbor_ks,
         )
         matrices[("C3.2", null_id)].extend(histograms)
+    pair_histograms = circular_shift_pair_null_histograms(
+        orders,
+        seeds=seeds,
+        window_start=start,
+        window_end=end,
+        tolerances_ms=c33["time_tolerances_ms"],
+        popular_quantities=c33["popular_quantities"],
+    )
+    matrices[("C3.3", "independent_stock_circular_shift")].extend(
+        pair_histograms
+    )
     for replicate in range(int(replicates)):
         seed = int(registry.random_seed) + replicate
 
@@ -717,28 +728,6 @@ def _null_diagnostics(
         )
         matrices[("C1.4", "local_time_shift_within_strata")].append(
             last_digit_distribution(shifted_c14.loc[eligible, "price_tick"])["count"].to_numpy(dtype=float)
-        )
-
-        shifted = circular_shift_stocks(
-            orders, seed=seed, window_start=start, window_end=end
-        )
-        shifted_pairs = cross_stock_same_qty_pairs(
-            shifted,
-            tolerances_ms=c33["time_tolerances_ms"],
-            popular_quantities=c33["popular_quantities"],
-        )
-        pair_counts: list[float] = []
-        for tolerance in c33["time_tolerances_ms"]:
-            selected = shifted_pairs.loc[
-                shifted_pairs["tolerance_ms"].eq(int(tolerance))
-                & shifted_pairs["quantity_bucket"].ne("top_quantity")
-            ].set_index("quantity_bucket")["pair_count"]
-            pair_counts.extend(
-                float(selected.get(str(bucket), 0))
-                for bucket in registry.chart_coordinates["C3.3"]
-            )
-        matrices[("C3.3", "independent_stock_circular_shift")].append(
-            np.asarray(pair_counts)
         )
 
         repaired = local_repair_null(

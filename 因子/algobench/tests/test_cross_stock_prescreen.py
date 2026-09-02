@@ -5,6 +5,7 @@ import pandas as pd
 
 from algobench.cross_stock_prescreen import (
     build_cross_stock_daily_gate,
+    circular_shift_pair_null_histograms,
     circular_shift_stocks,
     cross_stock_same_qty_pairs,
     permute_sequence_labels,
@@ -140,6 +141,42 @@ def test_independent_stock_circular_shift_keeps_labels_and_window_membership() -
         not group["ts"].equals(orders.loc[group.index, "ts"])
         for _, group in shifted.groupby("code")
     )
+
+
+def test_batched_shift_pair_histograms_match_individual_shift_tables() -> None:
+    seeds = (4, 9, 17)
+    observed = circular_shift_pair_null_histograms(
+        _orders(),
+        seeds=seeds,
+        window_start=f"{DAY} 09:30:00",
+        window_end=f"{DAY} 09:35:00",
+        tolerances_ms=(10, 20),
+        popular_quantities=(100, 200, 500, 1000),
+    )
+
+    expected_rows = []
+    coordinates = ("100", "200", "500", "1000", "other_round", "non_round")
+    for seed in seeds:
+        shifted = circular_shift_stocks(
+            _orders(),
+            seed=seed,
+            window_start=f"{DAY} 09:30:00",
+            window_end=f"{DAY} 09:35:00",
+        )
+        table = cross_stock_same_qty_pairs(
+            shifted,
+            tolerances_ms=(10, 20),
+            popular_quantities=(100, 200, 500, 1000),
+        )
+        row = []
+        for tolerance in (10, 20):
+            selected = table.loc[
+                table["tolerance_ms"].eq(tolerance)
+                & table["quantity_bucket"].ne("top_quantity")
+            ].set_index("quantity_bucket")["pair_count"]
+            row.extend(int(selected.get(coordinate, 0)) for coordinate in coordinates)
+        expected_rows.append(row)
+    np.testing.assert_array_equal(observed, np.asarray(expected_rows))
 
 
 def test_same_quantity_pairs_separate_popular_round_quantities() -> None:

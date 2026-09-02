@@ -190,6 +190,104 @@ _sequence_null_histogram_kernel = (
 )
 
 
+def _quantity_bucket(quantity: int, popular: np.ndarray) -> int:
+    for position in range(len(popular)):
+        if quantity == int(popular[position]):
+            return position
+    return len(popular) if quantity % 100 == 0 else len(popular) + 1
+
+
+_quantity_bucket_kernel = (
+    njit(cache=True, inline="always")(_quantity_bucket)
+    if njit is not None
+    else _quantity_bucket
+)
+
+
+def _shift_pair_histogram_kernel_impl(
+    elapsed_us: np.ndarray,
+    quantities: np.ndarray,
+    stock_ids: np.ndarray,
+    offsets_by_replicate: np.ndarray,
+    duration_us: int,
+    thresholds: np.ndarray,
+    popular: np.ndarray,
+    code_count: int,
+) -> np.ndarray:
+    bucket_count = len(popular) + 2
+    result = np.zeros(
+        (len(offsets_by_replicate), len(thresholds) * bucket_count),
+        dtype=np.int64,
+    )
+    stock_span = int(code_count) * int(duration_us)
+    for replicate in prange(len(offsets_by_replicate)):
+        shifted = np.empty(len(elapsed_us), dtype=np.int64)
+        for position in range(len(elapsed_us)):
+            shifted[position] = (
+                elapsed_us[position]
+                + offsets_by_replicate[replicate, stock_ids[position]]
+            ) % duration_us
+
+        quantity_time_key = quantities * duration_us + shifted
+        order = np.argsort(quantity_time_key)
+        sorted_key = quantity_time_key[order]
+        start = 0
+        while start < len(sorted_key):
+            quantity = int(sorted_key[start] // duration_us)
+            end = start + 1
+            while end < len(sorted_key) and sorted_key[end] // duration_us == quantity:
+                end += 1
+            bucket = _quantity_bucket_kernel(quantity, popular)
+            for threshold_position in range(len(thresholds)):
+                left = start
+                pairs = 0
+                threshold = thresholds[threshold_position]
+                for right in range(start, end):
+                    right_time = sorted_key[right] % duration_us
+                    while right_time - (sorted_key[left] % duration_us) > threshold:
+                        left += 1
+                    pairs += right - left
+                result[
+                    replicate, threshold_position * bucket_count + bucket
+                ] += pairs
+            start = end
+
+        stock_time_key = (
+            (quantities * int(code_count) + stock_ids) * duration_us + shifted
+        )
+        order = np.argsort(stock_time_key)
+        sorted_key = stock_time_key[order]
+        start = 0
+        while start < len(sorted_key):
+            group = sorted_key[start] // duration_us
+            quantity = int(group // int(code_count))
+            end = start + 1
+            while end < len(sorted_key) and sorted_key[end] // duration_us == group:
+                end += 1
+            bucket = _quantity_bucket_kernel(quantity, popular)
+            for threshold_position in range(len(thresholds)):
+                left = start
+                pairs = 0
+                threshold = thresholds[threshold_position]
+                for right in range(start, end):
+                    right_time = sorted_key[right] % duration_us
+                    while right_time - (sorted_key[left] % duration_us) > threshold:
+                        left += 1
+                    pairs += right - left
+                result[
+                    replicate, threshold_position * bucket_count + bucket
+                ] -= pairs
+            start = end
+    return result
+
+
+_shift_pair_histogram_kernel = (
+    njit(cache=True, nogil=True, parallel=True)(_shift_pair_histogram_kernel_impl)
+    if njit is not None
+    else _shift_pair_histogram_kernel_impl
+)
+
+
 def seq_neighbor_counts(
     orders: pd.DataFrame,
     *,
@@ -439,6 +537,62 @@ def circular_shift_stocks(
     return result
 
 
+def circular_shift_pair_null_histograms(
+    orders: pd.DataFrame,
+    *,
+    seeds: Sequence[int],
+    window_start: str | pd.Timestamp,
+    window_end: str | pd.Timestamp,
+    tolerances_ms: Sequence[int],
+    popular_quantities: Sequence[int],
+) -> np.ndarray:
+    """Run all C3.3 independent-stock shift replicates in compact arrays."""
+
+    frame = _require_orders(orders)
+    start = pd.Timestamp(window_start)
+    end = pd.Timestamp(window_end)
+    duration_us = int((end - start).total_seconds() * 1_000_000)
+    tolerances = np.asarray(tuple(int(value) for value in tolerances_ms), dtype=np.int64)
+    popular = np.asarray(tuple(int(value) for value in popular_quantities), dtype=np.int64)
+    seed_values = tuple(int(value) for value in seeds)
+    if duration_us <= 0 or not len(seed_values):
+        raise ValueError("positive shift window and null seeds are required")
+    if not len(tolerances) or np.any(tolerances <= 0):
+        raise ValueError("pair tolerances must be positive")
+    if not len(popular) or len(set(popular.tolist())) != len(popular):
+        raise ValueError("popular quantities must be unique")
+    if not (frame["ts"].ge(start) & frame["ts"].lt(end)).all():
+        raise ValueError("orders fall outside the circular-shift window")
+    elapsed = (frame["ts"] - start).to_numpy(dtype="timedelta64[us]").astype(
+        np.int64
+    )
+    quantities = np.rint(frame["qty"].to_numpy(dtype=float)).astype(np.int64)
+    stock_ids, labels = pd.factorize(frame["code"], sort=True)
+    maximum_key = (
+        int(quantities.max(initial=0)) * max(len(labels), 1) + max(len(labels) - 1, 0)
+    ) * duration_us + duration_us - 1
+    if maximum_key > np.iinfo(np.int64).max:
+        raise OverflowError("quantity, stock, and time key exceeds int64")
+    offsets = np.vstack(
+        [
+            np.random.default_rng(seed).integers(
+                0, duration_us, size=len(labels), dtype=np.int64
+            )
+            for seed in seed_values
+        ]
+    )
+    return _shift_pair_histogram_kernel(
+        elapsed,
+        quantities,
+        stock_ids.astype(np.int64, copy=False),
+        offsets,
+        duration_us,
+        tolerances * 1_000,
+        popular,
+        len(labels),
+    )
+
+
 def cross_stock_same_qty_pairs(
     orders: pd.DataFrame,
     *,
@@ -653,6 +807,7 @@ def build_cross_stock_daily_gate(
 
 __all__ = [
     "build_cross_stock_daily_gate",
+    "circular_shift_pair_null_histograms",
     "circular_shift_stocks",
     "cross_stock_same_qty_pairs",
     "permute_sequence_labels",
