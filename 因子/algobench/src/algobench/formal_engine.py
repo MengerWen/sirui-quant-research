@@ -3093,7 +3093,6 @@ class FormalFactorEngine:
                 for name, value in scorer_phase_seconds.items()
             },
         )
-        workspace.clear()
         captured_ids = None
         captured_scores: Mapping[str, np.ndarray] = MappingProxyType({})
         captured_observable: Mapping[str, np.ndarray] = MappingProxyType({})
@@ -3127,6 +3126,14 @@ class FormalFactorEngine:
                 scorer_scores=captured_scores,
                 scorer_observable=captured_observable,
             )
+            found, f16_primitives = workspace.lookup(
+                "calibration_primitive", (artifacts.date, artifacts.code)
+            )
+            if found:
+                calibration_primitives = MappingProxyType(
+                    {**dict(calibration_primitives), **dict(f16_primitives)}
+                )
+        workspace.clear()
         return FormalStockDayResult(
             row=output,
             telemetry=tuple(telemetry),

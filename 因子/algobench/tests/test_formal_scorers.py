@@ -624,7 +624,7 @@ def test_active_scorers_register_expected_submit_cancel_chain_or_cluster_anchors
     registry = build_formal_scorer_registry()
 
     assert tuple(registry) == FORMAL_SCORER_LOGICS
-    assert len(registry) == 52
+    assert len(registry) == 54
     assert "two_sided_quote_management" not in registry
     assert "unexpected_response" not in registry
     assert {registration.horizon_anchor_column for registration in registry.values()} == {

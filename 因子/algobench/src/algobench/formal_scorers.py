@@ -721,46 +721,102 @@ def score_queue_priority_component(
     component = str(params.registered_logic)
     if component not in {"queueimp_same", "priceprio", "frontkeep", "priorityworse"}:
         raise ValueError(f"unsupported f16 priority component: {component!r}")
-    edges = _collect_local_best_pair_edges(
-        artifacts,
-        params,
-        include_price=False,
+    workspace = current_scoring_workspace()
+    cache_key = (
+        artifacts.date,
+        artifacts.code,
+        float(params.theta_wall_seconds),
+        float(params.theta_events),
+        float(params.theta_qty),
+        float(params.c_queue_improvement),
+        float(params.c_price),
     )
-    cancel_ahead = _cancel_qty_ahead_map(artifacts)
-    scores: list[float] = []
-    epsilon = 1e-12
-    for edge in edges.itertuples(index=False):
-        old_ahead = cancel_ahead.get((int(edge.cancel_order_id), int(edge.cancel_seq)))
-        replacement = _prestate_for_order(
-            artifacts, int(edge.replacement_order_id)
+
+    def build_priority_edges() -> pd.DataFrame:
+        value = _collect_local_best_pair_edges(
+            artifacts,
+            params,
+            include_price=False,
+        ).copy()
+        cancel_ahead = _cancel_qty_ahead_map(artifacts)
+        old_values = np.full(len(value), np.nan, dtype=np.float64)
+        new_values = np.full(len(value), np.nan, dtype=np.float64)
+        for position, edge in enumerate(value.itertuples(index=False)):
+            old = cancel_ahead.get((int(edge.cancel_order_id), int(edge.cancel_seq)))
+            replacement = _prestate_for_order(
+                artifacts, int(edge.replacement_order_id)
+            )
+            new = (
+                _optional_non_negative(replacement.get("qty_ahead_pre"))
+                if replacement is not None
+                else None
+            )
+            if old is not None:
+                old_values[position] = old
+            if new is not None:
+                new_values[position] = new
+        value["_f16_old_ahead"] = old_values
+        value["_f16_new_ahead"] = new_values
+        return value
+
+    edges = (
+        build_priority_edges()
+        if workspace is None
+        else workspace.get_or_compute(
+            "f16_priority_edges", cache_key, build_priority_edges
         )
-        new_ahead = (
-            _optional_non_negative(replacement.get("qty_ahead_pre"))
-            if replacement is not None
-            else None
-        )
-        directed = _optional_signed(edge.directed_price_change_ticks)
-        base = _optional_non_negative(edge.edge_score)
-        if old_ahead is None or new_ahead is None or directed is None or base is None:
-            scores.append(math.nan)
-            continue
-        multiplier = 0.0
-        if component == "queueimp_same":
-            if directed == 0.0 and new_ahead < old_ahead and old_ahead > 0.0:
-                ratio = max(old_ahead - new_ahead, 0.0) / max(old_ahead, epsilon)
-                multiplier = sat(ratio, c=params.c_queue_improvement)
-        elif component == "priceprio":
-            if directed > 0.0:
-                multiplier = sat(directed, c=params.c_price)
-        elif component == "frontkeep":
-            if directed == 0.0 and old_ahead <= 0.0 and new_ahead <= 0.0:
-                multiplier = 1.0
-        elif directed < 0.0:
-            multiplier = sat(-directed, c=params.c_price)
-        elif directed == 0.0 and new_ahead > old_ahead:
-            ratio = (new_ahead - old_ahead) / max(new_ahead, epsilon)
-            multiplier = sat(ratio, c=params.c_queue_improvement)
-        scores.append(min(max(base * multiplier, 0.0), 1.0))
+    )
+    old_ahead = pd.to_numeric(edges["_f16_old_ahead"], errors="coerce").to_numpy(
+        dtype=np.float64, copy=False
+    )
+    new_ahead = pd.to_numeric(edges["_f16_new_ahead"], errors="coerce").to_numpy(
+        dtype=np.float64, copy=False
+    )
+    directed = pd.to_numeric(
+        edges["directed_price_change_ticks"], errors="coerce"
+    ).to_numpy(dtype=np.float64, copy=False)
+    base = pd.to_numeric(edges["edge_score"], errors="coerce").to_numpy(
+        dtype=np.float64, copy=False
+    )
+    valid = np.isfinite(old_ahead) & np.isfinite(new_ahead) & np.isfinite(directed) & np.isfinite(base)
+    multiplier = np.zeros(len(edges), dtype=np.float64)
+    if component == "queueimp_same":
+        selected = valid & (directed == 0.0) & (new_ahead < old_ahead) & (old_ahead > 0.0)
+        ratio = np.zeros(len(edges), dtype=np.float64)
+        ratio[selected] = (old_ahead[selected] - new_ahead[selected]) / old_ahead[selected]
+        multiplier[selected] = 1.0 - np.exp(-ratio[selected] / params.c_queue_improvement)
+    elif component == "priceprio":
+        selected = valid & (directed > 0.0)
+        multiplier[selected] = 1.0 - np.exp(-directed[selected] / params.c_price)
+    elif component == "frontkeep":
+        selected = valid & (directed == 0.0) & (old_ahead <= 0.0) & (new_ahead <= 0.0)
+        multiplier[selected] = 1.0
+    else:
+        price_worse = valid & (directed < 0.0)
+        multiplier[price_worse] = 1.0 - np.exp(directed[price_worse] / params.c_price)
+        queue_worse = valid & (directed == 0.0) & (new_ahead > old_ahead) & (new_ahead > 0.0)
+        ratio = np.zeros(len(edges), dtype=np.float64)
+        ratio[queue_worse] = (new_ahead[queue_worse] - old_ahead[queue_worse]) / new_ahead[queue_worse]
+        multiplier[queue_worse] = 1.0 - np.exp(-ratio[queue_worse] / params.c_queue_improvement)
+    scores = np.full(len(edges), np.nan, dtype=np.float64)
+    scores[valid] = np.clip(base[valid] * multiplier[valid], 0.0, 1.0)
+    if workspace is not None:
+        primitive_key = (artifacts.date, artifacts.code)
+        found, _ = workspace.lookup("calibration_primitive", primitive_key)
+        if not found:
+            queue_selected = valid & (new_ahead < old_ahead) & (old_ahead > 0.0)
+            price_selected = valid & (directed > 0.0)
+            workspace.store(
+                "calibration_primitive",
+                primitive_key,
+                {
+                    "f16.queue_improvement": (
+                        old_ahead[queue_selected] - new_ahead[queue_selected]
+                    )
+                    / old_ahead[queue_selected],
+                    "f16.price_priority_ticks": directed[price_selected],
+                },
+            )
     if not edges.empty:
         edges = edges.copy()
         edges["edge_score"] = scores
