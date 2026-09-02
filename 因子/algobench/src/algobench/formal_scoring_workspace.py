@@ -348,6 +348,9 @@ class ScoringWorkspace:
             "cluster",
             "response",
             "response_query",
+            "response_template_event_table",
+            "response_template_action_table",
+            "response_template_bank",
             "other_scorer",
             "aggregation",
         ]

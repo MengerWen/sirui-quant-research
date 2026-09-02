@@ -2076,6 +2076,76 @@ def score_response_factor_bank(
     return series, telemetry
 
 
+_RESPONSE_KERNEL_PREWARMED = False
+
+
+def prewarm_response_factor_bank_kernel() -> None:
+    """Compile/load the indexed kernel before Linux compute workers fork."""
+
+    global _RESPONSE_KERNEL_PREWARMED
+    if njit is None or _RESPONSE_KERNEL_PREWARMED:
+        return
+    lifecycle = pd.DataFrame({"order_id": [2]})
+    events = pd.DataFrame(
+        {
+            "seq": [2],
+            "ts_ns": [100_000_000],
+            "predicate_id": ["own_bbo_single_side_tick_change_v1"],
+            "branch": ["aggressive"],
+            "response_side": ["B"],
+            "trigger_order_ids": [()],
+            "prestate": [
+                {
+                    "best_bid_tick_pre": 100.0,
+                    "best_ask_tick_pre": 102.0,
+                    "action_side": "B",
+                    "price_tick": 101.0,
+                    "qty": 10.0,
+                }
+            ],
+            "poststate": [
+                {
+                    "best_bid_tick_pre": 101.0,
+                    "best_ask_tick_pre": 102.0,
+                }
+            ],
+        }
+    )
+    actions = pd.DataFrame(
+        {
+            "action_order_id": [2],
+            "old_order_id": [1],
+            "side": ["B"],
+            "seq": [3],
+            "ts_ns": [200_000_000],
+            "action_kind": ["replace"],
+            "profile_values": [
+                {
+                    "chase": 0.8,
+                    "priority": 0.8,
+                    "active_priority": 0.7,
+                    "retreat": 0.6,
+                }
+            ],
+            "pair_quality": [0.9],
+            "old_submit_seq": [1],
+            "old_terminal_seq": [10],
+            "old_effective_price": [100.0],
+            "new_effective_price": [101.0],
+            "new_qty_ahead": [0.0],
+            "new_is_market": [False],
+        }
+    )
+    score_response_factor_bank(
+        lifecycle,
+        events,
+        actions,
+        theta_wall_seconds=1.0,
+        theta_events=10.0,
+    )
+    _RESPONSE_KERNEL_PREWARMED = True
+
+
 def _profile_strength(
     profile_id: str,
     spec: ResponseTemplateSpec,

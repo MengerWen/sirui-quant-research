@@ -4,10 +4,13 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 from datetime import date, timedelta
+from functools import partial
 import hashlib
 import importlib.util
 import json
+import multiprocessing
 import os
 from pathlib import Path
 import subprocess
@@ -43,7 +46,10 @@ from algobench.formal_consensus import (  # noqa: E402
     FORMAL_FAMILY_GROUPS,
     FORMAL_SCORER_MEMBER_ORDER,
 )
-from algobench.formal_response_templates import RESPONSE_REGISTRY_HASH  # noqa: E402
+from algobench.formal_response_templates import (  # noqa: E402
+    RESPONSE_REGISTRY_HASH,
+    prewarm_response_factor_bank_kernel,
+)
 from algobench.ml.artifacts import atomic_write_json  # noqa: E402
 
 
@@ -536,7 +542,14 @@ def _run_real_calibration(args: argparse.Namespace, config: Mapping[str, object]
         materialized_day_limit=int(resources["materialized_day_limit"]),
         worker_internal_threads=int(resources["worker_internal_threads"]),
     )
-    scheduler = DailyScheduler(settings)
+    scheduler_kwargs: dict[str, object] = {}
+    if os.name == "posix":
+        prewarm_response_factor_bank_kernel()
+        scheduler_kwargs["compute_executor_factory"] = partial(
+            ProcessPoolExecutor,
+            mp_context=multiprocessing.get_context("fork"),
+        )
+    scheduler = DailyScheduler(settings, **scheduler_kwargs)
     evaluation_specs_path = (
         REPO_ROOT
         / "因子"
