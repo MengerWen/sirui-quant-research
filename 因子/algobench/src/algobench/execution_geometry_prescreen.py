@@ -65,145 +65,140 @@ def classify_execution_geometry(
     )
     if prestate.duplicated(prestate_keys).any():
         raise ValueError("order prestate must be unique by stock-day order key")
-    prestate_by_order = {}
-    for row in prestate.itertuples(index=False):
-        key = (
-            (str(row.date), str(row.code), int(row.channel_no), int(row.action_order_id))
-            if composite_prestate
-            else int(row.action_order_id)
-        )
-        prestate_by_order[key] = row
-    rows: list[dict[str, object]] = []
-    for order in lifecycle.itertuples(index=False):
-        order_id = int(order.order_id)
-        side = str(order.side).upper()
-        lookup_key = (
-            (str(order.date), str(order.code), int(order.channel_no), order_id)
-            if composite_prestate
-            else order_id
-        )
-        state = prestate_by_order.get(lookup_key)
-        observable = bool(order.observable_for_lifecycle) and state is not None
-        if state is not None:
-            observable = observable and bool(state.pre_state_complete_pre)
-        depth = (
-            _finite_positive(state.opponent_best_qty_pre)
-            if observable and state is not None
-            else None
-        )
-        best_tick = None
-        if observable and state is not None and side in {"B", "S"}:
-            best_tick = _finite_positive(
-                state.best_ask_tick_pre if side == "B" else state.best_bid_tick_pre
-            )
-        if depth is None or best_tick is None:
-            observable = False
-
-        events = order.trade_events if isinstance(order.trade_events, list) else []
-        attributed: list[Mapping[str, object]] = []
+    join_keys = (
+        ["date", "code", "channel_no", "order_id"]
+        if composite_prestate
+        else ["order_id"]
+    )
+    state_columns = [
+        *prestate_keys,
+        "best_bid_tick_pre",
+        "best_ask_tick_pre",
+        "opponent_best_qty_pre",
+        "pre_state_complete_pre",
+    ]
+    state = prestate.loc[:, state_columns].rename(
+        columns={"action_order_id": "order_id"}
+    )
+    state["_state_found"] = True
+    merged = lifecycle.merge(
+        state,
+        on=join_keys,
+        how="left",
+        sort=False,
+        validate="one_to_one",
+    )
+    side = merged["side"].astype(str).str.upper().to_numpy()
+    depth = pd.to_numeric(
+        merged["opponent_best_qty_pre"], errors="coerce"
+    ).to_numpy(dtype=float)
+    bid = pd.to_numeric(merged["best_bid_tick_pre"], errors="coerce").to_numpy(
+        dtype=float
+    )
+    ask = pd.to_numeric(merged["best_ask_tick_pre"], errors="coerce").to_numpy(
+        dtype=float
+    )
+    best = np.where(side == "B", ask, np.where(side == "S", bid, np.nan))
+    observable = (
+        merged["observable_for_lifecycle"].fillna(False).to_numpy(dtype=bool)
+        & merged["_state_found"].fillna(False).to_numpy(dtype=bool)
+        & merged["pre_state_complete_pre"].fillna(False).to_numpy(dtype=bool)
+        & np.isfinite(depth)
+        & (depth > 0)
+        & np.isfinite(best)
+        & (best > 0)
+    )
+    order_ids = pd.to_numeric(merged["order_id"]).to_numpy(dtype=np.int64)
+    trade_message_count = np.zeros(len(merged), dtype=np.int64)
+    total_trade_qty = np.zeros(len(merged), dtype=np.int64)
+    best_trade_qty = np.zeros(len(merged), dtype=np.int64)
+    penetrated = np.zeros(len(merged), dtype=bool)
+    for position, (order_id, order_side, best_tick, events) in enumerate(
+        zip(order_ids, side, best, merged["trade_events"], strict=True)
+    ):
+        if not isinstance(events, list):
+            continue
         for event in events:
             if not isinstance(event, Mapping):
                 continue
-            if (
+            if not (
                 event.get("formal_aggressor_determined") is True
                 and int(event.get("formal_aggressor_order_id", -1)) == order_id
             ):
-                attributed.append(event)
-        trade_message_count = len(attributed)
-        total_trade_qty = int(
-            sum(int(event.get("qty", 0)) for event in attributed)
-        )
-        best_trade_qty = 0
-        penetrated = False
-        if observable:
-            assert best_tick is not None
-            for event in attributed:
-                price = _finite_positive(event.get("price_tick"))
-                quantity = int(event.get("qty", 0))
-                if price is None or quantity <= 0:
-                    observable = False
-                    break
-                if price == best_tick:
-                    best_trade_qty += quantity
-                elif (side == "B" and price > best_tick) or (
-                    side == "S" and price < best_tick
-                ):
-                    penetrated = True
+                continue
+            quantity = int(event.get("qty", 0))
+            trade_message_count[position] += 1
+            total_trade_qty[position] += quantity
+            if not observable[position]:
+                continue
+            price = _finite_positive(event.get("price_tick"))
+            if price is None or quantity <= 0:
+                observable[position] = False
+                continue
+            if price == best_tick:
+                best_trade_qty[position] += quantity
+            elif (order_side == "B" and price > best_tick) or (
+                order_side == "S" and price < best_tick
+            ):
+                penetrated[position] = True
 
-        ratio = (
-            float(order.submit_qty) / float(depth)
-            if observable and depth is not None
-            else float("nan")
-        )
-        if not observable or trade_message_count == 0:
-            status = "indeterminate"
-            depth_value = float("nan")
-            best_trade_qty = 0 if not attributed else best_trade_qty
-        elif penetrated:
-            status = "penetrated_next_level"
-            depth_value = float(depth)
-        elif best_trade_qty == int(depth) and total_trade_qty == best_trade_qty:
-            status = "exact_best_depletion"
-            depth_value = float(depth)
-        else:
-            status = "blocked_by_best"
-            depth_value = float(depth)
-        rows.append(
-            {
-                "date": str(order.date),
-                "code": str(order.code),
-                "channel_no": int(order.channel_no),
-                "order_id": order_id,
-                "submit_seq": int(order.submit_seq),
-                "submit_ts": pd.Timestamp(order.submit_ts),
-                "side": side,
-                "submit_qty": int(order.submit_qty),
-                "opponent_best_qty_pre": depth_value,
-                "best_price_tick_pre": float(best_tick) if best_tick is not None else np.nan,
-                "trade_message_count": trade_message_count,
-                "best_trade_qty": int(best_trade_qty),
-                "total_trade_qty": total_trade_qty,
-                "ratio": ratio,
-                "ratio_bin": ratio_native_bins([ratio])[0],
-                "geometry_status": status,
-                "decidable": status != "indeterminate",
-            }
-        )
-    result = pd.DataFrame(rows)
+    ratio = np.full(len(merged), np.nan, dtype=float)
+    ratio[observable] = (
+        pd.to_numeric(merged.loc[observable, "submit_qty"]).to_numpy(dtype=float)
+        / depth[observable]
+    )
+    decidable = observable & (trade_message_count > 0)
+    status = np.full(len(merged), "indeterminate", dtype=object)
+    status[decidable] = "blocked_by_best"
+    status[decidable & penetrated] = "penetrated_next_level"
+    exact = (
+        decidable
+        & ~penetrated
+        & (best_trade_qty == depth)
+        & (total_trade_qty == best_trade_qty)
+    )
+    status[exact] = "exact_best_depletion"
+    depth_output = np.where(decidable, depth, np.nan)
+    result = pd.DataFrame(
+        {
+            "date": merged["date"].astype(str).to_numpy(),
+            "code": merged["code"].astype(str).to_numpy(),
+            "channel_no": pd.to_numeric(merged["channel_no"]).to_numpy(dtype=np.int64),
+            "order_id": order_ids,
+            "submit_seq": pd.to_numeric(merged["submit_seq"]).to_numpy(dtype=np.int64),
+            "submit_ts": pd.to_datetime(merged["submit_ts"]).to_numpy(),
+            "side": side,
+            "submit_qty": pd.to_numeric(merged["submit_qty"]).to_numpy(dtype=np.int64),
+            "opponent_best_qty_pre": depth_output,
+            "best_price_tick_pre": best,
+            "trade_message_count": trade_message_count,
+            "best_trade_qty": best_trade_qty,
+            "total_trade_qty": total_trade_qty,
+            "ratio": ratio,
+            "ratio_bin": ratio_native_bins(ratio),
+            "geometry_status": status,
+            "decidable": decidable,
+        }
+    )
     if result.duplicated(["date", "code", "channel_no", "order_id"]).any():
         raise RuntimeError("one active order contributed more than one observation")
     return result
 
 
 def ratio_native_bins(values: Sequence[object]) -> np.ndarray:
-    result = np.empty(len(values), dtype=object)
-    for index, value in enumerate(values):
-        try:
-            ratio = float(value)
-        except (TypeError, ValueError):
-            ratio = float("nan")
-        if not np.isfinite(ratio):
-            result[index] = None
-        elif ratio < 0.5:
-            result[index] = "under_0.5"
-        elif ratio < 0.8:
-            result[index] = "0.5-0.8"
-        elif ratio < 0.95:
-            result[index] = "0.8-0.95"
-        elif ratio < 0.99:
-            result[index] = "0.95-0.99"
-        elif ratio < 1.0:
-            result[index] = "0.99-1.00"
-        elif ratio == 1.0:
-            result[index] = "exactly_1.00"
-        elif ratio < 1.01:
-            result[index] = "1.00-1.01"
-        elif ratio < 1.05:
-            result[index] = "1.01-1.05"
-        elif ratio < 1.2:
-            result[index] = "1.05-1.2"
-        else:
-            result[index] = "over_1.2"
+    ratio = pd.to_numeric(pd.Series(values), errors="coerce").to_numpy(dtype=float)
+    result = np.full(len(ratio), None, dtype=object)
+    finite = np.isfinite(ratio)
+    result[finite & (ratio < 0.5)] = "under_0.5"
+    result[finite & (ratio >= 0.5) & (ratio < 0.8)] = "0.5-0.8"
+    result[finite & (ratio >= 0.8) & (ratio < 0.95)] = "0.8-0.95"
+    result[finite & (ratio >= 0.95) & (ratio < 0.99)] = "0.95-0.99"
+    result[finite & (ratio >= 0.99) & (ratio < 1.0)] = "0.99-1.00"
+    result[finite & (ratio == 1.0)] = "exactly_1.00"
+    result[finite & (ratio > 1.0) & (ratio < 1.01)] = "1.00-1.01"
+    result[finite & (ratio >= 1.01) & (ratio < 1.05)] = "1.01-1.05"
+    result[finite & (ratio >= 1.05) & (ratio < 1.2)] = "1.05-1.2"
+    result[finite & (ratio >= 1.2)] = "over_1.2"
     return result
 
 
