@@ -753,8 +753,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         actual_revision=_git_revision(),
         config=config,
     )
-    if args.histogram_bins < 2 or args.histogram_bins > 65534:
-        raise ValueError("--histogram-bins must be in [2, 65534]")
+    if args.histogram_bins < 2 or args.histogram_bins > 65_536:
+        raise ValueError("--histogram-bins must be in [2, 65536]")
     _run_real_calibration(args, config)
     return 0
 

@@ -43,6 +43,15 @@ def test_codebook_distinguishes_unobservable_zero_and_positive_with_bounded_erro
     assert decoded[1] == 0.0
     assert np.max(np.abs(decoded[2:] - values[2:])) <= 1.0 / codebook.bins
 
+    high_resolution = ScorerCodebook(65_536, ("f01",))
+    high_codes = high_resolution.encode([0.0, 0.5, 1.0])
+    assert high_codes.dtype == np.uint32
+    assert high_codes[-1] == 65_537
+    np.testing.assert_array_equal(
+        high_resolution.decode(high_codes),
+        np.asarray([0.0, 0.5, 1.0]),
+    )
+
 
 def test_stage_a_fragment_roundtrip_hashes_schema_and_marginals(tmp_path: Path) -> None:
     codebook = ScorerCodebook(8, ("f01", "f02"))

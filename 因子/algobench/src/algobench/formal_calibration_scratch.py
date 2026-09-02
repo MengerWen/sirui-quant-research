@@ -58,8 +58,8 @@ class ScorerCodebook:
     def __post_init__(self) -> None:
         bins = int(self.bins)
         members = tuple(str(value) for value in self.member_order)
-        if bins < 2 or bins > 65534:
-            raise ValueError("scorer codebook bins must be in [2, 65534]")
+        if bins < 2 or bins > 65_536:
+            raise ValueError("scorer codebook bins must be in [2, 65536]")
         if not members or len(members) != len(set(members)):
             raise ValueError("scorer codebook members must be unique and non-empty")
         object.__setattr__(self, "bins", bins)
@@ -67,7 +67,7 @@ class ScorerCodebook:
 
     @property
     def dtype(self) -> np.dtype:
-        return np.dtype(np.uint16)
+        return np.dtype(np.uint16 if self.bins <= 65_534 else np.uint32)
 
     @property
     def quantization_max_absolute_error(self) -> float:
@@ -78,7 +78,7 @@ class ScorerCodebook:
         return {
             "schema_version": STAGE_A_SCHEMA_VERSION,
             "bins": self.bins,
-            "dtype": "uint16",
+            "dtype": self.dtype.name,
             "unobservable_code": UNOBSERVABLE_CODE,
             "observed_zero_code": OBSERVED_ZERO_CODE,
             "positive_code_min": 2,
@@ -103,7 +103,7 @@ class ScorerCodebook:
         result[observed & (source == 0.0)] = OBSERVED_ZERO_CODE
         positive = observed & (source > 0.0)
         result[positive] = (
-            np.ceil(source[positive] * self.bins).astype(np.uint16)
+            np.ceil(source[positive] * self.bins).astype(self.dtype)
             + OBSERVED_ZERO_CODE
         )
         return result
@@ -277,7 +277,7 @@ def write_stage_a_fragment(
             "order_id": order_array.tolist(),
             "scorer_code_sha256": {
                 member: hashlib.sha256(
-                    np.asarray(columns[member], dtype=np.uint16).tobytes()
+                    np.asarray(columns[member], dtype=codebook.dtype).tobytes()
                 ).hexdigest()
                 for member in codebook.member_order
             },
@@ -341,7 +341,7 @@ def read_stage_a_fragment(
         raise ValueError("Stage A fragment schema or row count mismatch")
     for member in codebook.member_order:
         values = table[member].combine_chunks().to_numpy(zero_copy_only=False)
-        if values.dtype != np.uint16 or np.any(values > codebook.bins + 1):
+        if values.dtype != codebook.dtype or np.any(values > codebook.bins + 1):
             raise ValueError(f"Stage A scorer code is invalid: {member}")
     primitive_sample_path = str(payload.get("primitive_sample_path", "")).strip()
     if primitive_sample_path:
