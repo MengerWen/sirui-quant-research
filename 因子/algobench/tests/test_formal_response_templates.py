@@ -280,3 +280,112 @@ def test_encoded_response_bank_covers_every_registered_branch_exactly() -> None:
             actual[specification.factor_id].to_numpy(),
             expected[specification.factor_id].to_numpy(),
         )
+
+
+def test_indexed_response_bank_matches_reference_on_random_causal_streams() -> None:
+    registered = sorted(
+        {
+            (specification.event_predicate_id, branch)
+            for specification in RESPONSE_TEMPLATE_SPECS
+            for branch in specification.branch_to_action_profile
+        }
+    )
+    for seed in range(5):
+        rng = np.random.default_rng(seed)
+        action_count = 80
+        action_order_ids = np.arange(10_000, 10_000 + action_count, dtype=np.int64)
+        old_order_ids = np.arange(20_000, 20_000 + action_count, dtype=np.int64)
+        event_rows = []
+        timestamp = 1_000_000_000
+        for event_index in range(120):
+            predicate, branch = registered[int(rng.integers(len(registered)))]
+            timestamp += int(rng.integers(1_000_000, 30_000_000))
+            side = "B" if int(rng.integers(2)) == 0 else "S"
+            bid = float(rng.integers(90, 110))
+            ask = bid + float(rng.integers(1, 5))
+            trigger_values: tuple[int, ...] = ()
+            if rng.random() < 0.15:
+                action_index = int(rng.integers(action_count))
+                trigger_values = (
+                    int(
+                        action_order_ids[action_index]
+                        if rng.random() < 0.5
+                        else old_order_ids[action_index]
+                    ),
+                )
+            event_rows.append(
+                {
+                    "seq": event_index * 2 + 2,
+                    "ts_ns": timestamp,
+                    "predicate_id": predicate,
+                    "branch": branch,
+                    "response_side": side,
+                    "trigger_order_ids": trigger_values,
+                    "prestate": {
+                        "best_bid_tick_pre": bid,
+                        "best_ask_tick_pre": ask,
+                        "action_side": side,
+                        "price_tick": bid + 1.0,
+                        "qty": float(rng.integers(1, 100)),
+                    },
+                    "poststate": {
+                        "best_bid_tick_pre": bid + float(rng.integers(-1, 2)),
+                        "best_ask_tick_pre": ask + float(rng.integers(-1, 2)),
+                    },
+                }
+            )
+        action_rows = []
+        for action_index, action_order_id in enumerate(action_order_ids):
+            anchor = int(rng.integers(5, len(event_rows)))
+            side = "B" if int(rng.integers(2)) == 0 else "S"
+            replace = rng.random() < 0.8
+            profile = {
+                "chase": float(rng.random()),
+                "priority": float(rng.random()),
+                "active_priority": float(rng.random()),
+                "retreat": float(rng.random()),
+            }
+            if rng.random() < 0.1:
+                profile[str(rng.choice(["chase", "active_priority", "retreat"]))] = None
+            action_rows.append(
+                {
+                    "action_order_id": int(action_order_id),
+                    "old_order_id": int(old_order_ids[action_index]),
+                    "side": side,
+                    "seq": int(event_rows[anchor]["seq"]) + 1,
+                    "ts_ns": int(event_rows[anchor]["ts_ns"]) + int(
+                        rng.integers(0, 20_000_000)
+                    ),
+                    "action_kind": "replace" if replace else "cancel",
+                    "profile_values": profile,
+                    "pair_quality": float(rng.random()),
+                    "old_submit_seq": int(rng.integers(0, event_rows[anchor]["seq"])),
+                    "old_terminal_seq": (
+                        None
+                        if rng.random() < 0.25
+                        else int(event_rows[anchor]["seq"]) + int(rng.integers(-5, 8))
+                    ),
+                    "old_effective_price": float(rng.integers(88, 115)),
+                    "new_effective_price": float(rng.integers(88, 115)),
+                    "new_qty_ahead": float(rng.integers(0, 100)),
+                    "new_is_market": bool(rng.random() < 0.1),
+                }
+            )
+        lifecycle = pd.DataFrame({"order_id": action_order_ids})
+        events = pd.DataFrame(event_rows)
+        actions = pd.DataFrame(action_rows)
+        kwargs = {"theta_wall_seconds": 1.7, "theta_events": 23.0}
+
+        expected, expected_telemetry = _score_response_factor_bank_reference(
+            lifecycle, events, actions, **kwargs
+        )
+        actual, actual_telemetry = score_response_factor_bank(
+            lifecycle, events, actions, **kwargs
+        )
+
+        assert actual_telemetry == expected_telemetry
+        for specification in RESPONSE_TEMPLATE_SPECS:
+            np.testing.assert_array_equal(
+                actual[specification.factor_id].to_numpy(),
+                expected[specification.factor_id].to_numpy(),
+            )

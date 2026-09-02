@@ -1245,10 +1245,553 @@ def _score_response_factor_bank_kernel(
     return results, candidate_count, nonzero_count
 
 
+_RESPONSE_INDEX_BLOCK_SIZE = 64
+
+
+def _response_group_bounds(
+    group_timestamps: np.ndarray,
+    group_sequences: np.ndarray,
+    start: int,
+    stop: int,
+    action_timestamp: int,
+    action_sequence: int,
+    old_submit_sequence: int,
+    terminal_sequence: int,
+) -> tuple[int, int]:
+    lower = _bounded_search(
+        group_timestamps,
+        start,
+        stop,
+        action_timestamp - 3_110_000_000,
+        False,
+    )
+    lower = max(
+        lower,
+        _bounded_search(
+            group_sequences,
+            start,
+            stop,
+            old_submit_sequence,
+            True,
+        ),
+    )
+    upper = _bounded_search(
+        group_timestamps,
+        start,
+        stop,
+        action_timestamp,
+        True,
+    )
+    upper = min(
+        upper,
+        _bounded_search(
+            group_sequences,
+            start,
+            stop,
+            action_sequence,
+            False,
+        ),
+    )
+    if terminal_sequence >= 0:
+        upper = min(
+            upper,
+            _bounded_search(
+                group_sequences,
+                start,
+                stop,
+                terminal_sequence,
+                False,
+            ),
+        )
+    return lower, max(lower, upper)
+
+
+def _response_price_passes(side: int, opponent: float, old_price: float) -> bool:
+    if not math.isfinite(opponent) or not math.isfinite(old_price):
+        return False
+    return opponent > old_price if side == 0 else opponent < old_price
+
+
+def _response_event_is_triggered(
+    event_index: int,
+    old_order_id: int,
+    action_order_id: int,
+    trigger_offsets: np.ndarray,
+    trigger_ids: np.ndarray,
+) -> bool:
+    for position in range(
+        int(trigger_offsets[event_index]),
+        int(trigger_offsets[event_index + 1]),
+    ):
+        trigger = int(trigger_ids[position])
+        if trigger == old_order_id or trigger == action_order_id:
+            return True
+    return False
+
+
+def _response_count_passive_events(
+    group_event_indices: np.ndarray,
+    event_opponent: np.ndarray,
+    group_start: int,
+    group_stop: int,
+    lower: int,
+    upper: int,
+    side: int,
+    old_price: float,
+    group_block_start: int,
+    block_sorted_prices: np.ndarray,
+    block_valid_counts: np.ndarray,
+) -> int:
+    if not math.isfinite(old_price):
+        return 0
+    count = 0
+    cursor = lower
+    block_size = _RESPONSE_INDEX_BLOCK_SIZE
+    while cursor < upper and (cursor - group_start) % block_size != 0:
+        event_index = int(group_event_indices[cursor])
+        if _response_price_passes(
+            side, float(event_opponent[event_index]), old_price
+        ):
+            count += 1
+        cursor += 1
+    while cursor + block_size <= upper:
+        block = group_block_start + (cursor - group_start) // block_size
+        valid = int(block_valid_counts[block])
+        if side == 0:
+            split = _bounded_search(
+                block_sorted_prices[block], 0, valid, old_price, True
+            )
+            count += valid - split
+        else:
+            count += _bounded_search(
+                block_sorted_prices[block], 0, valid, old_price, False
+            )
+        cursor += block_size
+    while cursor < upper:
+        event_index = int(group_event_indices[cursor])
+        if _response_price_passes(
+            side, float(event_opponent[event_index]), old_price
+        ):
+            count += 1
+        cursor += 1
+    return count
+
+
+def _response_latest_passive_event(
+    group_event_indices: np.ndarray,
+    event_opponent: np.ndarray,
+    group_start: int,
+    group_stop: int,
+    lower: int,
+    upper: int,
+    side: int,
+    old_price: float,
+    group_block_start: int,
+    block_sorted_prices: np.ndarray,
+    block_valid_counts: np.ndarray,
+    old_order_id: int,
+    action_order_id: int,
+    trigger_offsets: np.ndarray,
+    trigger_ids: np.ndarray,
+) -> int:
+    if not math.isfinite(old_price):
+        return -1
+    block_size = _RESPONSE_INDEX_BLOCK_SIZE
+    cursor = upper
+    while cursor > lower:
+        local_block = (cursor - 1 - group_start) // block_size
+        block_start = group_start + local_block * block_size
+        scan_start = max(lower, block_start)
+        block_stop = min(group_stop, block_start + block_size)
+        could_match = True
+        if scan_start == block_start and cursor == block_stop:
+            block = group_block_start + local_block
+            valid = int(block_valid_counts[block])
+            could_match = valid > 0 and (
+                float(block_sorted_prices[block, valid - 1]) > old_price
+                if side == 0
+                else float(block_sorted_prices[block, 0]) < old_price
+            )
+        if could_match:
+            for position in range(cursor - 1, scan_start - 1, -1):
+                event_index = int(group_event_indices[position])
+                if _response_price_passes(
+                    side, float(event_opponent[event_index]), old_price
+                ) and not _response_event_is_triggered(
+                    event_index,
+                    old_order_id,
+                    action_order_id,
+                    trigger_offsets,
+                    trigger_ids,
+                ):
+                    return event_index
+        cursor = scan_start
+    return -1
+
+
+def _score_response_factor_bank_indexed_kernel(
+    event_arrays: tuple[np.ndarray, ...],
+    action_arrays: tuple[np.ndarray, ...],
+    trigger_offsets: np.ndarray,
+    trigger_ids: np.ndarray,
+    event_specifications: np.ndarray,
+    event_profiles: np.ndarray,
+    event_sides: np.ndarray,
+    event_opponent: np.ndarray,
+    spec_new_only: np.ndarray,
+    group_offsets: np.ndarray,
+    group_event_indices: np.ndarray,
+    group_timestamps: np.ndarray,
+    group_sequences: np.ndarray,
+    group_specifications: np.ndarray,
+    group_profiles: np.ndarray,
+    group_sides: np.ndarray,
+    group_block_offsets: np.ndarray,
+    block_sorted_prices: np.ndarray,
+    block_valid_counts: np.ndarray,
+    trigger_unique_ids: np.ndarray,
+    trigger_id_offsets: np.ndarray,
+    trigger_event_indices_by_id: np.ndarray,
+    order_count: int,
+    theta_wall_seconds: float,
+    theta_events: float,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    (
+        event_ts,
+        event_seq,
+        event_pre_bid,
+        event_pre_ask,
+        event_post_bid,
+        event_post_ask,
+        event_trigger_side,
+        event_trigger_price,
+        event_trigger_qty,
+    ) = event_arrays
+    (
+        action_position,
+        action_order_id,
+        action_old_order_id,
+        action_side,
+        action_seq,
+        action_ts,
+        action_is_replace,
+        action_pair_quality,
+        action_old_submit_seq,
+        action_terminal_seq,
+        action_old_price,
+        action_new_price,
+        action_new_ahead,
+        action_new_is_market,
+        action_chase,
+        action_active_priority,
+        action_retreat,
+    ) = action_arrays
+    specification_count = len(spec_new_only)
+    results = np.zeros((specification_count, order_count), dtype=np.float64)
+    candidate_count = np.zeros(specification_count, dtype=np.int64)
+    nonzero_count = np.zeros(specification_count, dtype=np.int64)
+    best_score = np.empty(specification_count, dtype=np.float64)
+
+    for action_index in range(len(action_position)):
+        position = int(action_position[action_index])
+        side = int(action_side[action_index])
+        if position < 0 or side < 0 or side > 1:
+            continue
+        pair_quality = float(action_pair_quality[action_index])
+        if not math.isfinite(pair_quality):
+            continue
+        replace = bool(action_is_replace[action_index])
+        old_order_id = int(action_old_order_id[action_index])
+        new_order_id = int(action_order_id[action_index])
+        timestamp = int(action_ts[action_index])
+        sequence = int(action_seq[action_index])
+        submit_sequence = int(action_old_submit_seq[action_index])
+        terminal_sequence = int(action_terminal_seq[action_index])
+        old_price = float(action_old_price[action_index])
+        for specification in range(specification_count):
+            best_score[specification] = -1.0
+
+        for group in range(len(group_specifications)):
+            if int(group_sides[group]) != side:
+                continue
+            specification = int(group_specifications[group])
+            profile = int(group_profiles[group])
+            if spec_new_only[specification] and not replace:
+                continue
+            start = int(group_offsets[group])
+            stop = int(group_offsets[group + 1])
+            lower, upper = _response_group_bounds(
+                group_timestamps,
+                group_sequences,
+                start,
+                stop,
+                timestamp,
+                sequence,
+                submit_sequence,
+                terminal_sequence,
+            )
+            if lower >= upper:
+                continue
+
+            if profile == 1 or profile == 3 or profile == 4:
+                strength = (
+                    float(action_chase[action_index])
+                    if profile == 1
+                    else float(action_active_priority[action_index])
+                    if profile == 3
+                    else float(action_retreat[action_index])
+                )
+                if not math.isfinite(strength) or strength <= 0.0:
+                    continue
+                candidate_count[specification] += _response_count_passive_events(
+                    group_event_indices,
+                    event_opponent,
+                    start,
+                    stop,
+                    lower,
+                    upper,
+                    side,
+                    old_price,
+                    int(group_block_offsets[group]),
+                    block_sorted_prices,
+                    block_valid_counts,
+                )
+                event_index = _response_latest_passive_event(
+                    group_event_indices,
+                    event_opponent,
+                    start,
+                    stop,
+                    lower,
+                    upper,
+                    side,
+                    old_price,
+                    int(group_block_offsets[group]),
+                    block_sorted_prices,
+                    block_valid_counts,
+                    old_order_id,
+                    new_order_id,
+                    trigger_offsets,
+                    trigger_ids,
+                )
+                if event_index >= 0:
+                    delta_ns = timestamp - int(event_ts[event_index])
+                    kernel = math.sqrt(
+                        math.exp(-(delta_ns / 1e9) / theta_wall_seconds)
+                        * math.exp(
+                            -(sequence - int(event_seq[event_index]))
+                            / theta_events
+                        )
+                    )
+                    score = min(
+                        max(kernel * pair_quality * strength, 0.0), 1.0
+                    )
+                    if score > best_score[specification]:
+                        best_score[specification] = score
+                continue
+
+            for group_position in range(lower, upper):
+                event_index = int(group_event_indices[group_position])
+                if not _response_price_passes(
+                    side, float(event_opponent[event_index]), old_price
+                ) or _response_event_is_triggered(
+                    event_index,
+                    old_order_id,
+                    new_order_id,
+                    trigger_offsets,
+                    trigger_ids,
+                ):
+                    continue
+                strength = math.nan
+                if profile == 2:
+                    if not replace:
+                        strength = 0.0
+                    else:
+                        trigger_side = int(event_trigger_side[event_index])
+                        trigger_price = float(event_trigger_price[event_index])
+                        trigger_qty = float(event_trigger_qty[event_index])
+                        new_ahead = float(action_new_ahead[action_index])
+                        chase = float(action_chase[action_index])
+                        if (
+                            math.isfinite(trigger_price)
+                            and math.isfinite(trigger_qty)
+                            and math.isfinite(new_ahead)
+                            and math.isfinite(chase)
+                            and new_ahead >= 0.0
+                            and trigger_qty >= 0.0
+                        ):
+                            moves_ahead = (
+                                side == 0
+                                and trigger_side == 0
+                                and trigger_price > old_price
+                            ) or (
+                                side == 1
+                                and trigger_side == 1
+                                and trigger_price < old_price
+                            )
+                            if moves_ahead:
+                                old_ahead = new_ahead + trigger_qty
+                                queue = (old_ahead - new_ahead) / max(
+                                    old_ahead, 1.0
+                                )
+                                strength = max(
+                                    chase, min(max(queue, 0.0), 1.0)
+                                )
+                            else:
+                                strength = 0.0
+                elif profile == 5 or profile == 6:
+                    new_price = float(action_new_price[action_index])
+                    if (
+                        replace
+                        and not action_new_is_market[action_index]
+                        and math.isfinite(new_price)
+                    ):
+                        if profile == 5:
+                            before = (
+                                float(event_pre_bid[event_index])
+                                if side == 0
+                                else float(event_pre_ask[event_index])
+                            )
+                            after = (
+                                float(event_post_bid[event_index])
+                                if side == 0
+                                else float(event_post_ask[event_index])
+                            )
+                        else:
+                            before = (
+                                float(event_pre_ask[event_index])
+                                if side == 0
+                                else float(event_pre_bid[event_index])
+                            )
+                            after = (
+                                float(event_post_ask[event_index])
+                                if side == 0
+                                else float(event_post_bid[event_index])
+                            )
+                        if math.isfinite(before) and math.isfinite(after):
+                            target = after + (old_price - before)
+                            old_error = abs(old_price - target)
+                            if old_error < 1.0:
+                                strength = 0.0
+                            else:
+                                strength = min(
+                                    max(
+                                        (
+                                            old_error
+                                            - abs(new_price - target)
+                                        )
+                                        / max(old_error, 1.0),
+                                        0.0,
+                                    ),
+                                    1.0,
+                                )
+                if not math.isfinite(strength) or strength <= 0.0:
+                    continue
+                candidate_count[specification] += 1
+                delta_ns = timestamp - int(event_ts[event_index])
+                kernel = math.sqrt(
+                    math.exp(-(delta_ns / 1e9) / theta_wall_seconds)
+                    * math.exp(
+                        -(sequence - int(event_seq[event_index])) / theta_events
+                    )
+                )
+                score = min(max(kernel * pair_quality * strength, 0.0), 1.0)
+                if score > best_score[specification]:
+                    best_score[specification] = score
+
+        # Full blocks count trigger events. Remove them once per event and
+        # specification after all constant-profile group queries are complete.
+        for identifier_number in range(2):
+            identifier = old_order_id if identifier_number == 0 else new_order_id
+            if identifier_number == 1 and identifier == old_order_id:
+                continue
+            identifier_position = _bounded_search(
+                trigger_unique_ids,
+                0,
+                len(trigger_unique_ids),
+                identifier,
+                False,
+            )
+            if (
+                identifier_position >= len(trigger_unique_ids)
+                or int(trigger_unique_ids[identifier_position]) != identifier
+            ):
+                continue
+            for occurrence in range(
+                int(trigger_id_offsets[identifier_position]),
+                int(trigger_id_offsets[identifier_position + 1]),
+            ):
+                event_index = int(trigger_event_indices_by_id[occurrence])
+                if identifier_number == 1:
+                    duplicate = False
+                    for trigger_position in range(
+                        int(trigger_offsets[event_index]),
+                        int(trigger_offsets[event_index + 1]),
+                    ):
+                        if int(trigger_ids[trigger_position]) == old_order_id:
+                            duplicate = True
+                            break
+                    if duplicate:
+                        continue
+                event_sequence = int(event_seq[event_index])
+                delta_ns = timestamp - int(event_ts[event_index])
+                if (
+                    int(event_sides[event_index]) != side
+                    or delta_ns < 0
+                    or delta_ns > 3_110_000_000
+                    or event_sequence <= submit_sequence
+                    or event_sequence >= sequence
+                    or (
+                        terminal_sequence >= 0
+                        and event_sequence >= terminal_sequence
+                    )
+                    or not _response_price_passes(
+                        side, float(event_opponent[event_index]), old_price
+                    )
+                ):
+                    continue
+                for slot in range(event_specifications.shape[1]):
+                    specification = int(event_specifications[event_index, slot])
+                    if specification < 0:
+                        continue
+                    profile = int(event_profiles[event_index, slot])
+                    if profile != 1 and profile != 3 and profile != 4:
+                        continue
+                    if spec_new_only[specification] and not replace:
+                        continue
+                    strength = (
+                        float(action_chase[action_index])
+                        if profile == 1
+                        else float(action_active_priority[action_index])
+                        if profile == 3
+                        else float(action_retreat[action_index])
+                    )
+                    if math.isfinite(strength) and strength > 0.0:
+                        candidate_count[specification] -= 1
+
+        for specification in range(specification_count):
+            score = best_score[specification]
+            if score >= 0.0 and score > results[specification, position]:
+                results[specification, position] = score
+                nonzero_count[specification] += 1
+    return results, candidate_count, nonzero_count
+
+
 if njit is not None:
     _bounded_search = njit(cache=True)(_bounded_search)
     _score_response_factor_bank_kernel = njit(cache=True)(
         _score_response_factor_bank_kernel
+    )
+    _response_group_bounds = njit(cache=True)(_response_group_bounds)
+    _response_price_passes = njit(cache=True)(_response_price_passes)
+    _response_event_is_triggered = njit(cache=True)(_response_event_is_triggered)
+    _response_count_passive_events = njit(cache=True)(
+        _response_count_passive_events
+    )
+    _response_latest_passive_event = njit(cache=True)(
+        _response_latest_passive_event
+    )
+    _score_response_factor_bank_indexed_kernel = njit(cache=True)(
+        _score_response_factor_bank_indexed_kernel
     )
 
 
@@ -1383,22 +1926,128 @@ def score_response_factor_bank(
         np.asarray([math.nan if (number := _finite_number(value.get("active_priority"))) is None else number for value in profiles], dtype=np.float64),
         np.asarray([math.nan if (number := _finite_number(value.get("retreat"))) is None else number for value in profiles], dtype=np.float64),
     )
+    event_sides = np.empty(len(ordered_events), dtype=np.int8)
+    event_sides[: side_offsets[1]] = 0
+    event_sides[side_offsets[1] :] = 1
+    event_opponent = np.where(
+        event_sides == 0,
+        event_arrays[3],
+        event_arrays[2],
+    ).astype(np.float64, copy=False)
+
+    group_values: dict[tuple[int, int, int], list[int]] = {}
+    for event_index in range(len(ordered_events)):
+        side = int(event_sides[event_index])
+        for slot in range(event_specifications.shape[1]):
+            specification = int(event_specifications[event_index, slot])
+            if specification < 0:
+                continue
+            profile = int(event_profiles[event_index, slot])
+            group_values.setdefault(
+                (specification, profile, side), []
+            ).append(event_index)
+    group_keys = sorted(group_values)
+    group_offsets = [0]
+    group_block_offsets = [0]
+    group_event_values: list[int] = []
+    block_sorted_values: list[np.ndarray] = []
+    block_valid_values: list[int] = []
+    monotone_groups = True
+    for key in group_keys:
+        indices = group_values[key]
+        timestamps = event_arrays[0][indices]
+        sequences = event_arrays[1][indices]
+        if (
+            np.any(np.diff(timestamps) < 0)
+            or np.any(np.diff(sequences) < 0)
+        ):
+            monotone_groups = False
+        group_event_values.extend(indices)
+        group_offsets.append(len(group_event_values))
+        for start in range(0, len(indices), _RESPONSE_INDEX_BLOCK_SIZE):
+            block_indices = indices[start : start + _RESPONSE_INDEX_BLOCK_SIZE]
+            finite_prices = np.sort(
+                event_opponent[block_indices][
+                    np.isfinite(event_opponent[block_indices])
+                ]
+            )
+            padded = np.zeros(_RESPONSE_INDEX_BLOCK_SIZE, dtype=np.float64)
+            padded[: len(finite_prices)] = finite_prices
+            block_sorted_values.append(padded)
+            block_valid_values.append(len(finite_prices))
+        group_block_offsets.append(len(block_sorted_values))
+
+    trigger_pairs = sorted(
+        {
+            (int(trigger_values[position]), event_index)
+            for event_index in range(len(ordered_events))
+            for position in range(
+                trigger_offsets[event_index], trigger_offsets[event_index + 1]
+            )
+        }
+    )
+    trigger_unique_values: list[int] = []
+    trigger_id_offsets = [0]
+    trigger_event_values: list[int] = []
+    for trigger_id, event_index in trigger_pairs:
+        if not trigger_unique_values or trigger_unique_values[-1] != trigger_id:
+            if trigger_unique_values:
+                trigger_id_offsets.append(len(trigger_event_values))
+            trigger_unique_values.append(trigger_id)
+        trigger_event_values.append(event_index)
+    trigger_id_offsets.append(len(trigger_event_values))
+
+    group_event_indices = np.asarray(group_event_values, dtype=np.int64)
+    block_sorted_prices = np.asarray(
+        block_sorted_values, dtype=np.float64
+    ).reshape((-1, _RESPONSE_INDEX_BLOCK_SIZE))
+    spec_new_only = np.asarray(
+        [specification.ownership == "new" for specification in RESPONSE_TEMPLATE_SPECS],
+        dtype=bool,
+    )
     raw_results, candidate_counts, nonzero_counts = (
-        _score_response_factor_bank_kernel(
-            event_arrays,
-            action_arrays,
-            side_offsets,
-            np.asarray(trigger_offsets, dtype=np.int64),
-            np.asarray(trigger_values, dtype=np.int64),
-            event_specifications,
-            event_profiles,
-            np.asarray(
-                [specification.ownership == "new" for specification in RESPONSE_TEMPLATE_SPECS],
-                dtype=bool,
-            ),
-            len(axis),
-            float(theta_wall_seconds),
-            float(theta_events),
+        (
+            _score_response_factor_bank_indexed_kernel(
+                event_arrays,
+                action_arrays,
+                np.asarray(trigger_offsets, dtype=np.int64),
+                np.asarray(trigger_values, dtype=np.int64),
+                event_specifications,
+                event_profiles,
+                event_sides,
+                event_opponent,
+                spec_new_only,
+                np.asarray(group_offsets, dtype=np.int64),
+                group_event_indices,
+                event_arrays[0][group_event_indices],
+                event_arrays[1][group_event_indices],
+                np.asarray([value[0] for value in group_keys], dtype=np.int16),
+                np.asarray([value[1] for value in group_keys], dtype=np.int8),
+                np.asarray([value[2] for value in group_keys], dtype=np.int8),
+                np.asarray(group_block_offsets, dtype=np.int64),
+                block_sorted_prices,
+                np.asarray(block_valid_values, dtype=np.int16),
+                np.asarray(trigger_unique_values, dtype=np.int64),
+                np.asarray(trigger_id_offsets, dtype=np.int64),
+                np.asarray(trigger_event_values, dtype=np.int64),
+                len(axis),
+                float(theta_wall_seconds),
+                float(theta_events),
+            )
+            if monotone_groups
+            else _score_response_factor_bank_kernel(
+                event_arrays,
+                action_arrays,
+                side_offsets,
+                np.asarray(trigger_offsets, dtype=np.int64),
+                np.asarray(trigger_values, dtype=np.int64),
+                event_specifications,
+                event_profiles,
+                spec_new_only,
+                len(axis),
+                float(theta_wall_seconds),
+                float(theta_events),
+            )
         )
     )
     series = {
