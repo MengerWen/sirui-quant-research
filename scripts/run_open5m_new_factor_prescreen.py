@@ -42,6 +42,7 @@ for source_root in (
 from algobench.cross_stock_prescreen import (  # noqa: E402
     circular_shift_pair_null_histograms,
     cross_stock_same_qty_pairs,
+    prepare_pair_layout,
     prepare_sequence_layout,
     seq_neighbor_count_arrays,
     sequence_neighbor_null_histograms,
@@ -638,6 +639,7 @@ def _c3_actual(
     registry: object,
     *,
     sequence_layout: object | None = None,
+    pair_layout: object | None = None,
 ) -> tuple[dict[str, tuple[tuple[str, ...], np.ndarray]], pd.DataFrame]:
     c32_coordinates: list[str] = []
     c32_counts: list[float] = []
@@ -664,6 +666,7 @@ def _c3_actual(
         orders,
         tolerances_ms=c33["time_tolerances_ms"],
         popular_quantities=c33["popular_quantities"],
+        layout=pair_layout,
     )
     c33_coordinates: list[str] = []
     c33_counts: list[float] = []
@@ -718,6 +721,7 @@ def _null_diagnostics(
     registry: object,
     replicates: int,
     sequence_layout: object | None = None,
+    pair_layout: object | None = None,
 ) -> list[Diagnostic]:
     matrices: dict[tuple[str, str], list[np.ndarray]] = defaultdict(list)
     c11 = registry.candidate("C1.1")
@@ -762,6 +766,7 @@ def _null_diagnostics(
         window_end=end,
         tolerances_ms=c33["time_tolerances_ms"],
         popular_quantities=c33["popular_quantities"],
+        layout=pair_layout,
     )
     matrices[("C3.3", "independent_stock_circular_shift")].extend(
         pair_histograms
@@ -1087,8 +1092,17 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     with recorder.stage("c3_cross_stock_scan") as counts:
         counts["input_rows"] = len(orders)
         sequence_layout = prepare_sequence_layout(orders, validate=False)
+        pair_layout = prepare_pair_layout(
+            orders,
+            window_start=pd.Timestamp(f"{args.date} 09:30:00"),
+            window_end=pd.Timestamp(f"{args.date} 09:35:00"),
+            validate=False,
+        )
         c3_actual, pair_table = _c3_actual(
-            orders, registry, sequence_layout=sequence_layout
+            orders,
+            registry,
+            sequence_layout=sequence_layout,
+            pair_layout=pair_layout,
         )
         actual.update(c3_actual)
         counts["output_rows"] = len(pair_table) + sum(
@@ -1111,6 +1125,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             registry=registry,
             replicates=replicates,
             sequence_layout=sequence_layout,
+            pair_layout=pair_layout,
         )
         counts["output_rows"] = sum(
             diagnostic.null_replicates.size for diagnostic in diagnostics

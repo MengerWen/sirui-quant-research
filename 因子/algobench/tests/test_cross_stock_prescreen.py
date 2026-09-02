@@ -9,6 +9,7 @@ from algobench.cross_stock_prescreen import (
     circular_shift_stocks,
     cross_stock_same_qty_pairs,
     permute_sequence_labels,
+    prepare_pair_layout,
     prepare_sequence_layout,
     seq_neighbor_count_arrays,
     seq_neighbor_counts,
@@ -190,6 +191,11 @@ def test_independent_stock_circular_shift_keeps_labels_and_window_membership() -
 
 def test_batched_shift_pair_histograms_match_individual_shift_tables() -> None:
     seeds = (4, 9, 17)
+    prepared = prepare_pair_layout(
+        _orders(),
+        window_start=f"{DAY} 09:30:00",
+        window_end=f"{DAY} 09:35:00",
+    )
     observed = circular_shift_pair_null_histograms(
         _orders(),
         seeds=seeds,
@@ -197,6 +203,7 @@ def test_batched_shift_pair_histograms_match_individual_shift_tables() -> None:
         window_end=f"{DAY} 09:35:00",
         tolerances_ms=(10, 20),
         popular_quantities=(100, 200, 500, 1000),
+        layout=prepared,
     )
 
     expected_rows = []
@@ -225,11 +232,24 @@ def test_batched_shift_pair_histograms_match_individual_shift_tables() -> None:
 
 
 def test_same_quantity_pairs_separate_popular_round_quantities() -> None:
+    orders = _orders()
+    prepared = prepare_pair_layout(
+        orders,
+        window_start=f"{DAY} 09:30:00",
+        window_end=f"{DAY} 09:35:00",
+    )
     pairs = cross_stock_same_qty_pairs(
-        _orders(),
+        orders,
+        tolerances_ms=(10, 20),
+        popular_quantities=(100, 200, 500, 1000),
+        layout=prepared,
+    )
+    baseline = cross_stock_same_qty_pairs(
+        orders,
         tolerances_ms=(10, 20),
         popular_quantities=(100, 200, 500, 1000),
     )
+    pd.testing.assert_frame_equal(pairs, baseline)
     ten = pairs[pairs["tolerance_ms"].eq(10)].set_index("quantity_bucket")
     assert ten.loc["100", "pair_count"] > 0
     assert ten.loc["non_round", "pair_count"] == 1

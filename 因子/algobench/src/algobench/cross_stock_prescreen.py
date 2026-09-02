@@ -30,6 +30,21 @@ class SequenceLayout:
     code_count: int
 
 
+@dataclass(frozen=True)
+class PairLayout:
+    elapsed_us: np.ndarray
+    stock_ids: np.ndarray
+    quantities: np.ndarray
+    quantity_order: np.ndarray
+    quantity_offsets: np.ndarray
+    quantity_values: np.ndarray
+    stock_order: np.ndarray
+    stock_offsets: np.ndarray
+    stock_group_quantities: np.ndarray
+    stock_count: int
+    duration_us: int
+
+
 def _require_orders(orders: pd.DataFrame) -> pd.DataFrame:
     missing = sorted(set(_REQUIRED).difference(orders.columns))
     if missing:
@@ -90,6 +105,72 @@ def prepare_sequence_layout(
         channel_ids=ordered_channels,
         elapsed_ms=elapsed_ms[order],
         code_count=len(labels),
+    )
+
+
+def prepare_pair_layout(
+    orders: pd.DataFrame,
+    *,
+    window_start: str | pd.Timestamp,
+    window_end: str | pd.Timestamp,
+    validate: bool = True,
+) -> PairLayout:
+    """Freeze quantity/stock group orders once for C3.3 actual and nulls."""
+
+    frame = _require_orders(orders) if validate else orders
+    if not validate:
+        missing = sorted(set(_REQUIRED).difference(frame.columns))
+        if missing:
+            raise ValueError(f"cross-stock orders are missing columns: {missing}")
+    start = pd.Timestamp(window_start)
+    end = pd.Timestamp(window_end)
+    duration_us = int((end - start).total_seconds() * 1_000_000)
+    timestamps = pd.to_datetime(frame["ts"], errors="raise")
+    if duration_us <= 0 or not (timestamps.ge(start) & timestamps.lt(end)).all():
+        raise ValueError("orders must fall inside a positive pair-analysis window")
+    elapsed_us = (timestamps - start).to_numpy(dtype="timedelta64[us]").astype(
+        np.int64
+    )
+    quantities = np.rint(frame["qty"].to_numpy(dtype=float)).astype(np.int64)
+    stock_ids, labels = pd.factorize(frame["code"], sort=True)
+    quantity_order = np.lexsort((elapsed_us, quantities))
+    sorted_quantities = quantities[quantity_order]
+    quantity_changes = np.flatnonzero(
+        sorted_quantities[1:] != sorted_quantities[:-1]
+    ) + 1
+    quantity_offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            quantity_changes.astype(np.int64, copy=False),
+            np.array([len(quantities)], dtype=np.int64),
+        )
+    )
+    stock_order = np.lexsort((elapsed_us, stock_ids, quantities))
+    quantities_by_stock = quantities[stock_order]
+    stocks_sorted = stock_ids[stock_order]
+    stock_changes = np.flatnonzero(
+        (quantities_by_stock[1:] != quantities_by_stock[:-1])
+        | (stocks_sorted[1:] != stocks_sorted[:-1])
+    ) + 1
+    stock_offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            stock_changes.astype(np.int64, copy=False),
+            np.array([len(quantities)], dtype=np.int64),
+        )
+    )
+    return PairLayout(
+        elapsed_us=elapsed_us,
+        stock_ids=stock_ids.astype(np.int64, copy=False),
+        quantities=quantities,
+        quantity_order=quantity_order.astype(np.int64, copy=False),
+        quantity_offsets=quantity_offsets,
+        quantity_values=sorted_quantities[quantity_offsets[:-1]],
+        stock_order=stock_order.astype(np.int64, copy=False),
+        stock_offsets=stock_offsets,
+        stock_group_quantities=quantities_by_stock[stock_offsets[:-1]],
+        stock_count=len(labels),
+        duration_us=duration_us,
     )
 
 
@@ -620,10 +701,10 @@ def circular_shift_pair_null_histograms(
     window_end: str | pd.Timestamp,
     tolerances_ms: Sequence[int],
     popular_quantities: Sequence[int],
+    layout: PairLayout | None = None,
 ) -> np.ndarray:
     """Run all C3.3 independent-stock shift replicates in compact arrays."""
 
-    frame = _require_orders(orders)
     start = pd.Timestamp(window_start)
     end = pd.Timestamp(window_end)
     duration_us = int((end - start).total_seconds() * 1_000_000)
@@ -636,58 +717,32 @@ def circular_shift_pair_null_histograms(
         raise ValueError("pair tolerances must be positive")
     if not len(popular) or len(set(popular.tolist())) != len(popular):
         raise ValueError("popular quantities must be unique")
-    if not (frame["ts"].ge(start) & frame["ts"].lt(end)).all():
-        raise ValueError("orders fall outside the circular-shift window")
-    elapsed = (frame["ts"] - start).to_numpy(dtype="timedelta64[us]").astype(
-        np.int64
-    )
-    quantities = np.rint(frame["qty"].to_numpy(dtype=float)).astype(np.int64)
-    stock_ids, labels = pd.factorize(frame["code"], sort=True)
-    quantity_order = np.argsort(quantities, kind="stable")
-    sorted_quantities = quantities[quantity_order]
-    quantity_changes = np.flatnonzero(
-        sorted_quantities[1:] != sorted_quantities[:-1]
-    ) + 1
-    quantity_offsets = np.concatenate(
-        (
-            np.array([0], dtype=np.int64),
-            quantity_changes.astype(np.int64, copy=False),
-            np.array([len(quantities)], dtype=np.int64),
+    prepared = (
+        layout
+        if layout is not None
+        else prepare_pair_layout(
+            orders, window_start=start, window_end=end, validate=True
         )
     )
-    quantity_values = sorted_quantities[quantity_offsets[:-1]]
-    stock_order = np.lexsort((stock_ids, quantities))
-    quantities_by_stock = quantities[stock_order]
-    stocks_sorted = stock_ids[stock_order]
-    stock_changes = np.flatnonzero(
-        (quantities_by_stock[1:] != quantities_by_stock[:-1])
-        | (stocks_sorted[1:] != stocks_sorted[:-1])
-    ) + 1
-    stock_offsets = np.concatenate(
-        (
-            np.array([0], dtype=np.int64),
-            stock_changes.astype(np.int64, copy=False),
-            np.array([len(quantities)], dtype=np.int64),
-        )
-    )
-    stock_group_quantities = quantities_by_stock[stock_offsets[:-1]]
+    if prepared.duration_us != duration_us or len(prepared.quantities) != len(orders):
+        raise ValueError("pair layout does not match orders or shift window")
     offsets = np.vstack(
         [
             np.random.default_rng(seed).integers(
-                0, duration_us, size=len(labels), dtype=np.int64
+                0, duration_us, size=prepared.stock_count, dtype=np.int64
             )
             for seed in seed_values
         ]
     )
     return _shift_pair_histogram_kernel(
-        elapsed,
-        stock_ids.astype(np.int64, copy=False),
-        quantity_order.astype(np.int64, copy=False),
-        quantity_offsets,
-        quantity_values,
-        stock_order.astype(np.int64, copy=False),
-        stock_offsets,
-        stock_group_quantities,
+        prepared.elapsed_us,
+        prepared.stock_ids,
+        prepared.quantity_order,
+        prepared.quantity_offsets,
+        prepared.quantity_values,
+        prepared.stock_order,
+        prepared.stock_offsets,
+        prepared.stock_group_quantities,
         offsets,
         duration_us,
         tolerances * 1_000,
@@ -700,33 +755,38 @@ def cross_stock_same_qty_pairs(
     *,
     tolerances_ms: Sequence[int],
     popular_quantities: Sequence[int],
+    layout: PairLayout | None = None,
 ) -> pd.DataFrame:
-    frame = _require_orders(orders)
     tolerances = tuple(int(value) for value in tolerances_ms)
     popular = tuple(int(value) for value in popular_quantities)
     if not tolerances or any(value <= 0 for value in tolerances):
         raise ValueError("pair tolerances must be positive")
-    timestamps = frame["ts"].to_numpy(dtype="datetime64[us]").astype(np.int64)
-    quantities = np.rint(frame["qty"].to_numpy(dtype=float)).astype(np.int64)
-    stock_ids = pd.factorize(frame["code"], sort=True)[0].astype(np.int32, copy=False)
+    if layout is None:
+        frame = _require_orders(orders)
+        start = frame["ts"].min().normalize()
+        end = frame["ts"].max().normalize() + pd.Timedelta(days=1)
+        prepared = prepare_pair_layout(
+            frame, window_start=start, window_end=end, validate=False
+        )
+    else:
+        prepared = layout
+    if len(prepared.quantities) != len(orders):
+        raise ValueError("pair layout length does not match orders")
     thresholds = np.asarray(tolerances, dtype=np.int64) * 1_000
-    qty_time_order = np.lexsort((timestamps, quantities))
-    stock_time_order = np.lexsort((timestamps, stock_ids, quantities))
-    qty_sorted = quantities[qty_time_order]
-    unique_qty = np.unique(qty_sorted)
+    qty_sorted = prepared.quantities[prepared.quantity_order]
     count_matrix = _pair_count_kernel(
         qty_sorted,
-        timestamps[qty_time_order],
-        quantities[stock_time_order],
-        stock_ids[stock_time_order],
-        timestamps[stock_time_order],
-        unique_qty,
+        prepared.elapsed_us[prepared.quantity_order],
+        prepared.quantities[prepared.stock_order],
+        prepared.stock_ids[prepared.stock_order],
+        prepared.elapsed_us[prepared.stock_order],
+        prepared.quantity_values,
         thresholds,
     )
     rows: list[dict[str, object]] = []
     for tolerance_position, tolerance in enumerate(tolerances):
         positive = count_matrix[:, tolerance_position] > 0
-        quantities_with_pairs = unique_qty[positive]
+        quantities_with_pairs = prepared.quantity_values[positive]
         pair_counts = count_matrix[positive, tolerance_position]
         counts = {
             int(quantity): int(count)
@@ -913,6 +973,7 @@ __all__ = [
     "circular_shift_stocks",
     "cross_stock_same_qty_pairs",
     "permute_sequence_labels",
+    "prepare_pair_layout",
     "prepare_sequence_layout",
     "seq_neighbor_count_arrays",
     "seq_neighbor_counts",
