@@ -237,6 +237,16 @@ def _install_doris_reader(
         return RawDaySlice(plan=plan, table_frames=table_frames)
 
     monkeypatch.setattr("snapshot.query_plan.load_raw_day", loader)
+    from snapshot import scheduler as scheduler_module
+
+    original_scheduler = scheduler_module.DailyScheduler
+
+    class FixtureScheduler(original_scheduler):
+        def __init__(self, settings, **kwargs):
+            kwargs.setdefault("loader", loader)
+            super().__init__(settings, **kwargs)
+
+    monkeypatch.setattr(scheduler_module, "DailyScheduler", FixtureScheduler)
     return calls
 
 
