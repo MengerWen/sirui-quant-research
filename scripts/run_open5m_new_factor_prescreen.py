@@ -5,11 +5,13 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import hashlib
 import json
+import multiprocessing
 import os
 from pathlib import Path
 import subprocess
@@ -118,6 +120,28 @@ PRESCREEN_QUERY_COLUMNS = {
         "seq", "channel_no", "code", "qty", "data_time", "order_id",
     ),
 }
+PROJECTED_PRESTATE_COLUMNS = (
+    "date",
+    "code",
+    "channel_no",
+    "seq",
+    "event_leg",
+    "action_order_id",
+    "action_side",
+    "best_bid_tick_pre",
+    "best_ask_tick_pre",
+    "opponent_best_qty_pre",
+    "pre_state_complete_pre",
+    "amount_reference_price_tick_pre",
+    "amount_reference_reason_pre",
+    "count_eligible_pre",
+    "qty_eligible_pre",
+    "amount_eligible_pre",
+)
+_FORK_RAW_BY_CODE: Mapping[
+    str, tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]
+] | None = None
+_FORK_WINDOW_SPEC: object | None = None
 
 
 def _sha256(path: Path) -> str:
@@ -329,77 +353,112 @@ def _ensure_fresh_root(root: Path) -> None:
         )
 
 
+def _build_code_artifacts(
+    raw_frames: tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame],
+    *,
+    window_spec: object,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    prestate_parts: list[pd.DataFrame] = []
+    lifecycle_parts: list[pd.DataFrame] = []
+    raw_order, raw_trade, raw_cancel = raw_frames
+    channels = sorted(
+        set(pd.to_numeric(raw_order.get("channel_no", pd.Series(dtype=int))).dropna().astype(int))
+        | set(pd.to_numeric(raw_trade.get("channel_no", pd.Series(dtype=int))).dropna().astype(int))
+        | set(pd.to_numeric(raw_cancel.get("channel_no", pd.Series(dtype=int))).dropna().astype(int))
+    )
+    for channel in channels:
+        selected = tuple(
+            frame.loc[pd.to_numeric(frame["channel_no"]).eq(channel)].copy()
+            if not frame.empty
+            else frame.copy()
+            for frame in (raw_order, raw_trade, raw_cancel)
+        )
+        if sum(len(frame) for frame in selected) == 0:
+            continue
+        events = build_event_stream(*selected)
+        windows = split_event_windows(
+            canonicalize_event_block(events, window_spec=window_spec)
+        )
+        prestate = build_event_prestate(
+            windows,
+            top_n=1,
+            projected_columns=PROJECTED_PRESTATE_COLUMNS,
+            emitted_event_legs=("order",),
+        )
+        lifecycle = build_formal_lifecycle(windows, event_prestate=prestate)
+        if not lifecycle.empty:
+            active = np.fromiter(
+                (
+                    any(
+                        isinstance(event, Mapping)
+                        and event.get("formal_aggressor_determined") is True
+                        and int(event.get("formal_aggressor_order_id", -1))
+                        == int(order_id)
+                        for event in events
+                    )
+                    for order_id, events in zip(
+                        lifecycle["order_id"], lifecycle["trade_events"], strict=True
+                    )
+                ),
+                dtype=bool,
+                count=len(lifecycle),
+            )
+            lifecycle = lifecycle.loc[active].copy()
+        if not prestate.empty:
+            prestate_parts.append(prestate)
+        if not lifecycle.empty:
+            lifecycle_parts.append(lifecycle)
+    prestate = pd.concat(prestate_parts, ignore_index=True) if prestate_parts else pd.DataFrame()
+    lifecycle = pd.concat(lifecycle_parts, ignore_index=True) if lifecycle_parts else pd.DataFrame()
+    return prestate, lifecycle
+
+
+def _fork_build_code_artifacts(code: str) -> tuple[pd.DataFrame, pd.DataFrame]:
+    if _FORK_RAW_BY_CODE is None or _FORK_WINDOW_SPEC is None:
+        raise RuntimeError("forked shared-artifact worker was not initialized")
+    return _build_code_artifacts(
+        _FORK_RAW_BY_CODE[code], window_spec=_FORK_WINDOW_SPEC
+    )
+
+
 def _build_shared_artifacts(
     raw_by_code: Mapping[str, tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]],
     *,
     window_spec: object,
+    workers: int = 1,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    projected_prestate_columns = (
-        "date",
-        "code",
-        "channel_no",
-        "seq",
-        "event_leg",
-        "action_order_id",
-        "action_side",
-        "best_bid_tick_pre",
-        "best_ask_tick_pre",
-        "opponent_best_qty_pre",
-        "pre_state_complete_pre",
-        "amount_reference_price_tick_pre",
-        "amount_reference_reason_pre",
-        "count_eligible_pre",
-        "qty_eligible_pre",
-        "amount_eligible_pre",
+    if int(workers) <= 0:
+        raise ValueError("shared-artifact workers must be positive")
+    codes = tuple(sorted(raw_by_code))
+    if int(workers) == 1 or len(codes) < 2 or os.name == "nt":
+        parts = [
+            _build_code_artifacts(raw_by_code[code], window_spec=window_spec)
+            for code in codes
+        ]
+    else:
+        global _FORK_RAW_BY_CODE, _FORK_WINDOW_SPEC
+        _FORK_RAW_BY_CODE = raw_by_code
+        _FORK_WINDOW_SPEC = window_spec
+        try:
+            context = multiprocessing.get_context("fork")
+            with ProcessPoolExecutor(
+                max_workers=min(int(workers), len(codes)),
+                mp_context=context,
+            ) as executor:
+                parts = list(executor.map(_fork_build_code_artifacts, codes))
+        finally:
+            _FORK_RAW_BY_CODE = None
+            _FORK_WINDOW_SPEC = None
+    prestate_parts = [prestate for prestate, _ in parts if not prestate.empty]
+    lifecycle_parts = [lifecycle for _, lifecycle in parts if not lifecycle.empty]
+    return (
+        pd.concat(prestate_parts, ignore_index=True)
+        if prestate_parts
+        else pd.DataFrame(),
+        pd.concat(lifecycle_parts, ignore_index=True)
+        if lifecycle_parts
+        else pd.DataFrame(),
     )
-    prestate_parts: list[pd.DataFrame] = []
-    lifecycle_parts: list[pd.DataFrame] = []
-    for code in sorted(raw_by_code):
-        raw_order, raw_trade, raw_cancel = raw_by_code[code]
-        channels = sorted(
-            set(pd.to_numeric(raw_order.get("channel_no", pd.Series(dtype=int))).dropna().astype(int))
-            | set(pd.to_numeric(raw_trade.get("channel_no", pd.Series(dtype=int))).dropna().astype(int))
-            | set(pd.to_numeric(raw_cancel.get("channel_no", pd.Series(dtype=int))).dropna().astype(int))
-        )
-        for channel in channels:
-            selected = tuple(
-                frame.loc[pd.to_numeric(frame["channel_no"]).eq(channel)].copy()
-                if not frame.empty
-                else frame.copy()
-                for frame in (raw_order, raw_trade, raw_cancel)
-            )
-            if sum(len(frame) for frame in selected) == 0:
-                continue
-            events = build_event_stream(*selected)
-            windows = split_event_windows(
-                canonicalize_event_block(events, window_spec=window_spec)
-            )
-            prestate = build_event_prestate(
-                windows,
-                top_n=1,
-                projected_columns=projected_prestate_columns,
-                emitted_event_legs=("order",),
-            )
-            lifecycle = build_formal_lifecycle(windows, event_prestate=prestate)
-            if not lifecycle.empty:
-                active = lifecycle.apply(
-                    lambda row: any(
-                        isinstance(event, Mapping)
-                        and event.get("formal_aggressor_determined") is True
-                        and int(event.get("formal_aggressor_order_id", -1))
-                        == int(row["order_id"])
-                        for event in row["trade_events"]
-                    ),
-                    axis=1,
-                )
-                lifecycle = lifecycle.loc[active].copy()
-            if not prestate.empty:
-                prestate_parts.append(prestate)
-            if not lifecycle.empty:
-                lifecycle_parts.append(lifecycle)
-    prestate = pd.concat(prestate_parts, ignore_index=True) if prestate_parts else pd.DataFrame()
-    lifecycle = pd.concat(lifecycle_parts, ignore_index=True) if lifecycle_parts else pd.DataFrame()
-    return prestate, lifecycle
 
 
 def _counts(values: Sequence[object], coordinates: Sequence[object]) -> np.ndarray:
@@ -825,7 +884,9 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
         )
         prestate, lifecycle = _build_shared_artifacts(
-            raw_by_code, window_spec=specs.factor_windows["open5m_v1"]
+            raw_by_code,
+            window_spec=specs.factor_windows["open5m_v1"],
+            workers=int(performance["resources"]["cpu_quota"]),
         )
         if prestate.empty or lifecycle.empty:
             raise ValueError("shared lifecycle/prestate produced no evidence")

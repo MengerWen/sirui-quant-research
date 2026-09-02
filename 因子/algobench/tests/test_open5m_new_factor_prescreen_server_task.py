@@ -4,6 +4,8 @@ import importlib.util
 from pathlib import Path
 import sys
 
+import pytest
+
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SERVER_TASK = REPO_ROOT / "scripts/run_open5m_new_factor_prescreen_server_task.sh"
@@ -85,3 +87,10 @@ def test_runner_query_plan_is_frozen_to_szse_universe_and_minimal_columns() -> N
             "seq", "channel_no", "code", "qty", "data_time", "order_id",
         ),
     }
+
+
+def test_shared_artifact_builder_rejects_nonpositive_worker_count() -> None:
+    runner = _load_runner()
+
+    with pytest.raises(ValueError, match="workers must be positive"):
+        runner._build_shared_artifacts({}, window_spec=object(), workers=0)
