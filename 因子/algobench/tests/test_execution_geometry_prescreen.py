@@ -6,6 +6,7 @@ from algobench.execution_geometry_prescreen import (
     classify_execution_geometry,
     execution_geometry_coverage,
     local_repair_null,
+    local_repair_null_histograms,
     ratio_native_bins,
 )
 
@@ -110,6 +111,23 @@ def test_ratio_bins_zoom_exactly_at_one_and_local_repair_is_deterministic() -> N
     assert sorted(first["repaired_best_qty"].dropna()) == sorted(
         geometry["opponent_best_qty_pre"].dropna()
     )
+
+
+def test_batched_local_repair_histograms_are_deterministic_and_complete() -> None:
+    lifecycle, prestate = _fixtures()
+    geometry = classify_execution_geometry(lifecycle, prestate)
+    seeds = (3, 4, 5)
+
+    first = local_repair_null_histograms(
+        geometry, seeds=seeds, block_seconds=1
+    )
+    second = local_repair_null_histograms(
+        geometry, seeds=seeds, block_seconds=1
+    )
+
+    assert first.shape == (len(seeds), 10)
+    pd.testing.assert_frame_equal(pd.DataFrame(first), pd.DataFrame(second))
+    assert first.sum(axis=1).tolist() == [3, 3, 3]
 
 
 def test_execution_geometry_reports_depletion_penetration_and_direction_coverage() -> None:

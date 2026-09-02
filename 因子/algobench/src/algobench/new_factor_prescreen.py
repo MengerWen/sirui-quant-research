@@ -10,6 +10,12 @@ from typing import Sequence
 import numpy as np
 import pandas as pd
 
+try:
+    from numba import njit, prange
+except ImportError:  # pragma: no cover - production environment includes Numba.
+    njit = None
+    prange = range
+
 
 RAW_BIN_COLUMNS = (
     "candidate_id",
@@ -414,6 +420,119 @@ def last_digit_distribution(price_ticks: Sequence[int] | np.ndarray) -> pd.DataF
     )
 
 
+def _best_price_null_histogram_kernel_impl(
+    price_ticks: np.ndarray,
+    grouped_best_ticks: np.ndarray,
+    sides: np.ndarray,
+    eligible_base: np.ndarray,
+    group_offsets: np.ndarray,
+    seeds: np.ndarray,
+    min_distance_ticks: int,
+) -> np.ndarray:
+    result = np.zeros((len(seeds), 10), dtype=np.int64)
+    for replicate in prange(len(seeds)):
+        np.random.seed(int(seeds[replicate]))
+        shifted_best = grouped_best_ticks.copy()
+        for group_position in range(len(group_offsets) - 1):
+            start = int(group_offsets[group_position])
+            end = int(group_offsets[group_position + 1])
+            for position in range(end - 1, start, -1):
+                other = np.random.randint(start, position + 1)
+                temporary = shifted_best[position]
+                shifted_best[position] = shifted_best[other]
+                shifted_best[other] = temporary
+        for position in range(len(shifted_best)):
+            if not eligible_base[position]:
+                continue
+            best = shifted_best[position]
+            if not np.isfinite(best) or best <= 0:
+                continue
+            price = price_ticks[position]
+            distance = best - price if sides[position] == 0 else price - best
+            if distance >= min_distance_ticks:
+                result[replicate, int(price) % 10] += 1
+    return result
+
+
+_best_price_null_histogram_kernel = (
+    njit(cache=True, nogil=True, parallel=True)(_best_price_null_histogram_kernel_impl)
+    if njit is not None
+    else _best_price_null_histogram_kernel_impl
+)
+
+
+def local_best_price_null_histograms(
+    orders: pd.DataFrame,
+    *,
+    seeds: Sequence[int],
+    block_ms: int,
+    min_distance_ticks: int,
+) -> np.ndarray:
+    """Run all C1.4 local best-price shifts on compact arrays."""
+
+    required = (
+        "date",
+        "code",
+        "side",
+        "ord_type",
+        "ts",
+        "price_tick",
+        "same_side_best_tick_pre",
+        "prestate_observable",
+    )
+    _require_columns(orders, required, name="orders")
+    seed_values = np.asarray(tuple(int(value) for value in seeds), dtype=np.int64)
+    if (
+        int(block_ms) <= 0
+        or int(min_distance_ticks) <= 0
+        or not len(seed_values)
+    ):
+        raise ValueError("positive block, distance, and null seeds are required")
+    frame = orders.copy()
+    timestamp = pd.to_datetime(frame["ts"], errors="coerce")
+    elapsed_ms = (
+        (timestamp - timestamp.dt.normalize()).dt.total_seconds() * 1000.0
+    )
+    frame["_local_block"] = np.floor(elapsed_ms / int(block_ms)).astype(np.int64)
+    frame["_source_position"] = np.arange(len(frame), dtype=np.int64)
+    ordered = frame.sort_values(
+        ["date", "code", "side", "_local_block", "_source_position"],
+        kind="mergesort",
+    )
+    keys = ordered[["date", "code", "side", "_local_block"]].to_numpy()
+    changes = np.flatnonzero(np.any(keys[1:] != keys[:-1], axis=1)) + 1
+    offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            changes.astype(np.int64, copy=False),
+            np.array([len(ordered)], dtype=np.int64),
+        )
+    )
+    side = ordered["side"].astype(str).str.upper()
+    side_codes = np.where(side.eq("B"), 0, 1).astype(np.int8)
+    price = pd.to_numeric(ordered["price_tick"], errors="coerce").to_numpy(
+        dtype=float
+    )
+    eligible_base = (
+        ordered["prestate_observable"].fillna(False).to_numpy(dtype=bool)
+        & ordered["ord_type"].astype(str).str.upper().eq("L").to_numpy()
+        & side.isin(["B", "S"]).to_numpy()
+        & np.isfinite(price)
+        & (price > 0)
+    )
+    return _best_price_null_histogram_kernel(
+        price,
+        pd.to_numeric(
+            ordered["same_side_best_tick_pre"], errors="coerce"
+        ).to_numpy(dtype=float),
+        side_codes,
+        eligible_base,
+        offsets,
+        seed_values,
+        int(min_distance_ticks),
+    )
+
+
 def occupancy_null_quantities(
     orders: pd.DataFrame,
     *,
@@ -498,6 +617,7 @@ __all__ = [
     "divisibility_spectrum",
     "entropy_sufficient_statistics",
     "last_digit_distribution",
+    "local_best_price_null_histograms",
     "matched_stock_day_sufficient_statistics",
     "occupancy_null_quantities",
     "permute_qty_price_within_strata",

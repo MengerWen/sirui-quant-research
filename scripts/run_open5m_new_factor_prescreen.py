@@ -54,7 +54,7 @@ from algobench.event_windows import (  # noqa: E402
 from algobench.execution_geometry_prescreen import (  # noqa: E402
     classify_execution_geometry,
     execution_geometry_coverage,
-    local_repair_null,
+    local_repair_null_histograms,
 )
 from algobench.formal_evaluation_specs import (  # noqa: E402
     load_formal_evaluation_specs,
@@ -69,6 +69,7 @@ from algobench.new_factor_prescreen import (  # noqa: E402
     classify_grid_cells,
     divisibility_spectrum,
     last_digit_distribution,
+    local_best_price_null_histograms,
     occupancy_null_quantities,
     permute_qty_price_within_strata,
     qualify_far_price_orders,
@@ -671,6 +672,23 @@ def _null_diagnostics(
     matrices[("C3.3", "independent_stock_circular_shift")].extend(
         pair_histograms
     )
+    repair_histograms = local_repair_null_histograms(
+        geometry,
+        seeds=seeds,
+        block_seconds=int(c71["local_time_block_seconds"]),
+    )
+    matrices[("C7.1", "local_stock_day_side_repair")].extend(
+        repair_histograms
+    )
+    best_price_histograms = local_best_price_null_histograms(
+        c14_input,
+        seeds=seeds,
+        block_ms=int(c14["local_time_block_ms"]),
+        min_distance_ticks=int(c14["min_distance_ticks"]),
+    )
+    matrices[("C1.4", "local_time_shift_within_strata")].extend(
+        best_price_histograms
+    )
     for replicate in range(int(replicates)):
         seed = int(registry.random_seed) + replicate
 
@@ -698,45 +716,6 @@ def _null_diagnostics(
         )
         matrices[("C1.3", "occupancy_smooth_log_qty")].append(
             divisibility_spectrum(occupancy, divisors=c13["divisors"])["count"].to_numpy(dtype=float)
-        )
-
-        shifted_c14 = c14_input.copy()
-        timestamp = pd.to_datetime(shifted_c14["ts"])
-        elapsed_ms = (timestamp - timestamp.dt.normalize()).dt.total_seconds() * 1000
-        shifted_c14["_block"] = np.floor(
-            elapsed_ms / int(c14["local_time_block_ms"])
-        ).astype("int64")
-        rng = np.random.default_rng(seed)
-        shifted_c14["_source_position"] = np.arange(
-            len(shifted_c14), dtype=np.int64
-        )
-        shifted_c14["_random_order"] = rng.random(len(shifted_c14))
-        strata = ["date", "code", "side", "_block"]
-        target = shifted_c14.sort_values(
-            [*strata, "_source_position"], kind="mergesort"
-        )["_source_position"].to_numpy(dtype=np.int64)
-        shifted_best = shifted_c14.sort_values(
-            [*strata, "_random_order", "_source_position"], kind="mergesort"
-        )["same_side_best_tick_pre"].to_numpy(copy=True)
-        shifted_c14.iloc[
-            target,
-            shifted_c14.columns.get_loc("same_side_best_tick_pre"),
-        ] = shifted_best
-        eligible = qualify_far_price_orders(
-            shifted_c14,
-            min_distance_ticks=int(c14["min_distance_ticks"]),
-        )
-        matrices[("C1.4", "local_time_shift_within_strata")].append(
-            last_digit_distribution(shifted_c14.loc[eligible, "price_tick"])["count"].to_numpy(dtype=float)
-        )
-
-        repaired = local_repair_null(
-            geometry,
-            seed=seed,
-            block_seconds=int(c71["local_time_block_seconds"]),
-        )
-        matrices[("C7.1", "local_stock_day_side_repair")].append(
-            _counts(repaired["null_ratio_bin"], actual["C7.1"][0])
         )
 
     diagnostics: list[Diagnostic] = []

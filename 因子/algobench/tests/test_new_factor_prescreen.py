@@ -20,6 +20,7 @@ from algobench.new_factor_prescreen import (
     divisibility_spectrum,
     entropy_sufficient_statistics,
     last_digit_distribution,
+    local_best_price_null_histograms,
     matched_stock_day_sufficient_statistics,
     occupancy_null_quantities,
     permute_qty_price_within_strata,
@@ -202,6 +203,40 @@ def test_four_grid_cells_divisibility_entropy_and_far_price_boundaries() -> None
     )
     assert far.tolist() == [True, False, True, False, False]
     assert last_digit_distribution([97, 103, 120])["count"].sum() == 3
+
+
+def test_batched_local_best_price_histograms_are_deterministic() -> None:
+    orders = pd.DataFrame(
+        {
+            "date": ["2026-04-01"] * 4,
+            "code": ["000001"] * 4,
+            "side": ["B", "B", "S", "S"],
+            "ord_type": ["L"] * 4,
+            "ts": pd.to_datetime(
+                [
+                    "2026-04-01 09:30:00.000",
+                    "2026-04-01 09:30:00.100",
+                    "2026-04-01 09:30:00.200",
+                    "2026-04-01 09:30:00.300",
+                ]
+            ),
+            "price_tick": [95, 96, 105, 106],
+            "same_side_best_tick_pre": [100, 101, 100, 101],
+            "prestate_observable": [True] * 4,
+        }
+    )
+    seeds = (7, 8, 9)
+
+    first = local_best_price_null_histograms(
+        orders, seeds=seeds, block_ms=1000, min_distance_ticks=3
+    )
+    second = local_best_price_null_histograms(
+        orders, seeds=seeds, block_ms=1000, min_distance_ticks=3
+    )
+
+    np.testing.assert_array_equal(first, second)
+    assert first.shape == (len(seeds), 10)
+    assert np.all(first.sum(axis=1) <= len(orders))
 
 
 def test_occupancy_and_matched_stock_day_statistics_are_deterministic() -> None:

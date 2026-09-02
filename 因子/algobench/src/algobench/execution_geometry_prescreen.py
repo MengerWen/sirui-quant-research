@@ -7,6 +7,12 @@ from collections.abc import Mapping, Sequence
 import numpy as np
 import pandas as pd
 
+try:
+    from numba import njit, prange
+except ImportError:  # pragma: no cover - production environment includes Numba.
+    njit = None
+    prange = range
+
 
 _LIFECYCLE_COLUMNS = (
     "date",
@@ -202,6 +208,126 @@ def ratio_native_bins(values: Sequence[object]) -> np.ndarray:
     return result
 
 
+def _ratio_bucket(ratio: float) -> int:
+    if ratio < 0.5:
+        return 0
+    if ratio < 0.8:
+        return 1
+    if ratio < 0.95:
+        return 2
+    if ratio < 0.99:
+        return 3
+    if ratio < 1.0:
+        return 4
+    if ratio == 1.0:
+        return 5
+    if ratio < 1.01:
+        return 6
+    if ratio < 1.05:
+        return 7
+    if ratio < 1.2:
+        return 8
+    return 9
+
+
+_ratio_bucket_kernel = (
+    njit(cache=True, inline="always")(_ratio_bucket)
+    if njit is not None
+    else _ratio_bucket
+)
+
+
+def _repair_null_histogram_kernel_impl(
+    submit_quantities: np.ndarray,
+    grouped_depths: np.ndarray,
+    group_offsets: np.ndarray,
+    seeds: np.ndarray,
+) -> np.ndarray:
+    result = np.zeros((len(seeds), 10), dtype=np.int64)
+    for replicate in prange(len(seeds)):
+        np.random.seed(int(seeds[replicate]))
+        repaired = grouped_depths.copy()
+        for group_position in range(len(group_offsets) - 1):
+            start = int(group_offsets[group_position])
+            end = int(group_offsets[group_position + 1])
+            for position in range(end - 1, start, -1):
+                other = np.random.randint(start, position + 1)
+                temporary = repaired[position]
+                repaired[position] = repaired[other]
+                repaired[other] = temporary
+        for position in range(len(repaired)):
+            ratio = submit_quantities[position] / repaired[position]
+            result[replicate, _ratio_bucket_kernel(ratio)] += 1
+    return result
+
+
+_repair_null_histogram_kernel = (
+    njit(cache=True, nogil=True, parallel=True)(_repair_null_histogram_kernel_impl)
+    if njit is not None
+    else _repair_null_histogram_kernel_impl
+)
+
+
+def local_repair_null_histograms(
+    geometry: pd.DataFrame,
+    *,
+    seeds: Sequence[int],
+    block_seconds: int,
+) -> np.ndarray:
+    """Run all C7.1 local depth-repair replicates on compact arrays."""
+
+    required = (
+        "date",
+        "code",
+        "side",
+        "submit_ts",
+        "submit_qty",
+        "opponent_best_qty_pre",
+    )
+    _require(geometry, required, name="geometry")
+    seed_values = np.asarray(tuple(int(value) for value in seeds), dtype=np.int64)
+    if int(block_seconds) <= 0 or not len(seed_values):
+        raise ValueError("positive block_seconds and null seeds are required")
+    depth = pd.to_numeric(
+        geometry["opponent_best_qty_pre"], errors="coerce"
+    ).to_numpy(dtype=float)
+    finite = np.isfinite(depth)
+    selected = geometry.loc[finite].copy()
+    if selected.empty:
+        return np.zeros((len(seed_values), 10), dtype=np.int64)
+    timestamp = pd.to_datetime(selected["submit_ts"], errors="coerce")
+    elapsed = (timestamp - timestamp.dt.normalize()).dt.total_seconds()
+    selected["_local_block"] = np.floor(
+        elapsed / int(block_seconds)
+    ).astype(np.int64)
+    selected["_source_position"] = np.arange(len(selected), dtype=np.int64)
+    ordered = selected.sort_values(
+        ["date", "code", "side", "_local_block", "_source_position"],
+        kind="mergesort",
+    )
+    key_frame = ordered[["date", "code", "side", "_local_block"]]
+    changes = np.flatnonzero(
+        np.any(
+            key_frame.iloc[1:].to_numpy()
+            != key_frame.iloc[:-1].to_numpy(),
+            axis=1,
+        )
+    ) + 1
+    offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            changes.astype(np.int64, copy=False),
+            np.array([len(ordered)], dtype=np.int64),
+        )
+    )
+    return _repair_null_histogram_kernel(
+        pd.to_numeric(ordered["submit_qty"]).to_numpy(dtype=float),
+        pd.to_numeric(ordered["opponent_best_qty_pre"]).to_numpy(dtype=float),
+        offsets,
+        seed_values,
+    )
+
+
 def local_repair_null(
     geometry: pd.DataFrame,
     *,
@@ -276,5 +402,6 @@ __all__ = [
     "classify_execution_geometry",
     "execution_geometry_coverage",
     "local_repair_null",
+    "local_repair_null_histograms",
     "ratio_native_bins",
 ]
