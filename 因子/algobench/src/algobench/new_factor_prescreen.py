@@ -205,6 +205,38 @@ def _require_columns(frame: pd.DataFrame, columns: Sequence[str], *, name: str) 
         raise ValueError(f"{name} is missing required columns: {missing}")
 
 
+def _factorized_group_order(
+    keys: Sequence[Sequence[object] | np.ndarray | pd.Series],
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return a stable lexicographic order and contiguous group offsets."""
+
+    if not keys:
+        raise ValueError("group keys must not be empty")
+    size = len(keys[0])
+    if any(len(values) != size for values in keys):
+        raise ValueError("group keys must have equal lengths")
+    codes = tuple(
+        pd.factorize(values, sort=True, use_na_sentinel=False)[0].astype(
+            np.int64, copy=False
+        )
+        for values in keys
+    )
+    source_positions = np.arange(size, dtype=np.int64)
+    order = np.lexsort((source_positions, *reversed(codes)))
+    changes = np.zeros(max(0, size - 1), dtype=bool)
+    for values in codes:
+        ordered = values[order]
+        changes |= ordered[1:] != ordered[:-1]
+    offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            (np.flatnonzero(changes) + 1).astype(np.int64, copy=False),
+            np.array([size], dtype=np.int64),
+        )
+    )
+    return order.astype(np.int64, copy=False), offsets
+
+
 def permute_qty_price_within_strata(
     orders: pd.DataFrame,
     *,
@@ -474,23 +506,12 @@ def qty_price_null_histograms(
         or float(notional_relative_tolerance) < 0
     ):
         raise ValueError("C1.1 null seeds, grids, and tolerance are invalid")
-    frame = orders.copy()
-    frame["_source_position"] = np.arange(len(frame), dtype=np.int64)
-    ordered = frame.sort_values(
-        [*strata, "_source_position"], kind="mergesort"
-    )
-    keys = ordered[list(strata)].astype(str).to_numpy()
-    changes = np.flatnonzero(np.any(keys[1:] != keys[:-1], axis=1)) + 1
-    offsets = np.concatenate(
-        (
-            np.array([0], dtype=np.int64),
-            changes.astype(np.int64, copy=False),
-            np.array([len(ordered)], dtype=np.int64),
-        )
+    order, offsets = _factorized_group_order(
+        tuple(orders[column] for column in strata)
     )
     return _qty_price_null_histogram_kernel(
-        pd.to_numeric(ordered["qty"], errors="coerce").to_numpy(dtype=float),
-        pd.to_numeric(ordered["price"], errors="coerce").to_numpy(dtype=float),
+        pd.to_numeric(orders["qty"], errors="coerce").to_numpy(dtype=float)[order],
+        pd.to_numeric(orders["price"], errors="coerce").to_numpy(dtype=float)[order],
         offsets,
         seed_values,
         shares,
@@ -740,34 +761,22 @@ def local_best_price_null_histograms(
         or not len(seed_values)
     ):
         raise ValueError("positive block, distance, and null seeds are required")
-    frame = orders.copy()
-    timestamp = pd.to_datetime(frame["ts"], errors="coerce")
+    timestamp = pd.to_datetime(orders["ts"], errors="coerce")
     elapsed_ms = (
         (timestamp - timestamp.dt.normalize()).dt.total_seconds() * 1000.0
     )
-    frame["_local_block"] = np.floor(elapsed_ms / int(block_ms)).astype(np.int64)
-    frame["_source_position"] = np.arange(len(frame), dtype=np.int64)
-    ordered = frame.sort_values(
-        ["date", "code", "side", "_local_block", "_source_position"],
-        kind="mergesort",
+    blocks = np.floor(elapsed_ms / int(block_ms)).astype(np.int64)
+    order, offsets = _factorized_group_order(
+        (orders["date"], orders["code"], orders["side"], blocks)
     )
-    keys = ordered[["date", "code", "side", "_local_block"]].to_numpy()
-    changes = np.flatnonzero(np.any(keys[1:] != keys[:-1], axis=1)) + 1
-    offsets = np.concatenate(
-        (
-            np.array([0], dtype=np.int64),
-            changes.astype(np.int64, copy=False),
-            np.array([len(ordered)], dtype=np.int64),
-        )
-    )
-    side = ordered["side"].astype(str).str.upper()
+    side = orders["side"].iloc[order].astype(str).str.upper()
     side_codes = np.where(side.eq("B"), 0, 1).astype(np.int8)
-    price = pd.to_numeric(ordered["price_tick"], errors="coerce").to_numpy(
+    price = pd.to_numeric(orders["price_tick"], errors="coerce").to_numpy(
         dtype=float
-    )
+    )[order]
     eligible_base = (
-        ordered["prestate_observable"].fillna(False).to_numpy(dtype=bool)
-        & ordered["ord_type"].astype(str).str.upper().eq("L").to_numpy()
+        orders["prestate_observable"].fillna(False).to_numpy(dtype=bool)[order]
+        & orders["ord_type"].iloc[order].astype(str).str.upper().eq("L").to_numpy()
         & side.isin(["B", "S"]).to_numpy()
         & np.isfinite(price)
         & (price > 0)
@@ -775,8 +784,8 @@ def local_best_price_null_histograms(
     return _best_price_null_histogram_kernel(
         price,
         pd.to_numeric(
-            ordered["same_side_best_tick_pre"], errors="coerce"
-        ).to_numpy(dtype=float),
+            orders["same_side_best_tick_pre"], errors="coerce"
+        ).to_numpy(dtype=float)[order],
         side_codes,
         eligible_base,
         offsets,
@@ -882,26 +891,13 @@ def occupancy_divisibility_null_histograms(
         or np.any(divisor_values <= 0)
     ):
         raise ValueError("occupancy null seeds, bounds, or divisors are invalid")
-    frame = orders.copy()
-    frame["_source_position"] = np.arange(len(frame), dtype=np.int64)
-    ordered = frame.sort_values(
-        ["board", "side", "_source_position"], kind="mergesort"
+    order, offsets = _factorized_group_order(
+        (orders["board"], orders["side"])
     )
-    board = ordered["board"].astype(str).to_numpy()
-    side = ordered["side"].astype(str).to_numpy()
-    changes = np.flatnonzero(
-        (board[1:] != board[:-1]) | (side[1:] != side[:-1])
-    ) + 1
-    offsets = np.concatenate(
-        (
-            np.array([0], dtype=np.int64),
-            changes.astype(np.int64, copy=False),
-            np.array([len(ordered)], dtype=np.int64),
-        )
-    )
-    quantities = pd.to_numeric(ordered["qty"], errors="coerce").to_numpy(
+    board = orders["board"].astype(str).to_numpy()[order]
+    quantities = pd.to_numeric(orders["qty"], errors="coerce").to_numpy(
         dtype=float
-    )
+    )[order]
     if not (np.isfinite(quantities) & (quantities > 0)).all():
         raise ValueError("occupancy strata require positive finite quantities")
     log_quantities = np.log(quantities)

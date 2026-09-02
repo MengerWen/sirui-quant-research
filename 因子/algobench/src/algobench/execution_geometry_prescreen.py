@@ -297,32 +297,40 @@ def local_repair_null_histograms(
         return np.zeros((len(seed_values), 10), dtype=np.int64)
     timestamp = pd.to_datetime(selected["submit_ts"], errors="coerce")
     elapsed = (timestamp - timestamp.dt.normalize()).dt.total_seconds()
-    selected["_local_block"] = np.floor(
-        elapsed / int(block_seconds)
-    ).astype(np.int64)
-    selected["_source_position"] = np.arange(len(selected), dtype=np.int64)
-    ordered = selected.sort_values(
-        ["date", "code", "side", "_local_block", "_source_position"],
-        kind="mergesort",
-    )
-    key_frame = ordered[["date", "code", "side", "_local_block"]]
+    blocks = np.floor(elapsed / int(block_seconds)).astype(np.int64).to_numpy()
+    dates = pd.factorize(
+        selected["date"], sort=True, use_na_sentinel=False
+    )[0].astype(np.int64, copy=False)
+    codes = pd.factorize(
+        selected["code"], sort=True, use_na_sentinel=False
+    )[0].astype(np.int64, copy=False)
+    sides = pd.factorize(
+        selected["side"], sort=True, use_na_sentinel=False
+    )[0].astype(np.int64, copy=False)
+    source_positions = np.arange(len(selected), dtype=np.int64)
+    order = np.lexsort((source_positions, blocks, sides, codes, dates))
+    ordered_dates = dates[order]
+    ordered_codes = codes[order]
+    ordered_sides = sides[order]
+    ordered_blocks = blocks[order]
     changes = np.flatnonzero(
-        np.any(
-            key_frame.iloc[1:].to_numpy()
-            != key_frame.iloc[:-1].to_numpy(),
-            axis=1,
-        )
+        (ordered_dates[1:] != ordered_dates[:-1])
+        | (ordered_codes[1:] != ordered_codes[:-1])
+        | (ordered_sides[1:] != ordered_sides[:-1])
+        | (ordered_blocks[1:] != ordered_blocks[:-1])
     ) + 1
     offsets = np.concatenate(
         (
             np.array([0], dtype=np.int64),
             changes.astype(np.int64, copy=False),
-            np.array([len(ordered)], dtype=np.int64),
+            np.array([len(selected)], dtype=np.int64),
         )
     )
     return _repair_null_histogram_kernel(
-        pd.to_numeric(ordered["submit_qty"]).to_numpy(dtype=float),
-        pd.to_numeric(ordered["opponent_best_qty_pre"]).to_numpy(dtype=float),
+        pd.to_numeric(selected["submit_qty"]).to_numpy(dtype=float)[order],
+        pd.to_numeric(selected["opponent_best_qty_pre"]).to_numpy(dtype=float)[
+            order
+        ],
         offsets,
         seed_values,
     )
