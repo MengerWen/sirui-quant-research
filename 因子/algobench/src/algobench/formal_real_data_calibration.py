@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from pathlib import Path
+import time
 from types import MappingProxyType
 from typing import Mapping, Sequence
 
 import numpy as np
+import pandas as pd
 
 
 @dataclass(frozen=True)
@@ -283,3 +286,341 @@ def reject_forbidden_calibration_config(config: Mapping[str, object]) -> None:
                 visit(child, (*path, str(index)))
 
     visit(config, ())
+
+
+def collect_stock_day_calibration_primitives(
+    artifacts: object,
+    *,
+    scorer_scores: Mapping[str, np.ndarray],
+    scorer_observable: Mapping[str, np.ndarray],
+) -> Mapping[str, np.ndarray]:
+    """Collect the parameter-estimation samples already implied by one replay."""
+
+    lifecycle = artifacts.lifecycle
+    event_prestate = artifacts.event_prestate
+    order_prestate = artifacts.order_prestate
+    result: dict[str, np.ndarray] = {}
+
+    def observed_score(name: str) -> np.ndarray:
+        values = np.asarray(scorer_scores[name], dtype=np.float64)
+        observed = np.asarray(scorer_observable[name], dtype=bool)
+        return values[observed & np.isfinite(values)]
+
+    result["f31.bottleneck_quality"] = observed_score("f31_hcrun_c")
+    f40_score = observed_score("f40_iceberg_c")
+    result["f40.best_candidate_weight"] = f40_score[f40_score > 0.0]
+    response = np.maximum(
+        np.asarray(scorer_scores["f42_bq_own_c"], dtype=np.float64),
+        np.asarray(scorer_scores["f42_bq_opp_c"], dtype=np.float64),
+    )
+    response_observed = np.asarray(
+        scorer_observable["f42_bq_own_c"], dtype=bool
+    ) & np.asarray(scorer_observable["f42_bq_opp_c"], dtype=bool)
+    result["f42.best_candidate_response"] = response[
+        response_observed & np.isfinite(response) & (response > 0.0)
+    ]
+
+    pair_frames: list[pd.DataFrame] = []
+    reduction = getattr(artifacts.pair_candidates, "_pair_reduction_result", None)
+    local_best = getattr(reduction, "local_best", {})
+    if isinstance(local_best, Mapping):
+        pair_frames.extend(
+            value for value in local_best.values() if isinstance(value, pd.DataFrame) and not value.empty
+        )
+    if pair_frames:
+        pairs = pd.concat(pair_frames, ignore_index=True).drop_duplicates(
+            ["cancel_order_id", "cancel_seq", "replacement_order_id"],
+            keep="first",
+        )
+        cancel_rows = event_prestate.loc[
+            event_prestate["event_leg"].astype(str).eq("cancel"),
+            ["action_order_id", "seq", "qty_ahead_pre"],
+        ].copy()
+        old_ahead = {
+            (int(row.action_order_id), int(row.seq)): float(row.qty_ahead_pre)
+            for row in cancel_rows.itertuples(index=False)
+            if pd.notna(row.qty_ahead_pre) and float(row.qty_ahead_pre) >= 0.0
+        }
+        submit_rows = order_prestate.loc[
+            order_prestate["event_leg"].astype(str).eq("order"),
+            ["action_order_id", "qty_ahead_pre"],
+        ]
+        new_ahead = {
+            int(row.action_order_id): float(row.qty_ahead_pre)
+            for row in submit_rows.itertuples(index=False)
+            if pd.notna(row.qty_ahead_pre) and float(row.qty_ahead_pre) >= 0.0
+        }
+        queue: list[float] = []
+        price: list[float] = []
+        for row in pairs.itertuples(index=False):
+            old = old_ahead.get((int(row.cancel_order_id), int(row.cancel_seq)))
+            new = new_ahead.get(int(row.replacement_order_id))
+            directed = float(getattr(row, "directed_price_change_ticks", np.nan))
+            if old is not None and new is not None and old > 0.0 and new < old:
+                queue.append((old - new) / old)
+            if np.isfinite(directed) and directed > 0.0:
+                price.append(directed)
+        result["f16.queue_improvement"] = np.asarray(queue, dtype=np.float64)
+        result["f16.price_priority_ticks"] = np.asarray(price, dtype=np.float64)
+    else:
+        result["f16.queue_improvement"] = np.asarray([], dtype=np.float64)
+        result["f16.price_priority_ticks"] = np.asarray([], dtype=np.float64)
+
+    ordered = lifecycle.sort_values(["side", "submit_seq"], kind="mergesort")
+    old = ordered.iloc[:-1]
+    new = ordered.iloc[1:]
+    if len(old):
+        old_trade_ts = pd.to_datetime(old["last_trade_ts"], errors="coerce")
+        new_submit_ts = pd.to_datetime(new["submit_ts"], errors="coerce")
+        old_price = pd.to_numeric(old["submit_price_tick"], errors="coerce").to_numpy(dtype=np.float64)
+        new_price = pd.to_numeric(new["submit_price_tick"], errors="coerce").to_numpy(dtype=np.float64)
+        old_seq = pd.to_numeric(old["last_trade_seq"], errors="coerce").to_numpy(dtype=np.float64)
+        new_seq = pd.to_numeric(new["submit_seq"], errors="coerce").to_numpy(dtype=np.float64)
+        valid = (
+            old["side"].astype(str).to_numpy() == new["side"].astype(str).to_numpy()
+        ) & old["ord_type"].astype(str).str.upper().eq("L").to_numpy() & new[
+            "ord_type"
+        ].astype(str).str.upper().eq("L").to_numpy() & ~old_trade_ts.isna().to_numpy() & (
+            new_submit_ts.to_numpy() >= old_trade_ts.to_numpy()
+        ) & np.isfinite(old_price) & np.isfinite(new_price) & np.isfinite(old_seq) & np.isfinite(new_seq)
+        positions = np.flatnonzero(valid)
+        gaps = (
+            new_submit_ts.iloc[positions].to_numpy(dtype="datetime64[ns]")
+            - old_trade_ts.iloc[positions].to_numpy(dtype="datetime64[ns]")
+        ).astype("timedelta64[ns]").astype(np.float64) / 1_000_000_000.0
+        events = np.maximum(new_seq[positions] - old_seq[positions], 0.0)
+        raw_units_per_tick = float(
+            getattr(getattr(artifacts, "quote_tick_metadata", None), "raw_units_per_tick", 1.0)
+        )
+        prices = np.abs(new_price[positions] - old_price[positions]) / max(raw_units_per_tick, 1.0)
+        result["f40.episode_gap_seconds"] = gaps
+        result["f40.episode_gap_events"] = events
+        result["f40.search_gap_seconds"] = gaps
+        result["f40.search_gap_events"] = events
+        result["f40.price_distance_ticks"] = prices
+        run_lengths: list[float] = []
+        current = 0
+        previous = -2
+        for position in positions:
+            if position == previous + 1:
+                current += 1
+            else:
+                if current:
+                    run_lengths.append(float(current))
+                current = 1
+            previous = int(position)
+        if current:
+            run_lengths.append(float(current))
+        result["f40.path_transitions"] = np.asarray(run_lengths, dtype=np.float64)
+
+    order_rows = order_prestate.loc[
+        order_prestate["event_leg"].astype(str).eq("order")
+    ].copy()
+    result["f85.best_opponent_depth.global"] = pd.to_numeric(
+        order_rows["opponent_best_qty_pre"], errors="coerce"
+    ).to_numpy(dtype=np.float64)
+    result["z12.bid_depth.global"] = pd.to_numeric(
+        order_rows["bid_depth_topn_pre"], errors="coerce"
+    ).to_numpy(dtype=np.float64)
+    result["z12.ask_depth.global"] = pd.to_numeric(
+        order_rows["ask_depth_topn_pre"], errors="coerce"
+    ).to_numpy(dtype=np.float64)
+
+    event_rows = event_prestate.sort_values("event_pos", kind="mergesort")
+    bid_depth = pd.to_numeric(event_rows["bid_depth_topn_pre"], errors="coerce").to_numpy(dtype=np.float64)
+    ask_depth = pd.to_numeric(event_rows["ask_depth_topn_pre"], errors="coerce").to_numpy(dtype=np.float64)
+    depletion = np.concatenate(
+        [
+            np.maximum(bid_depth[:-1] - bid_depth[1:], 0.0),
+            np.maximum(ask_depth[:-1] - ask_depth[1:], 0.0),
+        ]
+    ) if len(event_rows) > 1 else np.asarray([], dtype=np.float64)
+    result["p03.depletion"] = depletion[depletion > 0.0]
+    microprice = pd.to_numeric(
+        event_rows["microprice_tick_pre"], errors="coerce"
+    )
+    timestamps = pd.to_datetime(event_rows["ts"], errors="coerce")
+    valid_time = ~timestamps.isna()
+    if valid_time.any():
+        series = pd.Series(
+            microprice[valid_time].to_numpy(dtype=np.float64),
+            index=pd.DatetimeIndex(timestamps[valid_time]),
+        )
+        variance = series.rolling("32s", min_periods=2).var(ddof=0)
+        elapsed = variance.index - variance.index[0]
+        complete = elapsed >= pd.Timedelta(seconds=32)
+        result["z09.v32"] = variance.to_numpy(dtype=np.float64)[complete]
+    else:
+        result["z09.v32"] = np.asarray([], dtype=np.float64)
+    return MappingProxyType(
+        {
+            name: np.asarray(values, dtype=np.float64)[
+                np.isfinite(np.asarray(values, dtype=np.float64))
+                & (np.asarray(values, dtype=np.float64) >= 0.0)
+            ]
+            for name, values in result.items()
+        }
+    )
+
+
+@dataclass(frozen=True)
+class CalibrationStageAConsumer:
+    """Compute and atomically publish one final scorer-code fragment per stock-day."""
+
+    cfg: object
+    engine_output_root: Path
+    scratch_root: Path
+    preregister_path: Path
+    frozen_parameters_path: Path
+    codebook: object
+    identity: Mapping[str, object]
+    window_spec: object
+    event_replay_mode: str = "legacy"
+    response_execution_mode: str = "optimized"
+    pair_scoring_mode: str = "stream"
+
+    def __call__(self, item):
+        from snapshot.scheduler import ConsumerOutput, update_worker_progress
+
+        from .data import events_from_tables
+        from .formal_calibration_scratch import write_stage_a_fragment
+        from .formal_panel import (
+            _cached_engine,
+            assert_szse_codes,
+            assert_szse_extracted_frame,
+        )
+        from .historical_baselines import load_hist_baseline_bundle
+
+        started = time.perf_counter()
+        assert_szse_codes((item.code,), label="calibration scheduler task")
+        for table_name, frame in (
+            ("order", item.order),
+            ("trade", item.trade),
+            ("cancel", item.cancel),
+        ):
+            assert_szse_extracted_frame(
+                frame, expected_code=item.code, table=table_name
+            )
+        event_started = time.perf_counter()
+        events = events_from_tables(
+            item.order,
+            item.trade,
+            item.cancel,
+            self.cfg,
+            continuous_only=False,
+            passthrough_vendor_side=True,
+        )
+        event_seconds = time.perf_counter() - event_started
+        engine = _cached_engine(
+            str(Path(self.engine_output_root).resolve()),
+            str(Path(self.preregister_path).resolve()),
+            str(Path(self.frozen_parameters_path).resolve()),
+            "all",
+            "full",
+            self.pair_scoring_mode,
+            self.event_replay_mode,
+            self.response_execution_mode,
+            self.window_spec,
+            False,
+            3.11,
+            None,
+            0.10,
+            None,
+            1.0,
+            "",
+            "",
+            True,
+        )
+        baseline_started = time.perf_counter()
+        baselines = load_hist_baseline_bundle(
+            self.engine_output_root,
+            date=item.date,
+            code=item.code,
+            window_spec=self.window_spec,
+            required_kinds=engine.historical_baseline_kinds,
+        )
+        baseline_seconds = time.perf_counter() - baseline_started
+        result = engine.run_stock_day(
+            events,
+            code=item.code,
+            date=item.date,
+            historical_baselines=baselines,
+        )
+        if result.order_ids is None:
+            raise RuntimeError("calibration engine did not return order scores")
+        scorer_values = {
+            member: np.where(
+                np.asarray(result.order_observable[member], dtype=bool),
+                np.asarray(result.order_scores[member], dtype=np.float64),
+                np.nan,
+            )
+            for member in self.codebook.member_order
+        }
+        primitive_samples = {
+            name: (
+                np.ceil(np.asarray(values, dtype=np.float64) * self.codebook.bins)
+                / self.codebook.bins
+                if name
+                in {
+                    "f31.bottleneck_quality",
+                    "f40.best_candidate_weight",
+                    "f42.best_candidate_response",
+                    "f16.queue_improvement",
+                }
+                else values
+            )
+            for name, values in result.calibration_primitives.items()
+        }
+        serialization_started = time.perf_counter()
+        manifest = write_stage_a_fragment(
+            Path(self.scratch_root)
+            / "stage_a"
+            / f"date={item.date}"
+            / f"code={str(item.code).zfill(6)}.parquet",
+            date=item.date,
+            code=item.code,
+            order_ids=result.order_ids,
+            scorer_values=scorer_values,
+            codebook=self.codebook,
+            primitives=pd.DataFrame(index=range(len(result.order_ids))),
+            primitive_samples=primitive_samples,
+            identity={
+                **dict(self.identity),
+                "input_rows": {
+                    "order": int(len(item.order)),
+                    "trade": int(len(item.trade)),
+                    "cancel": int(len(item.cancel)),
+                },
+            },
+        )
+        serialization_seconds = time.perf_counter() - serialization_started
+        if result.pair_candidates is not None:
+            result.pair_candidates.close(remove_owned_staging=True)
+        update_worker_progress(
+            event_type="consumer_progress",
+            immediate=True,
+            phase="calibration_stage_a_complete",
+            date=item.date,
+            code=item.code,
+            order_rows=int(len(result.order_ids)),
+        )
+        return ConsumerOutput(
+            artifact_paths=(str(manifest.path), str(manifest.payload["fragment_path"])),
+            payload={
+                "manifest_path": str(manifest.path),
+                "date": str(item.date),
+                "code": str(item.code).zfill(6),
+                "rows": {
+                    "order": int(len(item.order)),
+                    "trade": int(len(item.trade)),
+                    "cancel": int(len(item.cancel)),
+                    "scored_order": int(len(result.order_ids)),
+                },
+                "event_seconds": event_seconds,
+                "baseline_seconds": baseline_seconds,
+                "serialization_seconds": serialization_seconds,
+                "worker_seconds": time.perf_counter() - started,
+                "phase_seconds": dict(result.phase_seconds),
+                "scorer_phase_seconds": dict(result.scorer_phase_seconds),
+            },
+        )

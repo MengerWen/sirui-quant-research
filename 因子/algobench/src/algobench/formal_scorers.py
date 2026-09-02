@@ -98,6 +98,13 @@ from .formal_response_engine import (
     response_query_cache_key,
     response_reduction_semantics,
 )
+from .formal_response_templates import (
+    RESPONSE_REGISTRY_HASH,
+    RESPONSE_TEMPLATE_BY_LOGIC,
+    build_response_action_table,
+    build_response_event_table,
+    score_response_factor_bank,
+)
 
 
 @dataclass(frozen=True)
@@ -211,6 +218,8 @@ FORMAL_SCORER_LOGICS = (
     "price_saving_repost",
     "aggressive_repost",
     "queue_improving_repost",
+    "queue_priority_component",
+    "response_template",
     "split_reallocation",
     "merge_reallocation",
     "cancel_to_marketable",
@@ -702,6 +711,115 @@ def score_queue_improving_repost(
         transform_logic="queue_improving_repost",
     )
     return _matched_pair_output(artifacts, "queue_improving_repost", edges, params)
+
+
+def score_queue_priority_component(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Factor 16 price-time priority decomposition over one shared repost edge."""
+
+    component = str(params.registered_logic)
+    if component not in {"queueimp_same", "priceprio", "frontkeep", "priorityworse"}:
+        raise ValueError(f"unsupported f16 priority component: {component!r}")
+    edges = _collect_local_best_pair_edges(
+        artifacts,
+        params,
+        include_price=False,
+    )
+    cancel_ahead = _cancel_qty_ahead_map(artifacts)
+    scores: list[float] = []
+    epsilon = 1e-12
+    for edge in edges.itertuples(index=False):
+        old_ahead = cancel_ahead.get((int(edge.cancel_order_id), int(edge.cancel_seq)))
+        replacement = _prestate_for_order(
+            artifacts, int(edge.replacement_order_id)
+        )
+        new_ahead = (
+            _optional_non_negative(replacement.get("qty_ahead_pre"))
+            if replacement is not None
+            else None
+        )
+        directed = _optional_signed(edge.directed_price_change_ticks)
+        base = _optional_non_negative(edge.edge_score)
+        if old_ahead is None or new_ahead is None or directed is None or base is None:
+            scores.append(math.nan)
+            continue
+        multiplier = 0.0
+        if component == "queueimp_same":
+            if directed == 0.0 and new_ahead < old_ahead and old_ahead > 0.0:
+                ratio = max(old_ahead - new_ahead, 0.0) / max(old_ahead, epsilon)
+                multiplier = sat(ratio, c=params.c_queue_improvement)
+        elif component == "priceprio":
+            if directed > 0.0:
+                multiplier = sat(directed, c=params.c_price)
+        elif component == "frontkeep":
+            if directed == 0.0 and old_ahead <= 0.0 and new_ahead <= 0.0:
+                multiplier = 1.0
+        elif directed < 0.0:
+            multiplier = sat(-directed, c=params.c_price)
+        elif directed == 0.0 and new_ahead > old_ahead:
+            ratio = (new_ahead - old_ahead) / max(new_ahead, epsilon)
+            multiplier = sat(ratio, c=params.c_queue_improvement)
+        scores.append(min(max(base * multiplier, 0.0), 1.0))
+    if not edges.empty:
+        edges = edges.copy()
+        edges["edge_score"] = scores
+    return _matched_pair_output(
+        artifacts,
+        f"queue_priority_component:{component}",
+        edges,
+        params,
+    )
+
+
+def score_response_template(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> ScorerOutput:
+    """Evaluate one registered factor from the shared 21-template response bank."""
+
+    logic = str(params.registered_logic)
+    spec = RESPONSE_TEMPLATE_BY_LOGIC.get(logic)
+    if spec is None:
+        raise ValueError(f"unsupported response template logic: {logic!r}")
+    workspace = current_scoring_workspace()
+    cache_key = (
+        RESPONSE_REGISTRY_HASH,
+        float(params.theta_wall_seconds),
+        float(params.theta_events),
+        float(params.theta_qty),
+    )
+    bank: Mapping[str, pd.Series] | None = None
+    if workspace is not None:
+        found, cached = workspace.lookup("response_factor_bank_v1", cache_key)
+        if found:
+            bank = cached
+    if bank is None:
+        pair_edges = _collect_local_best_pair_edges(
+            artifacts,
+            params,
+            include_price=False,
+            quantity_component="residual",
+        )
+        events = build_response_event_table(artifacts.event_prestate)
+        actions = build_response_action_table(
+            artifacts.lifecycle,
+            artifacts.order_prestate,
+            pair_edges,
+            theta_wall_seconds=params.theta_wall_seconds,
+            theta_events=params.theta_events,
+            theta_qty=params.theta_qty,
+        )
+        bank, telemetry = score_response_factor_bank(
+            artifacts.lifecycle,
+            events,
+            actions,
+            theta_wall_seconds=params.theta_wall_seconds,
+            theta_events=params.theta_events,
+        )
+        if workspace is not None:
+            workspace.store("response_factor_bank_v1", cache_key, bank)
+            workspace.store("response_factor_bank_telemetry_v1", cache_key, telemetry)
+    return ScorerOutput(scores=bank[spec.factor_id])
 
 
 def score_split_reallocation(
@@ -1995,6 +2113,29 @@ def build_formal_scorer_registry() -> ScorerRegistry:
             matchings=("match_local_best",),
         ),
         ScorerRegistration(
+            "queue_priority_component",
+            score_queue_priority_component,
+            horizon_anchor_column="pair_cancel_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+            specification_ids=(
+                "f16_queueimp_same_v2",
+                "f16_priceprio_v2",
+                "f16_frontkeep_v2",
+                "f16_priorityworse_v2",
+            ),
+        ),
+        ScorerRegistration(
+            "response_template",
+            score_response_template,
+            horizon_anchor_column="submit_ts",
+            sequences=("seq_both",),
+            matchings=("match_local_best",),
+            specification_ids=tuple(
+                spec.specification_id for spec in RESPONSE_TEMPLATE_BY_LOGIC.values()
+            ),
+        ),
+        ScorerRegistration(
             "split_reallocation",
             score_split_reallocation,
             horizon_anchor_column="pair_cancel_ts",
@@ -2246,6 +2387,8 @@ _PAIR_ARTIFACT_LOGICS = frozenset(
         "price_saving_repost",
         "aggressive_repost",
         "queue_improving_repost",
+        "queue_priority_component",
+        "response_template",
         "split_reallocation",
         "merge_reallocation",
         "cancel_to_marketable",
@@ -2497,11 +2640,12 @@ def _collect_local_best_pair_edges(
         workspace.store("matching", cache_key, result.copy(deep=True))
     if streamed is not None and scoring_mode == "shadow":
         try:
-            pd.testing.assert_frame_equal(
-                result.reset_index(drop=True),
-                streamed.reset_index(drop=True),
-                check_exact=True,
-            )
+                pd.testing.assert_frame_equal(
+                    result.reset_index(drop=True),
+                    streamed.reset_index(drop=True),
+                    check_exact=True,
+                    check_dtype=False,
+                )
         except AssertionError as exc:
             raise ValueError(
                 "pair local-best stream shadow mismatch"

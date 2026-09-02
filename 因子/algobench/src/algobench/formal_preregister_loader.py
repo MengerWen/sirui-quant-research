@@ -161,6 +161,7 @@ class CountProxyRegistry:
     aggregation_scope: tuple[str, ...]
     denominator: str
     projections: tuple[str, ...]
+    source_projections: Mapping[str, tuple[str, ...]]
     scorers: tuple[str, ...]
     diagnostics: tuple[str, ...]
     consensus: tuple[str, ...]
@@ -249,6 +250,27 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
     )
     scorers = tuple(source_records)
     diagnostics = tuple(diagnostic_sources)
+    source_projection_raw = raw.get("source_projections", {})
+    if not isinstance(source_projection_raw, Mapping):
+        raise ValueError("source_projections must be a mapping")
+    unknown_projection_sources = sorted(set(source_projection_raw).difference(scorers))
+    if unknown_projection_sources:
+        raise ValueError(
+            "source_projections contains unknown scorers: "
+            + ", ".join(unknown_projection_sources)
+        )
+    source_projections = {
+        scorer: _string_tuple(
+            source_projection_raw.get(scorer, projections),
+            f"source_projections.{scorer}",
+        )
+        for scorer in scorers
+    }
+    for scorer, selected in source_projections.items():
+        if any(value not in projections for value in selected):
+            raise ValueError(
+                f"source projections for {scorer} must be drawn from {projections}"
+            )
     consensus, consensus_factor_ids = _numbered_definitions(
         raw.get("consensus"),
         "consensus",
@@ -265,8 +287,40 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
     purposes, purpose_factor_ids = _numbered_definitions(
         raw.get("purposes"), "purposes", start=98, layer="L5"
     )
-    if len(scorers) != 50 or len(diagnostics) != 5:
-        raise ValueError("count proxy source inventory must be 50 formal + 5 diagnostic")
+    expected_scorers = (
+        FORMAL_SCORER_MEMBER_ORDER
+        if schema_version == COUNT_PROXY_REAL_DATA_SCHEMA_VERSION
+        else None
+    )
+    if (
+        (expected_scorers is not None and scorers != expected_scorers)
+        or (expected_scorers is None and len(scorers) != 50)
+        or len(diagnostics) != 5
+    ):
+        required = "the final 63-member order" if expected_scorers is not None else "50 formal"
+        raise ValueError(
+            f"count proxy source inventory must be {required} + 5 diagnostic"
+        )
+    if schema_version == COUNT_PROXY_REAL_DATA_SCHEMA_VERSION:
+        response_members = {
+            scorer
+            for scorer in FORMAL_SCORER_MEMBER_ORDER
+            if scorer.endswith(("_eventmatch_c", "_targetrepair_c"))
+        }
+        if len(response_members) != 21:
+            raise RuntimeError("formal response member inventory must contain 21 templates")
+        invalid_response_projections = {
+            scorer: selected
+            for scorer, selected in source_projections.items()
+            if (
+                selected != (("buy", "sell") if scorer in response_members else projections)
+            )
+        }
+        if invalid_response_projections:
+            raise ValueError(
+                "v4 source projections must be buy/sell for the 21 response templates "
+                "and all five directions for every other scorer"
+            )
     if len(contexts) != 28 or len(states) != 12 or len(purposes) != 36:
         raise ValueError("count proxy context/state/purpose inventory mismatch")
     expected_consensus_count = 4 if schema_version == COUNT_PROXY_SCHEMA_VERSION else 5
@@ -305,7 +359,7 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
         if isinstance(row, Mapping)
     }
     selected_record_ids = (*source_records.values(), *diagnostic_sources.values())
-    if len(set(selected_record_ids)) != 55:
+    if len(set(selected_record_ids)) != len(scorers) + len(diagnostics):
         raise ValueError("count proxy source record ids must be unique")
     for record_id in selected_record_ids:
         row = record_by_id.get(record_id)
@@ -323,7 +377,7 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
         source_factor_id = _annotated_source_factor_id(
             scorer, str(source_record["base_factor_id"])
         )
-        for projection in projections:
+        for projection in source_projections[scorer]:
             manifest.append(
                 {
                     "factor_id": f"{source_factor_id}__side_{projection}{suffix}",
@@ -517,6 +571,7 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
         aggregation_scope=aggregation_scope,
         denominator=denominator,
         projections=projections,
+        source_projections=MappingProxyType(dict(source_projections)),
         scorers=scorers,
         diagnostics=diagnostics,
         consensus=consensus,
@@ -864,9 +919,51 @@ def _load(path: Path, *, seen: frozenset[Path]) -> dict[str, object]:
         override = overlay["count_proxy_registry"]
         if not isinstance(override, Mapping):
             raise ValueError("count_proxy_registry overlay must be a mapping")
-        overlay["count_proxy_registry"] = _deep_merge_mapping(
-            base["count_proxy_registry"], override
+        replace_source_records = override.get("replace_source_records") is True
+        normalized_override = {
+            key: value
+            for key, value in override.items()
+            if key != "replace_source_records"
+        }
+        merged_registry = _deep_merge_mapping(
+            base["count_proxy_registry"], normalized_override
         )
+        if replace_source_records:
+            replacement = normalized_override.get("source_records")
+            if not isinstance(replacement, Mapping):
+                raise ValueError(
+                    "replace_source_records=true requires a source_records mapping"
+                )
+            merged_registry["source_records"] = deepcopy(dict(replacement))
+        overlay["count_proxy_registry"] = merged_registry
+    additional_records = overlay.pop("additional_records", None)
+    if additional_records is not None:
+        if not isinstance(additional_records, list) or not all(
+            isinstance(row, Mapping) for row in additional_records
+        ):
+            raise ValueError("additional_records must be a list of mappings")
+        base_records = base.get("records")
+        if not isinstance(base_records, list):
+            raise ValueError("additional_records require a frozen base record inventory")
+        existing_ids = {
+            str(row.get("record_id", ""))
+            for row in base_records
+            if isinstance(row, Mapping)
+        }
+        added_ids = [str(row.get("record_id", "")) for row in additional_records]
+        if (
+            any(not value for value in added_ids)
+            or len(added_ids) != len(set(added_ids))
+            or existing_ids.intersection(added_ids)
+        ):
+            raise ValueError("additional_records must have new unique record_id values")
+        base = {
+            **base,
+            "records": [
+                *deepcopy(base_records),
+                *(deepcopy(dict(row)) for row in additional_records),
+            ],
+        }
     return {
         **base,
         **overlay,

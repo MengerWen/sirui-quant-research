@@ -218,7 +218,9 @@ def test_catalog_groups_yaml_aggregation_families_and_pending_parameters():
     registry = build_formal_scorer_registry()
     supported = catalog.supported_specifications(registry)
 
-    assert {spec.base_logic for spec in supported} == set(FORMAL_SCORER_LOGICS)
+    assert {spec.base_logic for spec in supported} == set(FORMAL_SCORER_LOGICS).difference(
+        {"queue_priority_component", "response_template"}
+    )
     assert all(tuple(spec.formal_columns) == ("count", "qty", "amount") for spec in supported)
     assert all(spec.pending_calibration for spec in supported)
     assert catalog.registry_hash == PreregisterCatalog.from_path(PREREGISTER_PATH).registry_hash

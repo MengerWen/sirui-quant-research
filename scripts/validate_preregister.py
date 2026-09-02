@@ -730,7 +730,35 @@ def validate_registry(path: str | Path, *, repo_root: str | Path | None = None) 
     """Load and validate one registry file."""
 
     root = Path(repo_root).resolve() if repo_root is not None else resolve_repo_root()
-    return validate_document(load_registry(path), repo_root=root)
+    source = Path(path)
+    if not source.is_absolute():
+        source = root / source
+    source = source.resolve()
+    raw = yaml.safe_load(source.read_text(encoding="utf-8"))
+    count_proxy = raw.get("count_proxy_registry") if isinstance(raw, Mapping) else None
+    if isinstance(count_proxy, Mapping) and count_proxy.get("schema_version") == (
+        "open5m-count-proxy-registry-v4"
+    ):
+        base_value = raw.get("base_registry")
+        if not isinstance(base_value, str) or not base_value.strip():
+            raise PreregisterValidationError("v4 count proxy registry requires base_registry")
+        base_path = (source.parent / base_value).resolve()
+        stats = validate_registry(base_path, repo_root=root)
+        try:
+            from algobench.formal_preregister_loader import load_count_proxy_registry
+
+            registry = load_count_proxy_registry(source)
+        except (ImportError, TypeError, ValueError) as exc:
+            raise PreregisterValidationError(
+                f"v4 count proxy extension validation failed: {exc}"
+            ) from exc
+        stats = dict(stats)
+        stats["count_proxy_schema_version"] = "open5m-count-proxy-registry-v4"
+        stats["count_proxy_scorers"] = len(registry.scorers)
+        stats["count_proxy_formal_candidates"] = len(registry.formal_factor_ids)
+        stats["count_proxy_total_columns"] = len(registry.factor_ids)
+        return stats
+    return validate_document(load_registry(source), repo_root=root)
 
 
 def format_stats(stats: Mapping[str, Any]) -> str:

@@ -4,7 +4,7 @@
 
 **Goal:** 实现并冻结旧因子修订所需的真实数据定标管线；先把一个真实交易日的端到端计算时间优化到不超过 60.0 秒，提交单日证据和机械 ETA 后停止，等人工审核批准再运行 2024-01-02 至 2026-06-30 全时期。
 
-**Architecture:** 采用“逐日一次提取、可合并统计、集中冻结参数”的三段式架构。逐日任务只读取真实订单和真实行情，输出可校验、可恢复的日级统计；合并阶段构建加权经验 CDF、依赖折扣和各结构参数；发布阶段生成不可变 calibration bundle，并由正式 scorer、L2 noisy-OR 和下游面板共同引用。单日基准与全时期任务使用同一业务命令、资源上限和精确 Git revision；两者之间设置强制人工审核点，单日达标不会自动进入全时期。
+**Architecture:** 采用“逐日一次原始提取与 replay、可恢复 scorer-code 中间层、集中联合统计、冻结参数”的四段式架构。第一阶段只读取真实订单和真实行情，一次性计算最终 63 个 scorer、可观察性和 14 组参数所需原语，并把量化分值写入 manifest 约束的 scratch 中间层；不复制原始订单、成交或盘口表。第二阶段先合并边际分布，再扫描 scorer-code 中间层，在全时期 CDF 下计算同一订单上的结构组尾部共现、族分数和跨族联合矩，最后发布可合并日级统计。第三阶段集中估计参数，第四阶段生成不可变 calibration bundle。单日基准必须在同一业务命令内完成这四段中与单日有关的全部工作；计时从真实数据读取开始，到完整日级统计校验并原子发布为止。单日基准与全时期任务使用同一业务命令、资源上限和精确 Git revision；两者之间设置强制人工审核点，单日达标不会自动进入全时期。
 
 **Tech Stack:** Python 3、NumPy、pandas/Arrow/Parquet、pytest、现有 `algobench` 正式面板基础设施、`scripts/run_guarded.py`、Bash、PowerShell、SSH、Git。
 
@@ -43,6 +43,20 @@
 12. artifact schema、身份哈希、resume 和正确性验收。
 
 结论：**没有算法合同必须等定标数值出来以后再定义。** 等真实数据的是参数值和经验分布表，不是函数语义。
+
+### 1.1.1 两阶段联合统计合同
+
+边际分布不能唯一确定同一订单上的联合尾部共现。`h_j` 又必须先由全时期边际分布冻结，才能判断结构组代表是否达到 80% 尾部。因此日级任务不得在未知全时期 CDF 时预先写入最终 `beta/alpha` 尾部矩，也不得用日内 CDF、identity 映射或边际独立假设代替。
+
+执行合同固定为：
+
+1. **Stage A / replay**：逐股票日读取一次真实数据并计算最终 63 个 scorer。每个订单只保存 canonical order identity、63 列非负 scorer 的量化 bin code、逐成员可观察性，以及 f16/f31/f40/f42/f85/z09/z12/p03 所需的最小统计原语。量化边界、空值编码、列顺序和误差门进入 calculation contract hash。
+2. **Stage B / joint reduction**：先合并 Stage A 的边际 histogram，构建全请求范围的 `h_j`；再按日期、股票日顺序扫描 scorer-code 中间层，恢复结构组最大值并累计族内尾部矩，同时写入只含结构组代表的窄 scratch。由族内尾部矩冻结 `beta_k` 后，扫描 group-code 计算族分数及全请求范围族分布；构建 `q_k` 后，再扫描只含四族分数的 family-code scratch 计算跨族尾部矩。Stage B 不重读 Doris，也不重跑 event replay 或 scorer；scorer-code 只扫描一遍，后续只扫描更窄的派生 code。
+3. **Scratch 约束**：中间层只允许位于独立 scratch root，按股票日原子写入并由 manifest 登记；不得包含原始订单/成交/盘口整表、收益标签或合成数据。文件 schema、logical hash、physical SHA-256、行数、压缩前后字节数和来源 revision 均写入 manifest。
+4. **全时期顺序**：先完成全部日期 Stage A，再构建全时期边际 CDF，随后执行全部日期 Stage B。单日基准使用同一命令和同一顺序，只是请求范围只有代表日。
+5. **Resume**：Stage A fragment 与 Stage B statistics 分开判定复用。Stage B 除原有身份外必须绑定完整 Stage A manifest hash 和全请求范围 marginal-CDF hash；任一变化都重算 Stage B。
+
+该中间层属于可删除的计算 scratch，不进入 calibration bundle。最终 CDF artifact 和日级统计仍不得保存全订单。
 
 ### 1.2 需要真实数据产出的 14 组结果
 
@@ -226,9 +240,23 @@ python scripts/validate_preregister.py PLAN/factor_preregister_intraday_open5m_c
 
 ## 7. Task 4：逐日运行器、resume 和 result builder
 
+在接入运行器前，先实现并登记最终 scorer inventory：
+
+- P 族将旧 `f16_queueimp_c` 替换为 `f16_queueimp_same_c`、`f16_priceprio_c`、`f16_frontkeep_c`、`f16_priorityworse_c` 四列；四列允许同时命中，并共同属于 `priority_components`。
+- R 族实现第 27 节 `response_r_family_members_v1` 的 21 个 `score_v1` eventmatch/targetrepair 模板；旧 8 个 R 成员全部保留，canonical 顺序固定为旧 8 个在前、21 个新成员在后。
+- 采用声明式 `ResponseTemplateSpec`、统一事件/动作 schema、统一 join/reducer；不得写 21 份互相漂移的条件树。
+- scalar、columnar、stream 三条路径逐值一致；成员缺失、自然语言 predicate、错误动作归属或非 29 元 R 集合均 fail closed。
+
 运行器必须接收 `--config --start-date --end-date --output-root --scratch-root --revision --resume --histogram-bins --progress-path`。日期越界、revision 不同、output/scratch 相同、formal-results 被当作 output、合成数据模式均 fail closed。
 
 日级任务先写 scratch 临时 shard，完成 schema/hash/coverage 验证后原子移动到 output，再写 receipt。receipt 先于完整 shard或 hash 不一致时不得标完成。
+
+运行器按 Stage A、marginal merge、Stage B、daily publish 顺序执行：
+
+- Stage A fragment 使用 Parquet/Zstd 或等价的列式压缩，scorer code 优先使用满足精度门的最小无符号整数宽度；不可观察性与真实零值必须使用不同编码。
+- Stage A 同时写可直接合并的边际 histogram，避免 Stage B 为构建 `h_j` 扫描两次 scorer-code。
+- Stage B 对 Stage A scorer-code 只扫描一遍，随后只扫描 manifest 登记的 group-code/family-code 派生 scratch，并输出最终 `DailyCalibrationStatistics`；尾部矩必须由全请求范围 `h_j/q_k` 计算，不能由 Stage A 猜测。
+- 单日业务命令退出前必须完成 Stage B、日级 shard、receipt、result、coverage、hash 和 orphan 检查。
 
 只在以下字段全部相同才复用失败前结果：
 
@@ -241,6 +269,9 @@ config_hash
 kernel_bundle_hash
 scorer_member_set_hash
 statistics_schema_version
+stage_a_schema_version
+stage_a_manifest_hash
+marginal_cdf_hash
 ```
 
 revision 可不同，但必须由相同 `calculation_contract_hash` 证明业务计算不变；复用 manifest 逐日记录来源 revision。任一身份不同即重算，不手工复制绕过。
@@ -378,7 +409,7 @@ printf '%s\n' "$!" > "<RUN_ROOT>/launcher.pid"
 
 单日结束检查 result 身份、guard exit 0、无 OOM、资源峰值、14 类日级统计、receipt/hash、coverage、无收益标签、无合成数据、无未登记 scratch orphan，并确认 launcher/业务任务退出。
 
-单日端到端时间使用 guard 记录的业务子进程 wall time：从业务命令启动到正常退出，包含 Python 启动、配置和身份校验、真实数据读取、replay、scorer、统计和结果序列化。它不包含 Git 部署、等待 `heavy_task` 锁和人工检查时间。验收必须使用完整代表日、完整正式 universe、新 RUN_ROOT、新 scratch，禁用日级结果复用；不得清服务器页缓存，实际缓存状态如实记录。
+单日端到端时间使用 guard 记录的业务子进程 wall time：从业务命令启动到正常退出，包含 Python 启动、配置和身份校验、真实数据读取、replay、63 个 scorer、Stage A 中间层写入与校验、边际 CDF、Stage B 联合统计、日级 shard/receipt/result 序列化和原子发布。它不包含 Git 部署、等待 `heavy_task` 锁、全时期跨日合并和人工检查时间。验收必须使用完整代表日、完整正式 universe、新 RUN_ROOT、新 scratch，禁用日级结果复用；不得清服务器页缓存，实际缓存状态如实记录。
 
 ## 12. Task 9：精度比较、优化与最终 60 秒验收
 
@@ -393,7 +424,9 @@ printf '%s\n' "$!" > "<RUN_ROOT>/launcher.pid"
 - 14 组参数的离散选择/fallback 不变；
 - RSS、output、scratch 可接受。
 
-优化优先级：一次 replay 更新全部统计；避免全订单中间表；候选图按股票/方向释放；histogram/尾部矩/coverage 单 pass；Arrow/NumPy 批处理；原子落盘后只清理由 manifest 登记的临时分片。
+优化优先级：专用查询只投影正式 scorer 必需列并收紧到冻结证据窗口；一次 replay 生成全部 Stage A 原语；跳过股票日正式因子聚合、purpose bank 和本次定标不消费的 scorer；候选图按股票/方向释放；scorer code 使用零值友好的列式压缩；Stage B 对宽 scorer-code 单次顺序扫描，后续联合量只读窄 group/family code；Arrow/NumPy/Numba 批处理；原子发布后只清理由 manifest 登记且不再被 resume 需要的临时分片。
+
+不得把 Stage A 与 Stage B 拆成两次 guard 计时，不得预生成或复用代表日 scorer-code。每次正式单日验收都必须使用新 output、新 scratch，从真实数据读取开始完整运行两个阶段。
 
 每次优化都在本地修改、测试、commit、push，再部署精确 revision。优化后必须用最终 revision 重跑同一代表日；旧 revision 性能不得外推新代码。
 

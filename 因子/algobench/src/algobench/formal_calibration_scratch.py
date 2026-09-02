@@ -1,0 +1,822 @@
+"""Manifest-bound scorer-code scratch for two-stage real-data calibration."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+import os
+from pathlib import Path
+from types import MappingProxyType
+from typing import Mapping, Sequence
+from uuid import uuid4
+
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+from .formal_calibration_statistics import (
+    WeightedDistributionStatistic,
+    WeightedTailMomentStatistic,
+)
+from .formal_consensus import DependencyGroup
+
+
+STAGE_A_SCHEMA_VERSION = "open5m-calibration-scorer-code-v1"
+STAGE_A_MANIFEST_SCHEMA_VERSION = "open5m-calibration-stage-a-manifest-v1"
+UNOBSERVABLE_CODE = 0
+OBSERVED_ZERO_CODE = 1
+FORBIDDEN_COLUMN_TOKENS = ("return", "label", "forward", "target", "synthetic")
+FAMILY_ORDER = ("L", "P", "C", "R")
+DEPENDENCE_TAIL_THRESHOLD = 0.8
+
+
+def _canonical_bytes(value: object) -> bytes:
+    return json.dumps(
+        value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False
+    ).encode("utf-8")
+
+
+def canonical_sha256(value: object) -> str:
+    return hashlib.sha256(_canonical_bytes(value)).hexdigest()
+
+
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+@dataclass(frozen=True)
+class ScorerCodebook:
+    bins: int
+    member_order: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        bins = int(self.bins)
+        members = tuple(str(value) for value in self.member_order)
+        if bins < 2 or bins > 65534:
+            raise ValueError("scorer codebook bins must be in [2, 65534]")
+        if not members or len(members) != len(set(members)):
+            raise ValueError("scorer codebook members must be unique and non-empty")
+        object.__setattr__(self, "bins", bins)
+        object.__setattr__(self, "member_order", members)
+
+    @property
+    def dtype(self) -> np.dtype:
+        return np.dtype(np.uint16)
+
+    @property
+    def quantization_max_absolute_error(self) -> float:
+        return 1.0 / self.bins
+
+    @property
+    def identity(self) -> dict[str, object]:
+        return {
+            "schema_version": STAGE_A_SCHEMA_VERSION,
+            "bins": self.bins,
+            "dtype": "uint16",
+            "unobservable_code": UNOBSERVABLE_CODE,
+            "observed_zero_code": OBSERVED_ZERO_CODE,
+            "positive_code_min": 2,
+            "positive_code_max": self.bins + 1,
+            "decode": "right_bin_edge_v1",
+            "quantization_max_absolute_error": self.quantization_max_absolute_error,
+            "member_order": list(self.member_order),
+        }
+
+    @property
+    def identity_hash(self) -> str:
+        return canonical_sha256(self.identity)
+
+    def encode(self, values: Sequence[float]) -> np.ndarray:
+        source = np.asarray(values, dtype=np.float64)
+        if source.ndim != 1:
+            raise ValueError("scorer values must be one-dimensional")
+        observed = np.isfinite(source)
+        if np.any(observed & ((source < 0.0) | (source > 1.0))):
+            raise ValueError("observed scorer values must be inside [0, 1]")
+        result = np.zeros(len(source), dtype=self.dtype)
+        result[observed & (source == 0.0)] = OBSERVED_ZERO_CODE
+        positive = observed & (source > 0.0)
+        result[positive] = (
+            np.ceil(source[positive] * self.bins).astype(np.uint16)
+            + OBSERVED_ZERO_CODE
+        )
+        return result
+
+    def decode(self, codes: Sequence[int]) -> np.ndarray:
+        source = np.asarray(codes)
+        if source.ndim != 1 or source.dtype.kind not in "iu":
+            raise ValueError("scorer codes must be a one-dimensional integer array")
+        if np.any(source < 0) or np.any(source > self.bins + 1):
+            raise ValueError("scorer code is outside the codebook")
+        result = np.full(len(source), np.nan, dtype=np.float64)
+        result[source == OBSERVED_ZERO_CODE] = 0.0
+        positive = source >= 2
+        result[positive] = (source[positive].astype(np.float64) - 1.0) / self.bins
+        return result
+
+
+@dataclass(frozen=True)
+class StageAFragmentManifest:
+    path: Path
+    payload: Mapping[str, object]
+
+    @property
+    def manifest_sha256(self) -> str:
+        return canonical_sha256(dict(self.payload))
+
+    @property
+    def row_count(self) -> int:
+        return int(self.payload["row_count"])
+
+
+@dataclass(frozen=True)
+class StageBReductionResult:
+    daily_distributions: Mapping[str, Mapping[str, WeightedDistributionStatistic]]
+    daily_tail_moments: Mapping[str, Mapping[str, WeightedTailMomentStatistic]]
+    within_family_beta: Mapping[str, float]
+    cross_family_alpha: float
+    group_manifests_by_date: Mapping[str, tuple[StageAFragmentManifest, ...]]
+    family_manifests_by_date: Mapping[str, tuple[StageAFragmentManifest, ...]]
+    stage_a_manifest_hash: str
+    marginal_cdf_hash: str
+    family_cdf_hash: str
+
+
+def write_stage_a_fragment(
+    path: Path,
+    *,
+    date: str,
+    code: str,
+    order_ids: Sequence[int],
+    scorer_values: Mapping[str, Sequence[float]],
+    codebook: ScorerCodebook,
+    primitives: pd.DataFrame | None,
+    identity: Mapping[str, object],
+    primitive_samples: Mapping[str, Sequence[float]] | None = None,
+) -> StageAFragmentManifest:
+    destination = Path(path).expanduser().resolve()
+    order_array = np.asarray(order_ids, dtype=np.int64)
+    if order_array.ndim != 1 or len(order_array) == 0:
+        raise ValueError("Stage A requires a non-empty order axis")
+    if len(np.unique(order_array)) != len(order_array):
+        raise ValueError("Stage A order ids must be unique")
+    if tuple(scorer_values) != codebook.member_order:
+        raise ValueError("Stage A scorer order differs from the codebook")
+    columns: dict[str, object] = {"order_id": order_array}
+    marginal_histograms: dict[str, dict[str, object]] = {}
+    observable_counts: dict[str, int] = {}
+    for member in codebook.member_order:
+        codes = codebook.encode(scorer_values[member])
+        if len(codes) != len(order_array):
+            raise ValueError(f"Stage A scorer length differs for {member}")
+        columns[member] = codes
+        counts = np.bincount(codes.astype(np.int64), minlength=codebook.bins + 2)
+        marginal_histograms[member] = {
+            "unobservable": int(counts[UNOBSERVABLE_CODE]),
+            "zero": int(counts[OBSERVED_ZERO_CODE]),
+            "positive": [int(value) for value in counts[2:]],
+        }
+        observable_counts[member] = int(len(codes) - counts[UNOBSERVABLE_CODE])
+    primitive_frame = primitives if primitives is not None else pd.DataFrame(index=range(len(order_array)))
+    if len(primitive_frame) != len(order_array):
+        raise ValueError("Stage A primitives differ from the order axis")
+    for name in primitive_frame.columns:
+        normalized = str(name).strip()
+        if not normalized.startswith("primitive__") or any(
+            token in normalized.casefold() for token in FORBIDDEN_COLUMN_TOKENS
+        ):
+            raise ValueError(f"forbidden Stage A primitive column: {name}")
+        values = pd.to_numeric(primitive_frame[name], errors="coerce").to_numpy(dtype=np.float64)
+        columns[normalized] = values
+    table = pa.table(columns)
+    metadata = {
+        **{str(key): value for key, value in identity.items()},
+        "schema_version": STAGE_A_SCHEMA_VERSION,
+        "date": str(date),
+        "code": str(code).zfill(6),
+        "codebook": codebook.identity,
+        "return_labels_read": False,
+        "synthetic_data_used": False,
+    }
+    table = table.replace_schema_metadata(
+        {b"stage_a_identity": _canonical_bytes(metadata)}
+    )
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_name(f".{destination.name}.{uuid4().hex}.tmp")
+    pq.write_table(
+        table,
+        temporary,
+        compression="zstd",
+        use_dictionary=True,
+        write_statistics=True,
+        row_group_size=min(max(len(order_array), 1), 262_144),
+    )
+    os.replace(temporary, destination)
+    physical_hash = file_sha256(destination)
+    primitive_sample_path: Path | None = None
+    primitive_sample_sha256 = ""
+    primitive_sample_counts: dict[str, int] = {}
+    if primitive_samples:
+        primitive_ids: list[np.ndarray] = []
+        primitive_values: list[np.ndarray] = []
+        primitive_names = tuple(sorted(str(name) for name in primitive_samples))
+        for primitive_id, name in enumerate(primitive_names):
+            if not name or any(token in name.casefold() for token in FORBIDDEN_COLUMN_TOKENS):
+                raise ValueError(f"forbidden Stage A primitive sample: {name}")
+            values = np.asarray(primitive_samples[name], dtype=np.float64)
+            if values.ndim != 1:
+                raise ValueError(f"Stage A primitive sample must be one-dimensional: {name}")
+            values = values[np.isfinite(values)]
+            if np.any(values < 0.0):
+                raise ValueError(f"Stage A primitive sample must be non-negative: {name}")
+            if len(values) == 0:
+                continue
+            primitive_ids.append(np.full(len(values), primitive_id, dtype=np.uint16))
+            primitive_values.append(values)
+            primitive_sample_counts[name] = len(values)
+        if primitive_values:
+            primitive_sample_path = destination.with_suffix(
+                destination.suffix + ".primitives.parquet"
+            )
+            primitive_table = pa.table(
+                {
+                    "primitive_id": np.concatenate(primitive_ids),
+                    "value": np.concatenate(primitive_values),
+                }
+            ).replace_schema_metadata(
+                {
+                    b"primitive_names": _canonical_bytes(
+                        {str(index): name for index, name in enumerate(primitive_names)}
+                    )
+                }
+            )
+            primitive_temporary = primitive_sample_path.with_name(
+                f".{primitive_sample_path.name}.{uuid4().hex}.tmp"
+            )
+            pq.write_table(
+                primitive_table,
+                primitive_temporary,
+                compression="zstd",
+                use_dictionary=True,
+                write_statistics=True,
+                row_group_size=262_144,
+            )
+            os.replace(primitive_temporary, primitive_sample_path)
+            primitive_sample_sha256 = file_sha256(primitive_sample_path)
+    logical_hash = canonical_sha256(
+        {
+            "order_id": order_array.tolist(),
+            "scorer_code_sha256": {
+                member: hashlib.sha256(
+                    np.asarray(columns[member], dtype=np.uint16).tobytes()
+                ).hexdigest()
+                for member in codebook.member_order
+            },
+            "primitive_sha256": {
+                name: hashlib.sha256(
+                    np.asarray(columns[name], dtype=np.float64).tobytes()
+                ).hexdigest()
+                for name in columns
+                if name.startswith("primitive__")
+            },
+        }
+    )
+    manifest_payload: dict[str, object] = {
+        "schema_version": STAGE_A_MANIFEST_SCHEMA_VERSION,
+        "stage_a_schema_version": STAGE_A_SCHEMA_VERSION,
+        "date": str(date),
+        "code": str(code).zfill(6),
+        "fragment_path": str(destination),
+        "row_count": len(order_array),
+        "column_count": len(columns),
+        "codebook_identity_hash": codebook.identity_hash,
+        "logical_sha256": logical_hash,
+        "physical_sha256": physical_hash,
+        "compressed_bytes": destination.stat().st_size,
+        "uncompressed_bytes": int(table.nbytes),
+        "marginal_histograms": marginal_histograms,
+        "observable_counts": observable_counts,
+        "primitive_columns": [
+            name for name in columns if name.startswith("primitive__")
+        ],
+        "primitive_sample_path": (
+            str(primitive_sample_path) if primitive_sample_path is not None else ""
+        ),
+        "primitive_sample_sha256": primitive_sample_sha256,
+        "primitive_sample_counts": primitive_sample_counts,
+        "identity": metadata,
+    }
+    manifest_path = destination.with_suffix(destination.suffix + ".manifest.json")
+    _atomic_write_json(manifest_path, manifest_payload)
+    return StageAFragmentManifest(
+        path=manifest_path,
+        payload=MappingProxyType(manifest_payload),
+    )
+
+
+def read_stage_a_fragment(
+    manifest_path: Path, *, codebook: ScorerCodebook
+) -> tuple[StageAFragmentManifest, pa.Table]:
+    source = Path(manifest_path).expanduser().resolve()
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    if payload.get("schema_version") != STAGE_A_MANIFEST_SCHEMA_VERSION:
+        raise ValueError("Stage A manifest schema mismatch")
+    if payload.get("codebook_identity_hash") != codebook.identity_hash:
+        raise ValueError("Stage A codebook identity mismatch")
+    fragment = Path(str(payload.get("fragment_path", ""))).resolve()
+    if not fragment.is_file() or file_sha256(fragment) != payload.get("physical_sha256"):
+        raise ValueError("Stage A fragment physical hash mismatch")
+    table = pq.read_table(fragment)
+    expected_columns = ("order_id", *codebook.member_order, *payload.get("primitive_columns", ()))
+    if tuple(table.column_names) != expected_columns or table.num_rows != int(payload["row_count"]):
+        raise ValueError("Stage A fragment schema or row count mismatch")
+    for member in codebook.member_order:
+        values = table[member].combine_chunks().to_numpy(zero_copy_only=False)
+        if values.dtype != np.uint16 or np.any(values > codebook.bins + 1):
+            raise ValueError(f"Stage A scorer code is invalid: {member}")
+    primitive_sample_path = str(payload.get("primitive_sample_path", "")).strip()
+    if primitive_sample_path:
+        primitive_source = Path(primitive_sample_path).resolve()
+        if (
+            not primitive_source.is_file()
+            or file_sha256(primitive_source) != payload.get("primitive_sample_sha256")
+        ):
+            raise ValueError("Stage A primitive sample physical hash mismatch")
+    return (
+        StageAFragmentManifest(source, MappingProxyType(dict(payload))),
+        table,
+    )
+
+
+def merge_stage_a_marginal_histograms(
+    manifests_by_date: Mapping[str, Sequence[StageAFragmentManifest]],
+    *,
+    codebook: ScorerCodebook,
+) -> dict[str, WeightedDistributionStatistic]:
+    if not manifests_by_date:
+        raise ValueError("marginal merge requires Stage A manifests")
+    positive = {
+        member: np.zeros(codebook.bins, dtype=np.float64)
+        for member in codebook.member_order
+    }
+    zero = {member: 0.0 for member in codebook.member_order}
+    date_weight = 1.0 / len(manifests_by_date)
+    for day, manifests in sorted(manifests_by_date.items()):
+        if not manifests:
+            raise ValueError(f"Stage A date has no fragments: {day}")
+        stock_weight = date_weight / len(manifests)
+        for manifest in manifests:
+            if str(manifest.payload.get("date")) != str(day):
+                raise ValueError("Stage A manifest date differs from its merge bucket")
+            row_count = manifest.row_count
+            if row_count <= 0:
+                raise ValueError("Stage A fragment has no orders")
+            order_weight = stock_weight / row_count
+            histograms = manifest.payload.get("marginal_histograms")
+            if not isinstance(histograms, Mapping):
+                raise ValueError("Stage A marginal histogram is missing")
+            for member in codebook.member_order:
+                histogram = histograms.get(member)
+                if not isinstance(histogram, Mapping):
+                    raise ValueError(f"Stage A marginal histogram is missing {member}")
+                counts = np.asarray(histogram.get("positive"), dtype=np.float64)
+                if counts.shape != (codebook.bins,):
+                    raise ValueError(f"Stage A marginal histogram has wrong bins: {member}")
+                positive[member] += counts * order_weight
+                zero[member] += float(histogram.get("zero", 0)) * order_weight
+    edges = tuple(float(value) / codebook.bins for value in range(codebook.bins + 1))
+    return {
+        member: WeightedDistributionStatistic(
+            mode="histogram",
+            support=edges[1:],
+            weight=tuple(float(value) for value in positive[member]),
+            zero_weight=float(zero[member]),
+            histogram_edges=edges,
+        )
+        for member in codebook.member_order
+    }
+
+
+def reduce_stage_b(
+    manifests_by_date: Mapping[str, Sequence[StageAFragmentManifest]],
+    *,
+    scorer_codebook: ScorerCodebook,
+    family_groups: Mapping[str, Sequence[DependencyGroup]],
+    scratch_root: Path,
+    identity: Mapping[str, object],
+    tail_threshold: float = DEPENDENCE_TAIL_THRESHOLD,
+) -> StageBReductionResult:
+    """Reduce scorer codes into calibrated group/family statistics without raw-data reads."""
+
+    dates = tuple(sorted(str(value) for value in manifests_by_date))
+    if not dates or set(family_groups) != set(FAMILY_ORDER):
+        raise ValueError("Stage B requires dates and the formal L/P/C/R families")
+    if not 0.0 < float(tail_threshold) < 1.0:
+        raise ValueError("Stage B tail threshold must be inside (0, 1)")
+    expected_members = tuple(
+        member
+        for family_id in FAMILY_ORDER
+        for group in family_groups[family_id]
+        for member in group.members
+    )
+    if expected_members != scorer_codebook.member_order:
+        raise ValueError("Stage B dependency groups differ from the scorer codebook")
+    normalized: dict[str, tuple[StageAFragmentManifest, ...]] = {}
+    for date in dates:
+        rows = tuple(manifests_by_date[date])
+        if not rows:
+            raise ValueError(f"Stage B date has no Stage A fragments: {date}")
+        normalized[date] = rows
+
+    global_scorer = merge_stage_a_marginal_histograms(
+        normalized, codebook=scorer_codebook
+    )
+    scorer_h = {
+        member: _positive_conditional_transformer(statistic)
+        for member, statistic in global_scorer.items()
+    }
+    stage_a_manifest_hash = canonical_sha256(
+        {
+            date: [manifest.manifest_sha256 for manifest in normalized[date]]
+            for date in dates
+        }
+    )
+    marginal_cdf_hash = canonical_sha256(
+        {
+            member: statistic.to_artifact()
+            for member, statistic in sorted(global_scorer.items())
+        }
+    )
+
+    group_names = tuple(
+        f"{family_id}.{group.group_id}"
+        for family_id in FAMILY_ORDER
+        for group in family_groups[family_id]
+    )
+    group_codebook = ScorerCodebook(scorer_codebook.bins, group_names)
+    group_root = Path(scratch_root).expanduser().resolve() / "stage_b_group_code"
+    group_manifests: dict[str, list[StageAFragmentManifest]] = {
+        date: [] for date in dates
+    }
+    daily_distributions: dict[str, dict[str, WeightedDistributionStatistic]] = {}
+    daily_within: dict[str, dict[str, WeightedTailMomentStatistic]] = {}
+
+    for date in dates:
+        daily_scorer = merge_stage_a_marginal_histograms(
+            {date: normalized[date]}, codebook=scorer_codebook
+        )
+        daily_distributions[date] = {
+            f"scorer.{member}": statistic
+            for member, statistic in daily_scorer.items()
+        }
+        within_parts: dict[str, list[WeightedTailMomentStatistic]] = {
+            family_id: [] for family_id in FAMILY_ORDER
+        }
+        stock_weight = 1.0 / len(normalized[date])
+        for manifest in normalized[date]:
+            restored, table = read_stage_a_fragment(
+                manifest.path, codebook=scorer_codebook
+            )
+            row_count = restored.row_count
+            weights = np.full(row_count, stock_weight / row_count, dtype=np.float64)
+            group_values: dict[str, np.ndarray] = {}
+            for family_id in FAMILY_ORDER:
+                family_arrays: list[np.ndarray] = []
+                complete = np.ones(row_count, dtype=bool)
+                for group in family_groups[family_id]:
+                    calibrated: list[np.ndarray] = []
+                    group_complete = np.ones(row_count, dtype=bool)
+                    for member in group.members:
+                        codes = table[member].combine_chunks().to_numpy(
+                            zero_copy_only=False
+                        )
+                        raw = scorer_codebook.decode(codes)
+                        group_complete &= np.isfinite(raw)
+                        calibrated.append(scorer_h[member](raw))
+                    representative = np.max(np.column_stack(calibrated), axis=1)
+                    representative[~group_complete] = np.nan
+                    name = f"{family_id}.{group.group_id}"
+                    group_values[name] = representative
+                    family_arrays.append(representative)
+                    complete &= group_complete
+                matrix = np.column_stack(family_arrays)
+                if not np.any(complete):
+                    raise ValueError(
+                        f"Stage B has no complete {family_id} observations for "
+                        f"{date}/{restored.payload['code']}"
+                    )
+                within_parts[family_id].append(
+                    WeightedTailMomentStatistic.from_samples(
+                        member_names=tuple(
+                            group.group_id for group in family_groups[family_id]
+                        ),
+                        values=matrix[complete],
+                        weights=weights[complete],
+                        threshold=tail_threshold,
+                    )
+                )
+            primitive_names = tuple(restored.payload.get("primitive_columns", ()))
+            for primitive_name in primitive_names:
+                values = table[primitive_name].combine_chunks().to_numpy(
+                    zero_copy_only=False
+                ).astype(np.float64, copy=False)
+                observed = np.isfinite(values)
+                if np.any(values[observed] < 0.0):
+                    raise ValueError(f"Stage B primitive must be non-negative: {primitive_name}")
+                if np.any(observed):
+                    key = primitive_name.removeprefix("primitive__")
+                    statistic = WeightedDistributionStatistic.from_samples(
+                        values[observed], weights[observed], mode="exact"
+                    )
+                    current = daily_distributions[date].get(key)
+                    daily_distributions[date][key] = (
+                        statistic if current is None else current.merge(statistic)
+                    )
+            primitive_sample_path = str(
+                restored.payload.get("primitive_sample_path", "")
+            ).strip()
+            if primitive_sample_path:
+                primitive_table = pq.read_table(primitive_sample_path)
+                metadata = primitive_table.schema.metadata or {}
+                names_raw = json.loads(metadata[b"primitive_names"].decode("utf-8"))
+                ids = primitive_table["primitive_id"].combine_chunks().to_numpy(
+                    zero_copy_only=False
+                )
+                values = primitive_table["value"].combine_chunks().to_numpy(
+                    zero_copy_only=False
+                ).astype(np.float64, copy=False)
+                for raw_id, key in sorted(names_raw.items(), key=lambda item: int(item[0])):
+                    selected = values[ids == int(raw_id)]
+                    if len(selected) == 0:
+                        continue
+                    sample_weights = np.full(
+                        len(selected), stock_weight / len(selected), dtype=np.float64
+                    )
+                    statistic = WeightedDistributionStatistic.from_samples(
+                        selected, sample_weights, mode="exact"
+                    )
+                    current = daily_distributions[date].get(str(key))
+                    daily_distributions[date][str(key)] = (
+                        statistic if current is None else current.merge(statistic)
+                    )
+            group_manifest = write_stage_a_fragment(
+                group_root / f"date={date}" / f"code={restored.payload['code']}.parquet",
+                date=date,
+                code=str(restored.payload["code"]),
+                order_ids=table["order_id"].combine_chunks().to_numpy(
+                    zero_copy_only=False
+                ),
+                scorer_values=group_values,
+                codebook=group_codebook,
+                primitives=None,
+                identity={
+                    **dict(identity),
+                    "derived_stage": "group_code_v1",
+                    "source_manifest_sha256": restored.manifest_sha256,
+                    "marginal_cdf_hash": marginal_cdf_hash,
+                },
+            )
+            group_manifests[date].append(group_manifest)
+        daily_within[date] = {
+            f"within_family.{family_id}": _merge_tail_moments(
+                within_parts[family_id]
+            )
+            for family_id in FAMILY_ORDER
+        }
+
+    merged_within = {
+        family_id: _merge_tail_moments(
+            [
+                daily_within[date][f"within_family.{family_id}"]
+                for date in dates
+            ]
+        )
+        for family_id in FAMILY_ORDER
+    }
+    beta = {
+        family_id: _dependence_discount(
+            merged_within[family_id], len(family_groups[family_id])
+        )
+        for family_id in FAMILY_ORDER
+    }
+
+    family_codebook = ScorerCodebook(scorer_codebook.bins, FAMILY_ORDER)
+    family_root = Path(scratch_root).expanduser().resolve() / "stage_b_family_code"
+    family_manifests: dict[str, list[StageAFragmentManifest]] = {
+        date: [] for date in dates
+    }
+    for date in dates:
+        for manifest in group_manifests[date]:
+            restored, table = read_stage_a_fragment(
+                manifest.path, codebook=group_codebook
+            )
+            family_values: dict[str, np.ndarray] = {}
+            for family_id in FAMILY_ORDER:
+                columns = [
+                    group_codebook.decode(
+                        table[f"{family_id}.{group.group_id}"]
+                        .combine_chunks()
+                        .to_numpy(zero_copy_only=False)
+                    )
+                    for group in family_groups[family_id]
+                ]
+                matrix = np.column_stack(columns)
+                complete = np.all(np.isfinite(matrix), axis=1)
+                ordered = np.sort(np.nan_to_num(matrix, nan=0.0), axis=1)[:, ::-1]
+                values = 1.0 - (1.0 - ordered[:, 0]) * np.prod(
+                    1.0 - ordered[:, 1:] * beta[family_id], axis=1
+                )
+                values[~complete] = np.nan
+                family_values[family_id] = values
+            family_manifest = write_stage_a_fragment(
+                family_root / f"date={date}" / f"code={restored.payload['code']}.parquet",
+                date=date,
+                code=str(restored.payload["code"]),
+                order_ids=table["order_id"].combine_chunks().to_numpy(
+                    zero_copy_only=False
+                ),
+                scorer_values=family_values,
+                codebook=family_codebook,
+                primitives=None,
+                identity={
+                    **dict(identity),
+                    "derived_stage": "family_code_v1",
+                    "source_manifest_sha256": restored.manifest_sha256,
+                    "marginal_cdf_hash": marginal_cdf_hash,
+                    "within_family_beta": beta,
+                },
+            )
+            family_manifests[date].append(family_manifest)
+
+    global_family = merge_stage_a_marginal_histograms(
+        {date: tuple(rows) for date, rows in family_manifests.items()},
+        codebook=family_codebook,
+    )
+    family_q = {
+        family_id: _full_distribution_transformer(global_family[family_id])
+        for family_id in FAMILY_ORDER
+    }
+    family_cdf_hash = canonical_sha256(
+        {
+            family_id: global_family[family_id].to_artifact()
+            for family_id in FAMILY_ORDER
+        }
+    )
+    daily_cross: dict[str, WeightedTailMomentStatistic] = {}
+    for date in dates:
+        daily_family = merge_stage_a_marginal_histograms(
+            {date: tuple(family_manifests[date])}, codebook=family_codebook
+        )
+        daily_distributions[date].update(
+            {
+                f"family.{family_id}": daily_family[family_id]
+                for family_id in FAMILY_ORDER
+            }
+        )
+        parts: list[WeightedTailMomentStatistic] = []
+        stock_weight = 1.0 / len(family_manifests[date])
+        for manifest in family_manifests[date]:
+            restored, table = read_stage_a_fragment(
+                manifest.path, codebook=family_codebook
+            )
+            raw = np.column_stack(
+                [
+                    family_codebook.decode(
+                        table[family_id].combine_chunks().to_numpy(
+                            zero_copy_only=False
+                        )
+                    )
+                    for family_id in FAMILY_ORDER
+                ]
+            )
+            complete = np.all(np.isfinite(raw), axis=1)
+            if not np.any(complete):
+                raise ValueError(
+                    f"Stage B has no complete cross-family observations for "
+                    f"{date}/{restored.payload['code']}"
+                )
+            mapped = np.column_stack(
+                [family_q[family_id](raw[:, position]) for position, family_id in enumerate(FAMILY_ORDER)]
+            )
+            weights = np.full(
+                restored.row_count,
+                stock_weight / restored.row_count,
+                dtype=np.float64,
+            )
+            parts.append(
+                WeightedTailMomentStatistic.from_samples(
+                    member_names=FAMILY_ORDER,
+                    values=mapped[complete],
+                    weights=weights[complete],
+                    threshold=tail_threshold,
+                )
+            )
+        daily_cross[date] = _merge_tail_moments(parts)
+
+    merged_cross = _merge_tail_moments([daily_cross[date] for date in dates])
+    alpha = _dependence_discount(merged_cross, len(FAMILY_ORDER))
+    return StageBReductionResult(
+        daily_distributions=MappingProxyType(
+            {
+                date: MappingProxyType(dict(daily_distributions[date]))
+                for date in dates
+            }
+        ),
+        daily_tail_moments=MappingProxyType(
+            {
+                date: MappingProxyType(
+                    {**daily_within[date], "cross_family": daily_cross[date]}
+                )
+                for date in dates
+            }
+        ),
+        within_family_beta=MappingProxyType(beta),
+        cross_family_alpha=alpha,
+        group_manifests_by_date=MappingProxyType(
+            {date: tuple(group_manifests[date]) for date in dates}
+        ),
+        family_manifests_by_date=MappingProxyType(
+            {date: tuple(family_manifests[date]) for date in dates}
+        ),
+        stage_a_manifest_hash=stage_a_manifest_hash,
+        marginal_cdf_hash=marginal_cdf_hash,
+        family_cdf_hash=family_cdf_hash,
+    )
+
+
+def _positive_conditional_transformer(
+    statistic: WeightedDistributionStatistic,
+):
+    support = np.asarray(statistic.support, dtype=np.float64)
+    if statistic.positive_weight <= 0.0:
+        raise ValueError("scorer calibration distribution has no positive observations")
+    cumulative = np.cumsum(np.asarray(statistic.weight, dtype=np.float64))
+    cumulative /= statistic.positive_weight
+
+    def transform(values: Sequence[float]) -> np.ndarray:
+        source = np.asarray(values, dtype=np.float64)
+        result = np.full(source.shape, np.nan, dtype=np.float64)
+        observed = np.isfinite(source)
+        zero = observed & (source == 0.0)
+        result[zero] = 0.0
+        positive = observed & (source > 0.0)
+        positions = np.searchsorted(support, source[positive], side="right") - 1
+        mapped = np.zeros(np.count_nonzero(positive), dtype=np.float64)
+        present = positions >= 0
+        mapped[present] = cumulative[positions[present]]
+        result[positive] = mapped
+        return result
+
+    return transform
+
+
+def _full_distribution_transformer(
+    statistic: WeightedDistributionStatistic,
+):
+    def transform(values: Sequence[float]) -> np.ndarray:
+        source = np.asarray(values, dtype=np.float64)
+        result = np.full(source.shape, np.nan, dtype=np.float64)
+        observed = np.isfinite(source)
+        result[observed] = statistic.cdf(source[observed])
+        return result
+
+    return transform
+
+
+def _merge_tail_moments(
+    statistics: Sequence[WeightedTailMomentStatistic],
+) -> WeightedTailMomentStatistic:
+    rows = tuple(statistics)
+    if not rows:
+        raise ValueError("tail-moment merge requires observations")
+    result = rows[0]
+    for statistic in rows[1:]:
+        result = result.merge(statistic)
+    return result
+
+
+def _dependence_discount(
+    statistic: WeightedTailMomentStatistic, member_count: int
+) -> float:
+    if member_count <= 1:
+        return 0.0
+    return float(
+        np.clip(
+            (statistic.effective_dimension() - 1.0) / (member_count - 1),
+            0.0,
+            1.0,
+        )
+    )
+
+
+def _atomic_write_json(path: Path, value: Mapping[str, object]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.{uuid4().hex}.tmp")
+    temporary.write_bytes(_canonical_bytes(dict(value)) + b"\n")
+    os.replace(temporary, path)

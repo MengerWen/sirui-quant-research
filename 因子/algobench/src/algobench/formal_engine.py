@@ -938,6 +938,7 @@ class EngineConfig:
     pair_scoring_mode: str = "store"
     response_execution_mode: str = "legacy"
     capture_exactness_evidence: bool = False
+    capture_order_scores: bool = False
     frozen_calibration_replay_through_date: str = ""
     output_root: Path = field(default_factory=lambda: DEFAULT_OUTPUT_ROOT)
     window_spec: FactorWindowSpec = field(default_factory=default_factor_window_spec)
@@ -1059,6 +1060,11 @@ class EngineConfig:
             "capture_exactness_evidence",
             bool(self.capture_exactness_evidence),
         )
+        object.__setattr__(
+            self,
+            "capture_order_scores",
+            bool(self.capture_order_scores),
+        )
         replay_through = str(
             self.frozen_calibration_replay_through_date
         ).strip()
@@ -1099,6 +1105,7 @@ class EngineConfig:
             "train_artifact_mode": self.train_artifact_mode,
             "pair_scoring_mode": self.pair_scoring_mode,
             "response_execution_mode": self.response_execution_mode,
+            "capture_order_scores": self.capture_order_scores,
             "frozen_calibration_replay_through_date": (
                 self.frozen_calibration_replay_through_date
             ),
@@ -1151,6 +1158,10 @@ class FormalStockDayResult:
     pair_reduction_telemetry: Mapping[str, object] = field(default_factory=dict)
     exactness_evidence: Mapping[str, object] = field(default_factory=dict)
     proxy_bank_telemetry: Mapping[str, object] = field(default_factory=dict)
+    order_ids: np.ndarray | None = None
+    order_scores: Mapping[str, np.ndarray] = field(default_factory=dict)
+    order_observable: Mapping[str, np.ndarray] = field(default_factory=dict)
+    calibration_primitives: Mapping[str, np.ndarray] = field(default_factory=dict)
     factor_window_id: str = "open1h_v1"
     factor_window_token: str = "win_0930_1030"
     factor_window_spec_hash: str = ""
@@ -2223,11 +2234,38 @@ class FormalFactorEngine:
             )
             for specification in self.specifications
         }
+        if self.config.capture_order_scores and self.count_proxy_registry is None:
+            raise ValueError("order-score capture requires a count-proxy registry")
+        captured_member_set = (
+            set(self.count_proxy_registry.scorers)
+            if self.config.capture_order_scores
+            else set()
+        )
         active_specifications = tuple(
             specification
             for specification in self.specifications
             if pre_artifact_skip_reasons[specification.specification_id] is None
+            and (
+                not self.config.capture_order_scores
+                or self._count_proxy_alias_by_specification.get(
+                    specification.specification_id
+                ) in captured_member_set
+            )
         )
+        if self.config.capture_order_scores:
+            active_ids = {
+                specification.specification_id
+                for specification in active_specifications
+            }
+            pre_artifact_skip_reasons = {
+                **pre_artifact_skip_reasons,
+                **{
+                    specification.specification_id: "calibration_capture_not_required"
+                    for specification in self.specifications
+                    if specification.specification_id not in active_ids
+                    and pre_artifact_skip_reasons[specification.specification_id] is None
+                },
+            }
         pair_execution = self.pair_execution_plan(
             active_specifications=active_specifications
         ).require_valid()
@@ -2512,6 +2550,7 @@ class FormalFactorEngine:
                 )
                 if (
                     self.count_proxy_registry is not None
+                    and not self.config.capture_order_scores
                     and skip_reason.startswith("blocked: missing_hist_baseline")
                 ):
                     alias = self._count_proxy_alias_by_specification.get(
@@ -2775,7 +2814,7 @@ class FormalFactorEngine:
                 ),
             )
 
-        if self.count_proxy_registry is not None:
+        if self.count_proxy_registry is not None and not self.config.capture_order_scores:
             expected_aliases = {
                 *self.count_proxy_registry.scorers,
                 *self.count_proxy_registry.diagnostics,
@@ -3055,6 +3094,39 @@ class FormalFactorEngine:
             },
         )
         workspace.clear()
+        captured_ids = None
+        captured_scores: Mapping[str, np.ndarray] = MappingProxyType({})
+        captured_observable: Mapping[str, np.ndarray] = MappingProxyType({})
+        calibration_primitives: Mapping[str, np.ndarray] = MappingProxyType({})
+        if self.config.capture_order_scores:
+            if aggregation_context is None:
+                raise RuntimeError("order-score capture has no aggregation context")
+            expected = tuple(self.count_proxy_registry.scorers)
+            if tuple(proxy_scores) != expected or tuple(proxy_observable) != expected:
+                raise ValueError("captured scorer inventory differs from the formal order")
+            captured_ids = np.asarray(aggregation_context.order_id, dtype=np.int64).copy()
+            captured_ids.setflags(write=False)
+            captured_scores = MappingProxyType(
+                {
+                    name: np.asarray(proxy_scores[name], dtype=np.float64).copy()
+                    for name in expected
+                }
+            )
+            captured_observable = MappingProxyType(
+                {
+                    name: np.asarray(proxy_observable[name], dtype=bool).copy()
+                    for name in expected
+                }
+            )
+            from .formal_real_data_calibration import (
+                collect_stock_day_calibration_primitives,
+            )
+
+            calibration_primitives = collect_stock_day_calibration_primitives(
+                artifacts,
+                scorer_scores=captured_scores,
+                scorer_observable=captured_observable,
+            )
         return FormalStockDayResult(
             row=output,
             telemetry=tuple(telemetry),
@@ -3072,6 +3144,10 @@ class FormalFactorEngine:
             pair_reduction_telemetry=MappingProxyType(pair_reduction_telemetry),
             exactness_evidence=artifacts.exactness_evidence,
             proxy_bank_telemetry=MappingProxyType(proxy_bank_telemetry),
+            order_ids=captured_ids,
+            order_scores=captured_scores,
+            order_observable=captured_observable,
+            calibration_primitives=calibration_primitives,
             factor_window_id=self.config.window_spec.window_id,
             factor_window_token=self.config.window_spec.output_token,
             factor_window_spec_hash=self.config.window_spec.spec_hash,
@@ -3978,8 +4054,11 @@ def _count_proxy_alias_by_specification(
                 f"{specification_id}"
             )
         result[specification_id] = alias
-    if len(result) != 55:
-        raise ValueError("count proxy engine binding must contain 55 specifications")
+    expected = len(registry.source_records) + len(registry.diagnostic_source_records)
+    if len(result) != expected:
+        raise ValueError(
+            f"count proxy engine binding must contain {expected} specifications"
+        )
     return MappingProxyType(result)
 
 

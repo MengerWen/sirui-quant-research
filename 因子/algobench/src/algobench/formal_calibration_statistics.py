@@ -39,6 +39,56 @@ class WeightedDistributionStatistic:
     histogram_edges: tuple[float, ...] = ()
 
     @classmethod
+    def from_artifact(
+        cls, artifact: Mapping[str, object]
+    ) -> "WeightedDistributionStatistic":
+        try:
+            mode = str(artifact["mode"])
+            support = tuple(float(value) for value in artifact["support"])
+            weight = tuple(float(value) for value in artifact["weight"])
+            zero_weight = float(artifact["zero_weight"])
+            histogram_edges = tuple(
+                float(value) for value in artifact.get("histogram_edges", [])
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("distribution artifact is invalid") from exc
+        if mode not in {"exact", "histogram"}:
+            raise ValueError(f"unsupported distribution mode: {mode}")
+        if len(support) != len(weight):
+            raise ValueError("distribution artifact support and weight differ")
+        if (
+            not np.isfinite(np.asarray(support, dtype=np.float64)).all()
+            or not np.isfinite(np.asarray(weight, dtype=np.float64)).all()
+            or not np.isfinite(zero_weight)
+            or zero_weight < 0.0
+            or any(value < 0.0 for value in support)
+            or any(value < 0.0 for value in weight)
+            or any(left >= right for left, right in zip(support, support[1:]))
+        ):
+            raise ValueError("distribution artifact contains invalid values")
+        if mode == "histogram":
+            if (
+                len(histogram_edges) != len(support) + 1
+                or tuple(histogram_edges[1:]) != support
+                or any(
+                    left >= right
+                    for left, right in zip(histogram_edges, histogram_edges[1:])
+                )
+            ):
+                raise ValueError("histogram artifact edges are invalid")
+        elif histogram_edges:
+            raise ValueError("exact distribution artifact cannot have histogram edges")
+        if zero_weight + sum(weight) <= 0.0:
+            raise ValueError("distribution artifact has non-positive total weight")
+        return cls(
+            mode=mode,
+            support=support,
+            weight=weight,
+            zero_weight=zero_weight,
+            histogram_edges=histogram_edges,
+        )
+
+    @classmethod
     def from_samples(
         cls,
         values: Sequence[float],
@@ -204,6 +254,47 @@ class WeightedTailMomentStatistic:
     weighted_outer: tuple[tuple[float, ...], ...]
 
     @classmethod
+    def from_artifact(
+        cls, artifact: Mapping[str, object]
+    ) -> "WeightedTailMomentStatistic":
+        try:
+            member_names = tuple(str(value) for value in artifact["member_names"])
+            threshold = float(artifact["threshold"])
+            observation_count = int(artifact["observation_count"])
+            total_weight = float(artifact["total_weight"])
+            weighted_sum = tuple(float(value) for value in artifact["weighted_sum"])
+            weighted_outer = tuple(
+                tuple(float(value) for value in row)
+                for row in artifact["weighted_outer"]
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("tail-moment artifact is invalid") from exc
+        size = len(member_names)
+        numeric = np.asarray(
+            [threshold, total_weight, *weighted_sum, *(v for row in weighted_outer for v in row)],
+            dtype=np.float64,
+        )
+        if (
+            not member_names
+            or len(set(member_names)) != size
+            or observation_count <= 0
+            or total_weight <= 0.0
+            or len(weighted_sum) != size
+            or len(weighted_outer) != size
+            or any(len(row) != size for row in weighted_outer)
+            or not np.isfinite(numeric).all()
+        ):
+            raise ValueError("tail-moment artifact dimensions or values are invalid")
+        return cls(
+            member_names=member_names,
+            threshold=threshold,
+            observation_count=observation_count,
+            total_weight=total_weight,
+            weighted_sum=weighted_sum,
+            weighted_outer=weighted_outer,
+        )
+
+    @classmethod
     def from_samples(
         cls,
         *,
@@ -327,6 +418,79 @@ class DailyCalibrationStatistics:
     fallback_counts: Mapping[str, int]
     right_censored_counts: Mapping[str, int]
     stage_telemetry: Mapping[str, float]
+
+    @classmethod
+    def from_artifact(
+        cls, artifact: Mapping[str, object]
+    ) -> "DailyCalibrationStatistics":
+        if artifact.get("schema_version") != STATISTICS_SCHEMA_VERSION:
+            raise ValueError("daily calibration shard schema_version is invalid")
+        try:
+            statistics = artifact["statistics"]
+            distributions = statistics["distributions"]
+            tail_moments = statistics["tail_moments"]
+            result = cls(
+                schema_version=str(artifact["schema_version"]),
+                business_revision=str(artifact["business_revision"]),
+                calculation_contract_hash=str(artifact["calculation_contract_hash"]),
+                config_hash=str(artifact["config_hash"]),
+                date=str(artifact["date"]),
+                universe_hash=str(artifact["universe_hash"]),
+                input_fingerprints=MappingProxyType(
+                    {str(key): str(value) for key, value in artifact["input_fingerprints"].items()}
+                ),
+                scorer_member_set_hash=str(artifact["scorer_member_set_hash"]),
+                kernel_bundle_hash=str(artifact["kernel_bundle_hash"]),
+                distributions=MappingProxyType(
+                    {
+                        str(name): WeightedDistributionStatistic.from_artifact(value)
+                        for name, value in distributions.items()
+                    }
+                ),
+                tail_moments=MappingProxyType(
+                    {
+                        str(name): WeightedTailMomentStatistic.from_artifact(value)
+                        for name, value in tail_moments.items()
+                    }
+                ),
+                coverage=MappingProxyType(
+                    {str(key): int(value) for key, value in artifact["coverage"].items()}
+                ),
+                fallback_counts=MappingProxyType(
+                    {
+                        str(key): int(value)
+                        for key, value in statistics["fallback_counts"].items()
+                    }
+                ),
+                right_censored_counts=MappingProxyType(
+                    {
+                        str(key): int(value)
+                        for key, value in statistics["right_censored_counts"].items()
+                    }
+                ),
+                stage_telemetry=MappingProxyType(
+                    {
+                        str(key): float(value)
+                        for key, value in artifact["stage_telemetry"].items()
+                    }
+                ),
+            )
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            raise ValueError("daily calibration shard artifact is invalid") from exc
+        required_identity = (
+            result.business_revision,
+            result.calculation_contract_hash,
+            result.config_hash,
+            result.date,
+            result.universe_hash,
+            result.scorer_member_set_hash,
+            result.kernel_bundle_hash,
+        )
+        if any(not value for value in required_identity):
+            raise ValueError("daily calibration shard identity is incomplete")
+        if not result.distributions or any(value < 0 for value in result.coverage.values()):
+            raise ValueError("daily calibration shard coverage or statistics are incomplete")
+        return result
 
     def to_artifact(self) -> dict[str, object]:
         return {

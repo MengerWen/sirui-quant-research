@@ -1,20 +1,141 @@
 base_registry: factor_preregister_intraday_open5m_count_proxy_v2.yaml
 
+study_exclusions:
+  base_factor_ids: [f08, f09, f39, f48, f49, f50, f53, ctrl05]
+  reason: open5m preserves the approved intraday-only exclusion inventory
+  expected_base_active_records: 202
+  expected_excluded_records: 12
+  expected_study_active_records: 190
+
 count_proxy_registry:
   schema_version: open5m-count-proxy-registry-v4
-  output_contract:
-    formal_candidates: 491
-    diagnostics: 5
-    total_columns: 496
+  replace_source_records: true
+  output_contract: {formal_candidates: 493, diagnostics: 5, total_columns: 498}
+  source_records:
+    f03_curg_hybrid_c: f03_hybrid_v1_count
+    f04_fastcancel_1s_c: f04_1s_v1_count
+    f05_fleet_c: f05_default_v1_count
+    f06_touchfleet_c: f06_default_v1_count
+    f07_pfexit_c: f07_default_v1_count
+    f10_repost_cf_c: f10_cancel_first_v1_count
+    f10_repost_rf_c: f10_replace_first_v1_count
+    f10_repost_both_c: f10_both_v1_count
+    f11_urgentrep_c: f11_default_v1_count
+    f12_residrep_c: f12_default_v1_count
+    f13_refresh_c: f13_default_v1_count
+    f14_pricesave_c: f14_default_v1_count
+    f15_aggrep_c: f15_default_v1_count
+    f16_queueimp_same_c: f16_queueimp_same_v2_count
+    f16_priceprio_c: f16_priceprio_v2_count
+    f16_frontkeep_c: f16_frontkeep_v2_count
+    f16_priorityworse_c: f16_priorityworse_v2_count
+    f19_c2mkt_c: f19_default_v1_count
+    f51_revcycle_c: f51_default_v1_count
+    f26_aggburst_c: f26_default_v1_count
+    f27_childseq_c: f27_default_v1_count
+    f28_liqswitch_c: f28_default_v1_count
+    f29_softrun_c: f29_default_v1_count
+    f30_longrun_c: f30_default_v1_count
+    f31_hcrun_c: f31_default_v1_count
+    f32_reprice_c: f32_default_v1_count
+    f33_bbofollow_c: f33_default_v1_count
+    f34_queueopt_c: f34_default_v1_count
+    f35_costsave_c: f35_default_v1_count
+    f36_escalate_c: f36_default_v1_count
+    f37_complete_c: f37_default_v1_count
+    f38_adaptive_c: f38_default_v1_count
+    f40_iceberg_c: f40_default_v1_count
+    f41_reactive_c: f41_default_v1_count
+    f42_bq_own_c: f42_own_bbo_v1_count
+    f42_bq_opp_c: f42_opposite_bbo_v1_count
+    f42_bq_own_eventmatch_c: f42_bq_own_eventmatch_v1_count
+    f42_bq_opp_eventmatch_c: f42_bq_opp_eventmatch_v1_count
+    f42_bq_own_targetrepair_c: f42_bq_own_targetrepair_v1_count
+    f42_bq_opp_targetrepair_c: f42_bq_opp_targetrepair_v1_count
+    f43_qdformal_c: f43_formal_v2_count
+    f43_qdformal_eventmatch_c: f43_qdformal_eventmatch_v1_count
+    f44_deplete_c: f44_default_v1_count
+    f44_deplete_eventmatch_c: f44_deplete_eventmatch_v1_count
+    f45_spread_nar_c: f45_narrowing_v1_count
+    f45_spread_wid_c: f45_widening_v1_count
+    f45_spread_nar_eventmatch_c: f45_spread_nar_eventmatch_v1_count
+    f45_spread_wid_eventmatch_c: f45_spread_wid_eventmatch_v1_count
+    f46_imbflip_c: f46_default_v1_count
+    f46_imbflip_eventmatch_c: f46_imbflip_eventmatch_v1_count
+    f47_voljump_c: f47_default_v1_count
+    f47_voljump_eventmatch_c: f47_voljump_eventmatch_v1_count
+    f81_algo_recent_jump_eventmatch_c: f81_algo_recent_jump_eventmatch_v1_count
+    f66_algo_ofi8_align_eventmatch_c: f66_algo_ofi8_align_eventmatch_v1_count
+    f67_algo_ofi8_oppose_eventmatch_c: f67_algo_ofi8_oppose_eventmatch_v1_count
+    f68_algo_ofi32_align_eventmatch_c: f68_algo_ofi32_align_eventmatch_v1_count
+    f69_algo_ofi32_oppose_eventmatch_c: f69_algo_ofi32_oppose_eventmatch_v1_count
+    f70_algo_tradeflow8_align_eventmatch_c: f70_algo_tradeflow8_align_eventmatch_v1_count
+    f71_algo_tradeflow8_oppose_eventmatch_c: f71_algo_tradeflow8_oppose_eventmatch_v1_count
+    f76_algo_trend8_align_eventmatch_c: f76_algo_trend8_align_eventmatch_v1_count
+    f77_algo_trend8_oppose_eventmatch_c: f77_algo_trend8_oppose_eventmatch_v1_count
+    f78_algo_trend32_align_eventmatch_c: f78_algo_trend32_align_eventmatch_v1_count
+    f79_algo_trend32_oppose_eventmatch_c: f79_algo_trend32_oppose_eventmatch_v1_count
+  source_projections:
+    f42_bq_own_eventmatch_c: [buy, sell]
+    f42_bq_opp_eventmatch_c: [buy, sell]
+    f42_bq_own_targetrepair_c: [buy, sell]
+    f42_bq_opp_targetrepair_c: [buy, sell]
+    f43_qdformal_eventmatch_c: [buy, sell]
+    f44_deplete_eventmatch_c: [buy, sell]
+    f45_spread_nar_eventmatch_c: [buy, sell]
+    f45_spread_wid_eventmatch_c: [buy, sell]
+    f46_imbflip_eventmatch_c: [buy, sell]
+    f47_voljump_eventmatch_c: [buy, sell]
+    f81_algo_recent_jump_eventmatch_c: [buy, sell]
+    f66_algo_ofi8_align_eventmatch_c: [buy, sell]
+    f67_algo_ofi8_oppose_eventmatch_c: [buy, sell]
+    f68_algo_ofi32_align_eventmatch_c: [buy, sell]
+    f69_algo_ofi32_oppose_eventmatch_c: [buy, sell]
+    f70_algo_tradeflow8_align_eventmatch_c: [buy, sell]
+    f71_algo_tradeflow8_oppose_eventmatch_c: [buy, sell]
+    f76_algo_trend8_align_eventmatch_c: [buy, sell]
+    f77_algo_trend8_oppose_eventmatch_c: [buy, sell]
+    f78_algo_trend32_align_eventmatch_c: [buy, sell]
+    f79_algo_trend32_oppose_eventmatch_c: [buy, sell]
   consensus:
     - {id: cons_union, factor_id: f54_algo_union_strength, layer: L2, definition: calibrated_dependency_adjusted_noisy_or, value_range: [0.0, 1.0]}
     - {id: cons_breadth, factor_id: f55_algo_family_breadth, layer: L2, definition: calibrated_active_family_count, value_range: [0.0, 1.0]}
     - {id: cons_top2, factor_id: f56_algo_second_strongest_family, layer: L2, definition: calibrated_second_order_statistic, value_range: [0.0, 1.0]}
     - {id: cons_top3, factor_id: f57_algo_third_strongest_family, layer: L2, definition: calibrated_third_order_statistic, value_range: [0.0, 1.0]}
     - {id: cons_effective_count, factor_id: f134_algo_effective_family_count, layer: L2, definition: thresholded_inverse_simpson_family_count, value_range: [0.0, 4.0]}
-
   consensus_calibration:
     schema_version: open5m-real-data-consensus-calibration-binding-v1
     bundle_root_env: SIRUI_OUTPUT_ROOT
     bundle_path: formal-results/open5m-real-data-calibration-v2/calibration_bundle.json
     bundle_sha256: pending_full_run
+
+record_templates:
+  f16_common: &f16_common {record_version: v2, base_factor_id: f16, plan_layer: layer2, notebook: "", base_logic: queue_priority_component, formula_source: "2026-08-28 old-factor revision section 13", market: mkt_szse, window: win_0930_1030, clock: clock_hybrid, scale: scale_mid, sequence: seq_both, matching: match_local_best, calibration: calib_na, decomposition: decomp_raw, params_set_id: params_set16, score_version: score_v1, aggregation: count, aggregation_family: [count], calibration_protocol_id: calibration_protocol_v1, dependencies: [lifecycle, prestate, pairing, fifo_queue], status: preregistered, status_reason: null}
+  response_common: &response_common {record_version: v1, plan_layer: layer5, notebook: "", base_logic: response_template, formula_source: "2026-08-28 old-factor revision section 27", market: mkt_szse, window: win_0930_1030, clock: clock_hybrid, scale: scale_mid, sequence: seq_both, matching: match_local_best, calibration: calib_na, decomposition: decomp_raw, params_set_id: params_set42, score_version: score_v1, aggregation: count, aggregation_family: [count], calibration_protocol_id: calibration_protocol_v1, dependencies: [lifecycle, prestate, pairing, fifo_queue, market_impact], status: preregistered, status_reason: null}
+
+additional_records:
+  - {<<: *f16_common, record_id: f16_queueimp_same_v2_count, specification_id: f16_queueimp_same_v2, formal_column: "queue_priority_same__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set16__score_v1__count", short_alias: f16_queueimp_same_c, logic: queueimp_same}
+  - {<<: *f16_common, record_id: f16_priceprio_v2_count, specification_id: f16_priceprio_v2, formal_column: "queue_price_priority__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set16__score_v1__count", short_alias: f16_priceprio_c, logic: priceprio}
+  - {<<: *f16_common, record_id: f16_frontkeep_v2_count, specification_id: f16_frontkeep_v2, formal_column: "queue_front_keep__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set16__score_v1__count", short_alias: f16_frontkeep_c, logic: frontkeep}
+  - {<<: *f16_common, record_id: f16_priorityworse_v2_count, specification_id: f16_priorityworse_v2, formal_column: "queue_priority_worse__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set16__score_v1__count", short_alias: f16_priorityworse_c, logic: priorityworse}
+  - {<<: *response_common, record_id: f42_bq_own_eventmatch_v1_count, base_factor_id: f42, specification_id: f42_bq_own_eventmatch_v1, formal_column: "response_f42_bq_own_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f42_bq_own_eventmatch_c, logic: f42_bq_own_eventmatch}
+  - {<<: *response_common, record_id: f42_bq_opp_eventmatch_v1_count, base_factor_id: f42, specification_id: f42_bq_opp_eventmatch_v1, formal_column: "response_f42_bq_opp_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f42_bq_opp_eventmatch_c, logic: f42_bq_opp_eventmatch}
+  - {<<: *response_common, record_id: f42_bq_own_targetrepair_v1_count, base_factor_id: f42, specification_id: f42_bq_own_targetrepair_v1, formal_column: "response_f42_bq_own_targetrepair__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f42_bq_own_targetrepair_c, logic: f42_bq_own_targetrepair}
+  - {<<: *response_common, record_id: f42_bq_opp_targetrepair_v1_count, base_factor_id: f42, specification_id: f42_bq_opp_targetrepair_v1, formal_column: "response_f42_bq_opp_targetrepair__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f42_bq_opp_targetrepair_c, logic: f42_bq_opp_targetrepair}
+  - {<<: *response_common, record_id: f43_qdformal_eventmatch_v1_count, base_factor_id: f43, specification_id: f43_qdformal_eventmatch_v1, formal_column: "response_f43_qdformal_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f43_qdformal_eventmatch_c, logic: f43_qdformal_eventmatch}
+  - {<<: *response_common, record_id: f44_deplete_eventmatch_v1_count, base_factor_id: f44, specification_id: f44_deplete_eventmatch_v1, formal_column: "response_f44_deplete_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f44_deplete_eventmatch_c, logic: f44_deplete_eventmatch}
+  - {<<: *response_common, record_id: f45_spread_nar_eventmatch_v1_count, base_factor_id: f45, specification_id: f45_spread_nar_eventmatch_v1, formal_column: "response_f45_spread_nar_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f45_spread_nar_eventmatch_c, logic: f45_spread_nar_eventmatch}
+  - {<<: *response_common, record_id: f45_spread_wid_eventmatch_v1_count, base_factor_id: f45, specification_id: f45_spread_wid_eventmatch_v1, formal_column: "response_f45_spread_wid_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f45_spread_wid_eventmatch_c, logic: f45_spread_wid_eventmatch}
+  - {<<: *response_common, record_id: f46_imbflip_eventmatch_v1_count, base_factor_id: f46, specification_id: f46_imbflip_eventmatch_v1, formal_column: "response_f46_imbflip_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f46_imbflip_eventmatch_c, logic: f46_imbflip_eventmatch}
+  - {<<: *response_common, record_id: f47_voljump_eventmatch_v1_count, base_factor_id: f47, specification_id: f47_voljump_eventmatch_v1, formal_column: "response_f47_voljump_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f47_voljump_eventmatch_c, logic: f47_voljump_eventmatch}
+  - {<<: *response_common, record_id: f81_algo_recent_jump_eventmatch_v1_count, base_factor_id: f81, specification_id: f81_algo_recent_jump_eventmatch_v1, formal_column: "response_f81_algo_recent_jump_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f81_algo_recent_jump_eventmatch_c, logic: f81_algo_recent_jump_eventmatch}
+  - {<<: *response_common, record_id: f66_algo_ofi8_align_eventmatch_v1_count, base_factor_id: f66, specification_id: f66_algo_ofi8_align_eventmatch_v1, formal_column: "response_f66_algo_ofi8_align_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f66_algo_ofi8_align_eventmatch_c, logic: f66_algo_ofi8_align_eventmatch}
+  - {<<: *response_common, record_id: f67_algo_ofi8_oppose_eventmatch_v1_count, base_factor_id: f67, specification_id: f67_algo_ofi8_oppose_eventmatch_v1, formal_column: "response_f67_algo_ofi8_oppose_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f67_algo_ofi8_oppose_eventmatch_c, logic: f67_algo_ofi8_oppose_eventmatch}
+  - {<<: *response_common, record_id: f68_algo_ofi32_align_eventmatch_v1_count, base_factor_id: f68, specification_id: f68_algo_ofi32_align_eventmatch_v1, formal_column: "response_f68_algo_ofi32_align_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f68_algo_ofi32_align_eventmatch_c, logic: f68_algo_ofi32_align_eventmatch}
+  - {<<: *response_common, record_id: f69_algo_ofi32_oppose_eventmatch_v1_count, base_factor_id: f69, specification_id: f69_algo_ofi32_oppose_eventmatch_v1, formal_column: "response_f69_algo_ofi32_oppose_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f69_algo_ofi32_oppose_eventmatch_c, logic: f69_algo_ofi32_oppose_eventmatch}
+  - {<<: *response_common, record_id: f70_algo_tradeflow8_align_eventmatch_v1_count, base_factor_id: f70, specification_id: f70_algo_tradeflow8_align_eventmatch_v1, formal_column: "response_f70_algo_tradeflow8_align_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f70_algo_tradeflow8_align_eventmatch_c, logic: f70_algo_tradeflow8_align_eventmatch}
+  - {<<: *response_common, record_id: f71_algo_tradeflow8_oppose_eventmatch_v1_count, base_factor_id: f71, specification_id: f71_algo_tradeflow8_oppose_eventmatch_v1, formal_column: "response_f71_algo_tradeflow8_oppose_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f71_algo_tradeflow8_oppose_eventmatch_c, logic: f71_algo_tradeflow8_oppose_eventmatch}
+  - {<<: *response_common, record_id: f76_algo_trend8_align_eventmatch_v1_count, base_factor_id: f76, specification_id: f76_algo_trend8_align_eventmatch_v1, formal_column: "response_f76_algo_trend8_align_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f76_algo_trend8_align_eventmatch_c, logic: f76_algo_trend8_align_eventmatch}
+  - {<<: *response_common, record_id: f77_algo_trend8_oppose_eventmatch_v1_count, base_factor_id: f77, specification_id: f77_algo_trend8_oppose_eventmatch_v1, formal_column: "response_f77_algo_trend8_oppose_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f77_algo_trend8_oppose_eventmatch_c, logic: f77_algo_trend8_oppose_eventmatch}
+  - {<<: *response_common, record_id: f78_algo_trend32_align_eventmatch_v1_count, base_factor_id: f78, specification_id: f78_algo_trend32_align_eventmatch_v1, formal_column: "response_f78_algo_trend32_align_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f78_algo_trend32_align_eventmatch_c, logic: f78_algo_trend32_align_eventmatch}
+  - {<<: *response_common, record_id: f79_algo_trend32_oppose_eventmatch_v1_count, base_factor_id: f79, specification_id: f79_algo_trend32_oppose_eventmatch_v1, formal_column: "response_f79_algo_trend32_oppose_eventmatch__mkt_szse__win_0930_1030__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count", short_alias: f79_algo_trend32_oppose_eventmatch_c, logic: f79_algo_trend32_oppose_eventmatch}

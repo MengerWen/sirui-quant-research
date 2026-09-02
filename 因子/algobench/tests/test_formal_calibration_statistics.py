@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from algobench.formal_calibration_statistics import (
+    DailyCalibrationStatistics,
     PARAMETER_GROUP_IDS,
     build_daily_calibration_statistics,
     compare_distribution_approximation,
@@ -252,6 +253,18 @@ def test_daily_shard_artifact_binds_required_identity_and_statistics() -> None:
         "coverage",
         "stage_telemetry",
     } <= set(artifact)
+
+
+def test_daily_shard_artifact_round_trips_and_rejects_invalid_statistics() -> None:
+    shard = _daily("2026-01-02", [0.0, 1.0])
+
+    restored = DailyCalibrationStatistics.from_artifact(shard.to_artifact())
+
+    assert restored.to_artifact() == shard.to_artifact()
+    invalid = shard.to_artifact()
+    invalid["statistics"]["distributions"]["metric"]["weight"] = [-1.0]
+    with pytest.raises(ValueError, match="artifact"):
+        DailyCalibrationStatistics.from_artifact(invalid)
 
 
 def test_merge_rejects_duplicate_dates_and_missing_or_invalid_receipts() -> None:

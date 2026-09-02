@@ -1985,6 +1985,7 @@ def _cached_engine(
     response_lookback_seconds: float = 1.0,
     frozen_gate_bundle_hash: str = "",
     frozen_calibration_replay_through_date: str = "",
+    capture_order_scores: bool = False,
 ) -> FormalFactorEngine:
     from .formal_scorers import build_formal_scorer_registry
 
@@ -2003,6 +2004,7 @@ def _cached_engine(
             event_replay_mode=event_replay_mode,
             response_execution_mode=response_execution_mode,
             capture_exactness_evidence=capture_exactness_evidence,
+            capture_order_scores=capture_order_scores,
             pair_candidate_window_seconds=pair_candidate_window_seconds,
             pair_candidate_window_events=pair_candidate_window_events,
             quantity_gate_fraction=quantity_gate_fraction,

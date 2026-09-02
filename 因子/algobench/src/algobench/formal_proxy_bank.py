@@ -465,13 +465,30 @@ def build_formal_proxy_bank(
     base_stop = formal_matrix.shape[1]
     context_stop = base_stop + ax.shape[1]
     base_projection = _slice_projection(joint_projection, 0, base_stop)
-    _append_projection_values(
-        values,
-        registry.formal_factor_ids[: len(registry.scorers) * len(registry.projections)],
-        base_projection,
-        item_count=len(registry.scorers),
-        projections=registry.projections,
+    base_factor_ids = tuple(
+        str(item["factor_id"])
+        for item in registry.manifest
+        if item.get("kind") == "base_scorer_projection"
     )
+    expected_base_count = sum(
+        len(registry.source_projections[scorer]) for scorer in registry.scorers
+    )
+    if len(base_factor_ids) != expected_base_count:
+        raise ValueError("base scorer projection inventory differs from the registry")
+    projection_arrays = {
+        "total": base_projection.total,
+        "buy": base_projection.buy,
+        "sell": base_projection.sell,
+        "net": base_projection.net,
+        "absnet": base_projection.absnet,
+    }
+    factor_position = 0
+    for scorer_position, scorer in enumerate(registry.scorers):
+        for projection_id in registry.source_projections[scorer]:
+            values[base_factor_ids[factor_position]] = float(
+                projection_arrays[projection_id][scorer_position]
+            )
+            factor_position += 1
 
     base_mask = aggregation_context.count_base_mask
     denominator = float(aggregation_context.window_count)
