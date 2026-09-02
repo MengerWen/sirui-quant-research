@@ -2455,12 +2455,38 @@ class FormalFactorEngine:
         )
         workspace = ScoringWorkspace()
         aggregation_context: AggregationContext | None = None
+        capture_order_ids: np.ndarray | None = None
+        capture_quality_mask: np.ndarray | None = None
         if active_specifications:
             aggregation_context_started = time.perf_counter()
-            aggregation_context = AggregationContext.from_lifecycle(
-                artifacts.lifecycle,
-                price_tick_scale=self.config.price_tick_scale,
-            )
+            if self.config.capture_order_scores:
+                required_capture_columns = {"order_id", "observable_for_lifecycle"}
+                missing_capture_columns = sorted(
+                    required_capture_columns.difference(artifacts.lifecycle.columns)
+                )
+                if missing_capture_columns:
+                    raise KeyError(
+                        "lifecycle is missing required capture columns: "
+                        f"{missing_capture_columns}"
+                    )
+                if artifacts.lifecycle["order_id"].duplicated().any():
+                    raise ValueError("lifecycle order_id must be unique")
+                capture_order_ids = pd.to_numeric(
+                    artifacts.lifecycle["order_id"], errors="raise"
+                ).to_numpy(dtype=np.int64, copy=False)
+                capture_quality_mask = (
+                    artifacts.lifecycle["observable_for_lifecycle"]
+                    .astype("boolean")
+                    .fillna(False)
+                    .to_numpy(dtype=bool, copy=False)
+                )
+                capture_order_ids.setflags(write=False)
+                capture_quality_mask.setflags(write=False)
+            else:
+                aggregation_context = AggregationContext.from_lifecycle(
+                    artifacts.lifecycle,
+                    price_tick_scale=self.config.price_tick_scale,
+                )
             aggregation_context_seconds = (
                 time.perf_counter() - aggregation_context_started
             )
@@ -2637,15 +2663,24 @@ class FormalFactorEngine:
                     alias = self._count_proxy_alias_by_specification.get(
                         specification.specification_id
                     )
-                    if alias is None or aggregation_context is None:
+                    proxy_order_ids = (
+                        capture_order_ids
+                        if self.config.capture_order_scores
+                        else (
+                            None
+                            if aggregation_context is None
+                            else aggregation_context.order_id
+                        )
+                    )
+                    if alias is None or proxy_order_ids is None:
                         raise ValueError(
                             "count proxy registry is missing a baseline-blocked scorer"
                         )
                     proxy_scores[alias] = np.zeros(
-                        len(aggregation_context.order_id), dtype=np.float64
+                        len(proxy_order_ids), dtype=np.float64
                     )
                     proxy_observable[alias] = np.zeros(
-                        len(aggregation_context.order_id), dtype=bool
+                        len(proxy_order_ids), dtype=bool
                     )
                 continue
             scorer_seconds = time.perf_counter() - scorer_started
@@ -2667,17 +2702,22 @@ class FormalFactorEngine:
                 ),
             )
             aggregation_started = time.perf_counter()
-            if aggregation_context is None:
-                raise RuntimeError(
-                    "active formal specification missing aggregation context"
-                )
             if isinstance(raw_output, ScorerOutput):
                 scores = _validated_scores(raw_output.scores)
                 anchors = _validated_horizon_anchors(raw_output.horizon_anchors)
             else:
                 scores = _validated_scores(raw_output)
                 anchors = None
-            score_by_order = aggregation_context.aligned_scores(scores)
+            if self.config.capture_order_scores:
+                if capture_order_ids is None:
+                    raise RuntimeError("order-score capture has no lifecycle order ids")
+                score_by_order = _aligned_capture_scores(scores, capture_order_ids)
+            else:
+                if aggregation_context is None:
+                    raise RuntimeError(
+                        "active formal specification missing aggregation context"
+                    )
+                score_by_order = aggregation_context.aligned_scores(scores)
             workspace.record_count(
                 "aggregation_score_alignment_count"
             )
@@ -2729,8 +2769,15 @@ class FormalFactorEngine:
                         "count proxy registry has no alias for active "
                         f"specification {specification.specification_id}"
                     )
+                quality_mask = (
+                    capture_quality_mask
+                    if self.config.capture_order_scores
+                    else aggregation_context.lifecycle_quality_mask
+                )
+                if quality_mask is None:
+                    raise RuntimeError("count proxy scoring has no lifecycle quality mask")
                 available = (
-                    aggregation_context.lifecycle_quality_mask
+                    quality_mask
                     & np.asarray(observable, dtype=bool)
                     & np.isfinite(score_by_order)
                 )
@@ -2754,7 +2801,7 @@ class FormalFactorEngine:
                         score_na_count=int(pd.isna(score_by_order).sum()),
                         right_censored_count=int(
                             (
-                                aggregation_context.lifecycle_quality_mask
+                                quality_mask
                                 & ~np.asarray(observable, dtype=bool)
                             ).sum()
                         ),
@@ -3108,15 +3155,15 @@ class FormalFactorEngine:
         captured_observable: Mapping[str, np.ndarray] = MappingProxyType({})
         calibration_primitives: Mapping[str, np.ndarray] = MappingProxyType({})
         if self.config.capture_order_scores:
-            if aggregation_context is None:
-                raise RuntimeError("order-score capture has no aggregation context")
+            if capture_order_ids is None:
+                raise RuntimeError("order-score capture has no lifecycle order ids")
             expected = tuple(self.count_proxy_registry.scorers)
             if set(proxy_scores) != set(expected) or set(proxy_observable) != set(
                 expected
             ):
                 raise ValueError("captured scorer inventory differs from the formal order")
             captured_ids = np.asarray(
-                aggregation_context.order_id, dtype=np.int64
+                capture_order_ids, dtype=np.int64
             )
             captured_ids.setflags(write=False)
             captured_scores = MappingProxyType(
@@ -3674,6 +3721,42 @@ def _validated_scores(scores: pd.Series) -> pd.Series:
         name=scores.name,
         copy=False,
     )
+
+
+def _aligned_capture_scores(
+    scores: pd.Series,
+    order_ids: np.ndarray,
+) -> np.ndarray:
+    """Align calibration scores without building the full aggregation context."""
+
+    score_order_ids = scores.index.to_numpy(dtype=np.int64, copy=False)
+    score_values = scores.to_numpy(
+        dtype=np.float64,
+        na_value=np.nan,
+        copy=False,
+    )
+    if len(score_values) == len(order_ids) and np.array_equal(
+        score_order_ids, order_ids
+    ):
+        aligned = score_values.view()
+        aligned.setflags(write=False)
+        return aligned
+
+    order_position = {
+        int(order_id): position for position, order_id in enumerate(order_ids)
+    }
+    unknown = set(int(value) for value in score_order_ids).difference(order_position)
+    if unknown:
+        raise KeyError(f"scores reference unknown order ids: {sorted(unknown)}")
+    aligned = np.full(len(order_ids), np.nan, dtype=np.float64)
+    positions = np.fromiter(
+        (order_position[int(order_id)] for order_id in score_order_ids),
+        dtype=np.intp,
+        count=len(score_order_ids),
+    )
+    aligned[positions] = score_values
+    aligned.setflags(write=False)
+    return aligned
 
 
 def _validated_horizon_anchors(anchors: pd.Series | None) -> pd.Series | None:

@@ -4,6 +4,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 import yaml
@@ -18,6 +19,7 @@ from algobench.formal_engine import (
     SHARED_ARTIFACT_EXCLUSIVE_PHASES,
     SHARED_ARTIFACT_PHASES,
     ScoreParameters,
+    _aligned_capture_scores,
     build_shared_artifacts,
     diagnostic_column,
     make_open5m_kernel_calibration_sink,
@@ -40,6 +42,39 @@ Q2_PREREGISTER_PATH = (
 )
 DAY = "2024-01-02"
 CHANNEL = 2014
+
+
+def test_capture_score_alignment_reuses_exact_order_vector_without_copy() -> None:
+    scores = pd.Series(
+        np.asarray([0.1, 0.7], dtype=np.float64),
+        index=pd.Index([11, 22], name="order_id"),
+    )
+
+    aligned = _aligned_capture_scores(
+        scores,
+        np.asarray([11, 22], dtype=np.int64),
+    )
+
+    np.testing.assert_array_equal(aligned, [0.1, 0.7])
+    assert np.shares_memory(aligned, scores.to_numpy(copy=False))
+    assert not aligned.flags.writeable
+
+
+def test_capture_score_alignment_preserves_sparse_order_semantics() -> None:
+    scores = pd.Series(
+        [0.7, 0.1],
+        index=pd.Index([22, 11], name="order_id"),
+        dtype="float64",
+    )
+
+    aligned = _aligned_capture_scores(
+        scores,
+        np.asarray([11, 22, 33], dtype=np.int64),
+    )
+
+    np.testing.assert_allclose(aligned[:2], [0.1, 0.7])
+    assert np.isnan(aligned[2])
+    assert not aligned.flags.writeable
 
 
 def test_phase_persistence_matrix_is_explicit() -> None:
