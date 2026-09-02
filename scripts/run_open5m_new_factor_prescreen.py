@@ -638,6 +638,7 @@ def _c3_actual(
 ) -> tuple[dict[str, tuple[tuple[str, ...], np.ndarray]], pd.DataFrame]:
     c32_coordinates: list[str] = []
     c32_counts: list[float] = []
+    neighbor_started = time.monotonic()
     neighbor_ks = tuple(int(k) for k in registry.candidate("C3.2")["neighbor_k"])
     neighbor_counts = seq_neighbor_count_arrays(orders, ks=neighbor_ks)
     for k in neighbor_ks:
@@ -645,8 +646,15 @@ def _c3_actual(
         for coordinate in registry.chart_coordinates["C3.2"]:
             c32_coordinates.append(f"k={int(k)}|{coordinate}")
             c32_counts.append(float(np.count_nonzero(buckets == str(coordinate))))
+    print(
+        json.dumps(
+            {"prescreen_substage": "c3_sequence_neighbors", "wall_seconds": time.monotonic() - neighbor_started}
+        ),
+        flush=True,
+    )
 
     c33 = registry.candidate("C3.3")
+    pair_started = time.monotonic()
     pair_table = cross_stock_same_qty_pairs(
         orders,
         tolerances_ms=c33["time_tolerances_ms"],
@@ -665,6 +673,12 @@ def _c3_actual(
         for bucket in registry.chart_coordinates["C3.3"]:
             c33_coordinates.append(f"{int(tolerance)}ms|{bucket}")
             c33_counts.append(float(by_bucket.get(str(bucket), 0)))
+    print(
+        json.dumps(
+            {"prescreen_substage": "c3_same_quantity_pairs", "wall_seconds": time.monotonic() - pair_started}
+        ),
+        flush=True,
+    )
     return {
         "C3.2": (tuple(c32_coordinates), np.asarray(c32_counts)),
         "C3.3": (tuple(c33_coordinates), np.asarray(c33_counts)),
@@ -718,6 +732,7 @@ def _null_diagnostics(
         ("channel_day_window_permutation", "full_window"),
         ("local_time_block_permutation", "local_time_block"),
     ):
+        substage_started = time.monotonic()
         histograms = sequence_neighbor_null_histograms(
             orders,
             seeds=seeds,
@@ -726,6 +741,13 @@ def _null_diagnostics(
             ks=neighbor_ks,
         )
         matrices[("C3.2", null_id)].extend(histograms)
+        print(
+            json.dumps(
+                {"prescreen_substage": f"null_{null_id}", "wall_seconds": time.monotonic() - substage_started}
+            ),
+            flush=True,
+        )
+    substage_started = time.monotonic()
     pair_histograms = circular_shift_pair_null_histograms(
         orders,
         seeds=seeds,
@@ -737,6 +759,13 @@ def _null_diagnostics(
     matrices[("C3.3", "independent_stock_circular_shift")].extend(
         pair_histograms
     )
+    print(
+        json.dumps(
+            {"prescreen_substage": "null_independent_stock_circular_shift", "wall_seconds": time.monotonic() - substage_started}
+        ),
+        flush=True,
+    )
+    substage_started = time.monotonic()
     repair_histograms = local_repair_null_histograms(
         geometry,
         seeds=seeds,
@@ -745,6 +774,13 @@ def _null_diagnostics(
     matrices[("C7.1", "local_stock_day_side_repair")].extend(
         repair_histograms
     )
+    print(
+        json.dumps(
+            {"prescreen_substage": "null_local_stock_day_side_repair", "wall_seconds": time.monotonic() - substage_started}
+        ),
+        flush=True,
+    )
+    substage_started = time.monotonic()
     best_price_histograms = local_best_price_null_histograms(
         c14_input,
         seeds=seeds,
@@ -754,6 +790,13 @@ def _null_diagnostics(
     matrices[("C1.4", "local_time_shift_within_strata")].extend(
         best_price_histograms
     )
+    print(
+        json.dumps(
+            {"prescreen_substage": "null_local_time_shift_within_strata", "wall_seconds": time.monotonic() - substage_started}
+        ),
+        flush=True,
+    )
+    substage_started = time.monotonic()
     qty_price_histograms = qty_price_null_histograms(
         orders,
         seeds=seeds,
@@ -765,6 +808,13 @@ def _null_diagnostics(
     matrices[("C1.1", "qty_price_permutation")].extend(
         qty_price_histograms
     )
+    print(
+        json.dumps(
+            {"prescreen_substage": "null_qty_price_permutation", "wall_seconds": time.monotonic() - substage_started}
+        ),
+        flush=True,
+    )
+    substage_started = time.monotonic()
     occupancy_histograms = occupancy_divisibility_null_histograms(
         orders,
         seeds=seeds,
@@ -777,6 +827,12 @@ def _null_diagnostics(
     )
     matrices[("C1.3", "occupancy_smooth_log_qty")].extend(
         occupancy_histograms
+    )
+    print(
+        json.dumps(
+            {"prescreen_substage": "null_occupancy_smooth_log_qty", "wall_seconds": time.monotonic() - substage_started}
+        ),
+        flush=True,
     )
 
     diagnostics: list[Diagnostic] = []
