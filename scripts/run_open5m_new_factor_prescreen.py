@@ -25,6 +25,7 @@ import yaml
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 for source_root in (
+    REPO_ROOT / "scripts",
     REPO_ROOT / "因子/algobench/src",
     REPO_ROOT / "因子/lowlat/src",
     REPO_ROOT / "lv2_snapshot_workspace/src",
@@ -189,6 +190,13 @@ class StageRecorder:
                     throughput_rows_per_second=(output_rows / wall if wall else 0.0),
                 )
             )
+            print(
+                json.dumps(
+                    {"stage_complete": asdict(self.metrics[-1])},
+                    ensure_ascii=False,
+                ),
+                flush=True,
+            )
 
 
 @dataclass(frozen=True)
@@ -278,6 +286,24 @@ def _build_shared_artifacts(
     *,
     window_spec: object,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
+    projected_prestate_columns = (
+        "date",
+        "code",
+        "channel_no",
+        "seq",
+        "event_leg",
+        "action_order_id",
+        "action_side",
+        "best_bid_tick_pre",
+        "best_ask_tick_pre",
+        "opponent_best_qty_pre",
+        "pre_state_complete_pre",
+        "amount_reference_price_tick_pre",
+        "amount_reference_reason_pre",
+        "count_eligible_pre",
+        "qty_eligible_pre",
+        "amount_eligible_pre",
+    )
     prestate_parts: list[pd.DataFrame] = []
     lifecycle_parts: list[pd.DataFrame] = []
     for code in sorted(raw_by_code):
@@ -300,8 +326,25 @@ def _build_shared_artifacts(
             windows = split_event_windows(
                 canonicalize_event_block(events, window_spec=window_spec)
             )
-            prestate = build_event_prestate(windows, top_n=5)
+            prestate = build_event_prestate(
+                windows,
+                top_n=1,
+                projected_columns=projected_prestate_columns,
+                emitted_event_legs=("order",),
+            )
             lifecycle = build_formal_lifecycle(windows, event_prestate=prestate)
+            if not lifecycle.empty:
+                active = lifecycle.apply(
+                    lambda row: any(
+                        isinstance(event, Mapping)
+                        and event.get("formal_aggressor_determined") is True
+                        and int(event.get("formal_aggressor_order_id", -1))
+                        == int(row["order_id"])
+                        for event in row["trade_events"]
+                    ),
+                    axis=1,
+                )
+                lifecycle = lifecycle.loc[active].copy()
             if not prestate.empty:
                 prestate_parts.append(prestate)
             if not lifecycle.empty:
@@ -739,6 +782,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         if prestate.empty or lifecycle.empty:
             raise ValueError("shared lifecycle/prestate produced no evidence")
         counts["output_rows"] = len(prestate) + len(lifecycle)
+        del raw, raw_by_code
 
     actual: dict[str, tuple[tuple[str, ...], np.ndarray]] = {}
     with recorder.stage("c1_order_fingerprint") as counts:
