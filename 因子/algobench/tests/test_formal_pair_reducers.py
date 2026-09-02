@@ -650,6 +650,19 @@ def test_response_template_plan_matches_shared_bank_pair_signature():
     )
 
 
+def test_empty_array_reduction_retains_stream_scorer_schema():
+    plan = PairReductionPlan.from_parameter_specs(
+        (("queue_priority_component", PARAMS),)
+    )
+    sink = PairReducerSink(plan, response_execution_mode="optimized")
+
+    result = sink.finish(stats=object())
+
+    assert "directed_price_change_ticks" in result.local_best[
+        PairScoreSignature.from_parameters(PARAMS)
+    ].columns
+
+
 def test_gated_price_component_fails_closed_when_unobservable():
     candidates = pd.DataFrame(
         {

@@ -71,6 +71,28 @@ PAIR_REDUCER_STREAM_COLUMNS = (
 )
 
 
+def _stream_scored_columns(signature: "PairScoreSignature") -> tuple[str, ...]:
+    quantity_column = {
+        "cancelled": "abs_log_qty_ratio_cancelled",
+        "residual": "abs_log_qty_ratio_residual",
+        "best_of_cancelled_or_residual": "qty_log_distance_best",
+    }[signature.quantity_component]
+    return tuple(
+        dict.fromkeys(
+            (
+                *PAIR_REDUCER_STREAM_COLUMNS,
+                "abs_delta_t_seconds",
+                "abs_delta_event_count",
+                quantity_column,
+                "time_similarity",
+                "quantity_similarity",
+                "price_similarity",
+                "edge_score",
+            )
+        )
+    )
+
+
 GROUP_PAIR_LOGICS = frozenset(
     {"split_reallocation", "merge_reallocation", "fill_then_reallocate"}
 )
@@ -1755,7 +1777,9 @@ class PairReducerSink:
             )
         self.locals = {
             signature: (
-                ArrayLocalBestPairReducer()
+                ArrayLocalBestPairReducer(
+                    empty_columns=_stream_scored_columns(signature)
+                )
                 if response_mode != "legacy"
                 else LocalBestPairReducer(signature)
             )

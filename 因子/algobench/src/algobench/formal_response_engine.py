@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 import heapq
 import math
@@ -755,7 +755,8 @@ def _ordered_group_local_best_offsets(
 class ArrayLocalBestPairReducer:
     """Bounded local-best reducer that materializes only final winners."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, empty_columns: Sequence[str] = ()) -> None:
+        self._empty_columns = tuple(str(value) for value in empty_columns)
         self._context: PairStockContext | None = None
         self._score = np.empty(0, dtype=np.float64)
         self._abs_delta_t = np.empty(0, dtype=np.float64)
@@ -939,7 +940,11 @@ class ArrayLocalBestPairReducer:
         }
         if "edge_score" in payload:
             payload["edge_score"] = self._score[positions]
-        self.result = pd.DataFrame(payload)
+        self.result = (
+            pd.DataFrame(payload)
+            if payload
+            else pd.DataFrame(columns=self._empty_columns)
+        )
         self.bounded_output_dataframe_build_count += 1
         return self.result
 
