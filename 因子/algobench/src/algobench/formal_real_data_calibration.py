@@ -475,7 +475,7 @@ class CalibrationStageAConsumer:
     codebook: object
     identity: Mapping[str, object]
     window_spec: object
-    event_replay_mode: str = "legacy"
+    event_replay_mode: str = "fused"
     response_execution_mode: str = "optimized"
     pair_scoring_mode: str = "stream"
 
@@ -483,7 +483,7 @@ class CalibrationStageAConsumer:
         from snapshot.scheduler import ConsumerOutput, update_worker_progress
 
         from .data import events_from_tables
-        from .formal_calibration_scratch import write_stage_a_fragment
+        from .formal_calibration_scratch import encode_stage_a_stock
         from .formal_panel import (
             _cached_engine,
             assert_szse_codes,
@@ -550,14 +550,6 @@ class CalibrationStageAConsumer:
         )
         if result.order_ids is None:
             raise RuntimeError("calibration engine did not return order scores")
-        scorer_values = {
-            member: np.where(
-                np.asarray(result.order_observable[member], dtype=bool),
-                np.asarray(result.order_scores[member], dtype=np.float64),
-                np.nan,
-            )
-            for member in self.codebook.member_order
-        }
         primitive_samples = {
             name: (
                 np.ceil(np.asarray(values, dtype=np.float64) * self.codebook.bins)
@@ -574,17 +566,13 @@ class CalibrationStageAConsumer:
             for name, values in result.calibration_primitives.items()
         }
         serialization_started = time.perf_counter()
-        manifest = write_stage_a_fragment(
-            Path(self.scratch_root)
-            / "stage_a"
-            / f"date={item.date}"
-            / f"code={str(item.code).zfill(6)}.parquet",
+        encoded_stage_a = encode_stage_a_stock(
             date=item.date,
             code=item.code,
             order_ids=result.order_ids,
-            scorer_values=scorer_values,
+            scorer_scores=result.order_scores,
+            scorer_observable=result.order_observable,
             codebook=self.codebook,
-            primitives=pd.DataFrame(index=range(len(result.order_ids))),
             primitive_samples=primitive_samples,
             identity={
                 **dict(self.identity),
@@ -614,9 +602,9 @@ class CalibrationStageAConsumer:
             },
         )
         return ConsumerOutput(
-            artifact_paths=(str(manifest.path), str(manifest.payload["fragment_path"])),
+            artifact_paths=(),
             payload={
-                "manifest_path": str(manifest.path),
+                "encoded_stage_a": encoded_stage_a,
                 "date": str(item.date),
                 "code": str(item.code).zfill(6),
                 "rows": {

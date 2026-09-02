@@ -50,6 +50,37 @@ def file_sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
+_VERIFIED_FILE_HASHES: dict[tuple[str, int, int], str] = {}
+_OPEN_PARQUET_FILES: dict[tuple[str, int, int], pq.ParquetFile] = {}
+
+
+def _verified_file_sha256(path: Path) -> str:
+    stat = path.stat()
+    key = (str(path), int(stat.st_size), int(stat.st_mtime_ns))
+    cached = _VERIFIED_FILE_HASHES.get(key)
+    if cached is not None:
+        return cached
+    digest = file_sha256(path)
+    if len(_VERIFIED_FILE_HASHES) >= 128:
+        _VERIFIED_FILE_HASHES.clear()
+    _VERIFIED_FILE_HASHES[key] = digest
+    return digest
+
+
+def _open_parquet_file(path: Path | str) -> pq.ParquetFile:
+    source = Path(path).resolve()
+    stat = source.stat()
+    key = (str(source), int(stat.st_size), int(stat.st_mtime_ns))
+    cached = _OPEN_PARQUET_FILES.get(key)
+    if cached is not None:
+        return cached
+    if len(_OPEN_PARQUET_FILES) >= 16:
+        _OPEN_PARQUET_FILES.clear()
+    opened = pq.ParquetFile(source)
+    _OPEN_PARQUET_FILES[key] = opened
+    return opened
+
+
 @dataclass(frozen=True)
 class ScorerCodebook:
     bins: int
@@ -133,6 +164,86 @@ class StageAFragmentManifest:
     @property
     def row_count(self) -> int:
         return int(self.payload["row_count"])
+
+
+@dataclass(frozen=True)
+class EncodedStageAStock:
+    """In-memory stock-day codes ready for a sequential day-pack write."""
+
+    date: str
+    code: str
+    order_ids: np.ndarray
+    scorer_codes: np.ndarray
+    primitive_samples: Mapping[str, np.ndarray]
+    identity: Mapping[str, object]
+
+
+def encode_stage_a_stock(
+    *,
+    date: str,
+    code: str,
+    order_ids: Sequence[int],
+    scorer_scores: Mapping[str, Sequence[float]],
+    scorer_observable: Mapping[str, Sequence[bool]],
+    codebook: ScorerCodebook,
+    primitive_samples: Mapping[str, Sequence[float]] | None,
+    identity: Mapping[str, object],
+) -> EncodedStageAStock:
+    """Encode a stock-day without touching scratch storage."""
+
+    order_array = np.asarray(order_ids, dtype=np.int64)
+    if order_array.ndim != 1 or len(order_array) == 0:
+        raise ValueError("Stage A requires a non-empty order axis")
+    if not pd.Index(order_array).is_unique:
+        raise ValueError("Stage A order ids must be unique")
+    if tuple(scorer_scores) != codebook.member_order:
+        raise ValueError("Stage A scorer order differs from the codebook")
+    if tuple(scorer_observable) != codebook.member_order:
+        raise ValueError("Stage A observability order differs from the codebook")
+    matrix = np.empty(
+        (len(order_array), len(codebook.member_order)), dtype=codebook.dtype
+    )
+    for position, member in enumerate(codebook.member_order):
+        values = np.asarray(scorer_scores[member], dtype=np.float64)
+        observable = np.asarray(scorer_observable[member], dtype=bool)
+        if values.shape != order_array.shape or observable.shape != order_array.shape:
+            raise ValueError(f"Stage A scorer length differs for {member}")
+        if np.any(observable & (~np.isfinite(values) | (values < 0.0) | (values > 1.0))):
+            raise ValueError(f"observed scorer values are invalid for {member}")
+        column = matrix[:, position]
+        column.fill(UNOBSERVABLE_CODE)
+        zero = observable & (values == 0.0)
+        column[zero] = OBSERVED_ZERO_CODE
+        positive = observable & (values > 0.0)
+        column[positive] = (
+            np.ceil(values[positive] * codebook.bins).astype(codebook.dtype)
+            + OBSERVED_ZERO_CODE
+        )
+    cleaned_samples: dict[str, np.ndarray] = {}
+    for name, raw in sorted((primitive_samples or {}).items()):
+        normalized = str(name)
+        if not normalized or any(
+            token in normalized.casefold() for token in FORBIDDEN_COLUMN_TOKENS
+        ):
+            raise ValueError(f"forbidden Stage A primitive sample: {name}")
+        values = np.asarray(raw, dtype=np.float64)
+        if values.ndim != 1:
+            raise ValueError(
+                f"Stage A primitive sample must be one-dimensional: {name}"
+            )
+        values = values[np.isfinite(values)]
+        if np.any(values < 0.0):
+            raise ValueError(f"Stage A primitive sample must be non-negative: {name}")
+        if len(values):
+            cleaned_samples[normalized] = values
+    return EncodedStageAStock(
+        date=str(date),
+        code=str(code).zfill(6),
+        order_ids=order_array,
+        scorer_codes=matrix,
+        primitive_samples=cleaned_samples,
+        identity=dict(identity),
+    )
 
 
 @dataclass(frozen=True)
@@ -328,19 +439,258 @@ def write_stage_a_fragment(
     )
 
 
+def _encoded_marginals(
+    codes: np.ndarray, codebook: ScorerCodebook
+) -> tuple[dict[str, dict[str, object]], dict[str, int]]:
+    histograms: dict[str, dict[str, object]] = {}
+    observable_counts: dict[str, int] = {}
+    for position, member in enumerate(codebook.member_order):
+        column = codes[:, position]
+        counts = np.bincount(
+            column.astype(np.int64, copy=False), minlength=codebook.bins + 2
+        )
+        populated = np.flatnonzero(counts[2:])
+        histograms[member] = {
+            "unobservable": int(counts[UNOBSERVABLE_CODE]),
+            "zero": int(counts[OBSERVED_ZERO_CODE]),
+            "positive_bin_indices": [int(value) for value in populated],
+            "positive_counts": [int(value) for value in counts[populated + 2]],
+        }
+        observable_counts[member] = int(
+            len(column) - counts[UNOBSERVABLE_CODE]
+        )
+    return histograms, observable_counts
+
+
+def write_stage_a_day_pack(
+    path: Path,
+    *,
+    date: str,
+    stocks: Sequence[EncodedStageAStock],
+    codebook: ScorerCodebook,
+) -> tuple[StageAFragmentManifest, ...]:
+    """Write all stock-day fragments as ordered Parquet row groups.
+
+    The pack is published atomically and has one physical hash. Each stock-day
+    keeps its own logical hash, histogram, identity, and row-group address.
+    """
+
+    destination = Path(path).expanduser().resolve()
+    ordered = tuple(sorted(stocks, key=lambda item: item.code))
+    if not ordered:
+        raise ValueError("Stage A day pack requires stock-day payloads")
+    if len({item.code for item in ordered}) != len(ordered):
+        raise ValueError("Stage A day pack contains duplicate stock codes")
+    if any(item.date != str(date) for item in ordered):
+        raise ValueError("Stage A day pack contains a different date")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = destination.with_name(f".{destination.name}.{uuid4().hex}.tmp")
+    primitive_destination = destination.with_suffix(
+        destination.suffix + ".primitives.parquet"
+    )
+    primitive_temporary = primitive_destination.with_name(
+        f".{primitive_destination.name}.{uuid4().hex}.tmp"
+    )
+    writer: pq.ParquetWriter | None = None
+    primitive_writer: pq.ParquetWriter | None = None
+    fragments: list[dict[str, object]] = []
+    primitive_row_group = 0
+    try:
+        for row_group, stock in enumerate(ordered):
+            if stock.scorer_codes.shape != (
+                len(stock.order_ids),
+                len(codebook.member_order),
+            ) or stock.scorer_codes.dtype != codebook.dtype:
+                raise ValueError(f"Stage A encoded matrix is invalid: {stock.code}")
+            columns: dict[str, object] = {"order_id": stock.order_ids}
+            columns.update(
+                {
+                    member: stock.scorer_codes[:, position]
+                    for position, member in enumerate(codebook.member_order)
+                }
+            )
+            table = pa.table(columns)
+            metadata = {
+                **{str(key): value for key, value in stock.identity.items()},
+                "schema_version": STAGE_A_SCHEMA_VERSION,
+                "date": str(date),
+                "code": stock.code,
+                "codebook": codebook.identity,
+                "return_labels_read": False,
+                "synthetic_data_used": False,
+            }
+            table = table.replace_schema_metadata(
+                {b"stage_a_identity": _canonical_bytes(metadata)}
+            )
+            if writer is None:
+                writer = pq.ParquetWriter(
+                    temporary,
+                    table.schema,
+                    compression="zstd",
+                    use_dictionary=False,
+                    write_statistics=False,
+                )
+            writer.write_table(table, row_group_size=len(stock.order_ids))
+            sample_counts = {
+                name: int(len(values))
+                for name, values in stock.primitive_samples.items()
+            }
+            sample_group = -1
+            if sample_counts:
+                names = tuple(sorted(stock.primitive_samples))
+                primitive_table = pa.table(
+                    {
+                        "primitive_name": np.concatenate(
+                            [
+                                np.full(
+                                    len(stock.primitive_samples[name]),
+                                    name,
+                                    dtype=object,
+                                )
+                                for name in names
+                            ]
+                        ),
+                        "value": np.concatenate(
+                            [stock.primitive_samples[name] for name in names]
+                        ),
+                    }
+                )
+                if primitive_writer is None:
+                    primitive_writer = pq.ParquetWriter(
+                        primitive_temporary,
+                        primitive_table.schema,
+                        compression="zstd",
+                        use_dictionary=["primitive_name"],
+                        write_statistics=False,
+                    )
+                primitive_writer.write_table(
+                    primitive_table, row_group_size=len(primitive_table)
+                )
+                sample_group = primitive_row_group
+                primitive_row_group += 1
+            histograms, observable_counts = _encoded_marginals(
+                stock.scorer_codes, codebook
+            )
+            fragments.append(
+                {
+                    "schema_version": STAGE_A_MANIFEST_SCHEMA_VERSION,
+                    "stage_a_schema_version": STAGE_A_SCHEMA_VERSION,
+                    "date": str(date),
+                    "code": stock.code,
+                    "fragment_path": str(destination),
+                    "pack_row_group": row_group,
+                    "row_count": len(stock.order_ids),
+                    "column_count": len(columns),
+                    "codebook_identity_hash": codebook.identity_hash,
+                    "logical_sha256": canonical_sha256(
+                        {
+                            "order_id_sha256": hashlib.sha256(
+                                stock.order_ids.tobytes()
+                            ).hexdigest(),
+                            "scorer_code_sha256": {
+                                member: hashlib.sha256(
+                                    stock.scorer_codes[:, position].tobytes()
+                                ).hexdigest()
+                                for position, member in enumerate(
+                                    codebook.member_order
+                                )
+                            },
+                            "primitive_sha256": {},
+                        }
+                    ),
+                    "marginal_histograms": histograms,
+                    "observable_counts": observable_counts,
+                    "primitive_columns": [],
+                    "primitive_sample_path": (
+                        str(primitive_destination) if sample_group >= 0 else ""
+                    ),
+                    "primitive_sample_row_group": sample_group,
+                    "primitive_sample_counts": sample_counts,
+                    "identity": metadata,
+                    "uncompressed_bytes": int(table.nbytes),
+                }
+            )
+        assert writer is not None
+        writer.close()
+        writer = None
+        os.replace(temporary, destination)
+        if primitive_writer is not None:
+            primitive_writer.close()
+            primitive_writer = None
+            os.replace(primitive_temporary, primitive_destination)
+    except BaseException:
+        if writer is not None:
+            writer.close()
+        if primitive_writer is not None:
+            primitive_writer.close()
+        temporary.unlink(missing_ok=True)
+        primitive_temporary.unlink(missing_ok=True)
+        raise
+    physical_hash = file_sha256(destination)
+    primitive_hash = (
+        file_sha256(primitive_destination)
+        if primitive_destination.is_file()
+        else ""
+    )
+    parquet_metadata = pq.ParquetFile(destination).metadata
+    for row_group, fragment in enumerate(fragments):
+        compressed = sum(
+            parquet_metadata.row_group(row_group).column(column).total_compressed_size
+            for column in range(parquet_metadata.num_columns)
+        )
+        fragment["physical_sha256"] = physical_hash
+        fragment["compressed_bytes"] = int(compressed)
+        fragment["primitive_sample_sha256"] = (
+            primitive_hash if fragment["primitive_sample_path"] else ""
+        )
+    manifest_payload = {
+        "schema_version": "open5m-calibration-stage-a-day-pack-manifest-v1",
+        "date": str(date),
+        "fragment_path": str(destination),
+        "physical_sha256": physical_hash,
+        "primitive_sample_path": (
+            str(primitive_destination) if primitive_destination.is_file() else ""
+        ),
+        "primitive_sample_sha256": primitive_hash,
+        "fragments": fragments,
+    }
+    manifest_path = destination.with_suffix(destination.suffix + ".manifest.json")
+    _atomic_write_json(manifest_path, manifest_payload)
+    return tuple(
+        StageAFragmentManifest(
+            path=manifest_path,
+            payload=MappingProxyType(fragment),
+        )
+        for fragment in fragments
+    )
+
+
 def read_stage_a_fragment(
-    manifest_path: Path, *, codebook: ScorerCodebook
+    manifest_path: Path | StageAFragmentManifest, *, codebook: ScorerCodebook
 ) -> tuple[StageAFragmentManifest, pa.Table]:
-    source = Path(manifest_path).expanduser().resolve()
-    payload = json.loads(source.read_text(encoding="utf-8"))
+    if isinstance(manifest_path, StageAFragmentManifest):
+        source = manifest_path.path.expanduser().resolve()
+        payload = dict(manifest_path.payload)
+    else:
+        source = Path(manifest_path).expanduser().resolve()
+        payload = json.loads(source.read_text(encoding="utf-8"))
+        if "fragments" in payload:
+            raise ValueError(
+                "a day-pack manifest requires a logical StageAFragmentManifest"
+            )
     if payload.get("schema_version") != STAGE_A_MANIFEST_SCHEMA_VERSION:
         raise ValueError("Stage A manifest schema mismatch")
     if payload.get("codebook_identity_hash") != codebook.identity_hash:
         raise ValueError("Stage A codebook identity mismatch")
     fragment = Path(str(payload.get("fragment_path", ""))).resolve()
-    if not fragment.is_file() or file_sha256(fragment) != payload.get("physical_sha256"):
+    if not fragment.is_file() or _verified_file_sha256(fragment) != payload.get("physical_sha256"):
         raise ValueError("Stage A fragment physical hash mismatch")
-    table = pq.read_table(fragment)
+    row_group = payload.get("pack_row_group")
+    table = (
+        _open_parquet_file(fragment).read_row_group(int(row_group))
+        if row_group is not None
+        else pq.read_table(fragment)
+    )
     expected_columns = ("order_id", *codebook.member_order, *payload.get("primitive_columns", ()))
     if tuple(table.column_names) != expected_columns or table.num_rows != int(payload["row_count"]):
         raise ValueError("Stage A fragment schema or row count mismatch")
@@ -353,7 +703,8 @@ def read_stage_a_fragment(
         primitive_source = Path(primitive_sample_path).resolve()
         if (
             not primitive_source.is_file()
-            or file_sha256(primitive_source) != payload.get("primitive_sample_sha256")
+            or _verified_file_sha256(primitive_source)
+            != payload.get("primitive_sample_sha256")
         ):
             raise ValueError("Stage A primitive sample physical hash mismatch")
     return (
@@ -508,10 +859,11 @@ def reduce_stage_b(
         within_parts: dict[str, list[WeightedTailMomentStatistic]] = {
             family_id: [] for family_id in FAMILY_ORDER
         }
+        group_stocks: list[EncodedStageAStock] = []
         stock_weight = 1.0 / len(normalized[date])
         for manifest in normalized[date]:
             restored, table = read_stage_a_fragment(
-                manifest.path, codebook=scorer_codebook
+                manifest, codebook=scorer_codebook
             )
             row_count = restored.row_count
             weights = np.full(row_count, stock_weight / row_count, dtype=np.float64)
@@ -572,17 +924,43 @@ def reduce_stage_b(
                 restored.payload.get("primitive_sample_path", "")
             ).strip()
             if primitive_sample_path:
-                primitive_table = pq.read_table(primitive_sample_path)
-                metadata = primitive_table.schema.metadata or {}
-                names_raw = json.loads(metadata[b"primitive_names"].decode("utf-8"))
-                ids = primitive_table["primitive_id"].combine_chunks().to_numpy(
-                    zero_copy_only=False
+                sample_row_group = restored.payload.get(
+                    "primitive_sample_row_group"
+                )
+                primitive_table = (
+                    _open_parquet_file(primitive_sample_path).read_row_group(
+                        int(sample_row_group)
+                    )
+                    if sample_row_group is not None
+                    and int(sample_row_group) >= 0
+                    else pq.read_table(primitive_sample_path)
                 )
                 values = primitive_table["value"].combine_chunks().to_numpy(
                     zero_copy_only=False
                 ).astype(np.float64, copy=False)
-                for raw_id, key in sorted(names_raw.items(), key=lambda item: int(item[0])):
-                    selected = values[ids == int(raw_id)]
+                if "primitive_name" in primitive_table.column_names:
+                    names = primitive_table["primitive_name"].combine_chunks().to_numpy(
+                        zero_copy_only=False
+                    )
+                    selections = (
+                        (str(key), values[names == key])
+                        for key in sorted(set(names))
+                    )
+                else:
+                    metadata = primitive_table.schema.metadata or {}
+                    names_raw = json.loads(
+                        metadata[b"primitive_names"].decode("utf-8")
+                    )
+                    ids = primitive_table["primitive_id"].combine_chunks().to_numpy(
+                        zero_copy_only=False
+                    )
+                    selections = (
+                        (str(key), values[ids == int(raw_id)])
+                        for raw_id, key in sorted(
+                            names_raw.items(), key=lambda item: int(item[0])
+                        )
+                    )
+                for key, selected in selections:
                     if len(selected) == 0:
                         continue
                     sample_weights = np.full(
@@ -595,24 +973,36 @@ def reduce_stage_b(
                     daily_distributions[date][str(key)] = (
                         statistic if current is None else current.merge(statistic)
                     )
-            group_manifest = write_stage_a_fragment(
-                group_root / f"date={date}" / f"code={restored.payload['code']}.parquet",
+            group_stocks.append(
+                encode_stage_a_stock(
                 date=date,
                 code=str(restored.payload["code"]),
                 order_ids=table["order_id"].combine_chunks().to_numpy(
                     zero_copy_only=False
                 ),
-                scorer_values=group_values,
+                scorer_scores=group_values,
+                scorer_observable={
+                    name: np.isfinite(values)
+                    for name, values in group_values.items()
+                },
                 codebook=group_codebook,
-                primitives=None,
+                primitive_samples=None,
                 identity={
                     **dict(identity),
                     "derived_stage": "group_code_v1",
                     "source_manifest_sha256": restored.manifest_sha256,
                     "marginal_cdf_hash": marginal_cdf_hash,
                 },
+                )
             )
-            group_manifests[date].append(group_manifest)
+        group_manifests[date].extend(
+            write_stage_a_day_pack(
+                group_root / f"date={date}" / "group-code.parquet",
+                date=date,
+                stocks=group_stocks,
+                codebook=group_codebook,
+            )
+        )
         daily_within[date] = {
             f"within_family.{family_id}": _merge_tail_moments(
                 within_parts[family_id]
@@ -642,9 +1032,10 @@ def reduce_stage_b(
         date: [] for date in dates
     }
     for date in dates:
+        family_stocks: list[EncodedStageAStock] = []
         for manifest in group_manifests[date]:
             restored, table = read_stage_a_fragment(
-                manifest.path, codebook=group_codebook
+                manifest, codebook=group_codebook
             )
             family_values: dict[str, np.ndarray] = {}
             for family_id in FAMILY_ORDER:
@@ -664,16 +1055,20 @@ def reduce_stage_b(
                 )
                 values[~complete] = np.nan
                 family_values[family_id] = values
-            family_manifest = write_stage_a_fragment(
-                family_root / f"date={date}" / f"code={restored.payload['code']}.parquet",
+            family_stocks.append(
+                encode_stage_a_stock(
                 date=date,
                 code=str(restored.payload["code"]),
                 order_ids=table["order_id"].combine_chunks().to_numpy(
                     zero_copy_only=False
                 ),
-                scorer_values=family_values,
+                scorer_scores=family_values,
+                scorer_observable={
+                    name: np.isfinite(values)
+                    for name, values in family_values.items()
+                },
                 codebook=family_codebook,
-                primitives=None,
+                primitive_samples=None,
                 identity={
                     **dict(identity),
                     "derived_stage": "family_code_v1",
@@ -681,8 +1076,16 @@ def reduce_stage_b(
                     "marginal_cdf_hash": marginal_cdf_hash,
                     "within_family_beta": beta,
                 },
+                )
             )
-            family_manifests[date].append(family_manifest)
+        family_manifests[date].extend(
+            write_stage_a_day_pack(
+                family_root / f"date={date}" / "family-code.parquet",
+                date=date,
+                stocks=family_stocks,
+                codebook=family_codebook,
+            )
+        )
 
     global_family = merge_stage_a_marginal_histograms(
         {date: tuple(rows) for date, rows in family_manifests.items()},
@@ -713,7 +1116,7 @@ def reduce_stage_b(
         stock_weight = 1.0 / len(family_manifests[date])
         for manifest in family_manifests[date]:
             restored, table = read_stage_a_fragment(
-                manifest.path, codebook=family_codebook
+                manifest, codebook=family_codebook
             )
             raw = np.column_stack(
                 [

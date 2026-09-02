@@ -39,8 +39,8 @@ from algobench.formal_calibration_statistics import (  # noqa: E402
 from algobench.formal_calibration_scratch import (  # noqa: E402
     STAGE_A_SCHEMA_VERSION,
     ScorerCodebook,
-    read_stage_a_fragment,
     reduce_stage_b,
+    write_stage_a_day_pack,
 )
 from algobench.formal_consensus import (  # noqa: E402
     FORMAL_FAMILY_GROUPS,
@@ -589,14 +589,25 @@ def _run_real_calibration(args: argparse.Namespace, config: Mapping[str, object]
         day: [] for day in requested_dates
     }
     for day in requested_dates:
-        for task in available_tasks_by_date[day]:
+        day_tasks = available_tasks_by_date[day]
+        encoded = []
+        for task in day_tasks:
             if not isinstance(task.payload, Mapping):
                 raise ValueError("Stage A scheduler payload is missing")
-            manifest, _ = read_stage_a_fragment(
-                Path(str(task.payload["manifest_path"])), codebook=codebook
-            )
-            manifests_by_date[day].append(manifest)
+            encoded.append(task.payload["encoded_stage_a"])
             payloads_by_date[day].append(task.payload)
+        if encoded:
+            manifests_by_date[day].extend(
+                write_stage_a_day_pack(
+                    args.scratch_root
+                    / "stage_a"
+                    / f"date={day}"
+                    / "scorer-code.parquet",
+                    date=day,
+                    stocks=encoded,
+                    codebook=codebook,
+                )
+            )
     for day in requested_dates:
         if not manifests_by_date[day]:
             raise ValueError(f"Stage A date has no real order evidence: {day}")

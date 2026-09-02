@@ -11,10 +11,12 @@ from algobench.formal_calibration_scratch import (
     OBSERVED_ZERO_CODE,
     UNOBSERVABLE_CODE,
     ScorerCodebook,
+    encode_stage_a_stock,
     merge_stage_a_marginal_histograms,
     read_stage_a_fragment,
     reduce_stage_b,
     write_stage_a_fragment,
+    write_stage_a_day_pack,
 )
 from algobench.formal_consensus import DependencyGroup
 
@@ -109,6 +111,38 @@ def test_sparse_marginals_do_not_scale_manifest_with_empty_bins(tmp_path: Path) 
     )
 
     assert manifest.path.stat().st_size < 100_000
+
+
+def test_stage_a_day_pack_keeps_stock_day_logical_fragments(tmp_path: Path) -> None:
+    codebook = ScorerCodebook(8, ("f01", "f02"))
+    stocks = tuple(
+        encode_stage_a_stock(
+            date="2026-04-22",
+            code=code,
+            order_ids=[base, base + 1],
+            scorer_scores={"f01": [0.0, 0.5], "f02": [1.0, 0.25]},
+            scorer_observable={"f01": [True, False], "f02": [True, True]},
+            codebook=codebook,
+            primitive_samples={"f31.bottleneck_quality": [0.1, 0.5]},
+            identity=_identity(),
+        )
+        for code, base in (("000002", 20), ("000001", 10))
+    )
+
+    manifests = write_stage_a_day_pack(
+        tmp_path / "stage_a" / "date=2026-04-22" / "scorer-code.parquet",
+        date="2026-04-22",
+        stocks=stocks,
+        codebook=codebook,
+    )
+
+    assert [item.payload["code"] for item in manifests] == ["000001", "000002"]
+    assert len({item.payload["fragment_path"] for item in manifests}) == 1
+    assert len({item.path for item in manifests}) == 1
+    restored, table = read_stage_a_fragment(manifests[1], codebook=codebook)
+    assert restored.payload["pack_row_group"] == 1
+    np.testing.assert_array_equal(table["order_id"].to_numpy(), [20, 21])
+    assert table["f01"].to_numpy().tolist() == [1, 0]
 
 
 def test_stage_a_rejects_labels_and_detects_physical_tampering(tmp_path: Path) -> None:

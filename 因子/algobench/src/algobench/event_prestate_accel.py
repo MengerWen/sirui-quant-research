@@ -220,7 +220,9 @@ def _prepare_inputs(events: pd.DataFrame) -> tuple[np.ndarray, ...] | None:
         events["formal_view"].astype(str).eq("evidence").to_numpy(dtype=np.bool_),
         numeric["seq"],
         numeric["event_pos"],
-        timestamps.astype("int64").to_numpy(dtype=np.int64, copy=False),
+        timestamps.to_numpy(dtype="datetime64[ns]").astype(
+            np.int64, copy=False
+        ),
         numeric["qty"],
         numeric["price_tick"],
         order_slot,
