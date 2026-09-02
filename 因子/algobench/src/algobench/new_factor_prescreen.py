@@ -338,7 +338,6 @@ def _qty_price_null_histogram_kernel_impl(
                 and np.isfinite(price)
                 and quantity > 0
                 and price > 0
-                and quantity == np.rint(quantity)
             )
             share = False
             notional = False
