@@ -352,6 +352,9 @@ def audit_scratch_files(
         primitive_path = str(payload.get("primitive_sample_path", "")).strip()
         if primitive_path:
             registered.add(Path(primitive_path).expanduser().resolve())
+        marginal_path = str(payload.get("marginal_histogram_path", "")).strip()
+        if marginal_path:
+            registered.add(Path(marginal_path).expanduser().resolve())
 
     def require_inside(path: Path) -> None:
         try:

@@ -143,6 +143,12 @@ def test_stage_a_day_pack_keeps_stock_day_logical_fragments(tmp_path: Path) -> N
     assert restored.payload["pack_row_group"] == 1
     np.testing.assert_array_equal(table["order_id"].to_numpy(), [20, 21])
     assert table["f01"].to_numpy().tolist() == [1, 0]
+    marginal = merge_stage_a_marginal_histograms(
+        {"2026-04-22": manifests}, codebook=codebook
+    )
+    assert marginal["f01"].zero_weight == pytest.approx(0.5)
+    assert marginal["f01"].positive_weight == 0.0
+    assert manifests[0].path.stat().st_size < 20_000
 
 
 def test_stage_a_rejects_labels_and_detects_physical_tampering(tmp_path: Path) -> None:

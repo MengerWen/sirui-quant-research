@@ -472,7 +472,8 @@ def write_stage_a_day_pack(
     """Write all stock-day fragments as ordered Parquet row groups.
 
     The pack is published atomically and has one physical hash. Each stock-day
-    keeps its own logical hash, histogram, identity, and row-group address.
+    keeps its own logical hash, identity, and row-group address. The equal-
+    stock-day marginal distribution is stored once in a compact sidecar.
     """
 
     destination = Path(path).expanduser().resolve()
@@ -495,6 +496,10 @@ def write_stage_a_day_pack(
     primitive_writer: pq.ParquetWriter | None = None
     fragments: list[dict[str, object]] = []
     primitive_row_group = 0
+    marginal_positive = np.zeros(
+        (len(codebook.member_order), codebook.bins), dtype=np.float64
+    )
+    marginal_zero = np.zeros(len(codebook.member_order), dtype=np.float64)
     try:
         for row_group, stock in enumerate(ordered):
             if stock.scorer_codes.shape != (
@@ -568,9 +573,22 @@ def write_stage_a_day_pack(
                 )
                 sample_group = primitive_row_group
                 primitive_row_group += 1
-            histograms, observable_counts = _encoded_marginals(
-                stock.scorer_codes, codebook
-            )
+            observable_counts: dict[str, int] = {}
+            stock_weight = 1.0 / (len(ordered) * len(stock.order_ids))
+            for position, member in enumerate(codebook.member_order):
+                counts = np.bincount(
+                    stock.scorer_codes[:, position].astype(
+                        np.int64, copy=False
+                    ),
+                    minlength=codebook.bins + 2,
+                )
+                marginal_positive[position] += counts[2:] * stock_weight
+                marginal_zero[position] += (
+                    counts[OBSERVED_ZERO_CODE] * stock_weight
+                )
+                observable_counts[member] = int(
+                    len(stock.order_ids) - counts[UNOBSERVABLE_CODE]
+                )
             fragments.append(
                 {
                     "schema_version": STAGE_A_MANIFEST_SCHEMA_VERSION,
@@ -598,7 +616,6 @@ def write_stage_a_day_pack(
                             "primitive_sha256": {},
                         }
                     ),
-                    "marginal_histograms": histograms,
                     "observable_counts": observable_counts,
                     "primitive_columns": [],
                     "primitive_sample_path": (
@@ -632,6 +649,44 @@ def write_stage_a_day_pack(
         if primitive_destination.is_file()
         else ""
     )
+    marginal_destination = destination.with_suffix(
+        destination.suffix + ".marginals.parquet"
+    )
+    marginal_temporary = marginal_destination.with_name(
+        f".{marginal_destination.name}.{uuid4().hex}.tmp"
+    )
+    marginal_table = pa.table(
+        {
+            "bin_index": np.arange(codebook.bins, dtype=np.uint16),
+            **{
+                member: marginal_positive[position]
+                for position, member in enumerate(codebook.member_order)
+            },
+        }
+    ).replace_schema_metadata(
+        {
+            b"stage_a_date_marginal": _canonical_bytes(
+                {
+                    "date": str(date),
+                    "codebook_identity_hash": codebook.identity_hash,
+                    "stock_day_count": len(ordered),
+                    "zero_weight": {
+                        member: float(marginal_zero[position])
+                        for position, member in enumerate(codebook.member_order)
+                    },
+                }
+            )
+        }
+    )
+    pq.write_table(
+        marginal_table,
+        marginal_temporary,
+        compression="zstd",
+        use_dictionary=False,
+        write_statistics=False,
+    )
+    os.replace(marginal_temporary, marginal_destination)
+    marginal_hash = file_sha256(marginal_destination)
     parquet_metadata = pq.ParquetFile(destination).metadata
     for row_group, fragment in enumerate(fragments):
         compressed = sum(
@@ -643,6 +698,8 @@ def write_stage_a_day_pack(
         fragment["primitive_sample_sha256"] = (
             primitive_hash if fragment["primitive_sample_path"] else ""
         )
+        fragment["marginal_histogram_path"] = str(marginal_destination)
+        fragment["marginal_histogram_sha256"] = marginal_hash
     manifest_payload = {
         "schema_version": "open5m-calibration-stage-a-day-pack-manifest-v1",
         "date": str(date),
@@ -652,6 +709,8 @@ def write_stage_a_day_pack(
             str(primitive_destination) if primitive_destination.is_file() else ""
         ),
         "primitive_sample_sha256": primitive_hash,
+        "marginal_histogram_path": str(marginal_destination),
+        "marginal_histogram_sha256": marginal_hash,
         "fragments": fragments,
     }
     manifest_path = destination.with_suffix(destination.suffix + ".manifest.json")
@@ -707,6 +766,15 @@ def read_stage_a_fragment(
             != payload.get("primitive_sample_sha256")
         ):
             raise ValueError("Stage A primitive sample physical hash mismatch")
+    marginal_path = str(payload.get("marginal_histogram_path", "")).strip()
+    if marginal_path:
+        marginal_source = Path(marginal_path).resolve()
+        if (
+            not marginal_source.is_file()
+            or _verified_file_sha256(marginal_source)
+            != payload.get("marginal_histogram_sha256")
+        ):
+            raise ValueError("Stage A marginal histogram physical hash mismatch")
     return (
         StageAFragmentManifest(source, MappingProxyType(dict(payload))),
         table,
@@ -729,6 +797,58 @@ def merge_stage_a_marginal_histograms(
     for day, manifests in sorted(manifests_by_date.items()):
         if not manifests:
             raise ValueError(f"Stage A date has no fragments: {day}")
+        marginal_paths = {
+            str(manifest.payload.get("marginal_histogram_path", "")).strip()
+            for manifest in manifests
+        }
+        if marginal_paths != {""}:
+            if "" in marginal_paths or len(marginal_paths) != 1:
+                raise ValueError(
+                    f"Stage A date has inconsistent marginal sidecars: {day}"
+                )
+            marginal_path = Path(next(iter(marginal_paths))).resolve()
+            hashes = {
+                str(manifest.payload.get("marginal_histogram_sha256", ""))
+                for manifest in manifests
+            }
+            if (
+                len(hashes) != 1
+                or not marginal_path.is_file()
+                or _verified_file_sha256(marginal_path) != next(iter(hashes))
+            ):
+                raise ValueError("Stage A marginal sidecar hash mismatch")
+            marginal_table = _open_parquet_file(marginal_path).read()
+            metadata = marginal_table.schema.metadata or {}
+            marginal_identity = json.loads(
+                metadata[b"stage_a_date_marginal"].decode("utf-8")
+            )
+            if (
+                marginal_identity.get("date") != str(day)
+                or marginal_identity.get("codebook_identity_hash")
+                != codebook.identity_hash
+                or int(marginal_identity.get("stock_day_count", -1))
+                != len(manifests)
+                or marginal_table.num_rows != codebook.bins
+            ):
+                raise ValueError("Stage A marginal sidecar identity mismatch")
+            zero_weight = marginal_identity.get("zero_weight")
+            if not isinstance(zero_weight, Mapping):
+                raise ValueError("Stage A marginal sidecar has no zero mass")
+            for member in codebook.member_order:
+                values = marginal_table[member].combine_chunks().to_numpy(
+                    zero_copy_only=False
+                )
+                if (
+                    values.shape != (codebook.bins,)
+                    or not np.isfinite(values).all()
+                    or np.any(values < 0.0)
+                ):
+                    raise ValueError(
+                        f"Stage A marginal sidecar is invalid: {member}"
+                    )
+                positive[member] += values * date_weight
+                zero[member] += float(zero_weight[member]) * date_weight
+            continue
         stock_weight = date_weight / len(manifests)
         for manifest in manifests:
             if str(manifest.payload.get("date")) != str(day):
