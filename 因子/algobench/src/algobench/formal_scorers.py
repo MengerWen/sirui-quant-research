@@ -3581,7 +3581,7 @@ def _execution_speed_projection(
         start_ns = pd.to_datetime(
             lifecycle["submit_ts"],
             errors="coerce",
-        ).astype("int64").to_numpy(dtype=np.int64)
+        ).to_numpy(dtype="datetime64[ns]").view(np.int64)
         start_seq = pd.to_numeric(
             lifecycle["submit_seq"],
             errors="coerce",
@@ -3617,7 +3617,7 @@ def _execution_speed_projection(
                     dtype="object",
                 ),
                 errors="coerce",
-            ).astype("int64").to_numpy(dtype=np.int64)
+            ).to_numpy(dtype="datetime64[ns]").view(np.int64)
             event_seq = pd.to_numeric(
                 pd.Series(
                     (event.get("seq") for event in events),
