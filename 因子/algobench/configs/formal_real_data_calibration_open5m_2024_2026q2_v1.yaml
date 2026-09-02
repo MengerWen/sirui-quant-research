@@ -75,8 +75,8 @@ real_data_calibration:
     memory_max: 100G
     heavy_lock: heavy_task
     extract_workers: 12
-    compute_workers: 16
-    compute_queue_depth: 32
+    compute_workers: 64
+    compute_queue_depth: 128
     parser_threads_per_stream: 4
     materialized_day_limit: 1
     worker_internal_threads: 1
