@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import defaultdict
 from typing import Sequence
 
 import numpy as np
@@ -73,6 +73,69 @@ _neighbor_kernel = (
     njit(cache=True, nogil=True)(_neighbor_kernel_impl)
     if njit is not None
     else _neighbor_kernel_impl
+)
+
+
+def _pair_count_kernel_impl(
+    qty_sorted: np.ndarray,
+    time_sorted: np.ndarray,
+    qty_by_stock: np.ndarray,
+    stock_sorted: np.ndarray,
+    time_by_stock: np.ndarray,
+    unique_qty: np.ndarray,
+    thresholds: np.ndarray,
+) -> np.ndarray:
+    """Count same-quantity pairs, excluding pairs from the same stock."""
+
+    counts = np.zeros((len(unique_qty), len(thresholds)), dtype=np.int64)
+
+    start = 0
+    quantity_position = 0
+    while start < len(qty_sorted):
+        end = start + 1
+        while end < len(qty_sorted) and qty_sorted[end] == qty_sorted[start]:
+            end += 1
+        for threshold_position in range(len(thresholds)):
+            left = start
+            pairs = 0
+            threshold = thresholds[threshold_position]
+            for right in range(start, end):
+                while time_sorted[right] - time_sorted[left] > threshold:
+                    left += 1
+                pairs += right - left
+            counts[quantity_position, threshold_position] = pairs
+        quantity_position += 1
+        start = end
+
+    start = 0
+    quantity_position = 0
+    while start < len(qty_by_stock):
+        while unique_qty[quantity_position] < qty_by_stock[start]:
+            quantity_position += 1
+        end = start + 1
+        while (
+            end < len(qty_by_stock)
+            and qty_by_stock[end] == qty_by_stock[start]
+            and stock_sorted[end] == stock_sorted[start]
+        ):
+            end += 1
+        for threshold_position in range(len(thresholds)):
+            left = start
+            pairs = 0
+            threshold = thresholds[threshold_position]
+            for right in range(start, end):
+                while time_by_stock[right] - time_by_stock[left] > threshold:
+                    left += 1
+                pairs += right - left
+            counts[quantity_position, threshold_position] -= pairs
+        start = end
+    return counts
+
+
+_pair_count_kernel = (
+    njit(cache=True, nogil=True)(_pair_count_kernel_impl)
+    if njit is not None
+    else _pair_count_kernel_impl
 )
 
 
@@ -200,45 +263,40 @@ def cross_stock_same_qty_pairs(
     tolerances_ms: Sequence[int],
     popular_quantities: Sequence[int],
 ) -> pd.DataFrame:
-    frame = _require_orders(orders).sort_values("ts", kind="mergesort").reset_index(
-        drop=True
-    )
+    frame = _require_orders(orders)
     tolerances = tuple(int(value) for value in tolerances_ms)
     popular = tuple(int(value) for value in popular_quantities)
     if not tolerances or any(value <= 0 for value in tolerances):
         raise ValueError("pair tolerances must be positive")
-    frame["_timestamp_us"] = frame["ts"].to_numpy(
-        dtype="datetime64[us]"
-    ).astype(np.int64)
-    frame["_qty_int"] = np.rint(frame["qty"].to_numpy(dtype=float)).astype(np.int64)
+    timestamps = frame["ts"].to_numpy(dtype="datetime64[us]").astype(np.int64)
+    quantities = np.rint(frame["qty"].to_numpy(dtype=float)).astype(np.int64)
+    stock_ids = pd.factorize(frame["code"], sort=True)[0].astype(np.int32, copy=False)
+    thresholds = np.asarray(tolerances, dtype=np.int64) * 1_000
+    qty_time_order = np.lexsort((timestamps, quantities))
+    stock_time_order = np.lexsort((timestamps, stock_ids, quantities))
+    qty_sorted = quantities[qty_time_order]
+    unique_qty = np.unique(qty_sorted)
+    count_matrix = _pair_count_kernel(
+        qty_sorted,
+        timestamps[qty_time_order],
+        quantities[stock_time_order],
+        stock_ids[stock_time_order],
+        timestamps[stock_time_order],
+        unique_qty,
+        thresholds,
+    )
     rows: list[dict[str, object]] = []
-    for tolerance in tolerances:
-        # pandas 3 stores the parsed timestamps at microsecond resolution.
-        threshold = int(tolerance) * 1_000
-        counts: Counter[int] = Counter()
-        for quantity, qty_group in frame.groupby("_qty_int", sort=False):
-            timestamps = np.sort(qty_group["_timestamp_us"].to_numpy(dtype=np.int64))
-            left = np.searchsorted(timestamps, timestamps - threshold, side="left")
-            total_pairs = int(np.sum(np.arange(len(timestamps), dtype=np.int64) - left))
-            same_stock_pairs = 0
-            for _, stock_group in qty_group.groupby("code", sort=False):
-                stock_timestamps = np.sort(
-                    stock_group["_timestamp_us"].to_numpy(dtype=np.int64)
-                )
-                stock_left = np.searchsorted(
-                    stock_timestamps,
-                    stock_timestamps - threshold,
-                    side="left",
-                )
-                same_stock_pairs += int(
-                    np.sum(
-                        np.arange(len(stock_timestamps), dtype=np.int64) - stock_left
-                    )
-                )
-            cross_stock_pairs = total_pairs - same_stock_pairs
-            if cross_stock_pairs:
-                counts[int(quantity)] = cross_stock_pairs
-        total = int(sum(counts.values()))
+    for tolerance_position, tolerance in enumerate(tolerances):
+        positive = count_matrix[:, tolerance_position] > 0
+        quantities_with_pairs = unique_qty[positive]
+        pair_counts = count_matrix[positive, tolerance_position]
+        counts = {
+            int(quantity): int(count)
+            for quantity, count in zip(
+                quantities_with_pairs, pair_counts, strict=True
+            )
+        }
+        total = int(pair_counts.sum())
         for value in popular:
             count = int(counts.get(value, 0))
             rows.append(

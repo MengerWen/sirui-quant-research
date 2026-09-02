@@ -126,6 +126,57 @@ def test_same_quantity_pairs_separate_popular_round_quantities() -> None:
     )
 
 
+def test_same_quantity_pair_kernel_matches_direct_pair_enumeration() -> None:
+    rng = np.random.default_rng(20260902)
+    size = 250
+    orders = pd.DataFrame(
+        {
+            "date": [DAY] * size,
+            "channel_no": rng.integers(1, 4, size=size),
+            "seq": np.arange(size),
+            "code": [f"{value:06d}" for value in rng.integers(1, 9, size=size)],
+            "ts": pd.Timestamp(f"{DAY} 09:30:00")
+            + pd.to_timedelta(rng.integers(0, 100_000, size=size), unit="us"),
+            "qty": rng.choice([100, 200, 300, 333, 501], size=size),
+        }
+    )
+    observed = cross_stock_same_qty_pairs(
+        orders,
+        tolerances_ms=(10, 20),
+        popular_quantities=(100, 200),
+    )
+
+    for tolerance in (10, 20):
+        direct: dict[int, int] = {}
+        for left in range(size):
+            for right in range(left + 1, size):
+                if orders.iloc[left]["qty"] != orders.iloc[right]["qty"]:
+                    continue
+                if orders.iloc[left]["code"] == orders.iloc[right]["code"]:
+                    continue
+                delta_ms = abs(
+                    (orders.iloc[left]["ts"] - orders.iloc[right]["ts"]).total_seconds()
+                    * 1000
+                )
+                if delta_ms <= tolerance:
+                    quantity = int(orders.iloc[left]["qty"])
+                    direct[quantity] = direct.get(quantity, 0) + 1
+        selected = observed.loc[observed["tolerance_ms"].eq(tolerance)]
+        by_quantity = {
+            int(row.quantity): int(row.pair_count)
+            for row in selected.itertuples(index=False)
+            if row.quantity_bucket == "top_quantity"
+        }
+        for quantity in (300, 333, 501):
+            assert by_quantity.get(quantity, 0) == direct.get(quantity, 0)
+        assert int(
+            selected.loc[selected["quantity_bucket"].eq("100"), "pair_count"].iloc[0]
+        ) == direct.get(100, 0)
+        assert int(
+            selected.loc[selected["quantity_bucket"].eq("200"), "pair_count"].iloc[0]
+        ) == direct.get(200, 0)
+
+
 def test_daily_gate_outputs_actual_null_coverage_and_top_quantities() -> None:
     result = build_cross_stock_daily_gate(
         _orders(),
