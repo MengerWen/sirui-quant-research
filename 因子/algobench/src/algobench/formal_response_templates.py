@@ -492,6 +492,13 @@ def build_response_event_table(event_prestate: pd.DataFrame) -> pd.DataFrame:
     tradeflow8 = _online_tradeflow_state(trade_sign, 8)
     trend8 = _online_trend_state(microprice, spread, 8)
     trend32 = _online_trend_state(microprice, spread, 32)
+    event_type = unique["etype"].astype(str).to_numpy()
+    order_type = unique["ord_type"].astype(str).str.upper().to_numpy()
+    action_side = unique["action_side"].astype(str).to_numpy()
+    price_tick = numeric("price_tick")
+    quantity = numeric("qty")
+    recent_trade_count = numeric("recent_trade_count_pre")
+    recent_trade_quantity = numeric("recent_trade_qty_pre")
     normalized_move = np.full(len(unique), np.nan, dtype=np.float64)
     valid_move = np.isfinite(microprice[1:]) & np.isfinite(microprice[:-1])
     normalized_move[1:] = np.where(
@@ -508,38 +515,46 @@ def build_response_event_table(event_prestate: pd.DataFrame) -> pd.DataFrame:
         )
         for seq, group in ordered.groupby("seq", sort=False)
     }
-    rows: list[dict[str, object]] = []
+    state_columns = (
+        "best_bid_tick_pre", "best_ask_tick_pre", "best_bid_qty_pre",
+        "best_ask_qty_pre", "bid_depth_topn_pre", "ask_depth_topn_pre",
+        "spread_ticks_pre", "book_imbalance_pre", "microprice_tick_pre",
+        "action_side", "ord_type", "price_tick", "qty",
+    )
+    state_frame = unique.loc[:, state_columns].astype(object)
+    state_payloads = state_frame.where(pd.notna(state_frame), None).to_dict("records")
+    rows: list[tuple[object, ...]] = []
 
     def emit(position: int, side: str, predicate: str, branch: str) -> None:
         rows.append(
-            {
-                "event_id": f"{int(sequence[position])}:{side}:{predicate}",
-                "seq": int(sequence[position]),
-                "ts_ns": int(timestamp_ns[position]),
-                "event_type": str(unique.iloc[position]["etype"]),
-                "predicate_id": predicate,
-                "branch": branch,
-                "response_side": side,
-                "trigger_order_ids": grouped_triggers.get(int(sequence[position]), ()),
-                "prestate": _event_state_payload(unique.iloc[position]),
-                "poststate": _event_state_payload(unique.iloc[position + 1]),
-                "observable": True,
-                "unobservable_reason": "",
-            }
+            (
+                f"{int(sequence[position])}:{side}:{predicate}",
+                int(sequence[position]),
+                int(timestamp_ns[position]),
+                event_type[position],
+                predicate,
+                branch,
+                side,
+                grouped_triggers.get(int(sequence[position]), ()),
+                state_payloads[position],
+                state_payloads[position + 1],
+                True,
+                "",
+            )
         )
 
     for position in range(len(unique) - 1):
-        trigger_row = unique.iloc[position]
         if (
-            str(trigger_row["etype"]) == "order"
-            and str(trigger_row["ord_type"]).upper() == "L"
-            and str(trigger_row["action_side"]) in {"B", "S"}
-            and (_finite_number(trigger_row["qty"]) or 0.0) > 0.0
-            and _finite_number(trigger_row["price_tick"]) is not None
+            event_type[position] == "order"
+            and order_type[position] == "L"
+            and action_side[position] in {"B", "S"}
+            and math.isfinite(quantity[position])
+            and quantity[position] > 0.0
+            and math.isfinite(price_tick[position])
         ):
             emit(
                 position,
-                str(trigger_row["action_side"]),
+                action_side[position],
                 "surviving_old_order_qty_ahead_strict_increase_v1",
                 "matched",
             )
@@ -566,25 +581,25 @@ def build_response_event_table(event_prestate: pd.DataFrame) -> pd.DataFrame:
         ):
             for side, sign in (("B", 1.0), ("S", -1.0)):
                 emit(position, side, "observable_top5_imbalance_strict_sign_flip_v1", "aligned" if sign * imbalance[position + 1] > 0 else "opposed")
-        if str(unique.iloc[position]["etype"]) == "trade":
+        if event_type[position] == "trade":
             direction = trade_sign[position]
-            quantity = _finite_number(unique.iloc[position]["qty"])
-            count = _finite_number(unique.iloc[position]["recent_trade_count_pre"])
-            recent_qty = _finite_number(unique.iloc[position]["recent_trade_qty_pre"])
+            trade_quantity = quantity[position]
+            count = recent_trade_count[position]
+            recent_qty = recent_trade_quantity[position]
             consumed_before = ask_depth[position] if direction > 0 else bid_depth[position]
             consumed_after = ask_depth[position + 1] if direction > 0 else bid_depth[position + 1]
             best_visible = ask_qty[position] if direction > 0 else bid_qty[position]
             normal = (
                 recent_qty / count
-                if recent_qty is not None and count is not None and recent_qty > 0 and count > 0
+                if math.isfinite(recent_qty) and math.isfinite(count) and recent_qty > 0 and count > 0
                 else max(best_visible, 1.0) if np.isfinite(best_visible) else 1.0
             )
             depth_depleted = (
                 np.isfinite(consumed_before) and np.isfinite(consumed_after)
                 and consumed_before - consumed_after >= 1.0
             )
-            if direction in {-1.0, 1.0} and quantity is not None and (
-                quantity >= normal or depth_depleted
+            if direction in {-1.0, 1.0} and math.isfinite(trade_quantity) and (
+                trade_quantity >= normal or depth_depleted
             ):
                 for side, sign in (("B", 1.0), ("S", -1.0)):
                     emit(position, side, "trade_normal_qty_or_same_side_top5_depletion_v1", "aligned" if sign * direction > 0 else "opposed")
