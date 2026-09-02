@@ -649,7 +649,7 @@ def build_response_event_table(event_prestate: pd.DataFrame) -> pd.DataFrame:
         & (recent_trade_quantity > 0.0)
         & (recent_trade_count > 0.0)
     )
-    recent_average = np.full(len(event_prestate), np.nan, dtype=np.float64)
+    recent_average = np.full(len(unique), np.nan, dtype=np.float64)
     np.divide(
         recent_trade_quantity,
         recent_trade_count,
