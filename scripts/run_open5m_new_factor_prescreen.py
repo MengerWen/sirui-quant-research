@@ -331,6 +331,7 @@ def build_prescreen_query_plan(
         data_time_upper_bound=f"{day} 09:35:00",
         columns_by_table=PRESCREEN_QUERY_COLUMNS,
         table_parallelism=int(table_parallelism),
+        order_by_code_only=True,
     )
 
 

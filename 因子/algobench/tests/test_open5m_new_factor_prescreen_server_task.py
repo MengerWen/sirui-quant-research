@@ -75,6 +75,7 @@ def test_runner_query_plan_is_frozen_to_szse_universe_and_minimal_columns() -> N
 
     assert plan.codes == ("000001", "300001")
     assert plan.table_parallelism == 3
+    assert plan.order_by_code_only is True
     assert plan.data_time_upper_bound == "2026-04-01 09:35:00"
     assert plan.columns_by_table == {
         "order": (
