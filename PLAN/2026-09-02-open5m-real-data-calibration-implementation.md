@@ -1,0 +1,483 @@
+# Open5m Real-data Calibration Implementation Plan
+
+> **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
+
+**Goal:** 实现并冻结旧因子修订所需的真实数据定标管线；先用一个真实交易日完成端到端实测和性能优化，机械外推 2024-01-02 至 2026-06-30 的总耗时，达到人工批准的资源与时限要求后再运行全时期。
+
+**Architecture:** 采用“逐日一次提取、可合并统计、集中冻结参数”的三段式架构。逐日任务只读取真实订单和真实行情，输出可校验、可恢复的日级统计；合并阶段构建加权经验 CDF、依赖折扣和各结构参数；发布阶段生成不可变 calibration bundle，并由正式 scorer、L2 noisy-OR 和下游面板共同引用。单日基准与全时期任务使用同一业务命令、资源上限和精确 Git revision。
+
+**Tech Stack:** Python 3、NumPy、pandas/Arrow/Parquet、pytest、现有 `algobench` 正式面板基础设施、`scripts/run_guarded.py`、Bash、PowerShell、SSH、Git。
+
+---
+
+## 0. 范围与唯一主规格
+
+这份计划只处理“如何实现定标、如何实测性能、如何在服务器跑真实数据并留下完整证据”。写计划时不启动服务器任务。
+
+正式 L2 只有一个版本：真实数据定标后的依赖修正 noisy-OR。不得让旧的 `identity_v1`、`family_power` 或人工常数成为正式 fallback。
+
+定标只使用：
+
+- 2024-01-02 至 2026-06-30 的正式 universe、真实订单、真实成交和真实盘口；
+- 由同一 revision 确定性计算的最终 scorer、coverage、候选图、分布、相关和资源 telemetry。
+
+定标不使用时间平移、身份置换、重采样、伪事件、合成样本、forward return、IC、分组收益或模型表现，也不从历史源码归档运行新任务。
+
+## 1. 已闭合合同与待生成数值
+
+### 1.1 不等待定标结果的算法合同
+
+以下内容现在即可实现：
+
+1. 日期—股票日—订单三级等权；
+2. `h_j(0)=0`，正值使用加权条件正值经验 CDF；
+3. `q_k(0)=0`，正值使用包含真实零质量的加权全分布经验 CDF；
+4. 右连续、同值同秩、缺正值 fail closed 的 CDF 合同；
+5. L/P/C/R 的结构依赖组和组内最大代表；
+6. 尾部相关矩阵、有效维数、`beta/alpha` 的估计式；
+7. 族内和跨族依赖修正 noisy-OR；
+8. `tau_k` 的真实激活率分位数算法、同值不随机拆分、零证据不命中；
+9. f16 四分量可同时命中；
+10. f40/f42 的候选全集、全局一对一匹配、未匹配和 tie-break；
+11. 微价格、z09、p03、p34/p35 的完整函数与可观察性；
+12. artifact schema、身份哈希、resume 和正确性验收。
+
+结论：**没有算法合同必须等定标数值出来以后再定义。** 等真实数据的是参数值和经验分布表，不是函数语义。
+
+### 1.2 需要真实数据产出的 14 组结果
+
+| # | 参数族 | 结果 | 消费方 |
+|---|---|---|---|
+| 1 | f16 priority scales | `c_queue`、`c_priceprio`；`q0=0` 为结构常量 | f16 |
+| 2 | f31 bottleneck | `tau_hc` | f31 |
+| 3 | f40 gates | episode/search 墙钟与事件门、价格上限、`theta40_L` | f40 |
+| 4 | f40 penalty | `lambda40` | f40 |
+| 5 | f42 penalty | `lambda42` | f42 own/opp |
+| 6 | scorer maps | 最终 L2 scorer 的 `h_j` 表 | L2 |
+| 7 | within-family dependence | L/P/C/R 的 `m_eff`、`beta_k` | L2 |
+| 8 | family maps | L/P/C/R 的 `q_k` 表 | L2 |
+| 9 | cross-family dependence | `m_eff_cross`、`alpha` | L2 |
+| 10 | active-family thresholds | 四个 `tau_k` 和实际激活率 | f55/f134 |
+| 11 | best-depth scale | `theta_D_f85` | f85 |
+| 12 | variance noise | `lambda_RV` | z09 |
+| 13 | thin-depth scales | z12 的 bid/ask scale 与 fallback | z12 |
+| 14 | depletion scale | `theta_D_p03` | p03 |
+
+已冻结六个通用核不重复估计；bundle 必须引用其 hash。
+
+### 1.3 真实数据估计法
+
+- f16：正队列改善比例、正改价 tick 分别取三级等权加权中位数，`c=median/ln(2)`；无正样本 fail closed。
+- f31：真实简单路径正 bottleneck quality 的加权 P75；P50/P90 只作 telemetry。
+- f40 episode gap：同订单同价格相邻真实被动成交正 gap 的加权 P99；搜索窗和价格上限取“第一张合法真实后继候选”对应 gap/distance 的 P99.9，整数门向上取整。
+- `theta40_L`：真实匹配路径转移次数正值的加权中位数。首轮允许用 `1/ln(2)` 生成 provisional 路径，随后只再合并一次，两轮均留证。
+- `lambda40`：每个有候选 episode 的最佳 `W_ej` 分布加权 P05；P01/P10 只作 telemetry。
+- `lambda42`：每个有候选真实 BBO 事件的最佳 `R_ea` 分布加权 P05；own/opp 合并并共用一个值。
+- `h_j/q_k/beta/alpha`：严格按主报告第 20 节。
+- `tau_k`：`q_k(G_k)` 加权 P80，命中为 `value>0 and value>=tau`；P70/P90 只作 telemetry。
+- f85：正对手最优档深度的加权中位数，按交易所/板块/流动性 fallback。
+- `lambda_RV`：完整 32 秒基准窗正 `V32` 的加权 P10。
+- z12：有效盘口 bid/ask Top-5 正深度的加权中位数，按预注册层级 fallback。
+- p03：正真实耗尽量的加权中位数。
+
+所有分位数用同一右连续加权 generalized inverse，并列不随机拆分。
+
+### 1.4 未经人工批准的默认值
+
+实现可配置、但 full-run 前必须逐项人工确认：
+
+- 依赖尾部 80%、正式族激活目标 20%；
+- histogram 候选 4096/16384/65536 bins；
+- CDF 最大绝对映射误差和目标分位数绝对误差均不超过 `1e-4`；
+- 单日代表日按输入工作量 P75；
+- z12 fallback 最小样本数；
+- full-run 最大墙钟、output、scratch 预算；
+- watchdog timeout。
+
+最终汇报必须把仍未批准的值单独列出，不能称为用户决定。
+
+## 2. 目标文件
+
+新增：
+
+- `因子/algobench/src/algobench/formal_real_data_calibration.py`
+- `因子/algobench/src/algobench/formal_calibration_statistics.py`
+- `scripts/run_open5m_real_data_calibration.py`
+- `scripts/build_open5m_real_data_calibration_result.py`
+- `scripts/select_open5m_calibration_benchmark_day.py`
+- `scripts/estimate_open5m_calibration_eta.py`
+- `因子/algobench/configs/formal_real_data_calibration_open5m_2024_2026q2_v1.yaml`
+- `PLAN/factor_preregister_intraday_open5m_count_proxy_v4.yaml`
+
+修改：
+
+- `因子/algobench/src/algobench/formal_consensus.py`
+- `因子/algobench/src/algobench/formal_preregister_loader.py`
+- `因子/algobench/src/algobench/formal_proxy_bank.py`
+- `scripts/run_formal_panel.py`
+- 与 14 组参数直接相关的 scorer/context/registry。
+
+新增或修改测试：
+
+- `test_formal_real_data_calibration.py`
+- `test_formal_calibration_statistics.py`
+- `test_run_open5m_real_data_calibration.py`
+- `test_build_open5m_real_data_calibration_result.py`
+- `test_select_open5m_calibration_benchmark_day.py`
+- `test_estimate_open5m_calibration_eta.py`
+- `test_formal_consensus_scheme_b.py`
+
+## 3. Task 0：保护工作区
+
+记录本地 HEAD、branch、`git status --short` 和目标文件 diff。不得 reset、clean、stash 或删除已有修改；只显式 add 本任务文件。
+
+```powershell
+$repo = 'D:\MG\！Internship\26 Summer\❗思瑞投资\sirui-quant-research'
+Set-Location -LiteralPath $repo
+git rev-parse HEAD
+git branch --show-current
+git status --short
+```
+
+Expected: 保存 `LOCAL_BASE_REVISION` 和完整 dirty 列表。
+
+## 4. Task 1：TDD 实现权重、CDF 和分位数
+
+**Files:** 创建 `formal_real_data_calibration.py` 与对应测试。
+
+先写失败测试：
+
+- 两日期总权重相同；
+- 同日各股票日总权重相同；
+- 同股票日订单等权；
+- `h(0)=0`、正值只在正样本中排序；
+- `q(0)=0`、正值包含真实零质量；
+- 并列值同秩且右连续；
+- 无正样本、非有限权重、权重和为 0 时 fail closed；
+- 配置出现 `placebo/permutation/time_shift/resample` 键即拒绝。
+
+```powershell
+python -m pytest 因子/algobench/tests/test_formal_real_data_calibration.py -q
+```
+
+实现不可变类型 `WeightedCalibrationMeasure`、`WeightedEmpiricalCdf`、`WeightedQuantile`、`CalibrationCoverage`。CDF artifact 保存 support、累计权重、零/正质量、coverage 和输入身份，不保存全订单。
+
+测试通过后显式 add、commit：
+
+```powershell
+git add -- 因子/algobench/src/algobench/formal_real_data_calibration.py 因子/algobench/tests/test_formal_real_data_calibration.py
+git commit -m "feat: add real-data calibration primitives"
+```
+
+## 5. Task 2：TDD 实现可合并日级统计与 estimator
+
+**Files:** 创建 `formal_calibration_statistics.py` 与测试。
+
+测试 `merge(A,B)` 在 exact 模式等于一次性计算，histogram 模式满足误差门。覆盖 scorer support、真实零质量、依赖组尾部联合矩、四族尾部矩、14 组参数、coverage、右删失和 fallback 计数。
+
+每个 shard 至少绑定：
+
+```text
+schema_version
+business_revision
+calculation_contract_hash
+config_hash
+date
+universe_hash
+input_fingerprints
+scorer_member_set_hash
+kernel_bundle_hash
+statistics
+coverage
+stage_telemetry
+```
+
+日期重复、receipt 缺失、schema/contract hash 不同均拒绝合并。Estimator 只消费统计，不重读订单；每个参数同时输出方法 ID、样本质量、日期/股票日 coverage 和 fallback。
+
+运行测试并提交 `feat: add mergeable calibration statistics`。
+
+## 6. Task 3：正式 consensus 只消费冻结 noisy-OR bundle
+
+**Files:** 修改 `formal_consensus.py`、loader、proxy bank、现有 consensus 测试；创建 v4 预注册。
+
+先写失败测试：
+
+- `identity_v1` 或 `unapproved_default=true` 不得运行正式面板；
+- 缺任一最终成员、`h/q/beta/alpha/tau` 时 fail closed；
+- R 族精确 29 个成员；
+- f16 四列保留，但同属 `priority_components`；
+- 同组复制 scorer 不改变结果；
+- 单组/单族证据时 union 等于该证据；
+- 增加正次强证据不降低结果；
+- `tau=0` 时零证据仍不 active。
+
+实现 schema `open5m-real-data-consensus-calibration-v2`，绑定完整 CDF、结构组、成员顺序、参数、日期、权重、输入 hash 和 estimator ID。v4 预注册只引用 approved bundle path/hash；bundle 不存在时正式运行 fail closed。
+
+运行：
+
+```powershell
+python -m pytest 因子/algobench/tests/test_formal_consensus_scheme_b.py -q
+python scripts/validate_preregister.py PLAN/factor_preregister_intraday_open5m_count_proxy_v4.yaml
+```
+
+提交 `feat: require frozen noisy-or calibration`。
+
+## 7. Task 4：逐日运行器、resume 和 result builder
+
+运行器必须接收 `--config --start-date --end-date --output-root --scratch-root --revision --resume --histogram-bins --progress-path`。日期越界、revision 不同、output/scratch 相同、formal-results 被当作 output、合成数据模式均 fail closed。
+
+日级任务先写 scratch 临时 shard，完成 schema/hash/coverage 验证后原子移动到 output，再写 receipt。receipt 先于完整 shard或 hash 不一致时不得标完成。
+
+只在以下字段全部相同才复用失败前结果：
+
+```text
+date
+universe_hash
+input_fingerprints
+calculation_contract_hash
+config_hash
+kernel_bundle_hash
+scorer_member_set_hash
+statistics_schema_version
+```
+
+revision 可不同，但必须由相同 `calculation_contract_hash` 证明业务计算不变；复用 manifest 逐日记录来源 revision。任一身份不同即重算，不手工复制绕过。
+
+Builder 要求日期完整、无重复、receipt/hash 可重算、14 组结果齐全、无非有限数，并生成 `calibration_bundle.json` 与 `result.json`；此时不创建 formal-results 链接。
+
+完成测试后提交 `feat: add resumable real-data calibration runner`。
+
+## 8. Task 5：代表日、stage telemetry 和机械 ETA
+
+代表日只读轻量 metadata。指标至少含股票数、L1 事件数、订单数、成交数、原始字节数；各指标转真实 rank 后取平均，选最接近 P75 且数据完整的日期，同分取更早日。证据写 `benchmark_day_selection.json`，不得手选快日。
+
+逐日 telemetry 至少记录：
+
+```text
+metadata_load_seconds source_read_seconds event_replay_seconds
+scorer_seconds statistics_seconds serialize_seconds
+peak_rss_bytes read_bytes scratch_peak_bytes output_bytes
+events orders stock_days candidate_edges_f40 candidate_edges_f42
+```
+
+机械 ETA：
+
+```text
+final_eta_seconds = sum(predicted_daily_stage_seconds) + measured_merge_seconds
+eta_multiplier = 1.0
+```
+
+不乘 1.5 或其他隐含安全系数。只有一个代表日时，证据等级标为 `single_day_mechanical_extrapolation`；保守情景单列，不能改写主 ETA。
+
+完成测试后提交 `feat: add calibration benchmark and eta model`。
+
+## 9. Task 6：本地验证、commit、push
+
+运行定向与回归测试：
+
+```powershell
+python -m pytest 因子/algobench/tests/test_formal_real_data_calibration.py 因子/algobench/tests/test_formal_calibration_statistics.py 因子/algobench/tests/test_formal_consensus_scheme_b.py 因子/algobench/tests/test_run_open5m_real_data_calibration.py 因子/algobench/tests/test_build_open5m_real_data_calibration_result.py 因子/algobench/tests/test_select_open5m_calibration_benchmark_day.py 因子/algobench/tests/test_estimate_open5m_calibration_eta.py -q
+python -m pytest 因子/algobench/tests/test_formal_panel_runner.py 因子/algobench/tests/test_run_formal_panel.py 因子/algobench/tests/test_validate_preregister.py 因子/algobench/tests/test_run_guarded.py -q
+```
+
+只显式 add 本任务文件，commit、push `main`，记录 `EXPECTED_REVISION=$(git rev-parse HEAD)`。不得夹带无关 dirty 文件。
+
+## 10. Task 7：服务器部署精确 revision
+
+服务器 checkout 只 pull 和运行；历史归档只审计，禁止修改或运行新任务。
+
+预检：
+
+```powershell
+$remoteScript = @'
+set -euo pipefail
+cd /home/wenjie/src/sirui-quant-research
+git ls-remote --exit-code origin refs/heads/main
+git status --short
+'@
+$remoteScript | ssh sirui-server bash -s
+```
+
+认证失败或 checkout 非 clean 立即停止；不得用 scp、bundle、reset 或手工复制绕过。
+
+部署：
+
+```bash
+git fetch --prune origin
+git switch main
+git pull --ff-only origin main
+test "$(git rev-parse HEAD)" = "<EXPECTED_REVISION>"
+test -z "$(git status --porcelain=v1)"
+```
+
+PowerShell 远程脚本必须用单引号 here-string，避免本地展开 Bash `$变量`、`$!`、`$(...)`。
+
+检查重任务：
+
+```bash
+pgrep -af 'run_guarded.py|run_open5m_real_data_calibration|open5m-realdata-calibration' || true
+```
+
+有重任务就停止启动并报告，不抢锁、不终止对方。
+
+## 11. Task 8：真实单日基准
+
+服务器布局：
+
+```text
+output:  /home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/<RUN_ID>
+scratch: /home/wenjie/hdd-store/scratch/sirui/calibration-benchmarks/<RUN_ID>
+```
+
+launcher 保存到 `<RUN_ROOT>/launcher.sh`：
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+cd /home/wenjie/src/sirui-quant-research
+source scripts/server-env.sh
+
+python scripts/run_guarded.py \
+  --name "<RUN_ID>" \
+  --memory-max 100G \
+  --manifest-out "<RUN_ROOT>/guard_manifest.json" \
+  --log "<RUN_ROOT>/formal.log" \
+  --lock-name heavy_task \
+  --watchdog-timeout "<TIMEOUT>" \
+  --watchdog-check-interval 30 \
+  --watchdog-path "<RUN_ROOT>/progress.json" \
+  --watchdog-cpu-progress \
+  -- python scripts/run_open5m_real_data_calibration.py \
+       --config 因子/algobench/configs/formal_real_data_calibration_open5m_2024_2026q2_v1.yaml \
+       --start-date "<BENCHMARK_DATE>" \
+       --end-date "<BENCHMARK_DATE>" \
+       --output-root "<RUN_ROOT>" \
+       --scratch-root "<SCRATCH_ROOT>" \
+       --revision "<EXPECTED_REVISION>" \
+       --histogram-bins 16384 \
+       --progress-path "<RUN_ROOT>/progress.json"
+```
+
+`100G` 固定；服务器 `memory.high=120 GiB`，至少预留 20 GiB。
+
+启动：
+
+```bash
+nohup bash "<RUN_ROOT>/launcher.sh" \
+  > "<RUN_ROOT>/launcher.log" 2>&1 < /dev/null &
+printf '%s\n' "$!" > "<RUN_ROOT>/launcher.pid"
+```
+
+立即返回 PID、RUN_ROOT、output、scratch、launcher/formal log、guard manifest、result JSON、progress 和运行 revision。
+
+运行中每 30—50 秒短 SSH 检查 PID、子进程、CPU/RSS、formal log、guard、`progress.json`、output/scratch。日志短暂无新增不等于失败；只有 watchdog、OOM、非零退出或长期所有真实进度都不变才判失败。第一次单日基准应跑完，不能只因“看起来慢”提前终止。
+
+单日结束检查 result 身份、guard exit 0、无 OOM、资源峰值、14 类日级统计、receipt/hash、coverage、无收益标签、无合成数据、无未登记 scratch orphan，并确认 launcher/业务任务退出。
+
+## 12. Task 9：精度比较和优化
+
+在代表日建立 exact weighted-sort 参考；若全日 exact 超预算，用确定性低/中/高活动度股票子集并写明范围。
+
+用相同 revision、日期、universe、资源和输入分别运行 4096/16384/65536 bins，保存 comparison JSON。多模式比较是观察性比较，不写成因果 A/B。
+
+选择满足以下条件的最小 bins：
+
+- CDF 最大绝对映射误差不超过 `1e-4`；
+- 目标分位数绝对误差不超过 `1e-4`；
+- 14 组参数的离散选择/fallback 不变；
+- RSS、output、scratch 可接受。
+
+优化优先级：一次 replay 更新全部统计；避免全订单中间表；候选图按股票/方向释放；histogram/尾部矩/coverage 单 pass；Arrow/NumPy 批处理；原子落盘后只清理由 manifest 登记的临时分片。
+
+每次优化都在本地修改、测试、commit、push，再部署精确 revision。优化后必须用最终 revision 重跑同一代表日；旧 revision 性能不得外推新代码。
+
+## 13. Task 10：full-run 人工闸门
+
+全时期运行前必须同时满足：
+
+1. 代表日选择证据完整；
+2. 最终 revision 单日基准成功；
+3. histogram 精度门通过；
+4. 正确性与回归测试通过；
+5. 主 ETA 的 `eta_multiplier=1.0`；
+6. 人工批准最大墙钟、内存、output、scratch 预算；
+7. 机械外推在批准预算内；
+8. 服务器无重任务、checkout clean 且为 EXPECTED_REVISION；
+9. 14 组 estimator 和所有未批准默认值已列明；
+10. full-run launcher、watchdog、resume、证据路径已核对。
+
+任一项不满足就停在 full-run 前。full-run 一旦获批启动，不因后来 ETA 更新或短期日志停顿自动终止，只按 guard、OOM、非零退出或长期无真实进度判失败。
+
+## 14. Task 11：全时期运行与恢复
+
+范围固定 2024-01-02 至 2026-06-30，业务命令与单日相同，只改日期并启用 `--resume`。仍使用 `run_guarded.py`、`100G`、`heavy_task` 锁和真实 progress path。
+
+失败后保留原 output/scratch/log/guard/result；本地修复、测试、commit、push，部署新 revision，再由 receipt identity 自动决定复用/重算日期。生成 reuse manifest，不删除旧证据。
+
+全时期路径：
+
+```text
+output:  /home/wenjie/hdd-store/outputs/sirui/calibration/<RUN_ID>
+scratch: /home/wenjie/hdd-store/scratch/sirui/calibration/<RUN_ID>
+```
+
+`formal-results` 只在全部验收通过后创建易读符号链接，不直接写结果；已有同名且目标不同则停止，不覆盖。
+
+## 15. Task 12：业务正确性、bundle 和证据
+
+完整性：
+
+- 日期/交易日历/universe 完整；
+- receipt 唯一、hash 可重算；
+- 14 组参数齐全、无非有限数；
+- CDF 单调、端点、零值、同值同秩正确；
+- `beta/alpha/tau` 在 `[0,1]`，零证据不 active；
+- bundle canonical hash 可重算。
+
+业务性质：
+
+- f16 同时命中保留全部输出；
+- f40/f42 一对一、未匹配、tie-break 与参考求解一致；
+- 同组复制 scorer 不改变 L2；
+- noisy-OR 单调，单族证据时 union 等于该族；
+- R 族完整 29 成员；
+- p34/p35 联合掩码不产生缺失侧假极值；
+- 2024、2025、2026H1 分段 coverage、分布和成员支配均报告。
+
+证据哈希：
+
+```bash
+EVIDENCE_FILES=(
+  "<RUN_ROOT>/launcher.sh"
+  "<RUN_ROOT>/guard_manifest.json"
+  "<RESULT_JSON>"
+  "<RUN_ROOT>/calibration_bundle.json"
+  "<RUN_ROOT>/correctness-report.json"
+)
+
+# comparison JSON 或 evidence.tar.gz 确实存在时才加入。
+mkdir -p "<RUN_ROOT>/evidence"
+for f in "${EVIDENCE_FILES[@]}"; do test -f "$f"; done
+sha256sum "${EVIDENCE_FILES[@]}" > "<RUN_ROOT>/evidence/SHA256SUMS"
+sha256sum --check "<RUN_ROOT>/evidence/SHA256SUMS"
+```
+
+SHA-256 只证明文件未改动，不代替业务正确性。
+
+最后确认 launcher/任务退出；服务器 clean 且仍为业务 revision；本地任务改动已 commit/push；原有无关修改保持；output、scratch、comparison、launcher、guard、result、bundle、SHA256SUMS 均保留。
+
+## 16. 最终汇报九部分
+
+1. 业务运行 revision；
+2. 当前服务器 HEAD 和 clean 证据；
+3. 当前本地 HEAD、push 状态、原有无关修改；
+4. 正确性证据；
+5. 实测性能；
+6. 未执行或证据不足项；
+7. 机械外推、公式、metadata、`eta_multiplier=1.0`；
+8. 未经人工批准的默认值；
+9. 所有 output/scratch/log/guard/result/bundle/comparison/formal-results/SHA256SUMS 路径。
+
+## 17. 完成定义
+
+只有 14 组参数全部来自正式真实范围、没有合成数据或收益标签、L2 bundle 为完整 29 元 R 族的依赖修正 noisy-OR、单日实测和机械 ETA 有证据、full-run 成功且 guard 无 OOM/非零退出、所有 hash 可重算，并按九部分汇报，本计划才完成。
