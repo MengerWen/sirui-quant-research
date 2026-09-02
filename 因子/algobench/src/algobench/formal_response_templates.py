@@ -690,16 +690,7 @@ def build_response_event_table(event_prestate: pd.DataFrame) -> pd.DataFrame:
         emit_many(changed & (delta < 0.0), "S", f"{prefix}_aligned_v1", "aligned")
         emit_many(changed & (delta > 0.0), "S", f"{prefix}_opposed_v1", "opposed")
 
-    sigma_jump = np.zeros(len(unique), dtype=bool)
-    for position in range(32, len(unique) - 1):
-        short = normalized_move[position - 2 : position + 2]
-        normal = normalized_move[position - 31 : position + 1]
-        sigma_jump[position] = (
-            np.isfinite(short).all()
-            and np.isfinite(normal).all()
-            and math.sqrt(float(np.mean(short * short)))
-            > math.sqrt(float(np.mean(normal * normal)))
-        )
+    sigma_jump = _response_sigma_jump(normalized_move)
     for side in ("B", "S"):
         emit_many(
             sigma_jump,
@@ -826,6 +817,40 @@ def _online_trend_state(
                 (microprice[stop] - microprice[stop - horizon]) / max(spread[stop], 1.0)
             )
     return result
+
+
+def _response_sigma_jump(normalized_move: np.ndarray) -> np.ndarray:
+    result = np.zeros(len(normalized_move), dtype=np.bool_)
+    for position in range(32, len(normalized_move) - 1):
+        short_sum = 0.0
+        normal_sum = 0.0
+        valid = True
+        for index in range(position - 31, position + 1):
+            value = float(normalized_move[index])
+            if not math.isfinite(value):
+                valid = False
+                break
+            normal_sum += value * value
+        if not valid:
+            continue
+        for index in range(position - 2, position + 2):
+            value = float(normalized_move[index])
+            if not math.isfinite(value):
+                valid = False
+                break
+            short_sum += value * value
+        if valid and math.sqrt(short_sum / 4.0) > math.sqrt(
+            normal_sum / 32.0
+        ):
+            result[position] = True
+    return result
+
+
+if njit is not None:
+    _online_ofi_state = njit(cache=True)(_online_ofi_state)
+    _online_tradeflow_state = njit(cache=True)(_online_tradeflow_state)
+    _online_trend_state = njit(cache=True)(_online_trend_state)
+    _response_sigma_jump = njit(cache=True)(_response_sigma_jump)
 
 
 def build_response_action_table(
@@ -2197,6 +2222,11 @@ def prewarm_response_factor_bank_kernel() -> None:
     global _RESPONSE_KERNEL_PREWARMED
     if njit is None or _RESPONSE_KERNEL_PREWARMED:
         return
+    dummy = np.ones(40, dtype=np.float64)
+    _online_ofi_state(dummy, dummy, dummy, 8)
+    _online_tradeflow_state(dummy, 8)
+    _online_trend_state(dummy, dummy, 8)
+    _response_sigma_jump(dummy)
     lifecycle = pd.DataFrame({"order_id": [2]})
     events = pd.DataFrame(
         {
