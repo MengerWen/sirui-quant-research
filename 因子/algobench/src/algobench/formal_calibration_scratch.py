@@ -784,6 +784,45 @@ def merge_stage_a_marginal_histograms(
     }
 
 
+def _code_cdf_lookup(
+    statistic: WeightedDistributionStatistic,
+    *,
+    codebook: ScorerCodebook,
+    positive_conditional: bool,
+) -> np.ndarray:
+    weights = np.asarray(statistic.weight, dtype=np.float64)
+    if weights.shape != (codebook.bins,):
+        raise ValueError("code CDF lookup differs from the codebook")
+    positive_mass = float(weights.sum())
+    if positive_mass <= 0.0:
+        raise ValueError("code CDF lookup requires positive samples")
+    lookup = np.empty(codebook.bins + 2, dtype=np.float64)
+    lookup[UNOBSERVABLE_CODE] = np.nan
+    lookup[OBSERVED_ZERO_CODE] = 0.0
+    cumulative = np.cumsum(weights, dtype=np.float64)
+    if positive_conditional:
+        lookup[2:] = cumulative / positive_mass
+    else:
+        total = positive_mass + float(statistic.zero_weight)
+        if total <= 0.0:
+            raise ValueError("full code CDF lookup has no sample mass")
+        lookup[2:] = (float(statistic.zero_weight) + cumulative) / total
+    lookup[-1] = 1.0
+    lookup.setflags(write=False)
+    return lookup
+
+
+def _code_value_lookup(codebook: ScorerCodebook) -> np.ndarray:
+    lookup = np.empty(codebook.bins + 2, dtype=np.float64)
+    lookup[UNOBSERVABLE_CODE] = np.nan
+    lookup[OBSERVED_ZERO_CODE] = 0.0
+    lookup[2:] = (
+        np.arange(1, codebook.bins + 1, dtype=np.float64) / codebook.bins
+    )
+    lookup.setflags(write=False)
+    return lookup
+
+
 def reduce_stage_b(
     manifests_by_date: Mapping[str, Sequence[StageAFragmentManifest]],
     *,
@@ -819,7 +858,11 @@ def reduce_stage_b(
         normalized, codebook=scorer_codebook
     )
     scorer_h = {
-        member: _positive_conditional_transformer(statistic)
+        member: _code_cdf_lookup(
+            statistic,
+            codebook=scorer_codebook,
+            positive_conditional=True,
+        )
         for member, statistic in global_scorer.items()
     }
     stage_a_manifest_hash = canonical_sha256(
@@ -878,9 +921,8 @@ def reduce_stage_b(
                         codes = table[member].combine_chunks().to_numpy(
                             zero_copy_only=False
                         )
-                        raw = scorer_codebook.decode(codes)
-                        group_complete &= np.isfinite(raw)
-                        calibrated.append(scorer_h[member](raw))
+                        group_complete &= codes != UNOBSERVABLE_CODE
+                        calibrated.append(scorer_h[member][codes])
                     representative = np.max(np.column_stack(calibrated), axis=1)
                     representative[~group_complete] = np.nan
                     name = f"{family_id}.{group.group_id}"
@@ -1027,6 +1069,7 @@ def reduce_stage_b(
     }
 
     family_codebook = ScorerCodebook(scorer_codebook.bins, FAMILY_ORDER)
+    group_value_lookup = _code_value_lookup(group_codebook)
     family_root = Path(scratch_root).expanduser().resolve() / "stage_b_family_code"
     family_manifests: dict[str, list[StageAFragmentManifest]] = {
         date: [] for date in dates
@@ -1040,11 +1083,11 @@ def reduce_stage_b(
             family_values: dict[str, np.ndarray] = {}
             for family_id in FAMILY_ORDER:
                 columns = [
-                    group_codebook.decode(
+                    group_value_lookup[
                         table[f"{family_id}.{group.group_id}"]
                         .combine_chunks()
                         .to_numpy(zero_copy_only=False)
-                    )
+                    ]
                     for group in family_groups[family_id]
                 ]
                 matrix = np.column_stack(columns)
@@ -1092,7 +1135,11 @@ def reduce_stage_b(
         codebook=family_codebook,
     )
     family_q = {
-        family_id: _full_distribution_transformer(global_family[family_id])
+        family_id: _code_cdf_lookup(
+            global_family[family_id],
+            codebook=family_codebook,
+            positive_conditional=False,
+        )
         for family_id in FAMILY_ORDER
     }
     family_cdf_hash = canonical_sha256(
@@ -1118,24 +1165,25 @@ def reduce_stage_b(
             restored, table = read_stage_a_fragment(
                 manifest, codebook=family_codebook
             )
-            raw = np.column_stack(
+            codes = np.column_stack(
                 [
-                    family_codebook.decode(
-                        table[family_id].combine_chunks().to_numpy(
-                            zero_copy_only=False
-                        )
+                    table[family_id].combine_chunks().to_numpy(
+                        zero_copy_only=False
                     )
                     for family_id in FAMILY_ORDER
                 ]
             )
-            complete = np.all(np.isfinite(raw), axis=1)
+            complete = np.all(codes != UNOBSERVABLE_CODE, axis=1)
             if not np.any(complete):
                 raise ValueError(
                     f"Stage B has no complete cross-family observations for "
                     f"{date}/{restored.payload['code']}"
                 )
             mapped = np.column_stack(
-                [family_q[family_id](raw[:, position]) for position, family_id in enumerate(FAMILY_ORDER)]
+                [
+                    family_q[family_id][codes[:, position]]
+                    for position, family_id in enumerate(FAMILY_ORDER)
+                ]
             )
             weights = np.full(
                 restored.row_count,
