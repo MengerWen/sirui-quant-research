@@ -643,12 +643,22 @@ def build_response_event_table(event_prestate: pd.DataFrame) -> pd.DataFrame:
     consumed_before = np.where(buy_trade, ask_depth, bid_depth)
     consumed_after = np.where(buy_trade, np.roll(ask_depth, -1), np.roll(bid_depth, -1))
     best_visible = np.where(buy_trade, ask_qty, bid_qty)
-    recent_normal = np.where(
+    recent_valid = (
         np.isfinite(recent_trade_quantity)
         & np.isfinite(recent_trade_count)
         & (recent_trade_quantity > 0.0)
-        & (recent_trade_count > 0.0),
-        recent_trade_quantity / np.maximum(recent_trade_count, 1.0),
+        & (recent_trade_count > 0.0)
+    )
+    recent_average = np.full(len(frame), np.nan, dtype=np.float64)
+    np.divide(
+        recent_trade_quantity,
+        recent_trade_count,
+        out=recent_average,
+        where=recent_valid,
+    )
+    recent_normal = np.where(
+        recent_valid,
+        recent_average,
         np.where(np.isfinite(best_visible), np.maximum(best_visible, 1.0), 1.0),
     )
     trade_event = (
@@ -1982,6 +1992,9 @@ def score_response_factor_bank(
         dtype=np.int64,
     )
     ordered_events = pd.concat(event_parts, ignore_index=True)
+    event_sides = np.empty(len(ordered_events), dtype=np.int8)
+    event_sides[: side_offsets[1]] = 0
+    event_sides[side_offsets[1] :] = 1
     specifications_by_event: dict[
         tuple[str, str], list[tuple[int, int]]
     ] = {}
@@ -1998,30 +2011,50 @@ def score_response_factor_bank(
         (len(ordered_events), slots), -1, dtype=np.int16
     )
     event_profiles = np.zeros((len(ordered_events), slots), dtype=np.int8)
-    for position, (predicate, branch) in enumerate(
-        zip(
-            ordered_events.get("predicate_id", pd.Series(dtype=object)),
-            ordered_events.get("branch", pd.Series(dtype=object)),
-            strict=True,
+    predicate_values = ordered_events.get(
+        "predicate_id", pd.Series(dtype=object)
+    ).astype(str).to_numpy()
+    branch_values = ordered_events.get(
+        "branch", pd.Series(dtype=object)
+    ).astype(str).to_numpy()
+    group_values: dict[tuple[int, int, int], list[int]] = {}
+    for event_key, specifications in specifications_by_event.items():
+        positions = np.flatnonzero(
+            (predicate_values == event_key[0]) & (branch_values == event_key[1])
         )
-    ):
-        for slot, (specification, profile) in enumerate(
-            specifications_by_event.get((str(predicate), str(branch)), ())
-        ):
-            event_specifications[position, slot] = specification
-            event_profiles[position, slot] = profile
-    trigger_offsets = [0]
-    trigger_values: list[int] = []
-    for raw in ordered_events.get(
-        "trigger_order_ids", pd.Series([()] * len(ordered_events))
-    ):
-        trigger_values.extend(int(value) for value in raw)
-        trigger_offsets.append(len(trigger_values))
+        for slot, (specification, profile) in enumerate(specifications):
+            event_specifications[positions, slot] = specification
+            event_profiles[positions, slot] = profile
+            for side in (0, 1):
+                selected = positions[event_sides[positions] == side]
+                if len(selected):
+                    group_values.setdefault(
+                        (specification, profile, side), []
+                    ).extend(selected.tolist())
+    raw_triggers = list(
+        ordered_events.get(
+            "trigger_order_ids", pd.Series([()] * len(ordered_events))
+        )
+    )
+    trigger_lengths = np.fromiter(
+        (len(value) for value in raw_triggers),
+        dtype=np.int64,
+        count=len(raw_triggers),
+    )
+    trigger_offsets_array = np.empty(len(raw_triggers) + 1, dtype=np.int64)
+    trigger_offsets_array[0] = 0
+    np.cumsum(trigger_lengths, out=trigger_offsets_array[1:])
+    trigger_values_array = np.fromiter(
+        (int(value) for raw in raw_triggers for value in raw),
+        dtype=np.int64,
+        count=int(trigger_offsets_array[-1]),
+    )
 
     profile_values = actions.get(
         "profile_values", pd.Series([{}] * len(actions))
     )
     profiles = [value if isinstance(value, Mapping) else {} for value in profile_values]
+    profile_frame = pd.DataFrame.from_records(profiles)
     action_order_ids = pd.to_numeric(
         actions.get("action_order_id", pd.Series(dtype=np.int64)), errors="raise"
     ).to_numpy(dtype=np.int64)
@@ -2033,16 +2066,32 @@ def score_response_factor_bank(
         dtype=np.int64,
     )
 
+    prestate_frame = pd.DataFrame.from_records(
+        ordered_events.get("prestate", pd.Series(dtype=object)).tolist()
+    )
+    poststate_frame = pd.DataFrame.from_records(
+        ordered_events.get("poststate", pd.Series(dtype=object)).tolist()
+    )
+
+    def state_array(frame: pd.DataFrame, key: str) -> np.ndarray:
+        return pd.to_numeric(
+            frame.get(key, pd.Series(index=frame.index, dtype=float)),
+            errors="coerce",
+        ).to_numpy(dtype=np.float64)
+
+    prestate_side = prestate_frame.get(
+        "action_side", pd.Series(index=prestate_frame.index, dtype=object)
+    ).astype(str).to_numpy()
     event_arrays = (
         pd.to_numeric(ordered_events.get("ts_ns", pd.Series(dtype=np.int64)), errors="raise").to_numpy(dtype=np.int64),
         pd.to_numeric(ordered_events.get("seq", pd.Series(dtype=np.int64)), errors="raise").to_numpy(dtype=np.int64),
-        _state_array(ordered_events, "prestate", "best_bid_tick_pre"),
-        _state_array(ordered_events, "prestate", "best_ask_tick_pre"),
-        _state_array(ordered_events, "poststate", "best_bid_tick_pre"),
-        _state_array(ordered_events, "poststate", "best_ask_tick_pre"),
-        np.asarray([0 if str(state.get("action_side", "")) == "B" else 1 if str(state.get("action_side", "")) == "S" else -1 for state in ordered_events.get("prestate", pd.Series(dtype=object))], dtype=np.int8),
-        _state_array(ordered_events, "prestate", "price_tick"),
-        _state_array(ordered_events, "prestate", "qty"),
+        state_array(prestate_frame, "best_bid_tick_pre"),
+        state_array(prestate_frame, "best_ask_tick_pre"),
+        state_array(poststate_frame, "best_bid_tick_pre"),
+        state_array(poststate_frame, "best_ask_tick_pre"),
+        np.where(prestate_side == "B", 0, np.where(prestate_side == "S", 1, -1)).astype(np.int8),
+        state_array(prestate_frame, "price_tick"),
+        state_array(prestate_frame, "qty"),
     )
     action_arrays = (
         np.asarray([position_by_order.get(int(value), -1) for value in action_order_ids], dtype=np.int64),
@@ -2059,30 +2108,16 @@ def score_response_factor_bank(
         pd.to_numeric(actions.get("new_effective_price", pd.Series(dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
         pd.to_numeric(actions.get("new_qty_ahead", pd.Series(dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
         actions.get("new_is_market", pd.Series(dtype=bool)).fillna(False).to_numpy(dtype=bool),
-        np.asarray([math.nan if (number := _finite_number(value.get("chase"))) is None else number for value in profiles], dtype=np.float64),
-        np.asarray([math.nan if (number := _finite_number(value.get("active_priority"))) is None else number for value in profiles], dtype=np.float64),
-        np.asarray([math.nan if (number := _finite_number(value.get("retreat"))) is None else number for value in profiles], dtype=np.float64),
+        pd.to_numeric(profile_frame.get("chase", pd.Series(index=profile_frame.index, dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
+        pd.to_numeric(profile_frame.get("active_priority", pd.Series(index=profile_frame.index, dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
+        pd.to_numeric(profile_frame.get("retreat", pd.Series(index=profile_frame.index, dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
     )
-    event_sides = np.empty(len(ordered_events), dtype=np.int8)
-    event_sides[: side_offsets[1]] = 0
-    event_sides[side_offsets[1] :] = 1
     event_opponent = np.where(
         event_sides == 0,
         event_arrays[3],
         event_arrays[2],
     ).astype(np.float64, copy=False)
 
-    group_values: dict[tuple[int, int, int], list[int]] = {}
-    for event_index in range(len(ordered_events)):
-        side = int(event_sides[event_index])
-        for slot in range(event_specifications.shape[1]):
-            specification = int(event_specifications[event_index, slot])
-            if specification < 0:
-                continue
-            profile = int(event_profiles[event_index, slot])
-            group_values.setdefault(
-                (specification, profile, side), []
-            ).append(event_index)
     group_keys = sorted(group_values)
     group_offsets = [0]
     group_block_offsets = [0]
@@ -2091,7 +2126,7 @@ def score_response_factor_bank(
     block_valid_values: list[int] = []
     monotone_groups = True
     for key in group_keys:
-        indices = group_values[key]
+        indices = np.asarray(sorted(set(group_values[key])), dtype=np.int64)
         timestamps = event_arrays[0][indices]
         sequences = event_arrays[1][indices]
         if (
@@ -2099,40 +2134,56 @@ def score_response_factor_bank(
             or np.any(np.diff(sequences) < 0)
         ):
             monotone_groups = False
-        group_event_values.extend(indices)
+        group_event_values.extend(indices.tolist())
         group_offsets.append(len(group_event_values))
-        for start in range(0, len(indices), _RESPONSE_INDEX_BLOCK_SIZE):
-            block_indices = indices[start : start + _RESPONSE_INDEX_BLOCK_SIZE]
-            finite_prices = np.sort(
-                event_opponent[block_indices][
-                    np.isfinite(event_opponent[block_indices])
-                ]
+        block_count = (
+            len(indices) + _RESPONSE_INDEX_BLOCK_SIZE - 1
+        ) // _RESPONSE_INDEX_BLOCK_SIZE
+        if block_count:
+            padded_prices = np.full(
+                block_count * _RESPONSE_INDEX_BLOCK_SIZE,
+                np.inf,
+                dtype=np.float64,
             )
-            padded = np.zeros(_RESPONSE_INDEX_BLOCK_SIZE, dtype=np.float64)
-            padded[: len(finite_prices)] = finite_prices
-            block_sorted_values.append(padded)
-            block_valid_values.append(len(finite_prices))
+            prices = event_opponent[indices]
+            padded_prices[: len(prices)] = np.where(
+                np.isfinite(prices), prices, np.inf
+            )
+            price_blocks = padded_prices.reshape(
+                block_count, _RESPONSE_INDEX_BLOCK_SIZE
+            )
+            price_blocks.sort(axis=1)
+            block_sorted_values.extend(price_blocks)
+            block_valid_values.extend(
+                np.count_nonzero(np.isfinite(price_blocks), axis=1).tolist()
+            )
         group_block_offsets.append(len(block_sorted_values))
 
-    trigger_pairs = sorted(
-        {
-            (int(trigger_values[position]), event_index)
-            for event_index in range(len(ordered_events))
-            for position in range(
-                trigger_offsets[event_index], trigger_offsets[event_index + 1]
-            )
-        }
+    trigger_event_occurrences = np.repeat(
+        np.arange(len(ordered_events), dtype=np.int64), trigger_lengths
     )
-    trigger_unique_values: list[int] = []
-    trigger_id_offsets = [0]
-    trigger_event_values: list[int] = []
-    for trigger_id, event_index in trigger_pairs:
-        if not trigger_unique_values or trigger_unique_values[-1] != trigger_id:
-            if trigger_unique_values:
-                trigger_id_offsets.append(len(trigger_event_values))
-            trigger_unique_values.append(trigger_id)
-        trigger_event_values.append(event_index)
-    trigger_id_offsets.append(len(trigger_event_values))
+    if len(trigger_values_array):
+        pair_order = np.lexsort(
+            (trigger_event_occurrences, trigger_values_array)
+        )
+        pair_ids = trigger_values_array[pair_order]
+        pair_events = trigger_event_occurrences[pair_order]
+        keep = np.ones(len(pair_ids), dtype=bool)
+        keep[1:] = (pair_ids[1:] != pair_ids[:-1]) | (
+            pair_events[1:] != pair_events[:-1]
+        )
+        pair_ids = pair_ids[keep]
+        trigger_event_values_array = pair_events[keep]
+        trigger_unique_values_array, first_positions = np.unique(
+            pair_ids, return_index=True
+        )
+        trigger_id_offsets_array = np.append(
+            first_positions, len(pair_ids)
+        ).astype(np.int64, copy=False)
+    else:
+        trigger_unique_values_array = np.empty(0, dtype=np.int64)
+        trigger_id_offsets_array = np.zeros(1, dtype=np.int64)
+        trigger_event_values_array = np.empty(0, dtype=np.int64)
 
     group_event_indices = np.asarray(group_event_values, dtype=np.int64)
     block_sorted_prices = np.asarray(
@@ -2147,8 +2198,8 @@ def score_response_factor_bank(
             _score_response_factor_bank_indexed_kernel(
                 event_arrays,
                 action_arrays,
-                np.asarray(trigger_offsets, dtype=np.int64),
-                np.asarray(trigger_values, dtype=np.int64),
+                trigger_offsets_array,
+                trigger_values_array,
                 event_specifications,
                 event_profiles,
                 event_sides,
@@ -2164,9 +2215,9 @@ def score_response_factor_bank(
                 np.asarray(group_block_offsets, dtype=np.int64),
                 block_sorted_prices,
                 np.asarray(block_valid_values, dtype=np.int16),
-                np.asarray(trigger_unique_values, dtype=np.int64),
-                np.asarray(trigger_id_offsets, dtype=np.int64),
-                np.asarray(trigger_event_values, dtype=np.int64),
+                trigger_unique_values_array,
+                trigger_id_offsets_array,
+                trigger_event_values_array,
                 len(axis),
                 float(theta_wall_seconds),
                 float(theta_events),
@@ -2176,8 +2227,8 @@ def score_response_factor_bank(
                 event_arrays,
                 action_arrays,
                 side_offsets,
-                np.asarray(trigger_offsets, dtype=np.int64),
-                np.asarray(trigger_values, dtype=np.int64),
+                trigger_offsets_array,
+                trigger_values_array,
                 event_specifications,
                 event_profiles,
                 spec_new_only,
