@@ -87,6 +87,20 @@ def test_performance_config_freezes_date_workload_stages_and_research_null() -> 
     assert contract.required_candidates == CANDIDATES
 
 
+def test_performance_gate_treats_json_object_key_order_as_irrelevant() -> None:
+    contract = MODULE.load_performance_contract(CONFIG)
+    runs = [_run("/outputs/run-a", 50.0), _run("/outputs/run-b", 51.0)]
+    for run in runs:
+        run["correctness"] = dict(reversed(list(run["correctness"].items())))
+        run["artifacts"] = dict(reversed(list(run["artifacts"].items())))
+
+    result = MODULE.evaluate_performance_runs(contract=contract, runs=runs)
+
+    assert result["gates"]["correctness"] is True
+    assert result["gates"]["artifact_inventory"] is True
+    assert result["gate_status"] == "pass"
+
+
 @pytest.mark.parametrize(
     "mutate,failed_gate",
     [

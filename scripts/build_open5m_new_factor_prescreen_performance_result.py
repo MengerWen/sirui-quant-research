@@ -136,14 +136,16 @@ def _run_correct(run: Mapping[str, object]) -> bool:
     value = run.get("correctness")
     if not isinstance(value, Mapping):
         return False
-    return tuple(value) == CORRECTNESS_KEYS and all(value.get(key) is True for key in CORRECTNESS_KEYS)
+    return set(value) == set(CORRECTNESS_KEYS) and all(
+        value.get(key) is True for key in CORRECTNESS_KEYS
+    )
 
 
 def _artifact_complete(run: Mapping[str, object], contract: PerformanceContract) -> bool:
     value = run.get("artifacts")
     return bool(
         isinstance(value, Mapping)
-        and tuple(value) == contract.required_artifacts
+        and set(value) == set(contract.required_artifacts)
         and all(
             isinstance(value.get(name), str) and len(str(value.get(name))) == 64
             for name in contract.required_artifacts
