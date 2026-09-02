@@ -70,9 +70,9 @@ from algobench.new_factor_prescreen import (  # noqa: E402
     divisibility_spectrum,
     last_digit_distribution,
     local_best_price_null_histograms,
-    occupancy_null_quantities,
-    permute_qty_price_within_strata,
+    occupancy_divisibility_null_histograms,
     qualify_far_price_orders,
+    qty_price_null_histograms,
     search_actual_and_null,
     validate_machine_frame,
 )
@@ -689,34 +689,30 @@ def _null_diagnostics(
     matrices[("C1.4", "local_time_shift_within_strata")].extend(
         best_price_histograms
     )
-    for replicate in range(int(replicates)):
-        seed = int(registry.random_seed) + replicate
-
-        permuted = permute_qty_price_within_strata(
-            orders, seed=seed, validate=False
-        )
-        permuted_cells = classify_grid_cells(
-            permuted,
-            share_grids=c11["share_grids"],
-            notional_grids=c11["notional_grids"],
-            notional_relative_tolerance=float(c11["notional_relative_tolerance"]),
-        )
-        matrices[("C1.1", "qty_price_permutation")].append(
-            _counts(permuted_cells["grid_cell"], actual["C1.1"][0])
-        )
-
-        occupancy = occupancy_null_quantities(
-            orders,
-            seed=seed,
-            min_qty=int(c13["occupancy_quantity_bounds"][0]),
-            max_qty=int(c13["occupancy_quantity_bounds"][1]),
-            lot_size_by_board={
-                str(key): int(value) for key, value in c13["lot_size_by_board"].items()
-            },
-        )
-        matrices[("C1.3", "occupancy_smooth_log_qty")].append(
-            divisibility_spectrum(occupancy, divisors=c13["divisors"])["count"].to_numpy(dtype=float)
-        )
+    qty_price_histograms = qty_price_null_histograms(
+        orders,
+        seeds=seeds,
+        strata=("date", "code", "side", "ord_type"),
+        share_grids=c11["share_grids"],
+        notional_grids=c11["notional_grids"],
+        notional_relative_tolerance=float(c11["notional_relative_tolerance"]),
+    )
+    matrices[("C1.1", "qty_price_permutation")].extend(
+        qty_price_histograms
+    )
+    occupancy_histograms = occupancy_divisibility_null_histograms(
+        orders,
+        seeds=seeds,
+        min_qty=int(c13["occupancy_quantity_bounds"][0]),
+        max_qty=int(c13["occupancy_quantity_bounds"][1]),
+        lot_size_by_board={
+            str(key): int(value) for key, value in c13["lot_size_by_board"].items()
+        },
+        divisors=c13["divisors"],
+    )
+    matrices[("C1.3", "occupancy_smooth_log_qty")].extend(
+        occupancy_histograms
+    )
 
     diagnostics: list[Diagnostic] = []
     for (candidate_id, null_id), rows in sorted(matrices.items()):

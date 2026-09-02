@@ -22,9 +22,11 @@ from algobench.new_factor_prescreen import (
     last_digit_distribution,
     local_best_price_null_histograms,
     matched_stock_day_sufficient_statistics,
+    occupancy_divisibility_null_histograms,
     occupancy_null_quantities,
     permute_qty_price_within_strata,
     qualify_far_price_orders,
+    qty_price_null_histograms,
     search_actual_and_null,
     validate_stratified_count_conservation,
     validate_machine_frame,
@@ -149,6 +151,41 @@ def test_qty_price_permutation_keeps_share_mass_but_can_change_notional_mass() -
         permuted_orders,
         strata=("date", "code", "side", "ord_type"),
     )
+
+
+def test_batched_qty_price_null_histograms_are_deterministic_and_complete() -> None:
+    orders = pd.DataFrame(
+        {
+            "date": ["2026-04-01"] * 6,
+            "code": ["000001"] * 3 + ["000002"] * 3,
+            "side": ["B", "B", "S", "B", "S", "S"],
+            "ord_type": ["L"] * 6,
+            "qty": [100, 250, 500, 100, 200, 333],
+            "price": [10.0, 12.0, 8.0, 11.0, 5.0, 3.0],
+        }
+    )
+    seeds = (11, 12, 13)
+
+    first = qty_price_null_histograms(
+        orders,
+        seeds=seeds,
+        strata=("date", "code", "side", "ord_type"),
+        share_grids=(100, 500),
+        notional_grids=(1000.0, 5000.0),
+        notional_relative_tolerance=0.005,
+    )
+    second = qty_price_null_histograms(
+        orders,
+        seeds=seeds,
+        strata=("date", "code", "side", "ord_type"),
+        share_grids=(100, 500),
+        notional_grids=(1000.0, 5000.0),
+        notional_relative_tolerance=0.005,
+    )
+
+    np.testing.assert_array_equal(first, second)
+    assert first.shape == (len(seeds), 4)
+    np.testing.assert_array_equal(first.sum(axis=1), np.full(len(seeds), len(orders)))
 
 
 def test_four_grid_cells_divisibility_entropy_and_far_price_boundaries() -> None:
@@ -287,3 +324,28 @@ def test_occupancy_and_matched_stock_day_statistics_are_deterministic() -> None:
             "divisible_500_mass",
         ]
     ).issubset(matched.columns)
+
+
+def test_batched_occupancy_divisibility_histograms_are_deterministic() -> None:
+    orders = pd.DataFrame(
+        {
+            "board": ["main", "main", "main", "chi_next", "chi_next"],
+            "side": ["B", "B", "S", "B", "S"],
+            "qty": [100, 200, 300, 500, 900],
+        }
+    )
+    seeds = (21, 22, 23)
+    kwargs = {
+        "seeds": seeds,
+        "min_qty": 100,
+        "max_qty": 1000,
+        "lot_size_by_board": {"main": 100, "chi_next": 100},
+        "divisors": (2, 5, 100, 500),
+    }
+
+    first = occupancy_divisibility_null_histograms(orders, **kwargs)
+    second = occupancy_divisibility_null_histograms(orders, **kwargs)
+
+    np.testing.assert_array_equal(first, second)
+    assert first.shape == (len(seeds), 4)
+    assert np.all(first[:, :3] == len(orders))

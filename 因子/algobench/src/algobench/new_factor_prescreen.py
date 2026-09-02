@@ -309,6 +309,119 @@ def classify_grid_cells(
     )
 
 
+def _qty_price_null_histogram_kernel_impl(
+    quantities: np.ndarray,
+    grouped_prices: np.ndarray,
+    group_offsets: np.ndarray,
+    seeds: np.ndarray,
+    share_grids: np.ndarray,
+    notional_grids: np.ndarray,
+    tolerance: float,
+) -> np.ndarray:
+    result = np.zeros((len(seeds), 4), dtype=np.int64)
+    for replicate in prange(len(seeds)):
+        np.random.seed(int(seeds[replicate]))
+        prices = grouped_prices.copy()
+        for group_position in range(len(group_offsets) - 1):
+            start = int(group_offsets[group_position])
+            end = int(group_offsets[group_position + 1])
+            for position in range(end - 1, start, -1):
+                other = np.random.randint(start, position + 1)
+                temporary = prices[position]
+                prices[position] = prices[other]
+                prices[other] = temporary
+        for position in range(len(prices)):
+            quantity = quantities[position]
+            price = prices[position]
+            valid = (
+                np.isfinite(quantity)
+                and np.isfinite(price)
+                and quantity > 0
+                and price > 0
+                and quantity == np.rint(quantity)
+            )
+            share = False
+            notional = False
+            if valid:
+                integer_quantity = int(np.rint(quantity))
+                for grid in share_grids:
+                    if integer_quantity % int(grid) == 0:
+                        share = True
+                        break
+                amount = quantity * price
+                for grid in notional_grids:
+                    if abs(amount - grid) / grid <= tolerance:
+                        notional = True
+                        break
+            if notional and not share:
+                bucket = 0
+            elif share and not notional:
+                bucket = 1
+            elif share and notional:
+                bucket = 2
+            else:
+                bucket = 3
+            result[replicate, bucket] += 1
+    return result
+
+
+_qty_price_null_histogram_kernel = (
+    njit(cache=True, nogil=True, parallel=True)(_qty_price_null_histogram_kernel_impl)
+    if njit is not None
+    else _qty_price_null_histogram_kernel_impl
+)
+
+
+def qty_price_null_histograms(
+    orders: pd.DataFrame,
+    *,
+    seeds: Sequence[int],
+    strata: Sequence[str],
+    share_grids: Sequence[int],
+    notional_grids: Sequence[float],
+    notional_relative_tolerance: float,
+) -> np.ndarray:
+    """Run all C1.1 within-stratum price permutations on compact arrays."""
+
+    required = (*strata, "qty", "price")
+    _require_columns(orders, required, name="orders")
+    seed_values = np.asarray(tuple(int(value) for value in seeds), dtype=np.int64)
+    shares = np.asarray(tuple(int(value) for value in share_grids), dtype=np.int64)
+    notionals = np.asarray(tuple(float(value) for value in notional_grids), dtype=float)
+    if (
+        not len(seed_values)
+        or not len(shares)
+        or not len(notionals)
+        or np.any(shares <= 0)
+        or np.any(notionals <= 0)
+        or float(notional_relative_tolerance) < 0
+    ):
+        raise ValueError("C1.1 null seeds, grids, and tolerance are invalid")
+    frame = orders.copy()
+    frame["_source_position"] = np.arange(len(frame), dtype=np.int64)
+    ordered = frame.sort_values(
+        [*strata, "_source_position"], kind="mergesort"
+    )
+    keys = ordered[list(strata)].astype(str).to_numpy()
+    changes = np.flatnonzero(np.any(keys[1:] != keys[:-1], axis=1)) + 1
+    offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            changes.astype(np.int64, copy=False),
+            np.array([len(ordered)], dtype=np.int64),
+        )
+    )
+    return _qty_price_null_histogram_kernel(
+        pd.to_numeric(ordered["qty"], errors="coerce").to_numpy(dtype=float),
+        pd.to_numeric(ordered["price"], errors="coerce").to_numpy(dtype=float),
+        offsets,
+        seed_values,
+        shares,
+        notionals,
+        float(notional_relative_tolerance),
+    )
+
+
 def divisibility_spectrum(
     quantities: Sequence[int] | np.ndarray,
     *,
@@ -569,6 +682,115 @@ def occupancy_null_quantities(
     return result
 
 
+def _occupancy_divisibility_kernel_impl(
+    log_quantities: np.ndarray,
+    group_offsets: np.ndarray,
+    bandwidths: np.ndarray,
+    lot_sizes: np.ndarray,
+    seeds: np.ndarray,
+    min_qty: int,
+    max_qty: int,
+    divisors: np.ndarray,
+) -> np.ndarray:
+    result = np.zeros((len(seeds), len(divisors)), dtype=np.int64)
+    for replicate in prange(len(seeds)):
+        np.random.seed(int(seeds[replicate]))
+        for group_position in range(len(group_offsets) - 1):
+            start = int(group_offsets[group_position])
+            end = int(group_offsets[group_position + 1])
+            bandwidth = bandwidths[group_position]
+            lot = int(lot_sizes[group_position])
+            for _ in range(start, end):
+                source = np.random.randint(start, end)
+                sampled = np.exp(
+                    log_quantities[source] + np.random.normal(0.0, bandwidth)
+                )
+                clipped = min(max(sampled, min_qty), max_qty)
+                quantity = int(np.rint(clipped / lot)) * lot
+                quantity = min(max(quantity, min_qty), max_qty)
+                for divisor_position in range(len(divisors)):
+                    if quantity % int(divisors[divisor_position]) == 0:
+                        result[replicate, divisor_position] += 1
+    return result
+
+
+_occupancy_divisibility_kernel = (
+    njit(cache=True, nogil=True, parallel=True)(_occupancy_divisibility_kernel_impl)
+    if njit is not None
+    else _occupancy_divisibility_kernel_impl
+)
+
+
+def occupancy_divisibility_null_histograms(
+    orders: pd.DataFrame,
+    *,
+    seeds: Sequence[int],
+    min_qty: int,
+    max_qty: int,
+    lot_size_by_board: dict[str, int],
+    divisors: Sequence[int],
+) -> np.ndarray:
+    """Run all C1.3 occupancy-null divisibility replicates in one batch."""
+
+    _require_columns(orders, ("board", "side", "qty"), name="orders")
+    seed_values = np.asarray(tuple(int(value) for value in seeds), dtype=np.int64)
+    divisor_values = np.asarray(tuple(int(value) for value in divisors), dtype=np.int64)
+    if (
+        not len(seed_values)
+        or int(min_qty) <= 0
+        or int(max_qty) < int(min_qty)
+        or not len(divisor_values)
+        or np.any(divisor_values <= 0)
+    ):
+        raise ValueError("occupancy null seeds, bounds, or divisors are invalid")
+    frame = orders.copy()
+    frame["_source_position"] = np.arange(len(frame), dtype=np.int64)
+    ordered = frame.sort_values(
+        ["board", "side", "_source_position"], kind="mergesort"
+    )
+    board = ordered["board"].astype(str).to_numpy()
+    side = ordered["side"].astype(str).to_numpy()
+    changes = np.flatnonzero(
+        (board[1:] != board[:-1]) | (side[1:] != side[:-1])
+    ) + 1
+    offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            changes.astype(np.int64, copy=False),
+            np.array([len(ordered)], dtype=np.int64),
+        )
+    )
+    quantities = pd.to_numeric(ordered["qty"], errors="coerce").to_numpy(
+        dtype=float
+    )
+    if not (np.isfinite(quantities) & (quantities > 0)).all():
+        raise ValueError("occupancy strata require positive finite quantities")
+    log_quantities = np.log(quantities)
+    bandwidths = np.empty(len(offsets) - 1, dtype=float)
+    lot_sizes = np.empty(len(offsets) - 1, dtype=np.int64)
+    for group_position in range(len(offsets) - 1):
+        start = int(offsets[group_position])
+        end = int(offsets[group_position + 1])
+        bandwidths[group_position] = max(
+            float(np.std(log_quantities[start:end], ddof=0)) * 0.25,
+            0.08,
+        )
+        lot = int(lot_size_by_board.get(str(board[start]), 1))
+        if lot <= 0:
+            raise ValueError(f"invalid lot size for board {board[start]!r}")
+        lot_sizes[group_position] = lot
+    return _occupancy_divisibility_kernel(
+        log_quantities,
+        offsets,
+        bandwidths,
+        lot_sizes,
+        seed_values,
+        int(min_qty),
+        int(max_qty),
+        divisor_values,
+    )
+
+
 def matched_stock_day_sufficient_statistics(
     orders: pd.DataFrame,
     *,
@@ -620,8 +842,10 @@ __all__ = [
     "local_best_price_null_histograms",
     "matched_stock_day_sufficient_statistics",
     "occupancy_null_quantities",
+    "occupancy_divisibility_null_histograms",
     "permute_qty_price_within_strata",
     "qualify_far_price_orders",
+    "qty_price_null_histograms",
     "search_actual_and_null",
     "validate_stratified_count_conservation",
     "validate_machine_frame",
