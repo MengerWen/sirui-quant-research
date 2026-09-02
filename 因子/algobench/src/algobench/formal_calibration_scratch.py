@@ -23,8 +23,8 @@ from .formal_calibration_statistics import (
 from .formal_consensus import DependencyGroup
 
 
-STAGE_A_SCHEMA_VERSION = "open5m-calibration-scorer-code-v1"
-STAGE_A_MANIFEST_SCHEMA_VERSION = "open5m-calibration-stage-a-manifest-v1"
+STAGE_A_SCHEMA_VERSION = "open5m-calibration-scorer-code-v2"
+STAGE_A_MANIFEST_SCHEMA_VERSION = "open5m-calibration-stage-a-manifest-v2"
 UNOBSERVABLE_CODE = 0
 OBSERVED_ZERO_CODE = 1
 FORBIDDEN_COLUMN_TOKENS = ("return", "label", "forward", "target", "synthetic")
@@ -177,10 +177,13 @@ def write_stage_a_fragment(
             raise ValueError(f"Stage A scorer length differs for {member}")
         columns[member] = codes
         counts = np.bincount(codes.astype(np.int64), minlength=codebook.bins + 2)
+        positive = counts[2:]
+        populated = np.flatnonzero(positive)
         marginal_histograms[member] = {
             "unobservable": int(counts[UNOBSERVABLE_CODE]),
             "zero": int(counts[OBSERVED_ZERO_CODE]),
-            "positive": [int(value) for value in counts[2:]],
+            "positive_bin_indices": [int(value) for value in populated],
+            "positive_counts": [int(positive[value]) for value in populated],
         }
         observable_counts[member] = int(len(codes) - counts[UNOBSERVABLE_CODE])
     primitive_frame = primitives if primitives is not None else pd.DataFrame(index=range(len(order_array)))
@@ -385,10 +388,32 @@ def merge_stage_a_marginal_histograms(
                 histogram = histograms.get(member)
                 if not isinstance(histogram, Mapping):
                     raise ValueError(f"Stage A marginal histogram is missing {member}")
-                counts = np.asarray(histogram.get("positive"), dtype=np.float64)
-                if counts.shape != (codebook.bins,):
-                    raise ValueError(f"Stage A marginal histogram has wrong bins: {member}")
-                positive[member] += counts * order_weight
+                if "positive" in histogram:
+                    counts = np.asarray(histogram.get("positive"), dtype=np.float64)
+                    if counts.shape != (codebook.bins,):
+                        raise ValueError(
+                            f"Stage A marginal histogram has wrong bins: {member}"
+                        )
+                    positive[member] += counts * order_weight
+                else:
+                    indices = np.asarray(
+                        histogram.get("positive_bin_indices"), dtype=np.int64
+                    )
+                    counts = np.asarray(
+                        histogram.get("positive_counts"), dtype=np.float64
+                    )
+                    if (
+                        indices.ndim != 1
+                        or counts.shape != indices.shape
+                        or np.any(indices < 0)
+                        or np.any(indices >= codebook.bins)
+                        or np.any(counts <= 0)
+                        or len(np.unique(indices)) != len(indices)
+                    ):
+                        raise ValueError(
+                            f"Stage A sparse marginal histogram is invalid: {member}"
+                        )
+                    positive[member][indices] += counts * order_weight
                 zero[member] += float(histogram.get("zero", 0)) * order_weight
     edges = tuple(float(value) / codebook.bins for value in range(codebook.bins + 1))
     return {

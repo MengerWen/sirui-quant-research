@@ -69,6 +69,10 @@ def test_stage_a_fragment_roundtrip_hashes_schema_and_marginals(tmp_path: Path) 
     assert restored.payload["logical_sha256"]
     assert restored.payload["marginal_histograms"]["f01"]["unobservable"] == 1
     assert restored.payload["marginal_histograms"]["f01"]["zero"] == 1
+    assert restored.payload["marginal_histograms"]["f01"][
+        "positive_bin_indices"
+    ] == [3]
+    assert restored.payload["marginal_histograms"]["f01"]["positive_counts"] == [1]
     assert restored.payload["primitive_sample_counts"] == {
         "f31.bottleneck_quality": 3
     }
@@ -79,6 +83,23 @@ def test_stage_a_fragment_roundtrip_hashes_schema_and_marginals(tmp_path: Path) 
     assert marginal["f01"].zero_weight == pytest.approx(1 / 3)
     assert marginal["f01"].positive_weight == pytest.approx(1 / 3)
     assert marginal["f02"].total_weight == pytest.approx(1.0)
+
+
+def test_sparse_marginals_do_not_scale_manifest_with_empty_bins(tmp_path: Path) -> None:
+    members = tuple(f"f{index:02d}" for index in range(63))
+    codebook = ScorerCodebook(16_384, members)
+    manifest = write_stage_a_fragment(
+        tmp_path / "fragment.parquet",
+        date="2026-04-22",
+        code="000001",
+        order_ids=[1, 2, 3],
+        scorer_values={member: [0.0, 0.5, 1.0] for member in members},
+        codebook=codebook,
+        primitives=None,
+        identity=_identity(),
+    )
+
+    assert manifest.path.stat().st_size < 100_000
 
 
 def test_stage_a_rejects_labels_and_detects_physical_tampering(tmp_path: Path) -> None:
