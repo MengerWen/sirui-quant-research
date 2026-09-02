@@ -1,0 +1,493 @@
+"""Shared sufficient statistics for label-free new-factor prescreens."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+import json
+from typing import Sequence
+
+import numpy as np
+import pandas as pd
+
+
+RAW_BIN_COLUMNS = (
+    "candidate_id",
+    "date",
+    "period",
+    "stratum",
+    "coordinate",
+    "count",
+    "total",
+    "mass",
+)
+NULL_SUMMARY_COLUMNS = (
+    "candidate_id",
+    "null_id",
+    "coordinate",
+    "actual",
+    "null_mean",
+    "envelope_lower_99",
+    "envelope_upper_99",
+    "excess",
+    "ratio",
+    "replicates",
+)
+DAILY_PERSISTENCE_COLUMNS = (
+    "candidate_id",
+    "date",
+    "coordinate",
+    "actual_mass",
+    "null_mean_mass",
+    "excess",
+)
+TOP_MODE_COLUMNS = (
+    "candidate_id",
+    "rank",
+    "coordinate",
+    "actual",
+    "null_mean",
+    "excess",
+    "ratio",
+    "coverage",
+    "cross_period_direction",
+)
+COVERAGE_COLUMNS = (
+    "candidate_id",
+    "date",
+    "eligible_count",
+    "decidable_count",
+    "indeterminate_count",
+    "right_censored_count",
+    "stock_count",
+    "stock_day_count",
+    "coverage",
+)
+
+
+class Decision(str, Enum):
+    ADVANCE = "advance"
+    REVISE_NULL = "revise_null"
+    DIAGNOSTIC_ONLY = "diagnostic_only"
+    STOP = "stop"
+    NOT_RUN = "not_run"
+
+
+@dataclass(frozen=True)
+class NullSearchResult:
+    coordinates: tuple[object, ...]
+    actual_coordinate: object
+    actual_maximum: float
+    null_coordinates: tuple[object, ...]
+    null_maxima: tuple[float, ...]
+    null_mean_by_coordinate: tuple[float, ...]
+    envelope_lower: tuple[float, ...]
+    envelope_upper: tuple[float, ...]
+
+
+def canonical_json(value: object) -> str:
+    return json.dumps(
+        value,
+        ensure_ascii=False,
+        allow_nan=False,
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+
+
+def validate_machine_frame(
+    frame: pd.DataFrame,
+    expected_columns: Sequence[str],
+) -> None:
+    expected = tuple(str(value) for value in expected_columns)
+    actual = tuple(str(value) for value in frame.columns)
+    if actual != expected:
+        raise ValueError(
+            f"machine table column order mismatch: expected={expected}, actual={actual}"
+        )
+
+
+def assign_native_bins(
+    values: Sequence[float] | np.ndarray,
+    *,
+    edges: Sequence[float],
+    labels: Sequence[object],
+) -> np.ndarray:
+    observations = np.asarray(values, dtype=np.float64)
+    boundaries = np.asarray(edges, dtype=np.float64)
+    names = tuple(labels)
+    if (
+        boundaries.ndim != 1
+        or len(boundaries) != len(names) + 1
+        or not np.all(np.diff(boundaries) > 0)
+        or not np.isneginf(boundaries[0])
+        or not np.isposinf(boundaries[-1])
+    ):
+        raise ValueError("native bin edges must be increasing and cover all finite values")
+    result = np.empty(observations.shape, dtype=object)
+    result[:] = None
+    finite = np.isfinite(observations)
+    positions = np.searchsorted(boundaries, observations[finite], side="right") - 1
+    positions = np.minimum(positions, len(names) - 1)
+    result[finite] = np.asarray(names, dtype=object)[positions]
+    if int(np.count_nonzero(result[finite] != None)) != int(finite.sum()):  # noqa: E711
+        raise RuntimeError("finite observation was not assigned to exactly one bin")
+    return result
+
+
+def categorize_native(
+    values: Sequence[object],
+    *,
+    categories: Sequence[object],
+    other: object,
+) -> np.ndarray:
+    allowed = set(categories)
+    result = np.empty(len(values), dtype=object)
+    for index, value in enumerate(values):
+        if value is None or pd.isna(value):
+            result[index] = None
+        else:
+            result[index] = value if value in allowed else other
+    return result
+
+
+def search_actual_and_null(
+    *,
+    actual: Sequence[float] | np.ndarray,
+    null_replicates: Sequence[Sequence[float]] | np.ndarray,
+    coordinates: Sequence[object],
+    simultaneous_level: float = 0.99,
+) -> NullSearchResult:
+    actual_values = np.asarray(actual, dtype=np.float64)
+    null_values = np.asarray(null_replicates, dtype=np.float64)
+    coordinate_values = tuple(coordinates)
+    if actual_values.ndim != 1 or null_values.ndim != 2:
+        raise ValueError("actual must be 1-D and null_replicates must be 2-D")
+    if len(actual_values) != len(coordinate_values) or null_values.shape[1] != len(
+        coordinate_values
+    ):
+        raise ValueError("actual, null, and coordinate shapes do not match")
+    if not np.isfinite(actual_values).all() or not np.isfinite(null_values).all():
+        raise ValueError("candidate search requires finite statistics")
+    if not 0.0 < simultaneous_level < 1.0 or null_values.shape[0] < 1:
+        raise ValueError("simultaneous envelope level and replicate count are invalid")
+
+    actual_position = int(np.argmax(actual_values))
+    null_positions = np.argmax(null_values, axis=1)
+    null_mean = null_values.mean(axis=0)
+    maximum_deviations = np.max(np.abs(null_values - null_mean), axis=1)
+    radius = float(
+        np.quantile(maximum_deviations, simultaneous_level, method="higher")
+    )
+    lower = null_mean - radius
+    upper = null_mean + radius
+    return NullSearchResult(
+        coordinates=coordinate_values,
+        actual_coordinate=coordinate_values[actual_position],
+        actual_maximum=float(actual_values[actual_position]),
+        null_coordinates=tuple(coordinate_values[int(value)] for value in null_positions),
+        null_maxima=tuple(float(value) for value in null_values.max(axis=1)),
+        null_mean_by_coordinate=tuple(float(value) for value in null_mean),
+        envelope_lower=tuple(float(value) for value in lower),
+        envelope_upper=tuple(float(value) for value in upper),
+    )
+
+
+def _require_columns(frame: pd.DataFrame, columns: Sequence[str], *, name: str) -> None:
+    missing = sorted(set(columns).difference(frame.columns))
+    if missing:
+        raise ValueError(f"{name} is missing required columns: {missing}")
+
+
+def permute_qty_price_within_strata(
+    orders: pd.DataFrame,
+    *,
+    seed: int,
+    strata: Sequence[str] = ("date", "code", "side", "ord_type"),
+) -> pd.DataFrame:
+    """Re-pair prices with fixed quantities inside frozen stock-day strata."""
+
+    required = (*strata, "qty", "price")
+    _require_columns(orders, required, name="orders")
+    result = orders.copy()
+    rng = np.random.default_rng(int(seed))
+    grouped = orders.groupby(list(strata), sort=True, dropna=False).indices
+    for positions in grouped.values():
+        index = np.asarray(positions, dtype=np.int64)
+        prices = pd.to_numeric(orders.iloc[index]["price"], errors="coerce").to_numpy()
+        result.iloc[index, result.columns.get_loc("price")] = prices[
+            rng.permutation(len(index))
+        ]
+    validate_stratified_count_conservation(orders, result, strata=strata)
+    return result
+
+
+def validate_stratified_count_conservation(
+    original: pd.DataFrame,
+    transformed: pd.DataFrame,
+    *,
+    strata: Sequence[str],
+) -> None:
+    _require_columns(original, strata, name="original")
+    _require_columns(transformed, strata, name="transformed")
+    expected = original.groupby(list(strata), sort=True, dropna=False).size()
+    actual = transformed.groupby(list(strata), sort=True, dropna=False).size()
+    try:
+        pd.testing.assert_series_equal(expected, actual)
+    except AssertionError as exc:
+        raise ValueError("stratified order counts are not conserved") from exc
+
+
+def classify_grid_cells(
+    orders: pd.DataFrame,
+    *,
+    share_grids: Sequence[int],
+    notional_grids: Sequence[float],
+    notional_relative_tolerance: float,
+) -> pd.DataFrame:
+    _require_columns(orders, ("qty", "price"), name="orders")
+    shares = np.asarray(tuple(int(value) for value in share_grids), dtype=np.int64)
+    notionals = np.asarray(tuple(float(value) for value in notional_grids), dtype=float)
+    if (
+        shares.size == 0
+        or notionals.size == 0
+        or np.any(shares <= 0)
+        or np.any(notionals <= 0)
+        or float(notional_relative_tolerance) < 0.0
+    ):
+        raise ValueError("grid coordinates and tolerance must be positive")
+    qty = pd.to_numeric(orders["qty"], errors="coerce").to_numpy(dtype=float)
+    price = pd.to_numeric(orders["price"], errors="coerce").to_numpy(dtype=float)
+    finite = np.isfinite(qty) & np.isfinite(price) & (qty > 0) & (price > 0)
+    integer_qty = np.zeros(len(qty), dtype=np.int64)
+    integer_qty[finite] = np.rint(qty[finite]).astype(np.int64)
+    share_grid = finite & np.any(
+        integer_qty[:, None] % shares[None, :] == 0,
+        axis=1,
+    )
+    amount = qty * price
+    relative_distance = np.full((len(qty), len(notionals)), np.inf, dtype=float)
+    relative_distance[finite] = np.abs(
+        amount[finite, None] - notionals[None, :]
+    ) / notionals[None, :]
+    notional_grid = finite & np.any(
+        relative_distance <= float(notional_relative_tolerance), axis=1
+    )
+    cell = np.full(len(qty), "neither", dtype=object)
+    cell[share_grid & ~notional_grid] = "share_only"
+    cell[~share_grid & notional_grid] = "notional_only"
+    cell[share_grid & notional_grid] = "both"
+    return pd.DataFrame(
+        {
+            "share_grid": share_grid,
+            "notional_grid": notional_grid,
+            "grid_cell": cell,
+            "notional": amount,
+        },
+        index=orders.index,
+    )
+
+
+def divisibility_spectrum(
+    quantities: Sequence[int] | np.ndarray,
+    *,
+    divisors: Sequence[int],
+) -> pd.DataFrame:
+    qty = np.asarray(quantities, dtype=float)
+    divisor_values = np.asarray(tuple(int(value) for value in divisors), dtype=np.int64)
+    if divisor_values.size == 0 or np.any(divisor_values <= 0):
+        raise ValueError("divisors must be positive")
+    finite = np.isfinite(qty) & (qty > 0) & np.equal(qty, np.rint(qty))
+    integers = np.rint(qty[finite]).astype(np.int64)
+    counts = (
+        np.sum(integers[:, None] % divisor_values[None, :] == 0, axis=0)
+        if len(integers)
+        else np.zeros(len(divisor_values), dtype=np.int64)
+    )
+    total = len(integers)
+    return pd.DataFrame(
+        {
+            "divisor": divisor_values,
+            "count": counts.astype(np.int64),
+            "total": total,
+            "mass": counts / total if total else np.nan,
+        }
+    )
+
+
+def _shannon_entropy(values: pd.Series) -> float:
+    counts = values.value_counts(dropna=True).to_numpy(dtype=float)
+    if counts.size == 0:
+        return float("nan")
+    probabilities = counts / counts.sum()
+    return float(-np.sum(probabilities * np.log2(probabilities)))
+
+
+def entropy_sufficient_statistics(orders: pd.DataFrame) -> pd.DataFrame:
+    _require_columns(orders, ("date", "code", "qty"), name="orders")
+    rows: list[dict[str, object]] = []
+    for (date, code), group in orders.groupby(["date", "code"], sort=True):
+        entropy = _shannon_entropy(group["qty"])
+        rows.append(
+            {
+                "date": str(date),
+                "code": str(code),
+                "order_count": len(group),
+                "unique_qty_count": int(group["qty"].nunique(dropna=True)),
+                "qty_entropy": entropy,
+            }
+        )
+    result = pd.DataFrame(rows)
+    if result.empty:
+        result["entropy_group"] = pd.Series(dtype="string")
+        return result
+    threshold = float(result["qty_entropy"].median())
+    result["entropy_group"] = np.where(
+        result["qty_entropy"] <= threshold,
+        "low",
+        "high",
+    )
+    return result
+
+
+def qualify_far_price_orders(
+    orders: pd.DataFrame,
+    *,
+    min_distance_ticks: int = 3,
+) -> pd.Series:
+    required = (
+        "side",
+        "ord_type",
+        "price_tick",
+        "same_side_best_tick_pre",
+        "prestate_observable",
+    )
+    _require_columns(orders, required, name="orders")
+    if int(min_distance_ticks) <= 0:
+        raise ValueError("min_distance_ticks must be positive")
+    side = orders["side"].astype("string").str.upper()
+    order_type = orders["ord_type"].astype("string").str.upper()
+    price = pd.to_numeric(orders["price_tick"], errors="coerce")
+    best = pd.to_numeric(orders["same_side_best_tick_pre"], errors="coerce")
+    observable = orders["prestate_observable"].fillna(False).astype(bool)
+    distance = pd.Series(np.nan, index=orders.index, dtype=float)
+    distance.loc[side.eq("B")] = best.loc[side.eq("B")] - price.loc[side.eq("B")]
+    distance.loc[side.eq("S")] = price.loc[side.eq("S")] - best.loc[side.eq("S")]
+    return (
+        observable
+        & order_type.eq("L")
+        & side.isin(["B", "S"])
+        & price.gt(0)
+        & best.gt(0)
+        & distance.ge(int(min_distance_ticks))
+    )
+
+
+def last_digit_distribution(price_ticks: Sequence[int] | np.ndarray) -> pd.DataFrame:
+    values = np.asarray(price_ticks, dtype=float)
+    finite = np.isfinite(values) & np.equal(values, np.rint(values))
+    digits = np.mod(np.rint(values[finite]).astype(np.int64), 10)
+    counts = np.bincount(digits, minlength=10)
+    total = int(counts.sum())
+    return pd.DataFrame(
+        {
+            "last_digit": np.arange(10, dtype=np.int64),
+            "count": counts.astype(np.int64),
+            "total": total,
+            "mass": counts / total if total else np.nan,
+        }
+    )
+
+
+def occupancy_null_quantities(
+    orders: pd.DataFrame,
+    *,
+    seed: int,
+    min_qty: int,
+    max_qty: int,
+    lot_size_by_board: dict[str, int],
+) -> np.ndarray:
+    """Draw a smoothed log-quantity occupancy null within board and side."""
+
+    _require_columns(orders, ("board", "side", "qty"), name="orders")
+    if int(min_qty) <= 0 or int(max_qty) < int(min_qty):
+        raise ValueError("occupancy quantity bounds are invalid")
+    rng = np.random.default_rng(int(seed))
+    result = np.empty(len(orders), dtype=np.int64)
+    grouped = orders.groupby(["board", "side"], sort=True, dropna=False).indices
+    for key, positions in grouped.items():
+        board = str(key[0])
+        lot = int(lot_size_by_board.get(board, 1))
+        if lot <= 0:
+            raise ValueError(f"invalid lot size for board {board!r}")
+        index = np.asarray(positions, dtype=np.int64)
+        source = pd.to_numeric(orders.iloc[index]["qty"], errors="coerce").to_numpy()
+        source = source[np.isfinite(source) & (source > 0)]
+        if not len(source):
+            raise ValueError(f"occupancy stratum {key!r} has no positive quantities")
+        log_source = np.log(source)
+        base = rng.choice(log_source, size=len(index), replace=True)
+        bandwidth = max(float(np.std(log_source, ddof=0)) * 0.25, 0.08)
+        sampled = np.exp(base + rng.normal(0.0, bandwidth, size=len(index)))
+        clipped = np.clip(sampled, int(min_qty), int(max_qty))
+        rounded = np.rint(clipped / lot).astype(np.int64) * lot
+        result[index] = np.clip(rounded, int(min_qty), int(max_qty))
+    return result
+
+
+def matched_stock_day_sufficient_statistics(
+    orders: pd.DataFrame,
+    *,
+    divisors: Sequence[int],
+) -> pd.DataFrame:
+    required = ("date", "code", "board", "side", "price", "qty")
+    _require_columns(orders, required, name="orders")
+    divisor_values = tuple(int(value) for value in divisors)
+    if not divisor_values or any(value <= 0 for value in divisor_values):
+        raise ValueError("matched-stock-day divisors must be positive")
+    rows: list[dict[str, object]] = []
+    group_columns = ["date", "code", "board", "side"]
+    for keys, group in orders.groupby(group_columns, sort=True, dropna=False):
+        qty = pd.to_numeric(group["qty"], errors="coerce")
+        price = pd.to_numeric(group["price"], errors="coerce")
+        valid_qty = qty[np.isfinite(qty) & qty.gt(0)]
+        row: dict[str, object] = dict(zip(group_columns, keys, strict=True))
+        row.update(
+            {
+                "order_count": len(group),
+                "price_median": float(price.median()),
+                "qty_median": float(valid_qty.median()),
+                "qty_entropy": _shannon_entropy(valid_qty),
+            }
+        )
+        for divisor in divisor_values:
+            row[f"divisible_{divisor}_mass"] = float(
+                (np.rint(valid_qty).astype(np.int64) % divisor == 0).mean()
+            )
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+__all__ = [
+    "COVERAGE_COLUMNS",
+    "DAILY_PERSISTENCE_COLUMNS",
+    "Decision",
+    "NULL_SUMMARY_COLUMNS",
+    "NullSearchResult",
+    "RAW_BIN_COLUMNS",
+    "TOP_MODE_COLUMNS",
+    "assign_native_bins",
+    "canonical_json",
+    "categorize_native",
+    "classify_grid_cells",
+    "divisibility_spectrum",
+    "entropy_sufficient_statistics",
+    "last_digit_distribution",
+    "matched_stock_day_sufficient_statistics",
+    "occupancy_null_quantities",
+    "permute_qty_price_within_strata",
+    "qualify_far_price_orders",
+    "search_actual_and_null",
+    "validate_stratified_count_conservation",
+    "validate_machine_frame",
+]

@@ -1,0 +1,981 @@
+#!/usr/bin/env python3
+"""Run the frozen P0 label-free mechanism prescreen for one trading day."""
+
+from __future__ import annotations
+
+import argparse
+from collections import defaultdict
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+from typing import Iterator, Mapping, Sequence
+
+import numpy as np
+import pandas as pd
+import psutil
+import yaml
+
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+for source_root in (
+    REPO_ROOT / "因子/algobench/src",
+    REPO_ROOT / "因子/lowlat/src",
+    REPO_ROOT / "lv2_snapshot_workspace/src",
+):
+    sys.path.insert(0, str(source_root))
+
+from algobench.cross_stock_prescreen import (  # noqa: E402
+    circular_shift_stocks,
+    cross_stock_same_qty_pairs,
+    permute_sequence_labels,
+    seq_neighbor_counts,
+)
+from algobench.event_prestate import build_event_prestate  # noqa: E402
+from algobench.event_windows import (  # noqa: E402
+    canonicalize_event_block,
+    split_event_windows,
+)
+from algobench.execution_geometry_prescreen import (  # noqa: E402
+    classify_execution_geometry,
+    execution_geometry_coverage,
+    local_repair_null,
+)
+from algobench.formal_evaluation_specs import (  # noqa: E402
+    load_formal_evaluation_specs,
+)
+from algobench.formal_lifecycle import build_formal_lifecycle  # noqa: E402
+from algobench.new_factor_prescreen import (  # noqa: E402
+    DAILY_PERSISTENCE_COLUMNS,
+    NULL_SUMMARY_COLUMNS,
+    RAW_BIN_COLUMNS,
+    TOP_MODE_COLUMNS,
+    classify_grid_cells,
+    divisibility_spectrum,
+    last_digit_distribution,
+    occupancy_null_quantities,
+    permute_qty_price_within_strata,
+    qualify_far_price_orders,
+    search_actual_and_null,
+    validate_machine_frame,
+)
+from algobench.new_factor_prescreen_registry import (  # noqa: E402
+    load_prescreen_registry,
+)
+from render_open5m_new_factor_prescreen_report import render_report  # noqa: E402
+from snapshot.events import build_event_stream  # noqa: E402
+from snapshot.query_plan import QueryPlan, load_raw_day  # noqa: E402
+
+
+RUNNER_SCHEMA_VERSION = "new-factor-prescreen-runner-v1"
+STAGE_IDS = (
+    "l2_query_extract",
+    "parse_normalize",
+    "shared_lifecycle_prestate",
+    "c1_order_fingerprint",
+    "c3_cross_stock_scan",
+    "c7_execution_geometry",
+    "research_nulls",
+    "write_render_validate_hash",
+)
+CORRECTNESS_KEYS = (
+    "candidate_inventory",
+    "null_inventory",
+    "count_conservation",
+    "one_observation_per_order",
+    "machine_table_schema",
+    "report_traceability",
+    "artifact_hashes",
+)
+ALLOWED_PRELAUNCH_FILES = frozenset(
+    {
+        "launcher.sh",
+        "launcher.log",
+        "launcher.pid",
+        "formal.log",
+        "guard_manifest.json",
+    }
+)
+
+
+def _sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _write_json(path: Path, value: object) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.tmp")
+    temporary.write_text(
+        json.dumps(value, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    os.replace(temporary, path)
+
+
+def _git_revision() -> str:
+    return subprocess.check_output(
+        ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, text=True
+    ).strip()
+
+
+def _process_io() -> tuple[int, int]:
+    try:
+        counters = psutil.Process().io_counters()
+    except (psutil.Error, OSError):
+        return 0, 0
+    return int(counters.read_bytes), int(counters.write_bytes)
+
+
+@dataclass
+class StageMetric:
+    stage_id: str
+    status: str
+    wall_seconds: float
+    cpu_seconds: float
+    peak_rss_bytes: int
+    read_bytes: int
+    write_bytes: int
+    input_rows: int
+    output_rows: int
+    throughput_rows_per_second: float
+
+
+class StageRecorder:
+    def __init__(self) -> None:
+        self.metrics: list[StageMetric] = []
+        self._process = psutil.Process()
+
+    @contextmanager
+    def stage(self, stage_id: str) -> Iterator[dict[str, int]]:
+        if stage_id != STAGE_IDS[len(self.metrics)]:
+            raise RuntimeError(f"stage order drift: {stage_id}")
+        started = time.monotonic()
+        cpu_started = time.process_time()
+        read_started, write_started = _process_io()
+        rss_started = int(self._process.memory_info().rss)
+        counts = {"input_rows": 0, "output_rows": 0}
+        status = "success"
+        try:
+            yield counts
+        except BaseException:
+            status = "failed"
+            raise
+        finally:
+            wall = time.monotonic() - started
+            read_end, write_end = _process_io()
+            rss_end = int(self._process.memory_info().rss)
+            output_rows = int(counts["output_rows"])
+            self.metrics.append(
+                StageMetric(
+                    stage_id=stage_id,
+                    status=status,
+                    wall_seconds=wall,
+                    cpu_seconds=time.process_time() - cpu_started,
+                    peak_rss_bytes=max(rss_started, rss_end),
+                    read_bytes=max(0, read_end - read_started),
+                    write_bytes=max(0, write_end - write_started),
+                    input_rows=int(counts["input_rows"]),
+                    output_rows=output_rows,
+                    throughput_rows_per_second=(output_rows / wall if wall else 0.0),
+                )
+            )
+
+
+@dataclass(frozen=True)
+class Diagnostic:
+    candidate_id: str
+    null_id: str
+    coordinates: tuple[str, ...]
+    actual: np.ndarray
+    null_replicates: np.ndarray
+    eligible_count: int
+    decidable_count: int
+
+
+def _decode(values: pd.Series) -> pd.Series:
+    return values.map(
+        lambda value: value.decode("ascii", errors="ignore")
+        if isinstance(value, (bytes, bytearray))
+        else str(value)
+    )
+
+
+def _board(code: str) -> str:
+    if code.startswith(("300", "301")):
+        return "chi_next"
+    if code.startswith(("688", "689")):
+        return "star"
+    if code.startswith(("000", "001", "002", "003", "600", "601", "603", "605")):
+        return "main"
+    return "other"
+
+
+def _normalize_orders(raw_orders: Sequence[pd.DataFrame], day: str) -> pd.DataFrame:
+    frame = pd.concat(raw_orders, ignore_index=True)
+    frame["ts"] = pd.to_datetime(frame["data_time"], errors="raise")
+    start = pd.Timestamp(f"{day} 09:30:00")
+    end = pd.Timestamp(f"{day} 09:35:00")
+    frame = frame.loc[frame["ts"].ge(start) & frame["ts"].lt(end)].copy()
+    frame["date"] = day
+    frame["code"] = _decode(frame["code"]).str.zfill(6)
+    frame["side"] = _decode(frame["side"]).str.upper()
+    frame["ord_type"] = _decode(frame["ord_type"]).str.upper()
+    frame["qty"] = pd.to_numeric(frame["qty"], errors="raise").astype("int64")
+    frame["price"] = pd.to_numeric(frame["price"], errors="raise")
+    frame["price_tick"] = np.rint(frame["price"] * 10_000).astype("int64")
+    frame["seq"] = pd.to_numeric(frame["seq"], errors="raise").astype("int64")
+    frame["channel_no"] = pd.to_numeric(
+        frame["channel_no"], errors="raise"
+    ).astype("int64")
+    frame["order_id"] = pd.to_numeric(
+        frame["order_id"], errors="raise"
+    ).astype("int64")
+    frame["board"] = frame["code"].map(_board)
+    frame["exchange"] = np.where(
+        frame["code"].str.startswith(("0", "3")), "SZSE", "SSE"
+    )
+    frame["price_level"] = pd.qcut(
+        frame["price"], q=min(10, max(1, frame["price"].nunique())),
+        labels=False, duplicates="drop",
+    ).fillna(0).astype("int64")
+    return frame.reset_index(drop=True)
+
+
+def _load_performance_config(path: Path) -> dict[str, object]:
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, Mapping):
+        raise ValueError("performance config must be a mapping")
+    if tuple(raw.get("required_stage_ids", ())) != STAGE_IDS:
+        raise ValueError("performance stage inventory is not frozen")
+    return dict(raw)
+
+
+def _ensure_fresh_root(root: Path) -> None:
+    if not root.exists():
+        root.mkdir(parents=True)
+        return
+    unexpected = sorted(
+        item.name for item in root.iterdir() if item.name not in ALLOWED_PRELAUNCH_FILES
+    )
+    if unexpected:
+        raise FileExistsError(
+            f"fresh output root contains prior business artifacts: {unexpected}"
+        )
+
+
+def _build_shared_artifacts(
+    raw_by_code: Mapping[str, tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]],
+    *,
+    window_spec: object,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    prestate_parts: list[pd.DataFrame] = []
+    lifecycle_parts: list[pd.DataFrame] = []
+    for code in sorted(raw_by_code):
+        raw_order, raw_trade, raw_cancel = raw_by_code[code]
+        channels = sorted(
+            set(pd.to_numeric(raw_order.get("channel_no", pd.Series(dtype=int))).dropna().astype(int))
+            | set(pd.to_numeric(raw_trade.get("channel_no", pd.Series(dtype=int))).dropna().astype(int))
+            | set(pd.to_numeric(raw_cancel.get("channel_no", pd.Series(dtype=int))).dropna().astype(int))
+        )
+        for channel in channels:
+            selected = tuple(
+                frame.loc[pd.to_numeric(frame["channel_no"]).eq(channel)].copy()
+                if not frame.empty
+                else frame.copy()
+                for frame in (raw_order, raw_trade, raw_cancel)
+            )
+            if sum(len(frame) for frame in selected) == 0:
+                continue
+            events = build_event_stream(*selected)
+            windows = split_event_windows(
+                canonicalize_event_block(events, window_spec=window_spec)
+            )
+            prestate = build_event_prestate(windows, top_n=5)
+            lifecycle = build_formal_lifecycle(windows, event_prestate=prestate)
+            if not prestate.empty:
+                prestate_parts.append(prestate)
+            if not lifecycle.empty:
+                lifecycle_parts.append(lifecycle)
+    prestate = pd.concat(prestate_parts, ignore_index=True) if prestate_parts else pd.DataFrame()
+    lifecycle = pd.concat(lifecycle_parts, ignore_index=True) if lifecycle_parts else pd.DataFrame()
+    return prestate, lifecycle
+
+
+def _counts(values: Sequence[object], coordinates: Sequence[object]) -> np.ndarray:
+    series = pd.Series(values, dtype="object")
+    return np.asarray([int(series.eq(value).sum()) for value in coordinates], dtype=float)
+
+
+def _neighbor_bucket(values: Sequence[int]) -> np.ndarray:
+    source = np.asarray(values, dtype=np.int64)
+    result = np.full(len(source), "20", dtype=object)
+    for value in range(6):
+        result[source == value] = str(value)
+    result[(source >= 6) & (source <= 10)] = "10"
+    return result
+
+
+def _c1_actual(
+    orders: pd.DataFrame,
+    prestate: pd.DataFrame,
+    registry: object,
+) -> tuple[dict[str, tuple[tuple[str, ...], np.ndarray]], pd.DataFrame]:
+    c11 = registry.candidate("C1.1")
+    cells = classify_grid_cells(
+        orders,
+        share_grids=c11["share_grids"],
+        notional_grids=c11["notional_grids"],
+        notional_relative_tolerance=float(c11["notional_relative_tolerance"]),
+    )
+    c11_coordinates = tuple(str(value) for value in registry.chart_coordinates["C1.1"])
+
+    c13 = registry.candidate("C1.3")
+    spectrum = divisibility_spectrum(orders["qty"], divisors=c13["divisors"])
+    c13_coordinates = tuple(str(value) for value in spectrum["divisor"])
+
+    order_pre = prestate.loc[prestate["event_leg"].astype(str).eq("order")].copy()
+    order_pre["same_side_best_tick_pre"] = np.where(
+        order_pre["action_side"].astype(str).eq("B"),
+        order_pre["best_bid_tick_pre"],
+        order_pre["best_ask_tick_pre"],
+    )
+    order_pre["prestate_observable"] = order_pre["pre_state_complete_pre"].fillna(False)
+    c14_input = orders.merge(
+        order_pre[
+            [
+                "date", "code", "channel_no", "action_order_id",
+                "same_side_best_tick_pre", "prestate_observable",
+            ]
+        ],
+        left_on=["date", "code", "channel_no", "order_id"],
+        right_on=["date", "code", "channel_no", "action_order_id"],
+        how="left",
+        validate="one_to_one",
+    )
+    c14_input["prestate_observable"] = c14_input["prestate_observable"].fillna(False)
+    eligible = qualify_far_price_orders(
+        c14_input,
+        min_distance_ticks=int(registry.candidate("C1.4")["min_distance_ticks"]),
+    )
+    digits = last_digit_distribution(c14_input.loc[eligible, "price_tick"])
+    c14_coordinates = tuple(str(value) for value in digits["last_digit"])
+    actual = {
+        "C1.1": (c11_coordinates, _counts(cells["grid_cell"], c11_coordinates)),
+        "C1.3": (c13_coordinates, spectrum["count"].to_numpy(dtype=float)),
+        "C1.4": (c14_coordinates, digits["count"].to_numpy(dtype=float)),
+    }
+    return actual, c14_input
+
+
+def _c3_actual(
+    orders: pd.DataFrame,
+    registry: object,
+) -> tuple[dict[str, tuple[tuple[str, ...], np.ndarray]], pd.DataFrame]:
+    c32_coordinates: list[str] = []
+    c32_counts: list[float] = []
+    for k in registry.candidate("C3.2")["neighbor_k"]:
+        observed = seq_neighbor_counts(orders, k=int(k))
+        buckets = _neighbor_bucket(observed["neighbor_count"])
+        for coordinate in registry.chart_coordinates["C3.2"]:
+            c32_coordinates.append(f"k={int(k)}|{coordinate}")
+            c32_counts.append(float(np.count_nonzero(buckets == str(coordinate))))
+
+    c33 = registry.candidate("C3.3")
+    pair_table = cross_stock_same_qty_pairs(
+        orders,
+        tolerances_ms=c33["time_tolerances_ms"],
+        popular_quantities=c33["popular_quantities"],
+    )
+    c33_coordinates: list[str] = []
+    c33_counts: list[float] = []
+    for tolerance in c33["time_tolerances_ms"]:
+        selected = pair_table.loc[
+            pair_table["tolerance_ms"].eq(int(tolerance))
+            & pair_table["quantity_bucket"].isin(
+                [str(value) for value in registry.chart_coordinates["C3.3"]]
+            )
+        ]
+        by_bucket = selected.set_index("quantity_bucket")["pair_count"]
+        for bucket in registry.chart_coordinates["C3.3"]:
+            c33_coordinates.append(f"{int(tolerance)}ms|{bucket}")
+            c33_counts.append(float(by_bucket.get(str(bucket), 0)))
+    return {
+        "C3.2": (tuple(c32_coordinates), np.asarray(c32_counts)),
+        "C3.3": (tuple(c33_coordinates), np.asarray(c33_counts)),
+    }, pair_table
+
+
+def _c7_actual(
+    lifecycle: pd.DataFrame,
+    prestate: pd.DataFrame,
+    registry: object,
+) -> tuple[dict[str, tuple[tuple[str, ...], np.ndarray]], pd.DataFrame]:
+    geometry = classify_execution_geometry(lifecycle, prestate)
+    coordinates = tuple(str(value) for value in registry.chart_coordinates["C7.1"])
+    return {
+        "C7.1": (coordinates, _counts(geometry["ratio_bin"], coordinates))
+    }, geometry
+
+
+def _null_diagnostics(
+    *,
+    orders: pd.DataFrame,
+    c14_input: pd.DataFrame,
+    geometry: pd.DataFrame,
+    actual: Mapping[str, tuple[tuple[str, ...], np.ndarray]],
+    registry: object,
+    replicates: int,
+) -> list[Diagnostic]:
+    matrices: dict[tuple[str, str], list[np.ndarray]] = defaultdict(list)
+    c11 = registry.candidate("C1.1")
+    c13 = registry.candidate("C1.3")
+    c14 = registry.candidate("C1.4")
+    c32 = registry.candidate("C3.2")
+    c33 = registry.candidate("C3.3")
+    c71 = registry.candidate("C7.1")
+    start = pd.Timestamp(f"{orders['date'].iloc[0]} 09:30:00")
+    end = pd.Timestamp(f"{orders['date'].iloc[0]} 09:35:00")
+    for replicate in range(int(replicates)):
+        seed = int(registry.random_seed) + replicate
+
+        permuted = permute_qty_price_within_strata(orders, seed=seed)
+        permuted_cells = classify_grid_cells(
+            permuted,
+            share_grids=c11["share_grids"],
+            notional_grids=c11["notional_grids"],
+            notional_relative_tolerance=float(c11["notional_relative_tolerance"]),
+        )
+        matrices[("C1.1", "qty_price_permutation")].append(
+            _counts(permuted_cells["grid_cell"], actual["C1.1"][0])
+        )
+
+        occupancy = occupancy_null_quantities(
+            orders,
+            seed=seed,
+            min_qty=int(c13["occupancy_quantity_bounds"][0]),
+            max_qty=int(c13["occupancy_quantity_bounds"][1]),
+            lot_size_by_board={
+                str(key): int(value) for key, value in c13["lot_size_by_board"].items()
+            },
+        )
+        matrices[("C1.3", "occupancy_smooth_log_qty")].append(
+            divisibility_spectrum(occupancy, divisors=c13["divisors"])["count"].to_numpy(dtype=float)
+        )
+
+        shifted_c14 = c14_input.copy()
+        timestamp = pd.to_datetime(shifted_c14["ts"])
+        elapsed_ms = (timestamp - timestamp.dt.normalize()).dt.total_seconds() * 1000
+        shifted_c14["_block"] = np.floor(
+            elapsed_ms / int(c14["local_time_block_ms"])
+        ).astype("int64")
+        rng = np.random.default_rng(seed)
+        best_column = shifted_c14.columns.get_loc("same_side_best_tick_pre")
+        for positions in shifted_c14.groupby(
+            ["date", "code", "side", "_block"], sort=True, dropna=False
+        ).indices.values():
+            index = np.asarray(positions, dtype=np.int64)
+            values = shifted_c14.iloc[index]["same_side_best_tick_pre"].to_numpy(copy=True)
+            shifted_c14.iloc[index, best_column] = values[rng.permutation(len(index))]
+        eligible = qualify_far_price_orders(
+            shifted_c14,
+            min_distance_ticks=int(c14["min_distance_ticks"]),
+        )
+        matrices[("C1.4", "local_time_shift_within_strata")].append(
+            last_digit_distribution(shifted_c14.loc[eligible, "price_tick"])["count"].to_numpy(dtype=float)
+        )
+
+        for null_id, method in (
+            ("channel_day_window_permutation", "full_window"),
+            ("local_time_block_permutation", "local_time_block"),
+        ):
+            transformed = permute_sequence_labels(
+                orders,
+                seed=seed,
+                method=method,
+                block_ms=int(c32["local_time_block_ms"]),
+            )
+            counts: list[float] = []
+            for k in c32["neighbor_k"]:
+                buckets = _neighbor_bucket(
+                    seq_neighbor_counts(transformed, k=int(k))["neighbor_count"]
+                )
+                counts.extend(
+                    float(np.count_nonzero(buckets == str(coordinate)))
+                    for coordinate in registry.chart_coordinates["C3.2"]
+                )
+            matrices[("C3.2", null_id)].append(np.asarray(counts))
+
+        shifted = circular_shift_stocks(
+            orders, seed=seed, window_start=start, window_end=end
+        )
+        shifted_pairs = cross_stock_same_qty_pairs(
+            shifted,
+            tolerances_ms=c33["time_tolerances_ms"],
+            popular_quantities=c33["popular_quantities"],
+        )
+        pair_counts: list[float] = []
+        for tolerance in c33["time_tolerances_ms"]:
+            selected = shifted_pairs.loc[
+                shifted_pairs["tolerance_ms"].eq(int(tolerance))
+                & shifted_pairs["quantity_bucket"].ne("top_quantity")
+            ].set_index("quantity_bucket")["pair_count"]
+            pair_counts.extend(
+                float(selected.get(str(bucket), 0))
+                for bucket in registry.chart_coordinates["C3.3"]
+            )
+        matrices[("C3.3", "independent_stock_circular_shift")].append(
+            np.asarray(pair_counts)
+        )
+
+        repaired = local_repair_null(
+            geometry,
+            seed=seed,
+            block_seconds=int(c71["local_time_block_seconds"]),
+        )
+        matrices[("C7.1", "local_stock_day_side_repair")].append(
+            _counts(repaired["null_ratio_bin"], actual["C7.1"][0])
+        )
+
+    diagnostics: list[Diagnostic] = []
+    for (candidate_id, null_id), rows in sorted(matrices.items()):
+        coordinates, actual_values = actual[candidate_id]
+        eligible = int(actual_values.sum())
+        decidable = eligible
+        if candidate_id == "C7.1":
+            coverage = execution_geometry_coverage(geometry)
+            eligible = int(coverage["eligible_orders"])
+            decidable = int(coverage["decidable_orders"])
+        diagnostics.append(
+            Diagnostic(
+                candidate_id=candidate_id,
+                null_id=null_id,
+                coordinates=coordinates,
+                actual=actual_values,
+                null_replicates=np.vstack(rows),
+                eligible_count=eligible,
+                decidable_count=decidable,
+            )
+        )
+    return diagnostics
+
+
+def _machine_tables(
+    diagnostics: Sequence[Diagnostic],
+    *,
+    day: str,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    primary: dict[str, Diagnostic] = {}
+    for diagnostic in diagnostics:
+        primary.setdefault(diagnostic.candidate_id, diagnostic)
+    shape_rows: list[dict[str, object]] = []
+    null_rows: list[dict[str, object]] = []
+    daily_rows: list[dict[str, object]] = []
+    top_rows: list[dict[str, object]] = []
+    for diagnostic in diagnostics:
+        search = search_actual_and_null(
+            actual=diagnostic.actual,
+            null_replicates=diagnostic.null_replicates,
+            coordinates=diagnostic.coordinates,
+        )
+        null_mean = np.asarray(search.null_mean_by_coordinate)
+        for index, coordinate in enumerate(diagnostic.coordinates):
+            actual_value = float(diagnostic.actual[index])
+            mean = float(null_mean[index])
+            null_rows.append(
+                {
+                    "candidate_id": diagnostic.candidate_id,
+                    "null_id": diagnostic.null_id,
+                    "coordinate": coordinate,
+                    "actual": actual_value,
+                    "null_mean": mean,
+                    "envelope_lower_99": float(search.envelope_lower[index]),
+                    "envelope_upper_99": float(search.envelope_upper[index]),
+                    "excess": actual_value - mean,
+                    "ratio": actual_value / mean if mean else np.nan,
+                    "replicates": diagnostic.null_replicates.shape[0],
+                }
+            )
+        if primary[diagnostic.candidate_id] is not diagnostic:
+            continue
+        total = int(diagnostic.actual.sum())
+        if total <= 0:
+            raise ValueError(f"candidate {diagnostic.candidate_id} has no observations")
+        excess = diagnostic.actual - null_mean
+        order = np.argsort(-excess, kind="stable")
+        for index, coordinate in enumerate(diagnostic.coordinates):
+            count = int(diagnostic.actual[index])
+            mass = count / total
+            mean_mass = float(null_mean[index] / max(float(null_mean.sum()), 1.0))
+            shape_rows.append(
+                {
+                    "candidate_id": diagnostic.candidate_id,
+                    "date": day,
+                    "period": "2026H1",
+                    "stratum": "all",
+                    "coordinate": coordinate,
+                    "count": count,
+                    "total": total,
+                    "mass": mass,
+                }
+            )
+            daily_rows.append(
+                {
+                    "candidate_id": diagnostic.candidate_id,
+                    "date": day,
+                    "coordinate": coordinate,
+                    "actual_mass": mass,
+                    "null_mean_mass": mean_mass,
+                    "excess": mass - mean_mass,
+                }
+            )
+        for rank, index in enumerate(order[: min(10, len(order))], start=1):
+            mean = float(null_mean[index])
+            top_rows.append(
+                {
+                    "candidate_id": diagnostic.candidate_id,
+                    "rank": rank,
+                    "coordinate": diagnostic.coordinates[int(index)],
+                    "actual": float(diagnostic.actual[index]),
+                    "null_mean": mean,
+                    "excess": float(excess[index]),
+                    "ratio": float(diagnostic.actual[index] / mean) if mean else np.nan,
+                    "coverage": diagnostic.decidable_count / diagnostic.eligible_count
+                    if diagnostic.eligible_count
+                    else 0.0,
+                    "cross_period_direction": "single_day_only",
+                }
+            )
+    shape = pd.DataFrame(shape_rows, columns=RAW_BIN_COLUMNS)
+    null = pd.DataFrame(null_rows, columns=NULL_SUMMARY_COLUMNS)
+    daily = pd.DataFrame(daily_rows, columns=DAILY_PERSISTENCE_COLUMNS)
+    top = pd.DataFrame(top_rows, columns=TOP_MODE_COLUMNS)
+    return shape, null, daily, top
+
+
+def _validate_hash_file(path: Path) -> bool:
+    for line in path.read_text(encoding="utf-8").splitlines():
+        digest, relative = line.split("  ", 1)
+        if _sha256(path.parent.parent / relative) != digest:
+            return False
+    return True
+
+
+def run(args: argparse.Namespace) -> dict[str, object]:
+    started_at = datetime.now(timezone.utc).isoformat()
+    started = time.monotonic()
+    if _git_revision() != args.expected_revision:
+        raise RuntimeError("working revision does not match --expected-revision")
+    registry = load_prescreen_registry(args.registry)
+    performance = _load_performance_config(args.performance_config)
+    if args.mode == "full_history" or args.date != args.end:
+        raise PermissionError(
+            "full-history execution is unavailable before explicit human approval"
+        )
+    if args.date != registry.benchmark_date:
+        raise ValueError("single-day execution must use the frozen benchmark date")
+    if args.null_mode not in {"dev_profile", "research_gate"}:
+        raise ValueError("unknown null mode")
+    replicates = (
+        registry.dev_replicates
+        if args.null_mode == "dev_profile"
+        else registry.research_replicates
+    )
+    root = args.output_root.expanduser().resolve()
+    scratch = args.scratch_root.expanduser().resolve()
+    _ensure_fresh_root(root)
+    if scratch.exists() and any(scratch.iterdir()):
+        raise FileExistsError(f"scratch root is not fresh: {scratch}")
+    scratch.mkdir(parents=True, exist_ok=True)
+    recorder = StageRecorder()
+    telemetry: list[object] = []
+
+    with recorder.stage("l2_query_extract") as counts:
+        plan = QueryPlan.create(
+            args.date,
+            None,
+            tables=("order", "trade", "cancel"),
+            data_time_upper_bound=f"{args.date} 09:35:00",
+            table_parallelism=int(performance["resources"]["table_parallelism"]),
+        )
+        raw = load_raw_day(
+            plan,
+            backend="pyarrow",
+            arrow_threads=int(performance["resources"]["parser_threads_per_query"]),
+            telemetry_sink=telemetry.append,
+        )
+        raw_by_code = {code: raw.for_code(code) for code in raw.codes}
+        counts["output_rows"] = sum(
+            len(frame) for frames in raw_by_code.values() for frame in frames
+        )
+
+    with recorder.stage("parse_normalize") as counts:
+        counts["input_rows"] = recorder.metrics[-1].output_rows
+        orders = _normalize_orders(
+            [frames[0] for frames in raw_by_code.values()], args.date
+        )
+        if orders.empty:
+            raise ValueError("benchmark day has no evidence-window orders")
+        counts["output_rows"] = len(orders)
+
+    with recorder.stage("shared_lifecycle_prestate") as counts:
+        counts["input_rows"] = recorder.metrics[0].output_rows
+        specs = load_formal_evaluation_specs(
+            REPO_ROOT
+            / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
+        )
+        prestate, lifecycle = _build_shared_artifacts(
+            raw_by_code, window_spec=specs.factor_windows["open5m_v1"]
+        )
+        if prestate.empty or lifecycle.empty:
+            raise ValueError("shared lifecycle/prestate produced no evidence")
+        counts["output_rows"] = len(prestate) + len(lifecycle)
+
+    actual: dict[str, tuple[tuple[str, ...], np.ndarray]] = {}
+    with recorder.stage("c1_order_fingerprint") as counts:
+        counts["input_rows"] = len(orders) + len(prestate)
+        c1_actual, c14_input = _c1_actual(orders, prestate, registry)
+        actual.update(c1_actual)
+        counts["output_rows"] = sum(len(value[1]) for value in c1_actual.values())
+
+    with recorder.stage("c3_cross_stock_scan") as counts:
+        counts["input_rows"] = len(orders)
+        c3_actual, pair_table = _c3_actual(orders, registry)
+        actual.update(c3_actual)
+        counts["output_rows"] = len(pair_table) + sum(
+            len(value[1]) for value in c3_actual.values()
+        )
+
+    with recorder.stage("c7_execution_geometry") as counts:
+        counts["input_rows"] = len(prestate) + len(lifecycle)
+        c7_actual, geometry = _c7_actual(lifecycle, prestate, registry)
+        actual.update(c7_actual)
+        counts["output_rows"] = len(geometry)
+
+    with recorder.stage("research_nulls") as counts:
+        counts["input_rows"] = len(orders) + len(geometry)
+        diagnostics = _null_diagnostics(
+            orders=orders,
+            c14_input=c14_input,
+            geometry=geometry,
+            actual=actual,
+            registry=registry,
+            replicates=replicates,
+        )
+        counts["output_rows"] = sum(
+            diagnostic.null_replicates.size for diagnostic in diagnostics
+        )
+
+    with recorder.stage("write_render_validate_hash") as counts:
+        shape, null, daily, top = _machine_tables(diagnostics, day=args.date)
+        for frame, columns in (
+            (shape, RAW_BIN_COLUMNS),
+            (null, NULL_SUMMARY_COLUMNS),
+            (daily, DAILY_PERSISTENCE_COLUMNS),
+            (top, TOP_MODE_COLUMNS),
+        ):
+            validate_machine_frame(frame, columns)
+        coverage_by_candidate = {
+            diagnostic.candidate_id: (
+                diagnostic.decidable_count / diagnostic.eligible_count
+                if diagnostic.eligible_count
+                else 0.0
+            )
+            for diagnostic in diagnostics
+        }
+        candidate_summary = pd.DataFrame(
+            [
+                {
+                    "candidate_id": candidate_id,
+                    "status": "not_run",
+                    "data_path": registry.candidate(candidate_id)["data_path"],
+                    "eligible_count": next(
+                        item.eligible_count
+                        for item in diagnostics
+                        if item.candidate_id == candidate_id
+                    ),
+                    "coverage": coverage_by_candidate[candidate_id],
+                    "null_replicates": replicates,
+                }
+                for candidate_id in registry.enabled_candidate_ids
+            ]
+        )
+        quality = {
+            "schema_version": "new-factor-prescreen-quality-v1",
+            "date": args.date,
+            "window": "[09:30:00,09:35:00)",
+            "stock_count": int(orders["code"].nunique()),
+            "order_messages": len(orders),
+            "prestate_rows": len(prestate),
+            "lifecycle_orders": len(lifecycle),
+            "duplicate_order_keys": int(
+                orders.duplicated(["date", "code", "channel_no", "order_id"]).sum()
+            ),
+            "off_grid_price_rows": int(
+                np.count_nonzero(
+                    np.abs(orders["price"] * 10_000 - orders["price_tick"]) > 1e-7
+                )
+            ),
+            "geometry": execution_geometry_coverage(geometry),
+            "label_access": "forbidden",
+        }
+        result = {
+            "schema_version": "new-factor-mechanism-prescreen-result-v1",
+            "workflow_status": "single_day_gate_pending",
+            "full_history_authorized": False,
+            "date": args.date,
+            "registry_hash": registry.canonical_hash,
+            "candidates": [
+                {
+                    "candidate_id": candidate_id,
+                    "status": "not_run",
+                    "data_path": registry.candidate(candidate_id)["data_path"],
+                    "raw_structure_observed": None,
+                    "null_excess_observed": None,
+                    "cross_period_stable": None,
+                    "order_attributable": candidate_id != "C3.2",
+                    "coverage": coverage_by_candidate[candidate_id],
+                    "main_confound_checks": list(
+                        registry.candidate(candidate_id).get("nulls", ())
+                    ),
+                    "artifacts": [
+                        "shape_bins.parquet", "null_summary.parquet", "top_modes.parquet"
+                    ],
+                }
+                for candidate_id in registry.enabled_candidate_ids
+            ],
+        }
+        manifest = {
+            "schema_version": "new-factor-prescreen-run-manifest-v1",
+            "revision": args.expected_revision,
+            "registry": str(args.registry.resolve()),
+            "registry_hash": registry.canonical_hash,
+            "performance_config": str(args.performance_config.resolve()),
+            "mode": args.mode,
+            "null_mode": args.null_mode,
+            "null_replicates": replicates,
+            "date": args.date,
+            "end": args.end,
+            "label_access": "forbidden",
+            "started_at": started_at,
+        }
+        _write_json(root / "run_manifest.json", manifest)
+        _write_json(root / "quality.json", quality)
+        _write_json(root / "PRESCREEN_RESULT.json", result)
+        candidate_summary.to_parquet(root / "candidate_summary.parquet", index=False)
+        shape.to_parquet(root / "shape_bins.parquet", index=False)
+        null.to_parquet(root / "null_summary.parquet", index=False)
+        daily.to_parquet(root / "daily_persistence.parquet", index=False)
+        top.to_parquet(root / "top_modes.parquet", index=False)
+        render_report(
+            run_root=root, output_html=root / "mechanism_prescreen.html"
+        )
+        performance_root = root / "performance"
+        performance_root.mkdir(exist_ok=True)
+        stage_frame = pd.DataFrame(asdict(value) for value in recorder.metrics)
+        # Include the active final stage with provisional elapsed metrics, then
+        # overwrite it after the context manager closes below.
+        stage_frame.to_parquet(performance_root / "stage_metrics.parquet", index=False)
+        counts["input_rows"] = len(shape) + len(null) + len(daily) + len(top)
+        counts["output_rows"] = counts["input_rows"]
+
+    pd.DataFrame(asdict(value) for value in recorder.metrics).to_parquet(
+        root / "performance/stage_metrics.parquet", index=False
+    )
+    required_artifacts = tuple(str(value) for value in performance["required_artifacts"])
+    evidence = root / "evidence/SHA256SUMS"
+    evidence.parent.mkdir(exist_ok=True)
+    hash_targets = [value for value in required_artifacts if value != "evidence/SHA256SUMS"]
+    missing = [value for value in hash_targets if not (root / value).is_file()]
+    if missing:
+        raise FileNotFoundError(f"required prescreen artifacts are missing: {missing}")
+    evidence.write_text(
+        "".join(f"{_sha256(root / value)}  {value}\n" for value in hash_targets),
+        encoding="utf-8",
+    )
+    artifact_hashes = {value: _sha256(root / value) for value in required_artifacts}
+    null_inventory = {
+        diagnostic.candidate_id for diagnostic in diagnostics
+    } == set(registry.enabled_candidate_ids) and all(
+        diagnostic.null_replicates.shape[0] == replicates for diagnostic in diagnostics
+    )
+    count_conservation = all(
+        int(group["count"].sum()) == int(group["total"].iloc[0])
+        and abs(float(group["mass"].sum()) - 1.0) <= 1e-9
+        for _, group in shape.groupby(
+            ["candidate_id", "date", "period", "stratum"], sort=True
+        )
+    )
+    correctness = dict(
+        zip(
+            CORRECTNESS_KEYS,
+            (
+                tuple(actual) == registry.enabled_candidate_ids,
+                null_inventory,
+                count_conservation,
+                not geometry.duplicated(
+                    ["date", "code", "channel_no", "order_id"]
+                ).any(),
+                True,
+                (root / "mechanism_prescreen.html").is_file(),
+                _validate_hash_file(evidence),
+            ),
+            strict=True,
+        )
+    )
+    payload = {
+        "schema_version": RUNNER_SCHEMA_VERSION,
+        "status": "complete" if all(correctness.values()) else "failed",
+        "mode": args.mode,
+        "null_mode": args.null_mode,
+        "benchmark_date": args.date,
+        "started_at": started_at,
+        "finished_at": datetime.now(timezone.utc).isoformat(),
+        "revision": args.expected_revision,
+        "output_root": str(root),
+        "scratch_root": str(scratch),
+        "fresh_output_root": True,
+        "resume_used": False,
+        "intermediate_cache_reused": False,
+        "candidates": list(registry.enabled_candidate_ids),
+        "null_replicates": replicates,
+        "total_wall_seconds": time.monotonic() - started,
+        "peak_rss_bytes": max(value.peak_rss_bytes for value in recorder.metrics),
+        "l2_queries_per_table": {"order": 1, "trade": 1, "cancel": 1},
+        "query_telemetry": [asdict(value) for value in telemetry],
+        "stages": [asdict(value) for value in recorder.metrics],
+        "correctness": correctness,
+        "artifacts": artifact_hashes,
+    }
+    _write_json(root / "performance/runner_result.json", payload)
+    return payload
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mode", required=True, choices=("compute_profile", "cold_e2e", "full_history"))
+    parser.add_argument("--null-mode", required=True)
+    parser.add_argument("--date", required=True)
+    parser.add_argument("--end", required=True)
+    parser.add_argument("--registry", type=Path, required=True)
+    parser.add_argument("--performance-config", type=Path, required=True)
+    parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--scratch-root", type=Path, required=True)
+    parser.add_argument("--expected-revision", required=True)
+    args = parser.parse_args(argv)
+    payload = run(args)
+    print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
+    return 0 if payload["status"] == "complete" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

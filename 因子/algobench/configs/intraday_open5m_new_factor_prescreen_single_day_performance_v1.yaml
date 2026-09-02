@@ -1,0 +1,48 @@
+schema_version: new-factor-prescreen-performance-v1
+benchmark_date: "2026-04-01"
+registry: PLAN/factor_preregister_intraday_open5m_new_factor_prescreen_v1.yaml
+window:
+  start_inclusive: "09:30:00"
+  end_exclusive: "09:35:00"
+fresh_output_root_required: true
+resume_allowed: false
+intermediate_cache_allowed: false
+notebook_included: false
+null_mode: research_gate
+research_gate_replicates: 199
+required_candidates: [C1.1, C1.3, C1.4, C3.2, C3.3, C7.1]
+required_stage_ids:
+  - l2_query_extract
+  - parse_normalize
+  - shared_lifecycle_prestate
+  - c1_order_fingerprint
+  - c3_cross_stock_scan
+  - c7_execution_geometry
+  - research_nulls
+  - write_render_validate_hash
+required_artifacts:
+  - run_manifest.json
+  - quality.json
+  - candidate_summary.parquet
+  - shape_bins.parquet
+  - null_summary.parquet
+  - daily_persistence.parquet
+  - top_modes.parquet
+  - PRESCREEN_RESULT.json
+  - mechanism_prescreen.html
+  - performance/stage_metrics.parquet
+  - evidence/SHA256SUMS
+gates:
+  cold_end_to_end_wall_seconds: 60.0
+  max_cold_run_relative_difference: 0.05
+  peak_rss_bytes: 107374182400
+  l2_queries_per_table: {order: 1, trade: 1, cancel: 1}
+resources:
+  cpu_quota: 16
+  table_parallelism: 3
+  parser_threads_per_query: 4
+  worker_internal_threads: 1
+  memory_max: 100G
+workflow:
+  pass_status: awaiting_human_approval
+  full_history_authorized_default: false

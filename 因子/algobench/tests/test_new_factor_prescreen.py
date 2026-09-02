@@ -1,0 +1,254 @@
+from __future__ import annotations
+
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from algobench.new_factor_prescreen import (
+    COVERAGE_COLUMNS,
+    DAILY_PERSISTENCE_COLUMNS,
+    NULL_SUMMARY_COLUMNS,
+    RAW_BIN_COLUMNS,
+    TOP_MODE_COLUMNS,
+    Decision,
+    assign_native_bins,
+    canonical_json,
+    categorize_native,
+    classify_grid_cells,
+    divisibility_spectrum,
+    entropy_sufficient_statistics,
+    last_digit_distribution,
+    matched_stock_day_sufficient_statistics,
+    occupancy_null_quantities,
+    permute_qty_price_within_strata,
+    qualify_far_price_orders,
+    search_actual_and_null,
+    validate_stratified_count_conservation,
+    validate_machine_frame,
+)
+
+
+@pytest.mark.parametrize(
+    "columns",
+    [
+        RAW_BIN_COLUMNS,
+        NULL_SUMMARY_COLUMNS,
+        DAILY_PERSISTENCE_COLUMNS,
+        TOP_MODE_COLUMNS,
+        COVERAGE_COLUMNS,
+    ],
+)
+def test_machine_table_schemas_require_exact_deterministic_column_order(
+    columns: tuple[str, ...],
+) -> None:
+    frame = pd.DataFrame(columns=columns)
+    validate_machine_frame(frame, columns)
+
+    with pytest.raises(ValueError, match="column order"):
+        validate_machine_frame(frame.loc[:, list(reversed(columns))], columns)
+
+
+def test_every_finite_observation_enters_exactly_one_native_bin() -> None:
+    values = np.array([-1.0, 0.0, 0.5, 1.0, 2.0, np.nan])
+    assigned = assign_native_bins(
+        values,
+        edges=(-np.inf, 0.0, 1.0, np.inf),
+        labels=("negative", "zero_to_one", "one_or_more"),
+    )
+
+    assert assigned.tolist() == [
+        "negative",
+        "zero_to_one",
+        "zero_to_one",
+        "one_or_more",
+        "one_or_more",
+        None,
+    ]
+    assert sum(value is not None for value in assigned) == np.isfinite(values).sum()
+
+
+def test_every_observation_enters_one_native_category() -> None:
+    assigned = categorize_native(
+        ["buy", "sell", "auction", None],
+        categories=("buy", "sell"),
+        other="other",
+    )
+    assert assigned.tolist() == ["buy", "sell", "other", None]
+
+
+def test_each_null_replicate_repeats_actual_candidate_max_search() -> None:
+    result = search_actual_and_null(
+        actual=np.array([1.0, 4.0, 2.0]),
+        null_replicates=np.array(
+            [
+                [5.0, 0.0, 1.0],
+                [0.0, 3.0, 7.0],
+                [2.0, 1.0, 0.0],
+            ]
+        ),
+        coordinates=("50ms", "100ms", "200ms"),
+    )
+
+    assert result.actual_coordinate == "100ms"
+    assert result.actual_maximum == 4.0
+    assert result.null_coordinates == ("50ms", "200ms", "50ms")
+    assert result.null_maxima == (5.0, 7.0, 2.0)
+    assert result.null_mean_by_coordinate == pytest.approx((7 / 3, 4 / 3, 8 / 3))
+    assert len(result.envelope_lower) == len(result.envelope_upper) == 3
+
+
+def test_decisions_are_diagnostic_only_and_canonical_json_is_deterministic() -> None:
+    assert tuple(item.value for item in Decision) == (
+        "advance",
+        "revise_null",
+        "diagnostic_only",
+        "stop",
+        "not_run",
+    )
+    left = canonical_json({"b": 1, "a": [2, 3]})
+    right = canonical_json({"a": [2, 3], "b": 1})
+    assert left == right == '{"a":[2,3],"b":1}'
+    assert json.loads(left) == {"a": [2, 3], "b": 1}
+    with pytest.raises(ValueError):
+        canonical_json({"not_finite": float("nan")})
+
+
+def test_qty_price_permutation_keeps_share_mass_but_can_change_notional_mass() -> None:
+    orders = pd.DataFrame(
+        {
+            "date": ["2026-04-01", "2026-04-01"],
+            "code": ["000001", "000001"],
+            "side": ["B", "B"],
+            "ord_type": ["L", "L"],
+            "qty": [100, 250],
+            "price": [10.0, 12.0],
+        }
+    )
+    actual = classify_grid_cells(
+        orders,
+        share_grids=(100,),
+        notional_grids=(1000.0,),
+        notional_relative_tolerance=0.0,
+    )
+    permuted_orders = permute_qty_price_within_strata(orders, seed=3)
+    permuted = classify_grid_cells(
+        permuted_orders,
+        share_grids=(100,),
+        notional_grids=(1000.0,),
+        notional_relative_tolerance=0.0,
+    )
+
+    assert actual["share_grid"].mean() == permuted["share_grid"].mean() == 0.5
+    assert actual["notional_grid"].mean() == 0.5
+    assert permuted["notional_grid"].mean() == 0.0
+    validate_stratified_count_conservation(
+        orders,
+        permuted_orders,
+        strata=("date", "code", "side", "ord_type"),
+    )
+
+
+def test_four_grid_cells_divisibility_entropy_and_far_price_boundaries() -> None:
+    cells = classify_grid_cells(
+        pd.DataFrame(
+            {
+                "qty": [100, 100, 150, 150],
+                "price": [10.0, 11.0, 1000.0 / 150.0, 8.0],
+            }
+        ),
+        share_grids=(100,),
+        notional_grids=(1000.0,),
+        notional_relative_tolerance=1e-12,
+    )
+    assert cells["grid_cell"].tolist() == [
+        "both",
+        "share_only",
+        "notional_only",
+        "neither",
+    ]
+
+    spectrum = divisibility_spectrum([100, 101, 200], divisors=(2, 5, 100))
+    assert spectrum.set_index("divisor")["mass"].to_dict() == {
+        2: pytest.approx(2 / 3),
+        5: pytest.approx(2 / 3),
+        100: pytest.approx(2 / 3),
+    }
+
+    entropy = entropy_sufficient_statistics(
+        pd.DataFrame(
+            {
+                "date": ["2026-04-01"] * 6,
+                "code": ["000001"] * 3 + ["000002"] * 3,
+                "qty": [100, 100, 100, 100, 200, 300],
+            }
+        )
+    ).set_index("code")
+    assert entropy.loc["000001", "entropy_group"] == "low"
+    assert entropy.loc["000002", "entropy_group"] == "high"
+
+    far = qualify_far_price_orders(
+        pd.DataFrame(
+            {
+                "side": ["B", "B", "S", "S", "B"],
+                "ord_type": ["L", "L", "L", "L", "M"],
+                "price_tick": [97, 98, 103, 102, 90],
+                "same_side_best_tick_pre": [100, 100, 100, 100, 100],
+                "prestate_observable": [True, True, True, True, True],
+            }
+        ),
+        min_distance_ticks=3,
+    )
+    assert far.tolist() == [True, False, True, False, False]
+    assert last_digit_distribution([97, 103, 120])["count"].sum() == 3
+
+
+def test_occupancy_and_matched_stock_day_statistics_are_deterministic() -> None:
+    orders = pd.DataFrame(
+        {
+            "date": ["2026-04-01"] * 6,
+            "code": ["000001"] * 3 + ["000002"] * 3,
+            "board": ["main"] * 6,
+            "side": ["B", "B", "S", "B", "S", "S"],
+            "price": [10.0, 10.1, 10.2, 20.0, 20.1, 20.2],
+            "qty": [100, 200, 300, 100, 500, 900],
+        }
+    )
+    first = occupancy_null_quantities(
+        orders,
+        seed=7,
+        min_qty=100,
+        max_qty=1000,
+        lot_size_by_board={"main": 100},
+    )
+    second = occupancy_null_quantities(
+        orders,
+        seed=7,
+        min_qty=100,
+        max_qty=1000,
+        lot_size_by_board={"main": 100},
+    )
+    assert first.tolist() == second.tolist()
+    assert len(first) == len(orders)
+    assert all(100 <= value <= 1000 and value % 100 == 0 for value in first)
+
+    matched = matched_stock_day_sufficient_statistics(
+        orders,
+        divisors=(100, 500),
+    )
+    assert sorted(matched["order_count"].tolist()) == [1, 1, 2, 2]
+    assert set(
+        [
+            "date",
+            "code",
+            "board",
+            "side",
+            "order_count",
+            "price_median",
+            "qty_median",
+            "qty_entropy",
+            "divisible_100_mass",
+            "divisible_500_mass",
+        ]
+    ).issubset(matched.columns)

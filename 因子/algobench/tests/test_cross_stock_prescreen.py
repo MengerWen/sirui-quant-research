@@ -1,0 +1,140 @@
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from algobench.cross_stock_prescreen import (
+    build_cross_stock_daily_gate,
+    circular_shift_stocks,
+    cross_stock_same_qty_pairs,
+    permute_sequence_labels,
+    seq_neighbor_counts,
+)
+
+
+DAY = "2026-04-01"
+
+
+def _orders() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "date": [DAY] * 8,
+            "channel_no": [1, 1, 1, 1, 2, 2, 2, 2],
+            "seq": [10, 10, 11, 12, 10, 11, 12, 13],
+            "code": [
+                "000001",
+                "000002",
+                "000001",
+                "000003",
+                "000004",
+                "000004",
+                "000005",
+                "000006",
+            ],
+            "ts": pd.to_datetime(
+                [
+                    f"{DAY} 09:30:00.000",
+                    f"{DAY} 09:30:00.005",
+                    f"{DAY} 09:30:00.009",
+                    f"{DAY} 09:30:00.018",
+                    f"{DAY} 09:30:00.001",
+                    f"{DAY} 09:30:00.006",
+                    f"{DAY} 09:30:00.011",
+                    f"{DAY} 09:30:00.019",
+                ]
+            ),
+            "qty": [100, 100, 200, 333, 100, 100, 100, 333],
+        }
+    )
+
+
+def test_sequence_neighbors_never_cross_channels_or_count_same_stock() -> None:
+    result = seq_neighbor_counts(_orders(), k=2)
+
+    first = result.iloc[0]
+    assert first["neighbor_count"] == 1
+    assert set(first["neighbor_codes"]) == {"000002"}
+    repeated_stock = result.iloc[2]
+    assert "000001" not in set(repeated_stock["neighbor_codes"])
+    assert "000004" not in set(first["neighbor_codes"])
+
+
+def test_full_window_and_local_block_permutations_preserve_frozen_strata() -> None:
+    orders = _orders()
+    full = permute_sequence_labels(orders, seed=11, method="full_window")
+    local = permute_sequence_labels(
+        orders,
+        seed=11,
+        method="local_time_block",
+        block_ms=10,
+    )
+
+    for transformed in (full, local):
+        assert transformed.groupby(["date", "channel_no"]).size().to_dict() == (
+            orders.groupby(["date", "channel_no"]).size().to_dict()
+        )
+        assert sorted(zip(transformed["code"], transformed["qty"])) == sorted(
+            zip(orders["code"], orders["qty"])
+        )
+    original_blocks = (
+        (orders["ts"] - orders["ts"].dt.normalize()).dt.total_seconds() * 1000 // 10
+    )
+    local_blocks = (
+        (local["ts"] - local["ts"].dt.normalize()).dt.total_seconds() * 1000 // 10
+    )
+    assert original_blocks.tolist() == local_blocks.tolist()
+
+
+def test_independent_stock_circular_shift_keeps_labels_and_window_membership() -> None:
+    orders = _orders()
+    shifted = circular_shift_stocks(
+        orders,
+        seed=4,
+        window_start=f"{DAY} 09:30:00",
+        window_end=f"{DAY} 09:35:00",
+    )
+
+    assert shifted[["code", "qty"]].equals(orders[["code", "qty"]])
+    assert shifted["ts"].ge(pd.Timestamp(f"{DAY} 09:30:00")).all()
+    assert shifted["ts"].lt(pd.Timestamp(f"{DAY} 09:35:00")).all()
+    assert any(
+        not group["ts"].equals(orders.loc[group.index, "ts"])
+        for _, group in shifted.groupby("code")
+    )
+
+
+def test_same_quantity_pairs_separate_popular_round_quantities() -> None:
+    pairs = cross_stock_same_qty_pairs(
+        _orders(),
+        tolerances_ms=(10, 20),
+        popular_quantities=(100, 200, 500, 1000),
+    )
+    ten = pairs[pairs["tolerance_ms"].eq(10)].set_index("quantity_bucket")
+    assert ten.loc["100", "pair_count"] > 0
+    assert ten.loc["non_round", "pair_count"] == 1
+    assert ten.loc["other_round", "pair_count"] == 0
+    assert "333" in set(
+        pairs.loc[pairs["quantity_bucket"].eq("top_quantity"), "quantity"].astype(str)
+    )
+
+
+def test_daily_gate_outputs_actual_null_coverage_and_top_quantities() -> None:
+    result = build_cross_stock_daily_gate(
+        _orders(),
+        seed=13,
+        replicates=5,
+        neighbor_ks=(1, 2),
+        tolerances_ms=(10, 20),
+        popular_quantities=(100, 200, 500, 1000),
+    )
+
+    assert set(result) == {"actual", "null", "coverage", "top_quantities"}
+    assert set(result["null"]["null_id"]) == {
+        "channel_day_window_permutation",
+        "local_time_block_permutation",
+        "independent_stock_circular_shift",
+    }
+    assert result["coverage"]["eligible_orders"].iloc[0] == len(_orders())
+    assert result["coverage"]["stock_count"].iloc[0] == _orders()["code"].nunique()
+    assert result["top_quantities"].iloc[0]["qty"] == 100
+    assert np.isfinite(result["null"]["null_mean"]).all()

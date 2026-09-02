@@ -1,0 +1,190 @@
+schema_version: new-factor-mechanism-prescreen-v1
+registry_id: intraday_open5m_new_factor_mechanism_prescreen_v1
+purpose: label_free_mechanism_diagnostics
+label_access: forbidden
+
+dates:
+  benchmark: "2026-04-01"
+  full_history:
+    start: "2024-01-01"
+    end: "2026-06-30"
+
+window:
+  start_inclusive: "09:30:00"
+  end_exclusive: "09:35:00"
+
+randomization:
+  seed: 20260902
+  dev_profile_replicates: 31
+  research_gate_replicates: 199
+
+selection:
+  repeat_in_each_null: true
+  aggregate_unit: stock_day
+  period_columns: ["2024", "2025", "2026H1"]
+  decisions: [advance, revise_null, diagnostic_only, stop, not_run]
+
+candidates:
+  - candidate_id: C1.1
+    enabled: true
+    priority: P0
+    data_path: order_fields
+    output_role: diagnostic_sufficient_statistics
+    eligibility: new_orders_with_positive_qty_and_price
+    strata: [date, code, side, ord_type, board, price_decile]
+    nulls: [qty_price_permutation]
+    share_grids: [100, 500, 1000]
+    notional_grids: [1000, 5000, 10000, 50000, 100000]
+    notional_relative_tolerance: 0.005
+    statistics:
+      notional_grid_excess:
+        "null": qty_price_permutation
+        role: primary
+      share_grid_mass:
+        role: descriptive_only
+      four_cell_composition:
+        cells: [notional_only, share_only, both, neither]
+  - candidate_id: C1.2
+    enabled: false
+    priority: P1
+    data_path: order_fields
+    output_role: diagnostic_sufficient_statistics
+    eligibility: pending_research_scope_decision
+    nulls: [occupancy_smooth_log_qty, matched_stock_day]
+  - candidate_id: C1.3
+    enabled: true
+    priority: P0
+    data_path: order_fields
+    output_role: diagnostic_sufficient_statistics
+    eligibility: new_orders_with_positive_qty
+    nulls: [occupancy_smooth_log_qty, matched_stock_day]
+    entropy_groups: [low, high]
+    leading_digit_role: diagnostic_only
+    divisors: [2, 5, 10, 20, 50, 100, 200, 500, 1000]
+    occupancy_quantity_bounds: [1, 10000000]
+    lot_size_by_board: {main: 100, chi_next: 100, star: 100, other: 1}
+  - candidate_id: C1.4
+    enabled: true
+    priority: P0
+    data_path: order_fields_and_prestate
+    output_role: diagnostic_sufficient_statistics
+    eligibility: passive_limit_new_order_at_least_3_ticks_from_same_side_best
+    strata: [exchange, board, side, price_level]
+    nulls: [local_time_shift_within_strata]
+    min_distance_ticks: 3
+    local_time_block_ms: 1000
+  - candidate_id: C2
+    enabled: false
+    priority: P1
+    data_path: lifecycle_book
+    output_role: diagnostic_sufficient_statistics
+    eligibility: frozen_same_side_same_price_substreams
+    nulls: [nhpp_smoothed_intensity]
+    primary_statistic: pearson_dispersion_lower_tail_z
+    selection_correction: repeat_scale_max_search_in_each_null
+  - candidate_id: C3.1
+    enabled: false
+    priority: P1
+    data_path: market_time_scan
+    output_role: diagnostic_sufficient_statistics
+    nulls: [independent_stock_circular_shift]
+  - candidate_id: C3.2
+    enabled: true
+    priority: P0
+    data_path: market_time_scan
+    output_role: diagnostic_sufficient_statistics
+    eligibility: same_channel_neighbors_only
+    nulls: [channel_day_window_permutation, local_time_block_permutation]
+    neighbor_k: [5, 20]
+    local_time_block_ms: 100
+  - candidate_id: C3.3
+    enabled: true
+    priority: P0
+    data_path: market_time_scan
+    output_role: diagnostic_sufficient_statistics
+    eligibility: cross_stock_same_qty_pairs
+    nulls: [independent_stock_circular_shift]
+    popular_quantities: [100, 200, 500, 1000]
+    time_tolerances_ms: [10, 20]
+  - candidate_id: C3.4
+    enabled: false
+    priority: P2
+    data_path: market_time_scan
+    output_role: diagnostic_sufficient_statistics
+    prerequisite: C3.1_or_C3.2_advance
+  - candidate_id: C4
+    enabled: false
+    priority: P1
+    data_path: lifecycle_book
+    output_role: diagnostic_sufficient_statistics
+    nulls: [pseudo_trigger, trigger_circular_shift]
+    normalization: risk_set_exposure
+  - candidate_id: C5
+    enabled: false
+    priority: P2
+    data_path: message_sequence
+    output_role: diagnostic_sufficient_statistics
+    nulls: [random_shuffle, first_order_markov, local_time_block]
+    maximum_decision: diagnostic_only
+  - candidate_id: C6
+    enabled: false
+    priority: P1
+    data_path: event_prestate
+    output_role: diagnostic_sufficient_statistics
+    nulls: [local_book_circular_shift, matched_book_snapshot]
+    primary_coordinate: delta_ticks_from_same_side_best_pre
+    price_level_r2_role: audit_only
+  - candidate_id: C7.1
+    enabled: true
+    priority: P0
+    data_path: lifecycle_book
+    output_role: diagnostic_sufficient_statistics
+    eligibility: observable_aggressive_orders
+    nulls: [local_stock_day_side_repair]
+    local_time_block_seconds: 30
+  - candidate_id: C7.2
+    enabled: false
+    priority: P2
+    data_path: lifecycle_book
+    output_role: diagnostic_sufficient_statistics
+    prerequisite: C7.1_lifecycle_validated
+  - candidate_id: C7.3
+    enabled: false
+    priority: P1
+    data_path: lifecycle_book
+    output_role: diagnostic_sufficient_statistics
+    nulls: [competing_risk_with_risk_set_matching]
+
+scales:
+  C1.1: [1000, 5000, 10000, 50000, 100000]
+  C1.3: [2, 5, 10, 20, 50, 100, 200, 500, 1000]
+  C1.4: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  C2: [50, 100, 200, 500, 1000, 2000]
+  C3.2: [5, 20]
+  C3.3: [10, 20]
+  C4: [50, 200, 2000]
+  C6: [-10, -5, -3, -2, -1, 0, 1, 2, 3, 5, 10]
+  C7.1: [0.5, 0.8, 0.95, 0.99, 1.0, 1.01, 1.05, 1.2, 2.0]
+  C7.3: [50, 200, 500, 1000, 2000]
+
+chart_coordinates:
+  C1.1: [notional_only, share_only, both, neither]
+  C1.3: [2, 5, 10, 20, 50, 100, 200, 500, 1000]
+  C1.4: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  C2: [50ms, 100ms, 200ms, 500ms, 1s, 2s]
+  C3.1: [1, 2, 3, 4, 5, 10, 20, 50]
+  C3.2: [0, 1, 2, 3, 4, 5, 10, 20]
+  C3.3: [100, 200, 500, 1000, other_round, non_round]
+  C3.4: [market, index, industry]
+  C4: [0-50ms, 50-200ms, 200ms-2s]
+  C5: [lz_ratio, kgram_excess, markov_excess]
+  C6: [-10, -5, -3, -2, -1, 0, 1, 2, 3, 5, 10]
+  C7.1: [under_0.5, 0.5-0.8, 0.8-0.95, 0.95-0.99, 0.99-1.00, exactly_1.00, 1.00-1.01, 1.01-1.05, 1.05-1.2, over_1.2]
+  C7.2: [1, 2, 3, 4, 5, 10]
+  C7.3: [0-50ms, 50-200ms, 200-500ms, 500ms-1s, 1-2s]
+
+report:
+  pages: [A, B, C, D, E, F]
+  simultaneous_envelope: 0.99
+  shared_x_coordinates: true
+  required_banner: NO FORWARD-RETURN LABELS USED
