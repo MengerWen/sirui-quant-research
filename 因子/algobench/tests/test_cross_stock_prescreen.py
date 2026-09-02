@@ -59,6 +59,14 @@ def test_sequence_neighbors_never_cross_channels_or_count_same_stock() -> None:
     assert "000004" not in set(first["neighbor_codes"])
 
 
+def test_sequence_neighbor_count_only_path_matches_full_result() -> None:
+    full = seq_neighbor_counts(_orders(), k=2)
+    count_only = seq_neighbor_counts(_orders(), k=2, include_neighbor_codes=False)
+
+    assert "neighbor_codes" not in count_only
+    assert count_only["neighbor_count"].tolist() == full["neighbor_count"].tolist()
+
+
 def test_full_window_and_local_block_permutations_preserve_frozen_strata() -> None:
     orders = _orders()
     full = permute_sequence_labels(orders, seed=11, method="full_window")

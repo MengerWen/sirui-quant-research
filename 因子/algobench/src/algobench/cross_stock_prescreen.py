@@ -8,6 +8,11 @@ from typing import Sequence
 import numpy as np
 import pandas as pd
 
+try:
+    from numba import njit
+except ImportError:  # pragma: no cover - production environment includes Numba.
+    njit = None
+
 
 _REQUIRED = ("date", "channel_no", "seq", "code", "ts", "qty")
 
@@ -26,35 +31,102 @@ def _require_orders(orders: pd.DataFrame) -> pd.DataFrame:
     return frame
 
 
-def seq_neighbor_counts(orders: pd.DataFrame, *, k: int) -> pd.DataFrame:
+def _neighbor_kernel_impl(
+    codes: np.ndarray,
+    group_offsets: np.ndarray,
+    k: int,
+    code_count: int,
+    include_codes: bool,
+) -> tuple[np.ndarray, np.ndarray]:
+    counts = np.zeros(len(codes), dtype=np.int64)
+    neighbors = np.full(
+        (len(codes), 2 * int(k) if include_codes else 0),
+        -1,
+        dtype=np.int32,
+    )
+    seen = np.zeros(int(code_count), dtype=np.int64)
+    stamp = 0
+    for group_position in range(len(group_offsets) - 1):
+        group_start = int(group_offsets[group_position])
+        group_end = int(group_offsets[group_position + 1])
+        for position in range(group_start, group_end):
+            stamp += 1
+            own = int(codes[position])
+            start = max(group_start, position - int(k))
+            end = min(group_end, position + int(k) + 1)
+            count = 0
+            for neighbor_position in range(start, end):
+                if neighbor_position == position:
+                    continue
+                candidate = int(codes[neighbor_position])
+                if candidate == own or seen[candidate] == stamp:
+                    continue
+                seen[candidate] = stamp
+                if include_codes:
+                    neighbors[position, count] = candidate
+                count += 1
+            counts[position] = count
+    return counts, neighbors
+
+
+_neighbor_kernel = (
+    njit(cache=True, nogil=True)(_neighbor_kernel_impl)
+    if njit is not None
+    else _neighbor_kernel_impl
+)
+
+
+def seq_neighbor_counts(
+    orders: pd.DataFrame,
+    *,
+    k: int,
+    include_neighbor_codes: bool = True,
+) -> pd.DataFrame:
     if int(k) <= 0:
         raise ValueError("k must be positive")
     frame = _require_orders(orders)
-    neighbor_counts = np.zeros(len(frame), dtype=np.int64)
-    neighbor_codes: list[tuple[str, ...]] = [()] * len(frame)
-    working = frame.reset_index(drop=False).rename(columns={"index": "_source_index"})
-    for _, group in working.groupby(["date", "channel_no"], sort=True):
-        ordered = group.sort_values(["seq", "_source_index"], kind="mergesort")
-        positions = ordered.index.to_numpy(dtype=np.int64)
-        codes = ordered["code"].to_numpy(dtype=object)
-        for local_position, source_position in enumerate(positions):
-            start = max(0, local_position - int(k))
-            end = min(len(positions), local_position + int(k) + 1)
-            own = str(codes[local_position])
-            observed = tuple(
-                sorted(
-                    {
-                        str(codes[index])
-                        for index in range(start, end)
-                        if index != local_position and str(codes[index]) != own
-                    }
-                )
-            )
-            neighbor_counts[source_position] = len(observed)
-            neighbor_codes[source_position] = observed
+    working = frame.reset_index(drop=True)
+    working["_source_position"] = np.arange(len(working), dtype=np.int64)
+    ordered = working.sort_values(
+        ["date", "channel_no", "seq", "_source_position"], kind="mergesort"
+    ).reset_index(drop=True)
+    code_ids, code_labels = pd.factorize(ordered["code"], sort=True)
+    dates = ordered["date"].astype(str).to_numpy()
+    channels = ordered["channel_no"].to_numpy()
+    changes = np.flatnonzero(
+        (dates[1:] != dates[:-1]) | (channels[1:] != channels[:-1])
+    ) + 1
+    offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            changes.astype(np.int64, copy=False),
+            np.array([len(ordered)], dtype=np.int64),
+        )
+    )
+    sorted_counts, sorted_neighbor_ids = _neighbor_kernel(
+        code_ids.astype(np.int32, copy=False),
+        offsets,
+        int(k),
+        len(code_labels),
+        bool(include_neighbor_codes),
+    )
+    source_positions = ordered["_source_position"].to_numpy(dtype=np.int64)
+    neighbor_counts = np.empty(len(frame), dtype=np.int64)
+    neighbor_counts[source_positions] = sorted_counts
     result = frame.copy()
     result["neighbor_count"] = neighbor_counts
-    result["neighbor_codes"] = neighbor_codes
+    if include_neighbor_codes:
+        labels = np.asarray(code_labels, dtype=object)
+        sorted_neighbor_codes = [
+            tuple(labels[np.sort(row[row >= 0])].tolist())
+            for row in sorted_neighbor_ids
+        ]
+        neighbor_codes: list[tuple[str, ...]] = [()] * len(frame)
+        for source_position, observed in zip(
+            source_positions, sorted_neighbor_codes, strict=True
+        ):
+            neighbor_codes[int(source_position)] = observed
+        result["neighbor_codes"] = neighbor_codes
     return result
 
 
@@ -79,15 +151,20 @@ def permute_sequence_labels(
         )
         result["_local_block"] = np.floor(elapsed_ms / int(block_ms)).astype(np.int64)
         strata.append("_local_block")
-    grouped = result.groupby(strata, sort=True, dropna=False).indices
     label_columns = ["code", "qty"]
-    for positions in grouped.values():
-        index = np.asarray(positions, dtype=np.int64)
-        labels = result.iloc[index][label_columns].to_numpy(copy=True)
-        result.iloc[index, result.columns.get_indexer(label_columns)] = labels[
-            rng.permutation(len(index))
-        ]
-    return result.drop(columns=["_local_block"], errors="ignore")
+    result["_source_position"] = np.arange(len(result), dtype=np.int64)
+    result["_random_order"] = rng.random(len(result))
+    target = result.sort_values(
+        [*strata, "_source_position"], kind="mergesort"
+    )["_source_position"].to_numpy(dtype=np.int64)
+    labels = result.sort_values(
+        [*strata, "_random_order", "_source_position"], kind="mergesort"
+    )[label_columns].to_numpy(copy=True)
+    result.iloc[target, result.columns.get_indexer(label_columns)] = labels
+    return result.drop(
+        columns=["_local_block", "_source_position", "_random_order"],
+        errors="ignore",
+    )
 
 
 def circular_shift_stocks(
@@ -107,16 +184,13 @@ def circular_shift_stocks(
         raise ValueError("orders fall outside the circular-shift window")
     result = frame.copy()
     rng = np.random.default_rng(int(seed))
-    for _, positions in frame.groupby("code", sort=True).indices.items():
-        index = np.asarray(positions, dtype=np.int64)
-        offset = int(rng.integers(0, duration_us))
-        elapsed = (frame.iloc[index]["ts"] - start).astype("timedelta64[us]").astype(
-            np.int64
-        )
-        shifted = start + pd.to_timedelta((elapsed + offset) % duration_us, unit="us")
-        result.iloc[index, result.columns.get_loc("ts")] = shifted.to_numpy(
-            dtype="datetime64[us]"
-        )
+    code_ids, code_labels = pd.factorize(frame["code"], sort=True)
+    offsets = rng.integers(0, duration_us, size=len(code_labels), dtype=np.int64)
+    elapsed = (frame["ts"] - start).to_numpy(dtype="timedelta64[us]").astype(
+        np.int64
+    )
+    shifted_us = (elapsed + offsets[code_ids]) % duration_us
+    result["ts"] = start + pd.to_timedelta(shifted_us, unit="us")
     return result
 
 
@@ -216,7 +290,11 @@ def cross_stock_same_qty_pairs(
 
 def _neighbor_metrics(frame: pd.DataFrame, ks: Sequence[int]) -> dict[str, float]:
     return {
-        f"k={int(k)}": float(seq_neighbor_counts(frame, k=int(k))["neighbor_count"].mean())
+        f"k={int(k)}": float(
+            seq_neighbor_counts(
+                frame, k=int(k), include_neighbor_codes=False
+            )["neighbor_count"].mean()
+        )
         for k in ks
     }
 

@@ -534,7 +534,9 @@ def _c3_actual(
     c32_coordinates: list[str] = []
     c32_counts: list[float] = []
     for k in registry.candidate("C3.2")["neighbor_k"]:
-        observed = seq_neighbor_counts(orders, k=int(k))
+        observed = seq_neighbor_counts(
+            orders, k=int(k), include_neighbor_codes=False
+        )
         buckets = _neighbor_bucket(observed["neighbor_count"])
         for coordinate in registry.chart_coordinates["C3.2"]:
             c32_coordinates.append(f"k={int(k)}|{coordinate}")
@@ -657,7 +659,9 @@ def _null_diagnostics(
             counts: list[float] = []
             for k in c32["neighbor_k"]:
                 buckets = _neighbor_bucket(
-                    seq_neighbor_counts(transformed, k=int(k))["neighbor_count"]
+                    seq_neighbor_counts(
+                        transformed, k=int(k), include_neighbor_codes=False
+                    )["neighbor_count"]
                 )
                 counts.extend(
                     float(np.count_nonzero(buckets == str(coordinate)))
