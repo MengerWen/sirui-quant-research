@@ -1,0 +1,138 @@
+from __future__ import annotations
+
+import numpy as np
+import pytest
+
+from algobench.formal_real_data_calibration import (
+    CalibrationCoverage,
+    WeightedCalibrationMeasure,
+    WeightedEmpiricalCdf,
+    WeightedQuantile,
+    reject_forbidden_calibration_config,
+)
+
+
+def test_measure_applies_equal_date_stock_day_and_order_weights() -> None:
+    measure = WeightedCalibrationMeasure.from_observations(
+        dates=["2026-01-02", "2026-01-02", "2026-01-02", "2026-01-05"],
+        codes=["000001", "000001", "000002", "000003"],
+        values=[1.0, 2.0, 3.0, 4.0],
+        input_identity={"source": "fixture-v1"},
+    )
+
+    np.testing.assert_allclose(measure.weights, [0.125, 0.125, 0.25, 0.5])
+    assert measure.coverage.date_count == 2
+    assert measure.coverage.stock_day_count == 3
+    assert measure.coverage.observation_count == 4
+    assert measure.input_identity == {"source": "fixture-v1"}
+
+
+def test_positive_conditional_cdf_maps_zero_to_zero_and_ties_right() -> None:
+    cdf = WeightedEmpiricalCdf.fit_positive_conditional(
+        values=[0.0, 1.0, 1.0, 3.0],
+        weights=[0.4, 0.1, 0.2, 0.3],
+        coverage=CalibrationCoverage(
+            date_count=1,
+            stock_day_count=1,
+            observation_count=4,
+            positive_observation_count=3,
+            total_weight=1.0,
+            positive_weight=0.6,
+        ),
+        input_identity={"source": "fixture-v1"},
+    )
+
+    np.testing.assert_allclose(cdf.support, [1.0, 3.0])
+    np.testing.assert_allclose(cdf.cumulative_weight, [0.5, 1.0])
+    np.testing.assert_allclose(cdf.transform([0.0, 1.0, 2.0, 3.0]), [0.0, 0.5, 0.5, 1.0])
+    assert cdf.zero_mass == pytest.approx(0.4)
+    assert cdf.positive_mass == pytest.approx(0.6)
+
+
+def test_full_distribution_cdf_includes_real_zero_mass_for_positive_values() -> None:
+    cdf = WeightedEmpiricalCdf.fit_full_distribution(
+        values=[0.0, 1.0, 1.0, 3.0],
+        weights=[0.4, 0.1, 0.2, 0.3],
+        coverage=CalibrationCoverage(
+            date_count=1,
+            stock_day_count=1,
+            observation_count=4,
+            positive_observation_count=3,
+            total_weight=1.0,
+            positive_weight=0.6,
+        ),
+        input_identity={"source": "fixture-v1"},
+    )
+
+    np.testing.assert_allclose(cdf.support, [1.0, 3.0])
+    np.testing.assert_allclose(cdf.cumulative_weight, [0.7, 1.0])
+    np.testing.assert_allclose(cdf.transform([0.0, 1.0, 2.0, 3.0]), [0.0, 0.7, 0.7, 1.0])
+
+
+def test_weighted_quantile_uses_right_continuous_generalized_inverse() -> None:
+    result = WeightedQuantile.from_sample(
+        values=[0.0, 1.0, 1.0, 3.0],
+        weights=[0.4, 0.1, 0.2, 0.3],
+        probabilities=[0.4, 0.400001, 0.7, 0.700001, 1.0],
+        input_identity={"source": "fixture-v1"},
+    )
+
+    np.testing.assert_allclose(result.values, [0.0, 1.0, 1.0, 3.0, 3.0])
+    assert result.method_id == "weighted_right_continuous_generalized_inverse_v1"
+
+
+@pytest.mark.parametrize(
+    ("values", "weights", "message"),
+    [
+        ([0.0, 0.0], [0.5, 0.5], "positive samples"),
+        ([0.0, 1.0], [0.5, np.nan], "weights must be finite"),
+        ([0.0, 1.0], [0.0, 0.0], "weight sum must be positive"),
+    ],
+)
+def test_cdf_fails_closed_for_invalid_samples(
+    values: list[float], weights: list[float], message: str
+) -> None:
+    with pytest.raises(ValueError, match=message):
+        WeightedEmpiricalCdf.fit_positive_conditional(
+            values=values,
+            weights=weights,
+            coverage=CalibrationCoverage(
+                date_count=1,
+                stock_day_count=1,
+                observation_count=2,
+                positive_observation_count=sum(value > 0.0 for value in values),
+                total_weight=float(np.nansum(weights)),
+                positive_weight=0.0,
+            ),
+            input_identity={"source": "fixture-v1"},
+        )
+
+
+@pytest.mark.parametrize("key", ["placebo", "permutation", "time_shift", "resample"])
+def test_forbidden_randomization_config_is_rejected_at_any_depth(key: str) -> None:
+    with pytest.raises(ValueError, match=key):
+        reject_forbidden_calibration_config({"runner": {key: False}})
+
+
+def test_cdf_artifact_contains_sufficient_statistics_not_orders() -> None:
+    cdf = WeightedEmpiricalCdf.fit_full_distribution(
+        values=[0.0, 1.0],
+        weights=[0.25, 0.75],
+        coverage=CalibrationCoverage(1, 1, 2, 1, 1.0, 0.75),
+        input_identity={"source_sha256": "a" * 64},
+    )
+
+    artifact = cdf.to_artifact()
+
+    assert set(artifact) == {
+        "method_id",
+        "support",
+        "cumulative_weight",
+        "zero_mass",
+        "positive_mass",
+        "coverage",
+        "input_identity",
+    }
+    assert artifact["support"] == [1.0]
+    assert "orders" not in artifact
+    assert "values" not in artifact
