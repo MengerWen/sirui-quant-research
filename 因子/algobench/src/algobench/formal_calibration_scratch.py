@@ -221,8 +221,8 @@ def write_stage_a_fragment(
         table,
         temporary,
         compression="zstd",
-        use_dictionary=True,
-        write_statistics=True,
+        use_dictionary=False,
+        write_statistics=False,
         row_group_size=min(max(len(order_array), 1), 262_144),
     )
     os.replace(temporary, destination)
@@ -271,15 +271,15 @@ def write_stage_a_fragment(
                 primitive_table,
                 primitive_temporary,
                 compression="zstd",
-                use_dictionary=True,
-                write_statistics=True,
+                use_dictionary=False,
+                write_statistics=False,
                 row_group_size=262_144,
             )
             os.replace(primitive_temporary, primitive_sample_path)
             primitive_sample_sha256 = file_sha256(primitive_sample_path)
     logical_hash = canonical_sha256(
         {
-            "order_id": order_array.tolist(),
+            "order_id_sha256": hashlib.sha256(order_array.tobytes()).hexdigest(),
             "scorer_code_sha256": {
                 member: hashlib.sha256(
                     np.asarray(columns[member], dtype=codebook.dtype).tobytes()
