@@ -13,6 +13,7 @@ from algobench.cross_stock_prescreen import (
     prepare_sequence_layout,
     seq_neighbor_count_arrays,
     seq_neighbor_counts,
+    sequence_neighbor_histograms,
     sequence_neighbor_null_histograms,
 )
 
@@ -84,6 +85,18 @@ def test_multiple_sequence_neighbor_widths_match_independent_calls() -> None:
             _orders(), k=width, include_neighbor_codes=False
         )["neighbor_count"].to_numpy()
         np.testing.assert_array_equal(observed[width], expected)
+    histograms = sequence_neighbor_histograms(
+        _orders(), ks=(1, 2), layout=prepared
+    )
+    for position, width in enumerate((1, 2)):
+        buckets = np.where(
+            observed[width] <= 5,
+            observed[width],
+            np.where(observed[width] <= 10, 6, 7),
+        )
+        np.testing.assert_array_equal(
+            histograms[position], np.bincount(buckets, minlength=8)
+        )
 
 
 def test_sequence_neighbor_counts_match_direct_distinct_window_scan() -> None:

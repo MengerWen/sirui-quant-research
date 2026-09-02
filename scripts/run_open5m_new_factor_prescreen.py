@@ -44,7 +44,7 @@ from algobench.cross_stock_prescreen import (  # noqa: E402
     cross_stock_same_qty_pairs,
     prepare_pair_layout,
     prepare_sequence_layout,
-    seq_neighbor_count_arrays,
+    sequence_neighbor_histograms,
     sequence_neighbor_null_histograms,
 )
 from algobench.config import load_config  # noqa: E402
@@ -474,15 +474,6 @@ def _counts(values: Sequence[object], coordinates: Sequence[object]) -> np.ndarr
     return np.asarray([int(series.eq(value).sum()) for value in coordinates], dtype=float)
 
 
-def _neighbor_bucket(values: Sequence[int]) -> np.ndarray:
-    source = np.asarray(values, dtype=np.int64)
-    result = np.full(len(source), "20", dtype=object)
-    for value in range(6):
-        result[source == value] = str(value)
-    result[(source >= 6) & (source <= 10)] = "10"
-    return result
-
-
 def _align_order_prestate(
     orders: pd.DataFrame,
     prestate: pd.DataFrame,
@@ -644,14 +635,17 @@ def _c3_actual(
     c32_counts: list[float] = []
     neighbor_started = time.monotonic()
     neighbor_ks = tuple(int(k) for k in registry.candidate("C3.2")["neighbor_k"])
-    neighbor_counts = seq_neighbor_count_arrays(
+    neighbor_histograms = sequence_neighbor_histograms(
         orders, ks=neighbor_ks, layout=sequence_layout
     )
-    for k in neighbor_ks:
-        buckets = _neighbor_bucket(neighbor_counts[k])
-        for coordinate in registry.chart_coordinates["C3.2"]:
+    for width_position, k in enumerate(neighbor_ks):
+        for bucket_position, coordinate in enumerate(
+            registry.chart_coordinates["C3.2"]
+        ):
             c32_coordinates.append(f"k={int(k)}|{coordinate}")
-            c32_counts.append(float(np.count_nonzero(buckets == str(coordinate))))
+            c32_counts.append(
+                float(neighbor_histograms[width_position, bucket_position])
+            )
     print(
         json.dumps(
             {"prescreen_substage": "c3_sequence_neighbors", "wall_seconds": time.monotonic() - neighbor_started}

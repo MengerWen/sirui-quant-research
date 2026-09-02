@@ -269,6 +269,38 @@ _neighbor_count_kernel = (
 )
 
 
+def _neighbor_histogram_kernel_impl(
+    codes: np.ndarray,
+    group_offsets: np.ndarray,
+    widths: np.ndarray,
+    code_count: int,
+) -> np.ndarray:
+    result = np.zeros((len(widths), 8), dtype=np.int64)
+    for width_position in range(len(widths)):
+        counts = _neighbor_count_kernel(
+            codes,
+            group_offsets,
+            int(widths[width_position]),
+            int(code_count),
+        )
+        for count in counts:
+            if count <= 5:
+                bucket = int(count)
+            elif count <= 10:
+                bucket = 6
+            else:
+                bucket = 7
+            result[width_position, bucket] += 1
+    return result
+
+
+_neighbor_histogram_kernel = (
+    njit(cache=True, nogil=True)(_neighbor_histogram_kernel_impl)
+    if njit is not None
+    else _neighbor_histogram_kernel_impl
+)
+
+
 def _pair_count_kernel_impl(
     qty_sorted: np.ndarray,
     time_sorted: np.ndarray,
@@ -518,6 +550,30 @@ def seq_neighbor_count_arrays(
         neighbor_counts[prepared.source_positions] = sorted_counts
         result[width] = neighbor_counts
     return result
+
+
+def sequence_neighbor_histograms(
+    orders: pd.DataFrame,
+    *,
+    ks: Sequence[int],
+    layout: SequenceLayout | None = None,
+) -> np.ndarray:
+    """Count the frozen eight neighbor buckets without row-level output."""
+
+    widths = np.asarray(
+        tuple(dict.fromkeys(int(value) for value in ks)), dtype=np.int64
+    )
+    if not len(widths) or np.any(widths <= 0):
+        raise ValueError("neighbor widths must be positive")
+    prepared = layout if layout is not None else prepare_sequence_layout(orders)
+    if len(prepared.codes) != len(orders):
+        raise ValueError("sequence layout length does not match orders")
+    return _neighbor_histogram_kernel(
+        prepared.codes,
+        prepared.group_offsets,
+        widths,
+        prepared.code_count,
+    )
 
 
 def sequence_neighbor_null_histograms(
@@ -977,5 +1033,6 @@ __all__ = [
     "prepare_sequence_layout",
     "seq_neighbor_count_arrays",
     "seq_neighbor_counts",
+    "sequence_neighbor_histograms",
     "sequence_neighbor_null_histograms",
 ]
