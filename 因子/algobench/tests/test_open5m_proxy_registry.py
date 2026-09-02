@@ -139,7 +139,7 @@ def test_count_proxy_study_contract_matches_the_frozen_evaluation() -> None:
 def test_count_proxy_study_binds_the_proxy_registry_and_fixed_gate() -> None:
     study = load_formal_study(STUDY)
 
-    assert study.registry == REGISTRY.resolve()
+    assert study.registry == CANCEL_PHASE_REGISTRY.resolve()
     assert study.evaluation_config == EVALUATION.resolve()
     assert study.frozen_parameter_schema == "formal_kernel_params_intraday_fixed_policy_v1"
     assert study.frozen_parameter_binding["quantity_gate_fraction"] == 0.10

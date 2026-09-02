@@ -90,7 +90,7 @@ historical_interval:
 
 price_margin_end: "2026-06-30"
 evaluation_config: 因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml
-registry: PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml
+registry: PLAN/factor_preregister_intraday_open5m_cancel_phase_v1.yaml
 parameter_semantics: 因子/algobench/configs/formal_parameter_semantics_intraday_open5m_2025_2026h1_v1.yaml
 evaluation_ids:
   - intraday_open5m_vwap0944_0945_v1
