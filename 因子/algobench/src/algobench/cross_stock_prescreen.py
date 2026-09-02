@@ -148,6 +148,25 @@ def seq_neighbor_counts(
     if int(k) <= 0:
         raise ValueError("k must be positive")
     frame = _require_orders(orders)
+    neighbor_counts = seq_neighbor_count_arrays(frame, ks=(int(k),))[int(k)]
+    result = frame.copy()
+    result["neighbor_count"] = neighbor_counts
+    if include_neighbor_codes:
+        result = _seq_neighbor_counts_with_codes(frame, k=int(k), result=result)
+    return result
+
+
+def seq_neighbor_count_arrays(
+    orders: pd.DataFrame,
+    *,
+    ks: Sequence[int],
+) -> dict[int, np.ndarray]:
+    """Calculate several sequence-neighbor widths after one stable sort."""
+
+    widths = tuple(dict.fromkeys(int(value) for value in ks))
+    if not widths or any(value <= 0 for value in widths):
+        raise ValueError("neighbor widths must be positive")
+    frame = _require_orders(orders)
     working = frame.reset_index(drop=True)
     working["_source_position"] = np.arange(len(working), dtype=np.int64)
     ordered = working.sort_values(
@@ -166,30 +185,66 @@ def seq_neighbor_counts(
             np.array([len(ordered)], dtype=np.int64),
         )
     )
-    sorted_counts, sorted_neighbor_ids = _neighbor_kernel(
+    source_positions = ordered["_source_position"].to_numpy(dtype=np.int64)
+    result: dict[int, np.ndarray] = {}
+    encoded_codes = code_ids.astype(np.int32, copy=False)
+    for width in widths:
+        sorted_counts, _ = _neighbor_kernel(
+            encoded_codes,
+            offsets,
+            width,
+            len(code_labels),
+            False,
+        )
+        neighbor_counts = np.empty(len(frame), dtype=np.int64)
+        neighbor_counts[source_positions] = sorted_counts
+        result[width] = neighbor_counts
+    return result
+
+
+def _seq_neighbor_counts_with_codes(
+    frame: pd.DataFrame,
+    *,
+    k: int,
+    result: pd.DataFrame,
+) -> pd.DataFrame:
+    working = frame.reset_index(drop=True)
+    working["_source_position"] = np.arange(len(working), dtype=np.int64)
+    ordered = working.sort_values(
+        ["date", "channel_no", "seq", "_source_position"], kind="mergesort"
+    ).reset_index(drop=True)
+    code_ids, code_labels = pd.factorize(ordered["code"], sort=True)
+    dates = ordered["date"].astype(str).to_numpy()
+    channels = ordered["channel_no"].to_numpy()
+    changes = np.flatnonzero(
+        (dates[1:] != dates[:-1]) | (channels[1:] != channels[:-1])
+    ) + 1
+    offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            changes.astype(np.int64, copy=False),
+            np.array([len(ordered)], dtype=np.int64),
+        )
+    )
+    _, sorted_neighbor_ids = _neighbor_kernel(
         code_ids.astype(np.int32, copy=False),
         offsets,
         int(k),
         len(code_labels),
-        bool(include_neighbor_codes),
+        True,
     )
+    labels = np.asarray(code_labels, dtype=object)
+    sorted_neighbor_codes = [
+        tuple(labels[np.sort(row[row >= 0])].tolist())
+        for row in sorted_neighbor_ids
+    ]
+    neighbor_codes: list[tuple[str, ...]] = [()] * len(frame)
     source_positions = ordered["_source_position"].to_numpy(dtype=np.int64)
-    neighbor_counts = np.empty(len(frame), dtype=np.int64)
-    neighbor_counts[source_positions] = sorted_counts
-    result = frame.copy()
-    result["neighbor_count"] = neighbor_counts
-    if include_neighbor_codes:
-        labels = np.asarray(code_labels, dtype=object)
-        sorted_neighbor_codes = [
-            tuple(labels[np.sort(row[row >= 0])].tolist())
-            for row in sorted_neighbor_ids
-        ]
-        neighbor_codes: list[tuple[str, ...]] = [()] * len(frame)
-        for source_position, observed in zip(
-            source_positions, sorted_neighbor_codes, strict=True
-        ):
-            neighbor_codes[int(source_position)] = observed
-        result["neighbor_codes"] = neighbor_codes
+    for source_position, observed in zip(
+        source_positions, sorted_neighbor_codes, strict=True
+    ):
+        neighbor_codes[int(source_position)] = observed
+    result["neighbor_codes"] = neighbor_codes
     return result
 
 
@@ -474,5 +529,6 @@ __all__ = [
     "circular_shift_stocks",
     "cross_stock_same_qty_pairs",
     "permute_sequence_labels",
+    "seq_neighbor_count_arrays",
     "seq_neighbor_counts",
 ]

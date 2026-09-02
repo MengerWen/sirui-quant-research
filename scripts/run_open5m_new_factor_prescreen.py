@@ -38,6 +38,7 @@ from algobench.cross_stock_prescreen import (  # noqa: E402
     circular_shift_stocks,
     cross_stock_same_qty_pairs,
     permute_sequence_labels,
+    seq_neighbor_count_arrays,
     seq_neighbor_counts,
 )
 from algobench.config import load_config  # noqa: E402
@@ -533,11 +534,10 @@ def _c3_actual(
 ) -> tuple[dict[str, tuple[tuple[str, ...], np.ndarray]], pd.DataFrame]:
     c32_coordinates: list[str] = []
     c32_counts: list[float] = []
-    for k in registry.candidate("C3.2")["neighbor_k"]:
-        observed = seq_neighbor_counts(
-            orders, k=int(k), include_neighbor_codes=False
-        )
-        buckets = _neighbor_bucket(observed["neighbor_count"])
+    neighbor_ks = tuple(int(k) for k in registry.candidate("C3.2")["neighbor_k"])
+    neighbor_counts = seq_neighbor_count_arrays(orders, ks=neighbor_ks)
+    for k in neighbor_ks:
+        buckets = _neighbor_bucket(neighbor_counts[k])
         for coordinate in registry.chart_coordinates["C3.2"]:
             c32_coordinates.append(f"k={int(k)}|{coordinate}")
             c32_counts.append(float(np.count_nonzero(buckets == str(coordinate))))
@@ -657,11 +657,13 @@ def _null_diagnostics(
                 block_ms=int(c32["local_time_block_ms"]),
             )
             counts: list[float] = []
-            for k in c32["neighbor_k"]:
+            neighbor_ks = tuple(int(k) for k in c32["neighbor_k"])
+            neighbor_counts = seq_neighbor_count_arrays(
+                transformed, ks=neighbor_ks
+            )
+            for k in neighbor_ks:
                 buckets = _neighbor_bucket(
-                    seq_neighbor_counts(
-                        transformed, k=int(k), include_neighbor_codes=False
-                    )["neighbor_count"]
+                    neighbor_counts[k]
                 )
                 counts.extend(
                     float(np.count_nonzero(buckets == str(coordinate)))

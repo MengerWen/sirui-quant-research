@@ -8,6 +8,7 @@ from algobench.cross_stock_prescreen import (
     circular_shift_stocks,
     cross_stock_same_qty_pairs,
     permute_sequence_labels,
+    seq_neighbor_count_arrays,
     seq_neighbor_counts,
 )
 
@@ -65,6 +66,17 @@ def test_sequence_neighbor_count_only_path_matches_full_result() -> None:
 
     assert "neighbor_codes" not in count_only
     assert count_only["neighbor_count"].tolist() == full["neighbor_count"].tolist()
+
+
+def test_multiple_sequence_neighbor_widths_match_independent_calls() -> None:
+    observed = seq_neighbor_count_arrays(_orders(), ks=(1, 2, 1))
+
+    assert tuple(observed) == (1, 2)
+    for width in observed:
+        expected = seq_neighbor_counts(
+            _orders(), k=width, include_neighbor_codes=False
+        )["neighbor_count"].to_numpy()
+        np.testing.assert_array_equal(observed[width], expected)
 
 
 def test_full_window_and_local_block_permutations_preserve_frozen_strata() -> None:
