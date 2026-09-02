@@ -641,7 +641,9 @@ def _null_diagnostics(
     for replicate in range(int(replicates)):
         seed = int(registry.random_seed) + replicate
 
-        permuted = permute_qty_price_within_strata(orders, seed=seed)
+        permuted = permute_qty_price_within_strata(
+            orders, seed=seed, validate=False
+        )
         permuted_cells = classify_grid_cells(
             permuted,
             share_grids=c11["share_grids"],
@@ -672,13 +674,21 @@ def _null_diagnostics(
             elapsed_ms / int(c14["local_time_block_ms"])
         ).astype("int64")
         rng = np.random.default_rng(seed)
-        best_column = shifted_c14.columns.get_loc("same_side_best_tick_pre")
-        for positions in shifted_c14.groupby(
-            ["date", "code", "side", "_block"], sort=True, dropna=False
-        ).indices.values():
-            index = np.asarray(positions, dtype=np.int64)
-            values = shifted_c14.iloc[index]["same_side_best_tick_pre"].to_numpy(copy=True)
-            shifted_c14.iloc[index, best_column] = values[rng.permutation(len(index))]
+        shifted_c14["_source_position"] = np.arange(
+            len(shifted_c14), dtype=np.int64
+        )
+        shifted_c14["_random_order"] = rng.random(len(shifted_c14))
+        strata = ["date", "code", "side", "_block"]
+        target = shifted_c14.sort_values(
+            [*strata, "_source_position"], kind="mergesort"
+        )["_source_position"].to_numpy(dtype=np.int64)
+        shifted_best = shifted_c14.sort_values(
+            [*strata, "_random_order", "_source_position"], kind="mergesort"
+        )["same_side_best_tick_pre"].to_numpy(copy=True)
+        shifted_c14.iloc[
+            target,
+            shifted_c14.columns.get_loc("same_side_best_tick_pre"),
+        ] = shifted_best
         eligible = qualify_far_price_orders(
             shifted_c14,
             min_distance_ticks=int(c14["min_distance_ticks"]),

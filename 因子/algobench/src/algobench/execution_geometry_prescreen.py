@@ -228,25 +228,30 @@ def local_repair_null(
         result["opponent_best_qty_pre"], errors="coerce"
     )
     rng = np.random.default_rng(int(seed))
-    grouped = result.groupby(
-        ["date", "code", "side", "_local_block"], sort=True, dropna=False
-    ).indices
-    column = result.columns.get_loc("repaired_best_qty")
-    for positions in grouped.values():
-        index = np.asarray(positions, dtype=np.int64)
-        values = result.iloc[index]["repaired_best_qty"].to_numpy(
-            dtype=float, copy=True
-        )
-        finite_positions = np.flatnonzero(np.isfinite(values))
-        values[finite_positions] = values[
-            finite_positions[rng.permutation(len(finite_positions))]
-        ]
-        result.iloc[index, column] = values
+    strata = ["date", "code", "side", "_local_block"]
+    result["_source_position"] = np.arange(len(result), dtype=np.int64)
+    result["_finite_depth"] = np.isfinite(result["repaired_best_qty"])
+    result["_random_order"] = rng.random(len(result))
+    target = result.sort_values(
+        [*strata, "_finite_depth", "_source_position"], kind="mergesort"
+    )["_source_position"].to_numpy(dtype=np.int64)
+    repaired = result.sort_values(
+        [*strata, "_finite_depth", "_random_order", "_source_position"],
+        kind="mergesort",
+    )["repaired_best_qty"].to_numpy(dtype=float, copy=True)
+    result.iloc[target, result.columns.get_loc("repaired_best_qty")] = repaired
     result["null_ratio"] = pd.to_numeric(
         result["submit_qty"], errors="coerce"
     ) / result["repaired_best_qty"]
     result["null_ratio_bin"] = ratio_native_bins(result["null_ratio"].tolist())
-    return result.drop(columns=["_local_block"])
+    return result.drop(
+        columns=[
+            "_local_block",
+            "_source_position",
+            "_finite_depth",
+            "_random_order",
+        ]
+    )
 
 
 def execution_geometry_coverage(geometry: pd.DataFrame) -> dict[str, int | float]:

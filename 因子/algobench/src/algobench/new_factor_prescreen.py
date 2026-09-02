@@ -204,6 +204,7 @@ def permute_qty_price_within_strata(
     *,
     seed: int,
     strata: Sequence[str] = ("date", "code", "side", "ord_type"),
+    validate: bool = True,
 ) -> pd.DataFrame:
     """Re-pair prices with fixed quantities inside frozen stock-day strata."""
 
@@ -211,14 +212,28 @@ def permute_qty_price_within_strata(
     _require_columns(orders, required, name="orders")
     result = orders.copy()
     rng = np.random.default_rng(int(seed))
-    grouped = orders.groupby(list(strata), sort=True, dropna=False).indices
-    for positions in grouped.values():
-        index = np.asarray(positions, dtype=np.int64)
-        prices = pd.to_numeric(orders.iloc[index]["price"], errors="coerce").to_numpy()
-        result.iloc[index, result.columns.get_loc("price")] = prices[
-            rng.permutation(len(index))
-        ]
-    validate_stratified_count_conservation(orders, result, strata=strata)
+    if validate:
+        grouped = orders.groupby(list(strata), sort=True, dropna=False).indices
+        for positions in grouped.values():
+            index = np.asarray(positions, dtype=np.int64)
+            prices = pd.to_numeric(
+                orders.iloc[index]["price"], errors="coerce"
+            ).to_numpy()
+            result.iloc[index, result.columns.get_loc("price")] = prices[
+                rng.permutation(len(index))
+            ]
+        validate_stratified_count_conservation(orders, result, strata=strata)
+        return result
+    result["_source_position"] = np.arange(len(result), dtype=np.int64)
+    result["_random_order"] = rng.random(len(result))
+    target = result.sort_values(
+        [*strata, "_source_position"], kind="mergesort"
+    )["_source_position"].to_numpy(dtype=np.int64)
+    prices = result.sort_values(
+        [*strata, "_random_order", "_source_position"], kind="mergesort"
+    )["price"].to_numpy(copy=True)
+    result.iloc[target, result.columns.get_loc("price")] = prices
+    result = result.drop(columns=["_source_position", "_random_order"])
     return result
 
 
