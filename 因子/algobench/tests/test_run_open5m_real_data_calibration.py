@@ -4,6 +4,7 @@ from dataclasses import replace
 import importlib.util
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -120,6 +121,44 @@ def test_run_contract_fails_closed_on_identity_paths_or_synthetic_mode(tmp_path:
             },
             output_root=tmp_path / "out",
             scratch_root=tmp_path / "scratch",
+        )
+
+
+def test_stage_a_task_partition_conserves_evidence_and_no_evidence() -> None:
+    runner = _load()
+    tasks = (
+        SimpleNamespace(
+            date="2026-04-22",
+            code="000001",
+            status="done",
+            error="",
+        ),
+        SimpleNamespace(
+            date="2026-04-22",
+            code="000002",
+            status="no_evidence",
+            error="",
+        ),
+    )
+
+    available, no_evidence = runner.partition_stage_a_tasks(
+        tasks,
+        expected_codes_by_date={"2026-04-22": ("000001", "000002")},
+    )
+
+    assert available["2026-04-22"] == [tasks[0]]
+    assert no_evidence["2026-04-22"] == ("000002",)
+
+    failed = SimpleNamespace(
+        date="2026-04-22",
+        code="000001",
+        status="failed",
+        error="boom",
+    )
+    with pytest.raises(RuntimeError, match="Stage A failed"):
+        runner.partition_stage_a_tasks(
+            (failed,),
+            expected_codes_by_date={"2026-04-22": ("000001",)},
         )
 
 

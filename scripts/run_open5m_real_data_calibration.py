@@ -62,6 +62,8 @@ RESUME_IDENTITY_FIELDS = (
     "stage_a_manifest_hash",
     "marginal_cdf_hash",
 )
+STAGE_A_DONE_STATUSES = frozenset({"done", "success"})
+STAGE_A_NO_EVIDENCE_STATUS = "no_evidence"
 
 
 class DailyArtifactPaths(NamedTuple):
@@ -152,6 +154,51 @@ def resume_identity(
 def daily_artifact_paths(output_root: Path, day: str) -> DailyArtifactPaths:
     root = output_root / "daily" / f"date={day}"
     return DailyArtifactPaths(root / "statistics.json", root / "receipt.json")
+
+
+def partition_stage_a_tasks(
+    tasks: Sequence[object],
+    *,
+    expected_codes_by_date: Mapping[str, Sequence[str]],
+) -> tuple[dict[str, list[object]], dict[str, tuple[str, ...]]]:
+    expected = {
+        str(day): tuple(str(code).zfill(6) for code in codes)
+        for day, codes in expected_codes_by_date.items()
+    }
+    available: dict[str, list[object]] = {day: [] for day in expected}
+    no_evidence: dict[str, list[str]] = {day: [] for day in expected}
+    seen: set[tuple[str, str]] = set()
+    failures: list[str] = []
+    for task in tasks:
+        day = str(getattr(task, "date"))
+        code = str(getattr(task, "code")).zfill(6)
+        key = (day, code)
+        if day not in expected or code not in expected[day]:
+            raise ValueError(f"unexpected Stage A scheduler task: {day}/{code}")
+        if key in seen:
+            raise ValueError(f"duplicate Stage A scheduler task: {day}/{code}")
+        seen.add(key)
+        status = str(getattr(task, "status"))
+        if status in STAGE_A_DONE_STATUSES:
+            available[day].append(task)
+        elif status == STAGE_A_NO_EVIDENCE_STATUS:
+            no_evidence[day].append(code)
+        else:
+            failures.append(
+                f"{day}/{code}: {getattr(task, 'error', status)}"
+            )
+    if failures:
+        raise RuntimeError("Stage A failed: " + "; ".join(failures[:10]))
+    for day, codes in expected.items():
+        observed = sorted(
+            [str(getattr(task, "code")).zfill(6) for task in available[day]]
+            + no_evidence[day]
+        )
+        if observed != sorted(codes):
+            raise ValueError(f"Stage A stock-day coverage mismatch for {day}")
+    return available, {
+        day: tuple(sorted(codes)) for day, codes in no_evidence.items()
+    }
 
 
 def _validate_shard(shard: DailyCalibrationStatistics) -> None:
@@ -433,30 +480,28 @@ def _run_real_calibration(args: argparse.Namespace, config: Mapping[str, object]
         manifest_path=args.scratch_root / "scheduler_manifest.jsonl",
         progress_path=args.scratch_root / "scheduler_progress.jsonl",
     )
-    failed = [task for task in scheduler_run.tasks if task.status != "success"]
-    if failed:
-        raise RuntimeError(
-            "Stage A failed: "
-            + "; ".join(f"{task.date}/{task.code}: {task.error}" for task in failed[:10])
-        )
+    available_tasks_by_date, no_evidence_codes_by_date = partition_stage_a_tasks(
+        scheduler_run.tasks,
+        expected_codes_by_date=expected_codes_by_date,
+    )
     manifests_by_date: dict[str, list[object]] = {
         day: [] for day in requested_dates
     }
     payloads_by_date: dict[str, list[Mapping[str, object]]] = {
         day: [] for day in requested_dates
     }
-    for task in scheduler_run.tasks:
-        if not isinstance(task.payload, Mapping):
-            raise ValueError("Stage A scheduler payload is missing")
-        manifest, _ = read_stage_a_fragment(
-            Path(str(task.payload["manifest_path"])), codebook=codebook
-        )
-        manifests_by_date[task.date].append(manifest)
-        payloads_by_date[task.date].append(task.payload)
     for day in requested_dates:
-        actual = tuple(sorted(str(item.payload["code"]) for item in manifests_by_date[day]))
-        if actual != expected_codes_by_date[day]:
-            raise ValueError(f"Stage A stock-day coverage mismatch for {day}")
+        for task in available_tasks_by_date[day]:
+            if not isinstance(task.payload, Mapping):
+                raise ValueError("Stage A scheduler payload is missing")
+            manifest, _ = read_stage_a_fragment(
+                Path(str(task.payload["manifest_path"])), codebook=codebook
+            )
+            manifests_by_date[day].append(manifest)
+            payloads_by_date[day].append(task.payload)
+    for day in requested_dates:
+        if not manifests_by_date[day]:
+            raise ValueError(f"Stage A date has no real order evidence: {day}")
     stage_a_seconds = time.perf_counter() - started
     _write_progress(
         args.progress_path,
@@ -477,12 +522,17 @@ def _run_real_calibration(args: argparse.Namespace, config: Mapping[str, object]
         rows = payloads_by_date[day]
         input_fingerprint = _sha256_json(
             {
-                str(row["code"]): row["rows"]
-                for row in sorted(rows, key=lambda value: str(value["code"]))
+                "available": {
+                    str(row["code"]): row["rows"]
+                    for row in sorted(rows, key=lambda value: str(value["code"]))
+                },
+                "no_evidence_codes": list(no_evidence_codes_by_date[day]),
             }
         )
         coverage = {
-            "stock_days": len(rows),
+            "stock_days": len(expected_codes_by_date[day]),
+            "evidence_stock_days": len(rows),
+            "no_evidence_stock_days": len(no_evidence_codes_by_date[day]),
             "orders": sum(int(row["rows"]["scored_order"]) for row in rows),
             "raw_orders": sum(int(row["rows"]["order"]) for row in rows),
             "trades": sum(int(row["rows"]["trade"]) for row in rows),
@@ -546,6 +596,12 @@ def _run_real_calibration(args: argparse.Namespace, config: Mapping[str, object]
             "business_revision": args.revision,
             "dates": list(requested_dates),
             "stock_days": sum(len(value) for value in expected_codes_by_date.values()),
+            "evidence_stock_days": sum(
+                len(value) for value in payloads_by_date.values()
+            ),
+            "no_evidence_stock_days": sum(
+                len(value) for value in no_evidence_codes_by_date.values()
+            ),
             "stage_a_seconds": stage_a_seconds,
             "stage_b_seconds": stage_b_seconds,
             "business_command_wall_seconds": total_seconds,
