@@ -2,9 +2,9 @@
 
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
-**Goal:** 实现并冻结旧因子修订所需的真实数据定标管线；先用一个真实交易日完成端到端实测和性能优化，机械外推 2024-01-02 至 2026-06-30 的总耗时，达到人工批准的资源与时限要求后再运行全时期。
+**Goal:** 实现并冻结旧因子修订所需的真实数据定标管线；先把一个真实交易日的端到端计算时间优化到不超过 60.0 秒，提交单日证据和机械 ETA 后停止，等人工审核批准再运行 2024-01-02 至 2026-06-30 全时期。
 
-**Architecture:** 采用“逐日一次提取、可合并统计、集中冻结参数”的三段式架构。逐日任务只读取真实订单和真实行情，输出可校验、可恢复的日级统计；合并阶段构建加权经验 CDF、依赖折扣和各结构参数；发布阶段生成不可变 calibration bundle，并由正式 scorer、L2 noisy-OR 和下游面板共同引用。单日基准与全时期任务使用同一业务命令、资源上限和精确 Git revision。
+**Architecture:** 采用“逐日一次提取、可合并统计、集中冻结参数”的三段式架构。逐日任务只读取真实订单和真实行情，输出可校验、可恢复的日级统计；合并阶段构建加权经验 CDF、依赖折扣和各结构参数；发布阶段生成不可变 calibration bundle，并由正式 scorer、L2 noisy-OR 和下游面板共同引用。单日基准与全时期任务使用同一业务命令、资源上限和精确 Git revision；两者之间设置强制人工审核点，单日达标不会自动进入全时期。
 
 **Tech Stack:** Python 3、NumPy、pandas/Arrow/Parquet、pytest、现有 `algobench` 正式面板基础设施、`scripts/run_guarded.py`、Bash、PowerShell、SSH、Git。
 
@@ -93,6 +93,8 @@
 - z12 fallback 最小样本数；
 - full-run 最大墙钟、output、scratch 预算；
 - watchdog timeout。
+
+单日端到端时限不是待定项，固定为 **60.0 秒**。
 
 最终汇报必须把仍未批准的值单独列出，不能称为用户决定。
 
@@ -269,6 +271,8 @@ eta_multiplier = 1.0
 
 不乘 1.5 或其他隐含安全系数。只有一个代表日时，证据等级标为 `single_day_mechanical_extrapolation`；保守情景单列，不能改写主 ETA。
 
+单日时限字段固定为 `single_day_wall_limit_seconds: 60.0`。测试必须覆盖：`60.000s` 通过、任何大于 `60.000s` 的结果不通过、未完整退出或缺少 result/guard 的运行即使耗时较短也不通过。
+
 完成测试后提交 `feat: add calibration benchmark and eta model`。
 
 ## 9. Task 6：本地验证、commit、push
@@ -370,11 +374,13 @@ printf '%s\n' "$!" > "<RUN_ROOT>/launcher.pid"
 
 立即返回 PID、RUN_ROOT、output、scratch、launcher/formal log、guard manifest、result JSON、progress 和运行 revision。
 
-运行中每 30—50 秒短 SSH 检查 PID、子进程、CPU/RSS、formal log、guard、`progress.json`、output/scratch。日志短暂无新增不等于失败；只有 watchdog、OOM、非零退出或长期所有真实进度都不变才判失败。第一次单日基准应跑完，不能只因“看起来慢”提前终止。
+运行中每 30—50 秒短 SSH 检查 PID、子进程、CPU/RSS、formal log、guard、`progress.json`、output/scratch。日志短暂无新增不等于失败；只有 watchdog、OOM、非零退出或长期所有真实进度都不变才判失败。第一次单日基准应跑完，不能只因“看起来慢”提前终止。60.0 秒是完成后的性能验收线，不是 watchdog timeout；超过 60.0 秒后仍让该次单日任务正常结束，以取得完整 stage telemetry。
 
 单日结束检查 result 身份、guard exit 0、无 OOM、资源峰值、14 类日级统计、receipt/hash、coverage、无收益标签、无合成数据、无未登记 scratch orphan，并确认 launcher/业务任务退出。
 
-## 12. Task 9：精度比较和优化
+单日端到端时间使用 guard 记录的业务子进程 wall time：从业务命令启动到正常退出，包含 Python 启动、配置和身份校验、真实数据读取、replay、scorer、统计和结果序列化。它不包含 Git 部署、等待 `heavy_task` 锁和人工检查时间。验收必须使用完整代表日、完整正式 universe、新 RUN_ROOT、新 scratch，禁用日级结果复用；不得清服务器页缓存，实际缓存状态如实记录。
+
+## 12. Task 9：精度比较、优化与最终 60 秒验收
 
 在代表日建立 exact weighted-sort 参考；若全日 exact 超预算，用确定性低/中/高活动度股票子集并写明范围。
 
@@ -391,22 +397,46 @@ printf '%s\n' "$!" > "<RUN_ROOT>/launcher.pid"
 
 每次优化都在本地修改、测试、commit、push，再部署精确 revision。优化后必须用最终 revision 重跑同一代表日；旧 revision 性能不得外推新代码。
 
+只有在 histogram 模式、正确性合同和最终 revision 全部固定后，才执行“最终单日验收运行”。验收同时要求：
+
+1. guard exit code 为 0，业务进程和 launcher 已退出；
+2. `business_command_wall_seconds <= 60.000`；
+3. result、receipt、日级统计、coverage 和证据 hash 全部通过；
+4. 使用完整代表日和正式 universe，没有 resume、复用或股票子集；
+5. 单日结果足以生成机械 ETA，且 `eta_multiplier=1.0`。
+
+若耗时大于 60.000 秒，记录该 revision 的完整结果，继续本地优化、测试、commit、push、部署和同日重跑，不进入全时期。
+
+若单日通过 60.0 秒验收，生成 `single_day_review_package.json`，至少写入业务 revision、日期、universe hash、wall time、各 stage 时间、CPU/RSS、I/O、output/scratch、正确性检查、机械 ETA、未批准默认值和全部证据路径。随后执行以下强制动作：
+
+1. 确认 launcher 和业务任务均已退出；
+2. 不创建全时期 RUN_ROOT、launcher 或后台进程；
+3. 不启动任何 2024-01-02 至 2026-06-30 全时期计算；
+4. 向用户提交单日证据和机械 ETA；
+5. **停止执行，等待用户人工审核。**
+
+“单日已达标”不代表用户已经批准全时期。沉默、未反对、此前对方法的认可或计划中的下一任务，都不能替代新的明确批准。
+
 ## 13. Task 10：full-run 人工闸门
+
+本任务只能在用户看过 `single_day_review_package.json` 后，通过新的明确指令批准继续时开始。收到批准前，不生成或启动全时期 launcher。
 
 全时期运行前必须同时满足：
 
 1. 代表日选择证据完整；
 2. 最终 revision 单日基准成功；
-3. histogram 精度门通过；
-4. 正确性与回归测试通过；
-5. 主 ETA 的 `eta_multiplier=1.0`；
-6. 人工批准最大墙钟、内存、output、scratch 预算；
-7. 机械外推在批准预算内；
-8. 服务器无重任务、checkout clean 且为 EXPECTED_REVISION；
-9. 14 组 estimator 和所有未批准默认值已列明；
-10. full-run launcher、watchdog、resume、证据路径已核对。
+3. 单日端到端业务 wall time 不超过 60.0 秒；
+4. 用户已经人工审核单日证据和机械 ETA，并明确批准继续；
+5. histogram 精度门通过；
+6. 正确性与回归测试通过；
+7. 主 ETA 的 `eta_multiplier=1.0`；
+8. 人工批准最大墙钟、内存、output、scratch 预算；
+9. 机械外推在批准预算内；
+10. 服务器无重任务、checkout clean 且为 EXPECTED_REVISION；
+11. 14 组 estimator 和所有未批准默认值已列明；
+12. full-run launcher、watchdog、resume、证据路径已核对。
 
-任一项不满足就停在 full-run 前。full-run 一旦获批启动，不因后来 ETA 更新或短期日志停顿自动终止，只按 guard、OOM、非零退出或长期无真实进度判失败。
+任一项不满足就停在 full-run 前。人工批准必须是单日达标报告之后的新指令，不得从更早的授权推断。full-run 一旦获批启动，不因后来 ETA 更新或短期日志停顿自动终止，只按 guard、OOM、非零退出或长期无真实进度判失败。
 
 ## 14. Task 11：全时期运行与恢复
 
@@ -480,4 +510,4 @@ SHA-256 只证明文件未改动，不代替业务正确性。
 
 ## 17. 完成定义
 
-只有 14 组参数全部来自正式真实范围、没有合成数据或收益标签、L2 bundle 为完整 29 元 R 族的依赖修正 noisy-OR、单日实测和机械 ETA 有证据、full-run 成功且 guard 无 OOM/非零退出、所有 hash 可重算，并按九部分汇报，本计划才完成。
+执行过程必须先完成一个独立里程碑：最终单日端到端业务 wall time 不超过 60.0 秒、证据包和机械 ETA 已提交，并已停止等待人工审核。只有用户在该里程碑之后明确批准，才继续全时期。最终完成仍要求 14 组参数全部来自正式真实范围、没有合成数据或收益标签、L2 bundle 为完整 29 元 R 族的依赖修正 noisy-OR、full-run 成功且 guard 无 OOM/非零退出、所有 hash 可重算，并按九部分汇报。
