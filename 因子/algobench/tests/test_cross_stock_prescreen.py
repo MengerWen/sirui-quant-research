@@ -9,6 +9,7 @@ from algobench.cross_stock_prescreen import (
     circular_shift_stocks,
     cross_stock_same_qty_pairs,
     permute_sequence_labels,
+    prepare_sequence_layout,
     seq_neighbor_count_arrays,
     seq_neighbor_counts,
     sequence_neighbor_null_histograms,
@@ -72,20 +73,64 @@ def test_sequence_neighbor_count_only_path_matches_full_result() -> None:
 
 def test_multiple_sequence_neighbor_widths_match_independent_calls() -> None:
     observed = seq_neighbor_count_arrays(_orders(), ks=(1, 2, 1))
+    prepared = prepare_sequence_layout(_orders())
+    reused = seq_neighbor_count_arrays(_orders(), ks=(1, 2, 1), layout=prepared)
 
     assert tuple(observed) == (1, 2)
     for width in observed:
+        np.testing.assert_array_equal(reused[width], observed[width])
         expected = seq_neighbor_counts(
             _orders(), k=width, include_neighbor_codes=False
         )["neighbor_count"].to_numpy()
         np.testing.assert_array_equal(observed[width], expected)
 
 
+def test_sequence_neighbor_counts_match_direct_distinct_window_scan() -> None:
+    rng = np.random.default_rng(20260903)
+    size = 300
+    orders = pd.DataFrame(
+        {
+            "date": [DAY] * size,
+            "channel_no": rng.integers(1, 5, size=size),
+            "seq": rng.integers(1, 500, size=size),
+            "code": [f"{value:06d}" for value in rng.integers(1, 18, size=size)],
+            "ts": pd.Timestamp(f"{DAY} 09:30:00")
+            + pd.to_timedelta(rng.integers(0, 100_000, size=size), unit="us"),
+            "qty": rng.integers(1, 2_000, size=size),
+        }
+    )
+
+    observed = seq_neighbor_count_arrays(orders, ks=(1, 5, 20))
+    ordered = orders.assign(_source_position=np.arange(size)).sort_values(
+        ["date", "channel_no", "seq", "_source_position"], kind="mergesort"
+    )
+    expected = {width: np.zeros(size, dtype=np.int64) for width in observed}
+    for _, channel in ordered.groupby(["date", "channel_no"], sort=False):
+        codes = channel["code"].to_numpy()
+        source_positions = channel["_source_position"].to_numpy()
+        for position, source_position in enumerate(source_positions):
+            for width in expected:
+                left = max(0, position - width)
+                right = min(len(channel), position + width + 1)
+                expected[width][source_position] = len(
+                    set(codes[left:right]).difference({codes[position]})
+                )
+
+    for width in expected:
+        np.testing.assert_array_equal(observed[width], expected[width])
+
+
 def test_batched_sequence_null_histograms_are_deterministic_and_conservative() -> None:
     seeds = (101, 102, 103)
     for method in ("full_window", "local_time_block"):
+        prepared = prepare_sequence_layout(_orders())
         first = sequence_neighbor_null_histograms(
-            _orders(), seeds=seeds, method=method, block_ms=10, ks=(1, 2)
+            _orders(),
+            seeds=seeds,
+            method=method,
+            block_ms=10,
+            ks=(1, 2),
+            layout=prepared,
         )
         second = sequence_neighbor_null_histograms(
             _orders(), seeds=seeds, method=method, block_ms=10, ks=(1, 2)

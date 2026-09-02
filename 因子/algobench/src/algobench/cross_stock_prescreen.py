@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import dataclass
 from typing import Sequence
 
 import numpy as np
@@ -18,6 +19,17 @@ except ImportError:  # pragma: no cover - production environment includes Numba.
 _REQUIRED = ("date", "channel_no", "seq", "code", "ts", "qty")
 
 
+@dataclass(frozen=True)
+class SequenceLayout:
+    codes: np.ndarray
+    group_offsets: np.ndarray
+    source_positions: np.ndarray
+    date_ids: np.ndarray
+    channel_ids: np.ndarray
+    elapsed_ms: np.ndarray
+    code_count: int
+
+
 def _require_orders(orders: pd.DataFrame) -> pd.DataFrame:
     missing = sorted(set(_REQUIRED).difference(orders.columns))
     if missing:
@@ -30,6 +42,55 @@ def _require_orders(orders: pd.DataFrame) -> pd.DataFrame:
         raise ValueError("cross-stock orders contain invalid timestamps, seq, or qty")
     frame["code"] = frame["code"].astype(str).str.zfill(6)
     return frame
+
+
+def prepare_sequence_layout(
+    orders: pd.DataFrame,
+    *,
+    validate: bool = True,
+) -> SequenceLayout:
+    """Freeze the sequence ordering once for actual and all C3.2 nulls."""
+
+    frame = _require_orders(orders) if validate else orders
+    if not validate:
+        missing = sorted(set(_REQUIRED).difference(frame.columns))
+        if missing:
+            raise ValueError(f"cross-stock orders are missing columns: {missing}")
+    size = len(frame)
+    source_positions = np.arange(size, dtype=np.int64)
+    date_ids = pd.factorize(frame["date"], sort=True)[0].astype(np.int32, copy=False)
+    channel_ids = pd.factorize(frame["channel_no"], sort=True)[0].astype(
+        np.int32, copy=False
+    )
+    sequences = frame["seq"].to_numpy(dtype=np.int64, copy=False)
+    order = np.lexsort((source_positions, sequences, channel_ids, date_ids))
+    ordered_dates = date_ids[order]
+    ordered_channels = channel_ids[order]
+    changes = np.flatnonzero(
+        (ordered_dates[1:] != ordered_dates[:-1])
+        | (ordered_channels[1:] != ordered_channels[:-1])
+    ) + 1
+    offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            changes.astype(np.int64, copy=False),
+            np.array([size], dtype=np.int64),
+        )
+    )
+    code_ids, labels = pd.factorize(frame["code"], sort=True)
+    timestamp = pd.to_datetime(frame["ts"], errors="raise")
+    elapsed_ms = (
+        (timestamp - timestamp.dt.normalize()).dt.total_seconds() * 1000.0
+    ).to_numpy()
+    return SequenceLayout(
+        codes=code_ids[order].astype(np.int32, copy=False),
+        group_offsets=offsets,
+        source_positions=source_positions[order],
+        date_ids=ordered_dates,
+        channel_ids=ordered_channels,
+        elapsed_ms=elapsed_ms[order],
+        code_count=len(labels),
+    )
 
 
 def _neighbor_kernel_impl(
@@ -74,6 +135,56 @@ _neighbor_kernel = (
     njit(cache=True, nogil=True)(_neighbor_kernel_impl)
     if njit is not None
     else _neighbor_kernel_impl
+)
+
+
+def _neighbor_count_kernel_impl(
+    codes: np.ndarray,
+    group_offsets: np.ndarray,
+    k: int,
+    code_count: int,
+) -> np.ndarray:
+    """Count distinct neighboring stocks with one sliding pass per group."""
+
+    counts = np.zeros(len(codes), dtype=np.int64)
+    frequencies = np.zeros(int(code_count), dtype=np.int64)
+    for group_position in range(len(group_offsets) - 1):
+        group_start = int(group_offsets[group_position])
+        group_end = int(group_offsets[group_position + 1])
+        if group_start == group_end:
+            continue
+        window_end = min(group_end, group_start + int(k) + 1)
+        distinct = 0
+        for neighbor_position in range(group_start, window_end):
+            candidate = int(codes[neighbor_position])
+            if frequencies[candidate] == 0:
+                distinct += 1
+            frequencies[candidate] += 1
+        counts[group_start] = distinct - 1
+        for position in range(group_start + 1, group_end):
+            remove_position = position - int(k) - 1
+            if remove_position >= group_start:
+                candidate = int(codes[remove_position])
+                frequencies[candidate] -= 1
+                if frequencies[candidate] == 0:
+                    distinct -= 1
+            add_position = position + int(k)
+            if add_position < group_end:
+                candidate = int(codes[add_position])
+                if frequencies[candidate] == 0:
+                    distinct += 1
+                frequencies[candidate] += 1
+            counts[position] = distinct - 1
+        cleanup_start = max(group_start, group_end - int(k) - 1)
+        for neighbor_position in range(cleanup_start, group_end):
+            frequencies[int(codes[neighbor_position])] = 0
+    return counts
+
+
+_neighbor_count_kernel = (
+    njit(cache=True, nogil=True)(_neighbor_count_kernel_impl)
+    if njit is not None
+    else _neighbor_count_kernel_impl
 )
 
 
@@ -164,12 +275,11 @@ def _sequence_null_histogram_kernel_impl(
         sequence_codes = np.empty(len(shuffled), dtype=np.int32)
         sequence_codes[target_positions] = shuffled
         for width_position in range(len(widths)):
-            counts, _ = _neighbor_kernel(
+            counts = _neighbor_count_kernel(
                 sequence_codes,
                 channel_offsets,
                 int(widths[width_position]),
                 int(code_count),
-                False,
             )
             base = width_position * 8
             for count in counts:
@@ -305,44 +415,26 @@ def seq_neighbor_count_arrays(
     orders: pd.DataFrame,
     *,
     ks: Sequence[int],
+    layout: SequenceLayout | None = None,
 ) -> dict[int, np.ndarray]:
     """Calculate several sequence-neighbor widths after one stable sort."""
 
     widths = tuple(dict.fromkeys(int(value) for value in ks))
     if not widths or any(value <= 0 for value in widths):
         raise ValueError("neighbor widths must be positive")
-    frame = _require_orders(orders)
-    working = frame.reset_index(drop=True)
-    working["_source_position"] = np.arange(len(working), dtype=np.int64)
-    ordered = working.sort_values(
-        ["date", "channel_no", "seq", "_source_position"], kind="mergesort"
-    ).reset_index(drop=True)
-    code_ids, code_labels = pd.factorize(ordered["code"], sort=True)
-    dates = ordered["date"].astype(str).to_numpy()
-    channels = ordered["channel_no"].to_numpy()
-    changes = np.flatnonzero(
-        (dates[1:] != dates[:-1]) | (channels[1:] != channels[:-1])
-    ) + 1
-    offsets = np.concatenate(
-        (
-            np.array([0], dtype=np.int64),
-            changes.astype(np.int64, copy=False),
-            np.array([len(ordered)], dtype=np.int64),
-        )
-    )
-    source_positions = ordered["_source_position"].to_numpy(dtype=np.int64)
+    prepared = layout if layout is not None else prepare_sequence_layout(orders)
+    if len(prepared.codes) != len(orders):
+        raise ValueError("sequence layout length does not match orders")
     result: dict[int, np.ndarray] = {}
-    encoded_codes = code_ids.astype(np.int32, copy=False)
     for width in widths:
-        sorted_counts, _ = _neighbor_kernel(
-            encoded_codes,
-            offsets,
+        sorted_counts = _neighbor_count_kernel(
+            prepared.codes,
+            prepared.group_offsets,
             width,
-            len(code_labels),
-            False,
+            prepared.code_count,
         )
-        neighbor_counts = np.empty(len(frame), dtype=np.int64)
-        neighbor_counts[source_positions] = sorted_counts
+        neighbor_counts = np.empty(len(orders), dtype=np.int64)
+        neighbor_counts[prepared.source_positions] = sorted_counts
         result[width] = neighbor_counts
     return result
 
@@ -354,6 +446,7 @@ def sequence_neighbor_null_histograms(
     method: str,
     block_ms: int,
     ks: Sequence[int],
+    layout: SequenceLayout | None = None,
 ) -> np.ndarray:
     """Run all C3.2 null replicates on one frozen sequence ordering."""
 
@@ -365,40 +458,26 @@ def sequence_neighbor_null_histograms(
     seed_values = np.asarray(tuple(int(value) for value in seeds), dtype=np.int64)
     if not len(seed_values) or not len(widths) or np.any(widths <= 0):
         raise ValueError("sequence null seeds and positive widths are required")
-    frame = _require_orders(orders).reset_index(drop=True)
-    frame["_source_position"] = np.arange(len(frame), dtype=np.int64)
-    ordered = frame.sort_values(
-        ["date", "channel_no", "seq", "_source_position"], kind="mergesort"
-    ).reset_index(drop=True)
-    codes, labels = pd.factorize(ordered["code"], sort=True)
-    dates = ordered["date"].astype(str).to_numpy()
-    channels = ordered["channel_no"].to_numpy()
-    channel_changes = np.flatnonzero(
-        (dates[1:] != dates[:-1]) | (channels[1:] != channels[:-1])
-    ) + 1
-    channel_offsets = np.concatenate(
-        (
-            np.array([0], dtype=np.int64),
-            channel_changes.astype(np.int64, copy=False),
-            np.array([len(ordered)], dtype=np.int64),
-        )
-    )
+    prepared = layout if layout is not None else prepare_sequence_layout(orders)
+    if len(prepared.codes) != len(orders):
+        raise ValueError("sequence layout length does not match orders")
     if method == "full_window":
-        target_positions = np.arange(len(ordered), dtype=np.int64)
-        grouped_codes = codes.astype(np.int32, copy=False)
-        permutation_offsets = channel_offsets
+        target_positions = np.arange(len(orders), dtype=np.int64)
+        grouped_codes = prepared.codes
+        permutation_offsets = prepared.group_offsets
     else:
-        timestamp = ordered["ts"]
-        elapsed_ms = (
-            (timestamp - timestamp.dt.normalize()).dt.total_seconds() * 1000.0
-        ).to_numpy()
-        blocks = np.floor(elapsed_ms / int(block_ms)).astype(np.int64)
+        blocks = np.floor(prepared.elapsed_ms / int(block_ms)).astype(np.int64)
         target_positions = np.lexsort(
-            (np.arange(len(ordered), dtype=np.int64), blocks, channels, dates)
+            (
+                np.arange(len(orders), dtype=np.int64),
+                blocks,
+                prepared.channel_ids,
+                prepared.date_ids,
+            )
         )
-        grouped_codes = codes[target_positions].astype(np.int32, copy=False)
-        sorted_dates = dates[target_positions]
-        sorted_channels = channels[target_positions]
+        grouped_codes = prepared.codes[target_positions]
+        sorted_dates = prepared.date_ids[target_positions]
+        sorted_channels = prepared.channel_ids[target_positions]
         sorted_blocks = blocks[target_positions]
         changes = np.flatnonzero(
             (sorted_dates[1:] != sorted_dates[:-1])
@@ -409,17 +488,17 @@ def sequence_neighbor_null_histograms(
             (
                 np.array([0], dtype=np.int64),
                 changes.astype(np.int64, copy=False),
-                np.array([len(ordered)], dtype=np.int64),
+                np.array([len(orders)], dtype=np.int64),
             )
         )
     return _sequence_null_histogram_kernel(
         grouped_codes,
         target_positions.astype(np.int64, copy=False),
         permutation_offsets,
-        channel_offsets,
+        prepared.group_offsets,
         seed_values,
         widths,
-        len(labels),
+        prepared.code_count,
     )
 
 
@@ -834,6 +913,7 @@ __all__ = [
     "circular_shift_stocks",
     "cross_stock_same_qty_pairs",
     "permute_sequence_labels",
+    "prepare_sequence_layout",
     "seq_neighbor_count_arrays",
     "seq_neighbor_counts",
     "sequence_neighbor_null_histograms",
