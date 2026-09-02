@@ -243,10 +243,19 @@ class PairReductionPlan:
             if str(getattr(params, "matching", "match_na")) == "match_na":
                 continue
             transform_logic = base_logic in TRANSFORM_PAIR_LOGICS
-            common = PairScoreSignature.from_parameters(
-                params,
-                include_price=(base_logic == "urgent_repost" or not transform_logic),
-            )
+            if base_logic == "response_template":
+                common = PairScoreSignature.from_parameters(
+                    params,
+                    quantity_component="residual",
+                    include_price=False,
+                )
+            else:
+                common = PairScoreSignature.from_parameters(
+                    params,
+                    include_price=(
+                        base_logic == "urgent_repost" or not transform_logic
+                    ),
+                )
             signatures.add(common)
             if transform_logic:
                 transforms.add(

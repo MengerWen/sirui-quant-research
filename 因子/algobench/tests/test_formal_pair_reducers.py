@@ -638,6 +638,18 @@ def test_minus_price_score_ignores_unobservable_price_lane():
     assert np.isnan(scored["price_similarity"].iloc[0])
 
 
+def test_response_template_plan_matches_shared_bank_pair_signature():
+    plan = PairReductionPlan.from_parameter_specs((("response_template", PARAMS),))
+
+    assert plan.signatures == (
+        PairScoreSignature.from_parameters(
+            PARAMS,
+            quantity_component="residual",
+            include_price=False,
+        ),
+    )
+
+
 def test_gated_price_component_fails_closed_when_unobservable():
     candidates = pd.DataFrame(
         {
