@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
 
+import pytest
 from algobench.formal_preregister_loader import load_count_proxy_registry
 
 
@@ -21,11 +23,10 @@ def _load_builder():
     return module
 
 
-def test_default_result_contract_uses_phase_overlay_and_frozen_family_sizes() -> None:
+def test_phase_result_contract_uses_frozen_family_sizes() -> None:
     builder = _load_builder()
     registry = load_count_proxy_registry(REGISTRY_PATH)
 
-    assert builder.DEFAULT_REGISTRY == REGISTRY_PATH
     assert len(registry.formal_factor_ids) == 515
     assert len(registry.diagnostic_factor_ids) == 5
     assert len(registry.factor_ids) == 520
@@ -38,3 +39,35 @@ def test_default_result_contract_uses_phase_overlay_and_frozen_family_sizes() ->
         "f141_cancel_phase_sharp_kernel_energy": 2,
         "f142_cancel_phase_cross_order_sharp_kernel_energy": 2,
     }
+
+
+def test_result_builder_requires_complete_full_history_interval_contract(
+    tmp_path: Path,
+) -> None:
+    builder = _load_builder()
+    contract = tmp_path / "INTERVAL_CONTRACT.json"
+    contract.write_text(
+        json.dumps(
+            {
+                "actual_start": "2025-01-02",
+                "actual_end": "2025-01-03",
+                "trading_date_count": 2,
+                "trading_dates": ["2025-01-02", "2025-01-03"],
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert builder._expected_interval_dates(
+        run_kind="full_history",
+        start="2025-01-02",
+        end="2026-06-30",
+        interval_contract_path=contract,
+    ) == ("2025-01-02", "2025-01-03")
+
+    with pytest.raises(ValueError, match="requires an interval contract"):
+        builder._expected_interval_dates(
+            run_kind="full_history",
+            start="2025-01-02",
+            end="2026-06-30",
+            interval_contract_path=None,
+        )

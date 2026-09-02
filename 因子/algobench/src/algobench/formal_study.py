@@ -64,7 +64,7 @@ def validate_count_proxy_study_contract(
     registry_path: str | Path,
     evaluation_config_path: str | Path,
 ) -> dict[str, object]:
-    """Fail closed when the 495-column registry drifts from Open5m labels."""
+    """Fail closed when the versioned proxy registry drifts from Open5m labels."""
 
     registry = load_count_proxy_registry(registry_path)
     evaluation_path = Path(evaluation_config_path).expanduser().resolve()

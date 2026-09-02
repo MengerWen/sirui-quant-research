@@ -55,7 +55,11 @@ from algobench.formal_evaluation_specs import (  # noqa: E402
     load_formal_evaluation_specs,
 )
 from algobench.formal_study import load_formal_study  # noqa: E402
-from algobench.formal_preregister_loader import load_preregister_document  # noqa: E402
+from algobench.formal_preregister_loader import (  # noqa: E402
+    load_count_proxy_registry,
+    load_preregister_document,
+    require_approved_formal_registry,
+)
 from algobench.formal_reference import load_formal_universe  # noqa: E402
 from algobench.paths import (  # noqa: E402
     DEFAULT_FORMAL_EVALUATION_CONFIG,
@@ -397,6 +401,14 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--allow-unapproved-research-canary",
+        action="store_true",
+        help=(
+            "permit an explicitly unapproved count-proxy registry only for "
+            "a one-day, no-label study subset"
+        ),
+    )
+    parser.add_argument(
         "--frozen-calibration-replay",
         action="store_true",
         help=(
@@ -504,6 +516,18 @@ def main(argv: list[str] | None = None) -> int:
     count_proxy_mode = registry_document.get("count_proxy_registry") is not None
     if count_proxy_mode and args.study_config is None:
         raise ValueError("count proxy registry requires --study-config")
+    if count_proxy_mode:
+        research_canary = bool(
+            args.allow_unapproved_research_canary
+            and args.start == args.end
+            and args.study_date_subset
+            and not args.build_labels
+            and args.interval_contract is None
+        )
+        require_approved_formal_registry(
+            load_count_proxy_registry(args.registry),
+            allow_unapproved_research_canary=research_canary,
+        )
     study = None
     interval = None
     interval_dates = False

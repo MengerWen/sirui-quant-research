@@ -2846,9 +2846,16 @@ class FormalFactorEngine:
                     lambda: build_cancel_phase_event_table(
                         artifacts.lifecycle,
                         artifacts.canonical_events,
+                        window_spec=self.config.window_spec,
                     ),
                     phase="proxy_context",
                 )
+                if phase_event_table.all_order_count != int(
+                    aggregation_context.window_count
+                ):
+                    raise ValueError(
+                        "cancel phase all-order denominator differs from aggregation"
+                    )
                 phase_bank = workspace.get_or_compute(
                     "cancel_phase_bank",
                     (
@@ -2860,7 +2867,7 @@ class FormalFactorEngine:
                     lambda: compute_cancel_phase_bank(
                         lag_ns=phase_event_table.lag_ns,
                         order_index=phase_event_table.order_index,
-                        all_order_count=int(aggregation_context.window_count),
+                        all_order_count=phase_event_table.all_order_count,
                     ),
                     phase="proxy_reduction",
                 )
@@ -2949,12 +2956,12 @@ class FormalFactorEngine:
                 "chain_shared_count": 1,
                 "impact_build_count": 1,
                 "context_schema_hash": _mapping_hash(ORDER_CONTEXT_IDS),
-                "cancel_phase_event_table_build_count": int(
-                    bool(self.count_proxy_registry.cancel_phase_specs)
-                ),
-                "cancel_phase_bank_build_count": int(
-                    bool(self.count_proxy_registry.cancel_phase_specs)
-                ),
+                "cancel_phase_event_table_build_count": workspace.cache_counts[
+                    "cancel_phase_event_table_cache_miss"
+                ],
+                "cancel_phase_bank_build_count": workspace.cache_counts[
+                    "cancel_phase_bank_cache_miss"
+                ],
                 "window_state_schema_hash": _mapping_hash(WINDOW_STATE_IDS),
                 "denominator_schema_hash": _mapping_hash(
                     {

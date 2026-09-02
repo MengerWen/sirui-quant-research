@@ -15,6 +15,7 @@ from .cancel_phase_registry import (
     CANCEL_PHASE_SHARP_KERNEL,
     expand_cancel_phase_specs,
 )
+from .formal_evaluation_specs import FactorWindowSpec
 
 
 LAG_TICK_NS = 10_000_000
@@ -67,6 +68,8 @@ class CancelPhaseEventTable:
 def build_cancel_phase_event_table(
     lifecycle: pd.DataFrame,
     canonical_events: pd.DataFrame,
+    *,
+    window_spec: FactorWindowSpec,
 ) -> CancelPhaseEventTable:
     """通过复合订单键一次性匹配窗口内合格撤单消息。"""
 
@@ -74,6 +77,8 @@ def build_cancel_phase_event_table(
         canonical_events, pd.DataFrame
     ):
         raise TypeError("cancel phase extraction requires DataFrame boundaries")
+    if not isinstance(window_spec, FactorWindowSpec):
+        raise TypeError("cancel phase extraction requires a FactorWindowSpec")
     lifecycle_required = {
         "channel_no",
         "order_id",
@@ -100,7 +105,7 @@ def build_cancel_phase_event_table(
     submit_ts = pd.to_datetime(lifecycle["submit_ts"], errors="raise")
     if submit_ts.isna().any():
         raise ValueError("cancel phase lifecycle contains missing submit timestamps")
-    submit_ns = submit_ts.astype("int64").to_numpy(dtype=np.int64, copy=True)
+    submit_ns = submit_ts.array.asi8.copy()
 
     eligible = lifecycle["count_eligible_pre"].to_numpy(dtype=bool, copy=True)
     conservation = lifecycle["conservation_ok"].to_numpy(dtype=bool, copy=True)
@@ -115,35 +120,37 @@ def build_cancel_phase_event_table(
     if np.any(inconsistent):
         raise ValueError("cancel phase lifecycle contract is internally inconsistent")
 
-    timestamp_sources: list[pd.Timestamp] = [
-        pd.Timestamp(value) for value in submit_ts if not pd.isna(value)
-    ]
     if not canonical_events.empty:
         canonical_ts = pd.to_datetime(canonical_events["ts"], errors="raise")
-        timestamp_sources.extend(
-            pd.Timestamp(value) for value in canonical_ts if not pd.isna(value)
-        )
+        if canonical_ts.isna().any():
+            raise ValueError("cancel phase canonical events contain missing timestamps")
     else:
-        canonical_ts = pd.Series([], dtype="datetime64[ns]")
-    if not timestamp_sources:
+        canonical_ts = pd.Series([], index=canonical_events.index, dtype="datetime64[ns]")
+    if submit_ts.empty and canonical_ts.empty:
         return CancelPhaseEventTable(
             np.empty(0, dtype=np.int64),
             np.empty(0, dtype=np.int64),
             0,
         )
-    days = {value.normalize() for value in timestamp_sources}
+    day_values = np.concatenate(
+        (
+            submit_ts.dt.normalize().array.asi8,
+            canonical_ts.dt.normalize().array.asi8,
+        )
+    )
+    days = np.unique(day_values)
     if len(days) != 1:
         raise ValueError("cancel phase extraction requires one stock-day")
-    day = next(iter(days))
-    window_start_ns = int((day + pd.Timedelta(hours=9, minutes=30)).value)
-    window_end_ns = int((day + pd.Timedelta(hours=9, minutes=35)).value)
+    day_ns = int(days[0])
+    window_start_ns = day_ns + _time_ns(window_spec.evidence_start)
+    window_end_ns = day_ns + _time_ns(window_spec.evidence_end_exclusive)
     submit_in_window = (submit_ns >= window_start_ns) & (submit_ns < window_end_ns)
     valid_lifecycle = eligible & observable & conservation & complete & ~has_anomaly & submit_in_window
     valid_positions = np.flatnonzero(valid_lifecycle).astype(np.int64, copy=False)
     all_order_count = int(len(valid_positions))
 
     cancel_kind = canonical_events["etype"].astype(str).eq("cancel").to_numpy()
-    cancel_ns_all = canonical_ts.astype("int64").to_numpy(dtype=np.int64, copy=True)
+    cancel_ns_all = canonical_ts.array.asi8.copy()
     cancel_in_window = (cancel_ns_all >= window_start_ns) & (
         cancel_ns_all < window_end_ns
     )
@@ -184,17 +191,29 @@ def build_cancel_phase_event_table(
     lags = cancel_ns_all[matched_cancel_positions] - submit_ns[matched_lifecycle_positions]
     if np.any(lags < 0):
         raise ValueError("cancel phase matched cancellation precedes its submission")
+    if np.any(lags % LAG_TICK_NS != 0):
+        raise ValueError("cancel phase lag must lie on the 10ms grid")
     in_age = (lags >= AGE_MIN_NS) & (lags < AGE_MAX_NS)
     lags = lags[in_age]
     matched_lifecycle_positions = matched_lifecycle_positions[in_age]
-    if np.any(lags % LAG_TICK_NS != 0):
-        raise ValueError("cancel phase lag must lie on the 10ms grid")
 
     order_indices = _stable_contiguous_codes(matched_lifecycle_positions)
     return CancelPhaseEventTable(
         np.ascontiguousarray(lags, dtype=np.int64),
         order_indices,
         all_order_count,
+    )
+
+
+def _time_ns(value) -> int:
+    return int(
+        (
+            value.hour * 3_600
+            + value.minute * 60
+            + value.second
+        )
+        * 1_000_000_000
+        + value.microsecond * 1_000
     )
 
 

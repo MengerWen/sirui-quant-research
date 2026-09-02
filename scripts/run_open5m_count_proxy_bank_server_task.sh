@@ -81,9 +81,11 @@ EXCLUDED_DATE_ARGS=()
 STUDY_DATE_ARGS=()
 INTERVAL_CONTRACT_ARGS=()
 LABEL_ARGS=(--build-labels)
+CANARY_APPROVAL_ARGS=()
 if [[ "$RUN_KIND" == canary ]]; then
   STUDY_DATE_ARGS=(--study-date-subset)
   LABEL_ARGS=(--no-build-labels)
+  CANARY_APPROVAL_ARGS=(--allow-unapproved-research-canary)
 fi
 if [[ "$RUN_KIND" == full_history ]]; then
   EXCLUDED_DATE_ARGS=(
@@ -129,6 +131,7 @@ python -u scripts/run_guarded.py \
     "${EXCLUDED_DATE_ARGS[@]}" \
     "${STUDY_DATE_ARGS[@]}" \
     "${INTERVAL_CONTRACT_ARGS[@]}" \
+    "${CANARY_APPROVAL_ARGS[@]}" \
     --workers 2 \
     --compute-workers 16 \
     --compute-queue-depth 32 \
@@ -168,6 +171,7 @@ python -u scripts/run_guarded.py \
     --start "$START_DATE" \
     --end "$END_DATE" \
     --registry "$PROXY_REGISTRY" \
+    "${INTERVAL_CONTRACT_ARGS[@]}" \
     --result-json "$OUTPUT_ROOT/evaluation/EVALUATION_RESULT.json"
 fi
 
@@ -181,6 +185,8 @@ python -u scripts/build_open5m_count_proxy_bank_result.py \
   --start "$START_DATE" \
   --end "$END_DATE" \
   --registry "$PROXY_REGISTRY" \
+  "${INTERVAL_CONTRACT_ARGS[@]}" \
+  "${CANARY_APPROVAL_ARGS[@]}" \
   --expected-frozen-gate-bundle-hash "$FROZEN_GATE_BUNDLE_HASH" \
   --result-json "$OUTPUT_ROOT/FORMAL_STUDY_RESULT.json"
 

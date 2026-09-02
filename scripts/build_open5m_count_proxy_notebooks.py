@@ -26,7 +26,6 @@ from algobench.formal_preregister_loader import (  # noqa: E402
 )
 
 
-DEFAULT_REGISTRY = REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_cancel_phase_v1.yaml"
 DEFAULT_OUTPUT = REPO_ROOT / "因子/algobench/research/新factors_open5m_cancel_phase_v1"
 LAYER_DIRECTORIES = {
     "L1": "第一层_L1_老scorer计数侧投影",
@@ -242,7 +241,7 @@ def build_notebook(
 
 def generate_notebooks(
     *,
-    registry_path: str | Path = DEFAULT_REGISTRY,
+    registry_path: str | Path,
     output_root: str | Path = DEFAULT_OUTPUT,
     kernel_name: str = "rq",
     refresh: bool = False,
@@ -338,7 +337,7 @@ def generate_notebooks(
 
 def _parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
+    parser.add_argument("--registry", type=Path, required=True)
     parser.add_argument("--output-root", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--kernel-name", default="rq")
     parser.add_argument("--refresh", action="store_true")

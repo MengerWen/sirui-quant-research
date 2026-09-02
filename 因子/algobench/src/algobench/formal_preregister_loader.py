@@ -121,6 +121,27 @@ class CountProxyRegistry:
         return (*self.formal_factor_ids, *self.diagnostic_factor_ids)
 
 
+def require_approved_formal_registry(
+    registry: CountProxyRegistry,
+    *,
+    allow_unapproved_research_canary: bool = False,
+) -> None:
+    """Keep an explicitly unapproved calibration out of formal publication."""
+
+    calibration = registry.consensus_calibration
+    if calibration is None or not calibration.unapproved_default:
+        return
+    if (
+        allow_unapproved_research_canary
+        and calibration.calibration_status == "research_canary"
+    ):
+        return
+    raise ValueError(
+        "count proxy registry contains an unapproved research canary; "
+        "formal evaluation and publication require an approved registry"
+    )
+
+
 def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
     """Load and expand one versioned Open5m count-proxy declaration."""
 

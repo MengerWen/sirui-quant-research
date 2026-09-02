@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -16,6 +16,7 @@ from algobench.formal_preregister_loader import (
     apply_study_exclusions,
     load_count_proxy_registry,
     load_preregister_document,
+    require_approved_formal_registry,
 )
 from algobench.formal_study import load_formal_study, validate_count_proxy_study_contract
 
@@ -32,6 +33,59 @@ EVALUATION = (
     / "configs"
     / "formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
 )
+
+
+def _copy_registry_base_chain(tmp_path: Path) -> Path:
+    plan = REPO_ROOT / "PLAN"
+    original = tmp_path / "factor_preregister_intraday_open5m_2025_2026h1_v1.yaml"
+    feasibility = tmp_path / "factor_preregister_2026q2_intraday_feasibility_v4.yaml"
+    root_registry = tmp_path / "factor_preregister.yaml"
+    local_v2 = tmp_path / "base_v2.yaml"
+    local_v3 = tmp_path / "base_v3.yaml"
+    shutil.copyfile(plan / "factor_preregister.yaml", root_registry)
+    feasibility_document = yaml.safe_load(
+        (plan / "factor_preregister_2026q2_intraday_feasibility_v4.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    feasibility_document["base_registry"] = root_registry.name
+    feasibility.write_text(
+        yaml.safe_dump(feasibility_document, allow_unicode=True, sort_keys=False),
+        encoding="utf-8",
+    )
+    original_document = yaml.safe_load(
+        (plan / "factor_preregister_intraday_open5m_2025_2026h1_v1.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    original_document["base_registry"] = feasibility.name
+    original.write_text(
+        yaml.safe_dump(original_document, allow_unicode=True, sort_keys=False),
+        encoding="utf-8",
+    )
+    v2_document = yaml.safe_load(
+        (plan / "factor_preregister_intraday_open5m_count_proxy_v2.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    v2_document["base_registry"] = original.name
+    local_v2.write_text(
+        yaml.safe_dump(v2_document, allow_unicode=True, sort_keys=False),
+        encoding="utf-8",
+    )
+    v3_document = yaml.safe_load(
+        (plan / "factor_preregister_intraday_open5m_count_proxy_v3.yaml").read_text(
+            encoding="utf-8"
+        )
+    )
+    v3_document["base_registry"] = local_v2.name
+    local_v3.write_text(
+        yaml.safe_dump(v3_document, allow_unicode=True, sort_keys=False),
+        encoding="utf-8",
+    )
+    return local_v3
+
+
 STUDY = (
     REPO_ROOT
     / "因子"
@@ -173,6 +227,16 @@ def test_cancel_phase_overlay_expands_the_exact_frozen_inventory() -> None:
     assert tuple(parse_cancel_phase_column(value) for value in phase_ids) == specs
 
 
+def test_unapproved_scheme_b_registry_is_research_canary_only() -> None:
+    registry = load_count_proxy_registry(CANCEL_PHASE_REGISTRY)
+
+    with pytest.raises(ValueError, match="unapproved research canary"):
+        require_approved_formal_registry(registry)
+    require_approved_formal_registry(
+        registry, allow_unapproved_research_canary=True
+    )
+
+
 @pytest.mark.parametrize(
     "invalid",
     [
@@ -188,17 +252,7 @@ def test_cancel_phase_parser_fails_closed_for_non_contract_names(invalid: str) -
 
 
 def test_cancel_phase_overlay_hash_binds_the_base_registry_bytes(tmp_path: Path) -> None:
-    base_path = REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v3.yaml"
-    base_document = yaml.safe_load(base_path.read_text(encoding="utf-8"))
-    base_document["base_registry"] = os.path.relpath(
-        REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v2.yaml",
-        tmp_path,
-    ).replace("\\", "/")
-    temporary_base = tmp_path / "base_v3.yaml"
-    temporary_base.write_text(
-        yaml.safe_dump(base_document, allow_unicode=True, sort_keys=False),
-        encoding="utf-8",
-    )
+    temporary_base = _copy_registry_base_chain(tmp_path)
     overlay_document = yaml.safe_load(CANCEL_PHASE_REGISTRY.read_text(encoding="utf-8"))
     overlay_document["base_registry"] = temporary_base.name
     temporary_overlay = tmp_path / "overlay.yaml"
@@ -230,10 +284,8 @@ def test_cancel_phase_overlay_rejects_contract_drift(
     value: object,
 ) -> None:
     document = yaml.safe_load(CANCEL_PHASE_REGISTRY.read_text(encoding="utf-8"))
-    document["base_registry"] = os.path.relpath(
-        REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v3.yaml",
-        tmp_path,
-    ).replace("\\", "/")
+    local_v3 = _copy_registry_base_chain(tmp_path)
+    document["base_registry"] = local_v3.name
     target: object = document["cancel_phase_registry"]
     for key in path[:-1]:
         target = target[key]  # type: ignore[index]

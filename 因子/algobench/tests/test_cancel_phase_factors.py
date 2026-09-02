@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from datetime import time
 
 import numpy as np
 import pandas as pd
@@ -16,9 +17,19 @@ from algobench.cancel_phase_registry import (
     expand_cancel_phase_specs,
     render_cancel_phase_column,
 )
+from algobench.formal_evaluation_specs import FactorWindowSpec
 
 
 TICK_NS = 10_000_000
+WINDOW = FactorWindowSpec(
+    window_id="open5m_v1",
+    market="SZSE",
+    output_token="win_0930_0935",
+    evidence_start=time(9, 30),
+    evidence_end_exclusive=time(9, 35),
+    preopen_context="include",
+    spec_hash="test_open5m_window",
+)
 
 
 def _score_map(
@@ -302,12 +313,99 @@ def test_finite_sample_negative_values_are_preserved() -> None:
 
 
 def test_single_cycle_burst_does_not_create_cross_cycle_evidence() -> None:
-    lag_ms = [1010] * 12
-    scores = _score_map(lag_ms, list(range(12)), all_order_count=12)
+    burst = [1010] * 40
+    background = [
+        cycle * 500 + phase * 10
+        for cycle in range(3, 10)
+        for phase in range(50)
+    ]
+    lag_ms = [*burst, *background]
+    scores = _score_map(
+        lag_ms, list(range(len(lag_ms))), all_order_count=len(lag_ms)
+    )
 
-    assert _score(scores, "f136_", 500, "heat_20ms") == pytest.approx(1.0)
-    assert math.isnan(_score(scores, "f137_", 500, "heat_20ms"))
-    assert math.isnan(_score(scores, "f138_", 500, "heat_20ms"))
+    cke = _score(scores, "f136_", 500, "heat_20ms")
+    ccc = _score(scores, "f137_", 500, "heat_20ms")
+    assert cke > 0.0
+    assert abs(ccc) < 0.01
+    assert cke > ccc
+
+
+@pytest.mark.parametrize("peak_count", [1, 2, 3, 5, 7])
+def test_equal_k_peak_templates_match_the_cross_cycle_pair_oracle(
+    peak_count: int,
+) -> None:
+    phase_ticks = np.rint(
+        np.arange(peak_count, dtype=np.float64) * 50.0 / peak_count
+    ).astype(np.int64)
+    lag_ms = [
+        cycle * 500 + int(phase) * 10
+        for cycle in range(2, 10)
+        for phase in phase_ticks
+    ]
+    cycles = np.asarray(lag_ms) // 500
+    scores = _score_map(
+        lag_ms, list(range(len(lag_ms))), all_order_count=len(lag_ms)
+    )
+
+    assert _score(scores, "f137_", 500, "heat_20ms") == pytest.approx(
+        _pair_oracle(
+            lag_ms,
+            period_ms=500,
+            kernel_name="heat_20ms",
+            keep_pair=lambda left, right: cycles[left] != cycles[right],
+        ),
+        abs=1e-12,
+    )
+
+
+def test_random_whole_cycle_rotations_remove_cross_cycle_coherence() -> None:
+    random = np.random.default_rng(20260902)
+    values: list[float] = []
+    for _ in range(200):
+        phase_ticks = random.integers(0, 50, size=8)
+        lag_ms = [
+            cycle * 500 + int(phase) * 10
+            for cycle, phase in zip(range(2, 10), phase_ticks, strict=True)
+            for _ in range(4)
+        ]
+        scores = _score_map(
+            lag_ms, list(range(len(lag_ms))), all_order_count=len(lag_ms)
+        )
+        values.append(_score(scores, "f137_", 500, "heat_20ms"))
+
+    assert abs(float(np.mean(values))) < 0.02
+
+
+def test_fixed_total_mass_dilutes_as_equal_peak_count_grows() -> None:
+    event_count = 60
+    energies: list[float] = []
+    for peak_count in range(1, 11):
+        peak_ticks = np.rint(
+            np.arange(peak_count, dtype=np.float64) * 50.0 / peak_count
+        ).astype(np.int64)
+        phase_ticks = np.resize(peak_ticks, event_count)
+        lag_ms = (1000 + phase_ticks * 10).tolist()
+        scores = _score_map(
+            lag_ms,
+            list(range(event_count)),
+            all_order_count=event_count,
+        )
+        energy = _score(scores, "f136_", 500, "heat_20ms")
+        assert energy == pytest.approx(
+            _pair_oracle(
+                lag_ms,
+                period_ms=500,
+                kernel_name="heat_20ms",
+                keep_pair=lambda _left, _right: True,
+            ),
+            abs=1e-12,
+        )
+        energies.append(energy)
+
+    assert energies[0] == pytest.approx(1.0)
+    assert energies[-1] < 0.05
+    assert float(np.mean(energies[5:])) < float(np.mean(energies[:5]))
 
 
 def test_repeated_multimodal_template_is_positive_across_cycles() -> None:
@@ -392,7 +490,9 @@ def test_event_table_extracts_each_eligible_message_once_with_composite_keys() -
         }
     )
 
-    table = build_cancel_phase_event_table(lifecycle, cancel_rows)
+    table = build_cancel_phase_event_table(
+        lifecycle, cancel_rows, window_spec=WINDOW
+    )
 
     assert isinstance(table, CancelPhaseEventTable)
     assert table.all_order_count == 3
@@ -425,12 +525,43 @@ def test_event_table_fails_closed_for_off_grid_or_inconsistent_lifecycle() -> No
     )
 
     with pytest.raises(ValueError, match="10ms grid"):
-        build_cancel_phase_event_table(lifecycle, off_grid)
+        build_cancel_phase_event_table(
+            lifecycle, off_grid, window_spec=WINDOW
+        )
 
     inconsistent = lifecycle.copy()
     inconsistent.loc[0, "anomaly_reasons"] = ["quantity_error"]
     with pytest.raises(ValueError, match="lifecycle contract"):
-        build_cancel_phase_event_table(inconsistent, off_grid.iloc[0:0])
+        build_cancel_phase_event_table(
+            inconsistent, off_grid.iloc[0:0], window_spec=WINDOW
+        )
+
+
+def test_event_table_rejects_missing_timestamps_and_off_grid_lags_outside_age_band() -> None:
+    lifecycle = pd.DataFrame(
+        [_lifecycle_row(1, 7, "2026-09-01 09:30:01")]
+    )
+    missing = pd.DataFrame(
+        {
+            "channel_no": [1],
+            "order_id": [7],
+            "etype": ["cancel"],
+            "ts": [pd.NaT],
+        }
+    )
+    with pytest.raises(ValueError, match="missing timestamps"):
+        build_cancel_phase_event_table(
+            lifecycle, missing, window_spec=WINDOW
+        )
+
+    off_grid_outside_age = missing.copy()
+    off_grid_outside_age["ts"] = [
+        pd.Timestamp("2026-09-01 09:30:01.505")
+    ]
+    with pytest.raises(ValueError, match="10ms grid"):
+        build_cancel_phase_event_table(
+            lifecycle, off_grid_outside_age, window_spec=WINDOW
+        )
 
 
 def test_bank_reuses_kernel_cycle_spectra_and_bounds_order_blocks(

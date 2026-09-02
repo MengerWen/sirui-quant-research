@@ -52,17 +52,17 @@ def test_renderer_freezes_every_business_input_and_fresh_root_guard() -> None:
         revision=REVISION,
         output_root=output,
         scratch_root=scratch,
-        run_kind="q2",
+        run_kind="canary",
         start="2026-04-01",
-        end="2026-06-30",
+        end="2026-04-01",
     )
     for exact in (
         f"EXPECTED_REVISION={REVISION}",
         f"OUTPUT_ROOT={output}",
         f"SCRATCH_ROOT={scratch}",
-        "RUN_KIND=q2",
+        "RUN_KIND=canary",
         "START_DATE=2026-04-01",
-        "END_DATE=2026-06-30",
+        "END_DATE=2026-04-01",
         f"RESULT_JSON={output}/FORMAL_STUDY_RESULT.json",
         "open5m_count_proxy_factor_matrix_v2.yaml",
         "formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml",
@@ -96,6 +96,10 @@ def test_renderer_freezes_every_business_input_and_fresh_root_guard() -> None:
             "disjoint",
         ),
         ({"end": "2026-04-02"}, "requires interval"),
+        (
+            {"run_kind": "q2", "end": "2026-06-30"},
+            "unapproved research canary",
+        ),
     ],
 )
 def test_renderer_rejects_unsafe_or_unfrozen_inputs(changes, match) -> None:
@@ -144,12 +148,14 @@ def test_server_runner_is_valid_sequential_guarded_shell() -> None:
     assert "fuse*|nfs*|cifs|smb3" in text
     assert "--no-build-labels" in text
     assert "--study-date-subset" in text
+    assert "--allow-unapproved-research-canary" in text
     assert 'if [[ "$RUN_KIND" == full_history ]]' in text
     assert "audit_intraday_interval_quote_ticks.py" not in text
     assert "prepare_open5m_count_proxy_history_contract.py" in text
     assert 'INTERVAL_CONTRACT_ARGS=(--interval-contract "$INTERVAL_CONTRACT")' in text
     assert '"${INTERVAL_CONTRACT_ARGS[@]}"' in text
     assert text.count('--registry "$PROXY_REGISTRY"') == 4
+    assert text.count('"${INTERVAL_CONTRACT_ARGS[@]}"') == 3
     assert "factor_preregister_intraday_open5m_cancel_phase_v1.yaml" in text
     assert "output/cancel_phase" not in text
     assert "FULL_HISTORY_COMPLETENESS_SHA256" in text
@@ -191,6 +197,7 @@ def test_resume_server_runner_reuses_exact_completed_shards() -> None:
     assert text.count("--lock-name heavy_task") == 2
     assert text.count("--watchdog-check-interval 30") == 2
     assert text.count('--registry "$PROXY_REGISTRY"') == 3
+    assert text.count('--interval-contract "$INTERVAL_CONTRACT"') == 3
     assert "factor_preregister_intraday_open5m_cancel_phase_v1.yaml" in text
     assert "output/cancel_phase" not in text
     assert text.index("run_formal_panel.py") < text.index(
@@ -411,6 +418,8 @@ def test_result_builder_only_completes_a_fully_validated_run(tmp_path: Path) -> 
         end="2026-04-01",
         result_json=root / "FORMAL_STUDY_RESULT.json",
         observed_revision=REVISION,
+        registry_path=REGISTRY_PATH,
+        allow_unapproved_research_canary=True,
     )
     payload = json.loads(result.read_text(encoding="utf-8"))
     assert payload["status"] == "complete"
@@ -448,6 +457,8 @@ def test_result_builder_refuses_missing_heavy_task_lock_without_result(
             end="2026-04-01",
             result_json=result,
             observed_revision=REVISION,
+            registry_path=REGISTRY_PATH,
+            allow_unapproved_research_canary=True,
         )
     assert not result.exists()
 
@@ -470,6 +481,8 @@ def test_result_builder_enforces_six_minute_canary_limit(tmp_path: Path) -> None
             end="2026-04-01",
             result_json=result,
             observed_revision=REVISION,
+            registry_path=REGISTRY_PATH,
+            allow_unapproved_research_canary=True,
         )
     assert not result.exists()
 
@@ -506,4 +519,6 @@ def test_result_builder_rejects_gate_or_scope_drift(
             end="2026-04-01",
             result_json=root / "FORMAL_STUDY_RESULT.json",
             observed_revision=REVISION,
+            registry_path=REGISTRY_PATH,
+            allow_unapproved_research_canary=True,
         )

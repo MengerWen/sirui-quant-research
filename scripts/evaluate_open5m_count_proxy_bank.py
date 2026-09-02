@@ -31,6 +31,7 @@ from algobench.formal_artifact_commit import (  # noqa: E402
 from algobench.formal_preregister_loader import (  # noqa: E402
     CountProxyRegistry,
     load_count_proxy_registry,
+    require_approved_formal_registry,
 )
 from algobench.interday_count_comparison import (  # noqa: E402
     ComparisonPeriod,
@@ -40,9 +41,6 @@ from algobench.interday_count_comparison import (  # noqa: E402
 
 
 SCHEMA_VERSION = "open5m-count-proxy-evaluation-v2"
-REGISTRY_PATH = (
-    REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_cancel_phase_v1.yaml"
-)
 MIN_NAMES = 30
 RUN_PERIODS = {
     "canary": ("2026-04-01", "2026-04-01"),
@@ -134,7 +132,8 @@ def run_evaluation(
     start: str,
     end: str,
     result_json: str | Path,
-    registry_path: str | Path = REGISTRY_PATH,
+    registry_path: str | Path,
+    interval_contract_path: str | Path | None = None,
 ) -> Path:
     """Load committed factor blocks and labels, then publish IC artifacts."""
 
@@ -155,10 +154,19 @@ def run_evaluation(
         raise ValueError("result_json must be directly inside output_root")
 
     registry = load_count_proxy_registry(registry_path)
+    require_approved_formal_registry(registry)
     panel_days = _discover_block_days(source, registry)
     selected = tuple(sorted(day for day in panel_days if start <= day <= end))
     if not selected:
         raise ValueError("no committed factor block days found")
+    expected_dates = _expected_interval_dates(
+        run_kind=run_kind,
+        start=start,
+        end=end,
+        interval_contract_path=interval_contract_path,
+    )
+    if expected_dates is not None and selected != expected_dates:
+        raise ValueError("committed factor block days differ from interval contract")
     label_dir = source / "intraday_labels" / registry.label_family_id / "shards"
     label_paths = _dated_parquets(label_dir)
     missing_labels = sorted(set(selected).difference(label_paths))
@@ -232,6 +240,39 @@ def _discover_block_days(
         if match and (path / "manifest.json").is_file():
             result[match.group(1)] = path
     return result
+
+
+def _expected_interval_dates(
+    *,
+    run_kind: str,
+    start: str,
+    end: str,
+    interval_contract_path: str | Path | None,
+) -> tuple[str, ...] | None:
+    if run_kind != "full_history":
+        if interval_contract_path is not None:
+            raise ValueError("interval contract is valid only for full_history")
+        return None
+    if interval_contract_path is None:
+        raise ValueError("full_history requires an interval contract")
+    path = Path(interval_contract_path).expanduser().resolve()
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, Mapping):
+        raise ValueError("interval contract root must be an object")
+    dates = payload.get("trading_dates")
+    if not isinstance(dates, list) or not dates:
+        raise ValueError("interval contract has no trading_dates")
+    expected = tuple(str(value) for value in dates)
+    if (
+        len(expected) != len(set(expected))
+        or tuple(sorted(expected)) != expected
+        or payload.get("actual_start") != expected[0]
+        or payload.get("actual_end") != expected[-1]
+        or payload.get("trading_date_count") != len(expected)
+        or any(not start <= day <= end for day in expected)
+    ):
+        raise ValueError("interval contract trading dates are inconsistent")
+    return expected
 
 
 def _read_factor_day(root: Path, registry: CountProxyRegistry) -> pd.DataFrame:
@@ -329,6 +370,8 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--start", required=True)
     parser.add_argument("--end", required=True)
     parser.add_argument("--result-json", type=Path, required=True)
+    parser.add_argument("--registry", type=Path, required=True)
+    parser.add_argument("--interval-contract", type=Path)
     return parser.parse_args()
 
 
@@ -341,6 +384,8 @@ def main() -> int:
         start=args.start,
         end=args.end,
         result_json=args.result_json,
+        registry_path=args.registry,
+        interval_contract_path=args.interval_contract,
     )
     print(json.dumps({"status": "success", "result_json": str(result)}))
     return 0

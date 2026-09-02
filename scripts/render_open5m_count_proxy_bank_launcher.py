@@ -49,6 +49,11 @@ def render_launcher(
         raise ValueError("revision must be a full 40-character lowercase Git SHA")
     if run_kind not in RUN_PERIODS:
         raise ValueError(f"unsupported run kind: {run_kind}")
+    if run_kind != "canary":
+        raise ValueError(
+            "the configured registry is an unapproved research canary; "
+            "q2/full_history launch requires a user-approved registry"
+        )
     expected = RUN_PERIODS[run_kind]
     if (start, end) != expected:
         raise ValueError(f"{run_kind} requires interval {expected[0]}..{expected[1]}")

@@ -307,6 +307,8 @@ class ScoringWorkspace:
             "window_state_vector",
             "purpose_factor_bank",
             "formal_proxy_bank",
+            "cancel_phase_event_table",
+            "cancel_phase_bank",
         )
         result = {
             f"{namespace}_cache_{outcome}": int(

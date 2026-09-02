@@ -21,13 +21,13 @@ if str(ALGOBENCH_SRC) not in sys.path:
     sys.path.insert(0, str(ALGOBENCH_SRC))
 
 from algobench.cancel_phase_registry import CANCEL_PHASE_FAMILY_SIZES
-from algobench.formal_preregister_loader import load_count_proxy_registry
+from algobench.formal_preregister_loader import (
+    load_count_proxy_registry,
+    require_approved_formal_registry,
+)
 
 
 SCHEMA_VERSION = "open5m-count-proxy-study-result-v3"
-DEFAULT_REGISTRY = (
-    REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_cancel_phase_v1.yaml"
-)
 DEFAULT_FROZEN_GATE_BUNDLE_HASH = (
     "809263ff18aba5e75f5a8843720d31ff3938f5b52c0a512d502b92cc5faf1004"
 )
@@ -49,8 +49,10 @@ def build_result(
     end: str,
     result_json: str | Path,
     observed_revision: str | None = None,
-    registry_path: str | Path = DEFAULT_REGISTRY,
+    registry_path: str | Path,
     expected_frozen_gate_bundle_hash: str = DEFAULT_FROZEN_GATE_BUNDLE_HASH,
+    interval_contract_path: str | Path | None = None,
+    allow_unapproved_research_canary: bool = False,
 ) -> Path:
     if not re.fullmatch(r"[0-9a-f]{40}", expected_revision):
         raise ValueError("expected_revision must be a full lowercase Git SHA")
@@ -65,6 +67,12 @@ def build_result(
     if revision != expected_revision:
         raise ValueError("business revision differs from the expected revision")
     registry = load_count_proxy_registry(registry_path)
+    require_approved_formal_registry(
+        registry,
+        allow_unapproved_research_canary=(
+            allow_unapproved_research_canary and run_kind == "canary"
+        ),
+    )
     family_counts = phase_family_counts(registry)
     expected_gate_hash = str(expected_frozen_gate_bundle_hash).strip().lower()
     if not re.fullmatch(r"[0-9a-f]{64}", expected_gate_hash):
@@ -108,6 +116,7 @@ def build_result(
             "run_kind": run_kind,
             "start": start,
             "end": end,
+            "registry_hash": registry.registry_hash,
             "factor_count": len(registry.factor_ids),
             "min_names": 30,
         }
@@ -190,6 +199,16 @@ def build_result(
         panel_telemetry.append(payload)
     if not panel_days:
         raise ValueError("no panel days fall inside the requested interval")
+    expected_panel_days = _expected_interval_dates(
+        run_kind=run_kind,
+        start=start,
+        end=end,
+        interval_contract_path=interval_contract_path,
+    )
+    if expected_panel_days is not None and tuple(panel_days) != expected_panel_days:
+        raise ValueError("panel days differ from interval contract")
+    if evaluation is not None and evaluation.get("day_count") != len(panel_days):
+        raise ValueError("evaluation day count differs from panel days")
     quantity_rejected = sum(
         int(payload.get("pair_qty_gate_rejected_count", 0))
         for payload in panel_telemetry
@@ -339,6 +358,36 @@ def phase_family_counts(registry) -> dict[str, int]:
     return counts
 
 
+def _expected_interval_dates(
+    *,
+    run_kind: str,
+    start: str,
+    end: str,
+    interval_contract_path: str | Path | None,
+) -> tuple[str, ...] | None:
+    if run_kind != "full_history":
+        if interval_contract_path is not None:
+            raise ValueError("interval contract is valid only for full_history")
+        return None
+    if interval_contract_path is None:
+        raise ValueError("full_history requires an interval contract")
+    payload = _read_json(Path(interval_contract_path).expanduser().resolve())
+    dates = payload.get("trading_dates")
+    if not isinstance(dates, list) or not dates:
+        raise ValueError("interval contract has no trading_dates")
+    expected = tuple(str(value) for value in dates)
+    if (
+        len(expected) != len(set(expected))
+        or tuple(sorted(expected)) != expected
+        or payload.get("actual_start") != expected[0]
+        or payload.get("actual_end") != expected[-1]
+        or payload.get("trading_date_count") != len(expected)
+        or any(not start <= day <= end for day in expected)
+    ):
+        raise ValueError("interval contract trading dates are inconsistent")
+    return expected
+
+
 def _observed_modes(telemetry: Mapping[str, object]) -> dict[str, object]:
     pair = telemetry.get("pair_execution_plan", {})
     fingerprint = telemetry
@@ -440,7 +489,12 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--run-kind", choices=tuple(RUN_PERIODS), required=True)
     parser.add_argument("--start", required=True)
     parser.add_argument("--end", required=True)
-    parser.add_argument("--registry", type=Path, default=DEFAULT_REGISTRY)
+    parser.add_argument("--registry", type=Path, required=True)
+    parser.add_argument("--interval-contract", type=Path)
+    parser.add_argument(
+        "--allow-unapproved-research-canary",
+        action="store_true",
+    )
     parser.add_argument(
         "--expected-frozen-gate-bundle-hash",
         default=DEFAULT_FROZEN_GATE_BUNDLE_HASH,
@@ -462,6 +516,10 @@ def main() -> int:
         registry_path=args.registry,
         expected_frozen_gate_bundle_hash=(
             args.expected_frozen_gate_bundle_hash
+        ),
+        interval_contract_path=args.interval_contract,
+        allow_unapproved_research_canary=(
+            args.allow_unapproved_research_canary
         ),
     )
     print(json.dumps({"status": "complete", "result_json": str(result)}))

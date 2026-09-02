@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 from pathlib import Path
+import sys
 
 import numpy as np
 import pandas as pd
@@ -149,3 +151,76 @@ def test_overlay_metadata_uses_the_shared_ic_pipeline_for_all_520_columns() -> N
     assert set(summary["record_id"]) == set(registry.factor_ids)
     missing = daily.loc[daily["record_id"].eq(registry.formal_factor_ids[-24])]
     assert missing[["pearson_ic", "rank_ic"]].isna().all(axis=None)
+
+
+def test_cli_forwards_registry_and_interval_contract(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    captured: dict[str, object] = {}
+
+    def fake_run_evaluation(**kwargs):
+        captured.update(kwargs)
+        return tmp_path / "evaluation" / "EVALUATION_RESULT.json"
+
+    monkeypatch.setattr(MODULE, "run_evaluation", fake_run_evaluation)
+    contract = tmp_path / "INTERVAL_CONTRACT.json"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            str(SCRIPT),
+            "--panel-root",
+            str(tmp_path / "panel"),
+            "--output-root",
+            str(tmp_path / "evaluation"),
+            "--run-kind",
+            "full_history",
+            "--start",
+            "2025-01-02",
+            "--end",
+            "2026-06-30",
+            "--registry",
+            str(CANCEL_PHASE_REGISTRY),
+            "--interval-contract",
+            str(contract),
+            "--result-json",
+            str(tmp_path / "evaluation" / "EVALUATION_RESULT.json"),
+        ],
+    )
+
+    assert MODULE.main() == 0
+    assert captured["registry_path"] == CANCEL_PHASE_REGISTRY
+    assert captured["interval_contract_path"] == contract
+    assert json.loads(capsys.readouterr().out)["status"] == "success"
+
+
+def test_full_history_expected_dates_fail_closed(tmp_path: Path) -> None:
+    contract = tmp_path / "INTERVAL_CONTRACT.json"
+    contract.write_text(
+        json.dumps(
+            {
+                "actual_start": "2025-01-02",
+                "actual_end": "2025-01-03",
+                "trading_date_count": 2,
+                "trading_dates": ["2025-01-02", "2025-01-03"],
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert MODULE._expected_interval_dates(
+        run_kind="full_history",
+        start="2025-01-02",
+        end="2026-06-30",
+        interval_contract_path=contract,
+    ) == ("2025-01-02", "2025-01-03")
+
+    payload = json.loads(contract.read_text(encoding="utf-8"))
+    payload["trading_date_count"] = 1
+    contract.write_text(json.dumps(payload), encoding="utf-8")
+    with pytest.raises(ValueError, match="inconsistent"):
+        MODULE._expected_interval_dates(
+            run_kind="full_history",
+            start="2025-01-02",
+            end="2026-06-30",
+            interval_contract_path=contract,
+        )

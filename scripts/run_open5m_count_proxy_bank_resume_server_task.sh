@@ -135,6 +135,7 @@ python -u scripts/run_guarded.py \
     --start "$START_DATE" \
     --end "$END_DATE" \
     --registry "$PROXY_REGISTRY" \
+    --interval-contract "$INTERVAL_CONTRACT" \
     --result-json "$OUTPUT_ROOT/evaluation/EVALUATION_RESULT.json"
 
 test ! -e "$OUTPUT_ROOT/output/pair_candidates"
@@ -147,6 +148,7 @@ python -u scripts/build_open5m_count_proxy_bank_result.py \
   --start "$START_DATE" \
   --end "$END_DATE" \
   --registry "$PROXY_REGISTRY" \
+  --interval-contract "$INTERVAL_CONTRACT" \
   --expected-frozen-gate-bundle-hash "$FROZEN_GATE_BUNDLE_HASH" \
   --result-json "$OUTPUT_ROOT/FORMAL_STUDY_RESULT.json"
 
