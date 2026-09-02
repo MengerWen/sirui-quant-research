@@ -61,6 +61,7 @@ def test_runner_records_all_eight_stages_with_monotonic_clock() -> None:
     assert "peak_rss_bytes" in text
     assert "read_bytes" in text and "write_bytes" in text
     assert "l2_queries_per_table" in text
+    assert "iter_raw_day_by_code" in text
 
 
 def test_runner_query_plan_is_frozen_to_szse_universe_and_minimal_columns() -> None:

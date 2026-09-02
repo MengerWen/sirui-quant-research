@@ -76,7 +76,7 @@ from algobench.new_factor_prescreen_registry import (  # noqa: E402
 )
 from render_open5m_new_factor_prescreen_report import render_report  # noqa: E402
 from snapshot.events import build_event_stream  # noqa: E402
-from snapshot.query_plan import QueryPlan, load_raw_day  # noqa: E402
+from snapshot.query_plan import QueryPlan, iter_raw_day_by_code  # noqa: E402
 
 
 RUNNER_SCHEMA_VERSION = "new-factor-prescreen-runner-v1"
@@ -908,47 +908,80 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     universe_codes = _load_benchmark_universe(args.date)
     universe_hash = hashlib.sha256("\n".join(universe_codes).encode()).hexdigest()
 
-    with recorder.stage("l2_query_extract") as counts:
-        plan = build_prescreen_query_plan(
-            day=args.date,
-            codes=universe_codes,
-            table_parallelism=int(performance["resources"]["table_parallelism"]),
-        )
-        raw = load_raw_day(
-            plan,
-            backend="pyarrow",
-            arrow_threads=int(performance["resources"]["parser_threads_per_query"]),
-            telemetry_sink=telemetry.append,
-        )
-        raw_by_code = {code: raw.for_code(code) for code in raw.codes}
-        counts["output_rows"] = sum(
-            len(frame) for frames in raw_by_code.values() for frame in frames
-        )
+    plan = build_prescreen_query_plan(
+        day=args.date,
+        codes=universe_codes,
+        table_parallelism=int(performance["resources"]["table_parallelism"]),
+    )
+    specs = load_formal_evaluation_specs(
+        REPO_ROOT
+        / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
+    )
+    orders_parts: list[pd.DataFrame] = []
+    artifact_futures = []
+    workers = int(performance["resources"]["cpu_quota"])
+    if os.name == "nt":
+        raise RuntimeError("formal prescreen streaming execution requires Linux fork workers")
+    context = multiprocessing.get_context("fork")
+    with ProcessPoolExecutor(
+        max_workers=workers,
+        mp_context=context,
+    ) as executor:
+        with recorder.stage("l2_query_extract") as counts:
+            raw_rows = 0
+            for raw_code in iter_raw_day_by_code(
+                plan,
+                backend="pyarrow",
+                arrow_threads=int(
+                    performance["resources"]["parser_threads_per_query"]
+                ),
+                telemetry_sink=telemetry.append,
+            ):
+                raw_frames = (raw_code.order, raw_code.trade, raw_code.cancel)
+                raw_rows += sum(len(frame) for frame in raw_frames)
+                normalized = _normalize_orders([raw_code.order], args.date)
+                if not normalized.empty:
+                    orders_parts.append(normalized)
+                artifact_futures.append(
+                    executor.submit(
+                        _build_code_artifacts,
+                        raw_frames,
+                        window_spec=specs.factor_windows["open5m_v1"],
+                    )
+                )
+            counts["output_rows"] = raw_rows
 
-    with recorder.stage("parse_normalize") as counts:
-        counts["input_rows"] = recorder.metrics[-1].output_rows
-        orders = _normalize_orders(
-            [frames[0] for frames in raw_by_code.values()], args.date
-        )
-        if orders.empty:
-            raise ValueError("benchmark day has no evidence-window orders")
-        counts["output_rows"] = len(orders)
+        with recorder.stage("parse_normalize") as counts:
+            counts["input_rows"] = recorder.metrics[-1].output_rows
+            orders = (
+                pd.concat(orders_parts, ignore_index=True)
+                if orders_parts
+                else pd.DataFrame()
+            )
+            if orders.empty:
+                raise ValueError("benchmark day has no evidence-window orders")
+            counts["output_rows"] = len(orders)
+            del orders_parts
 
-    with recorder.stage("shared_lifecycle_prestate") as counts:
-        counts["input_rows"] = recorder.metrics[0].output_rows
-        specs = load_formal_evaluation_specs(
-            REPO_ROOT
-            / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
-        )
-        prestate, lifecycle = _build_shared_artifacts(
-            raw_by_code,
-            window_spec=specs.factor_windows["open5m_v1"],
-            workers=int(performance["resources"]["cpu_quota"]),
-        )
-        if prestate.empty or lifecycle.empty:
-            raise ValueError("shared lifecycle/prestate produced no evidence")
-        counts["output_rows"] = len(prestate) + len(lifecycle)
-        del raw, raw_by_code
+        with recorder.stage("shared_lifecycle_prestate") as counts:
+            counts["input_rows"] = recorder.metrics[0].output_rows
+            parts = [future.result() for future in artifact_futures]
+            prestate_parts = [part[0] for part in parts if not part[0].empty]
+            lifecycle_parts = [part[1] for part in parts if not part[1].empty]
+            prestate = (
+                pd.concat(prestate_parts, ignore_index=True)
+                if prestate_parts
+                else pd.DataFrame()
+            )
+            lifecycle = (
+                pd.concat(lifecycle_parts, ignore_index=True)
+                if lifecycle_parts
+                else pd.DataFrame()
+            )
+            if prestate.empty or lifecycle.empty:
+                raise ValueError("shared lifecycle/prestate produced no evidence")
+            counts["output_rows"] = len(prestate) + len(lifecycle)
+            del parts, prestate_parts, lifecycle_parts, artifact_futures
 
     actual: dict[str, tuple[tuple[str, ...], np.ndarray]] = {}
     with recorder.stage("c1_order_fingerprint") as counts:
