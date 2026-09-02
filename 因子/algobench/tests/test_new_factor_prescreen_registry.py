@@ -32,6 +32,7 @@ def test_registry_freezes_diagnostics_dates_nulls_scales_and_coordinates() -> No
     registry = load_prescreen_registry(REGISTRY_PATH)
 
     assert registry.schema_version == "new-factor-mechanism-prescreen-v1"
+    assert registry.market == "mkt_szse"
     assert registry.benchmark_date == "2026-04-01"
     assert registry.full_history == ("2024-01-01", "2026-06-30")
     assert registry.window == ("09:30:00", "09:35:00")

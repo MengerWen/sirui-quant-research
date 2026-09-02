@@ -61,6 +61,7 @@ _ALLOWED_TOP_LEVEL_KEYS = frozenset(
         "registry_id",
         "purpose",
         "label_access",
+        "market",
         "dates",
         "window",
         "randomization",
@@ -92,6 +93,7 @@ def canonical_sha256(value: object) -> str:
 class PrescreenRegistry:
     schema_version: str
     registry_id: str
+    market: str
     benchmark_date: str
     full_history: tuple[str, str]
     window: tuple[str, str]
@@ -160,6 +162,8 @@ def load_prescreen_registry(path: str | Path) -> PrescreenRegistry:
         raise ValueError("unsupported prescreen registry schema")
     if raw.get("label_access") != "forbidden":
         raise ValueError("forward labels must be forbidden")
+    if raw.get("market") != "mkt_szse":
+        raise ValueError("prescreen market must be the frozen mkt_szse universe")
 
     dates = _mapping(raw.get("dates"), name="dates")
     history = _mapping(dates.get("full_history"), name="dates.full_history")
@@ -214,6 +218,7 @@ def load_prescreen_registry(path: str | Path) -> PrescreenRegistry:
     return PrescreenRegistry(
         schema_version=SCHEMA_VERSION,
         registry_id=str(raw["registry_id"]),
+        market="mkt_szse",
         benchmark_date=str(dates["benchmark"]),
         full_history=(str(history["start"]), str(history["end"])),
         window=(str(window["start_inclusive"]), str(window["end_exclusive"])),

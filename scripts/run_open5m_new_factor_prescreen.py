@@ -38,6 +38,7 @@ from algobench.cross_stock_prescreen import (  # noqa: E402
     permute_sequence_labels,
     seq_neighbor_counts,
 )
+from algobench.config import load_config  # noqa: E402
 from algobench.event_prestate import build_event_prestate  # noqa: E402
 from algobench.event_windows import (  # noqa: E402
     canonicalize_event_block,
@@ -52,6 +53,7 @@ from algobench.formal_evaluation_specs import (  # noqa: E402
     load_formal_evaluation_specs,
 )
 from algobench.formal_lifecycle import build_formal_lifecycle  # noqa: E402
+from algobench.formal_reference import load_formal_universe  # noqa: E402
 from algobench.new_factor_prescreen import (  # noqa: E402
     DAILY_PERSISTENCE_COLUMNS,
     NULL_SUMMARY_COLUMNS,
@@ -103,6 +105,19 @@ ALLOWED_PRELAUNCH_FILES = frozenset(
         "guard_manifest.json",
     }
 )
+PRESCREEN_QUERY_COLUMNS = {
+    "order": (
+        "seq", "channel_no", "code", "qty", "price", "data_time",
+        "side", "order_id", "ord_type",
+    ),
+    "trade": (
+        "seq", "channel_no", "code", "qty", "price", "data_time",
+        "bid_id", "ask_id",
+    ),
+    "cancel": (
+        "seq", "channel_no", "code", "qty", "data_time", "order_id",
+    ),
+}
 
 
 def _sha256(path: Path) -> str:
@@ -266,6 +281,39 @@ def _load_performance_config(path: Path) -> dict[str, object]:
     if tuple(raw.get("required_stage_ids", ())) != STAGE_IDS:
         raise ValueError("performance stage inventory is not frozen")
     return dict(raw)
+
+
+def build_prescreen_query_plan(
+    *,
+    day: str,
+    codes: Sequence[str],
+    table_parallelism: int,
+) -> QueryPlan:
+    universe = tuple(str(code) for code in codes)
+    if not universe or any(
+        len(code) != 6 or code[0] not in {"0", "3"} for code in universe
+    ):
+        raise ValueError("prescreen query requires a non-empty SZSE 0/3 universe")
+    return QueryPlan.create(
+        day,
+        universe,
+        tables=("order", "trade", "cancel"),
+        data_time_upper_bound=f"{day} 09:35:00",
+        columns_by_table=PRESCREEN_QUERY_COLUMNS,
+        table_parallelism=int(table_parallelism),
+    )
+
+
+def _load_benchmark_universe(day: str) -> tuple[str, ...]:
+    config = load_config(
+        REPO_ROOT
+        / "因子/algobench/configs/open5m_count_proxy_factor_matrix_v2.yaml"
+    )
+    universe = load_formal_universe(config, [day])
+    codes = tuple(sorted(universe["code"].astype(str).unique()))
+    if not codes:
+        raise ValueError("frozen formal SZSE universe is empty")
+    return codes
 
 
 def _ensure_fresh_root(root: Path) -> None:
@@ -741,13 +789,13 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     scratch.mkdir(parents=True, exist_ok=True)
     recorder = StageRecorder()
     telemetry: list[object] = []
+    universe_codes = _load_benchmark_universe(args.date)
+    universe_hash = hashlib.sha256("\n".join(universe_codes).encode()).hexdigest()
 
     with recorder.stage("l2_query_extract") as counts:
-        plan = QueryPlan.create(
-            args.date,
-            None,
-            tables=("order", "trade", "cancel"),
-            data_time_upper_bound=f"{args.date} 09:35:00",
+        plan = build_prescreen_query_plan(
+            day=args.date,
+            codes=universe_codes,
             table_parallelism=int(performance["resources"]["table_parallelism"]),
         )
         raw = load_raw_day(
@@ -858,6 +906,8 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             "date": args.date,
             "window": "[09:30:00,09:35:00)",
             "stock_count": int(orders["code"].nunique()),
+            "expected_stock_count": len(universe_codes),
+            "expected_codes_hash": universe_hash,
             "order_messages": len(orders),
             "prestate_rows": len(prestate),
             "lifecycle_orders": len(lifecycle),
@@ -909,6 +959,9 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             "null_replicates": replicates,
             "date": args.date,
             "end": args.end,
+            "market": registry.market,
+            "expected_stock_count": len(universe_codes),
+            "expected_codes_hash": universe_hash,
             "label_access": "forbidden",
             "started_at": started_at,
         }

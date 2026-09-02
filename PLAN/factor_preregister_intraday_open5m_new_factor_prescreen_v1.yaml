@@ -2,6 +2,7 @@ schema_version: new-factor-mechanism-prescreen-v1
 registry_id: intraday_open5m_new_factor_mechanism_prescreen_v1
 purpose: label_free_mechanism_diagnostics
 label_access: forbidden
+market: mkt_szse
 
 dates:
   benchmark: "2026-04-01"

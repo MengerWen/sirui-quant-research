@@ -1,11 +1,22 @@
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
+import sys
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SERVER_TASK = REPO_ROOT / "scripts/run_open5m_new_factor_prescreen_server_task.sh"
 RUNNER = REPO_ROOT / "scripts/run_open5m_new_factor_prescreen.py"
+
+
+def _load_runner():
+    spec = importlib.util.spec_from_file_location("new_factor_prescreen_runner", RUNNER)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 def test_server_task_is_fixed_to_p0_guarded_business_contract() -> None:
@@ -47,3 +58,30 @@ def test_runner_records_all_eight_stages_with_monotonic_clock() -> None:
     assert "peak_rss_bytes" in text
     assert "read_bytes" in text and "write_bytes" in text
     assert "l2_queries_per_table" in text
+
+
+def test_runner_query_plan_is_frozen_to_szse_universe_and_minimal_columns() -> None:
+    runner = _load_runner()
+
+    plan = runner.build_prescreen_query_plan(
+        day="2026-04-01",
+        codes=("000001", "300001"),
+        table_parallelism=3,
+    )
+
+    assert plan.codes == ("000001", "300001")
+    assert plan.table_parallelism == 3
+    assert plan.data_time_upper_bound == "2026-04-01 09:35:00"
+    assert plan.columns_by_table == {
+        "order": (
+            "seq", "channel_no", "code", "qty", "price", "data_time",
+            "side", "order_id", "ord_type",
+        ),
+        "trade": (
+            "seq", "channel_no", "code", "qty", "price", "data_time",
+            "bid_id", "ask_id",
+        ),
+        "cancel": (
+            "seq", "channel_no", "code", "qty", "data_time", "order_id",
+        ),
+    }
