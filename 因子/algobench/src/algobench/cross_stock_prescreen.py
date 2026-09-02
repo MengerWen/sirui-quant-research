@@ -206,20 +206,23 @@ _quantity_bucket_kernel = (
 
 def _shift_pair_histogram_kernel_impl(
     elapsed_us: np.ndarray,
-    quantities: np.ndarray,
     stock_ids: np.ndarray,
+    quantity_order: np.ndarray,
+    quantity_offsets: np.ndarray,
+    quantity_values: np.ndarray,
+    stock_order: np.ndarray,
+    stock_offsets: np.ndarray,
+    stock_group_quantities: np.ndarray,
     offsets_by_replicate: np.ndarray,
     duration_us: int,
     thresholds: np.ndarray,
     popular: np.ndarray,
-    code_count: int,
 ) -> np.ndarray:
     bucket_count = len(popular) + 2
     result = np.zeros(
         (len(offsets_by_replicate), len(thresholds) * bucket_count),
         dtype=np.int64,
     )
-    stock_span = int(code_count) * int(duration_us)
     for replicate in prange(len(offsets_by_replicate)):
         shifted = np.empty(len(elapsed_us), dtype=np.int64)
         for position in range(len(elapsed_us)):
@@ -228,56 +231,49 @@ def _shift_pair_histogram_kernel_impl(
                 + offsets_by_replicate[replicate, stock_ids[position]]
             ) % duration_us
 
-        quantity_time_key = quantities * duration_us + shifted
-        order = np.argsort(quantity_time_key)
-        sorted_key = quantity_time_key[order]
-        start = 0
-        while start < len(sorted_key):
-            quantity = int(sorted_key[start] // duration_us)
-            end = start + 1
-            while end < len(sorted_key) and sorted_key[end] // duration_us == quantity:
-                end += 1
+        for group_position in range(len(quantity_offsets) - 1):
+            start = int(quantity_offsets[group_position])
+            end = int(quantity_offsets[group_position + 1])
+            quantity = int(quantity_values[group_position])
+            times = np.empty(end - start, dtype=np.int64)
+            for position in range(start, end):
+                times[position - start] = shifted[quantity_order[position]]
+            times.sort()
             bucket = _quantity_bucket_kernel(quantity, popular)
             for threshold_position in range(len(thresholds)):
-                left = start
+                left = 0
                 pairs = 0
                 threshold = thresholds[threshold_position]
-                for right in range(start, end):
-                    right_time = sorted_key[right] % duration_us
-                    while right_time - (sorted_key[left] % duration_us) > threshold:
+                for right in range(len(times)):
+                    right_time = times[right]
+                    while right_time - times[left] > threshold:
                         left += 1
                     pairs += right - left
                 result[
                     replicate, threshold_position * bucket_count + bucket
                 ] += pairs
-            start = end
 
-        stock_time_key = (
-            (quantities * int(code_count) + stock_ids) * duration_us + shifted
-        )
-        order = np.argsort(stock_time_key)
-        sorted_key = stock_time_key[order]
-        start = 0
-        while start < len(sorted_key):
-            group = sorted_key[start] // duration_us
-            quantity = int(group // int(code_count))
-            end = start + 1
-            while end < len(sorted_key) and sorted_key[end] // duration_us == group:
-                end += 1
+        for group_position in range(len(stock_offsets) - 1):
+            start = int(stock_offsets[group_position])
+            end = int(stock_offsets[group_position + 1])
+            quantity = int(stock_group_quantities[group_position])
+            times = np.empty(end - start, dtype=np.int64)
+            for position in range(start, end):
+                times[position - start] = shifted[stock_order[position]]
+            times.sort()
             bucket = _quantity_bucket_kernel(quantity, popular)
             for threshold_position in range(len(thresholds)):
-                left = start
+                left = 0
                 pairs = 0
                 threshold = thresholds[threshold_position]
-                for right in range(start, end):
-                    right_time = sorted_key[right] % duration_us
-                    while right_time - (sorted_key[left] % duration_us) > threshold:
+                for right in range(len(times)):
+                    right_time = times[right]
+                    while right_time - times[left] > threshold:
                         left += 1
                     pairs += right - left
                 result[
                     replicate, threshold_position * bucket_count + bucket
                 ] -= pairs
-            start = end
     return result
 
 
@@ -568,11 +564,34 @@ def circular_shift_pair_null_histograms(
     )
     quantities = np.rint(frame["qty"].to_numpy(dtype=float)).astype(np.int64)
     stock_ids, labels = pd.factorize(frame["code"], sort=True)
-    maximum_key = (
-        int(quantities.max(initial=0)) * max(len(labels), 1) + max(len(labels) - 1, 0)
-    ) * duration_us + duration_us - 1
-    if maximum_key > np.iinfo(np.int64).max:
-        raise OverflowError("quantity, stock, and time key exceeds int64")
+    quantity_order = np.argsort(quantities, kind="stable")
+    sorted_quantities = quantities[quantity_order]
+    quantity_changes = np.flatnonzero(
+        sorted_quantities[1:] != sorted_quantities[:-1]
+    ) + 1
+    quantity_offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            quantity_changes.astype(np.int64, copy=False),
+            np.array([len(quantities)], dtype=np.int64),
+        )
+    )
+    quantity_values = sorted_quantities[quantity_offsets[:-1]]
+    stock_order = np.lexsort((stock_ids, quantities))
+    quantities_by_stock = quantities[stock_order]
+    stocks_sorted = stock_ids[stock_order]
+    stock_changes = np.flatnonzero(
+        (quantities_by_stock[1:] != quantities_by_stock[:-1])
+        | (stocks_sorted[1:] != stocks_sorted[:-1])
+    ) + 1
+    stock_offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            stock_changes.astype(np.int64, copy=False),
+            np.array([len(quantities)], dtype=np.int64),
+        )
+    )
+    stock_group_quantities = quantities_by_stock[stock_offsets[:-1]]
     offsets = np.vstack(
         [
             np.random.default_rng(seed).integers(
@@ -583,13 +602,17 @@ def circular_shift_pair_null_histograms(
     )
     return _shift_pair_histogram_kernel(
         elapsed,
-        quantities,
         stock_ids.astype(np.int64, copy=False),
+        quantity_order.astype(np.int64, copy=False),
+        quantity_offsets,
+        quantity_values,
+        stock_order.astype(np.int64, copy=False),
+        stock_offsets,
+        stock_group_quantities,
         offsets,
         duration_us,
         tolerances * 1_000,
         popular,
-        len(labels),
     )
 
 
