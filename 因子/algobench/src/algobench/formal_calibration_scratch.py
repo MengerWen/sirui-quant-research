@@ -164,7 +164,7 @@ def write_stage_a_fragment(
     order_array = np.asarray(order_ids, dtype=np.int64)
     if order_array.ndim != 1 or len(order_array) == 0:
         raise ValueError("Stage A requires a non-empty order axis")
-    if len(np.unique(order_array)) != len(order_array):
+    if not pd.Index(order_array).is_unique:
         raise ValueError("Stage A order ids must be unique")
     if tuple(scorer_values) != codebook.member_order:
         raise ValueError("Stage A scorer order differs from the codebook")
@@ -178,10 +178,12 @@ def write_stage_a_fragment(
         columns[member] = codes
         unobservable_count = int(np.count_nonzero(codes == UNOBSERVABLE_CODE))
         zero_count = int(np.count_nonzero(codes == OBSERVED_ZERO_CODE))
-        populated, positive_counts = np.unique(
-            codes[codes >= 2].astype(np.int64) - 2,
-            return_counts=True,
+        code_counts = np.bincount(
+            codes.astype(np.int64, copy=False),
+            minlength=codebook.bins + 2,
         )
+        populated = np.flatnonzero(code_counts[2:])
+        positive_counts = code_counts[populated + 2]
         marginal_histograms[member] = {
             "unobservable": unobservable_count,
             "zero": zero_count,
