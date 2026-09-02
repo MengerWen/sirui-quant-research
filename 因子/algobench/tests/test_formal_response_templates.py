@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 
 from algobench.formal_consensus import FORMAL_SCORER_MEMBER_ORDER
 from algobench.formal_preregister_loader import load_count_proxy_registry
@@ -14,6 +15,7 @@ from algobench.formal_response_templates import (
     RESPONSE_REGISTRY_HASH,
     RESPONSE_SCORE_SCHEMA_HASH,
     RESPONSE_TEMPLATE_SPECS,
+    _score_response_factor_bank_reference,
     evaluate_columnar_exact,
     response_event_action_kernel,
     response_marketability_gain,
@@ -22,6 +24,7 @@ from algobench.formal_response_templates import (
     response_queue_improvement_strength,
     response_shrink_strength,
     response_target_repair_strength,
+    score_response_factor_bank,
 )
 
 
@@ -130,3 +133,150 @@ def test_response_missing_values_remain_unobservable_instead_of_zero() -> None:
     assert not response_marketability_gain(None, 1, 2, side_sign=1).observed
     assert not response_target_repair_strength(1, None, 2, 1).observed
 
+
+def test_encoded_response_bank_matches_reference_exactly() -> None:
+    lifecycle = pd.DataFrame({"order_id": [10, 20]})
+    events = pd.DataFrame(
+        {
+            "seq": [2],
+            "ts_ns": [100_000_000],
+            "predicate_id": ["own_bbo_single_side_tick_change_v1"],
+            "branch": ["aggressive"],
+            "response_side": ["B"],
+            "trigger_order_ids": [()],
+            "prestate": [
+                {
+                    "best_bid_tick_pre": 100.0,
+                    "best_ask_tick_pre": 102.0,
+                    "action_side": "B",
+                    "price_tick": 101.0,
+                    "qty": 10.0,
+                }
+            ],
+            "poststate": [
+                {
+                    "best_bid_tick_pre": 101.0,
+                    "best_ask_tick_pre": 102.0,
+                }
+            ],
+        }
+    )
+    actions = pd.DataFrame(
+        {
+            "action_order_id": [20],
+            "old_order_id": [10],
+            "side": ["B"],
+            "seq": [3],
+            "ts_ns": [200_000_000],
+            "action_kind": ["replace"],
+            "profile_values": [
+                {
+                    "chase": 0.8,
+                    "priority": 0.8,
+                    "active_priority": 0.7,
+                    "retreat": 0.0,
+                }
+            ],
+            "pair_quality": [0.9],
+            "old_submit_seq": [1],
+            "old_terminal_seq": [10],
+            "old_effective_price": [100.0],
+            "new_effective_price": [101.0],
+            "new_qty_ahead": [0.0],
+            "new_is_market": [False],
+        }
+    )
+    kwargs = {"theta_wall_seconds": 1.0, "theta_events": 10.0}
+
+    expected, expected_telemetry = _score_response_factor_bank_reference(
+        lifecycle, events, actions, **kwargs
+    )
+    actual, actual_telemetry = score_response_factor_bank(
+        lifecycle, events, actions, **kwargs
+    )
+
+    assert actual_telemetry == expected_telemetry
+    for specification in RESPONSE_TEMPLATE_SPECS:
+        np.testing.assert_array_equal(
+            actual[specification.factor_id].to_numpy(),
+            expected[specification.factor_id].to_numpy(),
+        )
+
+
+def test_encoded_response_bank_covers_every_registered_branch_exactly() -> None:
+    registered = sorted(
+        {
+            (specification.event_predicate_id, branch)
+            for specification in RESPONSE_TEMPLATE_SPECS
+            for branch in specification.branch_to_action_profile
+        }
+    )
+    events = []
+    actions = []
+    order_ids = []
+    for position, (predicate, branch) in enumerate(registered):
+        sequence = 10 + position * 2
+        timestamp = 1_000_000_000 + position * 10_000_000
+        action_order_id = 10_000 + position
+        old_order_id = 20_000 + position
+        events.append(
+            {
+                "seq": sequence,
+                "ts_ns": timestamp,
+                "predicate_id": predicate,
+                "branch": branch,
+                "response_side": "B",
+                "trigger_order_ids": (),
+                "prestate": {
+                    "best_bid_tick_pre": 100.0,
+                    "best_ask_tick_pre": 105.0,
+                    "action_side": "B",
+                    "price_tick": 101.0,
+                    "qty": 10.0,
+                },
+                "poststate": {
+                    "best_bid_tick_pre": 101.0,
+                    "best_ask_tick_pre": 104.0,
+                },
+            }
+        )
+        actions.append(
+            {
+                "action_order_id": action_order_id,
+                "old_order_id": old_order_id,
+                "side": "B",
+                "seq": sequence + 1,
+                "ts_ns": timestamp + 1_000_000,
+                "action_kind": "replace",
+                "profile_values": {
+                    "chase": 0.8,
+                    "priority": 0.8,
+                    "active_priority": 0.7,
+                    "retreat": 0.6,
+                },
+                "pair_quality": 0.9,
+                "old_submit_seq": 1,
+                "old_terminal_seq": sequence + 10,
+                "old_effective_price": 100.0,
+                "new_effective_price": 101.0,
+                "new_qty_ahead": 0.0,
+                "new_is_market": False,
+            }
+        )
+        order_ids.append(action_order_id)
+    lifecycle = pd.DataFrame({"order_id": order_ids})
+    kwargs = {"theta_wall_seconds": 1.0, "theta_events": 10.0}
+
+    expected, expected_telemetry = _score_response_factor_bank_reference(
+        lifecycle, pd.DataFrame(events), pd.DataFrame(actions), **kwargs
+    )
+    actual, actual_telemetry = score_response_factor_bank(
+        lifecycle, pd.DataFrame(events), pd.DataFrame(actions), **kwargs
+    )
+
+    assert actual_telemetry == expected_telemetry
+    for specification in RESPONSE_TEMPLATE_SPECS:
+        np.testing.assert_array_equal(
+            actual[specification.factor_id].to_numpy(),
+            expected[specification.factor_id].to_numpy(),
+        )

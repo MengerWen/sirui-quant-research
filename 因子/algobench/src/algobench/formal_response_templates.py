@@ -12,6 +12,11 @@ from typing import Callable, Mapping, Sequence
 import numpy as np
 import pandas as pd
 
+try:
+    from numba import njit
+except ImportError:  # pragma: no cover - optional developer dependency
+    njit = None
+
 
 RESPONSE_EVENT_SCHEMA_VERSION = "response_event_v1"
 RESPONSE_ACTION_SCHEMA_VERSION = "response_action_v1"
@@ -852,7 +857,7 @@ def build_response_action_table(
     return result
 
 
-def score_response_factor_bank(
+def _score_response_factor_bank_reference(
     lifecycle: pd.DataFrame,
     events: pd.DataFrame,
     actions: pd.DataFrame,
@@ -974,6 +979,450 @@ def score_response_factor_bank(
         "action_count": int(len(actions)),
         "candidate_count": candidate_count,
         "nonzero_order_count": nonzero,
+    }
+    return series, telemetry
+
+
+_PROFILE_CODE = MappingProxyType(
+    {
+        "chase": 1,
+        "priority": 2,
+        "active_priority": 3,
+        "retreat": 4,
+        "target_repair_own": 5,
+        "target_repair_opp": 6,
+    }
+)
+
+
+def _bounded_search(
+    values: np.ndarray,
+    start: int,
+    stop: int,
+    target: int,
+    right: bool,
+) -> int:
+    left = start
+    upper = stop
+    while left < upper:
+        middle = (left + upper) // 2
+        if values[middle] < target or (right and values[middle] == target):
+            left = middle + 1
+        else:
+            upper = middle
+    return left
+
+
+def _score_response_factor_bank_kernel(
+    event_arrays: tuple[np.ndarray, ...],
+    action_arrays: tuple[np.ndarray, ...],
+    side_offsets: np.ndarray,
+    trigger_offsets: np.ndarray,
+    trigger_ids: np.ndarray,
+    event_specifications: np.ndarray,
+    event_profiles: np.ndarray,
+    spec_new_only: np.ndarray,
+    order_count: int,
+    theta_wall_seconds: float,
+    theta_events: float,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    (
+        event_ts,
+        event_seq,
+        event_pre_bid,
+        event_pre_ask,
+        event_post_bid,
+        event_post_ask,
+        event_trigger_side,
+        event_trigger_price,
+        event_trigger_qty,
+    ) = event_arrays
+    (
+        action_position,
+        action_order_id,
+        action_old_order_id,
+        action_side,
+        action_seq,
+        action_ts,
+        action_is_replace,
+        action_pair_quality,
+        action_old_submit_seq,
+        action_terminal_seq,
+        action_old_price,
+        action_new_price,
+        action_new_ahead,
+        action_new_is_market,
+        action_chase,
+        action_active_priority,
+        action_retreat,
+    ) = action_arrays
+    specification_count = len(spec_new_only)
+    results = np.zeros((specification_count, order_count), dtype=np.float64)
+    candidate_count = np.zeros(specification_count, dtype=np.int64)
+    nonzero_count = np.zeros(specification_count, dtype=np.int64)
+    best_score = np.empty(specification_count, dtype=np.float64)
+    best_sequence = np.empty(specification_count, dtype=np.int64)
+    hard_gate_ns = 3_110_000_000
+
+    for action_index in range(len(action_position)):
+        position = int(action_position[action_index])
+        side = int(action_side[action_index])
+        if position < 0 or side < 0 or side > 1:
+            continue
+        pair_quality = float(action_pair_quality[action_index])
+        if not math.isfinite(pair_quality):
+            continue
+        for specification in range(specification_count):
+            best_score[specification] = -1.0
+            best_sequence[specification] = np.iinfo(np.int64).min
+
+        side_start = int(side_offsets[side])
+        side_stop = int(side_offsets[side + 1])
+        timestamp = int(action_ts[action_index])
+        start = _bounded_search(
+            event_ts,
+            side_start,
+            side_stop,
+            timestamp - hard_gate_ns,
+            False,
+        )
+        stop = _bounded_search(
+            event_ts,
+            side_start,
+            side_stop,
+            timestamp,
+            True,
+        )
+        for event_index in range(start, stop):
+            sequence = int(event_seq[event_index])
+            if int(action_seq[action_index]) <= sequence:
+                continue
+            delta_ns = timestamp - int(event_ts[event_index])
+            if delta_ns < 0 or delta_ns > hard_gate_ns:
+                continue
+            triggered = False
+            for trigger_index in range(
+                int(trigger_offsets[event_index]),
+                int(trigger_offsets[event_index + 1]),
+            ):
+                trigger = int(trigger_ids[trigger_index])
+                if trigger in {
+                    int(action_old_order_id[action_index]),
+                    int(action_order_id[action_index]),
+                }:
+                    triggered = True
+                    break
+            if triggered or int(action_old_submit_seq[action_index]) >= sequence:
+                continue
+            terminal = int(action_terminal_seq[action_index])
+            if terminal >= 0 and terminal <= sequence:
+                continue
+            old_price = float(action_old_price[action_index])
+            opponent = (
+                float(event_pre_ask[event_index])
+                if side == 0
+                else float(event_pre_bid[event_index])
+            )
+            if (
+                not math.isfinite(old_price)
+                or not math.isfinite(opponent)
+                or (side == 0 and old_price >= opponent)
+                or (side == 1 and old_price <= opponent)
+            ):
+                continue
+            kernel = math.sqrt(
+                math.exp(-(delta_ns / 1e9) / theta_wall_seconds)
+                * math.exp(
+                    -(int(action_seq[action_index]) - sequence) / theta_events
+                )
+            )
+            if kernel <= 0.0:
+                continue
+
+            for slot in range(event_specifications.shape[1]):
+                specification = int(event_specifications[event_index, slot])
+                if specification < 0:
+                    continue
+                if spec_new_only[specification] and not action_is_replace[action_index]:
+                    continue
+                profile = int(event_profiles[event_index, slot])
+                strength = math.nan
+                if profile == 1:
+                    strength = float(action_chase[action_index])
+                elif profile == 3:
+                    strength = float(action_active_priority[action_index])
+                elif profile == 4:
+                    strength = float(action_retreat[action_index])
+                elif profile == 2:
+                    trigger_side = int(event_trigger_side[event_index])
+                    trigger_price = float(event_trigger_price[event_index])
+                    trigger_qty = float(event_trigger_qty[event_index])
+                    new_ahead = float(action_new_ahead[action_index])
+                    chase = float(action_chase[action_index])
+                    moves_ahead = (
+                        side == 0
+                        and trigger_side == 0
+                        and trigger_price > old_price
+                    ) or (
+                        side == 1
+                        and trigger_side == 1
+                        and trigger_price < old_price
+                    )
+                    if (
+                        action_is_replace[action_index]
+                        and moves_ahead
+                        and math.isfinite(trigger_price)
+                        and math.isfinite(trigger_qty)
+                        and math.isfinite(new_ahead)
+                        and math.isfinite(chase)
+                        and new_ahead >= 0.0
+                        and trigger_qty >= 0.0
+                    ):
+                        old_ahead = new_ahead + trigger_qty
+                        queue = (old_ahead - new_ahead) / max(old_ahead, 1.0)
+                        strength = max(chase, min(max(queue, 0.0), 1.0))
+                    elif action_is_replace[action_index] and not moves_ahead:
+                        strength = 0.0
+                elif profile == 5 or profile == 6:
+                    new_price = float(action_new_price[action_index])
+                    if (
+                        action_is_replace[action_index]
+                        and not action_new_is_market[action_index]
+                        and math.isfinite(new_price)
+                    ):
+                        if profile == 5:
+                            before = (
+                                float(event_pre_bid[event_index])
+                                if side == 0
+                                else float(event_pre_ask[event_index])
+                            )
+                            after = (
+                                float(event_post_bid[event_index])
+                                if side == 0
+                                else float(event_post_ask[event_index])
+                            )
+                        else:
+                            before = (
+                                float(event_pre_ask[event_index])
+                                if side == 0
+                                else float(event_pre_bid[event_index])
+                            )
+                            after = (
+                                float(event_post_ask[event_index])
+                                if side == 0
+                                else float(event_post_bid[event_index])
+                            )
+                        if math.isfinite(before) and math.isfinite(after):
+                            target = after + (old_price - before)
+                            old_error = abs(old_price - target)
+                            if old_error < 1.0:
+                                strength = 0.0
+                            else:
+                                strength = min(
+                                    max(
+                                        (old_error - abs(new_price - target))
+                                        / max(old_error, 1.0),
+                                        0.0,
+                                    ),
+                                    1.0,
+                                )
+                if not math.isfinite(strength) or strength <= 0.0:
+                    continue
+                candidate_count[specification] += 1
+                score = min(max(kernel * pair_quality * strength, 0.0), 1.0)
+                if score > best_score[specification] or (
+                    score == best_score[specification]
+                    and sequence > best_sequence[specification]
+                ):
+                    best_score[specification] = score
+                    best_sequence[specification] = sequence
+
+        for specification in range(specification_count):
+            score = best_score[specification]
+            if score >= 0.0 and score > results[specification, position]:
+                results[specification, position] = score
+                nonzero_count[specification] += 1
+    return results, candidate_count, nonzero_count
+
+
+if njit is not None:
+    _bounded_search = njit(cache=True)(_bounded_search)
+    _score_response_factor_bank_kernel = njit(cache=True)(
+        _score_response_factor_bank_kernel
+    )
+
+
+def _state_array(frame: pd.DataFrame, column: str, key: str) -> np.ndarray:
+    return np.asarray(
+        [
+            (
+                float(value)
+                if (value := _finite_number(state.get(key))) is not None
+                else math.nan
+            )
+            for state in frame[column]
+        ],
+        dtype=np.float64,
+    )
+
+
+def score_response_factor_bank(
+    lifecycle: pd.DataFrame,
+    events: pd.DataFrame,
+    actions: pd.DataFrame,
+    *,
+    theta_wall_seconds: float,
+    theta_events: float,
+) -> tuple[dict[str, pd.Series], dict[str, object]]:
+    """Apply all 21 templates with one encoded causal range scan."""
+
+    if njit is None:
+        return _score_response_factor_bank_reference(
+            lifecycle,
+            events,
+            actions,
+            theta_wall_seconds=theta_wall_seconds,
+            theta_events=theta_events,
+        )
+    order_ids = pd.to_numeric(lifecycle["order_id"], errors="raise").to_numpy(
+        dtype=np.int64
+    )
+    axis = pd.Index(order_ids, name="order_id")
+    position_by_order = {
+        int(order_id): position for position, order_id in enumerate(order_ids)
+    }
+    event_parts = [
+        events.loc[events["response_side"].astype(str).eq(side)].sort_values(
+            ["ts_ns", "seq"], kind="mergesort"
+        )
+        for side in ("B", "S")
+    ]
+    side_offsets = np.asarray(
+        [0, len(event_parts[0]), len(event_parts[0]) + len(event_parts[1])],
+        dtype=np.int64,
+    )
+    ordered_events = pd.concat(event_parts, ignore_index=True)
+    specifications_by_event: dict[
+        tuple[str, str], list[tuple[int, int]]
+    ] = {}
+    for index, specification in enumerate(RESPONSE_TEMPLATE_SPECS):
+        for branch, profile in specification.branch_to_action_profile.items():
+            specifications_by_event.setdefault(
+                (specification.event_predicate_id, branch), []
+            ).append((index, int(_PROFILE_CODE[profile])))
+    slots = max(
+        (len(values) for values in specifications_by_event.values()),
+        default=0,
+    )
+    event_specifications = np.full(
+        (len(ordered_events), slots), -1, dtype=np.int16
+    )
+    event_profiles = np.zeros((len(ordered_events), slots), dtype=np.int8)
+    for position, (predicate, branch) in enumerate(
+        zip(
+            ordered_events.get("predicate_id", pd.Series(dtype=object)),
+            ordered_events.get("branch", pd.Series(dtype=object)),
+            strict=True,
+        )
+    ):
+        for slot, (specification, profile) in enumerate(
+            specifications_by_event.get((str(predicate), str(branch)), ())
+        ):
+            event_specifications[position, slot] = specification
+            event_profiles[position, slot] = profile
+    trigger_offsets = [0]
+    trigger_values: list[int] = []
+    for raw in ordered_events.get(
+        "trigger_order_ids", pd.Series([()] * len(ordered_events))
+    ):
+        trigger_values.extend(int(value) for value in raw)
+        trigger_offsets.append(len(trigger_values))
+
+    profile_values = actions.get(
+        "profile_values", pd.Series([{}] * len(actions))
+    )
+    profiles = [value if isinstance(value, Mapping) else {} for value in profile_values]
+    action_order_ids = pd.to_numeric(
+        actions.get("action_order_id", pd.Series(dtype=np.int64)), errors="raise"
+    ).to_numpy(dtype=np.int64)
+    terminal = np.asarray(
+        [
+            -1 if (value := _optional_int(raw)) is None else value
+            for raw in actions.get("old_terminal_seq", pd.Series(dtype=object))
+        ],
+        dtype=np.int64,
+    )
+
+    event_arrays = (
+        pd.to_numeric(ordered_events.get("ts_ns", pd.Series(dtype=np.int64)), errors="raise").to_numpy(dtype=np.int64),
+        pd.to_numeric(ordered_events.get("seq", pd.Series(dtype=np.int64)), errors="raise").to_numpy(dtype=np.int64),
+        _state_array(ordered_events, "prestate", "best_bid_tick_pre"),
+        _state_array(ordered_events, "prestate", "best_ask_tick_pre"),
+        _state_array(ordered_events, "poststate", "best_bid_tick_pre"),
+        _state_array(ordered_events, "poststate", "best_ask_tick_pre"),
+        np.asarray([0 if str(state.get("action_side", "")) == "B" else 1 if str(state.get("action_side", "")) == "S" else -1 for state in ordered_events.get("prestate", pd.Series(dtype=object))], dtype=np.int8),
+        _state_array(ordered_events, "prestate", "price_tick"),
+        _state_array(ordered_events, "prestate", "qty"),
+    )
+    action_arrays = (
+        np.asarray([position_by_order.get(int(value), -1) for value in action_order_ids], dtype=np.int64),
+        action_order_ids,
+        pd.to_numeric(actions.get("old_order_id", pd.Series(dtype=np.int64)), errors="raise").to_numpy(dtype=np.int64),
+        np.asarray([0 if str(value) == "B" else 1 if str(value) == "S" else -1 for value in actions.get("side", pd.Series(dtype=object))], dtype=np.int8),
+        pd.to_numeric(actions.get("seq", pd.Series(dtype=np.int64)), errors="raise").to_numpy(dtype=np.int64),
+        pd.to_numeric(actions.get("ts_ns", pd.Series(dtype=np.int64)), errors="raise").to_numpy(dtype=np.int64),
+        actions.get("action_kind", pd.Series(dtype=object)).astype(str).eq("replace").to_numpy(dtype=bool),
+        pd.to_numeric(actions.get("pair_quality", pd.Series(dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
+        pd.to_numeric(actions.get("old_submit_seq", pd.Series(dtype=float)), errors="coerce").fillna(-1).to_numpy(dtype=np.int64),
+        terminal,
+        pd.to_numeric(actions.get("old_effective_price", pd.Series(dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
+        pd.to_numeric(actions.get("new_effective_price", pd.Series(dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
+        pd.to_numeric(actions.get("new_qty_ahead", pd.Series(dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
+        actions.get("new_is_market", pd.Series(dtype=bool)).fillna(False).to_numpy(dtype=bool),
+        np.asarray([math.nan if (number := _finite_number(value.get("chase"))) is None else number for value in profiles], dtype=np.float64),
+        np.asarray([math.nan if (number := _finite_number(value.get("active_priority"))) is None else number for value in profiles], dtype=np.float64),
+        np.asarray([math.nan if (number := _finite_number(value.get("retreat"))) is None else number for value in profiles], dtype=np.float64),
+    )
+    raw_results, candidate_counts, nonzero_counts = (
+        _score_response_factor_bank_kernel(
+            event_arrays,
+            action_arrays,
+            side_offsets,
+            np.asarray(trigger_offsets, dtype=np.int64),
+            np.asarray(trigger_values, dtype=np.int64),
+            event_specifications,
+            event_profiles,
+            np.asarray(
+                [specification.ownership == "new" for specification in RESPONSE_TEMPLATE_SPECS],
+                dtype=bool,
+            ),
+            len(axis),
+            float(theta_wall_seconds),
+            float(theta_events),
+        )
+    )
+    series = {
+        specification.factor_id: pd.Series(
+            raw_results[index],
+            index=axis,
+            name=specification.factor_id,
+            dtype="float64",
+        )
+        for index, specification in enumerate(RESPONSE_TEMPLATE_SPECS)
+    }
+    telemetry = {
+        "schema_version": "response_factor_bank_telemetry_v1",
+        "response_registry_hash": RESPONSE_REGISTRY_HASH,
+        "event_count": int(len(events)),
+        "action_count": int(len(actions)),
+        "candidate_count": {
+            specification.factor_id: int(candidate_counts[index])
+            for index, specification in enumerate(RESPONSE_TEMPLATE_SPECS)
+        },
+        "nonzero_order_count": {
+            specification.factor_id: int(nonzero_counts[index])
+            for index, specification in enumerate(RESPONSE_TEMPLATE_SPECS)
+        },
     }
     return series, telemetry
 
