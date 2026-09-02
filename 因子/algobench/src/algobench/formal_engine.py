@@ -2522,7 +2522,12 @@ class FormalFactorEngine:
         proxy_scores: dict[str, np.ndarray] = {}
         proxy_observable: dict[str, np.ndarray] = {}
         proxy_bank_telemetry: dict[str, object] = {}
-        for specification in self.specifications:
+        execution_specifications = (
+            active_specifications
+            if self.config.capture_order_scores
+            else self.specifications
+        )
+        for specification in execution_specifications:
             registration = self.scorer_registry[specification.base_logic]
             if self.count_proxy_registry is None:
                 row.update(
