@@ -648,6 +648,7 @@ def test_active_scorers_register_expected_submit_cancel_chain_or_cluster_anchors
         "cancel_to_marketable",
         "fill_then_reallocate",
         "cancel_repost_burst",
+        "queue_priority_component",
         "queue_dilution_response",
         "best_quote_response",
         "depletion_or_large_trade_response",
