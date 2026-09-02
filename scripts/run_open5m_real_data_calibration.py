@@ -318,6 +318,91 @@ def _write_progress(path: Path, **payload: object) -> None:
     )
 
 
+def audit_scratch_files(
+    scratch_root: Path,
+    *,
+    manifests: Sequence[object],
+) -> dict[str, object]:
+    """Fail closed when scratch contains a file outside the run manifests."""
+
+    root = scratch_root.expanduser().resolve()
+    registered = {
+        (root / name).resolve()
+        for name in (
+            "scheduler_manifest.jsonl",
+            ".scheduler_manifest.jsonl.lock",
+            "scheduler_manifest.failures.jsonl",
+            ".scheduler_manifest.failures.jsonl.lock",
+            "scheduler_progress.jsonl",
+            ".scheduler_progress.jsonl.lock",
+        )
+    }
+    for manifest in manifests:
+        manifest_path = Path(getattr(manifest, "path")).expanduser().resolve()
+        payload = getattr(manifest, "payload")
+        registered.add(manifest_path)
+        registered.add(Path(str(payload["fragment_path"])).expanduser().resolve())
+        primitive_path = str(payload.get("primitive_sample_path", "")).strip()
+        if primitive_path:
+            registered.add(Path(primitive_path).expanduser().resolve())
+
+    def require_inside(path: Path) -> None:
+        try:
+            path.relative_to(root)
+        except ValueError as exc:
+            raise ValueError(f"registered scratch path escapes the run root: {path}") from exc
+
+    for path in registered:
+        require_inside(path)
+    observed = {path.resolve() for path in root.rglob("*") if path.is_file()}
+    for path in observed:
+        require_inside(path)
+    orphans = sorted(observed.difference(registered))
+    if orphans:
+        rendered = ", ".join(str(path.relative_to(root)) for path in orphans[:10])
+        raise ValueError(f"unregistered scratch files detected: {rendered}")
+    missing = sorted(path for path in registered if not path.is_file())
+    # Scheduler writes only the success or failure manifest. Missing scheduler
+    # bookkeeping paths are allowed; every data fragment remains mandatory.
+    required = {
+        path
+        for path in registered
+        if path.name
+        not in {
+            "scheduler_manifest.jsonl",
+            ".scheduler_manifest.jsonl.lock",
+            "scheduler_manifest.failures.jsonl",
+            ".scheduler_manifest.failures.jsonl.lock",
+            "scheduler_progress.jsonl",
+            ".scheduler_progress.jsonl.lock",
+        }
+    }
+    missing_required = sorted(required.difference(observed))
+    if missing_required:
+        rendered = ", ".join(
+            str(path.relative_to(root)) for path in missing_required[:10]
+        )
+        raise ValueError(f"registered scratch files are missing: {rendered}")
+    rows = [
+        {
+            "path": str(path.relative_to(root)),
+            "bytes": path.stat().st_size,
+        }
+        for path in sorted(observed)
+    ]
+    return {
+        "schema_version": "open5m-calibration-scratch-inventory-v1",
+        "scratch_root": str(root),
+        "file_count": len(rows),
+        "total_bytes": sum(int(row["bytes"]) for row in rows),
+        "unregistered_files": [],
+        "missing_optional_scheduler_files": [
+            str(path.relative_to(root)) for path in missing
+        ],
+        "files": rows,
+    }
+
+
 def _load_builder_module():
     path = REPO_ROOT / "scripts" / "build_open5m_real_data_calibration_result.py"
     spec = importlib.util.spec_from_file_location("open5m_calibration_builder_runtime", path)
@@ -575,6 +660,27 @@ def _run_real_calibration(args: argparse.Namespace, config: Mapping[str, object]
                 "marginal_cdf_hash": reduction.marginal_cdf_hash,
             },
         )
+    scratch_inventory = audit_scratch_files(
+        args.scratch_root,
+        manifests=(
+            *(
+                manifest
+                for day in requested_dates
+                for manifest in manifests_by_date[day]
+            ),
+            *(
+                manifest
+                for day in requested_dates
+                for manifest in reduction.group_manifests_by_date[day]
+            ),
+            *(
+                manifest
+                for day in requested_dates
+                for manifest in reduction.family_manifests_by_date[day]
+            ),
+        ),
+    )
+    atomic_write_json(args.output_root / "scratch_inventory.json", scratch_inventory)
     _write_progress(
         args.progress_path,
         phase="result_build",

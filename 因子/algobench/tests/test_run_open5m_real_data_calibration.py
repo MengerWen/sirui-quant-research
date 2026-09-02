@@ -221,3 +221,31 @@ def test_resume_allows_revision_change_only_when_calculation_identity_matches(
 
     assert reused is not None
     assert reused.business_revision == "a" * 40
+
+
+def test_scratch_audit_accepts_only_manifested_fragments(tmp_path: Path) -> None:
+    runner = _load()
+    scratch = tmp_path / "scratch"
+    fragment = scratch / "stage_a" / "date=2026-04-22" / "code=000001.parquet"
+    fragment.parent.mkdir(parents=True)
+    fragment.write_bytes(b"fragment")
+    manifest_path = fragment.with_suffix(".parquet.manifest.json")
+    manifest_path.write_text("{}", encoding="utf-8")
+    (scratch / "scheduler_progress.jsonl").write_text("{}\n", encoding="utf-8")
+    manifest = SimpleNamespace(
+        path=manifest_path,
+        payload={"fragment_path": str(fragment), "primitive_sample_path": ""},
+    )
+
+    inventory = runner.audit_scratch_files(scratch, manifests=(manifest,))
+
+    assert inventory["file_count"] == 3
+    assert inventory["unregistered_files"] == []
+    assert inventory["total_bytes"] == sum(
+        path.stat().st_size for path in (fragment, manifest_path, scratch / "scheduler_progress.jsonl")
+    )
+
+    orphan = scratch / "unregistered.bin"
+    orphan.write_bytes(b"orphan")
+    with pytest.raises(ValueError, match="unregistered scratch files"):
+        runner.audit_scratch_files(scratch, manifests=(manifest,))
