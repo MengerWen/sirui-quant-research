@@ -523,112 +523,209 @@ def build_response_event_table(event_prestate: pd.DataFrame) -> pd.DataFrame:
     )
     state_frame = unique.loc[:, state_columns].astype(object)
     state_payloads = state_frame.where(pd.notna(state_frame), None).to_dict("records")
-    rows: list[tuple[object, ...]] = []
+    state_payload_array = np.empty(len(state_payloads), dtype=object)
+    state_payload_array[:] = state_payloads
+    trigger_payload_array = np.empty(len(unique), dtype=object)
+    trigger_payload_array[:] = [
+        grouped_triggers.get(int(value), ()) for value in sequence
+    ]
+    pieces: list[pd.DataFrame] = []
 
-    def emit(position: int, side: str, predicate: str, branch: str) -> None:
-        rows.append(
-            (
-                f"{int(sequence[position])}:{side}:{predicate}",
-                int(sequence[position]),
-                int(timestamp_ns[position]),
-                event_type[position],
-                predicate,
-                branch,
-                side,
-                grouped_triggers.get(int(sequence[position]), ()),
-                state_payloads[position],
-                state_payloads[position + 1],
-                True,
-                "",
+    def emit_many(
+        selected: np.ndarray,
+        side: str,
+        predicate: str,
+        branch: str,
+    ) -> None:
+        positions = np.flatnonzero(selected)
+        if len(positions) == 0:
+            return
+        event_ids = np.char.add(
+            np.char.add(sequence[positions].astype(str), f":{side}:"),
+            predicate,
+        )
+        pieces.append(
+            pd.DataFrame(
+                {
+                    "event_id": event_ids,
+                    "seq": sequence[positions],
+                    "ts_ns": timestamp_ns[positions],
+                    "event_type": event_type[positions],
+                    "predicate_id": predicate,
+                    "branch": branch,
+                    "response_side": side,
+                    "trigger_order_ids": trigger_payload_array[positions],
+                    "prestate": state_payload_array[positions],
+                    "poststate": state_payload_array[positions + 1],
+                    "observable": True,
+                    "unobservable_reason": "",
+                }
             )
         )
 
-    for position in range(len(unique) - 1):
-        if (
-            event_type[position] == "order"
-            and order_type[position] == "L"
-            and action_side[position] in {"B", "S"}
-            and math.isfinite(quantity[position])
-            and quantity[position] > 0.0
-            and math.isfinite(price_tick[position])
-        ):
-            emit(
-                position,
-                action_side[position],
-                "surviving_old_order_qty_ahead_strict_increase_v1",
-                "matched",
+    eligible = np.arange(len(unique)) < len(unique) - 1
+    priority = (
+        eligible
+        & (event_type == "order")
+        & (order_type == "L")
+        & np.isfinite(quantity)
+        & (quantity > 0.0)
+        & np.isfinite(price_tick)
+    )
+    emit_many(
+        priority & (action_side == "B"),
+        "B",
+        "surviving_old_order_qty_ahead_strict_increase_v1",
+        "matched",
+    )
+    emit_many(
+        priority & (action_side == "S"),
+        "S",
+        "surviving_old_order_qty_ahead_strict_increase_v1",
+        "matched",
+    )
+
+    bid_delta = np.full(len(unique), np.nan, dtype=np.float64)
+    ask_delta = np.full(len(unique), np.nan, dtype=np.float64)
+    quote_valid = (
+        np.isfinite(bid[:-1])
+        & np.isfinite(bid[1:])
+        & np.isfinite(ask[:-1])
+        & np.isfinite(ask[1:])
+    )
+    bid_delta[:-1] = np.where(quote_valid, bid[1:] - bid[:-1], np.nan)
+    ask_delta[:-1] = np.where(quote_valid, ask[1:] - ask[:-1], np.nan)
+    for selected, side, predicate, branch in (
+        ((bid_delta > 0.0) & (ask_delta == 0.0), "B", "own_bbo_single_side_tick_change_v1", "aggressive"),
+        ((bid_delta < 0.0) & (ask_delta == 0.0), "B", "own_bbo_single_side_tick_change_v1", "retreat"),
+        ((bid_delta > 0.0) & (ask_delta == 0.0), "S", "opponent_bbo_single_side_tick_change_v1", "toward"),
+        ((bid_delta < 0.0) & (ask_delta == 0.0), "S", "opponent_bbo_single_side_tick_change_v1", "away"),
+        ((ask_delta < 0.0) & (bid_delta == 0.0), "S", "own_bbo_single_side_tick_change_v1", "aggressive"),
+        ((ask_delta > 0.0) & (bid_delta == 0.0), "S", "own_bbo_single_side_tick_change_v1", "retreat"),
+        ((ask_delta < 0.0) & (bid_delta == 0.0), "B", "opponent_bbo_single_side_tick_change_v1", "toward"),
+        ((ask_delta > 0.0) & (bid_delta == 0.0), "B", "opponent_bbo_single_side_tick_change_v1", "away"),
+    ):
+        emit_many(selected, side, predicate, branch)
+
+    spread_change_valid = eligible & np.isfinite(spread) & np.isfinite(
+        np.roll(spread, -1)
+    )
+    spread_next = np.roll(spread, -1)
+    for side in ("B", "S"):
+        emit_many(
+            spread_change_valid & (spread_next < spread),
+            side,
+            "complete_bbo_spread_strict_narrowing_v1",
+            "matched",
+        )
+        emit_many(
+            spread_change_valid & (spread_next > spread),
+            side,
+            "complete_bbo_spread_strict_widening_v1",
+            "matched",
+        )
+
+    imbalance_next = np.roll(imbalance, -1)
+    imbalance_flip = (
+        eligible
+        & np.isfinite(imbalance)
+        & np.isfinite(imbalance_next)
+        & (np.abs(imbalance) <= 1.0)
+        & (np.abs(imbalance_next) <= 1.0)
+        & (imbalance * imbalance_next < 0.0)
+    )
+    emit_many(imbalance_flip & (imbalance_next > 0.0), "B", "observable_top5_imbalance_strict_sign_flip_v1", "aligned")
+    emit_many(imbalance_flip & (imbalance_next < 0.0), "B", "observable_top5_imbalance_strict_sign_flip_v1", "opposed")
+    emit_many(imbalance_flip & (imbalance_next < 0.0), "S", "observable_top5_imbalance_strict_sign_flip_v1", "aligned")
+    emit_many(imbalance_flip & (imbalance_next > 0.0), "S", "observable_top5_imbalance_strict_sign_flip_v1", "opposed")
+
+    buy_trade = trade_sign > 0.0
+    consumed_before = np.where(buy_trade, ask_depth, bid_depth)
+    consumed_after = np.where(buy_trade, np.roll(ask_depth, -1), np.roll(bid_depth, -1))
+    best_visible = np.where(buy_trade, ask_qty, bid_qty)
+    recent_normal = np.where(
+        np.isfinite(recent_trade_quantity)
+        & np.isfinite(recent_trade_count)
+        & (recent_trade_quantity > 0.0)
+        & (recent_trade_count > 0.0),
+        recent_trade_quantity / np.maximum(recent_trade_count, 1.0),
+        np.where(np.isfinite(best_visible), np.maximum(best_visible, 1.0), 1.0),
+    )
+    trade_event = (
+        eligible
+        & (event_type == "trade")
+        & np.isfinite(quantity)
+        & ((trade_sign == 1.0) | (trade_sign == -1.0))
+        & (
+            (quantity >= recent_normal)
+            | (
+                np.isfinite(consumed_before)
+                & np.isfinite(consumed_after)
+                & (consumed_before - consumed_after >= 1.0)
             )
-        bid_delta = _finite_difference(bid[position + 1], bid[position])
-        ask_delta = _finite_difference(ask[position + 1], ask[position])
-        if bid_delta is not None and ask_delta is not None:
-            if bid_delta != 0.0 and ask_delta == 0.0:
-                emit(position, "B", "own_bbo_single_side_tick_change_v1", "aggressive" if bid_delta > 0 else "retreat")
-                emit(position, "S", "opponent_bbo_single_side_tick_change_v1", "toward" if bid_delta > 0 else "away")
-            if ask_delta != 0.0 and bid_delta == 0.0:
-                emit(position, "S", "own_bbo_single_side_tick_change_v1", "aggressive" if ask_delta < 0 else "retreat")
-                emit(position, "B", "opponent_bbo_single_side_tick_change_v1", "toward" if ask_delta < 0 else "away")
-        if np.isfinite(spread[position]) and np.isfinite(spread[position + 1]):
-            if spread[position + 1] < spread[position]:
-                for side in ("B", "S"):
-                    emit(position, side, "complete_bbo_spread_strict_narrowing_v1", "matched")
-            elif spread[position + 1] > spread[position]:
-                for side in ("B", "S"):
-                    emit(position, side, "complete_bbo_spread_strict_widening_v1", "matched")
-        if (
-            np.isfinite(imbalance[position]) and np.isfinite(imbalance[position + 1])
-            and abs(imbalance[position]) <= 1.0 and abs(imbalance[position + 1]) <= 1.0
-            and imbalance[position] * imbalance[position + 1] < 0.0
-        ):
-            for side, sign in (("B", 1.0), ("S", -1.0)):
-                emit(position, side, "observable_top5_imbalance_strict_sign_flip_v1", "aligned" if sign * imbalance[position + 1] > 0 else "opposed")
-        if event_type[position] == "trade":
-            direction = trade_sign[position]
-            trade_quantity = quantity[position]
-            count = recent_trade_count[position]
-            recent_qty = recent_trade_quantity[position]
-            consumed_before = ask_depth[position] if direction > 0 else bid_depth[position]
-            consumed_after = ask_depth[position + 1] if direction > 0 else bid_depth[position + 1]
-            best_visible = ask_qty[position] if direction > 0 else bid_qty[position]
-            normal = (
-                recent_qty / count
-                if math.isfinite(recent_qty) and math.isfinite(count) and recent_qty > 0 and count > 0
-                else max(best_visible, 1.0) if np.isfinite(best_visible) else 1.0
-            )
-            depth_depleted = (
-                np.isfinite(consumed_before) and np.isfinite(consumed_after)
-                and consumed_before - consumed_after >= 1.0
-            )
-            if direction in {-1.0, 1.0} and math.isfinite(trade_quantity) and (
-                trade_quantity >= normal or depth_depleted
-            ):
-                for side, sign in (("B", 1.0), ("S", -1.0)):
-                    emit(position, side, "trade_normal_qty_or_same_side_top5_depletion_v1", "aligned" if sign * direction > 0 else "opposed")
-        for state, prefix in (
-            (ofi8, "ofi8_online_state_increment"),
-            (ofi32, "ofi32_online_state_increment"),
-            (tradeflow8, "tradeflow8_event_position_state_increment"),
-            (trend8, "microprice_trend8_online_state_increment"),
-            (trend32, "microprice_trend32_online_state_increment"),
-        ):
-            delta = _finite_difference(state[position + 1], state[position])
-            if delta is None or not _strict_float_change(state[position], state[position + 1]):
-                continue
-            for side, sign in (("B", 1.0), ("S", -1.0)):
-                aligned = sign * delta > 0.0
-                suffix = "aligned_v1" if aligned else "opposed_v1"
-                emit(position, side, f"{prefix}_{suffix}", "aligned" if aligned else "opposed")
-        if position >= 32 and position >= 3:
-            short = normalized_move[position - 2 : position + 2]
-            normal = normalized_move[position - 31 : position + 1]
-            if len(short) == 4 and len(normal) == 32 and np.isfinite(short).all() and np.isfinite(normal).all():
-                if math.sqrt(float(np.mean(short * short))) > math.sqrt(float(np.mean(normal * normal))):
-                    for side in ("B", "S"):
-                        emit(position, side, "microprice_sigma4_strict_gt_sigma32_complete32_v1", "matched")
-        jump = _finite_difference(microprice[position + 1], microprice[position])
-        if jump is not None and abs(jump) >= 1.0:
-            for side, sign in (("B", 1.0), ("S", -1.0)):
-                emit(position, side, "adjacent_observable_microprice_jump_ge_one_tick_v1", "aligned" if sign * jump > 0 else "opposed")
-    result = pd.DataFrame(rows, columns=tuple(RESPONSE_EVENT_SCHEMA["fields"]))
+        )
+    )
+    emit_many(trade_event & (trade_sign > 0.0), "B", "trade_normal_qty_or_same_side_top5_depletion_v1", "aligned")
+    emit_many(trade_event & (trade_sign < 0.0), "B", "trade_normal_qty_or_same_side_top5_depletion_v1", "opposed")
+    emit_many(trade_event & (trade_sign < 0.0), "S", "trade_normal_qty_or_same_side_top5_depletion_v1", "aligned")
+    emit_many(trade_event & (trade_sign > 0.0), "S", "trade_normal_qty_or_same_side_top5_depletion_v1", "opposed")
+
+    for state, prefix in (
+        (ofi8, "ofi8_online_state_increment"),
+        (ofi32, "ofi32_online_state_increment"),
+        (tradeflow8, "tradeflow8_event_position_state_increment"),
+        (trend8, "microprice_trend8_online_state_increment"),
+        (trend32, "microprice_trend32_online_state_increment"),
+    ):
+        state_next = np.roll(state, -1)
+        delta = state_next - state
+        changed = (
+            eligible
+            & np.isfinite(state)
+            & np.isfinite(state_next)
+            & (np.abs(delta) > 1e-12 * np.maximum(1.0, np.abs(state)))
+        )
+        emit_many(changed & (delta > 0.0), "B", f"{prefix}_aligned_v1", "aligned")
+        emit_many(changed & (delta < 0.0), "B", f"{prefix}_opposed_v1", "opposed")
+        emit_many(changed & (delta < 0.0), "S", f"{prefix}_aligned_v1", "aligned")
+        emit_many(changed & (delta > 0.0), "S", f"{prefix}_opposed_v1", "opposed")
+
+    sigma_jump = np.zeros(len(unique), dtype=bool)
+    for position in range(32, len(unique) - 1):
+        short = normalized_move[position - 2 : position + 2]
+        normal = normalized_move[position - 31 : position + 1]
+        sigma_jump[position] = (
+            np.isfinite(short).all()
+            and np.isfinite(normal).all()
+            and math.sqrt(float(np.mean(short * short)))
+            > math.sqrt(float(np.mean(normal * normal)))
+        )
+    for side in ("B", "S"):
+        emit_many(
+            sigma_jump,
+            side,
+            "microprice_sigma4_strict_gt_sigma32_complete32_v1",
+            "matched",
+        )
+
+    microprice_next = np.roll(microprice, -1)
+    jump = microprice_next - microprice
+    jump_event = (
+        eligible
+        & np.isfinite(microprice)
+        & np.isfinite(microprice_next)
+        & (np.abs(jump) >= 1.0)
+    )
+    emit_many(jump_event & (jump > 0.0), "B", "adjacent_observable_microprice_jump_ge_one_tick_v1", "aligned")
+    emit_many(jump_event & (jump < 0.0), "B", "adjacent_observable_microprice_jump_ge_one_tick_v1", "opposed")
+    emit_many(jump_event & (jump < 0.0), "S", "adjacent_observable_microprice_jump_ge_one_tick_v1", "aligned")
+    emit_many(jump_event & (jump > 0.0), "S", "adjacent_observable_microprice_jump_ge_one_tick_v1", "opposed")
+    result = (
+        pd.concat(pieces, ignore_index=True)
+        if pieces
+        else pd.DataFrame(columns=tuple(RESPONSE_EVENT_SCHEMA["fields"]))
+    )
+    result = result.loc[:, tuple(RESPONSE_EVENT_SCHEMA["fields"])]
     result.attrs.update(_response_event_attrs())
     return result
 

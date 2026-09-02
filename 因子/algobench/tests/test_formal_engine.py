@@ -1031,9 +1031,12 @@ def test_one_synthetic_stock_day_runs_all_supported_stock_scorer_specs_and_uses_
         "local_best",
         "chain",
         "cluster",
-        "response",
-        "response_query",
-        "other_scorer",
+            "response",
+            "response_query",
+            "response_template_event_table",
+            "response_template_action_table",
+            "response_template_bank",
+            "other_scorer",
         "aggregation",
     }
     scorer_breakdown = sum(
