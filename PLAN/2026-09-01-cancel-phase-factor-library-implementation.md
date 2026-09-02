@@ -20,15 +20,15 @@
 
 | 编号 | 正式 family ID | 简称 | 作用与目的 | 展开列数 |
 |---|---|---|---|---:|
-| 1 | `f136_cancel_phase_kernel_energy` | `CKE(T,w)` | 检测任意相位是否存在任意可分辨多峰结构。 | 4 |
-| 2 | `f137_cancel_phase_cross_cycle_coherence` | `CCC(T,w)` | 检测同一相位模板是否跨等待周期重复。 | 4 |
-| 3 | `f138_cancel_phase_cross_fitted_total_variation` | `CFTV(T,w)` | 估计跨周期复现的全部异常相位质量，降低多峰数量对二次能量的机械稀释。 | 4 |
-| 4 | `f139_cancel_phase_kernel_attention_energy` | `CKA(T,w)` | 将相位结构的二阶能量相对于全部有效新订单强度进行尺度化。 | 4 |
-| 5 | `f140_cancel_phase_cross_order_kernel_energy` | `CKE_cross_order(T,w)` | 只比较不同订单，防止单订单拆分消息自行制造相位集中。 | 4 |
-| 6 | `f141_cancel_phase_sharp_kernel_energy` | `CKE_sharp(T)` | 使用统一 Fourier 标度的 20ms–50ms 差核测量窄锐结构。 | 2 |
-| 7 | `f142_cancel_phase_cross_order_sharp_kernel_energy` | `CKE_sharp_cross_order(T)` | 在不同订单之间计算同一锐度差核，排除单订单拆包的锐度自贡献。 | 2 |
+| 1 | `cph01_cancel_phase_kernel_energy` | `CKE(T,w)` | 检测任意相位是否存在任意可分辨多峰结构。 | 4 |
+| 2 | `cph02_cancel_phase_cross_cycle_coherence` | `CCC(T,w)` | 检测同一相位模板是否跨等待周期重复。 | 4 |
+| 3 | `cph03_cancel_phase_cross_fitted_total_variation` | `CFTV(T,w)` | 估计跨周期复现的全部异常相位质量，降低多峰数量对二次能量的机械稀释。 | 4 |
+| 4 | `cph04_cancel_phase_kernel_attention_energy` | `CKA(T,w)` | 将相位结构的二阶能量相对于全部有效新订单强度进行尺度化。 | 4 |
+| 5 | `cph05_cancel_phase_cross_order_kernel_energy` | `CKE_cross_order(T,w)` | 只比较不同订单，防止单订单拆分消息自行制造相位集中。 | 4 |
+| 6 | `cph06_cancel_phase_sharp_kernel_energy` | `CKE_sharp(T)` | 使用统一 Fourier 标度的 20ms–50ms 差核测量窄锐结构。 | 2 |
+| 7 | `cph07_cancel_phase_cross_order_sharp_kernel_energy` | `CKE_sharp_cross_order(T)` | 在不同订单之间计算同一锐度差核，排除单订单拆包的锐度自贡献。 | 2 |
 
-`f135_algo_max_runup_strength` 已在现有因子调整报告中占用，因此本组使用 `f136`—`f142`。实施前必须再次扫描所有 tracked/untracked registry、PLAN 和报告；只要任一编号出现新的冲突就停止，不得自动挪号后继续。
+本组使用独立的撤单相位命名空间 `cph01`—`cph07`，不占用旧因子的 `f` 编号。后续新增同类因子应继续使用下一个可用的 `cph` 编号；实施前必须扫描所有 tracked/untracked registry、PLAN 和报告，发现冲突时停止并重新确认编号。
 
 本 PLAN 的新增 inventory 精确等于上表七个正式族及其 24 个展开列。数学上分母不足时，正式因子值为 `NaN`；数据合同被破坏时任务 fail closed。是否具有 alpha 效力只由后续统一实测的 IC、Rank_IC 及现有稳定性输出判断，本 PLAN 不设置自动保留/淘汰阈值。
 
@@ -56,7 +56,7 @@
 | `kernel` | `heat_20ms`, `heat_50ms`, `sharp_20_50ms` | 前两项是 wrapped-Gaussian 标准差；sharp 是两者在同一 Fourier 标度下的差核。 |
 | `window` | `win_0930_0935` | 现有 Open5m 正式窗口。 |
 
-`f136`—`f140` 各展开 `2 period × 2 heat kernel = 4` 列；`f141`—`f142` 各展开 `2 period × 1 sharp kernel = 2` 列，合计 24 列。事件、权重、方向和年龄带都是冻结定义，不再作为因子轴。
+`cph01`—`cph05` 各展开 `2 period × 2 heat kernel = 4` 列；`cph06`—`cph07` 各展开 `2 period × 1 sharp kernel = 2` 列，合计 24 列。事件、权重、方向和年龄带都是冻结定义，不再作为因子轴。
 
 ### 1.3 正式列名
 
@@ -74,30 +74,30 @@ __win_0930_0935
 完整 24 列清单（不是示例，registry 展开结果必须逐项相等）：
 
 ```text
-f136_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_event_pairs__win_0930_0935
-f136_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_event_pairs__win_0930_0935
-f136_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_event_pairs__win_0930_0935
-f136_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_event_pairs__win_0930_0935
-f137_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935
-f137_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935
-f137_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935
-f137_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935
-f138_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935
-f138_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935
-f138_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935
-f138_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935
-f139_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935
-f139_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935
-f139_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935
-f139_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935
-f140_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935
-f140_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935
-f140_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935
-f140_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935
-f141_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935
-f141_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935
-f142_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935
-f142_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935
+cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_event_pairs__win_0930_0935
+cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_event_pairs__win_0930_0935
+cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_event_pairs__win_0930_0935
+cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_event_pairs__win_0930_0935
+cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935
+cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935
+cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935
+cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935
+cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935
+cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935
+cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935
+cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935
+cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935
+cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935
+cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935
+cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935
+cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935
+cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935
+cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935
+cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935
+cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935
+cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935
+cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935
+cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935
 ```
 
 实现一个唯一 renderer/parser，严格拒绝维度缺失、乱序、大小写、未知 token 和 family/denominator 不匹配。registry 与计算代码不得各自拼字符串。
@@ -139,7 +139,7 @@ G_w         = sum_h m_h*g_h,w
 
 FFT 正负号不影响 `|Z_h|²`。等权 count 口径下 `W=n`、`S2=n`；`S2` 仍是原始事件对角项，不能用 `sum_b y_b²` 替代。有限样本负值必须保留，不截零、不取平方根。
 
-### 2.2 `f136 / CKE`
+### 2.2 `cph01 / CKE`
 
 ```text
 W          = n
@@ -151,7 +151,7 @@ CKE(T,w)   = numerator / (D_pair * G_w)
 
 当 `D_pair <= 0` 时输出 `NaN`。同相位的至少两个事件必须得到 1；相位 iid uniform 时重复模拟均值应接近 0。
 
-### 2.3 `f137 / CCC`
+### 2.3 `cph02 / CCC`
 
 对年龄带中的完整周期构造 `Z_c,h` 和消息数 `n_c`：
 
@@ -163,7 +163,7 @@ CCC(T,w)   = numerator / (D_cycle * G_w)
 
 `T=500ms` 的完整 cycle 为 2..19，`T=1000ms` 为 1..9。只有一个非空周期或 `D_cycle <= 0` 时输出 `NaN`，不能置零。分子只能包含不同 cycle 的事件对。
 
-### 2.4 `f138 / CFTV`
+### 2.4 `cph03 / CFTV`
 
 完整 cycle 固定按奇偶分为 A/B，不使用逐日随机 hash。对每一半的相位计数归一化为概率向量，并用同一 heat kernel 作圆周平滑：
 
@@ -180,7 +180,7 @@ CFTV(T,w)  = 0.5 * (L_A_to_B + L_B_to_A)
 
 `n_A=0` 或 `n_B=0` 时输出 `NaN`。不取绝对值、不截零；A/B 互换必须数值不变。T=500ms 和 T=1000ms 均使用实际 cycle parity，不能按事件行号拆分。
 
-### 2.5 `f139 / CKA`
+### 2.5 `cph04 / CKA`
 
 令 `D_all` 为 Open5m 窗口内现有 count 口径的全部有效去重新订单数，复用 CKE 的未除 pair denominator 的 heat-kernel 分子：
 
@@ -192,7 +192,7 @@ CKA(T,w)   = numerator / (D_all^2 * G_w)
 
 `D_all<=0` 或 `n<2` 时输出 `NaN`。不得开根号、截零或改用撤单消息数充当全部订单分母。
 
-### 2.6 `f140 / CKE_cross_order`
+### 2.6 `cph05 / CKE_cross_order`
 
 令每个订单的频谱与消息数为 `Z_o,h`、`n_o`：
 
@@ -204,7 +204,7 @@ CKE_xord   = numerator / (D_order * G_w)
 
 只有一个有消息的订单或 `D_order <= 0` 时输出 `NaN`。同一订单内无论有多少撤单消息，都不能为跨订单分子贡献事件对。
 
-### 2.7 `f141 / CKE_sharp`
+### 2.7 `cph06 / CKE_sharp`
 
 固定差核系数与统一归一化：
 
@@ -223,7 +223,7 @@ CKE_sharp = (G20*CKE_20 - G50*CKE_50) / (G20-G50)
 
 不得实现为 `CKE_20-CKE_50`。同相位事件的 sharp 必须为 1；`n<2` 时为 `NaN`。
 
-### 2.8 `f142 / CKE_sharp_cross_order`
+### 2.8 `cph07 / CKE_sharp_cross_order`
 
 复用跨订单 self-spectrum 和同一个 sharp kernel：
 

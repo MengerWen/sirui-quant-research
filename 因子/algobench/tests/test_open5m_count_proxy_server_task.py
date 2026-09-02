@@ -429,13 +429,13 @@ def test_result_builder_only_completes_a_fully_validated_run(tmp_path: Path) -> 
         "total_columns": 520,
     }
     assert payload["phase_family_counts"] == {
-        "f136_cancel_phase_kernel_energy": 4,
-        "f137_cancel_phase_cross_cycle_coherence": 4,
-        "f138_cancel_phase_cross_fitted_total_variation": 4,
-        "f139_cancel_phase_kernel_attention_energy": 4,
-        "f140_cancel_phase_cross_order_kernel_energy": 4,
-        "f141_cancel_phase_sharp_kernel_energy": 2,
-        "f142_cancel_phase_cross_order_sharp_kernel_energy": 2,
+        "cph01_cancel_phase_kernel_energy": 4,
+        "cph02_cancel_phase_cross_cycle_coherence": 4,
+        "cph03_cancel_phase_cross_fitted_total_variation": 4,
+        "cph04_cancel_phase_kernel_attention_energy": 4,
+        "cph05_cancel_phase_cross_order_kernel_energy": 4,
+        "cph06_cancel_phase_sharp_kernel_energy": 2,
+        "cph07_cancel_phase_cross_order_sharp_kernel_energy": 2,
     }
     assert all(payload["validations"].values())
     assert payload["measurement_scope"] == "panel_factor_only"

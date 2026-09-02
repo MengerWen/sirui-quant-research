@@ -25,7 +25,7 @@
 ## 额外发现和修复
 
 - registry 的跨盘测试使用 `os.path.relpath(D盘, C盘)`，Windows 会直接抛错。测试改为把完整相对继承链复制到临时目录；生产 loader 继续拒绝绝对 `base_registry`。
-- phase 事件表自行计算的全订单分母此前没有与正式 aggregation 分母交叉核对。现在两者不一致时立即失败，并由事件表的已核对值进入 f139。
+- phase 事件表自行计算的全订单分母此前没有与正式 aggregation 分母交叉核对。现在两者不一致时立即失败，并由事件表的已核对值进入 cph04。
 - 最终结果此前只核对评价的 factor count，没有核对 `registry_hash` 和评价日数。现已补齐。
 - evaluator、result builder 和 Notebook CLI 以前隐式选择未批准 phase overlay。现在 registry 必须显式传入。
 

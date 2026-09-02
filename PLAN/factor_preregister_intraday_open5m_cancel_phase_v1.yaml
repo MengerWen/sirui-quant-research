@@ -16,13 +16,13 @@ cancel_phase_registry:
     heat_kernel: [heat_20ms, heat_50ms]
     sharp_kernel: [sharp_20_50ms]
   families:
-    - {family_id: f136_cancel_phase_kernel_energy, denominator: event_pairs, kernel_axis: heat, formal: true, columns: 4}
-    - {family_id: f137_cancel_phase_cross_cycle_coherence, denominator: cross_cycle_pairs, kernel_axis: heat, formal: true, columns: 4}
-    - {family_id: f138_cancel_phase_cross_fitted_total_variation, denominator: cross_fit_cycles, kernel_axis: heat, formal: true, columns: 4}
-    - {family_id: f139_cancel_phase_kernel_attention_energy, denominator: all_orders_squared, kernel_axis: heat, formal: true, columns: 4}
-    - {family_id: f140_cancel_phase_cross_order_kernel_energy, denominator: cross_order_pairs, kernel_axis: heat, formal: true, columns: 4}
-    - {family_id: f141_cancel_phase_sharp_kernel_energy, denominator: event_pairs, kernel_axis: sharp, formal: true, columns: 2}
-    - {family_id: f142_cancel_phase_cross_order_sharp_kernel_energy, denominator: cross_order_pairs, kernel_axis: sharp, formal: true, columns: 2}
+    - {family_id: cph01_cancel_phase_kernel_energy, denominator: event_pairs, kernel_axis: heat, formal: true, columns: 4}
+    - {family_id: cph02_cancel_phase_cross_cycle_coherence, denominator: cross_cycle_pairs, kernel_axis: heat, formal: true, columns: 4}
+    - {family_id: cph03_cancel_phase_cross_fitted_total_variation, denominator: cross_fit_cycles, kernel_axis: heat, formal: true, columns: 4}
+    - {family_id: cph04_cancel_phase_kernel_attention_energy, denominator: all_orders_squared, kernel_axis: heat, formal: true, columns: 4}
+    - {family_id: cph05_cancel_phase_cross_order_kernel_energy, denominator: cross_order_pairs, kernel_axis: heat, formal: true, columns: 4}
+    - {family_id: cph06_cancel_phase_sharp_kernel_energy, denominator: event_pairs, kernel_axis: sharp, formal: true, columns: 2}
+    - {family_id: cph07_cancel_phase_cross_order_sharp_kernel_energy, denominator: cross_order_pairs, kernel_axis: sharp, formal: true, columns: 2}
   output_contract:
     legacy_formal_candidates: 491
     cancel_phase_formal_candidates: 24

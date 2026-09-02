@@ -31,13 +31,13 @@ def test_phase_result_contract_uses_frozen_family_sizes() -> None:
     assert len(registry.diagnostic_factor_ids) == 5
     assert len(registry.factor_ids) == 520
     assert builder.phase_family_counts(registry) == {
-        "f136_cancel_phase_kernel_energy": 4,
-        "f137_cancel_phase_cross_cycle_coherence": 4,
-        "f138_cancel_phase_cross_fitted_total_variation": 4,
-        "f139_cancel_phase_kernel_attention_energy": 4,
-        "f140_cancel_phase_cross_order_kernel_energy": 4,
-        "f141_cancel_phase_sharp_kernel_energy": 2,
-        "f142_cancel_phase_cross_order_sharp_kernel_energy": 2,
+        "cph01_cancel_phase_kernel_energy": 4,
+        "cph02_cancel_phase_cross_cycle_coherence": 4,
+        "cph03_cancel_phase_cross_fitted_total_variation": 4,
+        "cph04_cancel_phase_kernel_attention_energy": 4,
+        "cph05_cancel_phase_cross_order_kernel_energy": 4,
+        "cph06_cancel_phase_sharp_kernel_energy": 2,
+        "cph07_cancel_phase_cross_order_sharp_kernel_energy": 2,
     }
 
 

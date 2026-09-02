@@ -351,23 +351,23 @@ def compute_cancel_phase_bank(
             order_numerator = _weighted_energy(
                 kernel.multiplicity, weights, order_cross_power
             )
-            values[("f136_cancel_phase_kernel_energy", period_ms, kernel_name)] = _ratio(
+            values[("cph01_cancel_phase_kernel_energy", period_ms, kernel_name)] = _ratio(
                 event_numerator, pair_denominator * normalizer
             )
-            values[("f137_cancel_phase_cross_cycle_coherence", period_ms, kernel_name)] = _ratio(
+            values[("cph02_cancel_phase_cross_cycle_coherence", period_ms, kernel_name)] = _ratio(
                 cycle_numerator, cycle_denominator * normalizer
             )
-            values[("f138_cancel_phase_cross_fitted_total_variation", period_ms, kernel_name)] = _cross_fitted_total_variation(
+            values[("cph03_cancel_phase_cross_fitted_total_variation", period_ms, kernel_name)] = _cross_fitted_total_variation(
                 cycle_phase,
                 unique_cycle,
                 weights,
             )
-            values[("f139_cancel_phase_kernel_attention_energy", period_ms, kernel_name)] = (
+            values[("cph04_cancel_phase_kernel_attention_energy", period_ms, kernel_name)] = (
                 _ratio(event_numerator, float(total_orders * total_orders) * normalizer)
                 if event_count >= 2 and total_orders > 0
                 else math.nan
             )
-            values[("f140_cancel_phase_cross_order_kernel_energy", period_ms, kernel_name)] = _ratio(
+            values[("cph05_cancel_phase_cross_order_kernel_energy", period_ms, kernel_name)] = _ratio(
                 order_numerator, order_denominator * normalizer
             )
 
@@ -377,10 +377,10 @@ def compute_cancel_phase_bank(
         sharp_order_numerator = _weighted_energy(
             kernel.multiplicity, kernel.sharp, order_cross_power
         )
-        values[("f141_cancel_phase_sharp_kernel_energy", period_ms, CANCEL_PHASE_SHARP_KERNEL)] = _ratio(
+        values[("cph06_cancel_phase_sharp_kernel_energy", period_ms, CANCEL_PHASE_SHARP_KERNEL)] = _ratio(
             sharp_event_numerator, pair_denominator * kernel.gsharp
         )
-        values[("f142_cancel_phase_cross_order_sharp_kernel_energy", period_ms, CANCEL_PHASE_SHARP_KERNEL)] = _ratio(
+        values[("cph07_cancel_phase_cross_order_sharp_kernel_energy", period_ms, CANCEL_PHASE_SHARP_KERNEL)] = _ratio(
             sharp_order_numerator, order_denominator * kernel.gsharp
         )
 

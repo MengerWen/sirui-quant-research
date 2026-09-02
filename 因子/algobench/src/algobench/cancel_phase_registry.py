@@ -16,13 +16,13 @@ CANCEL_PHASE_SHARP_KERNEL = "sharp_20_50ms"
 CANCEL_PHASE_WINDOW_TOKEN = "win_0930_0935"
 
 _FAMILY_CONTRACTS = (
-    ("f136_cancel_phase_kernel_energy", "event_pairs", "heat"),
-    ("f137_cancel_phase_cross_cycle_coherence", "cross_cycle_pairs", "heat"),
-    ("f138_cancel_phase_cross_fitted_total_variation", "cross_fit_cycles", "heat"),
-    ("f139_cancel_phase_kernel_attention_energy", "all_orders_squared", "heat"),
-    ("f140_cancel_phase_cross_order_kernel_energy", "cross_order_pairs", "heat"),
-    ("f141_cancel_phase_sharp_kernel_energy", "event_pairs", "sharp"),
-    ("f142_cancel_phase_cross_order_sharp_kernel_energy", "cross_order_pairs", "sharp"),
+    ("cph01_cancel_phase_kernel_energy", "event_pairs", "heat"),
+    ("cph02_cancel_phase_cross_cycle_coherence", "cross_cycle_pairs", "heat"),
+    ("cph03_cancel_phase_cross_fitted_total_variation", "cross_fit_cycles", "heat"),
+    ("cph04_cancel_phase_kernel_attention_energy", "all_orders_squared", "heat"),
+    ("cph05_cancel_phase_cross_order_kernel_energy", "cross_order_pairs", "heat"),
+    ("cph06_cancel_phase_sharp_kernel_energy", "event_pairs", "sharp"),
+    ("cph07_cancel_phase_cross_order_sharp_kernel_energy", "cross_order_pairs", "sharp"),
 )
 
 CANCEL_PHASE_FAMILY_SIZES = MappingProxyType(
@@ -82,7 +82,7 @@ def render_cancel_phase_column(spec: CancelPhaseFactorSpec) -> str:
 
 
 _COLUMN_PATTERN = re.compile(
-    r"(?P<family>f\d+_[a-z0-9_]+)"
+    r"(?P<family>cph\d{2}_[a-z0-9_]+)"
     r"__age_(?P<age>[a-z0-9_]+)"
     r"__period_(?P<period>\d+)ms"
     r"__kernel_(?P<kernel>[a-z0-9_]+)"

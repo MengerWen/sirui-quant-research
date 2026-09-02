@@ -125,11 +125,11 @@ def test_fft_statistics_match_independent_event_cycle_and_order_pair_oracles() -
     scores = _score_map(lag_ms, orders, all_order_count=7)
     cycles = np.asarray(lag_ms) // 500
 
-    cke_name = "f136_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_event_pairs__win_0930_0935"
-    ccc_name = "f137_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935"
-    xorder_name = "f140_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935"
-    sharp_name = "f141_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935"
-    sharp_xorder_name = "f142_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935"
+    cke_name = "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_event_pairs__win_0930_0935"
+    ccc_name = "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935"
+    xorder_name = "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935"
+    sharp_name = "cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935"
+    sharp_xorder_name = "cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935"
 
     assert scores[cke_name] == pytest.approx(
         _pair_oracle(
@@ -182,7 +182,7 @@ def test_same_phase_events_have_unit_heat_and_sharp_energy() -> None:
     scores = _score_map([1000, 2000], [0, 1], all_order_count=2)
 
     for name, value in scores.items():
-        if name.startswith("f136_") or name.startswith("f140_") or name.startswith("f141_") or name.startswith("f142_"):
+        if name.startswith("cph01_") or name.startswith("cph05_") or name.startswith("cph06_") or name.startswith("cph07_"):
             assert value == pytest.approx(1.0, abs=1e-12)
 
 
@@ -233,8 +233,8 @@ def test_cftv_uses_actual_cycle_parity_and_is_symmetric_between_halves() -> None
     shifted = _score_map(shifted_parity, list(range(8)), all_order_count=8)
 
     for kernel in ("heat_20ms", "heat_50ms"):
-        original = _score(scores, "f138_", 500, kernel)
-        swapped = _score(shifted, "f138_", 500, kernel)
+        original = _score(scores, "cph03_", 500, kernel)
+        swapped = _score(shifted, "cph03_", 500, kernel)
         assert original > 0.0
         assert swapped == pytest.approx(original, abs=1e-12)
 
@@ -244,8 +244,8 @@ def test_cftv_uses_actual_cycle_parity_and_is_symmetric_between_halves() -> None
         list(range(len(one_sided_template))),
         all_order_count=len(one_sided_template),
     )
-    assert _score(one_sided, "f138_", 500, "heat_20ms") < _score(
-        scores, "f138_", 500, "heat_20ms"
+    assert _score(one_sided, "cph03_", 500, "heat_20ms") < _score(
+        scores, "cph03_", 500, "heat_20ms"
     )
 
 
@@ -256,10 +256,10 @@ def test_attention_and_sharp_scores_satisfy_the_frozen_identities() -> None:
 
     for period_ms in (500, 1000):
         kernel = cancel_phase_kernel(period_ms)
-        cke20 = _score(scores, "f136_", period_ms, "heat_20ms")
-        cke50 = _score(scores, "f136_", period_ms, "heat_50ms")
-        sharp = _score(scores, "f141_", period_ms, "sharp_20_50ms")
-        assert _score(scores, "f139_", period_ms, "heat_20ms") == pytest.approx(
+        cke20 = _score(scores, "cph01_", period_ms, "heat_20ms")
+        cke50 = _score(scores, "cph01_", period_ms, "heat_50ms")
+        sharp = _score(scores, "cph06_", period_ms, "sharp_20_50ms")
+        assert _score(scores, "cph04_", period_ms, "heat_20ms") == pytest.approx(
             cke20 * event_count * (event_count - 1) / 7**2,
             abs=1e-12,
         )
@@ -307,9 +307,9 @@ def test_uniform_phase_simulation_is_zero_mean_without_clipping() -> None:
 def test_finite_sample_negative_values_are_preserved() -> None:
     scores = _score_map([1000, 1250], [0, 1], all_order_count=2)
 
-    assert _score(scores, "f136_", 500, "heat_20ms") < 0.0
-    assert _score(scores, "f136_", 500, "heat_50ms") < 0.0
-    assert _score(scores, "f141_", 500, "sharp_20_50ms") < 0.0
+    assert _score(scores, "cph01_", 500, "heat_20ms") < 0.0
+    assert _score(scores, "cph01_", 500, "heat_50ms") < 0.0
+    assert _score(scores, "cph06_", 500, "sharp_20_50ms") < 0.0
 
 
 def test_single_cycle_burst_does_not_create_cross_cycle_evidence() -> None:
@@ -324,8 +324,8 @@ def test_single_cycle_burst_does_not_create_cross_cycle_evidence() -> None:
         lag_ms, list(range(len(lag_ms))), all_order_count=len(lag_ms)
     )
 
-    cke = _score(scores, "f136_", 500, "heat_20ms")
-    ccc = _score(scores, "f137_", 500, "heat_20ms")
+    cke = _score(scores, "cph01_", 500, "heat_20ms")
+    ccc = _score(scores, "cph02_", 500, "heat_20ms")
     assert cke > 0.0
     assert abs(ccc) < 0.01
     assert cke > ccc
@@ -348,7 +348,7 @@ def test_equal_k_peak_templates_match_the_cross_cycle_pair_oracle(
         lag_ms, list(range(len(lag_ms))), all_order_count=len(lag_ms)
     )
 
-    assert _score(scores, "f137_", 500, "heat_20ms") == pytest.approx(
+    assert _score(scores, "cph02_", 500, "heat_20ms") == pytest.approx(
         _pair_oracle(
             lag_ms,
             period_ms=500,
@@ -372,7 +372,7 @@ def test_random_whole_cycle_rotations_remove_cross_cycle_coherence() -> None:
         scores = _score_map(
             lag_ms, list(range(len(lag_ms))), all_order_count=len(lag_ms)
         )
-        values.append(_score(scores, "f137_", 500, "heat_20ms"))
+        values.append(_score(scores, "cph02_", 500, "heat_20ms"))
 
     assert abs(float(np.mean(values))) < 0.02
 
@@ -391,7 +391,7 @@ def test_fixed_total_mass_dilutes_as_equal_peak_count_grows() -> None:
             list(range(event_count)),
             all_order_count=event_count,
         )
-        energy = _score(scores, "f136_", 500, "heat_20ms")
+        energy = _score(scores, "cph01_", 500, "heat_20ms")
         assert energy == pytest.approx(
             _pair_oracle(
                 lag_ms,
@@ -412,7 +412,7 @@ def test_repeated_multimodal_template_is_positive_across_cycles() -> None:
     lag_ms = [1010, 1020, 1510, 1520, 2010, 2020, 2510, 2520, 3010, 3020, 3510, 3520]
     scores = _score_map(lag_ms, list(range(len(lag_ms))), all_order_count=len(lag_ms))
 
-    for family in ("f136_", "f137_", "f138_"):
+    for family in ("cph01_", "cph02_", "cph03_"):
         assert _score(scores, family, 500, "heat_20ms") > 0.4
 
 
@@ -420,10 +420,10 @@ def test_single_order_message_splitting_has_no_cross_order_value() -> None:
     lag_ms = [1010, 1010, 1510, 1510]
     scores = _score_map(lag_ms, [0, 0, 0, 0], all_order_count=1)
 
-    assert _score(scores, "f136_", 500, "heat_20ms") == pytest.approx(1.0)
-    assert _score(scores, "f141_", 500, "sharp_20_50ms") == pytest.approx(1.0)
-    assert math.isnan(_score(scores, "f140_", 500, "heat_20ms"))
-    assert math.isnan(_score(scores, "f142_", 500, "sharp_20_50ms"))
+    assert _score(scores, "cph01_", 500, "heat_20ms") == pytest.approx(1.0)
+    assert _score(scores, "cph06_", 500, "sharp_20_50ms") == pytest.approx(1.0)
+    assert math.isnan(_score(scores, "cph05_", 500, "heat_20ms"))
+    assert math.isnan(_score(scores, "cph07_", 500, "sharp_20_50ms"))
 
 
 def test_narrow_peak_has_more_sharp_energy_than_a_broad_envelope() -> None:
@@ -434,8 +434,8 @@ def test_narrow_peak_has_more_sharp_energy_than_a_broad_envelope() -> None:
     narrow_scores = _score_map(narrow, orders, all_order_count=len(orders))
     broad_scores = _score_map(broad, orders, all_order_count=len(orders))
 
-    assert _score(narrow_scores, "f141_", 500, "sharp_20_50ms") > _score(
-        broad_scores, "f141_", 500, "sharp_20_50ms"
+    assert _score(narrow_scores, "cph06_", 500, "sharp_20_50ms") > _score(
+        broad_scores, "cph06_", 500, "sharp_20_50ms"
     )
 
 
