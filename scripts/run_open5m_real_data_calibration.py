@@ -72,7 +72,10 @@ class DailyArtifactPaths(NamedTuple):
 def _contains_synthetic(value: object) -> bool:
     if isinstance(value, Mapping):
         return any(
-            str(key).lower().startswith(("synthetic", "fixture", "mock"))
+            (
+                str(key).lower().startswith(("synthetic", "fixture", "mock"))
+                and child not in (False, 0, None, "false", "disabled", "none")
+            )
             or _contains_synthetic(child)
             for key, child in value.items()
         )

@@ -98,6 +98,29 @@ def test_run_contract_fails_closed_on_identity_paths_or_synthetic_mode(tmp_path:
             output_root=tmp_path / "out",
             scratch_root=tmp_path / "scratch",
         )
+    runner.validate_run_contract(
+        **{
+            **common,
+            "config": {
+                "input_policy": {"labels_and_returns": "forbidden"},
+                "synthetic_data_used": False,
+            },
+        },
+        output_root=tmp_path / "out",
+        scratch_root=tmp_path / "scratch",
+    )
+    with pytest.raises(ValueError, match="synthetic"):
+        runner.validate_run_contract(
+            **{
+                **common,
+                "config": {
+                    "input_policy": {"labels_and_returns": "forbidden"},
+                    "synthetic_data_used": True,
+                },
+            },
+            output_root=tmp_path / "out",
+            scratch_root=tmp_path / "scratch",
+        )
 
 
 def test_shard_is_committed_before_receipt_and_reuse_checks_full_identity(
