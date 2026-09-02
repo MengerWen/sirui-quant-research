@@ -549,19 +549,42 @@ def build_response_event_table(
         np.abs(microprice[1:] - microprice[:-1]) / np.maximum(spread[:-1], 1.0),
         np.nan,
     )
-    grouped_triggers = {
-        int(seq): tuple(
-            dict.fromkeys(
-                int(value)
-                for value in pd.to_numeric(group["action_order_id"], errors="coerce").dropna()
-            )
+    if encoded_only:
+        trigger_pairs = ordered.loc[:, ["seq", "action_order_id"]].copy()
+        trigger_pairs["action_order_id"] = pd.to_numeric(
+            trigger_pairs["action_order_id"], errors="coerce"
         )
-        for seq, group in ordered.groupby("seq", sort=False)
-    }
-    trigger_payload_array = np.empty(len(unique), dtype=object)
-    trigger_payload_array[:] = [
-        grouped_triggers.get(int(value), ()) for value in sequence
-    ]
+        trigger_pairs = trigger_pairs.dropna(
+            subset=["action_order_id"]
+        ).drop_duplicates(["seq", "action_order_id"], keep="first")
+        trigger_pair_sequences = pd.to_numeric(
+            trigger_pairs["seq"], errors="raise"
+        ).to_numpy(dtype=np.int64)
+        trigger_pair_values = trigger_pairs["action_order_id"].to_numpy(
+            dtype=np.int64
+        )
+        source_trigger_starts = np.searchsorted(
+            trigger_pair_sequences, sequence, side="left"
+        )
+        source_trigger_stops = np.searchsorted(
+            trigger_pair_sequences, sequence, side="right"
+        )
+    else:
+        grouped_triggers = {
+            int(seq): tuple(
+                dict.fromkeys(
+                    int(value)
+                    for value in pd.to_numeric(
+                        group["action_order_id"], errors="coerce"
+                    ).dropna()
+                )
+            )
+            for seq, group in ordered.groupby("seq", sort=False)
+        }
+        trigger_payload_array = np.empty(len(unique), dtype=object)
+        trigger_payload_array[:] = [
+            grouped_triggers.get(int(value), ()) for value in sequence
+        ]
     pieces: list[pd.DataFrame] = []
     encoded_pieces: list[
         tuple[np.ndarray, int, tuple[tuple[int, int], ...]]
@@ -834,20 +857,26 @@ def build_response_event_table(
         event_sides = event_sides[event_order]
         event_specifications = event_specifications[event_order]
         event_profiles = event_profiles[event_order]
-        raw_triggers = trigger_payload_array[source_positions]
-        trigger_lengths = np.fromiter(
-            (len(value) for value in raw_triggers),
-            dtype=np.int64,
-            count=len(raw_triggers),
+        trigger_starts = source_trigger_starts[source_positions]
+        trigger_lengths = (
+            source_trigger_stops[source_positions] - trigger_starts
         )
-        trigger_offsets = np.empty(len(raw_triggers) + 1, dtype=np.int64)
+        trigger_offsets = np.empty(len(source_positions) + 1, dtype=np.int64)
         trigger_offsets[0] = 0
         np.cumsum(trigger_lengths, out=trigger_offsets[1:])
-        trigger_values = np.fromiter(
-            (int(value) for raw in raw_triggers for value in raw),
-            dtype=np.int64,
-            count=int(trigger_offsets[-1]),
-        )
+        if trigger_offsets[-1]:
+            repeated_starts = np.repeat(trigger_starts, trigger_lengths)
+            repeated_offsets = np.repeat(
+                trigger_offsets[:-1], trigger_lengths
+            )
+            within_group = np.arange(
+                int(trigger_offsets[-1]), dtype=np.int64
+            ) - repeated_offsets
+            trigger_values = trigger_pair_values[
+                repeated_starts + within_group
+            ]
+        else:
+            trigger_values = np.empty(0, dtype=np.int64)
         trigger_side = np.where(
             action_side[source_positions] == "B",
             0,
