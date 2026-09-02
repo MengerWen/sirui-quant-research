@@ -19,6 +19,8 @@ from algobench.new_factor_prescreen import (
     classify_grid_cells,
     divisibility_spectrum,
     entropy_sufficient_statistics,
+    far_price_last_digit_histogram,
+    grid_cell_histogram,
     last_digit_distribution,
     local_best_price_null_histograms,
     matched_stock_day_sufficient_statistics,
@@ -206,6 +208,20 @@ def test_four_grid_cells_divisibility_entropy_and_far_price_boundaries() -> None
         "notional_only",
         "neither",
     ]
+    np.testing.assert_array_equal(
+        grid_cell_histogram(
+            pd.DataFrame(
+                {
+                    "qty": [100, 100, 150, 150],
+                    "price": [10.0, 11.0, 1000.0 / 150.0, 8.0],
+                }
+            ),
+            share_grids=(100,),
+            notional_grids=(1000.0,),
+            notional_relative_tolerance=1e-12,
+        ),
+        np.array([1, 1, 1, 1]),
+    )
 
     spectrum = divisibility_spectrum([100, 101, 200], divisors=(2, 5, 100))
     assert spectrum.set_index("divisor")["mass"].to_dict() == {
@@ -239,6 +255,19 @@ def test_four_grid_cells_divisibility_entropy_and_far_price_boundaries() -> None
         min_distance_ticks=3,
     )
     assert far.tolist() == [True, False, True, False, False]
+    far_orders = pd.DataFrame(
+        {
+            "side": ["B", "B", "S", "S", "B"],
+            "ord_type": ["L", "L", "L", "L", "M"],
+            "price_tick": [97, 98, 103, 102, 90],
+            "same_side_best_tick_pre": [100, 100, 100, 100, 100],
+            "prestate_observable": [True, True, True, True, True],
+        }
+    )
+    np.testing.assert_array_equal(
+        far_price_last_digit_histogram(far_orders, min_distance_ticks=3),
+        np.array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0]),
+    )
     assert last_digit_distribution([97, 103, 120])["count"].sum() == 3
 
 

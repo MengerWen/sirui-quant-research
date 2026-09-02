@@ -309,6 +309,84 @@ def classify_grid_cells(
     )
 
 
+def _grid_cell_histogram_kernel_impl(
+    quantities: np.ndarray,
+    prices: np.ndarray,
+    share_grids: np.ndarray,
+    notional_grids: np.ndarray,
+    tolerance: float,
+) -> np.ndarray:
+    result = np.zeros(4, dtype=np.int64)
+    for position in range(len(quantities)):
+        quantity = quantities[position]
+        price = prices[position]
+        valid = (
+            np.isfinite(quantity)
+            and np.isfinite(price)
+            and quantity > 0
+            and price > 0
+        )
+        share = False
+        notional = False
+        if valid:
+            integer_quantity = int(np.rint(quantity))
+            for grid in share_grids:
+                if integer_quantity % int(grid) == 0:
+                    share = True
+                    break
+            amount = quantity * price
+            for grid in notional_grids:
+                if abs(amount - grid) / grid <= tolerance:
+                    notional = True
+                    break
+        if notional and not share:
+            bucket = 0
+        elif share and not notional:
+            bucket = 1
+        elif share and notional:
+            bucket = 2
+        else:
+            bucket = 3
+        result[bucket] += 1
+    return result
+
+
+_grid_cell_histogram_kernel = (
+    njit(cache=True, nogil=True)(_grid_cell_histogram_kernel_impl)
+    if njit is not None
+    else _grid_cell_histogram_kernel_impl
+)
+
+
+def grid_cell_histogram(
+    orders: pd.DataFrame,
+    *,
+    share_grids: Sequence[int],
+    notional_grids: Sequence[float],
+    notional_relative_tolerance: float,
+) -> np.ndarray:
+    """Count C1.1 cells without materializing one object label per order."""
+
+    _require_columns(orders, ("qty", "price"), name="orders")
+    shares = np.asarray(tuple(int(value) for value in share_grids), dtype=np.int64)
+    notionals = np.asarray(tuple(float(value) for value in notional_grids), dtype=float)
+    if (
+        not len(shares)
+        or not len(notionals)
+        or np.any(shares <= 0)
+        or np.any(notionals <= 0)
+        or float(notional_relative_tolerance) < 0
+    ):
+        raise ValueError("grid coordinates and tolerance must be positive")
+    return _grid_cell_histogram_kernel(
+        pd.to_numeric(orders["qty"], errors="coerce").to_numpy(dtype=float),
+        pd.to_numeric(orders["price"], errors="coerce").to_numpy(dtype=float),
+        shares,
+        notionals,
+        float(notional_relative_tolerance),
+    )
+
+
 def _qty_price_null_histogram_kernel_impl(
     quantities: np.ndarray,
     grouped_prices: np.ndarray,
@@ -432,11 +510,7 @@ def divisibility_spectrum(
         raise ValueError("divisors must be positive")
     finite = np.isfinite(qty) & (qty > 0) & np.equal(qty, np.rint(qty))
     integers = np.rint(qty[finite]).astype(np.int64)
-    counts = (
-        np.sum(integers[:, None] % divisor_values[None, :] == 0, axis=0)
-        if len(integers)
-        else np.zeros(len(divisor_values), dtype=np.int64)
-    )
+    counts = _divisibility_count_kernel(integers, divisor_values)
     total = len(integers)
     return pd.DataFrame(
         {
@@ -446,6 +520,25 @@ def divisibility_spectrum(
             "mass": counts / total if total else np.nan,
         }
     )
+
+
+def _divisibility_count_kernel_impl(
+    integers: np.ndarray,
+    divisors: np.ndarray,
+) -> np.ndarray:
+    result = np.zeros(len(divisors), dtype=np.int64)
+    for quantity in integers:
+        for position in range(len(divisors)):
+            if quantity % divisors[position] == 0:
+                result[position] += 1
+    return result
+
+
+_divisibility_count_kernel = (
+    njit(cache=True, nogil=True)(_divisibility_count_kernel_impl)
+    if njit is not None
+    else _divisibility_count_kernel_impl
+)
 
 
 def _shannon_entropy(values: pd.Series) -> float:
@@ -514,6 +607,53 @@ def qualify_far_price_orders(
         & best.gt(0)
         & distance.ge(int(min_distance_ticks))
     )
+
+
+def far_price_last_digit_histogram(
+    orders: pd.DataFrame,
+    *,
+    min_distance_ticks: int = 3,
+    normalized_strings: bool = False,
+) -> np.ndarray:
+    """Count eligible C1.4 price digits without an intermediate filtered frame."""
+
+    required = (
+        "side",
+        "ord_type",
+        "price_tick",
+        "same_side_best_tick_pre",
+        "prestate_observable",
+    )
+    _require_columns(orders, required, name="orders")
+    if int(min_distance_ticks) <= 0:
+        raise ValueError("min_distance_ticks must be positive")
+    if normalized_strings:
+        side = orders["side"]
+        order_type = orders["ord_type"]
+    else:
+        side = orders["side"].astype("string").str.upper()
+        order_type = orders["ord_type"].astype("string").str.upper()
+    buy = side.eq("B").to_numpy()
+    sell = side.eq("S").to_numpy()
+    price = pd.to_numeric(orders["price_tick"], errors="coerce").to_numpy(
+        dtype=float
+    )
+    best = pd.to_numeric(
+        orders["same_side_best_tick_pre"], errors="coerce"
+    ).to_numpy(dtype=float)
+    distance = np.where(buy, best - price, price - best)
+    eligible = (
+        orders["prestate_observable"].fillna(False).to_numpy(dtype=bool)
+        & order_type.eq("L").to_numpy()
+        & (buy | sell)
+        & np.isfinite(price)
+        & np.isfinite(best)
+        & (price > 0)
+        & (best > 0)
+        & (distance >= int(min_distance_ticks))
+    )
+    digits = np.mod(np.rint(price[eligible]).astype(np.int64), 10)
+    return np.bincount(digits, minlength=10).astype(np.int64, copy=False)
 
 
 def last_digit_distribution(price_ticks: Sequence[int] | np.ndarray) -> pd.DataFrame:
@@ -837,6 +977,8 @@ __all__ = [
     "classify_grid_cells",
     "divisibility_spectrum",
     "entropy_sufficient_statistics",
+    "far_price_last_digit_histogram",
+    "grid_cell_histogram",
     "last_digit_distribution",
     "local_best_price_null_histograms",
     "matched_stock_day_sufficient_statistics",

@@ -68,12 +68,11 @@ from algobench.new_factor_prescreen import (  # noqa: E402
     NULL_SUMMARY_COLUMNS,
     RAW_BIN_COLUMNS,
     TOP_MODE_COLUMNS,
-    classify_grid_cells,
     divisibility_spectrum,
-    last_digit_distribution,
+    far_price_last_digit_histogram,
+    grid_cell_histogram,
     local_best_price_null_histograms,
     occupancy_divisibility_null_histograms,
-    qualify_far_price_orders,
     qty_price_null_histograms,
     search_actual_and_null,
     validate_machine_frame,
@@ -615,7 +614,7 @@ def _c1_actual_aligned(
     registry: object,
 ) -> tuple[dict[str, tuple[tuple[str, ...], np.ndarray]], pd.DataFrame]:
     c11 = registry.candidate("C1.1")
-    cells = classify_grid_cells(
+    c11_counts = grid_cell_histogram(
         orders,
         share_grids=c11["share_grids"],
         notional_grids=c11["notional_grids"],
@@ -627,16 +626,16 @@ def _c1_actual_aligned(
     spectrum = divisibility_spectrum(orders["qty"], divisors=c13["divisors"])
     c13_coordinates = tuple(str(value) for value in spectrum["divisor"])
 
-    eligible = qualify_far_price_orders(
+    c14_counts = far_price_last_digit_histogram(
         c14_input,
         min_distance_ticks=int(registry.candidate("C1.4")["min_distance_ticks"]),
+        normalized_strings=True,
     )
-    digits = last_digit_distribution(c14_input.loc[eligible, "price_tick"])
-    c14_coordinates = tuple(str(value) for value in digits["last_digit"])
+    c14_coordinates = tuple(str(value) for value in range(10))
     actual = {
-        "C1.1": (c11_coordinates, _counts(cells["grid_cell"], c11_coordinates)),
+        "C1.1": (c11_coordinates, c11_counts.astype(float)),
         "C1.3": (c13_coordinates, spectrum["count"].to_numpy(dtype=float)),
-        "C1.4": (c14_coordinates, digits["count"].to_numpy(dtype=float)),
+        "C1.4": (c14_coordinates, c14_counts.astype(float)),
     }
     return actual, c14_input
 
