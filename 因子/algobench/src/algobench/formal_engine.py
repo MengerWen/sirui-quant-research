@@ -2315,6 +2315,8 @@ class FormalFactorEngine:
                         and not self.config.capture_exactness_evidence
                     ),
                 )
+                if self.config.capture_order_scores:
+                    reduction_sink.set_telemetry_enabled(False)
         required = set(persisted_artifacts(self.config.phase))
         observation_kinds = self.historical_baseline_kinds
         if (
