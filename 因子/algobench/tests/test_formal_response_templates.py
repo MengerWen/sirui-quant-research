@@ -16,6 +16,7 @@ from algobench.formal_response_templates import (
     RESPONSE_SCORE_SCHEMA_HASH,
     RESPONSE_TEMPLATE_SPECS,
     _score_response_factor_bank_reference,
+    build_response_event_table,
     evaluate_columnar_exact,
     response_event_action_kernel,
     response_marketability_gain,
@@ -30,6 +31,48 @@ from algobench.formal_response_templates import (
 
 ROOT = Path(__file__).resolve().parents[3]
 V4 = ROOT / "PLAN/factor_preregister_intraday_open5m_count_proxy_v4.yaml"
+
+
+def test_response_event_builder_materializes_trade_threshold_events() -> None:
+    frame = pd.DataFrame(
+        {
+            "seq": [1, 2],
+            "ts": pd.to_datetime(["2026-04-22 09:30:00", "2026-04-22 09:30:01"]),
+            "event_pos": [0, 1],
+            "etype": ["trade", "order"],
+            "event_leg": [0, 0],
+            "action_order_id": [10, 20],
+            "action_side": ["", ""],
+            "ord_type": ["M", "M"],
+            "price_tick": [101.0, 101.0],
+            "qty": [4.0, 0.0],
+            "best_bid_tick_pre": [100.0, 100.0],
+            "best_ask_tick_pre": [102.0, 102.0],
+            "best_bid_qty_pre": [10.0, 10.0],
+            "best_ask_qty_pre": [10.0, 10.0],
+            "bid_depth_topn_pre": [50.0, 50.0],
+            "ask_depth_topn_pre": [50.0, 50.0],
+            "spread_ticks_pre": [2.0, 2.0],
+            "book_imbalance_pre": [0.0, 0.0],
+            "microprice_tick_pre": [101.0, 101.0],
+            "last_trade_direction_pre": [0.0, 1.0],
+            "recent_trade_count_pre": [2.0, 2.0],
+            "recent_trade_qty_pre": [4.0, 4.0],
+        }
+    )
+    frame.attrs["top_n"] = 5
+
+    events = build_response_event_table(frame)
+
+    selected = events.loc[
+        events["predicate_id"].eq(
+            "trade_normal_qty_or_same_side_top5_depletion_v1"
+        )
+    ]
+    assert set(zip(selected["response_side"], selected["branch"], strict=True)) == {
+        ("B", "aligned"),
+        ("S", "opposed"),
+    }
 
 
 def test_final_v4_registry_is_exactly_the_63_member_consensus_inventory() -> None:
