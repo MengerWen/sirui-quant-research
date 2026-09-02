@@ -192,23 +192,42 @@ def test_stage_b_uses_global_cdfs_and_only_derived_code_scans(tmp_path: Path) ->
     codebook = ScorerCodebook(128, ("l1", "l2", "p1", "c1", "r1"))
     by_date: dict[str, tuple[object, ...]] = {}
     for date, shift in (("2026-04-21", 0.0), ("2026-04-22", 0.1)):
-        manifest = write_stage_a_fragment(
-            tmp_path / "stage_a" / f"date={date}" / "code=000001.parquet",
-            date=date,
-            code="000001",
-            order_ids=[1, 2, 3, 4],
-            scorer_values={
+        scorer_values = {
                 "l1": [0.0, 0.2 + shift, 0.8, 1.0],
                 "l2": [0.0, 0.4, 0.7 + shift, 0.9],
                 "p1": [0.0, 0.3, 0.6, 1.0],
                 "c1": [0.0, 0.25, 0.75, 1.0],
                 "r1": [0.0, 0.5, 0.8, 1.0],
-            },
-            codebook=codebook,
-            primitives=pd.DataFrame({"primitive__f16.queue_improvement": [0.0, 1.0, 2.0, 3.0]}),
-            identity=_identity(),
-        )
-        by_date[date] = (manifest,)
+        }
+        if date == "2026-04-22":
+            stock = encode_stage_a_stock(
+                date=date,
+                code="000001",
+                order_ids=[1, 2, 3, 4],
+                scorer_scores=scorer_values,
+                scorer_observable={name: [True] * 4 for name in scorer_values},
+                codebook=codebook,
+                primitive_samples={"f16.queue_improvement": [0.0, 1.0, 2.0, 3.0]},
+                identity=_identity(),
+            )
+            by_date[date] = write_stage_a_day_pack(
+                tmp_path / "stage_a" / f"date={date}" / "scorer-code.parquet",
+                date=date,
+                stocks=(stock,),
+                codebook=codebook,
+            )
+        else:
+            manifest = write_stage_a_fragment(
+                tmp_path / "stage_a" / f"date={date}" / "code=000001.parquet",
+                date=date,
+                code="000001",
+                order_ids=[1, 2, 3, 4],
+                scorer_values=scorer_values,
+                codebook=codebook,
+                primitives=pd.DataFrame({"primitive__f16.queue_improvement": [0.0, 1.0, 2.0, 3.0]}),
+                identity=_identity(),
+            )
+            by_date[date] = (manifest,)
 
     result = reduce_stage_b(
         by_date,

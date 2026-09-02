@@ -496,6 +496,18 @@ def write_stage_a_day_pack(
     primitive_writer: pq.ParquetWriter | None = None
     fragments: list[dict[str, object]] = []
     primitive_row_group = 0
+    primitive_names = tuple(
+        sorted(
+            {
+                name
+                for stock in ordered
+                for name in stock.primitive_samples
+            }
+        )
+    )
+    primitive_id_by_name = {
+        name: position for position, name in enumerate(primitive_names)
+    }
     marginal_positive = np.zeros(
         (len(codebook.member_order), codebook.bins), dtype=np.float64
     )
@@ -542,22 +554,33 @@ def write_stage_a_day_pack(
             }
             sample_group = -1
             if sample_counts:
-                names = tuple(sorted(stock.primitive_samples))
                 primitive_table = pa.table(
                     {
-                        "primitive_name": np.concatenate(
+                        "primitive_id": np.concatenate(
                             [
                                 np.full(
                                     len(stock.primitive_samples[name]),
-                                    name,
-                                    dtype=object,
+                                    primitive_id_by_name[name],
+                                    dtype=np.uint16,
                                 )
-                                for name in names
+                                for name in sorted(stock.primitive_samples)
                             ]
                         ),
                         "value": np.concatenate(
-                            [stock.primitive_samples[name] for name in names]
+                            [
+                                stock.primitive_samples[name]
+                                for name in sorted(stock.primitive_samples)
+                            ]
                         ),
+                    }
+                ).replace_schema_metadata(
+                    {
+                        b"primitive_names": _canonical_bytes(
+                            {
+                                str(position): name
+                                for position, name in enumerate(primitive_names)
+                            }
+                        )
                     }
                 )
                 if primitive_writer is None:
@@ -565,7 +588,7 @@ def write_stage_a_day_pack(
                         primitive_temporary,
                         primitive_table.schema,
                         compression="zstd",
-                        use_dictionary=["primitive_name"],
+                        use_dictionary=False,
                         write_statistics=False,
                     )
                 primitive_writer.write_table(
