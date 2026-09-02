@@ -2390,6 +2390,9 @@ class FormalFactorEngine:
                     self.count_proxy_registry is None
                     or self.config.capture_exactness_evidence
                 ),
+                full_pair_enumeration_audit=(
+                    not self.config.capture_order_scores
+                ),
                 pair_candidate_batch_config=(
                     COUNT_PROXY_PAIR_BATCH_CONFIG
                     if self.count_proxy_registry is not None
