@@ -512,24 +512,26 @@ class CalibrationStageAConsumer:
         )
         event_seconds = time.perf_counter() - event_started
         engine = _cached_engine(
-            str(Path(self.engine_output_root).resolve()),
-            str(Path(self.preregister_path).resolve()),
-            str(Path(self.frozen_parameters_path).resolve()),
-            "all",
-            "full",
-            self.pair_scoring_mode,
-            self.event_replay_mode,
-            self.response_execution_mode,
-            self.window_spec,
-            False,
-            3.11,
-            None,
-            0.10,
-            None,
-            1.0,
-            "",
-            "",
-            True,
+            output_root=str(Path(self.engine_output_root).resolve()),
+            preregister_path=str(Path(self.preregister_path).resolve()),
+            frozen_parameters_path=str(
+                Path(self.frozen_parameters_path).resolve()
+            ),
+            phase="score",
+            train_artifact_mode="full",
+            pair_scoring_mode=self.pair_scoring_mode,
+            event_replay_mode=self.event_replay_mode,
+            response_execution_mode=self.response_execution_mode,
+            window_spec=self.window_spec,
+            capture_exactness_evidence=False,
+            pair_candidate_window_seconds=3.11,
+            pair_candidate_window_events=None,
+            quantity_gate_fraction=0.10,
+            limit_price_gate_ticks=None,
+            response_lookback_seconds=1.0,
+            frozen_gate_bundle_hash="",
+            frozen_calibration_replay_through_date="",
+            capture_order_scores=True,
         )
         baseline_started = time.perf_counter()
         baselines = load_hist_baseline_bundle(
