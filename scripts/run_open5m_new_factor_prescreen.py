@@ -572,6 +572,7 @@ def _build_code_prescreen_artifacts(
             [
                 "date",
                 "code",
+                "channel_no",
                 "side",
                 "order_id",
                 "submit_ts",
