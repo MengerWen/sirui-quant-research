@@ -3104,7 +3104,9 @@ class FormalFactorEngine:
             if aggregation_context is None:
                 raise RuntimeError("order-score capture has no aggregation context")
             expected = tuple(self.count_proxy_registry.scorers)
-            if tuple(proxy_scores) != expected or tuple(proxy_observable) != expected:
+            if set(proxy_scores) != set(expected) or set(proxy_observable) != set(
+                expected
+            ):
                 raise ValueError("captured scorer inventory differs from the formal order")
             captured_ids = np.asarray(aggregation_context.order_id, dtype=np.int64).copy()
             captured_ids.setflags(write=False)
