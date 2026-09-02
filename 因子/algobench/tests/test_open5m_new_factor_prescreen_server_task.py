@@ -4,6 +4,7 @@ import importlib.util
 from pathlib import Path
 import sys
 
+import pandas as pd
 import pytest
 
 
@@ -94,3 +95,33 @@ def test_shared_artifact_builder_rejects_nonpositive_worker_count() -> None:
 
     with pytest.raises(ValueError, match="workers must be positive"):
         runner._build_shared_artifacts({}, window_spec=object(), workers=0)
+
+
+def test_order_prestate_alignment_uses_full_composite_key() -> None:
+    runner = _load_runner()
+    orders = pd.DataFrame(
+        {
+            "date": ["2026-04-01"] * 3,
+            "code": ["000001", "000001", "000002"],
+            "channel_no": [1, 2, 1],
+            "order_id": [7, 7, 7],
+            "side": ["B", "S", "B"],
+        }
+    )
+    prestate = pd.DataFrame(
+        {
+            "date": ["2026-04-01"] * 3,
+            "code": ["000002", "000001", "000001"],
+            "channel_no": [1, 2, 1],
+            "action_order_id": [7, 7, 7],
+            "event_leg": ["order"] * 3,
+            "best_bid_tick_pre": [30, 20, 10],
+            "best_ask_tick_pre": [31, 21, 11],
+            "pre_state_complete_pre": [True, False, True],
+        }
+    )
+
+    aligned = runner._align_order_prestate(orders, prestate)
+
+    assert aligned["same_side_best_tick_pre"].tolist() == [10, 21, 30]
+    assert aligned["prestate_observable"].tolist() == [True, False, True]

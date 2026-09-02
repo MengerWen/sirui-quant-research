@@ -476,6 +476,66 @@ def _neighbor_bucket(values: Sequence[int]) -> np.ndarray:
     return result
 
 
+def _align_order_prestate(
+    orders: pd.DataFrame,
+    prestate: pd.DataFrame,
+) -> pd.DataFrame:
+    """Align order-leg prestate without a large object-key DataFrame merge."""
+
+    order_pre = prestate.loc[prestate["event_leg"].astype(str).eq("order")].copy()
+    if len(order_pre) != len(orders):
+        raise ValueError("order prestate must contain exactly one row per order")
+    code_categories = sorted(
+        set(orders["code"].astype(str).unique())
+        | set(order_pre["code"].astype(str).unique())
+    )
+    date_categories = sorted(
+        set(orders["date"].astype(str).unique())
+        | set(order_pre["date"].astype(str).unique())
+    )
+    left_date = pd.Categorical(
+        orders["date"].astype(str), categories=date_categories
+    ).codes.astype(np.int32, copy=False)
+    right_date = pd.Categorical(
+        order_pre["date"].astype(str), categories=date_categories
+    ).codes.astype(np.int32, copy=False)
+    left_code = pd.Categorical(
+        orders["code"].astype(str), categories=code_categories
+    ).codes.astype(np.int32, copy=False)
+    right_code = pd.Categorical(
+        order_pre["code"].astype(str), categories=code_categories
+    ).codes.astype(np.int32, copy=False)
+    left_channel = pd.to_numeric(orders["channel_no"]).to_numpy(dtype=np.int64)
+    right_channel = pd.to_numeric(order_pre["channel_no"]).to_numpy(dtype=np.int64)
+    left_order_id = pd.to_numeric(orders["order_id"]).to_numpy(dtype=np.int64)
+    right_order_id = pd.to_numeric(order_pre["action_order_id"]).to_numpy(
+        dtype=np.int64
+    )
+    left_sort = np.lexsort((left_order_id, left_channel, left_code, left_date))
+    right_sort = np.lexsort((right_order_id, right_channel, right_code, right_date))
+    for left_values, right_values in (
+        (left_date[left_sort], right_date[right_sort]),
+        (left_code[left_sort], right_code[right_sort]),
+        (left_channel[left_sort], right_channel[right_sort]),
+        (left_order_id[left_sort], right_order_id[right_sort]),
+    ):
+        if not np.array_equal(left_values, right_values):
+            raise ValueError("order prestate keys do not match normalized orders")
+    aligned_positions = np.empty(len(orders), dtype=np.int64)
+    aligned_positions[left_sort] = right_sort
+    aligned = order_pre.iloc[aligned_positions]
+    best_bid = pd.to_numeric(aligned["best_bid_tick_pre"], errors="coerce").to_numpy()
+    best_ask = pd.to_numeric(aligned["best_ask_tick_pre"], errors="coerce").to_numpy()
+    result = orders.copy()
+    result["same_side_best_tick_pre"] = np.where(
+        result["side"].astype(str).to_numpy() == "B", best_bid, best_ask
+    )
+    result["prestate_observable"] = (
+        aligned["pre_state_complete_pre"].fillna(False).to_numpy(dtype=bool)
+    )
+    return result
+
+
 def _c1_actual(
     orders: pd.DataFrame,
     prestate: pd.DataFrame,
@@ -494,26 +554,7 @@ def _c1_actual(
     spectrum = divisibility_spectrum(orders["qty"], divisors=c13["divisors"])
     c13_coordinates = tuple(str(value) for value in spectrum["divisor"])
 
-    order_pre = prestate.loc[prestate["event_leg"].astype(str).eq("order")].copy()
-    order_pre["same_side_best_tick_pre"] = np.where(
-        order_pre["action_side"].astype(str).eq("B"),
-        order_pre["best_bid_tick_pre"],
-        order_pre["best_ask_tick_pre"],
-    )
-    order_pre["prestate_observable"] = order_pre["pre_state_complete_pre"].fillna(False)
-    c14_input = orders.merge(
-        order_pre[
-            [
-                "date", "code", "channel_no", "action_order_id",
-                "same_side_best_tick_pre", "prestate_observable",
-            ]
-        ],
-        left_on=["date", "code", "channel_no", "order_id"],
-        right_on=["date", "code", "channel_no", "action_order_id"],
-        how="left",
-        validate="one_to_one",
-    )
-    c14_input["prestate_observable"] = c14_input["prestate_observable"].fillna(False)
+    c14_input = _align_order_prestate(orders, prestate)
     eligible = qualify_far_price_orders(
         c14_input,
         min_distance_ticks=int(registry.candidate("C1.4")["min_distance_ticks"]),
