@@ -176,16 +176,19 @@ def write_stage_a_fragment(
         if len(codes) != len(order_array):
             raise ValueError(f"Stage A scorer length differs for {member}")
         columns[member] = codes
-        counts = np.bincount(codes.astype(np.int64), minlength=codebook.bins + 2)
-        positive = counts[2:]
-        populated = np.flatnonzero(positive)
+        unobservable_count = int(np.count_nonzero(codes == UNOBSERVABLE_CODE))
+        zero_count = int(np.count_nonzero(codes == OBSERVED_ZERO_CODE))
+        populated, positive_counts = np.unique(
+            codes[codes >= 2].astype(np.int64) - 2,
+            return_counts=True,
+        )
         marginal_histograms[member] = {
-            "unobservable": int(counts[UNOBSERVABLE_CODE]),
-            "zero": int(counts[OBSERVED_ZERO_CODE]),
+            "unobservable": unobservable_count,
+            "zero": zero_count,
             "positive_bin_indices": [int(value) for value in populated],
-            "positive_counts": [int(positive[value]) for value in populated],
+            "positive_counts": [int(value) for value in positive_counts],
         }
-        observable_counts[member] = int(len(codes) - counts[UNOBSERVABLE_CODE])
+        observable_counts[member] = int(len(codes) - unobservable_count)
     primitive_frame = primitives if primitives is not None else pd.DataFrame(index=range(len(order_array)))
     if len(primitive_frame) != len(order_array):
         raise ValueError("Stage A primitives differ from the order axis")
