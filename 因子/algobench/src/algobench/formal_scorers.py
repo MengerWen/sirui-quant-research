@@ -875,6 +875,7 @@ def score_response_template(
             theta_wall_seconds=params.theta_wall_seconds,
             theta_events=params.theta_events,
             theta_qty=params.theta_qty,
+            encoded_only=RESPONSE_ACCELERATION_AVAILABLE,
         )
         if workspace is not None:
             workspace.add_phase(

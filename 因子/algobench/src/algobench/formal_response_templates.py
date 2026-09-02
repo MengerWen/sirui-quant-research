@@ -94,6 +94,14 @@ class _EncodedResponseEvents:
         return len(self.event_sides)
 
 
+@dataclass(frozen=True)
+class _EncodedResponseActions:
+    action_arrays: tuple[np.ndarray, ...]
+
+    def __len__(self) -> int:
+        return len(self.action_arrays[0])
+
+
 RESPONSE_EVENT_PREDICATE_IDS = frozenset(
     {
         "own_bbo_single_side_tick_change_v1",
@@ -1050,7 +1058,8 @@ def build_response_action_table(
     theta_wall_seconds: float,
     theta_events: float,
     theta_qty: float,
-) -> pd.DataFrame:
+    encoded_only: bool = False,
+) -> pd.DataFrame | _EncodedResponseActions:
     """Build the single-action stream used by all 21 declarative templates."""
 
     required_lifecycle = {
@@ -1170,6 +1179,107 @@ def build_response_action_table(
                 "opponent_bbo_action_pre": opponent_bbo,
                 "new_is_market": str(getattr(new, "ord_type", "")).upper() == "M",
             }
+        )
+    if encoded_only:
+        position_by_order = {
+            int(order_id): position
+            for position, order_id in enumerate(
+                pd.to_numeric(lifecycle["order_id"], errors="raise").to_numpy(
+                    dtype=np.int64
+                )
+            )
+        }
+        count = len(rows)
+        profiles = [
+            row["profile_values"]
+            if isinstance(row["profile_values"], Mapping)
+            else {}
+            for row in rows
+        ]
+
+        def integers(name: str, *, missing: int = -1) -> np.ndarray:
+            return np.fromiter(
+                (
+                    missing
+                    if (value := _optional_int(row.get(name))) is None
+                    else value
+                    for row in rows
+                ),
+                dtype=np.int64,
+                count=count,
+            )
+
+        def numbers(name: str) -> np.ndarray:
+            return np.fromiter(
+                (
+                    math.nan
+                    if (value := _finite_number(row.get(name))) is None
+                    else value
+                    for row in rows
+                ),
+                dtype=np.float64,
+                count=count,
+            )
+
+        def strengths(name: str) -> np.ndarray:
+            return np.fromiter(
+                (
+                    math.nan
+                    if (value := _finite_number(profile.get(name))) is None
+                    else value
+                    for profile in profiles
+                ),
+                dtype=np.float64,
+                count=count,
+            )
+
+        action_order_ids = integers("action_order_id")
+        return _EncodedResponseActions(
+            (
+                np.fromiter(
+                    (
+                        position_by_order.get(int(value), -1)
+                        for value in action_order_ids
+                    ),
+                    dtype=np.int64,
+                    count=count,
+                ),
+                action_order_ids,
+                integers("old_order_id"),
+                np.fromiter(
+                    (
+                        0
+                        if str(row.get("side")) == "B"
+                        else 1
+                        if str(row.get("side")) == "S"
+                        else -1
+                        for row in rows
+                    ),
+                    dtype=np.int8,
+                    count=count,
+                ),
+                integers("seq"),
+                integers("ts_ns"),
+                np.fromiter(
+                    (row.get("action_kind") == "replace" for row in rows),
+                    dtype=np.bool_,
+                    count=count,
+                ),
+                numbers("pair_quality"),
+                integers("old_submit_seq"),
+                integers("old_terminal_seq"),
+                numbers("old_effective_price"),
+                numbers("new_effective_price"),
+                numbers("new_qty_ahead"),
+                np.fromiter(
+                    (bool(row.get("new_is_market", False)) for row in rows),
+                    dtype=np.bool_,
+                    count=count,
+                ),
+                strengths("chase"),
+                strengths("active_priority"),
+                strengths("retreat"),
+            )
         )
     result = pd.DataFrame(rows)
     if result.empty:
@@ -2297,7 +2407,7 @@ def _prepare_response_event_arrays(
 def score_response_factor_bank(
     lifecycle: pd.DataFrame,
     events: pd.DataFrame | _EncodedResponseEvents,
-    actions: pd.DataFrame,
+    actions: pd.DataFrame | _EncodedResponseActions,
     *,
     theta_wall_seconds: float,
     theta_events: float,
@@ -2305,7 +2415,9 @@ def score_response_factor_bank(
     """Apply all 21 templates with one encoded causal range scan."""
 
     if njit is None:
-        if isinstance(events, _EncodedResponseEvents):
+        if isinstance(events, _EncodedResponseEvents) or isinstance(
+            actions, _EncodedResponseActions
+        ):
             raise RuntimeError("encoded response scoring requires numba")
         return _score_response_factor_bank_reference(
             lifecycle,
@@ -2318,9 +2430,6 @@ def score_response_factor_bank(
         dtype=np.int64
     )
     axis = pd.Index(order_ids, name="order_id")
-    position_by_order = {
-        int(order_id): position for position, order_id in enumerate(order_ids)
-    }
     (
         event_arrays,
         event_specifications,
@@ -2333,41 +2442,51 @@ def score_response_factor_bank(
     ) = _prepare_response_event_arrays(events)
     trigger_lengths = np.diff(trigger_offsets_array)
 
-    profile_values = actions.get(
-        "profile_values", pd.Series([{}] * len(actions))
-    )
-    profiles = [value if isinstance(value, Mapping) else {} for value in profile_values]
-    profile_frame = pd.DataFrame.from_records(profiles)
-    action_order_ids = pd.to_numeric(
-        actions.get("action_order_id", pd.Series(dtype=np.int64)), errors="raise"
-    ).to_numpy(dtype=np.int64)
-    terminal = np.asarray(
-        [
-            -1 if (value := _optional_int(raw)) is None else value
-            for raw in actions.get("old_terminal_seq", pd.Series(dtype=object))
-        ],
-        dtype=np.int64,
-    )
+    if isinstance(actions, _EncodedResponseActions):
+        action_arrays = actions.action_arrays
+    else:
+        position_by_order = {
+            int(order_id): position
+            for position, order_id in enumerate(order_ids)
+        }
+        profile_values = actions.get(
+            "profile_values", pd.Series([{}] * len(actions))
+        )
+        profiles = [
+            value if isinstance(value, Mapping) else {}
+            for value in profile_values
+        ]
+        profile_frame = pd.DataFrame.from_records(profiles)
+        action_order_ids = pd.to_numeric(
+            actions.get("action_order_id", pd.Series(dtype=np.int64)), errors="raise"
+        ).to_numpy(dtype=np.int64)
+        terminal = np.asarray(
+            [
+                -1 if (value := _optional_int(raw)) is None else value
+                for raw in actions.get("old_terminal_seq", pd.Series(dtype=object))
+            ],
+            dtype=np.int64,
+        )
 
-    action_arrays = (
-        np.asarray([position_by_order.get(int(value), -1) for value in action_order_ids], dtype=np.int64),
-        action_order_ids,
-        pd.to_numeric(actions.get("old_order_id", pd.Series(dtype=np.int64)), errors="raise").to_numpy(dtype=np.int64),
-        np.asarray([0 if str(value) == "B" else 1 if str(value) == "S" else -1 for value in actions.get("side", pd.Series(dtype=object))], dtype=np.int8),
-        pd.to_numeric(actions.get("seq", pd.Series(dtype=np.int64)), errors="raise").to_numpy(dtype=np.int64),
-        pd.to_numeric(actions.get("ts_ns", pd.Series(dtype=np.int64)), errors="raise").to_numpy(dtype=np.int64),
-        actions.get("action_kind", pd.Series(dtype=object)).astype(str).eq("replace").to_numpy(dtype=bool),
-        pd.to_numeric(actions.get("pair_quality", pd.Series(dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
-        pd.to_numeric(actions.get("old_submit_seq", pd.Series(dtype=float)), errors="coerce").fillna(-1).to_numpy(dtype=np.int64),
-        terminal,
-        pd.to_numeric(actions.get("old_effective_price", pd.Series(dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
-        pd.to_numeric(actions.get("new_effective_price", pd.Series(dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
-        pd.to_numeric(actions.get("new_qty_ahead", pd.Series(dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
-        actions.get("new_is_market", pd.Series(dtype=bool)).fillna(False).to_numpy(dtype=bool),
-        pd.to_numeric(profile_frame.get("chase", pd.Series(index=profile_frame.index, dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
-        pd.to_numeric(profile_frame.get("active_priority", pd.Series(index=profile_frame.index, dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
-        pd.to_numeric(profile_frame.get("retreat", pd.Series(index=profile_frame.index, dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
-    )
+        action_arrays = (
+            np.asarray([position_by_order.get(int(value), -1) for value in action_order_ids], dtype=np.int64),
+            action_order_ids,
+            pd.to_numeric(actions.get("old_order_id", pd.Series(dtype=np.int64)), errors="raise").to_numpy(dtype=np.int64),
+            np.asarray([0 if str(value) == "B" else 1 if str(value) == "S" else -1 for value in actions.get("side", pd.Series(dtype=object))], dtype=np.int8),
+            pd.to_numeric(actions.get("seq", pd.Series(dtype=np.int64)), errors="raise").to_numpy(dtype=np.int64),
+            pd.to_numeric(actions.get("ts_ns", pd.Series(dtype=np.int64)), errors="raise").to_numpy(dtype=np.int64),
+            actions.get("action_kind", pd.Series(dtype=object)).astype(str).eq("replace").to_numpy(dtype=bool),
+            pd.to_numeric(actions.get("pair_quality", pd.Series(dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
+            pd.to_numeric(actions.get("old_submit_seq", pd.Series(dtype=float)), errors="coerce").fillna(-1).to_numpy(dtype=np.int64),
+            terminal,
+            pd.to_numeric(actions.get("old_effective_price", pd.Series(dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
+            pd.to_numeric(actions.get("new_effective_price", pd.Series(dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
+            pd.to_numeric(actions.get("new_qty_ahead", pd.Series(dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
+            actions.get("new_is_market", pd.Series(dtype=bool)).fillna(False).to_numpy(dtype=bool),
+            pd.to_numeric(profile_frame.get("chase", pd.Series(index=profile_frame.index, dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
+            pd.to_numeric(profile_frame.get("active_priority", pd.Series(index=profile_frame.index, dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
+            pd.to_numeric(profile_frame.get("retreat", pd.Series(index=profile_frame.index, dtype=float)), errors="coerce").to_numpy(dtype=np.float64),
+        )
     event_opponent = np.where(
         event_sides == 0,
         event_arrays[3],
