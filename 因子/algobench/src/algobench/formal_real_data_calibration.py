@@ -293,6 +293,7 @@ def collect_stock_day_calibration_primitives(
     *,
     scorer_scores: Mapping[str, np.ndarray],
     scorer_observable: Mapping[str, np.ndarray],
+    include_f16: bool = True,
 ) -> Mapping[str, np.ndarray]:
     """Collect the parameter-estimation samples already implied by one replay."""
 
@@ -321,13 +322,16 @@ def collect_stock_day_calibration_primitives(
     ]
 
     pair_frames: list[pd.DataFrame] = []
-    reduction = getattr(artifacts.pair_candidates, "_pair_reduction_result", None)
-    local_best = getattr(reduction, "local_best", {})
-    if isinstance(local_best, Mapping):
-        pair_frames.extend(
-            value for value in local_best.values() if isinstance(value, pd.DataFrame) and not value.empty
-        )
-    if pair_frames:
+    if include_f16:
+        reduction = getattr(artifacts.pair_candidates, "_pair_reduction_result", None)
+        local_best = getattr(reduction, "local_best", {})
+        if isinstance(local_best, Mapping):
+            pair_frames.extend(
+                value
+                for value in local_best.values()
+                if isinstance(value, pd.DataFrame) and not value.empty
+            )
+    if include_f16 and pair_frames:
         pairs = pd.concat(pair_frames, ignore_index=True).drop_duplicates(
             ["cancel_order_id", "cancel_seq", "replacement_order_id"],
             keep="first",
@@ -362,7 +366,7 @@ def collect_stock_day_calibration_primitives(
                 price.append(directed)
         result["f16.queue_improvement"] = np.asarray(queue, dtype=np.float64)
         result["f16.price_priority_ticks"] = np.asarray(price, dtype=np.float64)
-    else:
+    elif include_f16:
         result["f16.queue_improvement"] = np.asarray([], dtype=np.float64)
         result["f16.price_priority_ticks"] = np.asarray([], dtype=np.float64)
 

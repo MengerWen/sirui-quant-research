@@ -3108,17 +3108,19 @@ class FormalFactorEngine:
                 expected
             ):
                 raise ValueError("captured scorer inventory differs from the formal order")
-            captured_ids = np.asarray(aggregation_context.order_id, dtype=np.int64).copy()
+            captured_ids = np.asarray(
+                aggregation_context.order_id, dtype=np.int64
+            )
             captured_ids.setflags(write=False)
             captured_scores = MappingProxyType(
                 {
-                    name: np.asarray(proxy_scores[name], dtype=np.float64).copy()
+                    name: np.asarray(proxy_scores[name], dtype=np.float64)
                     for name in expected
                 }
             )
             captured_observable = MappingProxyType(
                 {
-                    name: np.asarray(proxy_observable[name], dtype=bool).copy()
+                    name: np.asarray(proxy_observable[name], dtype=bool)
                     for name in expected
                 }
             )
@@ -3126,18 +3128,23 @@ class FormalFactorEngine:
                 collect_stock_day_calibration_primitives,
             )
 
+            primitive_started = time.perf_counter()
+            found, f16_primitives = workspace.lookup(
+                "calibration_primitive", (artifacts.date, artifacts.code)
+            )
             calibration_primitives = collect_stock_day_calibration_primitives(
                 artifacts,
                 scorer_scores=captured_scores,
                 scorer_observable=captured_observable,
-            )
-            found, f16_primitives = workspace.lookup(
-                "calibration_primitive", (artifacts.date, artifacts.code)
+                include_f16=not found,
             )
             if found:
                 calibration_primitives = MappingProxyType(
                     {**dict(calibration_primitives), **dict(f16_primitives)}
                 )
+            scorer_phase_seconds["calibration_primitives"] = (
+                time.perf_counter() - primitive_started
+            )
         workspace.clear()
         return FormalStockDayResult(
             row=output,
