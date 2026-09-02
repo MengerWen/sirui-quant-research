@@ -158,6 +158,13 @@ def test_v2_active_inventory_has_no_placebo_or_random_control() -> None:
     assert stats["active_calib_placebo_records"] == 0
 
 
+def test_validator_accepts_documented_positional_v4_registry_path(capsys) -> None:
+    path = REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v4.yaml"
+
+    assert validator.main([str(path)]) == 0
+    assert "factor_preregister validation passed" in capsys.readouterr().out
+
+
 def test_validator_rebuilds_every_formal_name_with_formal_naming():
     document = _registry()
     document["records"][0]["formal_column"] += "_tampered"

@@ -1,0 +1,20 @@
+base_registry: factor_preregister_intraday_open5m_count_proxy_v2.yaml
+
+count_proxy_registry:
+  schema_version: open5m-count-proxy-registry-v4
+  output_contract:
+    formal_candidates: 491
+    diagnostics: 5
+    total_columns: 496
+  consensus:
+    - {id: cons_union, factor_id: f54_algo_union_strength, layer: L2, definition: calibrated_dependency_adjusted_noisy_or, value_range: [0.0, 1.0]}
+    - {id: cons_breadth, factor_id: f55_algo_family_breadth, layer: L2, definition: calibrated_active_family_count, value_range: [0.0, 1.0]}
+    - {id: cons_top2, factor_id: f56_algo_second_strongest_family, layer: L2, definition: calibrated_second_order_statistic, value_range: [0.0, 1.0]}
+    - {id: cons_top3, factor_id: f57_algo_third_strongest_family, layer: L2, definition: calibrated_third_order_statistic, value_range: [0.0, 1.0]}
+    - {id: cons_effective_count, factor_id: f134_algo_effective_family_count, layer: L2, definition: thresholded_inverse_simpson_family_count, value_range: [0.0, 4.0]}
+
+  consensus_calibration:
+    schema_version: open5m-real-data-consensus-calibration-binding-v1
+    bundle_root_env: SIRUI_OUTPUT_ROOT
+    bundle_path: formal-results/open5m-real-data-calibration-v2/calibration_bundle.json
+    bundle_sha256: pending_full_run

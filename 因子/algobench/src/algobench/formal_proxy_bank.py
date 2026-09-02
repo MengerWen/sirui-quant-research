@@ -271,7 +271,8 @@ def _build_calibrated_mechanism_evidence(
             matrix = np.column_stack(
                 [
                     calibration.calibrate_scorer(
-                        _aligned_scores(scorer_scores[name], ids)
+                        _aligned_scores(scorer_scores[name], ids),
+                        member_id=name,
                     )
                     for name in group.members
                 ]
@@ -340,12 +341,22 @@ def _build_calibrated_mechanism_evidence(
         [calibration.family_threshold[family_id] for family_id in family_ids],
         dtype=np.float64,
     )
-    active = np.sum(family_values >= thresholds[None, :], axis=1).astype(np.float64)
+    active_matrix = (family_values > 0.0) & (
+        family_values >= thresholds[None, :]
+    )
+    active = np.sum(active_matrix, axis=1).astype(np.float64)
     active = np.where(observable, active, 0.0)
-    excess = np.maximum(
-        (family_values - thresholds[None, :]) / (1.0 - thresholds[None, :]),
+    denominators = 1.0 - thresholds
+    excess = np.zeros_like(family_values)
+    regular = denominators > 0.0
+    excess[:, regular] = np.maximum(
+        (family_values[:, regular] - thresholds[None, regular])
+        / denominators[None, regular],
         0.0,
     )
+    terminal = ~regular
+    if np.any(terminal):
+        excess[:, terminal] = active_matrix[:, terminal].astype(np.float64)
     excess_sum = np.sum(excess, axis=1)
     excess_square_sum = np.sum(excess * excess, axis=1)
     effective = np.zeros(len(ids), dtype=np.float64)
@@ -355,7 +366,6 @@ def _build_calibrated_mechanism_evidence(
     )
 
     active_combinations: dict[str, int] = {}
-    active_matrix = family_values >= thresholds[None, :]
     for mask_value in range(1, 1 << len(family_ids)):
         expected = np.asarray(
             [bool(mask_value & (1 << index)) for index in range(len(family_ids))]

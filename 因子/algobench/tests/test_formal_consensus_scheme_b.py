@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from pathlib import Path
+import hashlib
+import json
 
 import numpy as np
 import pandas as pd
@@ -13,12 +15,75 @@ from algobench.formal_contexts import (
     ContextMatrixResult,
     WindowStateResult,
 )
-from algobench.formal_preregister_loader import load_count_proxy_registry
+from algobench.formal_preregister_loader import (
+    FrozenConsensusCalibrationBinding,
+    load_count_proxy_registry,
+    require_approved_formal_registry,
+)
 from algobench.formal_proxy_bank import build_formal_proxy_bank, build_mechanism_evidence
+from algobench.formal_consensus import (
+    FORMAL_FAMILY_GROUPS,
+    FORMAL_SCORER_MEMBER_ORDER,
+    FrozenConsensusCalibration,
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v3.yaml"
+REGISTRY_V4 = REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v4.yaml"
+
+
+def _cdf(method_id: str) -> dict[str, object]:
+    return {
+        "method_id": method_id,
+        "support": [0.5, 1.0],
+        "cumulative_weight": [0.75, 1.0],
+        "zero_mass": 0.5,
+        "positive_mass": 0.5,
+        "coverage": {"date_count": 2, "stock_day_count": 4},
+        "input_identity": {"statistics_sha256": "1" * 64},
+    }
+
+
+def _approved_bundle() -> dict[str, object]:
+    return {
+        "schema_version": "open5m-real-data-consensus-calibration-v2",
+        "calibration_id": "open5m_2024_2026q2_v1",
+        "calibration_status": "approved",
+        "training_period": {"start": "2024-01-02", "end": "2026-06-30"},
+        "return_labels_read": False,
+        "unapproved_default": False,
+        "weighting_contract": "equal_date_stock_day_order_v1",
+        "business_revision": "a" * 40,
+        "calculation_contract_hash": "b" * 64,
+        "config_hash": "c" * 64,
+        "kernel_bundle_hash": "d" * 64,
+        "scorer_member_set_hash": "e" * 64,
+        "estimator_id": "formal_calibration_statistics_v1",
+        "input_hashes": {"statistics": "f" * 64},
+        "scorer_member_order": list(FORMAL_SCORER_MEMBER_ORDER),
+        "dependency_groups": {
+            family: [
+                {"id": group.group_id, "members": list(group.members)}
+                for group in groups
+            ]
+            for family, groups in FORMAL_FAMILY_GROUPS.items()
+        },
+        "scorer_cdfs": {
+            member: _cdf("weighted_positive_conditional_right_continuous_v1")
+            for member in FORMAL_SCORER_MEMBER_ORDER
+        },
+        "within_family": {
+            family: {"m_eff": 1.0, "beta": 0.5}
+            for family in "LPCR"
+        },
+        "family_cdfs": {
+            family: _cdf("weighted_full_distribution_right_continuous_v1")
+            for family in "LPCR"
+        },
+        "cross_family": {"m_eff": 1.0, "alpha": 0.5},
+        "family_threshold": {family: 0.0 for family in "LPCR"},
+    }
 
 
 def _scores(order_count: int = 1) -> tuple[object, dict[str, np.ndarray]]:
@@ -188,3 +253,100 @@ def test_v3_proxy_bank_publishes_scheme_b_consensus_values() -> None:
     assert result.factor_values[f"f57_algo_third_strongest_family{suffix}"] == 0.8
     assert result.factor_values[f"f134_algo_effective_family_count{suffix}"] == 4.0
     assert result.telemetry["mechanism_consensus_observable_share"] == 1.0
+
+
+def test_v2_bundle_freezes_complete_members_and_priority_group() -> None:
+    calibration = FrozenConsensusCalibration.from_mapping(
+        _approved_bundle(), available_scorers=FORMAL_SCORER_MEMBER_ORDER
+    )
+
+    assert len(calibration.family_members("R")) == 29
+    priority = next(
+        group
+        for group in calibration.family_groups["P"]
+        if group.group_id == "priority_components"
+    )
+    assert priority.members == (
+        "f16_queueimp_same_c",
+        "f16_priceprio_c",
+        "f16_frontkeep_c",
+        "f16_priorityworse_c",
+    )
+
+
+@pytest.mark.parametrize(
+    ("mutation", "message"),
+    [
+        (
+            lambda bundle: bundle["scorer_cdfs"].pop(FORMAL_SCORER_MEMBER_ORDER[-1]),
+            "scorer_cdfs",
+        ),
+        (lambda bundle: bundle["within_family"]["L"].pop("beta"), "beta"),
+        (lambda bundle: bundle.pop("family_cdfs"), "family_cdfs"),
+        (lambda bundle: bundle["cross_family"].pop("alpha"), "alpha"),
+        (lambda bundle: bundle["family_threshold"].pop("R"), "family_threshold"),
+    ],
+)
+def test_v2_bundle_fails_closed_when_any_calibrated_component_is_missing(
+    mutation, message: str
+) -> None:
+    bundle = _approved_bundle()
+    mutation(bundle)
+
+    with pytest.raises((KeyError, ValueError), match=message):
+        FrozenConsensusCalibration.from_mapping(
+            bundle, available_scorers=FORMAL_SCORER_MEMBER_ORDER
+        )
+
+
+def test_v2_zero_evidence_is_not_active_when_tau_is_zero() -> None:
+    calibration = FrozenConsensusCalibration.from_mapping(
+        _approved_bundle(), available_scorers=FORMAL_SCORER_MEMBER_ORDER
+    )
+    scores = {
+        member: np.zeros(2, dtype=np.float64)
+        for member in FORMAL_SCORER_MEMBER_ORDER
+    }
+
+    result = build_mechanism_evidence(
+        np.array([1, 2], dtype=np.int64),
+        scores,
+        scorer_observable={
+            member: np.ones(2, dtype=bool) for member in FORMAL_SCORER_MEMBER_ORDER
+        },
+        calibration=calibration,
+    )
+
+    assert result.union.tolist() == [0.0, 0.0]
+    assert result.active_family_count.tolist() == [0.0, 0.0]
+    assert result.effective_family_count.tolist() == [0.0, 0.0]
+
+
+def test_formal_registry_rejects_identity_canary_and_pending_v4_bundle() -> None:
+    legacy = load_count_proxy_registry(REGISTRY)
+    with pytest.raises(ValueError, match="unapproved"):
+        require_approved_formal_registry(legacy)
+
+    registry = load_count_proxy_registry(REGISTRY_V4)
+    assert registry.consensus_calibration is None
+    assert registry.consensus_calibration_binding is not None
+    with pytest.raises(ValueError, match="hash is not frozen"):
+        require_approved_formal_registry(registry)
+
+
+def test_formal_bundle_binding_fails_when_approved_file_is_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    payload = json.dumps(_approved_bundle(), sort_keys=True).encode("utf-8")
+    binding = FrozenConsensusCalibrationBinding.from_mapping(
+        {
+            "schema_version": "open5m-real-data-consensus-calibration-binding-v1",
+            "bundle_root_env": "SIRUI_TEST_OUTPUT_ROOT",
+            "bundle_path": "formal-results/calibration_bundle.json",
+            "bundle_sha256": hashlib.sha256(payload).hexdigest(),
+        }
+    )
+    monkeypatch.setenv("SIRUI_TEST_OUTPUT_ROOT", str(tmp_path))
+
+    with pytest.raises(ValueError, match="bundle is missing"):
+        binding.resolve()

@@ -17,14 +17,78 @@ from .cancel_phase_registry import (
     render_cancel_phase_column,
     validate_cancel_phase_declaration,
 )
-from .formal_consensus import FrozenConsensusCalibration
+from .formal_consensus import (
+    FORMAL_SCORER_MEMBER_ORDER,
+    FrozenConsensusCalibration,
+)
 
 from .formal_naming import render_formal_column_for_window
 
 
 STUDY_ACTIVE_STATUSES = frozenset({"preregistered", "running", "retained"})
 COUNT_PROXY_SCHEMA_VERSION = "open5m-count-proxy-registry-v2"
+COUNT_PROXY_REAL_DATA_SCHEMA_VERSION = "open5m-count-proxy-registry-v4"
 COUNT_PROXY_PROJECTIONS = ("total", "buy", "sell", "net", "absnet")
+
+
+@dataclass(frozen=True)
+class FrozenConsensusCalibrationBinding:
+    bundle_path: str
+    bundle_root_env: str
+    bundle_sha256: str
+
+    @classmethod
+    def from_mapping(
+        cls, raw: Mapping[str, object]
+    ) -> "FrozenConsensusCalibrationBinding":
+        if str(raw.get("schema_version", "")) != (
+            "open5m-real-data-consensus-calibration-binding-v1"
+        ):
+            raise ValueError("consensus calibration binding schema mismatch")
+        path = _required_string(raw, "bundle_path")
+        if Path(path).is_absolute() or ".." in Path(path).parts:
+            raise ValueError("consensus calibration bundle_path must be a safe relative path")
+        root_env = _required_string(raw, "bundle_root_env")
+        if not re.fullmatch(r"[A-Z][A-Z0-9_]*", root_env):
+            raise ValueError("consensus calibration bundle_root_env is invalid")
+        bundle_sha256 = _required_string(raw, "bundle_sha256")
+        if bundle_sha256 != "pending_full_run" and not re.fullmatch(
+            r"[0-9a-f]{64}", bundle_sha256
+        ):
+            raise ValueError(
+                "consensus calibration bundle_sha256 must be pending_full_run or SHA-256"
+            )
+        return cls(
+            bundle_path=path,
+            bundle_root_env=root_env,
+            bundle_sha256=bundle_sha256,
+        )
+
+    def resolve(self) -> FrozenConsensusCalibration:
+        import os
+
+        if self.bundle_sha256 == "pending_full_run":
+            raise ValueError("approved consensus calibration bundle hash is not frozen")
+        root = os.environ.get(self.bundle_root_env)
+        if not root:
+            raise ValueError(
+                f"consensus calibration requires environment {self.bundle_root_env}"
+            )
+        path = (Path(root).expanduser().resolve() / self.bundle_path).resolve()
+        expected_root = Path(root).expanduser().resolve()
+        if path != expected_root and expected_root not in path.parents:
+            raise ValueError("consensus calibration bundle escapes its configured root")
+        if not path.is_file():
+            raise ValueError(f"approved consensus calibration bundle is missing: {path}")
+        actual_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+        if actual_sha256 != self.bundle_sha256:
+            raise ValueError("approved consensus calibration bundle hash mismatch")
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if not isinstance(raw, Mapping):
+            raise ValueError("approved consensus calibration bundle must be a mapping")
+        return FrozenConsensusCalibration.from_mapping(
+            raw, available_scorers=FORMAL_SCORER_MEMBER_ORDER
+        )
 
 
 @dataclass(frozen=True)
@@ -105,6 +169,7 @@ class CountProxyRegistry:
     purposes: tuple[str, ...]
     consensus_factor_ids: tuple[str, ...]
     consensus_calibration: FrozenConsensusCalibration | None
+    consensus_calibration_binding: FrozenConsensusCalibrationBinding | None
     context_factor_ids: tuple[str, ...]
     window_state_factor_ids: tuple[str, ...]
     purpose_factor_ids: tuple[str, ...]
@@ -129,8 +194,14 @@ def require_approved_formal_registry(
     """Keep an explicitly unapproved calibration out of formal publication."""
 
     calibration = registry.consensus_calibration
+    binding = registry.consensus_calibration_binding
+    if binding is not None:
+        calibration = binding.resolve()
     if calibration is None or not calibration.unapproved_default:
-        return
+        if calibration is not None:
+            return
+        if binding is None:
+            return
     if (
         allow_unapproved_research_canary
         and calibration.calibration_status == "research_canary"
@@ -151,7 +222,11 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
     if not isinstance(raw, Mapping):
         raise ValueError("count_proxy_registry must be a mapping")
     schema_version = str(raw.get("schema_version", ""))
-    if schema_version not in {COUNT_PROXY_SCHEMA_VERSION, "open5m-count-proxy-registry-v3"}:
+    if schema_version not in {
+        COUNT_PROXY_SCHEMA_VERSION,
+        "open5m-count-proxy-registry-v3",
+        COUNT_PROXY_REAL_DATA_SCHEMA_VERSION,
+    }:
         raise ValueError(
             "count_proxy_registry.schema_version must be a supported v2/v3 contract"
         )
@@ -204,6 +279,14 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
         if calibration_raw is not None:
             raise ValueError("the v2 proxy registry cannot bind a Scheme-B calibration")
         consensus_calibration = None
+        consensus_calibration_binding = None
+    elif schema_version == COUNT_PROXY_REAL_DATA_SCHEMA_VERSION:
+        if not isinstance(calibration_raw, Mapping):
+            raise ValueError("the v4 proxy registry requires consensus_calibration binding")
+        consensus_calibration_binding = FrozenConsensusCalibrationBinding.from_mapping(
+            calibration_raw
+        )
+        consensus_calibration = None
     else:
         if not isinstance(calibration_raw, Mapping):
             raise ValueError("the v3 proxy registry requires consensus_calibration")
@@ -211,6 +294,7 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
             calibration_raw,
             available_scorers=scorers,
         )
+        consensus_calibration_binding = None
 
     records = document.get("records")
     if not isinstance(records, list):
@@ -276,7 +360,11 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
                 "consensus_calibration_sha256": (
                     consensus_calibration.bundle_hash
                     if consensus_calibration is not None
-                    else ""
+                    else (
+                        consensus_calibration_binding.bundle_sha256
+                        if consensus_calibration_binding is not None
+                        else ""
+                    )
                 ),
             }
         )
@@ -437,6 +525,7 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
         purposes=purposes,
         consensus_factor_ids=consensus_factor_ids,
         consensus_calibration=consensus_calibration,
+        consensus_calibration_binding=consensus_calibration_binding,
         context_factor_ids=context_factor_ids,
         window_state_factor_ids=state_factor_ids,
         purpose_factor_ids=purpose_factor_ids,

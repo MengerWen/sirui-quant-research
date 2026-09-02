@@ -757,12 +757,24 @@ def format_stats(stats: Mapping[str, Any]) -> str:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "registry_path",
+        nargs="?",
+        help="registry path; relative paths resolve from repository root",
+    )
     parser.add_argument("--registry", help="registry path; relative paths resolve from repository root")
     parser.add_argument("--json", action="store_true", help="print machine-readable statistics")
     args = parser.parse_args(argv)
 
     repo_root = resolve_repo_root()
-    registry = Path(args.registry).expanduser() if args.registry else Path("PLAN/factor_preregister.yaml")
+    if args.registry and args.registry_path:
+        parser.error("use either positional registry_path or --registry, not both")
+    selected_registry = args.registry or args.registry_path
+    registry = (
+        Path(selected_registry).expanduser()
+        if selected_registry
+        else Path("PLAN/factor_preregister.yaml")
+    )
     if not registry.is_absolute():
         registry = repo_root / registry
     try:
