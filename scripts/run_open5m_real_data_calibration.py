@@ -15,6 +15,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 from types import MappingProxyType
 from typing import Mapping, NamedTuple, Sequence
@@ -573,11 +574,27 @@ def _run_real_calibration(args: argparse.Namespace, config: Mapping[str, object]
             window_spec=window_spec,
         ),
     )
+    hot_progress_root = (
+        Path(tempfile.gettempdir()).resolve()
+        / "sirui-open5m-calibration-progress"
+        / hashlib.sha256(
+            f"{args.output_root.resolve()}\0{args.scratch_root.resolve()}".encode()
+        ).hexdigest()[:16]
+    )
+    hot_progress_path = hot_progress_root / "scheduler_progress.jsonl"
+    hot_progress_root.mkdir(parents=True, exist_ok=False)
     scheduler_run = scheduler.run(
         plans,
         manifest_path=args.scratch_root / "scheduler_manifest.jsonl",
         progress_path=args.scratch_root / "scheduler_progress.jsonl",
+        progress_hot_path=hot_progress_path,
+        progress_checkpoint_interval_seconds=300.0,
     )
+    if hot_progress_path.exists() or hot_progress_path.with_name(
+        f".{hot_progress_path.name}.lock"
+    ).exists():
+        raise RuntimeError("scheduler did not finalize its hot progress file")
+    hot_progress_root.rmdir()
     available_tasks_by_date, no_evidence_codes_by_date = partition_stage_a_tasks(
         scheduler_run.tasks,
         expected_codes_by_date=expected_codes_by_date,
