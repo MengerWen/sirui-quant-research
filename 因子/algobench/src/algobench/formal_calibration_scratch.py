@@ -52,6 +52,7 @@ def file_sha256(path: Path) -> str:
 
 _VERIFIED_FILE_HASHES: dict[tuple[str, int, int], str] = {}
 _OPEN_PARQUET_FILES: dict[tuple[str, int, int], pq.ParquetFile] = {}
+_OPEN_PARQUET_TABLES: dict[tuple[str, int, int], pa.Table] = {}
 
 
 def _verified_file_sha256(path: Path) -> str:
@@ -79,6 +80,20 @@ def _open_parquet_file(path: Path | str) -> pq.ParquetFile:
     opened = pq.ParquetFile(source)
     _OPEN_PARQUET_FILES[key] = opened
     return opened
+
+
+def _read_parquet_table(path: Path | str) -> pa.Table:
+    source = Path(path).resolve()
+    stat = source.stat()
+    key = (str(source), int(stat.st_size), int(stat.st_mtime_ns))
+    cached = _OPEN_PARQUET_TABLES.get(key)
+    if cached is not None:
+        return cached
+    if len(_OPEN_PARQUET_TABLES) >= 16:
+        _OPEN_PARQUET_TABLES.clear()
+    table = _open_parquet_file(source).read()
+    _OPEN_PARQUET_TABLES[key] = table
+    return table
 
 
 @dataclass(frozen=True)
@@ -469,10 +484,10 @@ def write_stage_a_day_pack(
     stocks: Sequence[EncodedStageAStock],
     codebook: ScorerCodebook,
 ) -> tuple[StageAFragmentManifest, ...]:
-    """Write all stock-day fragments as ordered Parquet row groups.
+    """Write all stock-day fragments into one ordered Parquet table.
 
     The pack is published atomically and has one physical hash. Each stock-day
-    keeps its own logical hash, identity, and row-group address. The equal-
+    keeps its own logical hash, identity, and row-offset address. The equal-
     stock-day marginal distribution is stored once in a compact sidecar.
     """
 
@@ -492,10 +507,11 @@ def write_stage_a_day_pack(
     primitive_temporary = primitive_destination.with_name(
         f".{primitive_destination.name}.{uuid4().hex}.tmp"
     )
-    writer: pq.ParquetWriter | None = None
-    primitive_writer: pq.ParquetWriter | None = None
+    tables: list[pa.Table] = []
+    primitive_tables: list[pa.Table] = []
     fragments: list[dict[str, object]] = []
-    primitive_row_group = 0
+    row_offset = 0
+    primitive_row_offset = 0
     primitive_names = tuple(
         sorted(
             {
@@ -513,7 +529,9 @@ def write_stage_a_day_pack(
     )
     marginal_zero = np.zeros(len(codebook.member_order), dtype=np.float64)
     try:
-        for row_group, stock in enumerate(ordered):
+        for stock in ordered:
+            if len(stock.order_ids) == 0:
+                raise ValueError(f"Stage A encoded stock has no orders: {stock.code}")
             if stock.scorer_codes.shape != (
                 len(stock.order_ids),
                 len(codebook.member_order),
@@ -539,20 +557,13 @@ def write_stage_a_day_pack(
             table = table.replace_schema_metadata(
                 {b"stage_a_identity": _canonical_bytes(metadata)}
             )
-            if writer is None:
-                writer = pq.ParquetWriter(
-                    temporary,
-                    table.schema,
-                    compression="zstd",
-                    use_dictionary=False,
-                    write_statistics=False,
-                )
-            writer.write_table(table, row_group_size=len(stock.order_ids))
+            tables.append(table)
             sample_counts = {
                 name: int(len(values))
                 for name, values in stock.primitive_samples.items()
             }
-            sample_group = -1
+            sample_offset = -1
+            sample_row_count = 0
             if sample_counts:
                 primitive_table = pa.table(
                     {
@@ -583,19 +594,10 @@ def write_stage_a_day_pack(
                         )
                     }
                 )
-                if primitive_writer is None:
-                    primitive_writer = pq.ParquetWriter(
-                        primitive_temporary,
-                        primitive_table.schema,
-                        compression="zstd",
-                        use_dictionary=False,
-                        write_statistics=False,
-                    )
-                primitive_writer.write_table(
-                    primitive_table, row_group_size=len(primitive_table)
-                )
-                sample_group = primitive_row_group
-                primitive_row_group += 1
+                primitive_tables.append(primitive_table)
+                sample_offset = primitive_row_offset
+                sample_row_count = len(primitive_table)
+                primitive_row_offset += sample_row_count
             observable_counts: dict[str, int] = {}
             stock_weight = 1.0 / (len(ordered) * len(stock.order_ids))
             for position, member in enumerate(codebook.member_order):
@@ -619,7 +621,7 @@ def write_stage_a_day_pack(
                     "date": str(date),
                     "code": stock.code,
                     "fragment_path": str(destination),
-                    "pack_row_group": row_group,
+                    "pack_row_offset": row_offset,
                     "row_count": len(stock.order_ids),
                     "column_count": len(columns),
                     "codebook_identity_hash": codebook.identity_hash,
@@ -642,27 +644,40 @@ def write_stage_a_day_pack(
                     "observable_counts": observable_counts,
                     "primitive_columns": [],
                     "primitive_sample_path": (
-                        str(primitive_destination) if sample_group >= 0 else ""
+                        str(primitive_destination) if sample_offset >= 0 else ""
                     ),
-                    "primitive_sample_row_group": sample_group,
+                    "primitive_sample_row_offset": sample_offset,
+                    "primitive_sample_row_count": sample_row_count,
                     "primitive_sample_counts": sample_counts,
                     "identity": metadata,
                     "uncompressed_bytes": int(table.nbytes),
                 }
             )
-        assert writer is not None
-        writer.close()
-        writer = None
+            row_offset += len(stock.order_ids)
+        packed_table = pa.concat_tables(tables)
+        pq.write_table(
+            packed_table,
+            temporary,
+            compression="zstd",
+            compression_level=1,
+            use_dictionary=False,
+            write_statistics=False,
+            row_group_size=262_144,
+        )
         os.replace(temporary, destination)
-        if primitive_writer is not None:
-            primitive_writer.close()
-            primitive_writer = None
+        if primitive_tables:
+            packed_primitives = pa.concat_tables(primitive_tables)
+            pq.write_table(
+                packed_primitives,
+                primitive_temporary,
+                compression="zstd",
+                compression_level=1,
+                use_dictionary=False,
+                write_statistics=False,
+                row_group_size=262_144,
+            )
             os.replace(primitive_temporary, primitive_destination)
     except BaseException:
-        if writer is not None:
-            writer.close()
-        if primitive_writer is not None:
-            primitive_writer.close()
         temporary.unlink(missing_ok=True)
         primitive_temporary.unlink(missing_ok=True)
         raise
@@ -710,14 +725,10 @@ def write_stage_a_day_pack(
     )
     os.replace(marginal_temporary, marginal_destination)
     marginal_hash = file_sha256(marginal_destination)
-    parquet_metadata = pq.ParquetFile(destination).metadata
-    for row_group, fragment in enumerate(fragments):
-        compressed = sum(
-            parquet_metadata.row_group(row_group).column(column).total_compressed_size
-            for column in range(parquet_metadata.num_columns)
-        )
+    pack_compressed_bytes = int(destination.stat().st_size)
+    for fragment in fragments:
         fragment["physical_sha256"] = physical_hash
-        fragment["compressed_bytes"] = int(compressed)
+        fragment["compressed_bytes"] = pack_compressed_bytes
         fragment["primitive_sample_sha256"] = (
             primitive_hash if fragment["primitive_sample_path"] else ""
         )
@@ -767,12 +778,16 @@ def read_stage_a_fragment(
     fragment = Path(str(payload.get("fragment_path", ""))).resolve()
     if not fragment.is_file() or _verified_file_sha256(fragment) != payload.get("physical_sha256"):
         raise ValueError("Stage A fragment physical hash mismatch")
+    row_offset = payload.get("pack_row_offset")
     row_group = payload.get("pack_row_group")
-    table = (
-        _open_parquet_file(fragment).read_row_group(int(row_group))
-        if row_group is not None
-        else pq.read_table(fragment)
-    )
+    if row_offset is not None:
+        table = _read_parquet_table(fragment).slice(
+            int(row_offset), int(payload["row_count"])
+        )
+    elif row_group is not None:
+        table = _open_parquet_file(fragment).read_row_group(int(row_group))
+    else:
+        table = pq.read_table(fragment)
     expected_columns = ("order_id", *codebook.member_order, *payload.get("primitive_columns", ()))
     if tuple(table.column_names) != expected_columns or table.num_rows != int(payload["row_count"]):
         raise ValueError("Stage A fragment schema or row count mismatch")
@@ -1109,11 +1124,20 @@ def reduce_stage_b(
                 restored.payload.get("primitive_sample_path", "")
             ).strip()
             if primitive_sample_path:
+                sample_row_offset = restored.payload.get(
+                    "primitive_sample_row_offset"
+                )
                 sample_row_group = restored.payload.get(
                     "primitive_sample_row_group"
                 )
                 primitive_table = (
-                    _open_parquet_file(primitive_sample_path).read_row_group(
+                    _read_parquet_table(primitive_sample_path).slice(
+                        int(sample_row_offset),
+                        int(restored.payload["primitive_sample_row_count"]),
+                    )
+                    if sample_row_offset is not None
+                    and int(sample_row_offset) >= 0
+                    else _open_parquet_file(primitive_sample_path).read_row_group(
                         int(sample_row_group)
                     )
                     if sample_row_group is not None

@@ -140,7 +140,7 @@ def test_stage_a_day_pack_keeps_stock_day_logical_fragments(tmp_path: Path) -> N
     assert len({item.payload["fragment_path"] for item in manifests}) == 1
     assert len({item.path for item in manifests}) == 1
     restored, table = read_stage_a_fragment(manifests[1], codebook=codebook)
-    assert restored.payload["pack_row_group"] == 1
+    assert restored.payload["pack_row_offset"] == 2
     np.testing.assert_array_equal(table["order_id"].to_numpy(), [20, 21])
     assert table["f01"].to_numpy().tolist() == [1, 0]
     marginal = merge_stage_a_marginal_histograms(
