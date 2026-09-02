@@ -77,7 +77,17 @@ def test_runner_query_plan_is_frozen_to_szse_universe_and_minimal_columns() -> N
     assert plan.codes == ("000001", "300001")
     assert plan.table_parallelism == 3
     assert plan.order_by_code_only is True
-    assert plan.data_time_upper_bound == "2026-04-01 09:35:00"
+    assert plan.data_time_upper_bound is None
+    assert {
+        table: tuple(
+            (interval.start_inclusive, interval.end_exclusive)
+            for interval in intervals
+        )
+        for table, intervals in plan.data_time_intervals_by_table.items()
+    } == {
+        table: (("2026-04-01 09:30:00", "2026-04-01 09:35:00"),)
+        for table in ("order", "trade", "cancel")
+    }
     assert plan.columns_by_table == {
         "order": (
             "seq", "channel_no", "code", "qty", "price", "data_time",

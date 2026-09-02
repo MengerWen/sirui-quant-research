@@ -83,6 +83,7 @@ from algobench.new_factor_prescreen_registry import (  # noqa: E402
 )
 from render_open5m_new_factor_prescreen_report import render_report  # noqa: E402
 from snapshot.events import build_event_stream  # noqa: E402
+from snapshot.io import DataTimeInterval  # noqa: E402
 from snapshot.query_plan import QueryPlan, iter_raw_day_by_code  # noqa: E402
 
 
@@ -326,11 +327,17 @@ def build_prescreen_query_plan(
         len(code) != 6 or code[0] not in {"0", "3"} for code in universe
     ):
         raise ValueError("prescreen query requires a non-empty SZSE 0/3 universe")
+    interval = DataTimeInterval(
+        f"{day} 09:30:00",
+        f"{day} 09:35:00",
+    )
     return QueryPlan.create(
         day,
         universe,
         tables=("order", "trade", "cancel"),
-        data_time_upper_bound=f"{day} 09:35:00",
+        data_time_intervals_by_table={
+            table: (interval,) for table in ("order", "trade", "cancel")
+        },
         columns_by_table=PRESCREEN_QUERY_COLUMNS,
         table_parallelism=int(table_parallelism),
         order_by_code_only=True,
