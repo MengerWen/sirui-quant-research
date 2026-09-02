@@ -541,9 +541,66 @@ def _align_order_prestate(
     return result
 
 
+def _build_code_prescreen_artifacts(
+    raw_frames: tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame],
+    normalized_orders: pd.DataFrame,
+    *,
+    window_spec: object,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    prestate, lifecycle = _build_code_artifacts(
+        raw_frames, window_spec=window_spec
+    )
+    if prestate.empty:
+        return pd.DataFrame(), pd.DataFrame()
+    c14_input = _align_order_prestate(normalized_orders, prestate).loc[
+        :,
+        [
+            "date",
+            "code",
+            "side",
+            "ord_type",
+            "ts",
+            "price_tick",
+            "same_side_best_tick_pre",
+            "prestate_observable",
+        ],
+    ]
+    geometry = (
+        classify_execution_geometry(lifecycle, prestate).loc[
+            :,
+            [
+                "date",
+                "code",
+                "side",
+                "order_id",
+                "submit_ts",
+                "submit_qty",
+                "opponent_best_qty_pre",
+                "ratio_bin",
+                "geometry_status",
+            ],
+        ]
+        if not lifecycle.empty
+        else pd.DataFrame()
+    )
+    return c14_input, geometry
+
+
 def _c1_actual(
     orders: pd.DataFrame,
     prestate: pd.DataFrame,
+    registry: object,
+) -> tuple[dict[str, tuple[tuple[str, ...], np.ndarray]], pd.DataFrame]:
+    return _c1_actual_aligned(
+        orders,
+        _align_order_prestate(orders, prestate),
+        registry,
+    )
+
+
+def _c1_actual_aligned(
+    orders: pd.DataFrame,
+    c14_input: pd.DataFrame,
     registry: object,
 ) -> tuple[dict[str, tuple[tuple[str, ...], np.ndarray]], pd.DataFrame]:
     c11 = registry.candidate("C1.1")
@@ -559,7 +616,6 @@ def _c1_actual(
     spectrum = divisibility_spectrum(orders["qty"], divisors=c13["divisors"])
     c13_coordinates = tuple(str(value) for value in spectrum["divisor"])
 
-    c14_input = _align_order_prestate(orders, prestate)
     eligible = qualify_far_price_orders(
         c14_input,
         min_distance_ticks=int(registry.candidate("C1.4")["min_distance_ticks"]),
@@ -619,6 +675,13 @@ def _c7_actual(
     registry: object,
 ) -> tuple[dict[str, tuple[tuple[str, ...], np.ndarray]], pd.DataFrame]:
     geometry = classify_execution_geometry(lifecycle, prestate)
+    return _c7_actual_from_geometry(geometry, registry)
+
+
+def _c7_actual_from_geometry(
+    geometry: pd.DataFrame,
+    registry: object,
+) -> tuple[dict[str, tuple[tuple[str, ...], np.ndarray]], pd.DataFrame]:
     coordinates = tuple(str(value) for value in registry.chart_coordinates["C7.1"])
     return {
         "C7.1": (coordinates, _counts(geometry["ratio_bin"], coordinates))
@@ -907,8 +970,9 @@ def run(args: argparse.Namespace) -> dict[str, object]:
                     orders_parts.append(normalized)
                 artifact_futures.append(
                     executor.submit(
-                        _build_code_artifacts,
+                        _build_code_prescreen_artifacts,
                         raw_frames,
+                        normalized,
                         window_spec=specs.factor_windows["open5m_v1"],
                     )
                 )
@@ -929,27 +993,29 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         with recorder.stage("shared_lifecycle_prestate") as counts:
             counts["input_rows"] = recorder.metrics[0].output_rows
             parts = [future.result() for future in artifact_futures]
-            prestate_parts = [part[0] for part in parts if not part[0].empty]
-            lifecycle_parts = [part[1] for part in parts if not part[1].empty]
-            prestate = (
-                pd.concat(prestate_parts, ignore_index=True)
-                if prestate_parts
+            c14_parts = [part[0] for part in parts if not part[0].empty]
+            geometry_parts = [part[1] for part in parts if not part[1].empty]
+            c14_input = (
+                pd.concat(c14_parts, ignore_index=True)
+                if c14_parts
                 else pd.DataFrame()
             )
-            lifecycle = (
-                pd.concat(lifecycle_parts, ignore_index=True)
-                if lifecycle_parts
+            geometry = (
+                pd.concat(geometry_parts, ignore_index=True)
+                if geometry_parts
                 else pd.DataFrame()
             )
-            if prestate.empty or lifecycle.empty:
+            if c14_input.empty or geometry.empty:
                 raise ValueError("shared lifecycle/prestate produced no evidence")
-            counts["output_rows"] = len(prestate) + len(lifecycle)
-            del parts, prestate_parts, lifecycle_parts, artifact_futures
+            counts["output_rows"] = len(c14_input) + len(geometry)
+            del parts, c14_parts, geometry_parts, artifact_futures
 
     actual: dict[str, tuple[tuple[str, ...], np.ndarray]] = {}
     with recorder.stage("c1_order_fingerprint") as counts:
-        counts["input_rows"] = len(orders) + len(prestate)
-        c1_actual, c14_input = _c1_actual(orders, prestate, registry)
+        counts["input_rows"] = len(orders) + len(c14_input)
+        c1_actual, c14_input = _c1_actual_aligned(
+            orders, c14_input, registry
+        )
         actual.update(c1_actual)
         counts["output_rows"] = sum(len(value[1]) for value in c1_actual.values())
 
@@ -962,8 +1028,8 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         )
 
     with recorder.stage("c7_execution_geometry") as counts:
-        counts["input_rows"] = len(prestate) + len(lifecycle)
-        c7_actual, geometry = _c7_actual(lifecycle, prestate, registry)
+        counts["input_rows"] = len(geometry)
+        c7_actual, geometry = _c7_actual_from_geometry(geometry, registry)
         actual.update(c7_actual)
         counts["output_rows"] = len(geometry)
 
@@ -1023,8 +1089,8 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             "expected_stock_count": len(universe_codes),
             "expected_codes_hash": universe_hash,
             "order_messages": len(orders),
-            "prestate_rows": len(prestate),
-            "lifecycle_orders": len(lifecycle),
+            "prestate_rows": len(c14_input),
+            "lifecycle_orders": len(geometry),
             "duplicate_order_keys": int(
                 orders.duplicated(["date", "code", "channel_no", "order_id"]).sum()
             ),
