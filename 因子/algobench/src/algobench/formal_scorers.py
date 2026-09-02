@@ -99,6 +99,7 @@ from .formal_response_engine import (
     response_reduction_semantics,
 )
 from .formal_response_templates import (
+    RESPONSE_ACCELERATION_AVAILABLE,
     RESPONSE_REGISTRY_HASH,
     RESPONSE_TEMPLATE_BY_LOGIC,
     build_response_action_table,
@@ -851,7 +852,10 @@ def score_response_template(
             bank = cached
     if bank is None:
         event_started = time.perf_counter()
-        events = build_response_event_table(artifacts.event_prestate)
+        events = build_response_event_table(
+            artifacts.event_prestate,
+            encoded_only=RESPONSE_ACCELERATION_AVAILABLE,
+        )
         if workspace is not None:
             workspace.add_phase(
                 "response_template_event_table",

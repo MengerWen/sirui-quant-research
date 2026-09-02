@@ -15,6 +15,7 @@ from algobench.formal_response_templates import (
     RESPONSE_REGISTRY_HASH,
     RESPONSE_SCORE_SCHEMA_HASH,
     RESPONSE_TEMPLATE_SPECS,
+    _prepare_response_event_arrays,
     _score_response_factor_bank_reference,
     build_response_event_table,
     evaluate_columnar_exact,
@@ -69,6 +70,7 @@ def test_response_event_builder_materializes_trade_threshold_events() -> None:
     frame.attrs["top_n"] = 5
 
     events = build_response_event_table(frame)
+    encoded = build_response_event_table(frame, encoded_only=True)
 
     selected = events.loc[
         events["predicate_id"].eq(
@@ -79,6 +81,17 @@ def test_response_event_builder_materializes_trade_threshold_events() -> None:
         ("B", "aligned"),
         ("S", "opposed"),
     }
+    materialized_arrays = _prepare_response_event_arrays(events)
+    encoded_arrays = _prepare_response_event_arrays(encoded)
+    for actual, expected in zip(
+        encoded_arrays[0], materialized_arrays[0], strict=True
+    ):
+        np.testing.assert_equal(actual, expected)
+    for position in range(1, 7):
+        np.testing.assert_equal(
+            encoded_arrays[position], materialized_arrays[position]
+        )
+    assert encoded_arrays[7] == materialized_arrays[7]
 
 
 def test_final_v4_registry_is_exactly_the_63_member_consensus_inventory() -> None:

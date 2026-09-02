@@ -18,6 +18,7 @@ except ImportError:  # pragma: no cover - optional developer dependency
     njit = None
 
 
+RESPONSE_ACCELERATION_AVAILABLE = njit is not None
 RESPONSE_EVENT_SCHEMA_VERSION = "response_event_v1"
 RESPONSE_ACTION_SCHEMA_VERSION = "response_action_v1"
 RESPONSE_ACTION_CONTRACT_VERSION = "response_action_contract_v1"
@@ -78,6 +79,19 @@ class ResponseTemplateSpec:
         ):
             raise ValueError(f"invalid response template: {self.factor_id}")
         object.__setattr__(self, "branch_to_action_profile", MappingProxyType(branches))
+
+
+@dataclass(frozen=True)
+class _EncodedResponseEvents:
+    event_arrays: tuple[np.ndarray, ...]
+    event_specifications: np.ndarray
+    event_profiles: np.ndarray
+    event_sides: np.ndarray
+    trigger_offsets: np.ndarray
+    trigger_values: np.ndarray
+
+    def __len__(self) -> int:
+        return len(self.event_sides)
 
 
 RESPONSE_EVENT_PREDICATE_IDS = frozenset(
@@ -439,7 +453,32 @@ def evaluate_columnar_exact(
     )
 
 
-def build_response_event_table(event_prestate: pd.DataFrame) -> pd.DataFrame:
+def _empty_encoded_response_events() -> _EncodedResponseEvents:
+    empty_float = np.empty(0, dtype=np.float64)
+    empty_int = np.empty(0, dtype=np.int64)
+    return _EncodedResponseEvents(
+        event_arrays=(
+            empty_int,
+            empty_int.copy(),
+            empty_float,
+            empty_float.copy(),
+            empty_float.copy(),
+            empty_float.copy(),
+            np.empty(0, dtype=np.int8),
+            empty_float.copy(),
+            empty_float.copy(),
+        ),
+        event_specifications=np.empty((0, 0), dtype=np.int16),
+        event_profiles=np.empty((0, 0), dtype=np.int8),
+        event_sides=np.empty(0, dtype=np.int8),
+        trigger_offsets=np.zeros(1, dtype=np.int64),
+        trigger_values=empty_int.copy(),
+    )
+
+
+def build_response_event_table(
+    event_prestate: pd.DataFrame, *, encoded_only: bool = False
+) -> pd.DataFrame | _EncodedResponseEvents:
     """Materialize every frozen side-specific predicate from one causal event stream."""
 
     if not isinstance(event_prestate, pd.DataFrame):
@@ -458,6 +497,8 @@ def build_response_event_table(event_prestate: pd.DataFrame) -> pd.DataFrame:
     if missing:
         raise KeyError(f"event_prestate missing response columns: {missing}")
     if event_prestate.empty:
+        if encoded_only:
+            return _empty_encoded_response_events()
         result = pd.DataFrame(columns=tuple(RESPONSE_EVENT_SCHEMA["fields"]))
         result.attrs.update(_response_event_attrs())
         return result
@@ -468,6 +509,8 @@ def build_response_event_table(event_prestate: pd.DataFrame) -> pd.DataFrame:
         raise ValueError("event_prestate contains duplicate response action legs")
     unique = ordered.drop_duplicates(["seq"], keep="first").reset_index(drop=True)
     if len(unique) < 2:
+        if encoded_only:
+            return _empty_encoded_response_events()
         result = pd.DataFrame(columns=tuple(RESPONSE_EVENT_SCHEMA["fields"]))
         result.attrs.update(_response_event_attrs())
         return result
@@ -515,21 +558,27 @@ def build_response_event_table(event_prestate: pd.DataFrame) -> pd.DataFrame:
         )
         for seq, group in ordered.groupby("seq", sort=False)
     }
-    state_columns = (
-        "best_bid_tick_pre", "best_ask_tick_pre", "best_bid_qty_pre",
-        "best_ask_qty_pre", "bid_depth_topn_pre", "ask_depth_topn_pre",
-        "spread_ticks_pre", "book_imbalance_pre", "microprice_tick_pre",
-        "action_side", "ord_type", "price_tick", "qty",
-    )
-    state_frame = unique.loc[:, state_columns].astype(object)
-    state_payloads = state_frame.where(pd.notna(state_frame), None).to_dict("records")
-    state_payload_array = np.empty(len(state_payloads), dtype=object)
-    state_payload_array[:] = state_payloads
     trigger_payload_array = np.empty(len(unique), dtype=object)
     trigger_payload_array[:] = [
         grouped_triggers.get(int(value), ()) for value in sequence
     ]
     pieces: list[pd.DataFrame] = []
+    encoded_pieces: list[
+        tuple[np.ndarray, int, tuple[tuple[int, int], ...]]
+    ] = []
+    if not encoded_only:
+        state_columns = (
+            "best_bid_tick_pre", "best_ask_tick_pre", "best_bid_qty_pre",
+            "best_ask_qty_pre", "bid_depth_topn_pre", "ask_depth_topn_pre",
+            "spread_ticks_pre", "book_imbalance_pre", "microprice_tick_pre",
+            "action_side", "ord_type", "price_tick", "qty",
+        )
+        state_frame = unique.loc[:, state_columns].astype(object)
+        state_payloads = state_frame.where(pd.notna(state_frame), None).to_dict(
+            "records"
+        )
+        state_payload_array = np.empty(len(state_payloads), dtype=object)
+        state_payload_array[:] = state_payloads
 
     def emit_many(
         selected: np.ndarray,
@@ -539,6 +588,22 @@ def build_response_event_table(event_prestate: pd.DataFrame) -> pd.DataFrame:
     ) -> None:
         positions = np.flatnonzero(selected)
         if len(positions) == 0:
+            return
+        if encoded_only:
+            assignments = tuple(
+                (
+                    index,
+                    _PROFILE_CODE[
+                        specification.branch_to_action_profile[branch]
+                    ],
+                )
+                for index, specification in enumerate(RESPONSE_TEMPLATE_SPECS)
+                if specification.event_predicate_id == predicate
+                and branch in specification.branch_to_action_profile
+            )
+            encoded_pieces.append(
+                (positions, 0 if side == "B" else 1, assignments)
+            )
             return
         event_ids = np.char.add(
             np.char.add(sequence[positions].astype(str), f":{side}:"),
@@ -721,6 +786,91 @@ def build_response_event_table(event_prestate: pd.DataFrame) -> pd.DataFrame:
     emit_many(jump_event & (jump < 0.0), "B", "adjacent_observable_microprice_jump_ge_one_tick_v1", "opposed")
     emit_many(jump_event & (jump < 0.0), "S", "adjacent_observable_microprice_jump_ge_one_tick_v1", "aligned")
     emit_many(jump_event & (jump > 0.0), "S", "adjacent_observable_microprice_jump_ge_one_tick_v1", "opposed")
+    if encoded_only:
+        if not encoded_pieces:
+            return _empty_encoded_response_events()
+        source_positions = np.concatenate(
+            [piece[0] for piece in encoded_pieces]
+        ).astype(np.int64, copy=False)
+        event_sides = np.concatenate(
+            [
+                np.full(len(piece[0]), piece[1], dtype=np.int8)
+                for piece in encoded_pieces
+            ]
+        )
+        slots = max(
+            sum(
+                candidate.event_predicate_id
+                == specification.event_predicate_id
+                and branch in candidate.branch_to_action_profile
+                for candidate in RESPONSE_TEMPLATE_SPECS
+            )
+            for specification in RESPONSE_TEMPLATE_SPECS
+            for branch in specification.branch_to_action_profile
+        )
+        event_specifications = np.full(
+            (len(source_positions), slots), -1, dtype=np.int16
+        )
+        event_profiles = np.zeros(
+            (len(source_positions), slots), dtype=np.int8
+        )
+        cursor = 0
+        for positions, _, assignments in encoded_pieces:
+            stop = cursor + len(positions)
+            for slot, (specification, profile) in enumerate(assignments):
+                event_specifications[cursor:stop, slot] = specification
+                event_profiles[cursor:stop, slot] = profile
+            cursor = stop
+        stable_positions = np.arange(len(source_positions), dtype=np.int64)
+        event_order = np.lexsort(
+            (
+                stable_positions,
+                sequence[source_positions],
+                timestamp_ns[source_positions],
+                event_sides,
+            )
+        )
+        source_positions = source_positions[event_order]
+        event_sides = event_sides[event_order]
+        event_specifications = event_specifications[event_order]
+        event_profiles = event_profiles[event_order]
+        raw_triggers = trigger_payload_array[source_positions]
+        trigger_lengths = np.fromiter(
+            (len(value) for value in raw_triggers),
+            dtype=np.int64,
+            count=len(raw_triggers),
+        )
+        trigger_offsets = np.empty(len(raw_triggers) + 1, dtype=np.int64)
+        trigger_offsets[0] = 0
+        np.cumsum(trigger_lengths, out=trigger_offsets[1:])
+        trigger_values = np.fromiter(
+            (int(value) for raw in raw_triggers for value in raw),
+            dtype=np.int64,
+            count=int(trigger_offsets[-1]),
+        )
+        trigger_side = np.where(
+            action_side[source_positions] == "B",
+            0,
+            np.where(action_side[source_positions] == "S", 1, -1),
+        ).astype(np.int8)
+        return _EncodedResponseEvents(
+            event_arrays=(
+                timestamp_ns[source_positions],
+                sequence[source_positions],
+                bid[source_positions],
+                ask[source_positions],
+                bid[source_positions + 1],
+                ask[source_positions + 1],
+                trigger_side,
+                price_tick[source_positions],
+                quantity[source_positions],
+            ),
+            event_specifications=event_specifications,
+            event_profiles=event_profiles,
+            event_sides=event_sides,
+            trigger_offsets=trigger_offsets,
+            trigger_values=trigger_values,
+        )
     result = (
         pd.concat(pieces, ignore_index=True)
         if pieces
@@ -1956,9 +2106,168 @@ def _state_array(frame: pd.DataFrame, column: str, key: str) -> np.ndarray:
     )
 
 
+def _prepare_response_event_arrays(
+    events: pd.DataFrame | _EncodedResponseEvents,
+) -> tuple[
+    tuple[np.ndarray, ...],
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    dict[tuple[int, int, int], list[int]],
+]:
+    if isinstance(events, _EncodedResponseEvents):
+        event_arrays = events.event_arrays
+        event_specifications = events.event_specifications
+        event_profiles = events.event_profiles
+        event_sides = events.event_sides
+        trigger_offsets = events.trigger_offsets
+        trigger_values = events.trigger_values
+        side_offsets = np.asarray(
+            [
+                0,
+                np.count_nonzero(event_sides == 0),
+                len(event_sides),
+            ],
+            dtype=np.int64,
+        )
+    else:
+        event_parts = [
+            events.loc[events["response_side"].astype(str).eq(side)].sort_values(
+                ["ts_ns", "seq"], kind="mergesort"
+            )
+            for side in ("B", "S")
+        ]
+        side_offsets = np.asarray(
+            [0, len(event_parts[0]), len(event_parts[0]) + len(event_parts[1])],
+            dtype=np.int64,
+        )
+        ordered_events = pd.concat(event_parts, ignore_index=True)
+        event_sides = np.empty(len(ordered_events), dtype=np.int8)
+        event_sides[: side_offsets[1]] = 0
+        event_sides[side_offsets[1] :] = 1
+        specifications_by_event: dict[
+            tuple[str, str], list[tuple[int, int]]
+        ] = {}
+        for index, specification in enumerate(RESPONSE_TEMPLATE_SPECS):
+            for branch, profile in specification.branch_to_action_profile.items():
+                specifications_by_event.setdefault(
+                    (specification.event_predicate_id, branch), []
+                ).append((index, int(_PROFILE_CODE[profile])))
+        slots = max(
+            (len(values) for values in specifications_by_event.values()),
+            default=0,
+        )
+        event_specifications = np.full(
+            (len(ordered_events), slots), -1, dtype=np.int16
+        )
+        event_profiles = np.zeros((len(ordered_events), slots), dtype=np.int8)
+        predicate_values = ordered_events.get(
+            "predicate_id", pd.Series(dtype=object)
+        ).astype(str).to_numpy()
+        branch_values = ordered_events.get(
+            "branch", pd.Series(dtype=object)
+        ).astype(str).to_numpy()
+        for event_key, specifications in specifications_by_event.items():
+            positions = np.flatnonzero(
+                (predicate_values == event_key[0])
+                & (branch_values == event_key[1])
+            )
+            for slot, (specification, profile) in enumerate(specifications):
+                event_specifications[positions, slot] = specification
+                event_profiles[positions, slot] = profile
+        raw_triggers = list(
+            ordered_events.get(
+                "trigger_order_ids", pd.Series([()] * len(ordered_events))
+            )
+        )
+        trigger_lengths = np.fromiter(
+            (len(value) for value in raw_triggers),
+            dtype=np.int64,
+            count=len(raw_triggers),
+        )
+        trigger_offsets = np.empty(len(raw_triggers) + 1, dtype=np.int64)
+        trigger_offsets[0] = 0
+        np.cumsum(trigger_lengths, out=trigger_offsets[1:])
+        trigger_values = np.fromiter(
+            (int(value) for raw in raw_triggers for value in raw),
+            dtype=np.int64,
+            count=int(trigger_offsets[-1]),
+        )
+        prestate_frame = pd.DataFrame.from_records(
+            ordered_events.get("prestate", pd.Series(dtype=object)).tolist()
+        )
+        poststate_frame = pd.DataFrame.from_records(
+            ordered_events.get("poststate", pd.Series(dtype=object)).tolist()
+        )
+
+        def state_array(frame: pd.DataFrame, key: str) -> np.ndarray:
+            return pd.to_numeric(
+                frame.get(key, pd.Series(index=frame.index, dtype=float)),
+                errors="coerce",
+            ).to_numpy(dtype=np.float64)
+
+        prestate_side = prestate_frame.get(
+            "action_side",
+            pd.Series(index=prestate_frame.index, dtype=object),
+        ).astype(str).to_numpy()
+        event_arrays = (
+            pd.to_numeric(ordered_events["ts_ns"], errors="raise").to_numpy(
+                dtype=np.int64
+            ),
+            pd.to_numeric(ordered_events["seq"], errors="raise").to_numpy(
+                dtype=np.int64
+            ),
+            state_array(prestate_frame, "best_bid_tick_pre"),
+            state_array(prestate_frame, "best_ask_tick_pre"),
+            state_array(poststate_frame, "best_bid_tick_pre"),
+            state_array(poststate_frame, "best_ask_tick_pre"),
+            np.where(
+                prestate_side == "B",
+                0,
+                np.where(prestate_side == "S", 1, -1),
+            ).astype(np.int8),
+            state_array(prestate_frame, "price_tick"),
+            state_array(prestate_frame, "qty"),
+        )
+    group_values: dict[tuple[int, int, int], list[int]] = {}
+    for slot in range(event_specifications.shape[1]):
+        valid = event_specifications[:, slot] >= 0
+        for side in (0, 1):
+            selected = np.flatnonzero(valid & (event_sides == side))
+            if len(selected) == 0:
+                continue
+            pairs = np.column_stack(
+                (
+                    event_specifications[selected, slot],
+                    event_profiles[selected, slot],
+                )
+            )
+            for specification, profile in np.unique(pairs, axis=0):
+                positions = selected[
+                    (pairs[:, 0] == specification)
+                    & (pairs[:, 1] == profile)
+                ]
+                group_values.setdefault(
+                    (int(specification), int(profile), side), []
+                ).extend(positions.tolist())
+    return (
+        event_arrays,
+        event_specifications,
+        event_profiles,
+        event_sides,
+        side_offsets,
+        trigger_offsets,
+        trigger_values,
+        group_values,
+    )
+
+
 def score_response_factor_bank(
     lifecycle: pd.DataFrame,
-    events: pd.DataFrame,
+    events: pd.DataFrame | _EncodedResponseEvents,
     actions: pd.DataFrame,
     *,
     theta_wall_seconds: float,
@@ -1967,6 +2276,8 @@ def score_response_factor_bank(
     """Apply all 21 templates with one encoded causal range scan."""
 
     if njit is None:
+        if isinstance(events, _EncodedResponseEvents):
+            raise RuntimeError("encoded response scoring requires numba")
         return _score_response_factor_bank_reference(
             lifecycle,
             events,
@@ -1981,74 +2292,17 @@ def score_response_factor_bank(
     position_by_order = {
         int(order_id): position for position, order_id in enumerate(order_ids)
     }
-    event_parts = [
-        events.loc[events["response_side"].astype(str).eq(side)].sort_values(
-            ["ts_ns", "seq"], kind="mergesort"
-        )
-        for side in ("B", "S")
-    ]
-    side_offsets = np.asarray(
-        [0, len(event_parts[0]), len(event_parts[0]) + len(event_parts[1])],
-        dtype=np.int64,
-    )
-    ordered_events = pd.concat(event_parts, ignore_index=True)
-    event_sides = np.empty(len(ordered_events), dtype=np.int8)
-    event_sides[: side_offsets[1]] = 0
-    event_sides[side_offsets[1] :] = 1
-    specifications_by_event: dict[
-        tuple[str, str], list[tuple[int, int]]
-    ] = {}
-    for index, specification in enumerate(RESPONSE_TEMPLATE_SPECS):
-        for branch, profile in specification.branch_to_action_profile.items():
-            specifications_by_event.setdefault(
-                (specification.event_predicate_id, branch), []
-            ).append((index, int(_PROFILE_CODE[profile])))
-    slots = max(
-        (len(values) for values in specifications_by_event.values()),
-        default=0,
-    )
-    event_specifications = np.full(
-        (len(ordered_events), slots), -1, dtype=np.int16
-    )
-    event_profiles = np.zeros((len(ordered_events), slots), dtype=np.int8)
-    predicate_values = ordered_events.get(
-        "predicate_id", pd.Series(dtype=object)
-    ).astype(str).to_numpy()
-    branch_values = ordered_events.get(
-        "branch", pd.Series(dtype=object)
-    ).astype(str).to_numpy()
-    group_values: dict[tuple[int, int, int], list[int]] = {}
-    for event_key, specifications in specifications_by_event.items():
-        positions = np.flatnonzero(
-            (predicate_values == event_key[0]) & (branch_values == event_key[1])
-        )
-        for slot, (specification, profile) in enumerate(specifications):
-            event_specifications[positions, slot] = specification
-            event_profiles[positions, slot] = profile
-            for side in (0, 1):
-                selected = positions[event_sides[positions] == side]
-                if len(selected):
-                    group_values.setdefault(
-                        (specification, profile, side), []
-                    ).extend(selected.tolist())
-    raw_triggers = list(
-        ordered_events.get(
-            "trigger_order_ids", pd.Series([()] * len(ordered_events))
-        )
-    )
-    trigger_lengths = np.fromiter(
-        (len(value) for value in raw_triggers),
-        dtype=np.int64,
-        count=len(raw_triggers),
-    )
-    trigger_offsets_array = np.empty(len(raw_triggers) + 1, dtype=np.int64)
-    trigger_offsets_array[0] = 0
-    np.cumsum(trigger_lengths, out=trigger_offsets_array[1:])
-    trigger_values_array = np.fromiter(
-        (int(value) for raw in raw_triggers for value in raw),
-        dtype=np.int64,
-        count=int(trigger_offsets_array[-1]),
-    )
+    (
+        event_arrays,
+        event_specifications,
+        event_profiles,
+        event_sides,
+        side_offsets,
+        trigger_offsets_array,
+        trigger_values_array,
+        group_values,
+    ) = _prepare_response_event_arrays(events)
+    trigger_lengths = np.diff(trigger_offsets_array)
 
     profile_values = actions.get(
         "profile_values", pd.Series([{}] * len(actions))
@@ -2066,33 +2320,6 @@ def score_response_factor_bank(
         dtype=np.int64,
     )
 
-    prestate_frame = pd.DataFrame.from_records(
-        ordered_events.get("prestate", pd.Series(dtype=object)).tolist()
-    )
-    poststate_frame = pd.DataFrame.from_records(
-        ordered_events.get("poststate", pd.Series(dtype=object)).tolist()
-    )
-
-    def state_array(frame: pd.DataFrame, key: str) -> np.ndarray:
-        return pd.to_numeric(
-            frame.get(key, pd.Series(index=frame.index, dtype=float)),
-            errors="coerce",
-        ).to_numpy(dtype=np.float64)
-
-    prestate_side = prestate_frame.get(
-        "action_side", pd.Series(index=prestate_frame.index, dtype=object)
-    ).astype(str).to_numpy()
-    event_arrays = (
-        pd.to_numeric(ordered_events.get("ts_ns", pd.Series(dtype=np.int64)), errors="raise").to_numpy(dtype=np.int64),
-        pd.to_numeric(ordered_events.get("seq", pd.Series(dtype=np.int64)), errors="raise").to_numpy(dtype=np.int64),
-        state_array(prestate_frame, "best_bid_tick_pre"),
-        state_array(prestate_frame, "best_ask_tick_pre"),
-        state_array(poststate_frame, "best_bid_tick_pre"),
-        state_array(poststate_frame, "best_ask_tick_pre"),
-        np.where(prestate_side == "B", 0, np.where(prestate_side == "S", 1, -1)).astype(np.int8),
-        state_array(prestate_frame, "price_tick"),
-        state_array(prestate_frame, "qty"),
-    )
     action_arrays = (
         np.asarray([position_by_order.get(int(value), -1) for value in action_order_ids], dtype=np.int64),
         action_order_ids,
@@ -2160,7 +2387,7 @@ def score_response_factor_bank(
         group_block_offsets.append(len(block_sorted_values))
 
     trigger_event_occurrences = np.repeat(
-        np.arange(len(ordered_events), dtype=np.int64), trigger_lengths
+        np.arange(len(event_sides), dtype=np.int64), trigger_lengths
     )
     if len(trigger_values_array):
         pair_order = np.lexsort(
