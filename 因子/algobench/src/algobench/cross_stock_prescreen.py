@@ -9,9 +9,10 @@ import numpy as np
 import pandas as pd
 
 try:
-    from numba import njit
+    from numba import njit, prange
 except ImportError:  # pragma: no cover - production environment includes Numba.
     njit = None
+    prange = range
 
 
 _REQUIRED = ("date", "channel_no", "seq", "code", "ts", "qty")
@@ -139,6 +140,56 @@ _pair_count_kernel = (
 )
 
 
+def _sequence_null_histogram_kernel_impl(
+    grouped_codes: np.ndarray,
+    target_positions: np.ndarray,
+    permutation_offsets: np.ndarray,
+    channel_offsets: np.ndarray,
+    seeds: np.ndarray,
+    widths: np.ndarray,
+    code_count: int,
+) -> np.ndarray:
+    result = np.zeros((len(seeds), len(widths) * 8), dtype=np.int64)
+    for replicate in prange(len(seeds)):
+        np.random.seed(int(seeds[replicate]))
+        shuffled = grouped_codes.copy()
+        for group_position in range(len(permutation_offsets) - 1):
+            start = int(permutation_offsets[group_position])
+            end = int(permutation_offsets[group_position + 1])
+            for position in range(end - 1, start, -1):
+                other = np.random.randint(start, position + 1)
+                temporary = shuffled[position]
+                shuffled[position] = shuffled[other]
+                shuffled[other] = temporary
+        sequence_codes = np.empty(len(shuffled), dtype=np.int32)
+        sequence_codes[target_positions] = shuffled
+        for width_position in range(len(widths)):
+            counts, _ = _neighbor_kernel(
+                sequence_codes,
+                channel_offsets,
+                int(widths[width_position]),
+                int(code_count),
+                False,
+            )
+            base = width_position * 8
+            for count in counts:
+                if count <= 5:
+                    bucket = int(count)
+                elif count <= 10:
+                    bucket = 6
+                else:
+                    bucket = 7
+                result[replicate, base + bucket] += 1
+    return result
+
+
+_sequence_null_histogram_kernel = (
+    njit(cache=True, nogil=True, parallel=True)(_sequence_null_histogram_kernel_impl)
+    if njit is not None
+    else _sequence_null_histogram_kernel_impl
+)
+
+
 def seq_neighbor_counts(
     orders: pd.DataFrame,
     *,
@@ -200,6 +251,82 @@ def seq_neighbor_count_arrays(
         neighbor_counts[source_positions] = sorted_counts
         result[width] = neighbor_counts
     return result
+
+
+def sequence_neighbor_null_histograms(
+    orders: pd.DataFrame,
+    *,
+    seeds: Sequence[int],
+    method: str,
+    block_ms: int,
+    ks: Sequence[int],
+) -> np.ndarray:
+    """Run all C3.2 null replicates on one frozen sequence ordering."""
+
+    if method not in {"full_window", "local_time_block"}:
+        raise ValueError("unknown sequence-label permutation method")
+    if int(block_ms) <= 0:
+        raise ValueError("block_ms must be positive")
+    widths = np.asarray(tuple(int(value) for value in ks), dtype=np.int64)
+    seed_values = np.asarray(tuple(int(value) for value in seeds), dtype=np.int64)
+    if not len(seed_values) or not len(widths) or np.any(widths <= 0):
+        raise ValueError("sequence null seeds and positive widths are required")
+    frame = _require_orders(orders).reset_index(drop=True)
+    frame["_source_position"] = np.arange(len(frame), dtype=np.int64)
+    ordered = frame.sort_values(
+        ["date", "channel_no", "seq", "_source_position"], kind="mergesort"
+    ).reset_index(drop=True)
+    codes, labels = pd.factorize(ordered["code"], sort=True)
+    dates = ordered["date"].astype(str).to_numpy()
+    channels = ordered["channel_no"].to_numpy()
+    channel_changes = np.flatnonzero(
+        (dates[1:] != dates[:-1]) | (channels[1:] != channels[:-1])
+    ) + 1
+    channel_offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            channel_changes.astype(np.int64, copy=False),
+            np.array([len(ordered)], dtype=np.int64),
+        )
+    )
+    if method == "full_window":
+        target_positions = np.arange(len(ordered), dtype=np.int64)
+        grouped_codes = codes.astype(np.int32, copy=False)
+        permutation_offsets = channel_offsets
+    else:
+        timestamp = ordered["ts"]
+        elapsed_ms = (
+            (timestamp - timestamp.dt.normalize()).dt.total_seconds() * 1000.0
+        ).to_numpy()
+        blocks = np.floor(elapsed_ms / int(block_ms)).astype(np.int64)
+        target_positions = np.lexsort(
+            (np.arange(len(ordered), dtype=np.int64), blocks, channels, dates)
+        )
+        grouped_codes = codes[target_positions].astype(np.int32, copy=False)
+        sorted_dates = dates[target_positions]
+        sorted_channels = channels[target_positions]
+        sorted_blocks = blocks[target_positions]
+        changes = np.flatnonzero(
+            (sorted_dates[1:] != sorted_dates[:-1])
+            | (sorted_channels[1:] != sorted_channels[:-1])
+            | (sorted_blocks[1:] != sorted_blocks[:-1])
+        ) + 1
+        permutation_offsets = np.concatenate(
+            (
+                np.array([0], dtype=np.int64),
+                changes.astype(np.int64, copy=False),
+                np.array([len(ordered)], dtype=np.int64),
+            )
+        )
+    return _sequence_null_histogram_kernel(
+        grouped_codes,
+        target_positions.astype(np.int64, copy=False),
+        permutation_offsets,
+        channel_offsets,
+        seed_values,
+        widths,
+        len(labels),
+    )
 
 
 def _seq_neighbor_counts_with_codes(
@@ -531,4 +658,5 @@ __all__ = [
     "permute_sequence_labels",
     "seq_neighbor_count_arrays",
     "seq_neighbor_counts",
+    "sequence_neighbor_null_histograms",
 ]

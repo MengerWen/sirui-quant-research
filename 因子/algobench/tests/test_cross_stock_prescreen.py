@@ -10,6 +10,7 @@ from algobench.cross_stock_prescreen import (
     permute_sequence_labels,
     seq_neighbor_count_arrays,
     seq_neighbor_counts,
+    sequence_neighbor_null_histograms,
 )
 
 
@@ -77,6 +78,24 @@ def test_multiple_sequence_neighbor_widths_match_independent_calls() -> None:
             _orders(), k=width, include_neighbor_codes=False
         )["neighbor_count"].to_numpy()
         np.testing.assert_array_equal(observed[width], expected)
+
+
+def test_batched_sequence_null_histograms_are_deterministic_and_conservative() -> None:
+    seeds = (101, 102, 103)
+    for method in ("full_window", "local_time_block"):
+        first = sequence_neighbor_null_histograms(
+            _orders(), seeds=seeds, method=method, block_ms=10, ks=(1, 2)
+        )
+        second = sequence_neighbor_null_histograms(
+            _orders(), seeds=seeds, method=method, block_ms=10, ks=(1, 2)
+        )
+
+        np.testing.assert_array_equal(first, second)
+        assert first.shape == (len(seeds), 16)
+        np.testing.assert_array_equal(
+            first.reshape(len(seeds), 2, 8).sum(axis=2),
+            np.full((len(seeds), 2), len(_orders())),
+        )
 
 
 def test_full_window_and_local_block_permutations_preserve_frozen_strata() -> None:

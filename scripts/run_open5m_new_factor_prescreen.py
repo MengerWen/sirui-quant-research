@@ -24,6 +24,11 @@ import pandas as pd
 import psutil
 import yaml
 
+try:
+    from numba import set_num_threads
+except ImportError:  # pragma: no cover - production environment includes Numba.
+    set_num_threads = None
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 for source_root in (
@@ -37,9 +42,8 @@ for source_root in (
 from algobench.cross_stock_prescreen import (  # noqa: E402
     circular_shift_stocks,
     cross_stock_same_qty_pairs,
-    permute_sequence_labels,
     seq_neighbor_count_arrays,
-    seq_neighbor_counts,
+    sequence_neighbor_null_histograms,
 )
 from algobench.config import load_config  # noqa: E402
 from algobench.event_prestate import build_event_prestate  # noqa: E402
@@ -638,6 +642,24 @@ def _null_diagnostics(
     c71 = registry.candidate("C7.1")
     start = pd.Timestamp(f"{orders['date'].iloc[0]} 09:30:00")
     end = pd.Timestamp(f"{orders['date'].iloc[0]} 09:35:00")
+    seeds = np.arange(
+        int(registry.random_seed),
+        int(registry.random_seed) + int(replicates),
+        dtype=np.int64,
+    )
+    neighbor_ks = tuple(int(k) for k in c32["neighbor_k"])
+    for null_id, method in (
+        ("channel_day_window_permutation", "full_window"),
+        ("local_time_block_permutation", "local_time_block"),
+    ):
+        histograms = sequence_neighbor_null_histograms(
+            orders,
+            seeds=seeds,
+            method=method,
+            block_ms=int(c32["local_time_block_ms"]),
+            ks=neighbor_ks,
+        )
+        matrices[("C3.2", null_id)].extend(histograms)
     for replicate in range(int(replicates)):
         seed = int(registry.random_seed) + replicate
 
@@ -696,31 +718,6 @@ def _null_diagnostics(
         matrices[("C1.4", "local_time_shift_within_strata")].append(
             last_digit_distribution(shifted_c14.loc[eligible, "price_tick"])["count"].to_numpy(dtype=float)
         )
-
-        for null_id, method in (
-            ("channel_day_window_permutation", "full_window"),
-            ("local_time_block_permutation", "local_time_block"),
-        ):
-            transformed = permute_sequence_labels(
-                orders,
-                seed=seed,
-                method=method,
-                block_ms=int(c32["local_time_block_ms"]),
-            )
-            counts: list[float] = []
-            neighbor_ks = tuple(int(k) for k in c32["neighbor_k"])
-            neighbor_counts = seq_neighbor_count_arrays(
-                transformed, ks=neighbor_ks
-            )
-            for k in neighbor_ks:
-                buckets = _neighbor_bucket(
-                    neighbor_counts[k]
-                )
-                counts.extend(
-                    float(np.count_nonzero(buckets == str(coordinate)))
-                    for coordinate in registry.chart_coordinates["C3.2"]
-                )
-            matrices[("C3.2", null_id)].append(np.asarray(counts))
 
         shifted = circular_shift_stocks(
             orders, seed=seed, window_start=start, window_end=end
@@ -884,6 +881,8 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         raise RuntimeError("working revision does not match --expected-revision")
     registry = load_prescreen_registry(args.registry)
     performance = _load_performance_config(args.performance_config)
+    if set_num_threads is not None:
+        set_num_threads(int(performance["resources"]["cpu_quota"]))
     if args.mode == "full_history" or args.date != args.end:
         raise PermissionError(
             "full-history execution is unavailable before explicit human approval"
