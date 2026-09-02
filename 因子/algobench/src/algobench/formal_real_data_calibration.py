@@ -605,6 +605,13 @@ class CalibrationStageAConsumer:
             date=item.date,
             code=item.code,
             order_rows=int(len(result.order_ids)),
+            phase_seconds={
+                name: float(value) for name, value in result.phase_seconds.items()
+            },
+            scorer_phase_seconds={
+                name: float(value)
+                for name, value in result.scorer_phase_seconds.items()
+            },
         )
         return ConsumerOutput(
             artifact_paths=(str(manifest.path), str(manifest.payload["fragment_path"])),

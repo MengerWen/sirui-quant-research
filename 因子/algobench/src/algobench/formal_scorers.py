@@ -850,13 +850,20 @@ def score_response_template(
         if found:
             bank = cached
     if bank is None:
+        event_started = time.perf_counter()
+        events = build_response_event_table(artifacts.event_prestate)
+        if workspace is not None:
+            workspace.add_phase(
+                "response_template_event_table",
+                time.perf_counter() - event_started,
+            )
+        action_started = time.perf_counter()
         pair_edges = _collect_local_best_pair_edges(
             artifacts,
             params,
             include_price=False,
             quantity_component="residual",
         )
-        events = build_response_event_table(artifacts.event_prestate)
         actions = build_response_action_table(
             artifacts.lifecycle,
             artifacts.order_prestate,
@@ -865,6 +872,12 @@ def score_response_template(
             theta_events=params.theta_events,
             theta_qty=params.theta_qty,
         )
+        if workspace is not None:
+            workspace.add_phase(
+                "response_template_action_table",
+                time.perf_counter() - action_started,
+            )
+        bank_started = time.perf_counter()
         bank, telemetry = score_response_factor_bank(
             artifacts.lifecycle,
             events,
@@ -873,6 +886,10 @@ def score_response_template(
             theta_events=params.theta_events,
         )
         if workspace is not None:
+            workspace.add_phase(
+                "response_template_bank",
+                time.perf_counter() - bank_started,
+            )
             workspace.store("response_factor_bank_v1", cache_key, bank)
             workspace.store("response_factor_bank_telemetry_v1", cache_key, telemetry)
     return ScorerOutput(scores=bank[spec.factor_id])
