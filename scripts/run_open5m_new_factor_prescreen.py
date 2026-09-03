@@ -6,8 +6,10 @@ from __future__ import annotations
 import argparse
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from contextlib import contextmanager
+import ctypes
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+import gc
 import hashlib
 import json
 import multiprocessing
@@ -1916,6 +1918,27 @@ def _run_full_history(
         )
         _write_json(progress_path, progress)
         print(json.dumps({"full_history_progress": progress}, ensure_ascii=False), flush=True)
+        collected = gc.collect()
+        allocator_trimmed = False
+        if sys.platform.startswith("linux"):
+            try:
+                allocator_trimmed = bool(ctypes.CDLL(None).malloc_trim(0))
+            except (AttributeError, OSError):
+                allocator_trimmed = False
+        print(
+            json.dumps(
+                {
+                    "full_history_memory_release": {
+                        "date": day,
+                        "gc_collected": collected,
+                        "allocator_trimmed": allocator_trimmed,
+                        "rss_bytes": psutil.Process().memory_info().rss,
+                    }
+                },
+                ensure_ascii=False,
+            ),
+            flush=True,
+        )
 
     reduction = reduce_daily_shards(
         output_root=root,
