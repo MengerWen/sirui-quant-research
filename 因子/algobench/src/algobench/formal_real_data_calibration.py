@@ -19,6 +19,32 @@ from .formal_structural_calibration import (
 )
 
 
+def _structural_pair_reducer_sink(parameters: StructuralCalibrationParameters):
+    from .formal_pair_reducers import (
+        PairReducerSink,
+        PairReductionPlan,
+        PairScoreSignature,
+    )
+
+    signature = PairScoreSignature(
+        sequence="both",
+        theta_wall_seconds=parameters.theta_wall_seconds,
+        theta_events=parameters.theta_events,
+        theta_qty=parameters.theta_qty,
+        theta_price=parameters.theta_price_ticks,
+        p=parameters.p,
+        w_t=1.0,
+        w_q=1.0,
+        w_p=1.0,
+        quantity_component="best_of_cancelled_or_residual",
+        include_price=True,
+    )
+    return PairReducerSink(
+        PairReductionPlan(signatures=(signature,)),
+        response_execution_mode="optimized",
+    )
+
+
 @dataclass(frozen=True)
 class CalibrationCoverage:
     date_count: int
@@ -649,6 +675,7 @@ class StructuralCalibrationConsumer:
         from .data import events_from_tables
         from .formal_artifact_graph import ALL_ARTIFACTS
         from .formal_engine import build_shared_artifacts
+        from .formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
         from .formal_panel import assert_szse_codes, assert_szse_extracted_frame
 
         started = time.perf_counter()
@@ -668,6 +695,7 @@ class StructuralCalibrationConsumer:
             continuous_only=False,
             passthrough_vendor_side=True,
         )
+        pair_reducer = _structural_pair_reducer_sink(self.parameters)
         artifacts = build_shared_artifacts(
             events,
             prestate_top_n=5,
@@ -677,7 +705,9 @@ class StructuralCalibrationConsumer:
             quantity_gate_fraction=0.10,
             limit_price_gate_ticks=None,
             response_lookback_seconds=3.11,
-            pair_scoring_mode="store",
+            pair_candidate_sinks=(pair_reducer,),
+            pair_scoring_mode="stream",
+            pair_candidate_projected_columns=PAIR_REDUCER_STREAM_COLUMNS,
             required_artifacts=ALL_ARTIFACTS,
             window_spec=self.window_spec,
             retain_market_impacts_dataframe=True,
@@ -697,7 +727,9 @@ class StructuralCalibrationConsumer:
         )
         collect_seconds = time.perf_counter() - collect_started
         if artifacts.pair_candidates is not None:
-            artifacts.pair_candidates.close(remove_owned_staging=True)
+            close = getattr(artifacts.pair_candidates, "close", None)
+            if callable(close):
+                close(remove_owned_staging=True)
 
         def encoded(run: WeightedSupportRun) -> dict[str, object]:
             return run.to_artifact(weight_level="equal_event_within_stock_day")

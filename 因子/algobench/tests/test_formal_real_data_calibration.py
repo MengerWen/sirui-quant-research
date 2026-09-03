@@ -5,11 +5,13 @@ import pytest
 
 from algobench.formal_real_data_calibration import (
     CalibrationCoverage,
+    _structural_pair_reducer_sink,
     WeightedCalibrationMeasure,
     WeightedEmpiricalCdf,
     WeightedQuantile,
     reject_forbidden_calibration_config,
 )
+from algobench.formal_structural_calibration import StructuralCalibrationParameters
 
 
 def test_measure_applies_equal_date_stock_day_and_order_weights() -> None:
@@ -136,3 +138,28 @@ def test_cdf_artifact_contains_sufficient_statistics_not_orders() -> None:
     assert artifact["support"] == [1.0]
     assert "orders" not in artifact
     assert "values" not in artifact
+
+
+def test_structural_pair_reducer_uses_the_exact_f40_score_signature() -> None:
+    parameters = StructuralCalibrationParameters(
+        theta_wall_seconds=2.0,
+        theta_events=300.0,
+        theta_qty=0.2,
+        theta_price_ticks=6.0,
+        p=1.5,
+    )
+
+    sink = _structural_pair_reducer_sink(parameters)
+
+    assert sink.response_execution_mode == "optimized"
+    assert len(sink.plan.signatures) == 1
+    signature = sink.plan.signatures[0]
+    assert signature.sequence == "both"
+    assert signature.theta_wall_seconds == 2.0
+    assert signature.theta_events == 300.0
+    assert signature.theta_qty == 0.2
+    assert signature.theta_price == 6.0
+    assert signature.p == 1.5
+    assert (signature.w_t, signature.w_q, signature.w_p) == (1.0, 1.0, 1.0)
+    assert signature.quantity_component == "best_of_cancelled_or_residual"
+    assert signature.include_price is True
