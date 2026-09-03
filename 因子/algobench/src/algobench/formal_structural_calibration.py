@@ -667,16 +667,17 @@ def best_positive_per_anchor(frame: pd.DataFrame, *, anchor: str, value: str) ->
     return positive_values(maxima)
 
 
-def _solve_matching_codes(
+def _solve_matching_component_codes(
     row_index: np.ndarray,
     column_index: np.ndarray,
     adjusted: np.ndarray,
     *,
     left_count: int,
     right_count: int,
+    allow_dense: bool = True,
 ) -> tuple[np.ndarray, np.ndarray]:
     size = max(left_count, right_count)
-    if size <= _DENSE_MATCHING_MAX_NODES:
+    if allow_dense and size <= _DENSE_MATCHING_MAX_NODES:
         objective = np.zeros((size, size), dtype=np.float64)
         objective[row_index, column_index] = adjusted
         return scipy_optimize.linear_sum_assignment(objective, maximize=True)
@@ -699,6 +700,78 @@ def _solve_matching_codes(
     return scipy_sparse.csgraph.min_weight_full_bipartite_matching(
         objective, maximize=True
     )
+
+
+def _solve_matching_codes(
+    row_index: np.ndarray,
+    column_index: np.ndarray,
+    adjusted: np.ndarray,
+    *,
+    left_count: int,
+    right_count: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    size = max(left_count, right_count)
+    if size <= _DENSE_MATCHING_MAX_NODES:
+        return _solve_matching_component_codes(
+            row_index,
+            column_index,
+            adjusted,
+            left_count=left_count,
+            right_count=right_count,
+        )
+    node_count = left_count + right_count
+    graph = scipy_sparse.coo_matrix(
+        (
+            np.ones(len(row_index), dtype=np.int8),
+            (row_index, left_count + column_index),
+        ),
+        shape=(node_count, node_count),
+    ).tocsr()
+    component_count, node_components = scipy_sparse.csgraph.connected_components(
+        graph, directed=False, return_labels=True
+    )
+    if component_count == 1:
+        return _solve_matching_component_codes(
+            row_index,
+            column_index,
+            adjusted,
+            left_count=left_count,
+            right_count=right_count,
+        )
+
+    edge_components = node_components[row_index]
+    order = np.argsort(edge_components, kind="stable")
+    ordered_components = edge_components[order]
+    stops = np.r_[
+        np.flatnonzero(ordered_components[1:] != ordered_components[:-1]) + 1,
+        len(order),
+    ]
+    starts = np.r_[0, stops[:-1]]
+    matched_rows: list[np.ndarray] = []
+    matched_columns: list[np.ndarray] = []
+    for start, stop in zip(starts, stops, strict=True):
+        positions = order[start:stop]
+        global_rows, local_rows = np.unique(
+            row_index[positions], return_inverse=True
+        )
+        global_columns, local_columns = np.unique(
+            column_index[positions], return_inverse=True
+        )
+        rows, columns = _solve_matching_component_codes(
+            local_rows.astype(np.int64, copy=False),
+            local_columns.astype(np.int64, copy=False),
+            adjusted[positions],
+            left_count=len(global_rows),
+            right_count=len(global_columns),
+            allow_dense=False,
+        )
+        actual = (rows < len(global_rows)) & (columns < len(global_columns))
+        if np.any(actual):
+            matched_rows.append(global_rows[rows[actual]])
+            matched_columns.append(global_columns[columns[actual]])
+    if not matched_rows:
+        return np.empty(0, dtype=np.int64), np.empty(0, dtype=np.int64)
+    return np.concatenate(matched_rows), np.concatenate(matched_columns)
 
 
 def _global_positive_matching_pairs(

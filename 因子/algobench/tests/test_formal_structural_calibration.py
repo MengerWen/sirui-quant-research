@@ -328,6 +328,44 @@ def test_sparse_global_matching_matches_dense_oracle(monkeypatch: pytest.MonkeyP
     pd.testing.assert_frame_equal(actual, expected)
 
 
+def test_disconnected_sparse_matching_matches_dense_oracle(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rng = np.random.default_rng(20260905)
+    parts = []
+    for component in range(40):
+        row, column = np.indices((8, 9))
+        keep = (row == column) | (rng.random(row.shape) < 0.25)
+        parts.append(
+            pd.DataFrame(
+                {
+                    "episode_id": row[keep] + component * 8,
+                    "replacement_order_id": column[keep] + component * 9 + 10_000,
+                    "W": rng.random(np.count_nonzero(keep)) + 0.01,
+                }
+            )
+        )
+    candidates = pd.concat(parts, ignore_index=True)
+    expected = global_positive_matching(
+        candidates,
+        left="episode_id",
+        right="replacement_order_id",
+        value="W",
+        penalty=0.0,
+    )
+
+    monkeypatch.setattr(structural_calibration, "_DENSE_MATCHING_MAX_NODES", 0)
+    actual = global_positive_matching(
+        candidates,
+        left="episode_id",
+        right="replacement_order_id",
+        value="W",
+        penalty=0.0,
+    )
+
+    pd.testing.assert_frame_equal(actual, expected)
+
+
 def test_compact_unique_matching_returns_same_pairs_as_general_solver() -> None:
     rng = np.random.default_rng(20260903)
     row, column = np.indices((300, 320))
