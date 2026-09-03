@@ -378,3 +378,38 @@ def test_batched_occupancy_divisibility_histograms_are_deterministic() -> None:
     np.testing.assert_array_equal(first, second)
     assert first.shape == (len(seeds), 4)
     assert np.all(first[:, :3] == len(orders))
+
+
+def test_batched_occupancy_histograms_match_seeded_vectorized_null() -> None:
+    orders = pd.DataFrame(
+        {
+            "board": ["main", "main", "main", "chi_next", "chi_next"],
+            "side": ["B", "B", "S", "B", "S"],
+            "qty": [100, 200, 300, 500, 900],
+        }
+    )
+    seeds = (21, 22, 23)
+    divisors = (2, 5, 100, 500)
+    kwargs = {
+        "min_qty": 100,
+        "max_qty": 1000,
+        "lot_size_by_board": {"main": 100, "chi_next": 100},
+    }
+    expected = np.vstack(
+        [
+            divisibility_spectrum(
+                occupancy_null_quantities(orders, seed=seed, **kwargs),
+                divisors=divisors,
+            )["count"].to_numpy(dtype=np.int64)
+            for seed in seeds
+        ]
+    )
+
+    observed = occupancy_divisibility_null_histograms(
+        orders,
+        seeds=seeds,
+        divisors=divisors,
+        **kwargs,
+    )
+
+    np.testing.assert_array_equal(observed, expected)

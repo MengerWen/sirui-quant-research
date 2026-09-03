@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from enum import Enum
 import json
@@ -11,10 +12,13 @@ import numpy as np
 import pandas as pd
 
 try:
-    from numba import njit, prange
+    from numba import get_num_threads, njit, prange
 except ImportError:  # pragma: no cover - production environment includes Numba.
     njit = None
     prange = range
+
+    def get_num_threads() -> int:
+        return 1
 
 
 RAW_BIN_COLUMNS = (
@@ -830,45 +834,6 @@ def occupancy_null_quantities(
     return result
 
 
-def _occupancy_divisibility_kernel_impl(
-    log_quantities: np.ndarray,
-    group_offsets: np.ndarray,
-    bandwidths: np.ndarray,
-    lot_sizes: np.ndarray,
-    seeds: np.ndarray,
-    min_qty: int,
-    max_qty: int,
-    divisors: np.ndarray,
-) -> np.ndarray:
-    result = np.zeros((len(seeds), len(divisors)), dtype=np.int64)
-    for replicate in prange(len(seeds)):
-        np.random.seed(int(seeds[replicate]))
-        for group_position in range(len(group_offsets) - 1):
-            start = int(group_offsets[group_position])
-            end = int(group_offsets[group_position + 1])
-            bandwidth = bandwidths[group_position]
-            lot = int(lot_sizes[group_position])
-            for _ in range(start, end):
-                source = np.random.randint(start, end)
-                sampled = np.exp(
-                    log_quantities[source] + np.random.normal(0.0, bandwidth)
-                )
-                clipped = min(max(sampled, min_qty), max_qty)
-                quantity = int(np.rint(clipped / lot)) * lot
-                quantity = min(max(quantity, min_qty), max_qty)
-                for divisor_position in range(len(divisors)):
-                    if quantity % int(divisors[divisor_position]) == 0:
-                        result[replicate, divisor_position] += 1
-    return result
-
-
-_occupancy_divisibility_kernel = (
-    njit(cache=True, nogil=True, parallel=True)(_occupancy_divisibility_kernel_impl)
-    if njit is not None
-    else _occupancy_divisibility_kernel_impl
-)
-
-
 def occupancy_divisibility_null_histograms(
     orders: pd.DataFrame,
     *,
@@ -891,39 +856,47 @@ def occupancy_divisibility_null_histograms(
         or np.any(divisor_values <= 0)
     ):
         raise ValueError("occupancy null seeds, bounds, or divisors are invalid")
-    order, offsets = _factorized_group_order(
-        (orders["board"], orders["side"])
-    )
-    board = orders["board"].astype(str).to_numpy()[order]
-    quantities = pd.to_numeric(orders["qty"], errors="coerce").to_numpy(
-        dtype=float
-    )[order]
+    quantities = pd.to_numeric(orders["qty"], errors="coerce").to_numpy(dtype=float)
     if not (np.isfinite(quantities) & (quantities > 0)).all():
         raise ValueError("occupancy strata require positive finite quantities")
-    log_quantities = np.log(quantities)
-    bandwidths = np.empty(len(offsets) - 1, dtype=float)
-    lot_sizes = np.empty(len(offsets) - 1, dtype=np.int64)
-    for group_position in range(len(offsets) - 1):
-        start = int(offsets[group_position])
-        end = int(offsets[group_position + 1])
-        bandwidths[group_position] = max(
-            float(np.std(log_quantities[start:end], ddof=0)) * 0.25,
-            0.08,
-        )
-        lot = int(lot_size_by_board.get(str(board[start]), 1))
+    groups: list[tuple[np.ndarray, int, float]] = []
+    grouped = orders.groupby(["board", "side"], sort=True, dropna=False).indices
+    for key, positions in grouped.items():
+        index = np.asarray(positions, dtype=np.int64)
+        log_quantities = np.log(quantities[index])
+        lot = int(lot_size_by_board.get(str(key[0]), 1))
         if lot <= 0:
-            raise ValueError(f"invalid lot size for board {board[start]!r}")
-        lot_sizes[group_position] = lot
-    return _occupancy_divisibility_kernel(
-        log_quantities,
-        offsets,
-        bandwidths,
-        lot_sizes,
-        seed_values,
-        int(min_qty),
-        int(max_qty),
-        divisor_values,
+            raise ValueError(f"invalid lot size for board {key[0]!r}")
+        bandwidth = max(float(np.std(log_quantities, ddof=0)) * 0.25, 0.08)
+        groups.append((log_quantities, lot, bandwidth))
+
+    modulus = int(np.lcm.reduce(divisor_values))
+    residues = np.arange(modulus, dtype=np.int64)
+    divisibility_lookup = np.asarray(
+        [residues % int(divisor) == 0 for divisor in divisor_values],
+        dtype=np.int64,
     )
+
+    def histogram(seed: int) -> np.ndarray:
+        rng = np.random.default_rng(int(seed))
+        result = np.zeros(len(divisor_values), dtype=np.int64)
+        for log_quantities, lot, bandwidth in groups:
+            base = rng.choice(log_quantities, size=len(log_quantities), replace=True)
+            sampled = np.exp(
+                base + rng.normal(0.0, bandwidth, size=len(log_quantities))
+            )
+            clipped = np.clip(sampled, int(min_qty), int(max_qty))
+            rounded = np.rint(clipped / lot).astype(np.int64) * lot
+            rounded = np.clip(rounded, int(min_qty), int(max_qty))
+            residue_counts = np.bincount(
+                np.remainder(rounded, modulus), minlength=modulus
+            )
+            result += divisibility_lookup @ residue_counts
+        return result
+
+    workers = min(16, max(1, int(get_num_threads())), len(seed_values))
+    with ThreadPoolExecutor(max_workers=workers) as executor:
+        return np.vstack(list(executor.map(histogram, seed_values)))
 
 
 def matched_stock_day_sufficient_statistics(
