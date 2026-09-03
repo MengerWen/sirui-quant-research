@@ -12,6 +12,7 @@ from algobench.formal_structural_calibration import (
     StockMetadata,
     StructuralCalibrationParameters,
     _f42_best_responses,
+    _ragged_window_pairs,
     best_positive_per_anchor,
     build_f40_candidates,
     build_f40_trade_episodes,
@@ -132,6 +133,85 @@ def test_f40_episodes_use_consumed_qty_and_skip_unrelated_successor() -> None:
     assert best["replacement_order_id"] == 3
 
 
+def test_ragged_window_pairs_preserve_each_bounded_interval() -> None:
+    batches = list(
+        _ragged_window_pairs(
+            np.array([0, 3, 7, 7], dtype=np.int64),
+            np.array([3, 7, 7, 10], dtype=np.int64),
+            max_pairs=5,
+        )
+    )
+
+    pairs = [
+        (int(episode), int(order))
+        for episodes, orders in batches
+        for episode, order in zip(episodes, orders, strict=True)
+    ]
+    assert pairs == [
+        (0, 0),
+        (0, 1),
+        (0, 2),
+        (1, 3),
+        (1, 4),
+        (1, 5),
+        (1, 6),
+        (3, 7),
+        (3, 8),
+        (3, 9),
+    ]
+    assert all(len(episodes) <= 5 for episodes, _ in batches)
+
+
+def test_ragged_window_pairs_split_one_large_interval() -> None:
+    batches = list(
+        _ragged_window_pairs(
+            np.array([4], dtype=np.int64),
+            np.array([17], dtype=np.int64),
+            max_pairs=5,
+        )
+    )
+
+    assert [len(episodes) for episodes, _ in batches] == [5, 5, 3]
+    np.testing.assert_array_equal(
+        np.concatenate([orders for _, orders in batches]),
+        np.arange(4, 17, dtype=np.int64),
+    )
+
+
+def test_f40_candidate_anchors_preserve_episode_order_across_sides() -> None:
+    base = pd.Timestamp("2026-04-22 09:30:00")
+    episodes = pd.DataFrame(
+        {
+            "episode_id": [1, 2],
+            "side": ["S", "B"],
+            "price_tick": [101.0, 100.0],
+            "end_seq": [10, 20],
+            "end_ts": [base, base],
+            "consumed_qty": [10.0, 10.0],
+        }
+    )
+    lifecycle = pd.DataFrame(
+        {
+            "order_id": [11, 12],
+            "side": ["B", "S"],
+            "ord_type": ["L", "L"],
+            "submit_seq": [21, 11],
+            "submit_ts": [
+                base + pd.Timedelta(milliseconds=100),
+                base + pd.Timedelta(milliseconds=300),
+            ],
+            "submit_price_tick": [100.0, 101.0],
+            "submit_qty": [10.0, 10.0],
+        }
+    )
+
+    _, anchors = build_f40_candidates(
+        episodes, lifecycle, StructuralCalibrationParameters()
+    )
+
+    np.testing.assert_allclose(anchors["wall"], [0.3, 0.1])
+
+
 def test_global_matching_beats_conflicting_per_anchor_greedy_choice() -> None:
     candidates = pd.DataFrame(
         {
@@ -246,6 +326,62 @@ def test_f42_skips_orders_with_missing_prestate_quotes() -> None:
     replay = SimpleNamespace(lifecycle=lifecycle, market_impacts=impacts)
 
     assert _f42_best_responses(replay, edges, StructuralCalibrationParameters()).size == 0
+
+
+def test_f42_reduces_repeated_shocks_to_the_best_response() -> None:
+    lifecycle = pd.DataFrame(
+        {
+            "order_id": [1, 2, 3],
+            "ord_type": ["L", "L", "L"],
+            "side": ["B", "B", "S"],
+            "submit_seq": [10, 11, 10],
+            "submit_price_tick": [100.0, 100.0, 101.0],
+            "pre_best_bid_tick": [99.0, 99.0, 100.0],
+            "pre_best_ask_tick": [101.0, 101.0, 102.0],
+        }
+    )
+    edges = pd.DataFrame(
+        {
+            "cancel_order_id": [1, 2, 3],
+            "replacement_submit_ts": pd.to_datetime(
+                [
+                    "2026-04-22 09:30:03",
+                    "2026-04-22 09:30:02",
+                    "2026-04-22 09:30:03",
+                ]
+            ),
+            "replacement_submit_seq": [30, 25, 30],
+            "edge_score": [0.5, 1.0, 0.75],
+        }
+    )
+    impacts = pd.DataFrame(
+        {
+            "response_side": ["B", "B", "S"],
+            "shock_ts": pd.to_datetime(
+                [
+                    "2026-04-22 09:30:01",
+                    "2026-04-22 09:30:01",
+                    "2026-04-22 09:30:01",
+                ]
+            ),
+            "shock_seq": [20, 20, 20],
+            "own_bbo_aggressive_strength": [0.4, 0.8, 0.6],
+            "own_bbo_retreat_strength": [0.1, 0.1, 0.1],
+            "opponent_bbo_away_strength": [0.1, 0.1, 0.1],
+            "opponent_bbo_toward_strength": [0.1, 0.1, 0.1],
+        }
+    )
+    replay = SimpleNamespace(lifecycle=lifecycle, market_impacts=impacts)
+    parameters = StructuralCalibrationParameters(
+        theta_wall_seconds=1.0,
+        theta_events=10.0,
+        p=1.0,
+    )
+
+    actual = np.sort(_f42_best_responses(replay, edges, parameters))
+    expected_bid = 0.8 * np.exp(-0.5 * 1.0 - 0.5 * 5.0 / 10.0)
+    expected_ask = 0.6 * np.exp(-0.5 * 2.0 - 0.5 * 10.0 / 10.0) * 0.75
+    np.testing.assert_allclose(actual, np.sort([expected_bid, expected_ask]))
 
 
 def test_f85_is_same_plus_opposite_best_depth() -> None:

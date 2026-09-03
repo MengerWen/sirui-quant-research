@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from collections import deque
 import math
@@ -53,6 +54,7 @@ GROUPED_SUPPORT_IDS = (
     "z12.ask_top5_depth",
 )
 _DENSE_MATCHING_MAX_NODES = 256
+_F40_CANDIDATE_PAIR_BATCH = 250_000
 
 
 @dataclass(frozen=True)
@@ -369,6 +371,38 @@ def build_f40_trade_episodes(
     return pd.DataFrame(episodes, columns=columns), positive_values(wall_samples), positive_values(event_samples)
 
 
+def _ragged_window_pairs(
+    starts: np.ndarray,
+    stops: np.ndarray,
+    *,
+    max_pairs: int = _F40_CANDIDATE_PAIR_BATCH,
+) -> Iterator[tuple[np.ndarray, np.ndarray]]:
+    if max_pairs <= 0:
+        raise ValueError("max_pairs must be positive")
+    starts = np.asarray(starts, dtype=np.int64)
+    stops = np.asarray(stops, dtype=np.int64)
+    if starts.shape != stops.shape or starts.ndim != 1:
+        raise ValueError("starts and stops must be one-dimensional arrays of equal length")
+    counts = stops - starts
+    if np.any(counts < 0):
+        raise ValueError("window stop cannot precede its start")
+    cumulative = np.cumsum(counts, dtype=np.int64)
+    total = int(cumulative[-1]) if len(cumulative) else 0
+    for begin in range(0, total, max_pairs):
+        end = min(begin + max_pairs, total)
+        flat_positions = np.arange(begin, end, dtype=np.int64)
+        episode_positions = np.searchsorted(
+            cumulative, flat_positions, side="right"
+        ).astype(np.int64, copy=False)
+        preceding = np.zeros(len(flat_positions), dtype=np.int64)
+        has_preceding = episode_positions > 0
+        preceding[has_preceding] = cumulative[episode_positions[has_preceding] - 1]
+        order_positions = (
+            starts[episode_positions] + flat_positions - preceding
+        )
+        yield episode_positions, order_positions
+
+
 def build_f40_candidates(
     episodes: pd.DataFrame,
     lifecycle: pd.DataFrame,
@@ -379,113 +413,154 @@ def build_f40_candidates(
         "episode_end_seq",
         "replacement_order_id",
         "replacement_submit_seq",
-        "episode_end_ts",
-        "replacement_submit_ts",
-        "side",
-        "wall_gap_seconds",
-        "event_gap",
-        "price_distance_ticks",
         "W",
     )
-    anchors = {name: [] for name in ("wall", "event", "price")}
     chunks: dict[str, list[np.ndarray]] = {column: [] for column in columns}
-    orders = lifecycle.copy()
-    orders = orders[
-        orders["ord_type"].astype(str).str.strip().str.upper().eq("L")
-        & pd.to_numeric(orders["submit_price_tick"], errors="coerce").gt(0.0)
-        & pd.to_numeric(orders["submit_qty"], errors="coerce").gt(0.0)
-    ].sort_values(["submit_ts", "submit_seq", "order_id"], kind="mergesort")
-    indexed: dict[str, tuple[pd.DataFrame, np.ndarray]] = {}
+    orders = lifecycle[
+        lifecycle["ord_type"].astype(str).str.strip().str.upper().eq("L")
+        & pd.to_numeric(lifecycle["submit_price_tick"], errors="coerce").gt(0.0)
+        & pd.to_numeric(lifecycle["submit_qty"], errors="coerce").gt(0.0)
+    ].copy()
+    orders["_submit_ts"] = pd.to_datetime(orders["submit_ts"], errors="coerce")
+    orders = orders[orders["_submit_ts"].notna()].sort_values(
+        ["_submit_ts", "submit_seq", "order_id"], kind="mergesort"
+    )
+    indexed: dict[str, Mapping[str, np.ndarray]] = {}
     for side, side_orders in orders.groupby(orders["side"].astype(str), sort=False):
-        timestamps = pd.to_datetime(side_orders["submit_ts"]).to_numpy(dtype="datetime64[ns]")
-        indexed[str(side)] = (side_orders.reset_index(drop=True), timestamps)
-    for episode in episodes.itertuples(index=False):
-        side_index = indexed.get(str(episode.side))
+        indexed[str(side)] = MappingProxyType(
+            {
+                "timestamp_ns": side_orders["_submit_ts"].to_numpy(
+                    dtype="datetime64[ns]"
+                ).astype(np.int64),
+                "sequence": pd.to_numeric(
+                    side_orders["submit_seq"], errors="coerce"
+                ).to_numpy(dtype=np.float64, na_value=np.nan),
+                "price": pd.to_numeric(
+                    side_orders["submit_price_tick"], errors="coerce"
+                ).to_numpy(dtype=np.float64, na_value=np.nan),
+                "quantity": pd.to_numeric(
+                    side_orders["submit_qty"], errors="coerce"
+                ).to_numpy(dtype=np.float64, na_value=np.nan),
+                "order_id": pd.to_numeric(
+                    side_orders["order_id"], errors="coerce"
+                ).to_numpy(dtype=np.float64, na_value=np.nan),
+            }
+        )
+    episode_frame = episodes.copy()
+    episode_frame["_end_ts"] = pd.to_datetime(episode_frame["end_ts"], errors="coerce")
+    episode_frame = episode_frame[episode_frame["_end_ts"].notna()].reset_index(
+        drop=True
+    )
+    anchors = {
+        name: np.full(len(episode_frame), np.nan, dtype=np.float64)
+        for name in ("wall", "event", "price")
+    }
+    search_wall_ns = int(parameters.f40_search_wall_seconds * 1_000_000_000)
+    for side, side_episodes in episode_frame.groupby(
+        episode_frame["side"].astype(str), sort=False
+    ):
+        side_index = indexed.get(str(side))
         if side_index is None:
             continue
-        side_orders, timestamps = side_index
-        end_ts = np.datetime64(pd.Timestamp(episode.end_ts), "ns")
-        start = int(np.searchsorted(timestamps, end_ts, side="right"))
-        stop = int(
-            np.searchsorted(
-                timestamps,
-                end_ts + np.timedelta64(
-                    int(parameters.f40_search_wall_seconds * 1_000_000_000), "ns"
-                ),
-                side="right",
+        order_timestamp_ns = side_index["timestamp_ns"]
+        end_timestamp_ns = side_episodes["_end_ts"].to_numpy(
+            dtype="datetime64[ns]"
+        ).astype(np.int64)
+        starts = np.searchsorted(order_timestamp_ns, end_timestamp_ns, side="right")
+        stops = np.searchsorted(
+            order_timestamp_ns, end_timestamp_ns + search_wall_ns, side="right"
+        )
+        episode_id = pd.to_numeric(
+            side_episodes["episode_id"], errors="raise"
+        ).to_numpy(dtype=np.int64)
+        episode_end_seq = pd.to_numeric(
+            side_episodes["end_seq"], errors="raise"
+        ).to_numpy(dtype=np.int64)
+        episode_price = pd.to_numeric(
+            side_episodes["price_tick"], errors="coerce"
+        ).to_numpy(dtype=np.float64, na_value=np.nan)
+        consumed_qty = pd.to_numeric(
+            side_episodes["consumed_qty"], errors="coerce"
+        ).to_numpy(dtype=np.float64, na_value=np.nan)
+        side_episode_positions = side_episodes.index.to_numpy(dtype=np.int64)
+        for episode_positions, order_positions in _ragged_window_pairs(starts, stops):
+            submit_sequence = side_index["sequence"][order_positions]
+            submit_price = side_index["price"][order_positions]
+            submit_qty = side_index["quantity"][order_positions]
+            replacement_order_id = side_index["order_id"][order_positions]
+            event_gap = submit_sequence - episode_end_seq[episode_positions]
+            valid = (
+                np.isfinite(event_gap)
+                & (event_gap > 0.0)
+                & np.isfinite(submit_price)
+                & np.isfinite(submit_qty)
+                & np.isfinite(replacement_order_id)
+                & np.isfinite(episode_price[episode_positions])
+                & np.isfinite(consumed_qty[episode_positions])
+                & (consumed_qty[episode_positions] > 0.0)
             )
-        )
-        later = side_orders.iloc[start:stop]
-        later = later[
-            pd.to_numeric(later["submit_seq"], errors="coerce").gt(int(episode.end_seq))
-        ]
-        if later.empty:
-            continue
-        first = later.iloc[0]
-        first_wall = (pd.Timestamp(first["submit_ts"]) - pd.Timestamp(episode.end_ts)).total_seconds()
-        first_event = int(first["submit_seq"]) - int(episode.end_seq)
-        first_price = abs(float(first["submit_price_tick"]) - float(episode.price_tick))
-        if first_wall > 0.0:
-            anchors["wall"].append(first_wall)
-        if first_event > 0:
-            anchors["event"].append(float(first_event))
-        if first_price > 0.0:
-            anchors["price"].append(first_price)
-        submit_seq = pd.to_numeric(later["submit_seq"], errors="coerce").to_numpy(dtype=np.int64)
-        submit_price = pd.to_numeric(
-            later["submit_price_tick"], errors="coerce"
-        ).to_numpy(dtype=np.float64)
-        submit_qty = pd.to_numeric(later["submit_qty"], errors="coerce").to_numpy(
-            dtype=np.float64
-        )
-        submit_ts = pd.to_datetime(later["submit_ts"]).to_numpy(dtype="datetime64[ns]")
-        wall = (submit_ts - end_ts).astype("timedelta64[ns]").astype(np.int64) / 1e9
-        event_gap = submit_seq - int(episode.end_seq)
-        price_gap = np.abs(submit_price - float(episode.price_tick))
-        keep = (
-            (event_gap <= parameters.f40_search_event_gap)
-            & (price_gap <= parameters.f40_price_upper_ticks)
-        )
-        if not np.any(keep):
-            continue
-        submit_seq = submit_seq[keep]
-        submit_price = submit_price[keep]
-        submit_qty = submit_qty[keep]
-        submit_ts = submit_ts[keep]
-        wall = wall[keep]
-        event_gap = event_gap[keep]
-        price_gap = price_gap[keep]
-        weight = np.exp(
-            (
-                -0.5 * (wall / parameters.theta_wall_seconds) ** parameters.p
-                -0.5 * (event_gap / parameters.theta_events) ** parameters.p
-                -price_gap / parameters.theta_price_ticks
-                -np.abs(np.log(submit_qty / float(episode.consumed_qty)))
-                / parameters.theta_qty
+            if not np.any(valid):
+                continue
+            episode_positions = episode_positions[valid]
+            order_positions = order_positions[valid]
+            submit_sequence = submit_sequence[valid]
+            submit_price = submit_price[valid]
+            submit_qty = submit_qty[valid]
+            replacement_order_id = replacement_order_id[valid]
+            event_gap = event_gap[valid]
+            wall_nanoseconds = (
+                order_timestamp_ns[order_positions]
+                - end_timestamp_ns[episode_positions]
             )
-            / 3.0
-        )
-        length = len(weight)
-        chunks["episode_id"].append(np.full(length, int(episode.episode_id), dtype=np.int64))
-        chunks["episode_end_seq"].append(np.full(length, int(episode.end_seq), dtype=np.int64))
-        chunks["replacement_order_id"].append(
-            pd.to_numeric(later.loc[keep, "order_id"], errors="raise").to_numpy(dtype=np.int64)
-        )
-        chunks["replacement_submit_seq"].append(submit_seq)
-        chunks["episode_end_ts"].append(np.full(length, end_ts, dtype="datetime64[ns]"))
-        chunks["replacement_submit_ts"].append(submit_ts)
-        chunks["side"].append(np.full(length, str(episode.side), dtype=object))
-        chunks["wall_gap_seconds"].append(wall)
-        chunks["event_gap"].append(event_gap)
-        chunks["price_distance_ticks"].append(price_gap)
-        chunks["W"].append(weight)
-    candidate_frame = pd.DataFrame(
-        {
-            column: np.concatenate(values) if values else np.empty(0)
-            for column, values in chunks.items()
-        },
-        columns=columns,
-    )
+            wall = wall_nanoseconds / 1e9
+            wall_microseconds = wall_nanoseconds // 1_000
+            anchor_wall = (
+                (wall_microseconds // 1_000_000).astype(np.float64)
+                + (wall_microseconds % 1_000_000).astype(np.float64) / 1e6
+            )
+            price_gap = np.abs(submit_price - episode_price[episode_positions])
+            first = np.empty(len(episode_positions), dtype=bool)
+            first[0] = True
+            first[1:] = episode_positions[1:] != episode_positions[:-1]
+            anchor_positions = side_episode_positions[episode_positions[first]]
+            anchors["wall"][anchor_positions] = anchor_wall[first]
+            anchors["event"][anchor_positions] = event_gap[first]
+            anchors["price"][anchor_positions] = price_gap[first]
+            keep = (
+                (event_gap <= parameters.f40_search_event_gap)
+                & (price_gap <= parameters.f40_price_upper_ticks)
+            )
+            if not np.any(keep):
+                continue
+            episode_positions = episode_positions[keep]
+            order_positions = order_positions[keep]
+            submit_sequence = submit_sequence[keep]
+            submit_qty = submit_qty[keep]
+            replacement_order_id = replacement_order_id[keep]
+            wall = wall[keep]
+            event_gap = event_gap[keep]
+            price_gap = price_gap[keep]
+            weight = np.exp(
+                (
+                    -0.5 * (wall / parameters.theta_wall_seconds) ** parameters.p
+                    -0.5 * (event_gap / parameters.theta_events) ** parameters.p
+                    -price_gap / parameters.theta_price_ticks
+                    -np.abs(np.log(submit_qty / consumed_qty[episode_positions]))
+                    / parameters.theta_qty
+                )
+                / 3.0
+            )
+            chunks["episode_id"].append(episode_id[episode_positions])
+            chunks["episode_end_seq"].append(episode_end_seq[episode_positions])
+            chunks["replacement_order_id"].append(replacement_order_id.astype(np.int64))
+            chunks["replacement_submit_seq"].append(submit_sequence.astype(np.int64))
+            chunks["W"].append(weight)
+    candidate_arrays = {
+        column: np.concatenate(values) if values else np.empty(0)
+        for column, values in chunks.items()
+    }
+    chunks.clear()
+    candidate_frame = pd.DataFrame(candidate_arrays, columns=columns, copy=False)
     return candidate_frame, MappingProxyType(
         {
             "wall": positive_values(anchors["wall"]),
@@ -498,10 +573,19 @@ def build_f40_candidates(
 def best_positive_per_anchor(frame: pd.DataFrame, *, anchor: str, value: str) -> np.ndarray:
     if frame.empty:
         return np.empty(0, dtype=np.float64)
-    values = pd.to_numeric(frame[value], errors="coerce")
-    valid = frame.loc[np.isfinite(values) & values.gt(0.0), [anchor]].copy()
-    valid[value] = values[np.isfinite(values) & values.gt(0.0)].to_numpy()
-    return positive_values(valid.groupby(anchor, sort=True)[value].max().to_numpy())
+    anchors = pd.to_numeric(frame[anchor], errors="coerce").to_numpy(
+        dtype=np.float64, na_value=np.nan
+    )
+    values = pd.to_numeric(frame[value], errors="coerce").to_numpy(
+        dtype=np.float64, na_value=np.nan
+    )
+    valid = np.isfinite(anchors) & np.isfinite(values) & (values > 0.0)
+    if not np.any(valid):
+        return np.empty(0, dtype=np.float64)
+    _, inverse = np.unique(anchors[valid], return_inverse=True)
+    maxima = np.full(int(inverse.max()) + 1, -np.inf, dtype=np.float64)
+    np.maximum.at(maxima, inverse, values[valid])
+    return positive_values(maxima)
 
 
 def global_positive_matching(
@@ -516,21 +600,47 @@ def global_positive_matching(
 
     if frame.empty:
         return frame.copy()
-    work = frame.copy()
-    work["_adjusted"] = pd.to_numeric(work[value], errors="coerce") - float(penalty)
-    work["_source_position"] = np.arange(len(work), dtype=np.int64)
-    work = work[np.isfinite(work["_adjusted"]) & work["_adjusted"].gt(0.0)].copy()
-    if work.empty:
-        return work.drop(columns=["_adjusted", "_source_position"])
-    tie_columns = [column for column in ("episode_end_ts", "episode_end_seq", "replacement_submit_ts", "replacement_submit_seq", right) if column in work]
-    ordered = work.sort_values([value, *tie_columns], ascending=[False, *([True] * len(tie_columns))], kind="mergesort")
-    edges = ordered.drop_duplicates([left, right], keep="first")
-    left_ids = sorted(edges[left].unique().tolist())
-    right_ids = sorted(edges[right].unique().tolist())
-    row_index = pd.Index(left_ids).get_indexer(edges[left]).astype(np.int64, copy=False)
-    column_index = pd.Index(right_ids).get_indexer(edges[right]).astype(np.int64, copy=False)
-    adjusted = edges["_adjusted"].to_numpy(dtype=np.float64)
-    source_positions = edges["_source_position"].to_numpy(dtype=np.int64)
+    values = pd.to_numeric(frame[value], errors="coerce").to_numpy(
+        dtype=np.float64, na_value=np.nan
+    )
+    adjusted_all = values - float(penalty)
+    source_positions = np.flatnonzero(
+        np.isfinite(adjusted_all) & (adjusted_all > 0.0)
+    )
+    if not len(source_positions):
+        return frame.iloc[0:0].copy()
+    tie_columns = [
+        column
+        for column in (
+            "episode_end_ts",
+            "episode_end_seq",
+            "replacement_submit_ts",
+            "replacement_submit_seq",
+            right,
+        )
+        if column in frame
+    ]
+    tie_keys = [
+        pd.to_numeric(frame[column], errors="coerce").to_numpy(
+            dtype=np.float64, na_value=np.nan
+        )[source_positions]
+        for column in reversed(tie_columns)
+    ]
+    local_order = np.lexsort((*tie_keys, -values[source_positions]))
+    ordered_positions = source_positions[local_order]
+    left_all = frame[left].to_numpy()
+    right_all = frame[right].to_numpy()
+    ordered_left = left_all[ordered_positions]
+    ordered_right = right_all[ordered_positions]
+    left_ids, row_index = np.unique(ordered_left, return_inverse=True)
+    right_ids, column_index = np.unique(ordered_right, return_inverse=True)
+    pair_codes = row_index.astype(np.int64) * len(right_ids) + column_index
+    _, first = np.unique(pair_codes, return_index=True)
+    first.sort()
+    row_index = row_index[first].astype(np.int64, copy=False)
+    column_index = column_index[first].astype(np.int64, copy=False)
+    source_positions = ordered_positions[first]
+    adjusted = adjusted_all[source_positions]
     size = max(len(left_ids), len(right_ids))
     if size <= _DENSE_MATCHING_MAX_NODES:
         objective = np.zeros((size, size), dtype=np.float64)
@@ -741,83 +851,178 @@ def _f42_best_responses(replay: object, edges: pd.DataFrame, parameters: Structu
     lifecycle = getattr(replay, "lifecycle", pd.DataFrame())
     if impacts.empty or edges.empty or lifecycle.empty:
         return np.empty(0, dtype=np.float64)
-    old_by_id = {int(row.order_id): row for row in lifecycle.itertuples(index=False)}
-    impact_index: dict[str, tuple[pd.DataFrame, np.ndarray]] = {}
-    for side, rows in impacts.groupby(impacts["response_side"].astype(str), sort=False):
-        ordered = rows.sort_values(["shock_ts", "shock_seq"], kind="mergesort").reset_index(drop=True)
-        impact_index[str(side)] = (
-            ordered,
-            pd.to_datetime(ordered["shock_ts"]).to_numpy(dtype="datetime64[ns]"),
+    orders = lifecycle[
+        [
+            "order_id",
+            "ord_type",
+            "side",
+            "submit_seq",
+            "submit_price_tick",
+            "pre_best_bid_tick",
+            "pre_best_ask_tick",
+        ]
+    ].copy()
+    orders["_order_id"] = pd.to_numeric(orders["order_id"], errors="coerce")
+    orders = orders[orders["_order_id"].notna()].drop_duplicates(
+        "_order_id", keep="last"
+    )
+    order_ids = orders["_order_id"].to_numpy(dtype=np.int64)
+    edge_cancel_ids = pd.to_numeric(
+        edges["cancel_order_id"], errors="coerce"
+    ).to_numpy(dtype=np.float64, na_value=np.nan)
+    order_positions = np.full(len(edges), -1, dtype=np.int64)
+    valid_cancel = np.isfinite(edge_cancel_ids)
+    order_positions[valid_cancel] = pd.Index(order_ids).get_indexer(
+        edge_cancel_ids[valid_cancel].astype(np.int64)
+    )
+    valid_edge = order_positions >= 0
+    if not np.any(valid_edge):
+        return np.empty(0, dtype=np.float64)
+
+    edge_positions = np.flatnonzero(valid_edge)
+    order_positions = order_positions[edge_positions]
+    order_type = orders["ord_type"].astype(str).str.strip().str.upper().to_numpy()[
+        order_positions
+    ]
+    order_side = orders["side"].astype(str).to_numpy()[order_positions]
+    order_submit_seq = pd.to_numeric(
+        orders["submit_seq"], errors="coerce"
+    ).to_numpy(dtype=np.float64, na_value=np.nan)[order_positions]
+    order_price = pd.to_numeric(
+        orders["submit_price_tick"], errors="coerce"
+    ).to_numpy(dtype=np.float64, na_value=np.nan)[order_positions]
+    order_bid = pd.to_numeric(
+        orders["pre_best_bid_tick"], errors="coerce"
+    ).to_numpy(dtype=np.float64, na_value=np.nan)[order_positions]
+    order_ask = pd.to_numeric(
+        orders["pre_best_ask_tick"], errors="coerce"
+    ).to_numpy(dtype=np.float64, na_value=np.nan)[order_positions]
+    action_ts = pd.to_datetime(
+        edges["replacement_submit_ts"], errors="coerce"
+    ).to_numpy(dtype="datetime64[ns]").astype(np.int64)[edge_positions]
+    action_seq = pd.to_numeric(
+        edges["replacement_submit_seq"], errors="coerce"
+    ).to_numpy(dtype=np.float64, na_value=np.nan)[edge_positions]
+    edge_score = pd.to_numeric(
+        edges["edge_score"], errors="coerce"
+    ).to_numpy(dtype=np.float64, na_value=np.nan)[edge_positions]
+    passive = ((order_side == "B") & (order_price < order_ask)) | (
+        (order_side == "S") & (order_price > order_bid)
+    )
+    keep = (
+        (order_type == "L")
+        & np.isfinite(order_submit_seq)
+        & np.isfinite(order_price)
+        & np.isfinite(order_bid)
+        & np.isfinite(order_ask)
+        & (action_ts != np.iinfo(np.int64).min)
+        & np.isfinite(action_seq)
+        & np.isfinite(edge_score)
+        & passive
+    )
+    if not np.any(keep):
+        return np.empty(0, dtype=np.float64)
+
+    order_side = order_side[keep]
+    order_submit_seq = order_submit_seq[keep].astype(np.int64)
+    action_ts = action_ts[keep]
+    action_seq = action_seq[keep].astype(np.int64)
+    edge_score = np.clip(edge_score[keep], 0.0, 1.0)
+    responses: list[np.ndarray] = []
+    impact_sides = impacts["response_side"].astype(str)
+    strength_columns = (
+        "own_bbo_aggressive_strength",
+        "own_bbo_retreat_strength",
+        "opponent_bbo_away_strength",
+        "opponent_bbo_toward_strength",
+    )
+    for side in np.unique(order_side):
+        selected_columns = [
+            "shock_ts",
+            "shock_seq",
+            *(name for name in strength_columns if name in impacts),
+        ]
+        impact_rows = impacts.loc[
+            impact_sides.eq(str(side)), selected_columns
+        ].copy()
+        if impact_rows.empty:
+            continue
+        impact_rows["_shock_ts"] = pd.to_datetime(
+            impact_rows["shock_ts"], errors="coerce"
         )
-    responses: dict[tuple[int, str], float] = {}
-    for edge in edges.itertuples(index=False):
-        old = old_by_id.get(int(edge.cancel_order_id))
-        if old is None or str(old.ord_type).strip().upper() != "L":
+        impact_rows = impact_rows[impact_rows["_shock_ts"].notna()]
+        if impact_rows.empty:
             continue
-        quote_values = (old.pre_best_bid_tick, old.pre_best_ask_tick, old.submit_price_tick)
-        if any(pd.isna(value) for value in quote_values):
-            continue
-        old_bid, old_ask, price = (float(value) for value in quote_values)
-        if not all(np.isfinite(value) for value in (old_bid, old_ask, price)):
-            continue
-        passive = (str(old.side) == "B" and price < old_ask) or (str(old.side) == "S" and price > old_bid)
-        if not passive:
-            continue
-        side_index = impact_index.get(str(old.side))
-        if side_index is None:
-            continue
-        action_ts = pd.Timestamp(edge.replacement_submit_ts)
-        ordered, timestamps = side_index
-        action_ns = np.datetime64(action_ts, "ns")
-        start = int(
-            np.searchsorted(
-                timestamps, action_ns - np.timedelta64(3_110_000_000, "ns"), side="left"
-            )
+        impact_rows = impact_rows.sort_values(
+            ["_shock_ts", "shock_seq"], kind="mergesort"
         )
-        stop = int(np.searchsorted(timestamps, action_ns, side="left"))
-        eligible = ordered.iloc[start:stop]
-        shock_seq = pd.to_numeric(eligible["shock_seq"], errors="coerce").to_numpy(dtype=np.float64)
-        mask = (
-            (shock_seq > int(old.submit_seq))
-            & (shock_seq < int(edge.replacement_submit_seq))
-        )
-        if not np.any(mask):
-            continue
-        eligible = eligible.loc[mask]
-        shock_seq = shock_seq[mask]
-        shock_ts = pd.to_datetime(eligible["shock_ts"]).to_numpy(dtype="datetime64[ns]")
-        wall = (action_ns - shock_ts).astype("timedelta64[ns]").astype(np.int64) / 1e9
-        event_gap = int(edge.replacement_submit_seq) - shock_seq
-        strength = np.nanmax(
-            np.column_stack(
-                [
-                    pd.to_numeric(eligible.get(name, 0.0), errors="coerce").to_numpy(dtype=np.float64)
-                    for name in (
-                        "own_bbo_aggressive_strength",
-                        "own_bbo_retreat_strength",
-                        "opponent_bbo_away_strength",
-                        "opponent_bbo_toward_strength",
+        shock_ts = impact_rows["_shock_ts"].to_numpy(
+            dtype="datetime64[ns]"
+        ).astype(np.int64)
+        shock_seq = pd.to_numeric(
+            impact_rows["shock_seq"], errors="coerce"
+        ).to_numpy(dtype=np.float64, na_value=np.nan)
+        strength_parts = []
+        for name in strength_columns:
+            if name in impact_rows:
+                strength_parts.append(
+                    pd.to_numeric(impact_rows[name], errors="coerce").to_numpy(
+                        dtype=np.float64, na_value=np.nan
                     )
-                ]
-            ),
-            axis=1,
+                )
+            else:
+                strength_parts.append(np.zeros(len(impact_rows), dtype=np.float64))
+        strength_matrix = np.column_stack(strength_parts)
+        finite_strength = np.any(np.isfinite(strength_matrix), axis=1)
+        strength = np.max(
+            np.where(np.isfinite(strength_matrix), strength_matrix, -np.inf), axis=1
         )
-        kernel = np.exp(
-            -0.5 * (wall / parameters.theta_wall_seconds) ** parameters.p
-            -0.5 * (event_gap / parameters.theta_events) ** parameters.p
+        strength[~finite_strength] = np.nan
+
+        side_edges = np.flatnonzero(order_side == side)
+        side_action_ts = action_ts[side_edges]
+        starts = np.searchsorted(
+            shock_ts, side_action_ts - 3_110_000_000, side="left"
         )
-        if pd.isna(edge.edge_score):
-            continue
-        edge_score = float(edge.edge_score)
-        if not np.isfinite(edge_score):
-            continue
-        values = strength * kernel * min(max(edge_score, 0.0), 1.0)
-        response_sides = eligible["response_side"].astype(str).to_numpy()
-        for sequence, response_side, value in zip(shock_seq, response_sides, values, strict=True):
-            if np.isfinite(value) and value > 0.0:
-                key = (int(sequence), str(response_side))
-                responses[key] = max(responses.get(key, 0.0), float(value))
-    return positive_values(list(responses.values()))
+        stops = np.searchsorted(shock_ts, side_action_ts, side="left")
+        finite_shock = np.isfinite(shock_seq)
+        shock_keys = shock_seq[finite_shock].astype(np.int64)
+        unique_shocks = np.unique(shock_keys)
+        best = np.zeros(len(unique_shocks), dtype=np.float64)
+        for local_edges, impact_positions in _ragged_window_pairs(starts, stops):
+            source_edges = side_edges[local_edges]
+            sequences = shock_seq[impact_positions]
+            eligible = (
+                np.isfinite(sequences)
+                & (sequences > order_submit_seq[source_edges])
+                & (sequences < action_seq[source_edges])
+            )
+            if not np.any(eligible):
+                continue
+            source_edges = source_edges[eligible]
+            impact_positions = impact_positions[eligible]
+            sequences = sequences[eligible]
+            wall = (action_ts[source_edges] - shock_ts[impact_positions]) / 1e9
+            event_gap = action_seq[source_edges] - sequences
+            kernel = np.exp(
+                -0.5 * (wall / parameters.theta_wall_seconds) ** parameters.p
+                -0.5 * (event_gap / parameters.theta_events) ** parameters.p
+            )
+            values = (
+                strength[impact_positions] * kernel * edge_score[source_edges]
+            )
+            positive = np.isfinite(values) & (values > 0.0)
+            if np.any(positive):
+                shock_positions = np.searchsorted(
+                    unique_shocks, sequences[positive].astype(np.int64)
+                )
+                np.maximum.at(best, shock_positions, values[positive])
+        responses.append(positive_values(best))
+    return (
+        np.concatenate(responses)
+        if responses
+        else np.empty(0, dtype=np.float64)
+    )
 
 
 def collect_structural_calibration_observations(
