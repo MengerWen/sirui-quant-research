@@ -9,6 +9,8 @@ from typing import Sequence
 import numpy as np
 import pandas as pd
 
+from .prescreen_random import random_index, seed_state
+
 try:
     from numba import njit, prange
 except ImportError:  # pragma: no cover - production environment includes Numba.
@@ -419,13 +421,16 @@ def _sequence_null_histogram_kernel_impl(
 ) -> np.ndarray:
     result = np.zeros((len(seeds), len(widths) * 8), dtype=np.int64)
     for replicate in prange(len(seeds)):
-        np.random.seed(int(seeds[replicate]))
+        random_state = seed_state(int(seeds[replicate]))
         shuffled = grouped_codes.copy()
         for group_position in range(len(permutation_offsets) - 1):
             start = int(permutation_offsets[group_position])
             end = int(permutation_offsets[group_position + 1])
             for position in range(end - 1, start, -1):
-                other = np.random.randint(start, position + 1)
+                random_state, offset = random_index(
+                    random_state, position - start + 1
+                )
+                other = start + offset
                 temporary = shuffled[position]
                 shuffled[position] = shuffled[other]
                 shuffled[other] = temporary

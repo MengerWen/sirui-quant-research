@@ -11,6 +11,8 @@ from typing import Sequence
 import numpy as np
 import pandas as pd
 
+from .prescreen_random import random_index, seed_state
+
 try:
     from numba import get_num_threads, njit, prange
 except ImportError:  # pragma: no cover - production environment includes Numba.
@@ -463,13 +465,16 @@ def _qty_price_null_histogram_kernel_impl(
 ) -> np.ndarray:
     result = np.zeros((len(seeds), 4), dtype=np.int64)
     for replicate in prange(len(seeds)):
-        np.random.seed(int(seeds[replicate]))
+        random_state = seed_state(int(seeds[replicate]))
         prices = grouped_prices.copy()
         for group_position in range(len(group_offsets) - 1):
             start = int(group_offsets[group_position])
             end = int(group_offsets[group_position + 1])
             for position in range(end - 1, start, -1):
-                other = np.random.randint(start, position + 1)
+                random_state, offset = random_index(
+                    random_state, position - start + 1
+                )
+                other = start + offset
                 temporary = prices[position]
                 prices[position] = prices[other]
                 prices[other] = temporary
@@ -737,13 +742,16 @@ def _best_price_null_histogram_kernel_impl(
 ) -> np.ndarray:
     result = np.zeros((len(seeds), 10), dtype=np.int64)
     for replicate in prange(len(seeds)):
-        np.random.seed(int(seeds[replicate]))
+        random_state = seed_state(int(seeds[replicate]))
         shifted_best = grouped_best_ticks.copy()
         for group_position in range(len(group_offsets) - 1):
             start = int(group_offsets[group_position])
             end = int(group_offsets[group_position + 1])
             for position in range(end - 1, start, -1):
-                other = np.random.randint(start, position + 1)
+                random_state, offset = random_index(
+                    random_state, position - start + 1
+                )
+                other = start + offset
                 temporary = shifted_best[position]
                 shifted_best[position] = shifted_best[other]
                 shifted_best[other] = temporary
