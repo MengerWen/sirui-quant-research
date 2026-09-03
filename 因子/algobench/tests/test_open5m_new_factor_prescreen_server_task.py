@@ -166,6 +166,8 @@ def test_order_normalization_keeps_only_prescreen_columns() -> None:
         "ord_type",
         "price_tick",
         "board",
+        "_side_code",
+        "_ord_type_code",
     )
     assert result[["code", "side", "ord_type", "price_tick", "board"]].to_dict(
         "records"
@@ -185,6 +187,8 @@ def test_order_normalization_keeps_only_prescreen_columns() -> None:
             "board": "chi_next",
         },
     ]
+    assert result["_side_code"].tolist() == [-1, 1]
+    assert result["_ord_type_code"].tolist() == [0, 1]
 
 
 def test_shared_artifact_builder_rejects_nonpositive_worker_count() -> None:

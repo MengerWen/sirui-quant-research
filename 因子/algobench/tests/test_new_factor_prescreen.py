@@ -286,6 +286,18 @@ def test_four_grid_cells_divisibility_entropy_and_far_price_boundaries() -> None
         far_price_last_digit_histogram(far_orders, min_distance_ticks=3),
         np.array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0]),
     )
+    encoded_far_orders = far_orders.assign(
+        _side_code=np.array([1, 1, -1, -1, 1], dtype=np.int8),
+        _ord_type_code=np.array([0, 0, 0, 0, 1], dtype=np.int8),
+    )
+    np.testing.assert_array_equal(
+        far_price_last_digit_histogram(
+            encoded_far_orders,
+            min_distance_ticks=3,
+            normalized_strings=True,
+        ),
+        np.array([0, 0, 0, 1, 0, 0, 0, 1, 0, 0]),
+    )
     assert last_digit_distribution([97, 103, 120])["count"].sum() == 3
 
 

@@ -295,6 +295,15 @@ def _normalize_orders(raw_orders: Sequence[pd.DataFrame], day: str) -> pd.DataFr
     code = _decode(selected["code"]).str.zfill(6).reset_index(drop=True)
     side = _decode(selected["side"]).str.upper().reset_index(drop=True)
     order_type = _decode(selected["ord_type"]).str.upper().reset_index(drop=True)
+    side_values = side.to_numpy(dtype=object, copy=False)
+    side_code = np.zeros(len(side), dtype=np.int8)
+    side_code[side_values == "B"] = 1
+    side_code[side_values == "S"] = -1
+    order_type_values = order_type.to_numpy(dtype=object, copy=False)
+    order_type_code = np.full(len(order_type), -1, dtype=np.int8)
+    order_type_code[order_type_values == "L"] = 0
+    order_type_code[order_type_values == "M"] = 1
+    order_type_code[order_type_values == "U"] = 2
     qty = pd.to_numeric(selected["qty"], errors="raise").to_numpy(dtype=np.int64)
     price = pd.to_numeric(selected["price"], errors="raise").to_numpy(dtype=float)
     result = pd.DataFrame(
@@ -317,6 +326,8 @@ def _normalize_orders(raw_orders: Sequence[pd.DataFrame], day: str) -> pd.DataFr
             "ord_type": order_type,
             "price_tick": np.rint(price * 10_000).astype(np.int64),
             "board": np.where(code.str.startswith("3"), "chi_next", "main"),
+            "_side_code": side_code,
+            "_ord_type_code": order_type_code,
         }
     )
     return result
@@ -699,6 +710,8 @@ def _build_code_prescreen_artifacts(
             "price_tick",
             "same_side_best_tick_pre",
             "prestate_observable",
+            "_side_code",
+            "_ord_type_code",
         ],
     ]
     geometry = (
@@ -813,6 +826,21 @@ def _warm_c1_kernels(registry: object) -> None:
     c13 = registry.candidate("C1.3")
     divisibility_spectrum(
         np.asarray([100], dtype=np.int64), divisors=c13["divisors"]
+    )
+    far_price_last_digit_histogram(
+        pd.DataFrame(
+            {
+                "side": ["B"],
+                "ord_type": ["L"],
+                "price_tick": np.asarray([100], dtype=np.int64),
+                "same_side_best_tick_pre": np.asarray([104.0]),
+                "prestate_observable": np.asarray([True]),
+                "_side_code": np.asarray([1], dtype=np.int8),
+                "_ord_type_code": np.asarray([0], dtype=np.int8),
+            }
+        ),
+        min_distance_ticks=int(registry.candidate("C1.4")["min_distance_ticks"]),
+        normalized_strings=True,
     )
 
 

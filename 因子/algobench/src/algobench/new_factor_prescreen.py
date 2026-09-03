@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from enum import Enum
 import json
+import math
 from typing import Sequence
 
 import numpy as np
@@ -582,7 +583,20 @@ def divisibility_spectrum(
         raise ValueError("divisors must be positive")
     finite = np.isfinite(qty) & (qty > 0) & np.equal(qty, np.rint(qty))
     integers = np.rint(qty[finite]).astype(np.int64)
-    counts = _divisibility_count_kernel(integers, divisor_values)
+    common_modulus = math.lcm(*(int(value) for value in divisor_values))
+    if common_modulus <= 1_000_000:
+        remainder_counts = np.bincount(
+            np.remainder(integers, common_modulus), minlength=common_modulus
+        )
+        counts = np.asarray(
+            [
+                int(remainder_counts[:: int(divisor)].sum())
+                for divisor in divisor_values
+            ],
+            dtype=np.int64,
+        )
+    else:
+        counts = _divisibility_count_kernel(integers, divisor_values)
     total = len(integers)
     return pd.DataFrame(
         {
@@ -701,6 +715,19 @@ def far_price_last_digit_histogram(
     _require_columns(orders, required, name="orders")
     if int(min_distance_ticks) <= 0:
         raise ValueError("min_distance_ticks must be positive")
+    if {"_side_code", "_ord_type_code"}.issubset(orders.columns):
+        return _far_price_last_digit_histogram_kernel(
+            orders["_side_code"].to_numpy(dtype=np.int8, copy=False),
+            orders["_ord_type_code"].to_numpy(dtype=np.int8, copy=False),
+            pd.to_numeric(orders["price_tick"], errors="coerce").to_numpy(
+                dtype=float
+            ),
+            pd.to_numeric(
+                orders["same_side_best_tick_pre"], errors="coerce"
+            ).to_numpy(dtype=float),
+            orders["prestate_observable"].fillna(False).to_numpy(dtype=bool),
+            int(min_distance_ticks),
+        )
     if normalized_strings:
         side = orders["side"]
         order_type = orders["ord_type"]
@@ -728,6 +755,47 @@ def far_price_last_digit_histogram(
     )
     digits = np.mod(np.rint(price[eligible]).astype(np.int64), 10)
     return np.bincount(digits, minlength=10).astype(np.int64, copy=False)
+
+
+def _far_price_last_digit_histogram_kernel_impl(
+    side: np.ndarray,
+    order_type: np.ndarray,
+    price: np.ndarray,
+    best: np.ndarray,
+    observable: np.ndarray,
+    min_distance_ticks: int,
+) -> np.ndarray:
+    counts = np.zeros(10, dtype=np.int64)
+    for position in range(len(price)):
+        if not observable[position] or order_type[position] != 0:
+            continue
+        side_value = side[position]
+        if side_value == 0:
+            continue
+        price_value = price[position]
+        best_value = best[position]
+        if (
+            not np.isfinite(price_value)
+            or not np.isfinite(best_value)
+            or price_value <= 0
+            or best_value <= 0
+        ):
+            continue
+        distance = (
+            best_value - price_value
+            if side_value == 1
+            else price_value - best_value
+        )
+        if distance >= min_distance_ticks:
+            counts[int(np.rint(price_value)) % 10] += 1
+    return counts
+
+
+_far_price_last_digit_histogram_kernel = (
+    njit(cache=True, nogil=True)(_far_price_last_digit_histogram_kernel_impl)
+    if njit is not None
+    else _far_price_last_digit_histogram_kernel_impl
+)
 
 
 def last_digit_distribution(price_ticks: Sequence[int] | np.ndarray) -> pd.DataFrame:
