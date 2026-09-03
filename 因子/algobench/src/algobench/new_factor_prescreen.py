@@ -209,6 +209,45 @@ def _require_columns(frame: pd.DataFrame, columns: Sequence[str], *, name: str) 
         raise ValueError(f"{name} is missing required columns: {missing}")
 
 
+def _stable_counting_group_order_impl(
+    groups: np.ndarray,
+    group_count: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    counts = np.zeros(int(group_count), dtype=np.int64)
+    for group in groups:
+        counts[int(group)] += 1
+    starts = np.zeros(int(group_count) + 1, dtype=np.int64)
+    for group in range(int(group_count)):
+        starts[group + 1] = starts[group] + counts[group]
+    cursors = starts[:-1].copy()
+    order = np.empty(len(groups), dtype=np.int64)
+    for position in range(len(groups)):
+        group = int(groups[position])
+        order[cursors[group]] = position
+        cursors[group] += 1
+    nonempty = 0
+    for count in counts:
+        if count > 0:
+            nonempty += 1
+    offsets = np.empty(nonempty + 1, dtype=np.int64)
+    offsets[0] = 0
+    output_position = 1
+    total = 0
+    for count in counts:
+        if count > 0:
+            total += count
+            offsets[output_position] = total
+            output_position += 1
+    return order, offsets
+
+
+_stable_counting_group_order = (
+    njit(cache=True, nogil=True)(_stable_counting_group_order_impl)
+    if njit is not None
+    else _stable_counting_group_order_impl
+)
+
+
 def _factorized_group_order(
     keys: Sequence[Sequence[object] | np.ndarray | pd.Series],
 ) -> tuple[np.ndarray, np.ndarray]:
@@ -219,26 +258,16 @@ def _factorized_group_order(
     size = len(keys[0])
     if any(len(values) != size for values in keys):
         raise ValueError("group keys must have equal lengths")
-    codes = tuple(
-        pd.factorize(values, sort=True, use_na_sentinel=False)[0].astype(
+    group_ids = np.zeros(size, dtype=np.int64)
+    group_count = 1
+    for values in keys:
+        codes, labels = pd.factorize(values, sort=True, use_na_sentinel=False)
+        category_count = max(1, len(labels))
+        group_ids = group_ids * category_count + codes.astype(
             np.int64, copy=False
         )
-        for values in keys
-    )
-    source_positions = np.arange(size, dtype=np.int64)
-    order = np.lexsort((source_positions, *reversed(codes)))
-    changes = np.zeros(max(0, size - 1), dtype=bool)
-    for values in codes:
-        ordered = values[order]
-        changes |= ordered[1:] != ordered[:-1]
-    offsets = np.concatenate(
-        (
-            np.array([0], dtype=np.int64),
-            (np.flatnonzero(changes) + 1).astype(np.int64, copy=False),
-            np.array([size], dtype=np.int64),
-        )
-    )
-    return order.astype(np.int64, copy=False), offsets
+        group_count *= category_count
+    return _stable_counting_group_order(group_ids, group_count)
 
 
 def permute_qty_price_within_strata(

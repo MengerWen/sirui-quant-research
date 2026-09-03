@@ -33,6 +33,23 @@ from algobench.new_factor_prescreen import (
     validate_stratified_count_conservation,
     validate_machine_frame,
 )
+from algobench.new_factor_prescreen import _factorized_group_order
+
+
+def test_factorized_group_order_matches_stable_lexicographic_order() -> None:
+    first = pd.Series(["b", "a", "b", "a", "b", "a"])
+    second = pd.Series([2, 2, 1, 1, 2, 1])
+    order, offsets = _factorized_group_order((first, second))
+    expected = np.lexsort(
+        (
+            np.arange(len(first), dtype=np.int64),
+            pd.factorize(second, sort=True)[0],
+            pd.factorize(first, sort=True)[0],
+        )
+    )
+
+    np.testing.assert_array_equal(order, expected)
+    np.testing.assert_array_equal(offsets, np.array([0, 2, 3, 4, 6]))
 
 
 @pytest.mark.parametrize(

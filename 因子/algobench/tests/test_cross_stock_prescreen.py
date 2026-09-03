@@ -21,6 +21,7 @@ from algobench.prescreen_cuda import (
     circular_shift_pair_null_histograms_cuda,
     local_best_price_null_histograms_cuda,
     local_repair_null_histograms_cuda,
+    occupancy_divisibility_null_histograms_cuda,
     prepare_cuda_pair_layout,
 )
 
@@ -138,6 +139,19 @@ def test_cuda_grouped_permutation_histograms_are_deterministic() -> None:
     )
     assert repaired.shape == (3, 10)
     assert repaired.sum(axis=1).tolist() == [4, 4, 4]
+
+    occupancy_orders = orders.assign(board="main")
+    occupancy = occupancy_divisibility_null_histograms_cuda(
+        occupancy_orders,
+        seeds=(23, 24, 25),
+        min_qty=1,
+        max_qty=1_000,
+        lot_size_by_board={"main": 100},
+        divisors=(1, 2, 5),
+        batch_size=2,
+    )
+    assert occupancy.shape == (3, 3)
+    assert occupancy[:, 0].tolist() == [len(orders)] * 3
 
 
 def test_sequence_neighbors_never_cross_channels_or_count_same_stock() -> None:

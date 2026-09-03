@@ -85,6 +85,7 @@ from algobench.prescreen_cuda import (  # noqa: E402
     circular_shift_pair_null_histograms_cuda,
     initialize_cuda,
     local_repair_null_histograms_cuda,
+    occupancy_divisibility_null_histograms_cuda,
     pair_actual_histogram_cuda,
     prepare_cuda_pair_layout,
 )
@@ -727,11 +728,13 @@ def _c7_actual_from_geometry(
 
 def _cuda_null_bundle(
     pair_layout: CudaPairLayout,
+    orders: pd.DataFrame,
     geometry: pd.DataFrame,
     seeds: np.ndarray,
     c33: Mapping[str, object],
     c71: Mapping[str, object],
-) -> tuple[np.ndarray, np.ndarray, float, float]:
+    c13: Mapping[str, object],
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, float, float, float]:
     started = time.monotonic()
     pair = circular_shift_pair_null_histograms_cuda(
         pair_layout,
@@ -746,7 +749,27 @@ def _cuda_null_bundle(
         seeds=seeds,
         block_seconds=int(c71["local_time_block_seconds"]),
     )
-    return pair, repair, pair_seconds, time.monotonic() - started
+    repair_seconds = time.monotonic() - started
+    started = time.monotonic()
+    occupancy = occupancy_divisibility_null_histograms_cuda(
+        orders,
+        seeds=seeds,
+        min_qty=int(c13["occupancy_quantity_bounds"][0]),
+        max_qty=int(c13["occupancy_quantity_bounds"][1]),
+        lot_size_by_board={
+            str(key): int(value)
+            for key, value in c13["lot_size_by_board"].items()
+        },
+        divisors=c13["divisors"],
+    )
+    return (
+        pair,
+        repair,
+        occupancy,
+        pair_seconds,
+        repair_seconds,
+        time.monotonic() - started,
+    )
 
 
 def _null_diagnostics(
@@ -781,10 +804,12 @@ def _null_diagnostics(
         cuda_future = cuda_executor.submit(
             _cuda_null_bundle,
             pair_layout,
+            orders,
             geometry,
             seeds,
             c33,
             c71,
+            c13,
         )
     neighbor_ks = tuple(int(k) for k in c32["neighbor_k"])
     for null_id, method in (
@@ -860,30 +885,28 @@ def _null_diagnostics(
         ),
         flush=True,
     )
-    substage_started = time.monotonic()
-    occupancy_histograms = occupancy_divisibility_null_histograms(
-        orders,
-        seeds=seeds,
-        min_qty=int(c13["occupancy_quantity_bounds"][0]),
-        max_qty=int(c13["occupancy_quantity_bounds"][1]),
-        lot_size_by_board={
-            str(key): int(value) for key, value in c13["lot_size_by_board"].items()
-        },
-        divisors=c13["divisors"],
-    )
-    matrices[("C1.3", "occupancy_smooth_log_qty")].extend(
-        occupancy_histograms
-    )
-    print(
-        json.dumps(
-            {"prescreen_substage": "null_occupancy_smooth_log_qty", "wall_seconds": time.monotonic() - substage_started}
-        ),
-        flush=True,
-    )
-    if cuda_future is not None:
-        pair_histograms, repair_histograms, pair_seconds, repair_seconds = (
-            cuda_future.result()
+    if cuda_future is None:
+        substage_started = time.monotonic()
+        occupancy_histograms = occupancy_divisibility_null_histograms(
+            orders,
+            seeds=seeds,
+            min_qty=int(c13["occupancy_quantity_bounds"][0]),
+            max_qty=int(c13["occupancy_quantity_bounds"][1]),
+            lot_size_by_board={
+                str(key): int(value) for key, value in c13["lot_size_by_board"].items()
+            },
+            divisors=c13["divisors"],
         )
+        occupancy_seconds = time.monotonic() - substage_started
+    if cuda_future is not None:
+        (
+            pair_histograms,
+            repair_histograms,
+            occupancy_histograms,
+            pair_seconds,
+            repair_seconds,
+            occupancy_seconds,
+        ) = cuda_future.result()
         assert cuda_executor is not None
         cuda_executor.shutdown(wait=True)
     matrices[("C3.3", "independent_stock_circular_shift")].extend(
@@ -892,9 +915,13 @@ def _null_diagnostics(
     matrices[("C7.1", "local_stock_day_side_repair")].extend(
         repair_histograms
     )
+    matrices[("C1.3", "occupancy_smooth_log_qty")].extend(
+        occupancy_histograms
+    )
     for null_id, seconds in (
         ("independent_stock_circular_shift", pair_seconds),
         ("local_stock_day_side_repair", repair_seconds),
+        ("occupancy_smooth_log_qty", occupancy_seconds),
     ):
         print(
             json.dumps(

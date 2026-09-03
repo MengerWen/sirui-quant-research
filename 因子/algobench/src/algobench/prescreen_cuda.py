@@ -216,6 +216,95 @@ def local_repair_null_histograms_cuda(
     groups = _mixed_group_ids(
         (selected["date"], selected["code"], selected["side"], blocks)
     )
+
+
+def occupancy_divisibility_null_histograms_cuda(
+    orders: pd.DataFrame,
+    *,
+    seeds: Sequence[int],
+    min_qty: int,
+    max_qty: int,
+    lot_size_by_board: dict[str, int],
+    divisors: Sequence[int],
+    device: int = 0,
+    batch_size: int = 16,
+) -> np.ndarray:
+    required = {"board", "side", "qty"}
+    missing = sorted(required.difference(orders.columns))
+    if missing:
+        raise ValueError(f"orders is missing required columns: {missing}")
+    seed_values = tuple(int(value) for value in seeds)
+    divisor_values = np.asarray(tuple(int(value) for value in divisors), dtype=np.int64)
+    if (
+        not seed_values
+        or int(min_qty) <= 0
+        or int(max_qty) < int(min_qty)
+        or not len(divisor_values)
+        or np.any(divisor_values <= 0)
+        or int(batch_size) <= 0
+    ):
+        raise ValueError("occupancy null seeds, bounds, or divisors are invalid")
+    quantities = pd.to_numeric(orders["qty"], errors="coerce").to_numpy(dtype=float)
+    if not (np.isfinite(quantities) & (quantities > 0)).all():
+        raise ValueError("occupancy strata require positive finite quantities")
+    initialize_cuda(int(device))
+    torch = _torch()
+    target = f"cuda:{int(device)}"
+    result = np.zeros((len(seed_values), len(divisor_values)), dtype=np.int64)
+    grouped = orders.groupby(["board", "side"], sort=True, dropna=False).indices
+    for group_position, (key, positions) in enumerate(grouped.items()):
+        index = np.asarray(positions, dtype=np.int64)
+        logs = np.log(quantities[index])
+        lot = int(lot_size_by_board.get(str(key[0]), 1))
+        if lot <= 0:
+            raise ValueError(f"invalid lot size for board {key[0]!r}")
+        bandwidth = max(float(np.std(logs, ddof=0)) * 0.25, 0.08)
+        source = torch.as_tensor(logs, dtype=torch.float64, device=target)
+        for start in range(0, len(seed_values), int(batch_size)):
+            batch = seed_values[start : start + int(batch_size)]
+            sampled_rows = []
+            for seed in batch:
+                generator = torch.Generator(device=target)
+                generator.manual_seed(
+                    int(seed) + 1_000_003 * int(group_position)
+                )
+                chosen = torch.randint(
+                    0,
+                    len(logs),
+                    (len(logs),),
+                    dtype=torch.int64,
+                    device=target,
+                    generator=generator,
+                )
+                noise = torch.randn(
+                    len(logs),
+                    dtype=torch.float64,
+                    device=target,
+                    generator=generator,
+                )
+                sampled_rows.append(source[chosen] + noise * bandwidth)
+            sampled = torch.stack(sampled_rows)
+            rounded = torch.round(
+                torch.clamp(torch.exp(sampled), int(min_qty), int(max_qty)) / lot
+            ).to(torch.int64) * lot
+            rounded = torch.clamp(rounded, int(min_qty), int(max_qty))
+            counts = torch.stack(
+                [
+                    torch.stack(
+                        [
+                            torch.count_nonzero(rounded[row] % int(divisor) == 0)
+                            for divisor in divisor_values
+                        ]
+                    )
+                    for row in range(len(batch))
+                ]
+            )
+            torch.cuda.synchronize(int(device))
+            result[start : start + len(batch)] += counts.cpu().numpy().astype(
+                np.int64
+            )
+            del sampled_rows, sampled, rounded, counts
+    return result
     source_position = np.arange(len(selected), dtype=np.int64)
     target_order = np.lexsort((source_position, groups)).astype(np.int64, copy=False)
     return _grouped_permutation_histograms_cuda(
@@ -447,6 +536,7 @@ __all__ = [
     "initialize_cuda",
     "local_best_price_null_histograms_cuda",
     "local_repair_null_histograms_cuda",
+    "occupancy_divisibility_null_histograms_cuda",
     "pair_actual_histogram_cuda",
     "prepare_cuda_pair_layout",
 ]
