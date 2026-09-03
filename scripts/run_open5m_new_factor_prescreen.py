@@ -1010,12 +1010,13 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     artifact_futures = []
     resources = performance["resources"]
     workers = int(resources["replay_workers"])
-    if str(resources.get("replay_executor", "")) != "thread":
-        raise ValueError("formal prescreen replay executor must be thread")
+    if os.name == "nt":
+        raise RuntimeError("formal prescreen streaming execution requires Linux fork workers")
+    context = multiprocessing.get_context("fork")
     cuda_accelerated = str(resources.get("pair_accelerator", "cpu")) == "cuda"
-    with ThreadPoolExecutor(
+    with ProcessPoolExecutor(
         max_workers=workers,
-        thread_name_prefix="prescreen-replay",
+        mp_context=context,
     ) as executor:
         cuda_ready = None
         cuda_warm_executor = None

@@ -42,7 +42,6 @@ resources:
   stream_query_shards_by_table: {order: 2, trade: 2}
   parser_backend: pandas
   parser_threads_per_query: 1
-  replay_executor: thread
   replay_workers: 16
   worker_internal_threads: 1
   pair_accelerator: cuda

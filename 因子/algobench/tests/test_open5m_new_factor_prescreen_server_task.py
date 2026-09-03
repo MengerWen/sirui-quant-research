@@ -116,7 +116,6 @@ def test_prescreen_resource_plan_uses_parallel_query_shards_and_all_replay_cores
         "order": 2,
         "trade": 2,
     }
-    assert resources["replay_executor"] == "thread"
     assert resources["replay_workers"] == resources["cpu_quota"] == 16
     assert resources["pair_accelerator"] == "cuda"
     assert resources["cuda_device"] == 0
