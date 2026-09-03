@@ -67,6 +67,18 @@ def test_v2_config_contains_exactly_nine_parameter_groups() -> None:
     assert "FormalFactorEngine" not in source
 
 
+def test_formal_run_uses_sharded_streams_and_prestarts_compute_pool() -> None:
+    runner = _load()
+
+    assert runner.STREAM_QUERY_SHARDS_BY_TABLE == {
+        "order": 2,
+        "trade": 2,
+    }
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert "shared_stream_parser_budget=True" in source
+    assert "prestart_compute_pool=True" in source
+
+
 @pytest.mark.parametrize(
     ("start", "end", "message"),
     [
