@@ -20,6 +20,7 @@ from algobench.new_factor_prescreen_history import (
     verify_sha256sums,
 )
 from algobench.new_factor_prescreen_registry import load_prescreen_registry
+from run_open5m_new_factor_prescreen import _process_pool_context_name
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -33,6 +34,13 @@ PERFORMANCE_CONFIG = (
 )
 REGISTRY = REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_new_factor_prescreen_v1.yaml"
 CANDIDATES = ("C1.1", "C1.3", "C1.4", "C3.2", "C3.3", "C7.1")
+
+
+def test_full_history_day_uses_forkserver_without_changing_single_day() -> None:
+    assert _process_pool_context_name("full_history_day", platform_name="posix") == "forkserver"
+    assert _process_pool_context_name("single_day", platform_name="posix") == "fork"
+    with pytest.raises(RuntimeError, match="requires Linux workers"):
+        _process_pool_context_name("full_history_day", platform_name="nt")
 
 
 def _sha256(path: Path) -> str:

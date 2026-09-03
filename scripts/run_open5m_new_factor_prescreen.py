@@ -196,6 +196,12 @@ def _process_io() -> tuple[int, int]:
         counters = psutil.Process().io_counters()
     except (psutil.Error, OSError):
         return 0, 0
+
+
+def _process_pool_context_name(mode: str, *, platform_name: str = os.name) -> str:
+    if platform_name == "nt":
+        raise RuntimeError("formal prescreen streaming execution requires Linux workers")
+    return "forkserver" if mode == "full_history_day" else "fork"
     return int(counters.read_bytes), int(counters.write_bytes)
 
 
@@ -1170,9 +1176,7 @@ def _run_single_day(
     sequence_layout_future = None
     resources = performance["resources"]
     workers = int(resources["replay_workers"])
-    if os.name == "nt":
-        raise RuntimeError("formal prescreen streaming execution requires Linux fork workers")
-    context = multiprocessing.get_context("fork")
+    context = multiprocessing.get_context(_process_pool_context_name(args.mode))
     cuda_accelerated = str(resources.get("pair_accelerator", "cpu")) == "cuda"
     with _overlap_process_pool_cleanup(
         workers=workers,
