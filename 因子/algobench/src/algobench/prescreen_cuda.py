@@ -216,10 +216,54 @@ def local_repair_null_histograms_cuda(
     groups = _mixed_group_ids(
         (selected["date"], selected["code"], selected["side"], blocks)
     )
+    depth_values = depth[finite]
+    group_order = np.argsort(groups, kind="stable")
+    sorted_groups = groups[group_order]
+    changes = np.flatnonzero(sorted_groups[1:] != sorted_groups[:-1]) + 1
+    group_offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            changes.astype(np.int64, copy=False),
+            np.array([len(groups)], dtype=np.int64),
+        )
+    )
+    sorted_depth = depth_values[group_order]
+    variable_by_group = (
+        np.minimum.reduceat(sorted_depth, group_offsets[:-1])
+        != np.maximum.reduceat(sorted_depth, group_offsets[:-1])
+    )
+    variable_lookup = np.zeros(int(groups.max()) + 1, dtype=bool)
+    variable_lookup[sorted_groups[group_offsets[:-1]]] = variable_by_group
+    variable_rows = variable_lookup[groups]
+    constant_rows = ~variable_rows
+    constant_ratio = (
+        pd.to_numeric(selected["submit_qty"], errors="coerce").to_numpy(dtype=float)[
+            constant_rows
+        ]
+        / depth_values[constant_rows]
+    )
+    constant_buckets = np.full(len(constant_ratio), 9, dtype=np.int64)
+    constant_buckets[constant_ratio < 1.2] = 8
+    constant_buckets[constant_ratio < 1.05] = 7
+    constant_buckets[constant_ratio < 1.01] = 6
+    constant_buckets[constant_ratio == 1.0] = 5
+    constant_buckets[constant_ratio < 1.0] = 4
+    constant_buckets[constant_ratio < 0.99] = 3
+    constant_buckets[constant_ratio < 0.95] = 2
+    constant_buckets[constant_ratio < 0.8] = 1
+    constant_buckets[constant_ratio < 0.5] = 0
+    constant_histogram = np.bincount(constant_buckets, minlength=10).astype(
+        np.int64, copy=False
+    )
+    if not variable_rows.any():
+        return np.repeat(constant_histogram[None, :], len(seed_values), axis=0)
+    selected = selected.iloc[np.flatnonzero(variable_rows)]
+    groups = groups[variable_rows]
+    depth_values = depth_values[variable_rows]
     source_position = np.arange(len(selected), dtype=np.int64)
     target_order = np.lexsort((source_position, groups)).astype(np.int64, copy=False)
     return _grouped_permutation_histograms_cuda(
-        values=depth[finite],
+        values=depth_values,
         groups=groups,
         target_order=target_order,
         seeds=seed_values,
@@ -229,7 +273,7 @@ def local_repair_null_histograms_cuda(
         evaluator="ratio",
         target_value=pd.to_numeric(selected["submit_qty"], errors="coerce")
         .to_numpy(dtype=float)[target_order],
-    )
+    ) + constant_histogram
 
 
 def occupancy_divisibility_null_histograms_cuda(
@@ -301,14 +345,12 @@ def occupancy_divisibility_null_histograms_cuda(
             rounded = torch.clamp(rounded, int(min_qty), int(max_qty))
             counts = torch.stack(
                 [
-                    torch.stack(
-                        [
-                            torch.count_nonzero(rounded[row] % int(divisor) == 0)
-                            for divisor in divisor_values
-                        ]
+                    torch.count_nonzero(
+                        rounded % int(divisor) == 0, dim=1
                     )
-                    for row in range(len(batch))
-                ]
+                    for divisor in divisor_values
+                ],
+                dim=1,
             )
             torch.cuda.synchronize(int(device))
             result[start : start + len(batch)] += counts.cpu().numpy().astype(
