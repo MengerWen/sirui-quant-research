@@ -209,3 +209,11 @@ def test_cli_matches_guarded_launcher_contract() -> None:
         ]
     )
     assert args.progress_path is None
+
+
+def test_hot_progress_is_isolated_by_run_roots(tmp_path: Path) -> None:
+    runner = _load()
+    first = runner.hot_progress_root(tmp_path / "out-1", tmp_path / "scratch-1")
+    second = runner.hot_progress_root(tmp_path / "out-2", tmp_path / "scratch-2")
+    assert first != second
+    assert first.parent == second.parent

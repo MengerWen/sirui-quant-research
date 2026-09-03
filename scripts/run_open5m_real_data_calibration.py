@@ -283,6 +283,13 @@ def _peak_rss_bytes() -> int:
     return value if sys.platform == "darwin" else value * 1024
 
 
+def hot_progress_root(output_root: Path, scratch_root: Path) -> Path:
+    identity = hashlib.sha256(
+        f"{output_root.resolve()}\0{scratch_root.resolve()}".encode("utf-8")
+    ).hexdigest()[:16]
+    return Path(tempfile.gettempdir()) / "sirui-open5m-structural-calibration" / identity
+
+
 def _decode_support(value: object) -> WeightedSupportRun:
     if not isinstance(value, Mapping):
         raise ValueError("worker support must be an artifact mapping")
@@ -432,7 +439,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     )
     setup_seconds = time.perf_counter() - setup_started
     scheduler_started = time.perf_counter()
-    hot_root = Path(tempfile.gettempdir()) / "sirui-open5m-structural-calibration" / contract_hash[:16]
+    hot_root = hot_progress_root(args.output_root, args.scratch_root)
     hot_root.mkdir(parents=True, exist_ok=False)
     run = scheduler.run(
         [plan],
