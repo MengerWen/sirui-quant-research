@@ -13,6 +13,7 @@ from algobench.formal_structural_calibration import (
     StructuralCalibrationParameters,
     _f42_best_responses,
     _global_positive_matching_pairs,
+    _p03_depletions_python,
     _ragged_window_pairs,
     best_positive_per_anchor,
     build_f40_candidates,
@@ -694,6 +695,43 @@ def test_p03_only_keeps_depletion_with_later_visible_refill() -> None:
         }
     )
     np.testing.assert_allclose(p03_depletions(frame), [50.0])
+
+
+def test_compiled_p03_matches_python_oracle_on_random_causal_events() -> None:
+    rng = np.random.default_rng(20260903)
+    for iteration in range(50):
+        count = 200
+        timestamp_steps = rng.integers(0, 4, size=count, dtype=np.int64)
+        timestamps = np.cumsum(timestamp_steps) * 100_000_000
+        bid = np.maximum(
+            1.0,
+            500.0 + np.cumsum(rng.integers(-80, 81, size=count)),
+        )
+        ask = np.maximum(
+            1.0,
+            500.0 + np.cumsum(rng.integers(-80, 81, size=count)),
+        )
+        order_mask = rng.random(count) < 0.35
+        sides = np.where(rng.random(count) < 0.5, "B", "S")
+        frame = pd.DataFrame(
+            {
+                "event_pos": np.arange(count, dtype=np.int64),
+                "event_leg": np.where(order_mask, "order", "trade_bid"),
+                "action_side": np.where(order_mask, sides, ""),
+                "ts": pd.Timestamp("2026-04-22 09:30:00")
+                + pd.to_timedelta(timestamps, unit="ns"),
+                "seq": np.arange(10, count + 10, dtype=np.int64),
+                "bid_depth_topn_pre": bid,
+                "ask_depth_topn_pre": ask,
+            }
+        )
+        if iteration % 2:
+            frame.attrs["source_event_order_proven"] = True
+
+        np.testing.assert_array_equal(
+            p03_depletions(frame),
+            _p03_depletions_python(frame),
+        )
 
 
 def test_bid_and_ask_group_identity_are_independent() -> None:
