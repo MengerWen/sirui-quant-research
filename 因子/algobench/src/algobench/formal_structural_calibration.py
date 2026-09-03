@@ -11,6 +11,8 @@ from typing import Mapping
 
 import numpy as np
 import pandas as pd
+from scipy import optimize as scipy_optimize
+from scipy import sparse as scipy_sparse
 
 from .formal_calibration_quantiles import WeightedSupportRun, reduce_stock_day
 
@@ -556,15 +558,13 @@ def global_positive_matching(
         local_left = {value: index for index, value in enumerate(component_left)}
         local_right = {value: index for index, value in enumerate(component_right)}
         if max(len(component_left), len(component_right)) <= _DENSE_MATCHING_MAX_NODES:
-            from scipy.optimize import linear_sum_assignment
-
             size = max(len(component_left), len(component_right))
             objective = np.zeros((size, size), dtype=np.float64)
             for cell in cells:
                 objective[local_left[cell[0]], local_right[cell[1]]] = float(
                     work.loc[chosen[cell], "_adjusted"]
                 )
-            rows, columns = linear_sum_assignment(objective, maximize=True)
+            rows, columns = scipy_optimize.linear_sum_assignment(objective, maximize=True)
             reverse_left = {value: key for key, value in local_left.items()}
             reverse_right = {value: key for key, value in local_right.items()}
             selected.extend(
@@ -575,9 +575,6 @@ def global_positive_matching(
                 and objective[int(row), int(column)] > 0.0
             )
             continue
-        from scipy.sparse import coo_matrix
-        from scipy.sparse.csgraph import min_weight_full_bipartite_matching
-
         row_index = [local_left[cell[0]] for cell in cells]
         column_index = [local_right[cell[1]] for cell in cells]
         adjusted = [float(work.loc[chosen[cell], "_adjusted"]) for cell in cells]
@@ -587,14 +584,16 @@ def global_positive_matching(
             len(component_right) + row for row in range(len(component_left))
         )
         adjusted.extend([dummy] * len(component_left))
-        objective = coo_matrix(
+        objective = scipy_sparse.coo_matrix(
             (adjusted, (row_index, column_index)),
             shape=(
                 len(component_left),
                 len(component_right) + len(component_left),
             ),
         ).tocsr()
-        rows, columns = min_weight_full_bipartite_matching(objective, maximize=True)
+        rows, columns = scipy_sparse.csgraph.min_weight_full_bipartite_matching(
+            objective, maximize=True
+        )
         selected.extend(
             chosen[(component_left[int(row)], component_right[int(column)])]
             for row, column in zip(rows, columns, strict=True)
