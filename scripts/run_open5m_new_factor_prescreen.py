@@ -1443,34 +1443,34 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         elif cuda_warm_executor is not None:
             cuda_warm_executor.shutdown(wait=True)
 
-    actual_executor = ThreadPoolExecutor(max_workers=3)
-    c1_future = actual_executor.submit(
-        _c1_actual_aligned, orders, c14_input, registry
-    )
-    sequence_layout_result: Future[object] = Future()
-    c3_future = actual_executor.submit(
-        _c3_actual_with_layout,
-        orders,
-        registry,
-        day=args.date,
-        pair_layout=pair_layout if cuda_accelerated else None,
-        cuda_pair_actual=cuda_pair_actual,
-        sequence_layout_result=sequence_layout_result,
-    )
-    c7_future = actual_executor.submit(
-        _c7_actual_from_geometry, geometry, registry
-    )
-    primary_null_executor = ThreadPoolExecutor(max_workers=1)
-    primary_cpu_future = primary_null_executor.submit(
-        _primary_cpu_null_bundle,
-        orders,
-        c14_input,
-        registry,
-        replicates,
-        c14_group_offsets,
-        sequence_layout_result,
-        max(1, int(resources["cpu_quota"]) - 4),
-    )
+        actual_executor = ThreadPoolExecutor(max_workers=3)
+        c1_future = actual_executor.submit(
+            _c1_actual_aligned, orders, c14_input, registry
+        )
+        sequence_layout_result: Future[object] = Future()
+        c3_future = actual_executor.submit(
+            _c3_actual_with_layout,
+            orders,
+            registry,
+            day=args.date,
+            pair_layout=pair_layout if cuda_accelerated else None,
+            cuda_pair_actual=cuda_pair_actual,
+            sequence_layout_result=sequence_layout_result,
+        )
+        c7_future = actual_executor.submit(
+            _c7_actual_from_geometry, geometry, registry
+        )
+        primary_null_executor = ThreadPoolExecutor(max_workers=1)
+        primary_cpu_future = primary_null_executor.submit(
+            _primary_cpu_null_bundle,
+            orders,
+            c14_input,
+            registry,
+            replicates,
+            c14_group_offsets,
+            sequence_layout_result,
+            max(1, int(resources["cpu_quota"]) - 4),
+        )
 
     actual: dict[str, tuple[tuple[str, ...], np.ndarray]] = {}
     with recorder.stage("c1_order_fingerprint") as counts:
