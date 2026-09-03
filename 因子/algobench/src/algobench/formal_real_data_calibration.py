@@ -11,6 +11,13 @@ from typing import Mapping, Sequence
 import numpy as np
 import pandas as pd
 
+from .formal_calibration_quantiles import WeightedSupportRun
+from .formal_structural_calibration import (
+    StockMetadata,
+    StructuralCalibrationParameters,
+    collect_structural_calibration_observations,
+)
+
 
 @dataclass(frozen=True)
 class CalibrationCoverage:
@@ -625,3 +632,111 @@ class CalibrationStageAConsumer:
                 "scorer_phase_seconds": dict(result.scorer_phase_seconds),
             },
         )
+
+
+@dataclass(frozen=True)
+class StructuralCalibrationConsumer:
+    """Build one causal replay and return only compact structural supports."""
+
+    cfg: object
+    window_spec: object
+    metadata_by_code: Mapping[str, StockMetadata]
+    parameters: StructuralCalibrationParameters = StructuralCalibrationParameters()
+
+    def __call__(self, item):
+        from snapshot.scheduler import ConsumerOutput, update_worker_progress
+
+        from .data import events_from_tables
+        from .formal_artifact_graph import ALL_ARTIFACTS
+        from .formal_engine import build_shared_artifacts
+        from .formal_panel import assert_szse_codes, assert_szse_extracted_frame
+
+        started = time.perf_counter()
+        assert_szse_codes((item.code,), label="structural calibration scheduler task")
+        for table_name, frame in (
+            ("order", item.order),
+            ("trade", item.trade),
+            ("cancel", item.cancel),
+        ):
+            assert_szse_extracted_frame(frame, expected_code=item.code, table=table_name)
+        normalize_started = time.perf_counter()
+        events = events_from_tables(
+            item.order,
+            item.trade,
+            item.cancel,
+            self.cfg,
+            continuous_only=False,
+            passthrough_vendor_side=True,
+        )
+        artifacts = build_shared_artifacts(
+            events,
+            prestate_top_n=5,
+            event_replay_mode="fused",
+            pair_candidate_window_seconds=3.11,
+            pair_candidate_window_events=None,
+            quantity_gate_fraction=0.10,
+            limit_price_gate_ticks=None,
+            response_lookback_seconds=3.11,
+            pair_scoring_mode="store",
+            required_artifacts=ALL_ARTIFACTS,
+            window_spec=self.window_spec,
+            retain_market_impacts_dataframe=True,
+            capture_exactness_evidence=False,
+            compute_pair_logical_fingerprint=False,
+            collect_pair_replacement_order_ids=False,
+            full_pair_enumeration_audit=False,
+            build_pair_stock_context_on_return=False,
+        )
+        normalize_replay_seconds = time.perf_counter() - normalize_started
+        collect_started = time.perf_counter()
+        metadata = self.metadata_by_code.get(
+            str(item.code).zfill(6), StockMetadata("XSHE", "unknown", "global")
+        )
+        observations = collect_structural_calibration_observations(
+            events, artifacts, metadata, parameters=self.parameters
+        )
+        collect_seconds = time.perf_counter() - collect_started
+        if artifacts.pair_candidates is not None:
+            artifacts.pair_candidates.close(remove_owned_staging=True)
+
+        def encoded(run: WeightedSupportRun) -> dict[str, object]:
+            return run.to_artifact(weight_level="equal_event_within_stock_day")
+
+        payload = {
+            "date": str(item.date),
+            "code": str(item.code).zfill(6),
+            "metadata": {
+                "exchange": metadata.exchange,
+                "board": metadata.board,
+                "liquidity": metadata.liquidity,
+            },
+            "supports": {name: encoded(run) for name, run in observations.supports.items()},
+            "grouped_supports": {
+                name: {key: encoded(run) for key, run in groups.items()}
+                for name, groups in observations.grouped_supports.items()
+            },
+            "coverage": {
+                name: asdict(value) for name, value in observations.coverage.items()
+            },
+            "rows": {
+                "order": int(len(item.order)),
+                "trade": int(len(item.trade)),
+                "cancel": int(len(item.cancel)),
+                "events": int(len(events)),
+            },
+            "normalize_replay_seconds": normalize_replay_seconds,
+            "collect_seconds": collect_seconds,
+            "worker_seconds": time.perf_counter() - started,
+            "artifact_phase_seconds": dict(artifacts.phase_seconds),
+        }
+        update_worker_progress(
+            event_type="consumer_progress",
+            immediate=True,
+            phase="structural_calibration_stock_complete",
+            date=item.date,
+            code=item.code,
+            support_observations=sum(
+                run.eligible_observations for run in observations.supports.values()
+            ),
+        )
+        return ConsumerOutput(artifact_paths=(), payload=payload)

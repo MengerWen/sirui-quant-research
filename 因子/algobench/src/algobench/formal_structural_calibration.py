@@ -44,6 +44,11 @@ SUPPORT_IDS = (
     "z12.ask_top5_depth",
     "p03.depletion",
 )
+GROUPED_SUPPORT_IDS = (
+    "f85.two_sided_best_depth",
+    "z12.bid_top5_depth",
+    "z12.ask_top5_depth",
+)
 
 
 @dataclass(frozen=True)
@@ -103,6 +108,16 @@ class StockDayCalibrationObservations:
             raise ValueError("coverage must contain every structural support id")
 
 
+@dataclass(frozen=True)
+class F16PriorityPrimitives:
+    old_ahead: np.ndarray
+    new_ahead: np.ndarray
+    directed_price_ticks: np.ndarray
+    observable: np.ndarray
+    queue_improvement_ratio: np.ndarray
+    price_priority_ticks: np.ndarray
+
+
 def positive_values(values: object) -> np.ndarray:
     result = np.asarray(values, dtype=np.float64)
     if result.ndim != 1:
@@ -110,18 +125,19 @@ def positive_values(values: object) -> np.ndarray:
     return result[np.isfinite(result) & (result > 0.0)]
 
 
-def f16_priority_raw_observations(
+def build_f16_priority_primitives(
     edges: pd.DataFrame,
     cancel_prestate: pd.DataFrame,
     order_prestate: pd.DataFrame,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Return per-edge queue improvement, price improvement, and observability."""
+) -> F16PriorityPrimitives:
+    """Build the raw price-time priority arrays shared by scorer and calibration."""
 
     count = len(edges)
     queue = np.full(count, np.nan, dtype=np.float64)
     price = np.full(count, np.nan, dtype=np.float64)
     if count == 0:
-        return queue, price, np.zeros(0, dtype=bool)
+        empty = np.empty(0, dtype=np.float64)
+        return F16PriorityPrimitives(empty, empty, empty, np.zeros(0, dtype=bool), empty, empty)
     cancel = cancel_prestate.copy()
     cancel["_key"] = list(
         zip(
@@ -162,7 +178,20 @@ def f16_priority_raw_observations(
     queue[same_better] = (old[same_better] - new[same_better]) / old[same_better]
     better_price = observable & (directed > 0.0)
     price[better_price] = directed[better_price]
-    return queue, price, observable
+    return F16PriorityPrimitives(old, new, directed, observable, queue, price)
+
+
+def f16_priority_raw_observations(
+    edges: pd.DataFrame,
+    cancel_prestate: pd.DataFrame,
+    order_prestate: pd.DataFrame,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    primitives = build_f16_priority_primitives(edges, cancel_prestate, order_prestate)
+    return (
+        primitives.queue_improvement_ratio,
+        primitives.price_priority_ticks,
+        primitives.observable,
+    )
 
 
 def simple_path_bottlenecks(edges: pd.DataFrame) -> np.ndarray:

@@ -734,31 +734,11 @@ def score_queue_priority_component(
     )
 
     def build_priority_edges() -> pd.DataFrame:
-        value = _collect_local_best_pair_edges(
+        return _collect_local_best_pair_edges(
             artifacts,
             params,
             include_price=False,
         ).copy()
-        cancel_ahead = _cancel_qty_ahead_map(artifacts)
-        old_values = np.full(len(value), np.nan, dtype=np.float64)
-        new_values = np.full(len(value), np.nan, dtype=np.float64)
-        for position, edge in enumerate(value.itertuples(index=False)):
-            old = cancel_ahead.get((int(edge.cancel_order_id), int(edge.cancel_seq)))
-            replacement = _prestate_for_order(
-                artifacts, int(edge.replacement_order_id)
-            )
-            new = (
-                _optional_non_negative(replacement.get("qty_ahead_pre"))
-                if replacement is not None
-                else None
-            )
-            if old is not None:
-                old_values[position] = old
-            if new is not None:
-                new_values[position] = new
-        value["_f16_old_ahead"] = old_values
-        value["_f16_new_ahead"] = new_values
-        return value
 
     edges = (
         build_priority_edges()
@@ -767,19 +747,22 @@ def score_queue_priority_component(
             "f16_priority_edges", cache_key, build_priority_edges
         )
     )
-    old_ahead = pd.to_numeric(edges["_f16_old_ahead"], errors="coerce").to_numpy(
-        dtype=np.float64, copy=False
+    from .formal_structural_calibration import build_f16_priority_primitives
+
+    primitives = build_f16_priority_primitives(
+        edges,
+        artifacts.event_prestate.loc[
+            artifacts.event_prestate["event_leg"].astype(str).eq("cancel")
+        ],
+        artifacts.order_prestate,
     )
-    new_ahead = pd.to_numeric(edges["_f16_new_ahead"], errors="coerce").to_numpy(
-        dtype=np.float64, copy=False
-    )
-    directed = pd.to_numeric(
-        edges["directed_price_change_ticks"], errors="coerce"
-    ).to_numpy(dtype=np.float64, copy=False)
+    old_ahead = primitives.old_ahead
+    new_ahead = primitives.new_ahead
+    directed = primitives.directed_price_ticks
     base = pd.to_numeric(edges["edge_score"], errors="coerce").to_numpy(
         dtype=np.float64, copy=False
     )
-    valid = np.isfinite(old_ahead) & np.isfinite(new_ahead) & np.isfinite(directed) & np.isfinite(base)
+    valid = primitives.observable & np.isfinite(base)
     multiplier = np.zeros(len(edges), dtype=np.float64)
     if component == "queueimp_same":
         selected = valid & (directed == 0.0) & (new_ahead < old_ahead) & (old_ahead > 0.0)
@@ -805,17 +788,16 @@ def score_queue_priority_component(
         primitive_key = (artifacts.date, artifacts.code)
         found, _ = workspace.lookup("calibration_primitive", primitive_key)
         if not found:
-            queue_selected = valid & (new_ahead < old_ahead) & (old_ahead > 0.0)
-            price_selected = valid & (directed > 0.0)
             workspace.store(
                 "calibration_primitive",
                 primitive_key,
                 {
-                    "f16.queue_improvement": (
-                        old_ahead[queue_selected] - new_ahead[queue_selected]
-                    )
-                    / old_ahead[queue_selected],
-                    "f16.price_priority_ticks": directed[price_selected],
+                    "f16.queue_improvement_ratio": primitives.queue_improvement_ratio[
+                        np.isfinite(primitives.queue_improvement_ratio)
+                    ],
+                    "f16.price_priority_ticks": primitives.price_priority_ticks[
+                        np.isfinite(primitives.price_priority_ticks)
+                    ],
                 },
             )
     if not edges.empty:
