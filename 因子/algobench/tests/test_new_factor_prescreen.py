@@ -25,6 +25,7 @@ from algobench.new_factor_prescreen import (
     local_best_price_null_histograms,
     matched_stock_day_sufficient_statistics,
     occupancy_divisibility_null_histograms,
+    prepare_local_best_price_null_layout,
     occupancy_null_quantities,
     permute_qty_price_within_strata,
     qualify_far_price_orders,
@@ -288,8 +289,8 @@ def test_four_grid_cells_divisibility_entropy_and_far_price_boundaries() -> None
     assert last_digit_distribution([97, 103, 120])["count"].sum() == 3
 
 
-def test_batched_local_best_price_histograms_are_deterministic() -> None:
-    orders = pd.DataFrame(
+def _best_price_orders() -> pd.DataFrame:
+    return pd.DataFrame(
         {
             "date": ["2026-04-01"] * 4,
             "code": ["000001"] * 4,
@@ -308,6 +309,10 @@ def test_batched_local_best_price_histograms_are_deterministic() -> None:
             "prestate_observable": [True] * 4,
         }
     )
+
+
+def test_batched_local_best_price_histograms_are_deterministic() -> None:
+    orders = _best_price_orders()
     seeds = (7, 8, 9)
 
     first = local_best_price_null_histograms(
@@ -320,6 +325,24 @@ def test_batched_local_best_price_histograms_are_deterministic() -> None:
     np.testing.assert_array_equal(first, second)
     assert first.shape == (len(seeds), 10)
     assert np.all(first.sum(axis=1) <= len(orders))
+
+
+def test_prepared_local_best_price_layout_matches_default_path() -> None:
+    orders = _best_price_orders()
+    seeds = (11, 12, 13)
+    expected = local_best_price_null_histograms(
+        orders, seeds=seeds, block_ms=1000, min_distance_ticks=3
+    )
+    order, offsets = prepare_local_best_price_null_layout(orders, block_ms=1000)
+    prepared = orders.iloc[order].reset_index(drop=True)
+    observed = local_best_price_null_histograms(
+        prepared,
+        seeds=seeds,
+        block_ms=1000,
+        min_distance_ticks=3,
+        group_offsets=offsets,
+    )
+    np.testing.assert_array_equal(observed, expected)
 
 
 def test_occupancy_and_matched_stock_day_statistics_are_deterministic() -> None:

@@ -73,6 +73,7 @@ from algobench.new_factor_prescreen import (  # noqa: E402
     grid_cell_histogram,
     local_best_price_null_histograms,
     occupancy_divisibility_null_histograms,
+    prepare_local_best_price_null_layout,
     qty_price_null_histograms,
     search_actual_and_null,
     validate_machine_frame,
@@ -537,13 +538,14 @@ def _build_code_prescreen_artifacts(
     *,
     day: str,
     window_spec: object,
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    c14_block_ms: int,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, np.ndarray]:
     normalized_orders = _normalize_orders([raw_frames[0]], day)
     prestate, geometry = _build_code_artifacts(
         raw_frames, window_spec=window_spec
     )
     if prestate.empty:
-        return normalized_orders, pd.DataFrame(), pd.DataFrame()
+        return normalized_orders, pd.DataFrame(), pd.DataFrame(), np.empty(0, dtype=np.int64)
     c14_input = _align_order_prestate(normalized_orders, prestate).loc[
         :,
         [
@@ -557,6 +559,10 @@ def _build_code_prescreen_artifacts(
             "prestate_observable",
         ],
     ]
+    c14_order, c14_offsets = prepare_local_best_price_null_layout(
+        c14_input, block_ms=int(c14_block_ms)
+    )
+    c14_input = c14_input.iloc[c14_order].reset_index(drop=True)
     geometry = (
         geometry.loc[
             :,
@@ -576,7 +582,7 @@ def _build_code_prescreen_artifacts(
         if not geometry.empty
         else pd.DataFrame()
     )
-    return normalized_orders, c14_input, geometry
+    return normalized_orders, c14_input, geometry, c14_offsets
 
 
 def _c1_actual(
@@ -819,6 +825,7 @@ def _null_histograms(
     replicates: int,
     sequence_layout: object | None = None,
     pair_layout: object | None = None,
+    c14_group_offsets: np.ndarray | None = None,
     cuda_future: Future[tuple[np.ndarray, np.ndarray, np.ndarray, float, float, float]]
     | None = None,
 ) -> dict[tuple[str, str], list[np.ndarray]]:
@@ -895,6 +902,8 @@ def _null_histograms(
         seeds=seeds,
         block_ms=int(c14["local_time_block_ms"]),
         min_distance_ticks=int(c14["min_distance_ticks"]),
+        group_offsets=c14_group_offsets,
+        normalized_strings=c14_group_offsets is not None,
     )
     matrices[("C1.4", "local_time_shift_within_strata")].extend(
         best_price_histograms
@@ -1178,6 +1187,9 @@ def run(args: argparse.Namespace) -> dict[str, object]:
                         raw_frames,
                         day=args.date,
                         window_spec=specs.factor_windows["open5m_v1"],
+                        c14_block_ms=int(
+                            registry.candidate("C1.4")["local_time_block_ms"]
+                        ),
                     )
                 )
             counts["output_rows"] = raw_rows
@@ -1204,6 +1216,19 @@ def run(args: argparse.Namespace) -> dict[str, object]:
                 pd.concat(c14_parts, ignore_index=True)
                 if c14_parts
                 else pd.DataFrame()
+            )
+            offset_chunks: list[np.ndarray] = []
+            c14_base = 0
+            for part in parts:
+                if part[1].empty:
+                    continue
+                offsets = np.asarray(part[3], dtype=np.int64)
+                if len(offsets) < 2 or offsets[-1] != len(part[1]):
+                    raise ValueError("worker returned invalid C1.4 group offsets")
+                offset_chunks.append(offsets[1:] + c14_base)
+                c14_base += len(part[1])
+            c14_group_offsets = np.concatenate(
+                (np.array([0], dtype=np.int64), *offset_chunks)
             )
             geometry = (
                 pd.concat(geometry_parts, ignore_index=True)
@@ -1295,6 +1320,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             replicates=replicates,
             sequence_layout=sequence_layout,
             pair_layout=pair_layout,
+            c14_group_offsets=c14_group_offsets,
             cuda_future=cuda_null_future,
         )
         if cuda_warm_executor is not None:

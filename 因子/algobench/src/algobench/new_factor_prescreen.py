@@ -807,6 +807,8 @@ def local_best_price_null_histograms(
     seeds: Sequence[int],
     block_ms: int,
     min_distance_ticks: int,
+    group_offsets: Sequence[int] | np.ndarray | None = None,
+    normalized_strings: bool = False,
 ) -> np.ndarray:
     """Run all C1.4 local best-price shifts on compact arrays."""
 
@@ -828,29 +830,45 @@ def local_best_price_null_histograms(
         or not len(seed_values)
     ):
         raise ValueError("positive block, distance, and null seeds are required")
-    timestamp = pd.to_datetime(orders["ts"], errors="coerce")
-    elapsed_ms = (
-        (timestamp - timestamp.dt.normalize()).dt.total_seconds() * 1000.0
+    if group_offsets is None:
+        order, offsets = prepare_local_best_price_null_layout(
+            orders, block_ms=int(block_ms)
+        )
+        selected = orders.iloc[order]
+    else:
+        offsets = np.asarray(tuple(int(value) for value in group_offsets), dtype=np.int64)
+        if (
+            len(offsets) < 2
+            or offsets[0] != 0
+            or offsets[-1] != len(orders)
+            or np.any(offsets[1:] <= offsets[:-1])
+        ):
+            raise ValueError("local best-price group offsets are invalid")
+        selected = orders
+    side = (
+        selected["side"]
+        if normalized_strings
+        else selected["side"].astype(str).str.upper()
     )
-    blocks = np.floor(elapsed_ms / int(block_ms)).astype(np.int64)
-    order, offsets = _factorized_group_order(
-        (orders["date"], orders["code"], orders["side"], blocks)
-    )
-    side = orders["side"].iloc[order].astype(str).str.upper()
     side_codes = np.where(side.eq("B"), 0, 1).astype(np.int8)
-    price = pd.to_numeric(orders["price_tick"], errors="coerce").to_numpy(
+    price = pd.to_numeric(selected["price_tick"], errors="coerce").to_numpy(
         dtype=float
-    )[order]
+    )
+    order_type = (
+        selected["ord_type"]
+        if normalized_strings
+        else selected["ord_type"].astype(str).str.upper()
+    )
     eligible_base = (
-        orders["prestate_observable"].fillna(False).to_numpy(dtype=bool)[order]
-        & orders["ord_type"].iloc[order].astype(str).str.upper().eq("L").to_numpy()
+        selected["prestate_observable"].fillna(False).to_numpy(dtype=bool)
+        & order_type.eq("L").to_numpy()
         & side.isin(["B", "S"]).to_numpy()
         & np.isfinite(price)
         & (price > 0)
     )
     best = pd.to_numeric(
-        orders["same_side_best_tick_pre"], errors="coerce"
-    ).to_numpy(dtype=float)[order]
+        selected["same_side_best_tick_pre"], errors="coerce"
+    ).to_numpy(dtype=float)
     variable_groups = _variable_group_mask(best, offsets)
     group_lengths = np.diff(offsets)
     variable_rows = np.repeat(variable_groups, group_lengths)
@@ -888,6 +906,26 @@ def local_best_price_null_histograms(
         int(min_distance_ticks),
     )
     return result + constant_histogram
+
+
+def prepare_local_best_price_null_layout(
+    orders: pd.DataFrame,
+    *,
+    block_ms: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return the stable group order used by the C1.4 local-shift null."""
+
+    _require_columns(orders, ("date", "code", "side", "ts"), name="orders")
+    if int(block_ms) <= 0:
+        raise ValueError("block_ms must be positive")
+    timestamp = pd.to_datetime(orders["ts"], errors="coerce")
+    elapsed_ms = (
+        (timestamp - timestamp.dt.normalize()).dt.total_seconds() * 1000.0
+    )
+    blocks = np.floor(elapsed_ms / int(block_ms)).astype(np.int64)
+    return _factorized_group_order(
+        (orders["date"], orders["code"], orders["side"], blocks)
+    )
 
 
 def occupancy_null_quantities(
@@ -1044,6 +1082,7 @@ __all__ = [
     "local_best_price_null_histograms",
     "matched_stock_day_sufficient_statistics",
     "occupancy_null_quantities",
+    "prepare_local_best_price_null_layout",
     "occupancy_divisibility_null_histograms",
     "permute_qty_price_within_strata",
     "qualify_far_price_orders",
