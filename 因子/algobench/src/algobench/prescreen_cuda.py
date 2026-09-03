@@ -763,6 +763,7 @@ def _pair_histograms_cuda(
         for base, stock_grouped in bases:
             keys, source_order = torch.sort(base.unsqueeze(0) + shifted, dim=1)
             sorted_times = torch.gather(shifted, 1, source_order)
+            del source_order
             groups = torch.div(keys, duration, rounding_mode="floor")
             sorted_quantity_ids = (
                 torch.div(groups, int(layout.stock_count), rounding_mode="floor")
@@ -772,11 +773,17 @@ def _pair_histograms_cuda(
             sorted_buckets = buckets[sorted_quantity_ids]
             threshold_rows = []
             for tolerance in tolerances:
-                lower_keys = groups * duration + torch.clamp(
-                    sorted_times - int(tolerance) * 1_000, min=0
+                lower_keys = torch.minimum(
+                    sorted_times,
+                    torch.tensor(
+                        int(tolerance) * 1_000,
+                        dtype=torch.int64,
+                        device=target,
+                    ),
                 )
+                lower_keys.neg_().add_(keys)
                 left = torch.searchsorted(keys, lower_keys, side="left")
-                counts = rows - left
+                counts = left.neg_().add_(rows)
                 threshold_rows.append(
                     torch.stack(
                         [
