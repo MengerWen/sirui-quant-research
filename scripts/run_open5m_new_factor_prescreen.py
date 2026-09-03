@@ -718,6 +718,40 @@ def _c3_actual(
     }, pair_table
 
 
+def _c3_actual_with_layout(
+    orders: pd.DataFrame,
+    registry: object,
+    *,
+    day: str,
+    pair_layout: object | None,
+    cuda_pair_actual: Future[np.ndarray] | None,
+) -> tuple[
+    dict[str, tuple[tuple[str, ...], np.ndarray]],
+    pd.DataFrame,
+    object,
+    object,
+]:
+    sequence_layout = prepare_sequence_layout(orders, validate=False)
+    prepared_pair_layout = pair_layout
+    if prepared_pair_layout is None:
+        prepared_pair_layout = prepare_pair_layout(
+            orders,
+            window_start=pd.Timestamp(f"{day} 09:30:00"),
+            window_end=pd.Timestamp(f"{day} 09:35:00"),
+            validate=False,
+        )
+    actual, pair_table = _c3_actual(
+        orders,
+        registry,
+        sequence_layout=sequence_layout,
+        pair_layout=prepared_pair_layout,
+        cuda_pair_actual=(
+            cuda_pair_actual.result() if cuda_pair_actual is not None else None
+        ),
+    )
+    return actual, pair_table, sequence_layout, prepared_pair_layout
+
+
 def _c7_actual(
     lifecycle: pd.DataFrame,
     prestate: pd.DataFrame,
@@ -1271,34 +1305,32 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         elif cuda_warm_executor is not None:
             cuda_warm_executor.shutdown(wait=True)
 
+    actual_executor = ThreadPoolExecutor(max_workers=3)
+    c1_future = actual_executor.submit(
+        _c1_actual_aligned, orders, c14_input, registry
+    )
+    c3_future = actual_executor.submit(
+        _c3_actual_with_layout,
+        orders,
+        registry,
+        day=args.date,
+        pair_layout=pair_layout if cuda_accelerated else None,
+        cuda_pair_actual=cuda_pair_actual,
+    )
+    c7_future = actual_executor.submit(
+        _c7_actual_from_geometry, geometry, registry
+    )
+
     actual: dict[str, tuple[tuple[str, ...], np.ndarray]] = {}
     with recorder.stage("c1_order_fingerprint") as counts:
         counts["input_rows"] = len(orders) + len(c14_input)
-        c1_actual, c14_input = _c1_actual_aligned(
-            orders, c14_input, registry
-        )
+        c1_actual, c14_input = c1_future.result()
         actual.update(c1_actual)
         counts["output_rows"] = sum(len(value[1]) for value in c1_actual.values())
 
     with recorder.stage("c3_cross_stock_scan") as counts:
         counts["input_rows"] = len(orders)
-        sequence_layout = prepare_sequence_layout(orders, validate=False)
-        if not cuda_accelerated:
-            pair_layout = prepare_pair_layout(
-                orders,
-                window_start=pd.Timestamp(f"{args.date} 09:30:00"),
-                window_end=pd.Timestamp(f"{args.date} 09:35:00"),
-                validate=False,
-            )
-        c3_actual, pair_table = _c3_actual(
-            orders,
-            registry,
-            sequence_layout=sequence_layout,
-            pair_layout=pair_layout,
-            cuda_pair_actual=(
-                cuda_pair_actual.result() if cuda_pair_actual is not None else None
-            ),
-        )
+        c3_actual, pair_table, sequence_layout, pair_layout = c3_future.result()
         actual.update(c3_actual)
         counts["output_rows"] = len(pair_table) + sum(
             len(value[1]) for value in c3_actual.values()
@@ -1306,9 +1338,10 @@ def run(args: argparse.Namespace) -> dict[str, object]:
 
     with recorder.stage("c7_execution_geometry") as counts:
         counts["input_rows"] = len(geometry)
-        c7_actual, geometry = _c7_actual_from_geometry(geometry, registry)
+        c7_actual, geometry = c7_future.result()
         actual.update(c7_actual)
         counts["output_rows"] = len(geometry)
+    actual_executor.shutdown(wait=True)
 
     with recorder.stage("research_nulls") as counts:
         counts["input_rows"] = len(orders) + len(geometry)
