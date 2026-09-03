@@ -367,6 +367,54 @@ def test_f40_candidate_anchors_preserve_episode_order_across_sides() -> None:
     assert candidates.attrs["independent_matching_slices"] == ((0, 1), (1, 2))
 
 
+def test_f40_candidate_grouping_does_not_propagate_array_attrs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    lifecycle = pd.DataFrame(
+        {
+            "order_id": [1, 2],
+            "side": ["B", "B"],
+            "ord_type": ["L", "L"],
+            "submit_seq": [10, 20],
+            "submit_ts": pd.to_datetime(
+                ["2026-04-22 09:30:00", "2026-04-22 09:30:01"]
+            ),
+            "submit_price_tick": [100, 100],
+            "submit_qty": [10, 10],
+        }
+    )
+    lifecycle.attrs["_prepared_pair_candidate_inputs"] = SimpleNamespace(
+        values=np.arange(3)
+    )
+    episodes = pd.DataFrame(
+        {
+            "episode_id": [0],
+            "order_id": [1],
+            "side": ["B"],
+            "price_tick": [100.0],
+            "end_ts": [pd.Timestamp("2026-04-22 09:30:00.500")],
+            "end_seq": [15],
+            "consumed_qty": [10.0],
+        }
+    )
+    original_groupby = pd.DataFrame.groupby
+
+    def checked_groupby(frame, by=None, *args, **kwargs):
+        if "_submit_ts" in frame:
+            assert not frame.attrs
+            if isinstance(by, pd.Series):
+                assert not by.attrs
+        return original_groupby(frame, by, *args, **kwargs)
+
+    monkeypatch.setattr(pd.DataFrame, "groupby", checked_groupby)
+
+    candidates, _ = build_f40_candidates(
+        episodes, lifecycle, StructuralCalibrationParameters()
+    )
+
+    assert candidates["replacement_order_id"].tolist() == [2]
+
+
 def test_global_matching_beats_conflicting_per_anchor_greedy_choice() -> None:
     candidates = pd.DataFrame(
         {

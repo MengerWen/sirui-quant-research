@@ -781,6 +781,10 @@ def build_f40_candidates(
         & pd.to_numeric(lifecycle["submit_price_tick"], errors="coerce").gt(0.0)
         & pd.to_numeric(lifecycle["submit_qty"], errors="coerce").gt(0.0)
     ].copy()
+    # Direct pair preparation keeps large NumPy-backed candidate inputs in
+    # lifecycle attrs.  Pandas propagates those attrs to a grouping Series and
+    # may compare the arrays while formatting an internal lookup error.
+    orders.attrs.clear()
     orders["_submit_ts"] = pd.to_datetime(orders["submit_ts"], errors="coerce")
     orders = orders[orders["_submit_ts"].notna()].sort_values(
         ["_submit_ts", "submit_seq", "order_id"], kind="mergesort"
