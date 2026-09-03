@@ -5,6 +5,8 @@ import json
 from pathlib import Path
 
 import pytest
+import pyarrow as pa
+import pyarrow.ipc as pa_ipc
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -65,3 +67,22 @@ def test_eta_rejects_nonpassing_day() -> None:
             measured_merge_seconds=0.1,
             measured_pack_bytes=10,
         )
+
+
+def test_pack_merge_measurement_reads_binary_support_batches(tmp_path: Path) -> None:
+    eta = _load()
+    path = tmp_path / "day_pack.arrow"
+    schema = pa.schema((("values", pa.float64()), ("weights", pa.float64())))
+    with pa.OSFile(str(path), "wb") as sink:
+        with pa_ipc.new_file(sink, schema) as writer:
+            writer.write_batch(
+                pa.record_batch(
+                    [pa.array([1.0, 2.0]), pa.array([0.5, 0.5])],
+                    schema=schema,
+                )
+            )
+
+    elapsed, size = eta.measure_pack_merge(path)
+
+    assert elapsed >= 0.0
+    assert size == path.stat().st_size

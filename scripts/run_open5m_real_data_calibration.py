@@ -19,6 +19,8 @@ import time
 from typing import Mapping, NamedTuple, Sequence
 
 import numpy as np
+import pyarrow as pa
+import pyarrow.ipc as pa_ipc
 import yaml
 
 try:
@@ -58,6 +60,7 @@ PERIOD_START = date(2024, 1, 2)
 PERIOD_END = date(2026, 6, 30)
 RUN_SCHEMA_VERSION = "open5m-structural-calibration-run-v2"
 DAY_PACK_SCHEMA_VERSION = "open5m-structural-calibration-day-pack-v2"
+DAY_PACK_FILE_SCHEMA_VERSION = "open5m-structural-calibration-arrow-pack-v1"
 RECEIPT_SCHEMA_VERSION = "open5m-structural-calibration-day-receipt-v2"
 SINGLE_DAY_WALL_LIMIT_SECONDS = 60.0
 DONE_STATUSES = frozenset({"done", "success"})
@@ -174,11 +177,128 @@ def partition_tasks(tasks, *, expected_codes_by_date: Mapping[str, Sequence[str]
 
 def daily_artifact_paths(output_root: Path, day: str) -> DailyArtifactPaths:
     root = output_root / "daily_supports" / f"date={day}"
-    return DailyArtifactPaths(root / "day_pack.json", root / "receipt.json")
+    return DailyArtifactPaths(root / "day_pack.arrow", root / "receipt.json")
 
 
 def _resume_identity(pack: Mapping[str, object]) -> dict[str, object]:
     return {field: pack[field] for field in RESUME_IDENTITY_FIELDS}
+
+
+def _support_array_sha256(values: np.ndarray, weights: np.ndarray) -> str:
+    value_bytes = np.asarray(values, dtype="<f8").tobytes(order="C")
+    weight_bytes = np.asarray(weights, dtype="<f8").tobytes(order="C")
+    digest = hashlib.sha256()
+    digest.update(len(values).to_bytes(8, "little", signed=False))
+    digest.update(value_bytes)
+    digest.update(weight_bytes)
+    return digest.hexdigest()
+
+
+def _day_pack_entries(pack: Mapping[str, object]):
+    supports = pack.get("supports")
+    grouped = pack.get("grouped_supports")
+    if not isinstance(supports, Mapping) or not isinstance(grouped, Mapping):
+        raise ValueError("day pack support mappings are required")
+    for name in sorted(supports):
+        yield "support", str(name), "", supports[name]
+    for name in sorted(grouped):
+        groups = grouped[name]
+        if not isinstance(groups, Mapping):
+            raise ValueError("grouped day pack support must be a mapping")
+        for group in sorted(groups):
+            yield "grouped", str(name), str(group), groups[group]
+
+
+def _write_day_pack_arrow(pack: Mapping[str, object], path: Path) -> None:
+    descriptors: list[dict[str, object]] = []
+    arrays: list[tuple[np.ndarray, np.ndarray]] = []
+    for kind, name, group, artifact in _day_pack_entries(pack):
+        if not isinstance(artifact, Mapping):
+            raise ValueError("day pack support artifact must be a mapping")
+        run = WeightedSupportRun.from_artifact(artifact)
+        descriptors.append(
+            {
+                "kind": kind,
+                "name": name,
+                "group": group,
+                "artifact": {
+                    key: value
+                    for key, value in artifact.items()
+                    if key not in {"values", "weights"}
+                },
+                "array_sha256": _support_array_sha256(run.values, run.weights),
+            }
+        )
+        arrays.append((run.values, run.weights))
+    metadata_pack = {
+        key: value
+        for key, value in pack.items()
+        if key not in {"supports", "grouped_supports"}
+    }
+    schema = pa.schema(
+        (("values", pa.float64()), ("weights", pa.float64())),
+        metadata={
+            b"day_pack_file_schema_version": DAY_PACK_FILE_SCHEMA_VERSION.encode(),
+            b"day_pack_metadata": _canonical_bytes(metadata_pack),
+            b"support_descriptors": _canonical_bytes(descriptors),
+        },
+    )
+    options = pa_ipc.IpcWriteOptions(compression="zstd", use_threads=True)
+    with pa.OSFile(str(path), "wb") as sink:
+        with pa_ipc.new_file(sink, schema, options=options) as writer:
+            for values, weights in arrays:
+                writer.write_batch(
+                    pa.record_batch(
+                        [pa.array(values), pa.array(weights)], schema=schema
+                    )
+                )
+
+
+def _sha256_file(path: Path) -> str:
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def _read_day_pack_arrow(path: Path, *, materialize: bool) -> dict[str, object]:
+    with pa.memory_map(str(path), "r") as source:
+        reader = pa_ipc.open_file(source)
+        metadata = reader.schema.metadata or {}
+        if metadata.get(b"day_pack_file_schema_version", b"").decode() != DAY_PACK_FILE_SCHEMA_VERSION:
+            raise ValueError("day pack file schema mismatch")
+        pack = json.loads(metadata[b"day_pack_metadata"])
+        descriptors = json.loads(metadata[b"support_descriptors"])
+        if len(descriptors) != reader.num_record_batches:
+            raise ValueError("day pack support descriptor count mismatch")
+        supports: dict[str, object] = {}
+        grouped: dict[str, dict[str, object]] = {}
+        for position, descriptor in enumerate(descriptors):
+            batch = reader.get_batch(position)
+            values = batch.column(0).to_numpy(zero_copy_only=False)
+            weights = batch.column(1).to_numpy(zero_copy_only=False)
+            if _support_array_sha256(values, weights) != descriptor["array_sha256"]:
+                raise ValueError("day pack support array hash mismatch")
+            artifact_core = descriptor["artifact"]
+            eligible = int(artifact_core["eligible_observations"])
+            WeightedSupportRun(values, weights, eligible)
+            if not materialize:
+                continue
+            artifact = {
+                **artifact_core,
+                "values": values.tolist(),
+                "weights": weights.tolist(),
+            }
+            WeightedSupportRun.from_artifact(artifact)
+            name = str(descriptor["name"])
+            if descriptor["kind"] == "support":
+                supports[name] = artifact
+            elif descriptor["kind"] == "grouped":
+                grouped.setdefault(name, {})[str(descriptor["group"])] = artifact
+            else:
+                raise ValueError("unknown day pack support kind")
+    if materialize:
+        pack["supports"] = supports
+        pack["grouped_supports"] = grouped
+    return pack
 
 
 def commit_day_pack(
@@ -189,18 +309,21 @@ def commit_day_pack(
     paths.pack_path.parent.mkdir(parents=True, exist_ok=True)
     pending_root = scratch_root / "pending"
     pending_root.mkdir(parents=True, exist_ok=True)
-    encoded = _canonical_bytes(pack)
-    digest = hashlib.sha256(encoded).hexdigest()
-    temporary = pending_root / f"{day}-{digest[:16]}.json"
-    temporary.write_bytes(encoded)
-    os.replace(temporary, paths.pack_path)
-    if hashlib.sha256(paths.pack_path.read_bytes()).hexdigest() != digest:
+    temporary = pending_root / f"{day}-{os.getpid()}-{time.monotonic_ns()}.arrow"
+    try:
+        _write_day_pack_arrow(pack, temporary)
+        digest = _sha256_file(temporary)
+        size = temporary.stat().st_size
+        os.replace(temporary, paths.pack_path)
+    finally:
+        temporary.unlink(missing_ok=True)
+    if _sha256_file(paths.pack_path) != digest:
         raise RuntimeError("published day pack failed hash verification")
     receipt = {
         "schema_version": RECEIPT_SCHEMA_VERSION,
         **_resume_identity(pack),
         "pack_sha256": digest,
-        "pack_bytes": len(encoded),
+        "pack_bytes": size,
     }
     atomic_write_json(paths.receipt_path, receipt)
     return paths
@@ -211,23 +334,19 @@ def load_reusable_day_pack(
     receipt_path: Path,
     *,
     expected_identity: Mapping[str, object],
+    materialize: bool = True,
 ) -> dict[str, object] | None:
     try:
-        pack = json.loads(pack_path.read_text(encoding="utf-8"))
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
         if receipt.get("schema_version") != RECEIPT_SCHEMA_VERSION:
             return None
+        if _sha256_file(pack_path) != receipt.get("pack_sha256"):
+            return None
+        pack = _read_day_pack_arrow(pack_path, materialize=materialize)
         if any(receipt.get(key) != value for key, value in expected_identity.items()):
             return None
         if any(pack.get(key) != value for key, value in expected_identity.items()):
             return None
-        if hashlib.sha256(pack_path.read_bytes()).hexdigest() != receipt.get("pack_sha256"):
-            return None
-        for artifact in pack["supports"].values():
-            WeightedSupportRun.from_artifact(artifact)
-        for groups in pack["grouped_supports"].values():
-            for artifact in groups.values():
-                WeightedSupportRun.from_artifact(artifact)
         return pack
     except (OSError, ValueError, TypeError, KeyError, json.JSONDecodeError):
         return None
@@ -479,6 +598,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         paths.pack_path,
         paths.receipt_path,
         expected_identity={key: receipt[key] for key in RESUME_IDENTITY_FIELDS},
+        materialize=False,
     ) is None:
         raise RuntimeError("day pack reread verification failed")
     manifest = {

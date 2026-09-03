@@ -10,6 +10,9 @@ from pathlib import Path
 import time
 from typing import Mapping, Sequence
 
+import pyarrow as pa
+import pyarrow.ipc as pa_ipc
+
 
 PERIOD_START = "2024-01-02"
 PERIOD_END = "2026-06-30"
@@ -36,16 +39,27 @@ def load_trading_dates(path: Path) -> tuple[str, ...]:
 
 def measure_pack_merge(pack_path: Path) -> tuple[float, int]:
     started = time.perf_counter()
-    raw = pack_path.read_bytes()
-    payload = json.loads(raw)
-    supports = payload.get("supports")
-    if not isinstance(supports, Mapping):
-        raise ValueError("day pack has no support mapping")
-    # Reading, decoding and deterministically visiting every support is the one-pack
-    # merge workload available before a full-period run is authorized.
-    json.dumps(supports, sort_keys=True, separators=(",", ":"))
+    size = pack_path.stat().st_size
+    with pack_path.open("rb") as handle:
+        arrow_file = handle.read(6) == b"ARROW1"
+    if arrow_file:
+        visited = 0
+        with pa.memory_map(str(pack_path), "r") as source:
+            reader = pa_ipc.open_file(source)
+            for position in range(reader.num_record_batches):
+                batch = reader.get_batch(position)
+                visited += len(batch.column(0)) + len(batch.column(1))
+        if visited == 0:
+            raise ValueError("day pack has no support arrays")
+    else:
+        raw = pack_path.read_bytes()
+        payload = json.loads(raw)
+        supports = payload.get("supports")
+        if not isinstance(supports, Mapping):
+            raise ValueError("day pack has no support mapping")
+        json.dumps(supports, sort_keys=True, separators=(",", ":"))
     elapsed = time.perf_counter() - started
-    return elapsed, len(raw)
+    return elapsed, size
 
 
 def estimate_eta(

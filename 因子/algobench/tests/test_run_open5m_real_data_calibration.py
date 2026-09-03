@@ -195,6 +195,8 @@ def test_day_pack_atomic_receipt_and_resume_identity(tmp_path: Path) -> None:
     paths = runner.commit_day_pack(
         pack, output_root=tmp_path / "out", scratch_root=tmp_path / "scratch"
     )
+    assert paths.pack_path.suffix == ".arrow"
+    assert paths.pack_path.read_bytes().startswith(b"ARROW1")
     receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
     expected = {key: receipt[key] for key in runner.RESUME_IDENTITY_FIELDS}
     assert runner.load_reusable_day_pack(
