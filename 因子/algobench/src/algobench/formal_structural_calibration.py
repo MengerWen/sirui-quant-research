@@ -518,89 +518,57 @@ def global_positive_matching(
         return frame.copy()
     work = frame.copy()
     work["_adjusted"] = pd.to_numeric(work[value], errors="coerce") - float(penalty)
+    work["_source_position"] = np.arange(len(work), dtype=np.int64)
     work = work[np.isfinite(work["_adjusted"]) & work["_adjusted"].gt(0.0)].copy()
     if work.empty:
-        return work.drop(columns="_adjusted")
-    left_ids = sorted(work[left].unique().tolist())
-    right_ids = sorted(work[right].unique().tolist())
-    left_pos = {key: index for index, key in enumerate(left_ids)}
-    right_pos = {key: index for index, key in enumerate(right_ids)}
-    chosen: dict[tuple[int, int], int] = {}
+        return work.drop(columns=["_adjusted", "_source_position"])
     tie_columns = [column for column in ("episode_end_ts", "episode_end_seq", "replacement_submit_ts", "replacement_submit_seq", right) if column in work]
     ordered = work.sort_values([value, *tie_columns], ascending=[False, *([True] * len(tie_columns))], kind="mergesort")
-    for index, row in ordered.iterrows():
-        cell = (left_pos[row[left]], right_pos[row[right]])
-        if cell not in chosen:
-            chosen[cell] = int(index)
-    parent = np.arange(len(left_ids) + len(right_ids), dtype=np.int64)
-
-    def find(node: int) -> int:
-        while parent[node] != node:
-            parent[node] = parent[parent[node]]
-            node = int(parent[node])
-        return node
-
-    def union(a: int, b: int) -> None:
-        root_a, root_b = find(a), find(b)
-        if root_a != root_b:
-            parent[root_b] = root_a
-
-    for left_cell, right_cell in chosen:
-        union(left_cell, len(left_ids) + right_cell)
-    components: dict[int, list[tuple[int, int]]] = {}
-    for cell in chosen:
-        components.setdefault(find(cell[0]), []).append(cell)
-
-    selected: list[int] = []
-    for cells in components.values():
-        component_left = sorted({cell[0] for cell in cells})
-        component_right = sorted({cell[1] for cell in cells})
-        local_left = {value: index for index, value in enumerate(component_left)}
-        local_right = {value: index for index, value in enumerate(component_right)}
-        if max(len(component_left), len(component_right)) <= _DENSE_MATCHING_MAX_NODES:
-            size = max(len(component_left), len(component_right))
-            objective = np.zeros((size, size), dtype=np.float64)
-            for cell in cells:
-                objective[local_left[cell[0]], local_right[cell[1]]] = float(
-                    work.loc[chosen[cell], "_adjusted"]
-                )
-            rows, columns = scipy_optimize.linear_sum_assignment(objective, maximize=True)
-            reverse_left = {value: key for key, value in local_left.items()}
-            reverse_right = {value: key for key, value in local_right.items()}
-            selected.extend(
-                chosen[(reverse_left[int(row)], reverse_right[int(column)])]
-                for row, column in zip(rows, columns, strict=True)
-                if int(row) in reverse_left
-                and int(column) in reverse_right
-                and objective[int(row), int(column)] > 0.0
-            )
-            continue
-        row_index = [local_left[cell[0]] for cell in cells]
-        column_index = [local_right[cell[1]] for cell in cells]
-        adjusted = [float(work.loc[chosen[cell], "_adjusted"]) for cell in cells]
+    edges = ordered.drop_duplicates([left, right], keep="first")
+    left_ids = sorted(edges[left].unique().tolist())
+    right_ids = sorted(edges[right].unique().tolist())
+    row_index = pd.Index(left_ids).get_indexer(edges[left]).astype(np.int64, copy=False)
+    column_index = pd.Index(right_ids).get_indexer(edges[right]).astype(np.int64, copy=False)
+    adjusted = edges["_adjusted"].to_numpy(dtype=np.float64)
+    source_positions = edges["_source_position"].to_numpy(dtype=np.int64)
+    size = max(len(left_ids), len(right_ids))
+    if size <= _DENSE_MATCHING_MAX_NODES:
+        objective = np.zeros((size, size), dtype=np.float64)
+        objective[row_index, column_index] = adjusted
+        rows, columns = scipy_optimize.linear_sum_assignment(objective, maximize=True)
+    else:
         dummy = np.nextafter(0.0, 1.0)
-        row_index.extend(range(len(component_left)))
-        column_index.extend(
-            len(component_right) + row for row in range(len(component_left))
-        )
-        adjusted.extend([dummy] * len(component_left))
         objective = scipy_sparse.coo_matrix(
-            (adjusted, (row_index, column_index)),
+            (
+                np.concatenate((adjusted, np.full(len(left_ids), dummy))),
+                (
+                    np.concatenate((row_index, np.arange(len(left_ids), dtype=np.int64))),
+                    np.concatenate(
+                        (
+                            column_index,
+                            len(right_ids) + np.arange(len(left_ids), dtype=np.int64),
+                        )
+                    ),
+                ),
+            ),
             shape=(
-                len(component_left),
-                len(component_right) + len(component_left),
+                len(left_ids),
+                len(right_ids) + len(left_ids),
             ),
         ).tocsr()
         rows, columns = scipy_sparse.csgraph.min_weight_full_bipartite_matching(
             objective, maximize=True
         )
-        selected.extend(
-            chosen[(component_left[int(row)], component_right[int(column)])]
-            for row, column in zip(rows, columns, strict=True)
-            if int(column) < len(component_right)
-            and (component_left[int(row)], component_right[int(column)]) in chosen
-        )
-    return work.loc[selected].drop(columns="_adjusted").sort_values(tie_columns, kind="mergesort").reset_index(drop=True)
+    actual = (rows < len(left_ids)) & (columns < len(right_ids))
+    matched_codes = rows[actual] * len(right_ids) + columns[actual]
+    edge_codes = row_index * len(right_ids) + column_index
+    edge_order = np.argsort(edge_codes, kind="stable")
+    sorted_codes = edge_codes[edge_order]
+    locations = np.searchsorted(sorted_codes, matched_codes)
+    present = locations < len(sorted_codes)
+    present[present] &= sorted_codes[locations[present]] == matched_codes[present]
+    selected = source_positions[edge_order[locations[present]]]
+    return frame.iloc[selected].sort_values(tie_columns, kind="mergesort").reset_index(drop=True)
 
 
 def matching_path_lengths(matches: pd.DataFrame) -> np.ndarray:
@@ -786,8 +754,12 @@ def _f42_best_responses(replay: object, edges: pd.DataFrame, parameters: Structu
         old = old_by_id.get(int(edge.cancel_order_id))
         if old is None or str(old.ord_type).strip().upper() != "L":
             continue
-        old_bid, old_ask = float(old.pre_best_bid_tick), float(old.pre_best_ask_tick)
-        price = float(old.submit_price_tick)
+        quote_values = (old.pre_best_bid_tick, old.pre_best_ask_tick, old.submit_price_tick)
+        if any(pd.isna(value) for value in quote_values):
+            continue
+        old_bid, old_ask, price = (float(value) for value in quote_values)
+        if not all(np.isfinite(value) for value in (old_bid, old_ask, price)):
+            continue
         passive = (str(old.side) == "B" and price < old_ask) or (str(old.side) == "S" and price > old_bid)
         if not passive:
             continue
@@ -834,7 +806,12 @@ def _f42_best_responses(replay: object, edges: pd.DataFrame, parameters: Structu
             -0.5 * (wall / parameters.theta_wall_seconds) ** parameters.p
             -0.5 * (event_gap / parameters.theta_events) ** parameters.p
         )
-        values = strength * kernel * min(max(float(edge.edge_score), 0.0), 1.0)
+        if pd.isna(edge.edge_score):
+            continue
+        edge_score = float(edge.edge_score)
+        if not np.isfinite(edge_score):
+            continue
+        values = strength * kernel * min(max(edge_score, 0.0), 1.0)
         response_sides = eligible["response_side"].astype(str).to_numpy()
         for sequence, response_side, value in zip(shock_seq, response_sides, values, strict=True):
             if np.isfinite(value) and value > 0.0:

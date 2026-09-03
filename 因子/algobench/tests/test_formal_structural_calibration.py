@@ -6,10 +6,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
+import algobench.formal_structural_calibration as structural_calibration
 from algobench.formal_structural_calibration import (
     PARAMETER_GROUP_IDS,
     StockMetadata,
     StructuralCalibrationParameters,
+    _f42_best_responses,
     best_positive_per_anchor,
     build_f40_candidates,
     build_f40_trade_episodes,
@@ -149,13 +151,20 @@ def test_global_matching_beats_conflicting_per_anchor_greedy_choice() -> None:
 
 
 def test_large_sparse_matching_avoids_dense_assignment(monkeypatch: pytest.MonkeyPatch) -> None:
-    node_count = 257
-    left = np.repeat(np.arange(node_count, dtype=np.int64), 3)
-    offsets = np.tile(np.arange(3, dtype=np.int64), node_count)
+    component_size = 200
+    component_offsets = np.repeat(
+        np.arange(2, dtype=np.int64) * component_size, component_size * 3
+    )
+    within_component = np.tile(
+        np.repeat(np.arange(component_size, dtype=np.int64), 3), 2
+    )
+    offsets = np.tile(np.arange(3, dtype=np.int64), component_size * 2)
+    left = component_offsets + within_component
     candidates = pd.DataFrame(
         {
             "episode_id": left,
-            "replacement_order_id": (left + offsets) % node_count,
+            "replacement_order_id": component_offsets
+            + (within_component + offsets) % component_size,
             "W": 1.0 - offsets.astype(np.float64) * 0.01,
         }
     )
@@ -172,8 +181,71 @@ def test_large_sparse_matching_avoids_dense_assignment(monkeypatch: pytest.Monke
         penalty=0.0,
     )
 
-    assert len(matched) == node_count
+    assert len(matched) == component_size * 2
     assert (matched["episode_id"].to_numpy() == matched["replacement_order_id"].to_numpy()).all()
+
+
+def test_sparse_global_matching_matches_dense_oracle(monkeypatch: pytest.MonkeyPatch) -> None:
+    rng = np.random.default_rng(20260903)
+    row, column = np.indices((12, 12))
+    keep = (row == column) | (rng.random((12, 12)) < 0.3)
+    candidates = pd.DataFrame(
+        {
+            "episode_id": row[keep],
+            "replacement_order_id": column[keep] + 100,
+            "W": rng.random(np.count_nonzero(keep)) + np.arange(np.count_nonzero(keep)) * 1e-9,
+        }
+    )
+    expected = global_positive_matching(
+        candidates,
+        left="episode_id",
+        right="replacement_order_id",
+        value="W",
+        penalty=0.15,
+    )
+
+    monkeypatch.setattr(structural_calibration, "_DENSE_MATCHING_MAX_NODES", 0)
+    actual = global_positive_matching(
+        candidates,
+        left="episode_id",
+        right="replacement_order_id",
+        value="W",
+        penalty=0.15,
+    )
+
+    pd.testing.assert_frame_equal(actual, expected)
+
+
+def test_f42_skips_orders_with_missing_prestate_quotes() -> None:
+    lifecycle = pd.DataFrame(
+        {
+            "order_id": [1],
+            "ord_type": ["L"],
+            "side": ["B"],
+            "submit_seq": [10],
+            "submit_price_tick": [100.0],
+            "pre_best_bid_tick": pd.Series([99.0], dtype="Float64"),
+            "pre_best_ask_tick": pd.Series([pd.NA], dtype="Float64"),
+        }
+    )
+    edges = pd.DataFrame(
+        {
+            "cancel_order_id": [1],
+            "replacement_submit_ts": [pd.Timestamp("2026-04-22 09:30:02")],
+            "replacement_submit_seq": [20],
+            "edge_score": [0.8],
+        }
+    )
+    impacts = pd.DataFrame(
+        {
+            "response_side": ["B"],
+            "shock_ts": [pd.Timestamp("2026-04-22 09:30:01")],
+            "shock_seq": [15],
+        }
+    )
+    replay = SimpleNamespace(lifecycle=lifecycle, market_impacts=impacts)
+
+    assert _f42_best_responses(replay, edges, StructuralCalibrationParameters()).size == 0
 
 
 def test_f85_is_same_plus_opposite_best_depth() -> None:
