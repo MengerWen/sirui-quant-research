@@ -45,7 +45,7 @@ def _run(root: str, wall: float) -> dict[str, object]:
         "randomization_replicates": 0,
         "total_wall_seconds": wall,
         "peak_rss_bytes": 1024,
-        "l2_queries_per_table": {"order": 2, "trade": 2, "cancel": 1},
+        "l2_queries_per_table": {"order": 3, "trade": 2, "cancel": 1},
         "stages": [
             {
                 "stage_id": stage,
