@@ -580,6 +580,13 @@ def test_direct_pair_preparation_preserves_exact_candidates():
     )
     try:
         pd.testing.assert_frame_equal(
+            reference.lifecycle.drop(columns=["trade_events", "cancel_events"]),
+            direct.lifecycle.drop(columns=["trade_events", "cancel_events"]),
+            check_exact=True,
+        )
+        assert direct.lifecycle["trade_events"].isna().all()
+        assert direct.lifecycle["cancel_events"].isna().all()
+        pd.testing.assert_frame_equal(
             reference.pair_candidates.to_frame(),
             direct.pair_candidates.to_frame(),
             check_exact=True,
@@ -587,6 +594,108 @@ def test_direct_pair_preparation_preserves_exact_candidates():
     finally:
         reference.pair_candidates.close(remove_owned_staging=True)
         direct.pair_candidates.close(remove_owned_staging=True)
+
+
+def test_direct_pair_preparation_supports_structural_reducer():
+    from algobench.formal_real_data_calibration import (
+        _structural_pair_execution_plan,
+        _structural_pair_reducer_sink,
+    )
+    from algobench.formal_structural_calibration import (
+        StructuralCalibrationParameters,
+    )
+
+    sink = _structural_pair_reducer_sink(StructuralCalibrationParameters())
+    artifacts = build_shared_artifacts(
+        canonicalize_event_block(_synthetic_events()),
+        pair_candidate_window_seconds=300.0,
+        pair_candidate_window_events=100_000,
+        pair_candidate_sinks=(sink,),
+        pair_execution_plan=_structural_pair_execution_plan(),
+        pair_scoring_mode="stream",
+        required_artifacts={
+            Artifact.PRESTATE,
+            Artifact.LIFECYCLE,
+            Artifact.ORDER_PRESTATE,
+            Artifact.PAIRS,
+        },
+        build_pair_stock_context_on_return=False,
+        pair_lifecycle_projection=True,
+        pair_direct_preparation=True,
+    )
+    try:
+        reduction = artifacts.pair_candidates._pair_reduction_result
+        assert reduction is not None
+        assert len(reduction.local_best) == 1
+        assert not next(iter(reduction.local_best.values())).empty
+    finally:
+        artifacts.pair_candidates.close(remove_owned_staging=True)
+
+
+def test_direct_pair_preparation_preserves_structural_supports():
+    from dataclasses import replace
+
+    from algobench.formal_impacts import build_f42_bbo_impacts
+    from algobench.formal_real_data_calibration import (
+        _structural_pair_execution_plan,
+        _structural_pair_reducer_sink,
+    )
+    from algobench.formal_structural_calibration import (
+        StockMetadata,
+        StructuralCalibrationParameters,
+        collect_structural_calibration_observations,
+    )
+
+    parameters = StructuralCalibrationParameters()
+    block = canonicalize_event_block(_synthetic_events())
+
+    def collect(*, direct: bool):
+        sink = _structural_pair_reducer_sink(parameters)
+        artifacts = build_shared_artifacts(
+            block,
+            event_replay_mode="legacy",
+            pair_candidate_window_seconds=300.0,
+            pair_candidate_window_events=100_000,
+            pair_candidate_sinks=(sink,),
+            pair_execution_plan=_structural_pair_execution_plan(),
+            pair_scoring_mode="stream",
+            required_artifacts={
+                Artifact.PRESTATE,
+                Artifact.LIFECYCLE,
+                Artifact.ORDER_PRESTATE,
+                Artifact.PAIRS,
+            },
+            build_pair_stock_context_on_return=False,
+            pair_lifecycle_projection=True,
+            pair_direct_preparation=direct,
+        )
+        artifacts = replace(
+            artifacts,
+            market_impacts=build_f42_bbo_impacts(
+                artifacts.event_prestate
+            ),
+        )
+        try:
+            return collect_structural_calibration_observations(
+                block.frame,
+                artifacts,
+                StockMetadata("XSHE", "MainBoard", "L3"),
+                parameters=parameters,
+            )
+        finally:
+            artifacts.pair_candidates.close(remove_owned_staging=True)
+
+    expected = collect(direct=False)
+    actual = collect(direct=True)
+
+    assert actual.coverage == expected.coverage
+    assert actual.grouped_supports.keys() == expected.grouped_supports.keys()
+    assert actual.supports.keys() == expected.supports.keys()
+    for name, expected_run in expected.supports.items():
+        actual_run = actual.supports[name]
+        assert actual_run.eligible_observations == expected_run.eligible_observations
+        np.testing.assert_array_equal(actual_run.values, expected_run.values)
+        np.testing.assert_array_equal(actual_run.weights, expected_run.weights)
 
 
 def test_stock_day_shared_phase_telemetry_is_attributable():

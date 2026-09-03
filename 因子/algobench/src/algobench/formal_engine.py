@@ -65,7 +65,12 @@ from .formal_contexts import (
     build_order_context_matrix,
     build_window_state_vector,
 )
-from .formal_lifecycle import build_formal_lifecycle, build_pair_lifecycle
+from .formal_lifecycle import (
+    FORMAL_LIFECYCLE_SCHEMA_VERSION,
+    PAIR_LIFECYCLE_COLUMNS,
+    build_formal_lifecycle,
+    build_pair_lifecycle,
+)
 from .formal_candidate_gates import CandidateGateConfig
 from .formal_fixed_candidate_policy import (
     FIXED_CANDIDATE_POLICY,
@@ -1595,14 +1600,69 @@ def _prepare_direct_pair_inputs(
         remaining_before=remaining_before[valid_cancel],
         cancel_event_qty=cancel_qty[valid_cancel],
     )
-    lifecycle_identity = pd.DataFrame(
-        {"date": [orders.date], "code": [orders.code]}
+    side_values = np.where(
+        orders.side_code == 1,
+        "B",
+        np.where(orders.side_code == -1, "S", ""),
     )
-    lifecycle_identity.attrs.update(
+    ord_type_values = np.select(
+        [
+            orders.ord_type_code == 1,
+            orders.ord_type_code == 2,
+            orders.ord_type_code == 3,
+        ],
+        ["L", "M", "U"],
+        default="",
+    )
+    empty_events = np.empty(len(orders), dtype=object)
+    empty_events.fill(None)
+
+    def optional_integer_values(values: np.ndarray) -> list[object]:
+        return [
+            int(value) if np.isfinite(value) else pd.NA
+            for value in values
+        ]
+
+    pre_best_bid_values = optional_integer_values(
+        orders.pre_best_bid_tick
+    )
+    pre_best_ask_values = optional_integer_values(
+        orders.pre_best_ask_tick
+    )
+    effective_price_values = optional_integer_values(
+        orders.effective_price_tick_pre
+    )
+    lifecycle = pd.DataFrame(
         {
+            "date": np.repeat(orders.date, len(orders)),
+            "code": np.repeat(orders.code, len(orders)),
+            "channel_no": orders.channel_no,
+            "order_id": orders.order_id,
+            "submit_seq": orders.submit_seq,
+            "submit_ts": target["ts"].to_numpy(copy=True),
+            "side": side_values,
+            "ord_type": ord_type_values,
+            "submit_price_tick": target["price_tick"].to_numpy(copy=True),
+            "submit_qty": target["qty"].to_numpy(copy=True),
+            "pre_best_bid_tick": pre_best_bid_values,
+            "pre_best_ask_tick": pre_best_ask_values,
+            "effective_price_tick_pre": effective_price_values,
+            "amount_reference_price_tick_pre": effective_price_values,
+            "trade_events": empty_events.copy(),
+            "cancel_events": empty_events.copy(),
+        },
+        columns=PAIR_LIFECYCLE_COLUMNS,
+    )
+    lifecycle["amount_reference_price_tick_pre"] = pd.array(
+        lifecycle["amount_reference_price_tick_pre"], dtype="Int64"
+    )
+    lifecycle.attrs.update(
+        {
+            "lifecycle_schema_version": FORMAL_LIFECYCLE_SCHEMA_VERSION,
             "lifecycle_projection": "pair_candidate_columns_v1",
             "factor_window_id": windows.window_spec.window_id,
             "factor_window_spec_hash": windows.window_spec.spec_hash,
+            "child_event_window_spec_hash": windows.window_spec.spec_hash,
             "window": windows.window_spec.output_token,
         }
     )
@@ -1611,8 +1671,8 @@ def _prepare_direct_pair_inputs(
         cancels=cancels,
         child_csr=csr,
     )
-    lifecycle_identity.attrs["_prepared_pair_candidate_inputs"] = prepared
-    return lifecycle_identity, prepared
+    lifecycle.attrs["_prepared_pair_candidate_inputs"] = prepared
+    return lifecycle, prepared
 
 
 def build_shared_artifacts(

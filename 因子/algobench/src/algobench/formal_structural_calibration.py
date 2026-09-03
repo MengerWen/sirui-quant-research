@@ -291,6 +291,7 @@ def build_f40_trade_episodes(
     *,
     episode_wall_seconds: float,
     episode_event_gap: int,
+    canonical_events: pd.DataFrame | None = None,
 ) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
     columns = (
         "episode_id",
@@ -301,26 +302,104 @@ def build_f40_trade_episodes(
         "end_seq",
         "consumed_qty",
     )
+    if canonical_events is not None:
+        frame = _f40_passive_trade_frame(lifecycle, canonical_events)
+    else:
+        frame = _f40_passive_trade_frame_from_lifecycle(lifecycle)
+    if frame.empty:
+        return pd.DataFrame(columns=columns), np.empty(0), np.empty(0)
+    frame = frame.drop_duplicates("trade_identity", keep="first").sort_values(
+        ["order_id", "price_tick", "trade_ts", "trade_seq", "trade_identity"], kind="mergesort"
+    ).reset_index(drop=True)
+    order_array = frame["order_id"].to_numpy(dtype=np.int64, copy=False)
+    price_array = frame["price_tick"].to_numpy(dtype=np.float64, copy=False)
+    timestamp_array = frame["trade_ts"].to_numpy(
+        dtype="datetime64[ns]", copy=False
+    ).astype(np.int64)
+    sequence_array = frame["trade_seq"].to_numpy(dtype=np.int64, copy=False)
+    same_group = np.zeros(len(frame), dtype=bool)
+    same_group[1:] = (
+        (order_array[1:] == order_array[:-1])
+        & (price_array[1:] == price_array[:-1])
+    )
+    wall = np.zeros(len(frame), dtype=np.float64)
+    wall_microseconds = (
+        timestamp_array[1:] - timestamp_array[:-1]
+    ) // 1_000
+    wall[1:] = (
+        (wall_microseconds // 1_000_000).astype(np.float64)
+        + (wall_microseconds % 1_000_000).astype(np.float64) / 1e6
+    )
+    event_gap = np.zeros(len(frame), dtype=np.int64)
+    event_gap[1:] = sequence_array[1:] - sequence_array[:-1]
+    adjacent = same_group
+    wall_samples = positive_values(wall[adjacent])
+    event_samples = positive_values(event_gap[adjacent].astype(np.float64))
+    continues = (
+        adjacent
+        & (wall >= 0.0)
+        & (wall <= episode_wall_seconds)
+        & (event_gap >= 0)
+        & (event_gap <= episode_event_gap)
+    )
+    starts = np.flatnonzero(~continues)
+    ends = np.concatenate((starts[1:] - 1, np.asarray([len(frame) - 1])))
+    consumed = np.add.reduceat(
+        frame["qty"].to_numpy(dtype=np.float64, copy=False), starts
+    )
+    episodes = pd.DataFrame(
+        {
+            "episode_id": np.arange(len(starts), dtype=np.int64),
+            "order_id": order_array[starts],
+            "side": frame["side"].to_numpy(copy=False)[starts],
+            "price_tick": price_array[starts],
+            "end_ts": frame["trade_ts"].to_numpy(copy=False)[ends],
+            "end_seq": sequence_array[ends],
+            "consumed_qty": consumed,
+        },
+        columns=columns,
+    )
+    return episodes, wall_samples, event_samples
+
+
+def _f40_passive_trade_frame_from_lifecycle(
+    lifecycle: pd.DataFrame,
+) -> pd.DataFrame:
+    columns = (
+        "order_id",
+        "side",
+        "price_tick",
+        "trade_ts",
+        "trade_seq",
+        "trade_identity",
+        "qty",
+    )
     limit_orders = lifecycle.loc[
         lifecycle["ord_type"].astype(str).str.strip().str.upper().eq("L"),
         ["order_id", "side", "submit_price_tick", "trade_events"],
     ]
     trade_lists = [
         value if isinstance(value, list) else []
-        for value in limit_orders["trade_events"].to_numpy(dtype=object, copy=False)
+        for value in limit_orders["trade_events"].to_numpy(
+            dtype=object, copy=False
+        )
     ]
     lengths = np.fromiter((len(value) for value in trade_lists), dtype=np.int64)
     if not np.any(lengths):
-        return pd.DataFrame(columns=columns), np.empty(0), np.empty(0)
+        return pd.DataFrame(columns=columns)
     events = [event for values in trade_lists for event in values]
-    parent_positions = np.repeat(np.arange(len(limit_orders), dtype=np.int64), lengths)
+    parent_positions = np.repeat(
+        np.arange(len(limit_orders), dtype=np.int64), lengths
+    )
     local_positions = np.arange(len(events), dtype=np.int64) - np.repeat(
         np.cumsum(lengths, dtype=np.int64) - lengths, lengths
     )
     order_ids = pd.to_numeric(
         limit_orders["order_id"], errors="raise"
     ).to_numpy(dtype=np.int64)[parent_positions]
-    sides = limit_orders["side"].astype(str).to_numpy(copy=False)[parent_positions]
+    sides = limit_orders["side"].astype(str).to_numpy(copy=False)[
+        parent_positions
+    ]
     submit_prices = pd.to_numeric(
         limit_orders["submit_price_tick"], errors="coerce"
     ).to_numpy(dtype=np.float64, na_value=np.nan)[parent_positions]
@@ -378,9 +457,7 @@ def build_f40_trade_episodes(
         & np.isfinite(quantities)
         & (quantities > 0.0)
     )
-    if not np.any(valid):
-        return pd.DataFrame(columns=columns), np.empty(0), np.empty(0)
-    frame = pd.DataFrame(
+    return pd.DataFrame(
         {
             "order_id": order_ids[valid],
             "side": sides[valid],
@@ -389,59 +466,267 @@ def build_f40_trade_episodes(
             "trade_seq": sequences[valid],
             "trade_identity": identities[valid],
             "qty": quantities[valid],
-        }
-    ).drop_duplicates("trade_identity", keep="first").sort_values(
-        ["order_id", "price_tick", "trade_ts", "trade_seq", "trade_identity"], kind="mergesort"
-    ).reset_index(drop=True)
-    order_array = frame["order_id"].to_numpy(dtype=np.int64, copy=False)
-    price_array = frame["price_tick"].to_numpy(dtype=np.float64, copy=False)
-    timestamp_array = frame["trade_ts"].to_numpy(
-        dtype="datetime64[ns]", copy=False
-    ).astype(np.int64)
-    sequence_array = frame["trade_seq"].to_numpy(dtype=np.int64, copy=False)
-    same_group = np.zeros(len(frame), dtype=bool)
-    same_group[1:] = (
-        (order_array[1:] == order_array[:-1])
-        & (price_array[1:] == price_array[:-1])
-    )
-    wall = np.zeros(len(frame), dtype=np.float64)
-    wall_microseconds = (
-        timestamp_array[1:] - timestamp_array[:-1]
-    ) // 1_000
-    wall[1:] = (
-        (wall_microseconds // 1_000_000).astype(np.float64)
-        + (wall_microseconds % 1_000_000).astype(np.float64) / 1e6
-    )
-    event_gap = np.zeros(len(frame), dtype=np.int64)
-    event_gap[1:] = sequence_array[1:] - sequence_array[:-1]
-    adjacent = same_group
-    wall_samples = positive_values(wall[adjacent])
-    event_samples = positive_values(event_gap[adjacent].astype(np.float64))
-    continues = (
-        adjacent
-        & (wall >= 0.0)
-        & (wall <= episode_wall_seconds)
-        & (event_gap >= 0)
-        & (event_gap <= episode_event_gap)
-    )
-    starts = np.flatnonzero(~continues)
-    ends = np.concatenate((starts[1:] - 1, np.asarray([len(frame) - 1])))
-    consumed = np.add.reduceat(
-        frame["qty"].to_numpy(dtype=np.float64, copy=False), starts
-    )
-    episodes = pd.DataFrame(
-        {
-            "episode_id": np.arange(len(starts), dtype=np.int64),
-            "order_id": order_array[starts],
-            "side": frame["side"].to_numpy(copy=False)[starts],
-            "price_tick": price_array[starts],
-            "end_ts": frame["trade_ts"].to_numpy(copy=False)[ends],
-            "end_seq": sequence_array[ends],
-            "consumed_qty": consumed,
         },
         columns=columns,
     )
-    return episodes, wall_samples, event_samples
+
+
+def _f40_passive_trade_frame(
+    lifecycle: pd.DataFrame,
+    canonical_events: pd.DataFrame,
+) -> pd.DataFrame:
+    columns = (
+        "order_id",
+        "side",
+        "price_tick",
+        "trade_ts",
+        "trade_seq",
+        "trade_identity",
+        "qty",
+    )
+    required_events = {
+        "formal_view",
+        "etype",
+        "event_pos",
+        "seq",
+        "ts",
+        "qty",
+        "price_tick",
+        "order_id",
+        "bid_id",
+        "ask_id",
+    }
+    missing = sorted(required_events.difference(canonical_events.columns))
+    if missing:
+        raise KeyError(f"canonical events missing f40 columns: {missing}")
+    events = canonical_events.loc[
+        ~canonical_events["formal_view"].astype(str).eq("future_forbidden")
+    ]
+    if events.empty:
+        return pd.DataFrame(columns=columns)
+
+    limit_orders = lifecycle.loc[
+        lifecycle["ord_type"].astype(str).str.strip().str.upper().eq("L")
+    ]
+    if limit_orders.empty:
+        return pd.DataFrame(columns=columns)
+    target_ids = pd.to_numeric(
+        limit_orders["order_id"], errors="raise"
+    ).to_numpy(dtype=np.int64)
+    if len(np.unique(target_ids)) != len(target_ids):
+        raise ValueError("f40 lifecycle order_id must be unique")
+    target_sort = np.argsort(target_ids, kind="stable")
+    sorted_target_ids = target_ids[target_sort]
+
+    def target_positions(values: np.ndarray) -> np.ndarray:
+        query = np.asarray(values, dtype=np.int64)
+        positions = np.searchsorted(sorted_target_ids, query)
+        valid = positions < len(sorted_target_ids)
+        clipped = np.minimum(positions, len(sorted_target_ids) - 1)
+        valid &= sorted_target_ids[clipped] == query
+        result = np.full(query.shape, -1, dtype=np.int64)
+        result[valid] = target_sort[clipped[valid]]
+        return result
+
+    kinds = events["etype"].astype(str).to_numpy(copy=False)
+    event_positions = pd.to_numeric(
+        events["event_pos"], errors="raise"
+    ).to_numpy(dtype=np.int64)
+    sequences = pd.to_numeric(events["seq"], errors="raise").to_numpy(
+        dtype=np.int64
+    )
+    order_mask = kinds == "order"
+    trade_mask = kinds == "trade"
+    cancel_mask = kinds == "cancel"
+    order_event_positions = np.flatnonzero(order_mask)
+    trade_event_positions = np.flatnonzero(trade_mask)
+    cancel_event_positions = np.flatnonzero(cancel_mask)
+    submitted_ids = pd.to_numeric(
+        events.iloc[order_event_positions]["order_id"], errors="raise"
+    ).to_numpy(dtype=np.int64)
+    if len(np.unique(submitted_ids)) != len(submitted_ids):
+        raise ValueError("f40 canonical order_id must be unique")
+    submitted_sort = np.argsort(submitted_ids, kind="stable")
+    sorted_submitted_ids = submitted_ids[submitted_sort]
+
+    def submitted_positions(values: np.ndarray) -> np.ndarray:
+        query = np.asarray(values, dtype=np.int64)
+        positions = np.searchsorted(sorted_submitted_ids, query)
+        valid = positions < len(sorted_submitted_ids)
+        clipped = np.minimum(positions, len(sorted_submitted_ids) - 1)
+        valid &= sorted_submitted_ids[clipped] == query
+        result = np.full(query.shape, -1, dtype=np.int64)
+        result[valid] = submitted_sort[clipped[valid]]
+        return result
+
+    bid_ids = pd.to_numeric(
+        events.iloc[trade_event_positions]["bid_id"], errors="raise"
+    ).to_numpy(dtype=np.int64)
+    ask_ids = pd.to_numeric(
+        events.iloc[trade_event_positions]["ask_id"], errors="raise"
+    ).to_numpy(dtype=np.int64)
+    cancel_ids = pd.to_numeric(
+        events.iloc[cancel_event_positions]["order_id"], errors="raise"
+    ).to_numpy(dtype=np.int64)
+    relation_ids = np.concatenate(
+        [submitted_ids, bid_ids, ask_ids, cancel_ids]
+    )
+    relation_event_rows = np.concatenate(
+        [
+            order_event_positions,
+            trade_event_positions,
+            trade_event_positions,
+            cancel_event_positions,
+        ]
+    )
+    relation_positions = event_positions[relation_event_rows]
+    relation_order = np.lexsort((relation_event_rows, relation_ids))
+    ordered_ids = relation_ids[relation_order]
+    ordered_rows = relation_event_rows[relation_order]
+    ordered_event_positions = relation_positions[relation_order]
+    run_start = np.r_[
+        True,
+        (ordered_ids[1:] != ordered_ids[:-1])
+        | (ordered_rows[1:] != ordered_rows[:-1]),
+    ]
+    starts = np.flatnonzero(run_start)
+    stops = np.r_[starts[1:], len(relation_order)]
+    previous_by_run = np.full(len(starts), -1, dtype=np.int64)
+    if len(starts) > 1:
+        same_order = ordered_ids[starts[1:]] == ordered_ids[starts[:-1]]
+        previous_by_run[1:][same_order] = ordered_event_positions[
+            starts[:-1][same_order]
+        ]
+    previous_ordered = np.repeat(previous_by_run, stops - starts)
+    previous_relation_position = np.empty(len(relation_ids), dtype=np.int64)
+    previous_relation_position[relation_order] = previous_ordered
+
+    trade_count = len(trade_event_positions)
+    bid_relation_offset = len(submitted_ids)
+    ask_relation_offset = bid_relation_offset + trade_count
+    bid_previous = previous_relation_position[
+        bid_relation_offset : bid_relation_offset + trade_count
+    ]
+    ask_previous = previous_relation_position[
+        ask_relation_offset : ask_relation_offset + trade_count
+    ]
+    bid_submitted = submitted_positions(bid_ids)
+    ask_submitted = submitted_positions(ask_ids)
+    bid_target = target_positions(bid_ids)
+    ask_target = target_positions(ask_ids)
+    all_refs = (bid_submitted >= 0) & (ask_submitted >= 0)
+    clipped_bid = np.maximum(bid_submitted, 0)
+    clipped_ask = np.maximum(ask_submitted, 0)
+    all_refs &= (
+        order_event_positions[clipped_bid] < trade_event_positions
+    ) & (order_event_positions[clipped_ask] < trade_event_positions)
+    submitted_seq = sequences[order_event_positions]
+    trade_seq = sequences[trade_event_positions]
+    trade_position = event_positions[trade_event_positions]
+    target_submit_seq = pd.to_numeric(
+        limit_orders["submit_seq"], errors="raise"
+    ).to_numpy(dtype=np.int64)
+    target_side = limit_orders["side"].astype(str).to_numpy(copy=False)
+    target_price = pd.to_numeric(
+        limit_orders["submit_price_tick"], errors="coerce"
+    ).to_numpy(dtype=np.float64, na_value=np.nan)
+    target_bid = pd.to_numeric(
+        limit_orders["pre_best_bid_tick"], errors="coerce"
+    ).to_numpy(dtype=np.float64, na_value=np.nan)
+    target_ask = pd.to_numeric(
+        limit_orders["pre_best_ask_tick"], errors="coerce"
+    ).to_numpy(dtype=np.float64, na_value=np.nan)
+
+    def passive_target_legs(
+        target: np.ndarray,
+        own_submitted: np.ndarray,
+        other_submitted: np.ndarray,
+        previous: np.ndarray,
+        expected_side: str,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        present = target >= 0
+        clipped_target = np.maximum(target, 0)
+        own_seq = submitted_seq[np.maximum(own_submitted, 0)]
+        other_seq = submitted_seq[np.maximum(other_submitted, 0)]
+        opponent_best = (
+            target_ask[clipped_target]
+            if expected_side == "B"
+            else target_bid[clipped_target]
+        )
+        marketable = (
+            target_price[clipped_target] >= opponent_best
+            if expected_side == "B"
+            else target_price[clipped_target] <= opponent_best
+        )
+        active = (
+            present
+            & all_refs
+            & (target_side[clipped_target] == expected_side)
+            & (own_seq > other_seq)
+            & (trade_seq > target_submit_seq[clipped_target])
+            & (trade_position == previous + 1)
+            & np.isfinite(opponent_best)
+            & (opponent_best > 0.0)
+            & np.isfinite(target_price[clipped_target])
+            & (target_price[clipped_target] > 0.0)
+            & marketable
+        )
+        return np.flatnonzero(present & ~active), clipped_target
+
+    bid_keep, bid_target_clipped = passive_target_legs(
+        bid_target, bid_submitted, ask_submitted, bid_previous, "B"
+    )
+    ask_keep, ask_target_clipped = passive_target_legs(
+        ask_target, ask_submitted, bid_submitted, ask_previous, "S"
+    )
+    source_trade = np.concatenate([bid_keep, ask_keep])
+    source_target = np.concatenate(
+        [bid_target_clipped[bid_keep], ask_target_clipped[ask_keep]]
+    )
+    if not len(source_trade):
+        return pd.DataFrame(columns=columns)
+    trade_rows = events.iloc[trade_event_positions]
+    prices = pd.to_numeric(
+        trade_rows["price_tick"], errors="coerce"
+    ).to_numpy(dtype=np.float64, na_value=np.nan)[source_trade]
+    quantities = pd.to_numeric(
+        trade_rows["qty"], errors="coerce"
+    ).to_numpy(dtype=np.float64, na_value=np.nan)[source_trade]
+    timestamps = pd.to_datetime(
+        trade_rows["ts"], errors="coerce"
+    ).to_numpy()[source_trade]
+    selected_seq = trade_seq[source_trade]
+    selected_ids = target_ids[source_target]
+    valid = (
+        (
+            timestamps.astype("datetime64[ns]").astype(np.int64)
+            != np.iinfo(np.int64).min
+        )
+        & np.isfinite(prices)
+        & (prices > 0.0)
+        & np.isfinite(quantities)
+        & (quantities > 0.0)
+    )
+    return pd.DataFrame(
+        {
+            "order_id": selected_ids[valid],
+            "side": target_side[source_target][valid],
+            "price_tick": prices[valid],
+            "trade_ts": timestamps[valid],
+            "trade_seq": selected_seq[valid],
+            "trade_identity": np.asarray(
+                [
+                    f"{order_id}:{sequence}:{position}"
+                    for position, (order_id, sequence) in enumerate(
+                        zip(selected_ids[valid], selected_seq[valid], strict=True)
+                    )
+                ],
+                dtype=object,
+            ),
+            "qty": quantities[valid],
+        },
+        columns=columns,
+    )
 
 
 def _ragged_window_pairs(
@@ -1564,6 +1849,7 @@ def collect_structural_calibration_observations(
         lifecycle,
         episode_wall_seconds=parameters.f40_episode_wall_seconds,
         episode_event_gap=parameters.f40_episode_event_gap,
+        canonical_events=getattr(replay, "canonical_events", None),
     )
     phase["f40_episodes"] = time.perf_counter() - mark
     mark = time.perf_counter()

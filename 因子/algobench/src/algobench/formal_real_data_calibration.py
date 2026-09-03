@@ -742,7 +742,7 @@ class StructuralCalibrationConsumer:
         artifacts = build_shared_artifacts(
             events,
             prestate_top_n=5,
-            event_replay_mode="fused",
+            event_replay_mode="legacy",
             pair_candidate_window_seconds=3.11,
             pair_candidate_window_events=None,
             quantity_gate_fraction=0.10,
@@ -768,6 +768,8 @@ class StructuralCalibrationConsumer:
             collect_pair_replacement_order_ids=False,
             full_pair_enumeration_audit=False,
             build_pair_stock_context_on_return=False,
+            pair_lifecycle_projection=True,
+            pair_direct_preparation=True,
         )
         artifacts = replace(
             artifacts,

@@ -7,6 +7,8 @@ import pandas as pd
 import pytest
 
 import algobench.formal_structural_calibration as structural_calibration
+from algobench.event_windows import canonicalize_event_block, split_event_windows
+from algobench.formal_lifecycle import build_formal_lifecycle
 from algobench.formal_structural_calibration import (
     PARAMETER_GROUP_IDS,
     StockMetadata,
@@ -163,6 +165,126 @@ def test_f40_episode_wall_samples_keep_timestamp_total_seconds_semantics() -> No
     )
 
     assert wall[0] == pd.Timedelta(microseconds=1_848_000).total_seconds()
+
+
+def test_f40_canonical_event_projection_matches_full_lifecycle() -> None:
+    day = "2026-04-22"
+
+    def event(
+        seq: int,
+        time_text: str,
+        etype: str,
+        *,
+        order_id: int = 0,
+        bid_id: int = 0,
+        ask_id: int = 0,
+        qty: int = 10,
+        price_tick: int = 100,
+        side: str = "",
+        ord_type: str = "",
+    ) -> dict[str, object]:
+        return {
+            "channel_no": 2014,
+            "seq": seq,
+            "ts": pd.Timestamp(f"{day} {time_text}"),
+            "etype": etype,
+            "code": "000001",
+            "side": side,
+            "price_tick": price_tick,
+            "qty": qty,
+            "order_id": order_id,
+            "bid_id": bid_id,
+            "ask_id": ask_id,
+            "ord_type": ord_type,
+            "vendor_aggressor_side_raw": pd.NA,
+            "vendor_cancel_side_raw": pd.NA,
+        }
+
+    block = canonicalize_event_block(
+        pd.DataFrame(
+            [
+                event(
+                    1,
+                    "09:29:59.998",
+                    "order",
+                    order_id=901,
+                    price_tick=99,
+                    side="B",
+                    ord_type="L",
+                ),
+                event(
+                    2,
+                    "09:29:59.999",
+                    "order",
+                    order_id=900,
+                    price_tick=101,
+                    side="S",
+                    ord_type="L",
+                ),
+                event(
+                    10,
+                    "09:30:00.000",
+                    "order",
+                    order_id=1,
+                    price_tick=101,
+                    side="B",
+                    ord_type="L",
+                ),
+                event(
+                    11,
+                    "09:30:00.010",
+                    "trade",
+                    bid_id=1,
+                    ask_id=900,
+                    price_tick=101,
+                    qty=3,
+                ),
+                event(
+                    20,
+                    "09:30:01.000",
+                    "order",
+                    order_id=2,
+                    price_tick=99,
+                    side="B",
+                    ord_type="L",
+                ),
+                event(
+                    21,
+                    "09:30:01.010",
+                    "trade",
+                    bid_id=2,
+                    ask_id=900,
+                    price_tick=101,
+                    qty=4,
+                ),
+                event(
+                    22,
+                    "09:30:01.020",
+                    "trade",
+                    bid_id=2,
+                    ask_id=900,
+                    price_tick=101,
+                    qty=2,
+                ),
+            ]
+        )
+    )
+    lifecycle = build_formal_lifecycle(split_event_windows(block))
+    expected = build_f40_trade_episodes(
+        lifecycle,
+        episode_wall_seconds=1.0,
+        episode_event_gap=5,
+    )
+    actual = build_f40_trade_episodes(
+        lifecycle,
+        episode_wall_seconds=1.0,
+        episode_event_gap=5,
+        canonical_events=block.frame,
+    )
+
+    pd.testing.assert_frame_equal(actual[0], expected[0], check_exact=True)
+    np.testing.assert_array_equal(actual[1], expected[1])
+    np.testing.assert_array_equal(actual[2], expected[2])
 
 
 def test_ragged_window_pairs_preserve_each_bounded_interval() -> None:
