@@ -748,31 +748,39 @@ def _c3_actual_with_layout(
     day: str,
     pair_layout: object | None,
     cuda_pair_actual: Future[np.ndarray] | None,
+    sequence_layout_result: Future[object] | None = None,
 ) -> tuple[
     dict[str, tuple[tuple[str, ...], np.ndarray]],
     pd.DataFrame,
     object,
     object,
 ]:
-    sequence_layout = prepare_sequence_layout(orders, validate=False)
-    prepared_pair_layout = pair_layout
-    if prepared_pair_layout is None:
-        prepared_pair_layout = prepare_pair_layout(
+    try:
+        sequence_layout = prepare_sequence_layout(orders, validate=False)
+        if sequence_layout_result is not None:
+            sequence_layout_result.set_result(sequence_layout)
+        prepared_pair_layout = pair_layout
+        if prepared_pair_layout is None:
+            prepared_pair_layout = prepare_pair_layout(
+                orders,
+                window_start=pd.Timestamp(f"{day} 09:30:00"),
+                window_end=pd.Timestamp(f"{day} 09:35:00"),
+                validate=False,
+            )
+        actual, pair_table = _c3_actual(
             orders,
-            window_start=pd.Timestamp(f"{day} 09:30:00"),
-            window_end=pd.Timestamp(f"{day} 09:35:00"),
-            validate=False,
+            registry,
+            sequence_layout=sequence_layout,
+            pair_layout=prepared_pair_layout,
+            cuda_pair_actual=(
+                cuda_pair_actual.result() if cuda_pair_actual is not None else None
+            ),
         )
-    actual, pair_table = _c3_actual(
-        orders,
-        registry,
-        sequence_layout=sequence_layout,
-        pair_layout=prepared_pair_layout,
-        cuda_pair_actual=(
-            cuda_pair_actual.result() if cuda_pair_actual is not None else None
-        ),
-    )
-    return actual, pair_table, sequence_layout, prepared_pair_layout
+        return actual, pair_table, sequence_layout, prepared_pair_layout
+    except BaseException as exc:
+        if sequence_layout_result is not None and not sequence_layout_result.done():
+            sequence_layout_result.set_exception(exc)
+        raise
 
 
 def _c7_actual(
@@ -873,6 +881,71 @@ def _cuda_actual_and_null_bundle(
         raise
 
 
+def _primary_cpu_null_bundle(
+    orders: pd.DataFrame,
+    c14_input: pd.DataFrame,
+    registry: object,
+    replicates: int,
+    c14_group_offsets: np.ndarray,
+    sequence_layout_result: Future[object],
+    threads: int,
+) -> tuple[dict[tuple[str, str], np.ndarray], dict[str, float]]:
+    if set_num_threads is not None:
+        set_num_threads(int(threads))
+    seeds = np.arange(
+        int(registry.random_seed),
+        int(registry.random_seed) + int(replicates),
+        dtype=np.int64,
+    )
+    c11 = registry.candidate("C1.1")
+    c14 = registry.candidate("C1.4")
+    c32 = registry.candidate("C3.2")
+    matrices: dict[tuple[str, str], np.ndarray] = {}
+    timings: dict[str, float] = {}
+
+    started = time.monotonic()
+    matrices[("C1.4", "local_time_shift_within_strata")] = (
+        local_best_price_null_histograms(
+            c14_input,
+            seeds=seeds,
+            block_ms=int(c14["local_time_block_ms"]),
+            min_distance_ticks=int(c14["min_distance_ticks"]),
+            group_offsets=c14_group_offsets,
+            normalized_strings=True,
+        )
+    )
+    timings["local_time_shift_within_strata"] = time.monotonic() - started
+
+    started = time.monotonic()
+    matrices[("C1.1", "qty_price_permutation")] = qty_price_null_histograms(
+        orders,
+        seeds=seeds,
+        strata=("date", "code", "side", "ord_type"),
+        share_grids=c11["share_grids"],
+        notional_grids=c11["notional_grids"],
+        notional_relative_tolerance=float(c11["notional_relative_tolerance"]),
+    )
+    timings["qty_price_permutation"] = time.monotonic() - started
+
+    sequence_layout = sequence_layout_result.result()
+    neighbor_ks = tuple(int(k) for k in c32["neighbor_k"])
+    for null_id, method in (
+        ("channel_day_window_permutation", "full_window"),
+        ("local_time_block_permutation", "local_time_block"),
+    ):
+        started = time.monotonic()
+        matrices[("C3.2", null_id)] = sequence_neighbor_null_histograms(
+            orders,
+            seeds=seeds,
+            method=method,
+            block_ms=int(c32["local_time_block_ms"]),
+            ks=neighbor_ks,
+            layout=sequence_layout,
+        )
+        timings[null_id] = time.monotonic() - started
+    return matrices, timings
+
+
 def _null_histograms(
     *,
     orders: pd.DataFrame,
@@ -883,6 +956,10 @@ def _null_histograms(
     sequence_layout: object | None = None,
     pair_layout: object | None = None,
     c14_group_offsets: np.ndarray | None = None,
+    primary_cpu_future: Future[
+        tuple[dict[tuple[str, str], np.ndarray], dict[str, float]]
+    ]
+    | None = None,
     cuda_future: Future[tuple[np.ndarray, np.ndarray, np.ndarray, float, float, float]]
     | None = None,
 ) -> dict[tuple[str, str], list[np.ndarray]]:
@@ -913,27 +990,31 @@ def _null_histograms(
             c71,
             c13,
         )
-    neighbor_ks = tuple(int(k) for k in c32["neighbor_k"])
-    for null_id, method in (
-        ("channel_day_window_permutation", "full_window"),
-        ("local_time_block_permutation", "local_time_block"),
-    ):
-        substage_started = time.monotonic()
-        histograms = sequence_neighbor_null_histograms(
-            orders,
-            seeds=seeds,
-            method=method,
-            block_ms=int(c32["local_time_block_ms"]),
-            ks=neighbor_ks,
-            layout=sequence_layout,
-        )
-        matrices[("C3.2", null_id)].extend(histograms)
-        print(
-            json.dumps(
-                {"prescreen_substage": f"null_{null_id}", "wall_seconds": time.monotonic() - substage_started}
-            ),
-            flush=True,
-        )
+    if primary_cpu_future is None:
+        neighbor_ks = tuple(int(k) for k in c32["neighbor_k"])
+        for null_id, method in (
+            ("channel_day_window_permutation", "full_window"),
+            ("local_time_block_permutation", "local_time_block"),
+        ):
+            substage_started = time.monotonic()
+            histograms = sequence_neighbor_null_histograms(
+                orders,
+                seeds=seeds,
+                method=method,
+                block_ms=int(c32["local_time_block_ms"]),
+                ks=neighbor_ks,
+                layout=sequence_layout,
+            )
+            matrices[("C3.2", null_id)].extend(histograms)
+            print(
+                json.dumps(
+                    {
+                        "prescreen_substage": f"null_{null_id}",
+                        "wall_seconds": time.monotonic() - substage_started,
+                    }
+                ),
+                flush=True,
+            )
     if cuda_future is None:
         substage_started = time.monotonic()
         pair_histograms = circular_shift_pair_null_histograms(
@@ -953,42 +1034,63 @@ def _null_histograms(
             block_seconds=int(c71["local_time_block_seconds"]),
         )
         repair_seconds = time.monotonic() - substage_started
-    substage_started = time.monotonic()
-    best_price_histograms = local_best_price_null_histograms(
-        c14_input,
-        seeds=seeds,
-        block_ms=int(c14["local_time_block_ms"]),
-        min_distance_ticks=int(c14["min_distance_ticks"]),
-        group_offsets=c14_group_offsets,
-        normalized_strings=c14_group_offsets is not None,
-    )
-    matrices[("C1.4", "local_time_shift_within_strata")].extend(
-        best_price_histograms
-    )
-    print(
-        json.dumps(
-            {"prescreen_substage": "null_local_time_shift_within_strata", "wall_seconds": time.monotonic() - substage_started}
-        ),
-        flush=True,
-    )
-    substage_started = time.monotonic()
-    qty_price_histograms = qty_price_null_histograms(
-        orders,
-        seeds=seeds,
-        strata=("date", "code", "side", "ord_type"),
-        share_grids=c11["share_grids"],
-        notional_grids=c11["notional_grids"],
-        notional_relative_tolerance=float(c11["notional_relative_tolerance"]),
-    )
-    matrices[("C1.1", "qty_price_permutation")].extend(
-        qty_price_histograms
-    )
-    print(
-        json.dumps(
-            {"prescreen_substage": "null_qty_price_permutation", "wall_seconds": time.monotonic() - substage_started}
-        ),
-        flush=True,
-    )
+    if primary_cpu_future is None:
+        substage_started = time.monotonic()
+        best_price_histograms = local_best_price_null_histograms(
+            c14_input,
+            seeds=seeds,
+            block_ms=int(c14["local_time_block_ms"]),
+            min_distance_ticks=int(c14["min_distance_ticks"]),
+            group_offsets=c14_group_offsets,
+            normalized_strings=c14_group_offsets is not None,
+        )
+        matrices[("C1.4", "local_time_shift_within_strata")].extend(
+            best_price_histograms
+        )
+        print(
+            json.dumps(
+                {
+                    "prescreen_substage": "null_local_time_shift_within_strata",
+                    "wall_seconds": time.monotonic() - substage_started,
+                }
+            ),
+            flush=True,
+        )
+        substage_started = time.monotonic()
+        qty_price_histograms = qty_price_null_histograms(
+            orders,
+            seeds=seeds,
+            strata=("date", "code", "side", "ord_type"),
+            share_grids=c11["share_grids"],
+            notional_grids=c11["notional_grids"],
+            notional_relative_tolerance=float(c11["notional_relative_tolerance"]),
+        )
+        matrices[("C1.1", "qty_price_permutation")].extend(
+            qty_price_histograms
+        )
+        print(
+            json.dumps(
+                {
+                    "prescreen_substage": "null_qty_price_permutation",
+                    "wall_seconds": time.monotonic() - substage_started,
+                }
+            ),
+            flush=True,
+        )
+    else:
+        primary_matrices, primary_timings = primary_cpu_future.result()
+        for key, histogram in primary_matrices.items():
+            matrices[key].extend(histogram)
+        for null_id, seconds in primary_timings.items():
+            print(
+                json.dumps(
+                    {
+                        "prescreen_substage": f"null_{null_id}",
+                        "wall_seconds": seconds,
+                    }
+                ),
+                flush=True,
+            )
     if cuda_future is None:
         substage_started = time.monotonic()
         occupancy_histograms = occupancy_divisibility_null_histograms(
@@ -1351,6 +1453,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     c1_future = actual_executor.submit(
         _c1_actual_aligned, orders, c14_input, registry
     )
+    sequence_layout_result: Future[object] = Future()
     c3_future = actual_executor.submit(
         _c3_actual_with_layout,
         orders,
@@ -1358,9 +1461,21 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         day=args.date,
         pair_layout=pair_layout if cuda_accelerated else None,
         cuda_pair_actual=cuda_pair_actual,
+        sequence_layout_result=sequence_layout_result,
     )
     c7_future = actual_executor.submit(
         _c7_actual_from_geometry, geometry, registry
+    )
+    primary_null_executor = ThreadPoolExecutor(max_workers=1)
+    primary_cpu_future = primary_null_executor.submit(
+        _primary_cpu_null_bundle,
+        orders,
+        c14_input,
+        registry,
+        replicates,
+        c14_group_offsets,
+        sequence_layout_result,
+        max(1, int(resources["cpu_quota"]) - 4),
     )
 
     actual: dict[str, tuple[tuple[str, ...], np.ndarray]] = {}
@@ -1397,8 +1512,10 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             sequence_layout=sequence_layout,
             pair_layout=pair_layout,
             c14_group_offsets=c14_group_offsets,
+            primary_cpu_future=primary_cpu_future,
             cuda_future=cuda_null_future,
         )
+        primary_null_executor.shutdown(wait=True)
         if cuda_warm_executor is not None:
             cuda_warm_executor.shutdown(wait=True)
         diagnostics = _diagnostics_from_null_histograms(
