@@ -213,19 +213,30 @@ def _write_day_pack_arrow(pack: Mapping[str, object], path: Path) -> None:
     descriptors: list[dict[str, object]] = []
     arrays: list[tuple[np.ndarray, np.ndarray]] = []
     for kind, name, group, artifact in _day_pack_entries(pack):
-        if not isinstance(artifact, Mapping):
-            raise ValueError("day pack support artifact must be a mapping")
-        run = WeightedSupportRun.from_artifact(artifact)
+        if isinstance(artifact, WeightedSupportRun):
+            run = artifact
+            artifact_core = {
+                "schema_version": "open5m-calibration-weighted-support-v2",
+                "dtype": "float64",
+                "sort_order": "ascending",
+                "weight_level": "equal_stock_day_within_date",
+                "eligible_observations": run.eligible_observations,
+            }
+        elif isinstance(artifact, Mapping):
+            run = WeightedSupportRun.from_artifact(artifact)
+            artifact_core = {
+                key: value
+                for key, value in artifact.items()
+                if key not in {"values", "weights"}
+            }
+        else:
+            raise ValueError("day pack support must be a weighted run or artifact mapping")
         descriptors.append(
             {
                 "kind": kind,
                 "name": name,
                 "group": group,
-                "artifact": {
-                    key: value
-                    for key, value in artifact.items()
-                    if key not in {"values", "weights"}
-                },
+                "artifact": artifact_core,
                 "array_sha256": _support_array_sha256(run.values, run.weights),
             }
         )
@@ -282,12 +293,17 @@ def _read_day_pack_arrow(path: Path, *, materialize: bool) -> dict[str, object]:
             WeightedSupportRun(values, weights, eligible)
             if not materialize:
                 continue
-            artifact = {
-                **artifact_core,
-                "values": values.tolist(),
-                "weights": weights.tolist(),
-            }
-            WeightedSupportRun.from_artifact(artifact)
+            if "content_sha256" in artifact_core:
+                artifact = {
+                    **artifact_core,
+                    "values": values.tolist(),
+                    "weights": weights.tolist(),
+                }
+                WeightedSupportRun.from_artifact(artifact)
+            else:
+                artifact = WeightedSupportRun(
+                    values, weights, eligible
+                ).to_artifact(weight_level=str(artifact_core["weight_level"]))
             name = str(descriptor["name"])
             if descriptor["kind"] == "support":
                 supports[name] = artifact
@@ -416,8 +432,10 @@ def hot_progress_root(output_root: Path, scratch_root: Path) -> Path:
 
 
 def _decode_support(value: object) -> WeightedSupportRun:
+    if isinstance(value, WeightedSupportRun):
+        return value
     if not isinstance(value, Mapping):
-        raise ValueError("worker support must be an artifact mapping")
+        raise ValueError("worker support must be a weighted run or artifact mapping")
     return WeightedSupportRun.from_artifact(value)
 
 
@@ -435,7 +453,7 @@ def merge_worker_payloads(
     for support_id in SUPPORT_IDS:
         runs = [_decode_support(row["supports"][support_id]) for row in ordered]
         merged = merge_equal_stock_days(runs)
-        supports[support_id] = merged.to_artifact(weight_level="equal_stock_day_within_date")
+        supports[support_id] = merged
         coverage[support_id] = {
             "collector_status": "complete",
             "eligible_stock_days": sum(run.eligible_observations > 0 for run in runs),
@@ -452,9 +470,7 @@ def merge_worker_payloads(
             for key, artifact in raw.items():
                 by_group.setdefault(str(key), []).append(_decode_support(artifact))
         grouped[support_id] = {
-            key: merge_equal_stock_days(runs).to_artifact(
-                weight_level="equal_stock_day_within_date"
-            )
+            key: merge_equal_stock_days(runs)
             for key, runs in sorted(by_group.items())
         }
     row_totals = {

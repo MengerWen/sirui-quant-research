@@ -741,9 +741,6 @@ class StructuralCalibrationConsumer:
             if callable(close):
                 close(remove_owned_staging=True)
 
-        def encoded(run: WeightedSupportRun) -> dict[str, object]:
-            return run.to_artifact(weight_level="equal_event_within_stock_day")
-
         payload = {
             "date": str(item.date),
             "code": str(item.code).zfill(6),
@@ -752,9 +749,9 @@ class StructuralCalibrationConsumer:
                 "board": metadata.board,
                 "liquidity": metadata.liquidity,
             },
-            "supports": {name: encoded(run) for name, run in observations.supports.items()},
+            "supports": dict(observations.supports),
             "grouped_supports": {
-                name: {key: encoded(run) for key, run in groups.items()}
+                name: dict(groups)
                 for name, groups in observations.grouped_supports.items()
             },
             "coverage": {

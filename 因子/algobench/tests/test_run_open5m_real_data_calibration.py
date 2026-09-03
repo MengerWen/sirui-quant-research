@@ -172,7 +172,8 @@ def test_worker_payload_merge_is_compact_exact_and_equal_stock_day() -> None:
         no_evidence_codes=(),
     )
     assert tuple(pack["parameter_groups"]) == PARAMETER_GROUP_IDS
-    decoded = runner.WeightedSupportRun.from_artifact(pack["supports"][SUPPORT_IDS[0]])
+    decoded = pack["supports"][SUPPORT_IDS[0]]
+    assert isinstance(decoded, runner.WeightedSupportRun)
     assert decoded.values.tolist() == [1.0, 3.0]
     assert decoded.weights.tolist() == [0.5, 0.5]
     assert all(row["collector_status"] == "complete" for row in pack["coverage"].values())
@@ -199,9 +200,16 @@ def test_day_pack_atomic_receipt_and_resume_identity(tmp_path: Path) -> None:
     assert paths.pack_path.read_bytes().startswith(b"ARROW1")
     receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
     expected = {key: receipt[key] for key in runner.RESUME_IDENTITY_FIELDS}
-    assert runner.load_reusable_day_pack(
+    loaded = runner.load_reusable_day_pack(
         paths.pack_path, paths.receipt_path, expected_identity=expected
-    ) == pack
+    )
+    assert loaded is not None
+    decoded = runner.WeightedSupportRun.from_artifact(
+        loaded["supports"][SUPPORT_IDS[0]]
+    )
+    expected_run = pack["supports"][SUPPORT_IDS[0]]
+    np.testing.assert_array_equal(decoded.values, expected_run.values)
+    np.testing.assert_array_equal(decoded.weights, expected_run.weights)
     expected["universe_hash"] = "0" * 64
     assert runner.load_reusable_day_pack(
         paths.pack_path, paths.receipt_path, expected_identity=expected
