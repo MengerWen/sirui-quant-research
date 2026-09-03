@@ -121,6 +121,16 @@ def test_prescreen_resource_plan_uses_parallel_query_shards_and_all_replay_cores
     assert resources["cuda_device"] == 0
 
 
+def test_c1_kernel_warmup_uses_the_frozen_registry() -> None:
+    runner = _load_runner()
+    registry = runner.load_prescreen_registry(
+        REPO_ROOT
+        / "PLAN/factor_preregister_intraday_open5m_new_factor_prescreen_v1.yaml"
+    )
+
+    assert runner._warm_c1_kernels(registry) is None
+
+
 def test_order_normalization_keeps_only_prescreen_columns() -> None:
     runner = _load_runner()
     raw = pd.DataFrame(

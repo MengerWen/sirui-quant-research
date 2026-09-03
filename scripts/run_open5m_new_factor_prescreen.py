@@ -753,6 +753,25 @@ def _c1_actual_aligned(
     return actual, c14_input
 
 
+def _warm_c1_kernels(registry: object) -> None:
+    c11 = registry.candidate("C1.1")
+    grid_cell_histogram(
+        pd.DataFrame(
+            {
+                "qty": np.asarray([100.0], dtype=np.float64),
+                "price": np.asarray([10.0], dtype=np.float64),
+            }
+        ),
+        share_grids=c11["share_grids"],
+        notional_grids=c11["notional_grids"],
+        notional_relative_tolerance=float(c11["notional_relative_tolerance"]),
+    )
+    c13 = registry.candidate("C1.3")
+    divisibility_spectrum(
+        np.asarray([100], dtype=np.int64), divisors=c13["divisors"]
+    )
+
+
 def _c3_actual(
     orders: pd.DataFrame,
     registry: object,
@@ -1062,6 +1081,8 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     ) as executor:
         cuda_ready = None
         cuda_warm_executor = None
+        c1_warm_executor = None
+        c1_warm_future = None
         with recorder.stage("l2_query_extract") as counts:
             raw_rows = 0
             for raw_code in iter_raw_day_by_code(
@@ -1079,6 +1100,11 @@ def run(args: argparse.Namespace) -> dict[str, object]:
                     window_spec=specs.factor_windows["open5m_v1"],
                 )
                 artifact_futures.append(artifact_future)
+                if c1_warm_future is None:
+                    c1_warm_executor = ThreadPoolExecutor(max_workers=1)
+                    c1_warm_future = c1_warm_executor.submit(
+                        _warm_c1_kernels, registry
+                    )
                 if cuda_accelerated and cuda_ready is None:
                     cuda_warm_executor = ThreadPoolExecutor(max_workers=1)
                     cuda_ready = cuda_warm_executor.submit(
@@ -1152,6 +1178,11 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             )
         elif cuda_warm_executor is not None:
             cuda_warm_executor.shutdown(wait=True)
+
+    if c1_warm_future is None or c1_warm_executor is None:
+        raise RuntimeError("C1 kernels were not initialized")
+    c1_warm_future.result()
+    c1_warm_executor.shutdown(wait=True)
 
     actual_executor = ThreadPoolExecutor(max_workers=3)
     c1_future = actual_executor.submit(
