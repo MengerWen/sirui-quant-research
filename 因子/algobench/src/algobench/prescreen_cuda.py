@@ -216,6 +216,20 @@ def local_repair_null_histograms_cuda(
     groups = _mixed_group_ids(
         (selected["date"], selected["code"], selected["side"], blocks)
     )
+    source_position = np.arange(len(selected), dtype=np.int64)
+    target_order = np.lexsort((source_position, groups)).astype(np.int64, copy=False)
+    return _grouped_permutation_histograms_cuda(
+        values=depth[finite],
+        groups=groups,
+        target_order=target_order,
+        seeds=seed_values,
+        bucket_count=10,
+        device=int(device),
+        batch_size=int(batch_size),
+        evaluator="ratio",
+        target_value=pd.to_numeric(selected["submit_qty"], errors="coerce")
+        .to_numpy(dtype=float)[target_order],
+    )
 
 
 def occupancy_divisibility_null_histograms_cuda(
@@ -305,20 +319,6 @@ def occupancy_divisibility_null_histograms_cuda(
             )
             del sampled_rows, sampled, rounded, counts
     return result
-    source_position = np.arange(len(selected), dtype=np.int64)
-    target_order = np.lexsort((source_position, groups)).astype(np.int64, copy=False)
-    return _grouped_permutation_histograms_cuda(
-        values=depth[finite],
-        groups=groups,
-        target_order=target_order,
-        seeds=seed_values,
-        bucket_count=10,
-        device=int(device),
-        batch_size=int(batch_size),
-        evaluator="ratio",
-        target_value=pd.to_numeric(selected["submit_qty"], errors="coerce")
-        .to_numpy(dtype=float)[target_order],
-    )
 
 
 def _mixed_group_ids(keys: Sequence[Sequence[object]]) -> np.ndarray:
