@@ -7,6 +7,7 @@ import pytest
 from algobench.formal_calibration_statistics import (
     DailyCalibrationStatistics,
     PARAMETER_GROUP_IDS,
+    STATISTICS_SCHEMA_VERSION,
     build_daily_calibration_statistics,
     compare_distribution_approximation,
     estimate_calibration_parameters,
@@ -16,7 +17,7 @@ from algobench.formal_calibration_statistics import (
 
 
 IDENTITY = {
-    "schema_version": "open5m-real-data-calibration-statistics-v1",
+    "schema_version": STATISTICS_SCHEMA_VERSION,
     "business_revision": "a" * 40,
     "calculation_contract_hash": "b" * 64,
     "config_hash": "c" * 64,
@@ -152,10 +153,9 @@ def test_tail_moments_merge_and_reconstruct_dependence_with_constant_rule() -> N
     assert moment.effective_dimension() == pytest.approx(1.8)
 
 
-def test_estimator_consumes_statistics_and_emits_all_fourteen_parameter_groups() -> None:
-    common = [0.0, 0.2, 0.5, 0.9]
+def test_estimator_consumes_statistics_and_emits_exactly_nine_parameter_groups() -> None:
     distributions = {
-        "f16.queue_improvement": ([1.0, 2.0, 3.0, 4.0], [0.25] * 4),
+        "f16.queue_improvement_ratio": ([1.0, 2.0, 3.0, 4.0], [0.25] * 4),
         "f16.price_priority_ticks": ([1.0, 2.0, 3.0, 4.0], [0.25] * 4),
         "f31.bottleneck_quality": ([1.0, 2.0, 3.0, 4.0], [0.25] * 4),
         "f40.episode_gap_seconds": ([1.0, 2.0, 3.0, 4.0], [0.25] * 4),
@@ -164,44 +164,20 @@ def test_estimator_consumes_statistics_and_emits_all_fourteen_parameter_groups()
         "f40.search_gap_events": ([1.0, 2.0, 3.0, 4.0], [0.25] * 4),
         "f40.price_distance_ticks": ([1.0, 2.0, 3.0, 4.0], [0.25] * 4),
         "f40.path_transitions": ([1.0, 2.0, 3.0, 4.0], [0.25] * 4),
-        "f40.best_candidate_weight": ([0.1, 0.2, 0.3, 0.4], [0.25] * 4),
-        "f42.best_candidate_response": ([0.1, 0.2, 0.3, 0.4], [0.25] * 4),
-        "scorer.s1": (common, [0.25] * 4),
-        "scorer.s2": (common, [0.25] * 4),
-        "family.L": (common, [0.25] * 4),
-        "family.P": (common, [0.25] * 4),
-        "family.C": (common, [0.25] * 4),
-        "family.R": (common, [0.25] * 4),
-        "f85.best_opponent_depth.global": ([1.0, 2.0, 3.0, 4.0], [0.25] * 4),
-        "z09.v32": ([1.0, 2.0, 3.0, 4.0], [0.25] * 4),
+        "lambda40.best_W": ([0.1, 0.2, 0.3, 0.4], [0.25] * 4),
+        "lambda42.best_R": ([0.1, 0.2, 0.3, 0.4], [0.25] * 4),
+        "f85.two_sided_best_depth.global": ([1.0, 2.0, 3.0, 4.0], [0.25] * 4),
+        "lambda_RV.v32": ([1.0, 2.0, 3.0, 4.0], [0.25] * 4),
         "z12.bid_depth.global": ([1.0, 2.0, 3.0, 4.0], [0.25] * 4),
         "z12.ask_depth.global": ([1.0, 2.0, 3.0, 4.0], [0.25] * 4),
         "p03.depletion": ([1.0, 2.0, 3.0, 4.0], [0.25] * 4),
-    }
-    independent_two = {
-        "member_names": ["g1", "g2"],
-        "values": [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]],
-        "weights": [0.25] * 4,
-        "threshold": 0.8,
-    }
-    cross_values = [
-        [(index >> bit) & 1 for bit in range(4)] for index in range(16)
-    ]
-    tail_moments = {
-        **{f"within_family.{family}": independent_two for family in "LPCR"},
-        "cross_family": {
-            "member_names": list("LPCR"),
-            "values": cross_values,
-            "weights": [1.0 / 16.0] * 16,
-            "threshold": 0.8,
-        },
     }
     shard = build_daily_calibration_statistics(
         **IDENTITY,
         date="2026-01-02",
         input_fingerprints={"orders": "orders", "quotes": "quotes"},
         distributions=distributions,
-        tail_moments=tail_moments,
+        tail_moments={},
         coverage={"orders": 100, "stock_days": 10},
         fallback_counts={"f85.global": 1, "z12.bid.global": 2, "z12.ask.global": 3},
         right_censored_counts={"f40": 4},
@@ -211,27 +187,40 @@ def test_estimator_consumes_statistics_and_emits_all_fourteen_parameter_groups()
         [shard], receipts={shard.date: make_shard_receipt(shard)}
     )
 
-    result = estimate_calibration_parameters(
-        merged, scorer_members=("s1", "s2"), family_ids=("L", "P", "C", "R")
-    )
+    result = estimate_calibration_parameters(merged)
 
     assert tuple(result.parameter_groups) == PARAMETER_GROUP_IDS
+    assert len(result.parameter_groups) == 9
     assert result.parameter_groups["f16_priority_scales"].values["c_queue"] == pytest.approx(
         2.0 / np.log(2.0)
     )
-    assert result.parameter_groups["f31_bottleneck"].values["tau_hc"] == 3.0
-    assert result.parameter_groups["within_family_dependence"].values["beta"] == {
-        family: 1.0 for family in "LPCR"
-    }
-    assert result.parameter_groups["cross_family_dependence"].values["alpha"] == 1.0
-    assert result.parameter_groups["active_family_thresholds"].values["tau"] == {
-        family: 1.0 for family in "LPCR"
-    }
+    assert result.parameter_groups["f31_bottleneck_threshold"].values["tau_hc"] == 3.0
+    assert result.parameter_groups["lambda40"].values["lambda40"] == 0.1
+    assert result.parameter_groups["lambda42"].values["lambda42"] == 0.1
     for group in result.parameter_groups.values():
         assert group.method_id
         assert group.sample_quality
         assert group.coverage == {"date_count": 1, "stock_day_count": 10}
         assert isinstance(group.fallback_counts, dict)
+
+
+def test_empty_required_group_fails_closed_with_coverage() -> None:
+    shard = build_daily_calibration_statistics(
+        **IDENTITY,
+        date="2026-01-02",
+        input_fingerprints={"orders": "orders"},
+        distributions={"f16.queue_improvement_ratio": ([1.0], [1.0])},
+        tail_moments={},
+        coverage={"orders": 1, "stock_days": 1},
+        fallback_counts={},
+        right_censored_counts={},
+        stage_telemetry={},
+    )
+    merged = merge_calibration_statistics(
+        [shard], receipts={shard.date: make_shard_receipt(shard)}
+    )
+    with pytest.raises(ValueError, match="missing calibration distribution"):
+        estimate_calibration_parameters(merged)
 
 
 def test_daily_shard_artifact_binds_required_identity_and_statistics() -> None:
@@ -291,7 +280,7 @@ def test_merge_rejects_duplicate_dates_and_missing_or_invalid_receipts() -> None
 @pytest.mark.parametrize(
     ("field", "value", "message"),
     [
-        ("schema_version", "open5m-real-data-calibration-statistics-v2", "schema_version"),
+        ("schema_version", "open5m-real-data-calibration-statistics-v1", "schema_version"),
         ("calculation_contract_hash", "1" * 64, "calculation_contract_hash"),
     ],
 )

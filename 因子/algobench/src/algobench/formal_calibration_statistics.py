@@ -11,22 +11,19 @@ from typing import Mapping, Sequence
 import numpy as np
 
 
-STATISTICS_SCHEMA_VERSION = "open5m-real-data-calibration-statistics-v1"
+STATISTICS_SCHEMA_VERSION = "open5m-structural-calibration-statistics-v2"
+BENCHMARK_RESULT_SCHEMA_VERSION = "open5m-structural-calibration-benchmark-result-v2"
+FORMAL_BUNDLE_SCHEMA_VERSION = "open5m-structural-calibration-bundle-v2"
 PARAMETER_GROUP_IDS = (
     "f16_priority_scales",
-    "f31_bottleneck",
-    "f40_gates",
-    "f40_penalty",
-    "f42_penalty",
-    "scorer_maps",
-    "within_family_dependence",
-    "family_maps",
-    "cross_family_dependence",
-    "active_family_thresholds",
-    "best_depth_scale",
-    "variance_noise",
-    "thin_depth_scales",
-    "depletion_scale",
+    "f31_bottleneck_threshold",
+    "f40_matching_gates",
+    "lambda40",
+    "lambda42",
+    "f85_depth_scale",
+    "lambda_RV",
+    "z12_depth_scales",
+    "p03_depletion_scale",
 )
 
 
@@ -596,17 +593,15 @@ class CalibrationEstimationResult:
 def estimate_calibration_parameters(
     statistics: MergedCalibrationStatistics,
     *,
-    scorer_members: Sequence[str],
-    family_ids: Sequence[str] = ("L", "P", "C", "R"),
+    scorer_members: Sequence[str] | None = None,
+    family_ids: Sequence[str] | None = None,
 ) -> CalibrationEstimationResult:
-    """Estimate the frozen parameter payload without reopening source orders."""
+    """Estimate exactly the nine structural groups from exact daily supports."""
 
-    scorers = tuple(str(value) for value in scorer_members)
-    families = tuple(str(value) for value in family_ids)
-    if not scorers or len(set(scorers)) != len(scorers):
-        raise ValueError("scorer members must be unique and non-empty")
-    if families != ("L", "P", "C", "R"):
-        raise ValueError("formal family order must be exactly L, P, C, R")
+    if scorer_members:
+        raise ValueError("v2 structural calibration does not accept scorer members")
+    if family_ids:
+        raise ValueError("v2 structural calibration does not accept family mappings")
     common_coverage = {
         "date_count": len(statistics.dates),
         "stock_day_count": int(statistics.coverage.get("stock_days", 0)),
@@ -647,7 +642,7 @@ def estimate_calibration_parameters(
             fallback_counts=fallbacks,
         )
 
-    f16_names = ("f16.queue_improvement", "f16.price_priority_ticks")
+    f16_names = ("f16.queue_improvement_ratio", "f16.price_priority_ticks")
     f16_queue, f16_price = (distribution(name) for name in f16_names)
     groups: dict[str, EstimatedParameterGroup] = {}
     groups["f16_priority_scales"] = group(
@@ -662,8 +657,8 @@ def estimate_calibration_parameters(
     )
 
     f31 = distribution("f31.bottleneck_quality")
-    groups["f31_bottleneck"] = group(
-        "f31_bottleneck",
+    groups["f31_bottleneck_threshold"] = group(
+        "f31_bottleneck_threshold",
         "positive_weighted_quantile_p75_v1",
         {
             "tau_hc": float(f31.quantiles([0.75], positive_only=True)[0]),
@@ -684,8 +679,8 @@ def estimate_calibration_parameters(
         "f40.path_transitions",
     )
     gate_distributions = {name: distribution(name) for name in f40_gate_names}
-    groups["f40_gates"] = group(
-        "f40_gates",
+    groups["f40_matching_gates"] = group(
+        "f40_matching_gates",
         "positive_weighted_p99_p999_two_round_path_v1",
         {
             "episode_wall_seconds": float(
@@ -735,9 +730,9 @@ def estimate_calibration_parameters(
         },
     )
 
-    f40_penalty = distribution("f40.best_candidate_weight")
-    groups["f40_penalty"] = group(
-        "f40_penalty",
+    f40_penalty = distribution("lambda40.best_W")
+    groups["lambda40"] = group(
+        "lambda40",
         "candidate_episode_positive_weighted_p05_v1",
         {
             "lambda40": float(f40_penalty.quantiles([0.05], positive_only=True)[0]),
@@ -746,12 +741,12 @@ def estimate_calibration_parameters(
                 "p10": float(f40_penalty.quantiles([0.1], positive_only=True)[0]),
             },
         },
-        ("f40.best_candidate_weight",),
+        ("lambda40.best_W",),
     )
 
-    f42_penalty = distribution("f42.best_candidate_response")
-    groups["f42_penalty"] = group(
-        "f42_penalty",
+    f42_penalty = distribution("lambda42.best_R")
+    groups["lambda42"] = group(
+        "lambda42",
         "combined_own_opp_positive_weighted_p05_v1",
         {
             "lambda42": float(f42_penalty.quantiles([0.05], positive_only=True)[0]),
@@ -760,127 +755,24 @@ def estimate_calibration_parameters(
                 "p10": float(f42_penalty.quantiles([0.1], positive_only=True)[0]),
             },
         },
-        ("f42.best_candidate_response",),
-    )
-
-    scorer_names = tuple(f"scorer.{name}" for name in scorers)
-    groups["scorer_maps"] = group(
-        "scorer_maps",
-        "weighted_positive_conditional_right_continuous_cdf_v1",
-        {
-            "h": {
-                name: _cdf_artifact(distribution(f"scorer.{name}"), full=False)
-                for name in scorers
-            }
-        },
-        scorer_names,
-    )
-
-    beta: dict[str, float] = {}
-    effective_dimension: dict[str, float] = {}
-    dependence_quality: dict[str, object] = {}
-    for family in families:
-        key = f"within_family.{family}"
-        try:
-            moment = statistics.tail_moments[key]
-        except KeyError as exc:
-            raise ValueError(f"missing calibration tail moments: {key}") from exc
-        member_count = len(moment.member_names)
-        m_eff = moment.effective_dimension()
-        effective_dimension[family] = m_eff
-        beta[family] = (
-            0.0
-            if member_count == 1
-            else float(np.clip((m_eff - 1.0) / (member_count - 1), 0.0, 1.0))
-        )
-        dependence_quality[family] = {
-            "observation_count": moment.observation_count,
-            "total_weight": moment.total_weight,
-            "constant_members": moment.constant_members,
-        }
-    groups["within_family_dependence"] = group(
-        "within_family_dependence",
-        "tail_indicator_correlation_effective_dimension_v1",
-        {"m_eff": effective_dimension, "beta": beta},
-        (),
-        extra_quality=dependence_quality,
-    )
-
-    family_names = tuple(f"family.{family}" for family in families)
-    groups["family_maps"] = group(
-        "family_maps",
-        "weighted_full_distribution_right_continuous_cdf_v1",
-        {
-            "q": {
-                family: _cdf_artifact(distribution(f"family.{family}"), full=True)
-                for family in families
-            }
-        },
-        family_names,
-    )
-
-    try:
-        cross = statistics.tail_moments["cross_family"]
-    except KeyError as exc:
-        raise ValueError("missing calibration tail moments: cross_family") from exc
-    if cross.member_names != families:
-        raise ValueError("cross-family tail moments do not use the formal family order")
-    cross_m_eff = cross.effective_dimension()
-    alpha = float(np.clip((cross_m_eff - 1.0) / 3.0, 0.0, 1.0))
-    groups["cross_family_dependence"] = group(
-        "cross_family_dependence",
-        "tail_indicator_correlation_effective_dimension_v1",
-        {"m_eff_cross": cross_m_eff, "alpha": alpha},
-        (),
-        extra_quality={
-            "observation_count": cross.observation_count,
-            "total_weight": cross.total_weight,
-            "constant_members": cross.constant_members,
-        },
-    )
-
-    tau: dict[str, float] = {}
-    actual_activation_rate: dict[str, float] = {}
-    sensitivity: dict[str, dict[str, float]] = {}
-    for family in families:
-        family_distribution = distribution(f"family.{family}")
-        mapped = _mapped_family_distribution(family_distribution)
-        tau[family] = float(mapped.quantiles([0.8])[0])
-        sensitivity[family] = {
-            "p70": float(mapped.quantiles([0.7])[0]),
-            "p90": float(mapped.quantiles([0.9])[0]),
-        }
-        support = np.asarray(mapped.support, dtype=np.float64)
-        weight = np.asarray(mapped.weight, dtype=np.float64)
-        actual_activation_rate[family] = float(
-            weight[support >= tau[family]].sum() / mapped.total_weight
-        )
-    groups["active_family_thresholds"] = group(
-        "active_family_thresholds",
-        "mapped_family_weighted_p80_positive_activation_v1",
-        {
-            "tau": tau,
-            "actual_activation_rate": actual_activation_rate,
-            "telemetry_quantiles": sensitivity,
-        },
-        family_names,
+        ("lambda42.best_R",),
     )
 
     f85_names = tuple(
         sorted(
             name
             for name in statistics.distributions
-            if name.startswith("f85.best_opponent_depth.")
+            if name.startswith("f85.two_sided_best_depth")
         )
     )
     if not f85_names:
-        raise ValueError("missing f85 best-opponent-depth distributions")
-    groups["best_depth_scale"] = group(
-        "best_depth_scale",
+        raise ValueError("missing f85 two-sided best-depth distributions")
+    groups["f85_depth_scale"] = group(
+        "f85_depth_scale",
         "positive_weighted_median_preregistered_fallback_v1",
         {
             "theta_D_f85": {
-                name.removeprefix("f85.best_opponent_depth."): float(
+                name.removeprefix("f85.two_sided_best_depth.") or "global": float(
                     distribution(name).quantiles([0.5], positive_only=True)[0]
                 )
                 for name in f85_names
@@ -890,12 +782,12 @@ def estimate_calibration_parameters(
         fallback_prefixes=("f85.",),
     )
 
-    variance = distribution("z09.v32")
-    groups["variance_noise"] = group(
-        "variance_noise",
+    variance = distribution("lambda_RV.v32")
+    groups["lambda_RV"] = group(
+        "lambda_RV",
         "complete_32s_positive_weighted_p10_v1",
         {"lambda_RV": float(variance.quantiles([0.1], positive_only=True)[0])},
-        ("z09.v32",),
+        ("lambda_RV.v32",),
     )
 
     z12_names = tuple(
@@ -903,8 +795,8 @@ def estimate_calibration_parameters(
     )
     if not z12_names:
         raise ValueError("missing z12 depth distributions")
-    groups["thin_depth_scales"] = group(
-        "thin_depth_scales",
+    groups["z12_depth_scales"] = group(
+        "z12_depth_scales",
         "top5_positive_weighted_median_preregistered_fallback_v1",
         {
             "depth_scale": {
@@ -919,17 +811,17 @@ def estimate_calibration_parameters(
     )
 
     depletion = distribution("p03.depletion")
-    groups["depletion_scale"] = group(
-        "depletion_scale",
+    groups["p03_depletion_scale"] = group(
+        "p03_depletion_scale",
         "positive_real_depletion_weighted_median_v1",
         {"theta_D_p03": float(depletion.quantiles([0.5], positive_only=True)[0])},
         ("p03.depletion",),
     )
 
     if tuple(groups) != PARAMETER_GROUP_IDS:
-        raise AssertionError("calibration estimator did not emit the 14-group contract")
+        raise AssertionError("calibration estimator did not emit the nine-group contract")
     return CalibrationEstimationResult(
-        schema_version="open5m-real-data-calibration-estimates-v1",
+        schema_version="open5m-structural-calibration-estimates-v2",
         statistics_schema_version=statistics.schema_version,
         calculation_contract_hash=statistics.calculation_contract_hash,
         dates=statistics.dates,
