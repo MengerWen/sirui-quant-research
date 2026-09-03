@@ -371,6 +371,36 @@ def test_pair_candidate_prestate_projection_is_exact() -> None:
     assert expected.attrs == actual.attrs
 
 
+def test_single_trade_leg_projection_is_exact() -> None:
+    columns = (
+        "seq",
+        "event_leg",
+        "action_order_id",
+        "bid_depth_topn_pre",
+        "ask_depth_topn_pre",
+    )
+    full = build_event_prestate(_causal_windows(), top_n=2)
+    expected = (
+        full.loc[
+            full["event_leg"].isin(("order", "trade_bid", "cancel")),
+            list(columns),
+        ]
+        .reset_index(drop=True)
+        .copy()
+    )
+    expected.attrs.update(full.attrs)
+
+    actual = build_event_prestate(
+        _causal_windows(),
+        top_n=2,
+        projected_columns=columns,
+        emitted_event_legs=("order", "trade_bid", "cancel"),
+    )
+
+    pd.testing.assert_frame_equal(expected, actual, check_exact=True)
+    assert expected.attrs == actual.attrs
+
+
 def test_order_prestate_excludes_the_current_order_and_restores_context_book():
     row = _row(build_event_prestate(_causal_windows(), top_n=2), 10, "order")
 

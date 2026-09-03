@@ -19,6 +19,38 @@ from .formal_structural_calibration import (
 )
 
 
+STRUCTURAL_EVENT_PRESTATE_COLUMNS = (
+    "date",
+    "code",
+    "channel_no",
+    "seq",
+    "ts",
+    "event_pos",
+    "etype",
+    "event_leg",
+    "action_order_id",
+    "action_side",
+    "ord_type",
+    "price_tick",
+    "qty",
+    "best_bid_tick_pre",
+    "best_ask_tick_pre",
+    "best_bid_qty_pre",
+    "best_ask_qty_pre",
+    "bid_depth_topn_pre",
+    "ask_depth_topn_pre",
+    "spread_ticks_pre",
+    "microprice_tick_pre",
+    "qty_ahead_pre",
+    "amount_reference_price_tick_pre",
+    "amount_reference_reason_pre",
+    "count_eligible_pre",
+    "qty_eligible_pre",
+    "amount_eligible_pre",
+)
+STRUCTURAL_EVENT_PRESTATE_LEGS = ("order", "trade_bid", "cancel")
+
+
 def _structural_pair_reducer_sink(parameters: StructuralCalibrationParameters):
     from .formal_pair_reducers import (
         PairReducerSink,
@@ -726,6 +758,10 @@ class StructuralCalibrationConsumer:
                 Artifact.PAIRS,
             },
             window_spec=self.window_spec,
+            event_prestate_projected_columns=(
+                STRUCTURAL_EVENT_PRESTATE_COLUMNS
+            ),
+            event_prestate_emitted_legs=STRUCTURAL_EVENT_PRESTATE_LEGS,
             retain_market_impacts_dataframe=True,
             capture_exactness_evidence=False,
             compute_pair_logical_fingerprint=False,

@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from types import MappingProxyType
 import time
-from typing import Mapping
+from typing import Mapping, Sequence
 
 import pandas as pd
 
@@ -36,6 +36,8 @@ def build_formal_event_replay(
     mode: str = "legacy",
     top_n: int = 5,
     trade_lookback_ms: int = 1000,
+    projected_columns: Sequence[str] | None = None,
+    emitted_event_legs: Sequence[str] | None = None,
 ) -> FormalEventReplayResult:
     """Build both schemas, optionally comparing fused output to legacy."""
 
@@ -49,12 +51,16 @@ def build_formal_event_replay(
             windows,
             top_n=top_n,
             trade_lookback_ms=trade_lookback_ms,
+            projected_columns=projected_columns,
+            emitted_event_legs=emitted_event_legs,
         )
     if selected == "fused":
         return _build_fused(
             windows,
             top_n=top_n,
             trade_lookback_ms=trade_lookback_ms,
+            projected_columns=projected_columns,
+            emitted_event_legs=emitted_event_legs,
         )
 
     legacy_started = time.perf_counter()
@@ -62,6 +68,8 @@ def build_formal_event_replay(
         windows,
         top_n=top_n,
         trade_lookback_ms=trade_lookback_ms,
+        projected_columns=projected_columns,
+        emitted_event_legs=emitted_event_legs,
     )
     legacy_seconds = time.perf_counter() - legacy_started
     fused_started = time.perf_counter()
@@ -69,6 +77,8 @@ def build_formal_event_replay(
         windows,
         top_n=top_n,
         trade_lookback_ms=trade_lookback_ms,
+        projected_columns=projected_columns,
+        emitted_event_legs=emitted_event_legs,
     )
     fused_seconds = time.perf_counter() - fused_started
     _assert_exact("event_prestate", legacy.event_prestate, fused.event_prestate)
@@ -94,6 +104,8 @@ def _build_legacy(
     *,
     top_n: int,
     trade_lookback_ms: int,
+    projected_columns: Sequence[str] | None,
+    emitted_event_legs: Sequence[str] | None,
 ) -> FormalEventReplayResult:
     started = time.perf_counter()
     prestate = build_event_prestate(
@@ -101,6 +113,8 @@ def _build_legacy(
         top_n=top_n,
         trade_lookback_ms=trade_lookback_ms,
         accelerated=False,
+        projected_columns=projected_columns,
+        emitted_event_legs=emitted_event_legs,
     )
     prestate_seconds = time.perf_counter() - started
     started = time.perf_counter()
@@ -129,12 +143,16 @@ def _build_fused(
     *,
     top_n: int,
     trade_lookback_ms: int,
+    projected_columns: Sequence[str] | None,
+    emitted_event_legs: Sequence[str] | None,
 ) -> FormalEventReplayResult:
     if windows.context_events.empty and windows.evidence_events.empty:
         return _build_legacy(
             windows,
             top_n=top_n,
             trade_lookback_ms=trade_lookback_ms,
+            projected_columns=projected_columns,
+            emitted_event_legs=emitted_event_legs,
         )
     from .event_prestate_accel import acceleration_available
 
@@ -144,6 +162,8 @@ def _build_fused(
             windows,
             top_n=top_n,
             trade_lookback_ms=trade_lookback_ms,
+            projected_columns=projected_columns,
+            emitted_event_legs=emitted_event_legs,
         )
         prestate_seconds = time.perf_counter() - started
         started = time.perf_counter()
@@ -172,6 +192,8 @@ def _build_fused(
         top_n=top_n,
         trade_lookback_ms=trade_lookback_ms,
         lifecycle_replay=lifecycle_replay,
+        projected_columns=projected_columns,
+        emitted_event_legs=emitted_event_legs,
     )
     lifecycle = lifecycle_replay.finish()
     total_seconds = time.perf_counter() - started

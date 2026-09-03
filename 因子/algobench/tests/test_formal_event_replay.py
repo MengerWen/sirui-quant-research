@@ -173,6 +173,39 @@ def test_event_replay_reports_open3m_window_identity() -> None:
     assert result.lifecycle.attrs["window"] == "win_0930_0933"
 
 
+def test_projected_fused_replay_matches_projected_legacy() -> None:
+    columns = (
+        "seq",
+        "event_leg",
+        "action_order_id",
+        "best_bid_tick_pre",
+        "best_ask_tick_pre",
+        "amount_reference_price_tick_pre",
+        "amount_reference_reason_pre",
+        "count_eligible_pre",
+        "qty_eligible_pre",
+        "amount_eligible_pre",
+    )
+    kwargs = {
+        "projected_columns": columns,
+        "emitted_event_legs": ("order", "trade_bid", "cancel"),
+    }
+
+    legacy = build_formal_event_replay(_windows(), mode="legacy", **kwargs)
+    fused = build_formal_event_replay(_windows(), mode="fused", **kwargs)
+
+    pd.testing.assert_frame_equal(
+        fused.event_prestate,
+        legacy.event_prestate,
+        check_exact=True,
+    )
+    pd.testing.assert_frame_equal(
+        fused.lifecycle,
+        legacy.lifecycle,
+        check_exact=True,
+    )
+
+
 def test_fused_consumes_each_context_or_evidence_event_once(monkeypatch):
     calls: list[int] = []
     original = FormalLifecycleReplay.consume

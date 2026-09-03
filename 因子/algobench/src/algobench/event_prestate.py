@@ -428,10 +428,11 @@ def build_event_prestate(
 ) -> pd.DataFrame:
     """Capture one causal pre-state row per evidence action.
 
-    A trade emits a bid and an ask action leg.  Context rows restore the
-    opening book but are not emitted and do not seed evidence-window recent
-    trade activity.  The current event is applied only after all of its rows
-    have been materialised.
+    By default, a trade emits a bid and an ask action leg.  A projection may
+    retain either leg when downstream logic consumes only event-level state.
+    Context rows restore the opening book but are not emitted and do not seed
+    evidence-window recent trade activity.  The current event is applied only
+    after all of its rows have been materialised.
     """
 
     if int(top_n) <= 0:
@@ -466,9 +467,6 @@ def build_event_prestate(
             "event prestate emitted legs contain invalid values: "
             f"{unknown_legs or ['<empty>']}"
         )
-    if ("trade_bid" in legs) != ("trade_ask" in legs):
-        raise ValueError("trade bid and ask prestate legs must be emitted together")
-
     context = windows.context_events
     evidence = windows.evidence_events
     if context.empty and evidence.empty:

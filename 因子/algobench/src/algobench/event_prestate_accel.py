@@ -112,8 +112,9 @@ def build_event_prestate_accelerated(
     legs = set(emitted_event_legs)
     emit_mask = (
         (1 if "order" in legs else 0)
-        | (2 if "trade_bid" in legs and "trade_ask" in legs else 0)
+        | (2 if "trade_bid" in legs else 0)
         | (4 if "cancel" in legs else 0)
+        | (8 if "trade_ask" in legs else 0)
     )
     needs_top_n = bool(
         set(event_prestate_columns)
@@ -370,8 +371,11 @@ def _compiled_replay_impl(
         if evidence[index]:
             if kind[index] == 0 and emit_mask & 1:
                 output_count += 1
-            elif kind[index] == 1 and emit_mask & 2:
-                output_count += 2
+            elif kind[index] == 1:
+                if emit_mask & 2:
+                    output_count += 1
+                if emit_mask & 8:
+                    output_count += 1
             elif kind[index] == 2 and emit_mask & 4:
                 output_count += 1
 
@@ -441,7 +445,7 @@ def _compiled_replay_impl(
             best_ask_pos = -1
         should_emit = evidence[index] and (
             (kind[index] == 0 and emit_mask & 1)
-            or (kind[index] == 1 and emit_mask & 2)
+            or (kind[index] == 1 and emit_mask & 10)
             or (kind[index] == 2 and emit_mask & 4)
         )
         if should_emit:
@@ -488,7 +492,12 @@ def _compiled_replay_impl(
                     best_ask * best_bid_qty + best_bid * best_ask_qty
                 ) / bbo_total
 
-            action_count = 2 if kind[index] == 1 else 1
+            action_count = (
+                (1 if emit_mask & 2 else 0)
+                + (1 if emit_mask & 8 else 0)
+                if kind[index] == 1
+                else 1
+            )
             for action_number in range(action_count):
                 row = out + action_number
                 if action_number:
@@ -539,18 +548,42 @@ def _compiled_replay_impl(
                 bslot = bid_slot[index]
                 aslot = ask_slot[index]
                 refs = bslot >= 0 and aslot >= 0 and exists[bslot] and exists[aslot]
-                leg[out] = 1
-                action_order[out] = order_ids[bslot] if bslot >= 0 else 0
-                action_side[out] = 1
-                action_ord[out] = order_ord[bslot] if bslot >= 0 and exists[bslot] else -1
-                action_price[out] = order_price[bslot] if bslot >= 0 and exists[bslot] else 0
-                scalar[out, _REF_COMPLETE] = 1 if refs else 0
-                leg[out + 1] = 2
-                action_order[out + 1] = order_ids[aslot] if aslot >= 0 else 0
-                action_side[out + 1] = -1
-                action_ord[out + 1] = order_ord[aslot] if aslot >= 0 and exists[aslot] else -1
-                action_price[out + 1] = order_price[aslot] if aslot >= 0 and exists[aslot] else 0
-                scalar[out + 1, _REF_COMPLETE] = 1 if refs else 0
+                trade_out = out
+                if emit_mask & 2:
+                    leg[trade_out] = 1
+                    action_order[trade_out] = (
+                        order_ids[bslot] if bslot >= 0 else 0
+                    )
+                    action_side[trade_out] = 1
+                    action_ord[trade_out] = (
+                        order_ord[bslot]
+                        if bslot >= 0 and exists[bslot]
+                        else -1
+                    )
+                    action_price[trade_out] = (
+                        order_price[bslot]
+                        if bslot >= 0 and exists[bslot]
+                        else 0
+                    )
+                    scalar[trade_out, _REF_COMPLETE] = 1 if refs else 0
+                    trade_out += 1
+                if emit_mask & 8:
+                    leg[trade_out] = 2
+                    action_order[trade_out] = (
+                        order_ids[aslot] if aslot >= 0 else 0
+                    )
+                    action_side[trade_out] = -1
+                    action_ord[trade_out] = (
+                        order_ord[aslot]
+                        if aslot >= 0 and exists[aslot]
+                        else -1
+                    )
+                    action_price[trade_out] = (
+                        order_price[aslot]
+                        if aslot >= 0 and exists[aslot]
+                        else 0
+                    )
+                    scalar[trade_out, _REF_COMPLETE] = 1 if refs else 0
 
             for action_number in range(action_count):
                 row = out + action_number

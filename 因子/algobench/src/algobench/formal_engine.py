@@ -1659,11 +1659,6 @@ def build_shared_artifacts(
     window = window_spec or default_factor_window_spec()
     if not isinstance(window, FactorWindowSpec):
         raise TypeError("window_spec must be a FactorWindowSpec")
-    if event_replay_mode != "legacy" and (
-        event_prestate_projected_columns is not None
-        or event_prestate_emitted_legs is not None
-    ):
-        raise ValueError("projected event prestate requires legacy replay mode")
     if pair_lifecycle_projection and event_replay_mode != "legacy":
         raise ValueError("pair lifecycle projection requires legacy replay mode")
     if pair_lifecycle_projection and build_pair_stock_context_on_return:
@@ -1737,6 +1732,8 @@ def build_shared_artifacts(
                 mode=event_replay_mode,
                 top_n=prestate_top_n,
                 trade_lookback_ms=trade_lookback_ms,
+                projected_columns=event_prestate_projected_columns,
+                emitted_event_legs=event_prestate_emitted_legs,
             )
             phase_seconds.update(replay_result.phase_seconds)
         return replay_result
