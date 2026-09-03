@@ -28,7 +28,7 @@ def classify_execution_geometry_events_accelerated(
 
     if njit is None or events.empty:
         return None
-    prepared = _prepare_inputs(events, event_prestate)
+    prepared = _prepare_inputs(windows, events, event_prestate)
     if prepared is None:
         return None
     (
@@ -156,6 +156,7 @@ def _slots(order_ids: np.ndarray, values: np.ndarray) -> np.ndarray:
 
 
 def _prepare_inputs(
+    windows: EventWindows,
     events: pd.DataFrame,
     event_prestate: pd.DataFrame,
 ) -> tuple[np.ndarray, ...] | None:
@@ -188,36 +189,59 @@ def _prepare_inputs(
         event_prestate.columns
     ):
         return None
-    if events["code"].astype(str).nunique() != 1:
-        return None
-    if pd.to_numeric(events["channel_no"], errors="coerce").nunique() != 1:
-        return None
-    if events.duplicated(["channel_no", "seq"]).any():
-        return None
-    if "vendor_cancel_side_raw" in events.columns:
-        vendor = events["vendor_cancel_side_raw"].dropna().astype(str).str.strip()
-        if vendor.ne("").any():
-            return None
+    from .event_prestate_accel import _compact_event_arrays
 
-    etype = events["etype"].astype(str)
-    kind_series = etype.map({"order": 0, "trade": 1, "cancel": 2})
-    if kind_series.isna().any():
-        return None
-    kind = kind_series.to_numpy(dtype=np.int8)
-    numeric: dict[str, np.ndarray] = {}
-    for column in (
-        "seq",
-        "event_pos",
-        "qty",
-        "price_tick",
-        "order_id",
-        "bid_id",
-        "ask_id",
-    ):
-        values = pd.to_numeric(events[column], errors="coerce")
-        if values.isna().any():
+    compact = _compact_event_arrays(windows, events)
+    if compact is None:
+        if events["code"].astype(str).nunique() != 1:
             return None
-        numeric[column] = values.to_numpy(dtype=np.int64, copy=False)
+        if pd.to_numeric(events["channel_no"], errors="coerce").nunique() != 1:
+            return None
+        if events.duplicated(["channel_no", "seq"]).any():
+            return None
+        if "vendor_cancel_side_raw" in events.columns:
+            vendor = events["vendor_cancel_side_raw"].dropna().astype(str).str.strip()
+            if vendor.ne("").any():
+                return None
+
+        etype = events["etype"].astype(str)
+        kind_series = etype.map({"order": 0, "trade": 1, "cancel": 2})
+        if kind_series.isna().any():
+            return None
+        kind = kind_series.to_numpy(dtype=np.int8)
+        numeric: dict[str, np.ndarray] = {}
+        for column in (
+            "seq",
+            "event_pos",
+            "qty",
+            "price_tick",
+            "order_id",
+            "bid_id",
+            "ask_id",
+        ):
+            values = pd.to_numeric(events[column], errors="coerce")
+            if values.isna().any():
+                return None
+            numeric[column] = values.to_numpy(dtype=np.int64, copy=False)
+        side_text = events["side"].astype(str).str.strip().str.upper()
+        side_values = side_text.map({"B": 1, "S": -1}).fillna(0).to_numpy(
+            dtype=np.int8
+        )
+        ord_text = events["ord_type"].astype(str).str.strip().str.upper().str[:1]
+        ord_mapped = ord_text.map({"L": 0, "M": 1, "U": 2})
+        ord_valid = ord_mapped.notna().to_numpy(dtype=bool)
+        ord_values = ord_mapped.fillna(0).to_numpy(dtype=np.int8)
+        timestamps = events["ts"]
+        if not pd.api.types.is_datetime64_any_dtype(timestamps.dtype):
+            return None
+        timestamp_values = timestamps.to_numpy()
+        target_values = events["formal_view"].astype(str).eq("evidence").to_numpy(
+            dtype=bool
+        )
+    else:
+        kind, target_values, numeric, ts_ns, side_values, ord_values = compact
+        timestamp_values = ts_ns.view("datetime64[ns]")
+        ord_valid = np.ones(len(kind), dtype=bool)
     if np.any(numeric["qty"] <= 0):
         return None
 
@@ -232,19 +256,12 @@ def _prepare_inputs(
     by_id = np.argsort(submitted, kind="stable")
     order_positions = order_positions[by_id]
     order_ids = submitted[by_id].astype(np.int64, copy=False)
-    side_text = events["side"].astype(str).str.strip().str.upper()
-    order_side = side_text.iloc[order_positions].map({"B": 1, "S": -1})
-    if order_side.isna().any():
+    order_side = side_values[order_positions]
+    if np.any(order_side == 0):
         return None
-    ord_text = (
-        events["ord_type"].astype(str).str.strip().str.upper().str[:1]
-    )
-    order_type = ord_text.iloc[order_positions].map({"L": 0, "M": 1, "U": 2})
-    if order_type.isna().any():
+    if not np.all(ord_valid[order_positions]):
         return None
-    timestamps = events["ts"]
-    if not pd.api.types.is_datetime64_any_dtype(timestamps.dtype):
-        return None
+    order_type = ord_values[order_positions]
 
     state_found = np.zeros(len(order_ids), dtype=np.bool_)
     pre_bid = np.full(len(order_ids), _NA_INT, dtype=np.int64)
@@ -290,14 +307,12 @@ def _prepare_inputs(
         _slots(order_ids, numeric["ask_id"]),
         order_ids,
         numeric["seq"][order_positions],
-        timestamps.to_numpy()[order_positions],
-        order_side.to_numpy(dtype=np.int8),
-        order_type.to_numpy(dtype=np.int8),
+        timestamp_values[order_positions],
+        order_side,
+        order_type,
         numeric["price_tick"][order_positions],
         numeric["qty"][order_positions],
-        events["formal_view"].astype(str).eq("evidence").to_numpy(dtype=bool)[
-            order_positions
-        ],
+        target_values[order_positions],
         state_found,
         pre_bid,
         pre_ask,
@@ -439,4 +454,3 @@ _compiled_geometry_replay = (
     if njit is not None
     else _compiled_geometry_replay_impl
 )
-

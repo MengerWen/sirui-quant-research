@@ -25,6 +25,49 @@ FORMAL_WINDOW_VERSION = _DEFAULT_WINDOW_SPEC.window_id
 
 
 @dataclass(frozen=True)
+class CanonicalEventArrays:
+    """Compact replay columns prepared alongside a canonical event frame."""
+
+    kind: np.ndarray
+    evidence: np.ndarray
+    seq: np.ndarray
+    event_pos: np.ndarray
+    ts_ns: np.ndarray
+    qty: np.ndarray
+    price_tick: np.ndarray
+    order_id: np.ndarray
+    bid_id: np.ndarray
+    ask_id: np.ndarray
+    side: np.ndarray
+    ord_type: np.ndarray
+
+    def __post_init__(self) -> None:
+        arrays = tuple(getattr(self, field) for field in self.__dataclass_fields__)
+        lengths = {len(values) for values in arrays}
+        if len(lengths) != 1:
+            raise ValueError("canonical event arrays must have equal lengths")
+        expected = {
+            "kind": np.dtype("int8"),
+            "evidence": np.dtype("bool"),
+            "seq": np.dtype("int64"),
+            "event_pos": np.dtype("int64"),
+            "ts_ns": np.dtype("int64"),
+            "qty": np.dtype("int64"),
+            "price_tick": np.dtype("int64"),
+            "order_id": np.dtype("int64"),
+            "bid_id": np.dtype("int64"),
+            "ask_id": np.dtype("int64"),
+            "side": np.dtype("int8"),
+            "ord_type": np.dtype("int8"),
+        }
+        for field, dtype in expected.items():
+            values = getattr(self, field)
+            if values.dtype != dtype:
+                raise TypeError(f"canonical event array {field} must be {dtype}")
+            values.setflags(write=False)
+
+
+@dataclass(frozen=True)
 class CanonicalEventBlock:
     """One standardized and stably sorted stock-day event allocation."""
 
@@ -33,6 +76,7 @@ class CanonicalEventBlock:
     evidence_positions: np.ndarray
     future_positions: np.ndarray
     window_spec: FactorWindowSpec = _DEFAULT_WINDOW_SPEC
+    event_arrays: CanonicalEventArrays | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.frame, pd.DataFrame):
@@ -57,6 +101,10 @@ class CanonicalEventBlock:
             if values.dtype != np.dtype("int64"):
                 raise TypeError("canonical event positions must be int64")
             values.setflags(write=False)
+        if self.event_arrays is not None and len(self.event_arrays.kind) != len(
+            self.frame
+        ):
+            raise ValueError("canonical event arrays must align with the frame")
 
     @property
     def replay_positions(self) -> np.ndarray:

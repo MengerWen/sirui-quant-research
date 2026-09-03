@@ -48,6 +48,7 @@ from algobench.config import load_config  # noqa: E402
 from algobench.event_prestate import build_event_prestate  # noqa: E402
 from algobench.event_windows import (  # noqa: E402
     CanonicalEventBlock,
+    CanonicalEventArrays,
     split_event_windows,
 )
 from algobench.execution_geometry_prescreen import (  # noqa: E402
@@ -476,12 +477,53 @@ def _canonical_prescreen_channel_block(
     frame["formal_view"] = "future_forbidden"
     frame.loc[context, "formal_view"] = "context"
     frame.loc[evidence, "formal_view"] = "evidence"
+    event_type = frame["etype"].to_numpy(dtype=object, copy=False)
+    kind = np.full(len(frame), -1, dtype=np.int8)
+    kind[event_type == "order"] = 0
+    kind[event_type == "trade"] = 1
+    kind[event_type == "cancel"] = 2
+    if np.any(kind < 0):
+        raise ValueError("prescreen channel block contains an unknown event type")
+    side_text = frame["side"].to_numpy(dtype=object, copy=False)
+    side_code = np.zeros(len(frame), dtype=np.int8)
+    side_code[side_text == "B"] = 1
+    side_code[side_text == "S"] = -1
+    if np.any((kind == 0) & (side_code == 0)):
+        raise ValueError("prescreen order contains an unknown side")
+    order_type_text = frame["ord_type"].to_numpy(dtype=object, copy=False)
+    order_type_code = np.zeros(len(frame), dtype=np.int8)
+    order_type_code[order_type_text == "M"] = 1
+    order_type_code[order_type_text == "U"] = 2
+    if np.any(
+        (kind == 0)
+        & (order_type_text != "L")
+        & (order_type_text != "M")
+        & (order_type_text != "U")
+    ):
+        raise ValueError("prescreen order contains an unknown order type")
+    evidence_mask = np.zeros(len(frame), dtype=np.bool_)
+    evidence_mask[evidence] = True
+    event_arrays = CanonicalEventArrays(
+        kind=kind,
+        evidence=evidence_mask,
+        seq=frame["seq"].to_numpy(dtype=np.int64, copy=False),
+        event_pos=frame["event_pos"].to_numpy(dtype=np.int64, copy=False),
+        ts_ns=timestamp_values.astype(np.int64, copy=False),
+        qty=frame["qty"].to_numpy(dtype=np.int64, copy=False),
+        price_tick=frame["price_tick"].to_numpy(dtype=np.int64, copy=False),
+        order_id=frame["order_id"].to_numpy(dtype=np.int64, copy=False),
+        bid_id=frame["bid_id"].to_numpy(dtype=np.int64, copy=False),
+        ask_id=frame["ask_id"].to_numpy(dtype=np.int64, copy=False),
+        side=side_code,
+        ord_type=order_type_code,
+    )
     return CanonicalEventBlock(
         frame=frame,
         context_positions=context,
         evidence_positions=evidence,
         future_positions=future,
         window_spec=window_spec,
+        event_arrays=event_arrays,
     )
 
 

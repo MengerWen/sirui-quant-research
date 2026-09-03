@@ -266,6 +266,12 @@ def test_array_channel_block_matches_canonical_event_semantics() -> None:
     assert actual.context_positions.tolist() == expected.context_positions.tolist()
     assert actual.evidence_positions.tolist() == expected.evidence_positions.tolist()
     assert actual.future_positions.tolist() == expected.future_positions.tolist()
+    assert actual.event_arrays is not None
+    assert actual.event_arrays.kind.tolist() == [0, 0]
+    assert actual.event_arrays.evidence.tolist() == [False, True]
+    assert actual.event_arrays.side.tolist() == [1, -1]
+    assert actual.event_arrays.ord_type.tolist() == [0, 1]
+    assert not actual.event_arrays.qty.flags.writeable
 
 
 def test_order_prestate_alignment_uses_full_composite_key() -> None:

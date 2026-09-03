@@ -90,7 +90,7 @@ def build_event_prestate_accelerated(
 
     if not NUMBA_EVENT_PRESTATE_AVAILABLE or events.empty:
         return None
-    prepared = _prepare_inputs(events)
+    prepared = _prepare_inputs(windows, events)
     if prepared is None:
         return None
     (
@@ -158,39 +158,64 @@ def build_event_prestate_accelerated(
     )
 
 
-def _prepare_inputs(events: pd.DataFrame) -> tuple[np.ndarray, ...] | None:
-    etype_text = events["etype"].astype(str)
-    kind = etype_text.map({"order": 0, "trade": 1, "cancel": 2})
-    if kind.isna().any():
-        return None
-    side_text = events["side"].astype(str).str.strip().str.upper()
-    side = side_text.map({"B": 1, "S": -1})
-    if side.loc[etype_text.eq("order")].isna().any():
-        return None
-    ord_text = events["ord_type"].astype(str).str.strip().str.upper().str[:1]
-    ord_text = ord_text.mask(ord_text.eq(""), "L")
-    ord_type = ord_text.map({"L": 0, "M": 1, "U": 2})
-    if ord_type.loc[etype_text.eq("order")].isna().any():
-        return None
-
-    numeric: dict[str, np.ndarray] = {}
-    for column in (
-        "seq",
-        "event_pos",
-        "qty",
-        "price_tick",
-        "order_id",
-        "bid_id",
-        "ask_id",
-    ):
-        values = pd.to_numeric(events[column], errors="coerce")
-        if values.isna().any():
+def _prepare_inputs(
+    windows: EventWindows,
+    events: pd.DataFrame,
+) -> tuple[np.ndarray, ...] | None:
+    compact = _compact_event_arrays(windows, events)
+    if compact is None:
+        etype_text = events["etype"].astype(str)
+        kind_series = etype_text.map({"order": 0, "trade": 1, "cancel": 2})
+        if kind_series.isna().any():
             return None
-        numeric[column] = values.to_numpy(dtype=np.int64, copy=False)
+        kind = kind_series.to_numpy(dtype=np.int8)
+        side_text = events["side"].astype(str).str.strip().str.upper()
+        side_series = side_text.map({"B": 1, "S": -1})
+        if side_series.loc[etype_text.eq("order")].isna().any():
+            return None
+        ord_text = events["ord_type"].astype(str).str.strip().str.upper().str[:1]
+        ord_text = ord_text.mask(ord_text.eq(""), "L")
+        ord_type_series = ord_text.map({"L": 0, "M": 1, "U": 2})
+        if ord_type_series.loc[etype_text.eq("order")].isna().any():
+            return None
+        side = side_series.fillna(0).to_numpy(dtype=np.int8)
+        ord_type = ord_type_series.fillna(0).to_numpy(dtype=np.int8)
+        numeric: dict[str, np.ndarray] = {}
+        for column in (
+            "seq",
+            "event_pos",
+            "qty",
+            "price_tick",
+            "order_id",
+            "bid_id",
+            "ask_id",
+        ):
+            values = pd.to_numeric(events[column], errors="coerce")
+            if values.isna().any():
+                return None
+            numeric[column] = values.to_numpy(dtype=np.int64, copy=False)
+        evidence = events["formal_view"].astype(str).eq("evidence").to_numpy(
+            dtype=np.bool_
+        )
+        timestamps = events["ts"]
+        if not pd.api.types.is_datetime64_any_dtype(timestamps.dtype):
+            return None
+        ts_ns = timestamps.to_numpy(dtype="datetime64[ns]").astype(
+            np.int64, copy=False
+        )
+    else:
+        (
+            kind,
+            evidence,
+            numeric,
+            ts_ns,
+            side,
+            ord_type,
+        ) = compact
     if np.any(numeric["qty"] <= 0):
         return None
 
-    submitted = numeric["order_id"][kind.to_numpy(dtype=np.int8) == 0]
+    submitted = numeric["order_id"][kind == 0]
     if (
         not len(submitted)
         or len(submitted) != len(np.unique(submitted))
@@ -208,30 +233,71 @@ def _prepare_inputs(events: pd.DataFrame) -> tuple[np.ndarray, ...] | None:
     # stock-day here forced virtually every real extract onto the Python
     # fallback despite the kernel's explicit missing-reference branches.
     prices = np.unique(
-        numeric["price_tick"][(kind.to_numpy(dtype=np.int8) == 0) & (numeric["price_tick"] > 0)]
+        numeric["price_tick"][(kind == 0) & (numeric["price_tick"] > 0)]
     ).astype(np.int64, copy=False)
     if not len(prices):
         return None
-    timestamps = events["ts"]
-    if not pd.api.types.is_datetime64_any_dtype(timestamps.dtype):
-        return None
     return (
-        kind.to_numpy(dtype=np.int8),
-        events["formal_view"].astype(str).eq("evidence").to_numpy(dtype=np.bool_),
+        kind,
+        evidence,
         numeric["seq"],
         numeric["event_pos"],
-        timestamps.to_numpy(dtype="datetime64[ns]").astype(
-            np.int64, copy=False
-        ),
+        ts_ns,
         numeric["qty"],
         numeric["price_tick"],
         order_slot,
         bid_slot,
         ask_slot,
-        side.fillna(0).to_numpy(dtype=np.int8),
-        ord_type.fillna(0).to_numpy(dtype=np.int8),
+        side,
+        ord_type,
         order_ids,
         prices,
+    )
+
+
+def _compact_event_arrays(
+    windows: EventWindows,
+    events: pd.DataFrame,
+) -> tuple[
+    np.ndarray,
+    np.ndarray,
+    dict[str, np.ndarray],
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+] | None:
+    block = windows.canonical_block
+    if block is None or block.event_arrays is None:
+        return None
+    positions = block.replay_positions
+    if len(events) != len(positions) or not np.array_equal(
+        events.index.to_numpy(dtype=np.int64, copy=False), positions
+    ):
+        return None
+    arrays = block.event_arrays
+    complete = len(positions) == len(arrays.kind) and np.array_equal(
+        positions, np.arange(len(positions), dtype=np.int64)
+    )
+
+    def select(values: np.ndarray) -> np.ndarray:
+        return values if complete else values[positions]
+
+    numeric = {
+        "seq": select(arrays.seq),
+        "event_pos": select(arrays.event_pos),
+        "qty": select(arrays.qty),
+        "price_tick": select(arrays.price_tick),
+        "order_id": select(arrays.order_id),
+        "bid_id": select(arrays.bid_id),
+        "ask_id": select(arrays.ask_id),
+    }
+    return (
+        select(arrays.kind),
+        select(arrays.evidence),
+        numeric,
+        select(arrays.ts_ns),
+        select(arrays.side),
+        select(arrays.ord_type),
     )
 
 
