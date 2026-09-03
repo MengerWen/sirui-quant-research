@@ -19,6 +19,37 @@ except ImportError:  # pragma: no cover - production environment includes Numba.
 _REQUIRED = ("date", "channel_no", "seq", "code", "ts", "qty")
 
 
+def _stable_radix_order_impl(keys: np.ndarray) -> np.ndarray:
+    order = np.arange(len(keys), dtype=np.int64)
+    temporary = np.empty(len(keys), dtype=np.int64)
+    for shift in (0, 16, 32, 48):
+        counts = np.zeros(1 << 16, dtype=np.int64)
+        for position in order:
+            counts[int((keys[position] >> np.uint64(shift)) & np.uint64(0xFFFF))] += 1
+        total = 0
+        for bucket in range(len(counts)):
+            count = counts[bucket]
+            counts[bucket] = total
+            total += count
+        for position in order:
+            bucket = int(
+                (keys[position] >> np.uint64(shift)) & np.uint64(0xFFFF)
+            )
+            temporary[counts[bucket]] = position
+            counts[bucket] += 1
+        swap = order
+        order = temporary
+        temporary = swap
+    return order
+
+
+_stable_radix_order = (
+    njit(cache=True, nogil=True)(_stable_radix_order_impl)
+    if njit is not None
+    else _stable_radix_order_impl
+)
+
+
 @dataclass(frozen=True)
 class SequenceLayout:
     codes: np.ndarray
@@ -78,7 +109,20 @@ def prepare_sequence_layout(
         np.int32, copy=False
     )
     sequences = frame["seq"].to_numpy(dtype=np.int64, copy=False)
-    order = np.lexsort((source_positions, sequences, channel_ids, date_ids))
+    sequence_min = int(sequences.min()) if size else 0
+    sequence_span = int(sequences.max()) - sequence_min + 1 if size else 1
+    channel_count = int(channel_ids.max()) + 1 if size else 1
+    major = date_ids.astype(np.uint64) * np.uint64(channel_count) + channel_ids.astype(
+        np.uint64
+    )
+    max_key = int(major.max()) * sequence_span + sequence_span - 1 if size else 0
+    if max_key <= np.iinfo(np.uint64).max:
+        keys = major * np.uint64(sequence_span) + (
+            sequences - sequence_min
+        ).astype(np.uint64)
+        order = _stable_radix_order(keys)
+    else:
+        order = np.lexsort((source_positions, sequences, channel_ids, date_ids))
     ordered_dates = date_ids[order]
     ordered_channels = channel_ids[order]
     changes = np.flatnonzero(

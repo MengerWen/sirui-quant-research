@@ -199,6 +199,21 @@ def test_multiple_sequence_neighbor_widths_match_independent_calls() -> None:
         )
 
 
+def test_sequence_layout_matches_stable_lexicographic_order() -> None:
+    orders = _orders().iloc[[7, 2, 5, 0, 6, 3, 1, 4]].reset_index(drop=True)
+    layout = prepare_sequence_layout(orders)
+    expected = np.lexsort(
+        (
+            np.arange(len(orders), dtype=np.int64),
+            orders["seq"].to_numpy(dtype=np.int64),
+            pd.factorize(orders["channel_no"], sort=True)[0],
+            pd.factorize(orders["date"], sort=True)[0],
+        )
+    )
+
+    np.testing.assert_array_equal(layout.source_positions, expected)
+
+
 def test_sequence_neighbor_counts_match_direct_distinct_window_scan() -> None:
     rng = np.random.default_rng(20260903)
     size = 300
