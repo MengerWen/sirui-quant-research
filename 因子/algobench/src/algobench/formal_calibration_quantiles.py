@@ -63,7 +63,7 @@ class WeightedSupportRun:
 
     @property
     def total_weight(self) -> float:
-        return math.fsum(sorted(float(value) for value in self.weights))
+        return math.fsum(float(value) for value in self.weights)
 
     def to_artifact(self, *, weight_level: str) -> dict[str, object]:
         if not weight_level:

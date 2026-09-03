@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from datetime import date
 from functools import partial
 import hashlib
@@ -448,12 +448,51 @@ def merge_worker_payloads(
     no_evidence_codes: Sequence[str],
 ) -> dict[str, object]:
     ordered = sorted(payloads, key=lambda row: str(row["code"]))
-    supports: dict[str, object] = {}
+    support_runs = {
+        support_id: tuple(
+            _decode_support(row["supports"][support_id]) for row in ordered
+        )
+        for support_id in SUPPORT_IDS
+    }
+    grouped_runs: dict[str, dict[str, tuple[WeightedSupportRun, ...]]] = {}
+    for support_id in GROUPED_SUPPORT_IDS:
+        by_group: dict[str, list[WeightedSupportRun]] = {}
+        for row in ordered:
+            raw = row.get("grouped_supports", {}).get(support_id, {})
+            for key, artifact in raw.items():
+                by_group.setdefault(str(key), []).append(_decode_support(artifact))
+        grouped_runs[support_id] = {
+            key: tuple(runs) for key, runs in sorted(by_group.items())
+        }
+
+    jobs = [
+        ("support", support_id, "", runs)
+        for support_id, runs in support_runs.items()
+    ] + [
+        ("grouped", support_id, key, runs)
+        for support_id, by_group in grouped_runs.items()
+        for key, runs in by_group.items()
+    ]
+
+    def merge_job(job):
+        kind, support_id, key, runs = job
+        return kind, support_id, key, merge_equal_stock_days(runs)
+
+    merge_workers = min(8, max(1, len(jobs)))
+    with ThreadPoolExecutor(max_workers=merge_workers) as executor:
+        merged_jobs = list(executor.map(merge_job, jobs))
+    merged_by_key = {
+        (kind, support_id, key): run
+        for kind, support_id, key, run in merged_jobs
+    }
+    supports: dict[str, object] = {
+        support_id: merged_by_key[("support", support_id, "")]
+        for support_id in SUPPORT_IDS
+    }
     coverage: dict[str, object] = {}
     for support_id in SUPPORT_IDS:
-        runs = [_decode_support(row["supports"][support_id]) for row in ordered]
-        merged = merge_equal_stock_days(runs)
-        supports[support_id] = merged
+        runs = support_runs[support_id]
+        merged = supports[support_id]
         coverage[support_id] = {
             "collector_status": "complete",
             "eligible_stock_days": sum(run.eligible_observations > 0 for run in runs),
@@ -462,17 +501,13 @@ def merge_worker_payloads(
             - sum(run.eligible_observations > 0 for run in runs),
             "empty_fail_closed": merged.eligible_observations == 0,
         }
-    grouped: dict[str, object] = {}
-    for support_id in GROUPED_SUPPORT_IDS:
-        by_group: dict[str, list[WeightedSupportRun]] = {}
-        for row in ordered:
-            raw = row.get("grouped_supports", {}).get(support_id, {})
-            for key, artifact in raw.items():
-                by_group.setdefault(str(key), []).append(_decode_support(artifact))
-        grouped[support_id] = {
-            key: merge_equal_stock_days(runs)
-            for key, runs in sorted(by_group.items())
+    grouped: dict[str, object] = {
+        support_id: {
+            key: merged_by_key[("grouped", support_id, key)]
+            for key in grouped_runs[support_id]
         }
+        for support_id in GROUPED_SUPPORT_IDS
+    }
     row_totals = {
         name: sum(int(row["rows"][name]) for row in ordered)
         for name in ("order", "trade", "cancel", "events")
