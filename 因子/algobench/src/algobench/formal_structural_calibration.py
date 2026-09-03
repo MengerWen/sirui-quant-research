@@ -286,31 +286,6 @@ def build_f40_trade_episodes(
     episode_wall_seconds: float,
     episode_event_gap: int,
 ) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
-    trades: list[dict[str, object]] = []
-    for order in lifecycle.itertuples(index=False):
-        if str(order.ord_type).strip().upper() != "L":
-            continue
-        for position, event in enumerate(order.trade_events if isinstance(order.trade_events, list) else []):
-            aggressor = event.get("formal_aggressor_order_id")
-            if event.get("formal_aggressor_determined") is True and aggressor == int(order.order_id):
-                continue
-            timestamp = pd.Timestamp(event.get("ts"))
-            price = float(event.get("price_tick", order.submit_price_tick))
-            quantity = float(event.get("qty", 0.0))
-            sequence = int(event.get("seq"))
-            if pd.isna(timestamp) or not np.isfinite(price) or price <= 0.0 or quantity <= 0.0:
-                continue
-            trades.append(
-                {
-                    "order_id": int(order.order_id),
-                    "side": str(order.side),
-                    "price_tick": price,
-                    "trade_ts": timestamp,
-                    "trade_seq": sequence,
-                    "trade_identity": str(event.get("trade_id", f"{order.order_id}:{sequence}:{position}")),
-                    "qty": quantity,
-                }
-            )
     columns = (
         "episode_id",
         "order_id",
@@ -320,55 +295,147 @@ def build_f40_trade_episodes(
         "end_seq",
         "consumed_qty",
     )
-    if not trades:
+    limit_orders = lifecycle.loc[
+        lifecycle["ord_type"].astype(str).str.strip().str.upper().eq("L"),
+        ["order_id", "side", "submit_price_tick", "trade_events"],
+    ]
+    trade_lists = [
+        value if isinstance(value, list) else []
+        for value in limit_orders["trade_events"].to_numpy(dtype=object, copy=False)
+    ]
+    lengths = np.fromiter((len(value) for value in trade_lists), dtype=np.int64)
+    if not np.any(lengths):
         return pd.DataFrame(columns=columns), np.empty(0), np.empty(0)
-    frame = pd.DataFrame(trades).drop_duplicates("trade_identity", keep="first").sort_values(
-        ["order_id", "price_tick", "trade_ts", "trade_seq", "trade_identity"], kind="mergesort"
+    events = [event for values in trade_lists for event in values]
+    parent_positions = np.repeat(np.arange(len(limit_orders), dtype=np.int64), lengths)
+    local_positions = np.arange(len(events), dtype=np.int64) - np.repeat(
+        np.cumsum(lengths, dtype=np.int64) - lengths, lengths
     )
-    wall_samples: list[float] = []
-    event_samples: list[float] = []
-    episodes: list[dict[str, object]] = []
-    episode_id = 0
-    for (_, _), group in frame.groupby(["order_id", "price_tick"], sort=True):
-        current: dict[str, object] | None = None
-        for row in group.itertuples(index=False):
-            if current is None:
-                current = {
-                    "episode_id": episode_id,
-                    "order_id": int(row.order_id),
-                    "side": str(row.side),
-                    "price_tick": float(row.price_tick),
-                    "end_ts": pd.Timestamp(row.trade_ts),
-                    "end_seq": int(row.trade_seq),
-                    "consumed_qty": float(row.qty),
-                }
-                episode_id += 1
-                continue
-            wall = (pd.Timestamp(row.trade_ts) - pd.Timestamp(current["end_ts"])).total_seconds()
-            event_gap = int(row.trade_seq) - int(current["end_seq"])
-            if wall > 0.0:
-                wall_samples.append(wall)
-            if event_gap > 0:
-                event_samples.append(float(event_gap))
-            if 0.0 <= wall <= episode_wall_seconds and 0 <= event_gap <= episode_event_gap:
-                current["end_ts"] = pd.Timestamp(row.trade_ts)
-                current["end_seq"] = int(row.trade_seq)
-                current["consumed_qty"] = float(current["consumed_qty"]) + float(row.qty)
-            else:
-                episodes.append(current)
-                current = {
-                    "episode_id": episode_id,
-                    "order_id": int(row.order_id),
-                    "side": str(row.side),
-                    "price_tick": float(row.price_tick),
-                    "end_ts": pd.Timestamp(row.trade_ts),
-                    "end_seq": int(row.trade_seq),
-                    "consumed_qty": float(row.qty),
-                }
-                episode_id += 1
-        if current is not None:
-            episodes.append(current)
-    return pd.DataFrame(episodes, columns=columns), positive_values(wall_samples), positive_values(event_samples)
+    order_ids = pd.to_numeric(
+        limit_orders["order_id"], errors="raise"
+    ).to_numpy(dtype=np.int64)[parent_positions]
+    sides = limit_orders["side"].astype(str).to_numpy(copy=False)[parent_positions]
+    submit_prices = pd.to_numeric(
+        limit_orders["submit_price_tick"], errors="coerce"
+    ).to_numpy(dtype=np.float64, na_value=np.nan)[parent_positions]
+    passive = np.fromiter(
+        (
+            not (
+                event.get("formal_aggressor_determined") is True
+                and event.get("formal_aggressor_order_id") == int(order_id)
+            )
+            for event, order_id in zip(events, order_ids, strict=True)
+        ),
+        dtype=bool,
+        count=len(events),
+    )
+    timestamps = pd.to_datetime(
+        [event.get("ts") for event in events], errors="coerce"
+    )
+    prices = np.fromiter(
+        (
+            float(event.get("price_tick", submit_price))
+            for event, submit_price in zip(events, submit_prices, strict=True)
+        ),
+        dtype=np.float64,
+        count=len(events),
+    )
+    quantities = np.fromiter(
+        (float(event.get("qty", 0.0)) for event in events),
+        dtype=np.float64,
+        count=len(events),
+    )
+    sequences = np.fromiter(
+        (int(event.get("seq")) for event in events),
+        dtype=np.int64,
+        count=len(events),
+    )
+    identities = np.asarray(
+        [
+            str(
+                event.get(
+                    "trade_id",
+                    f"{order_id}:{sequence}:{position}",
+                )
+            )
+            for event, order_id, sequence, position in zip(
+                events, order_ids, sequences, local_positions, strict=True
+            )
+        ],
+        dtype=object,
+    )
+    valid = (
+        passive
+        & ~timestamps.isna()
+        & np.isfinite(prices)
+        & (prices > 0.0)
+        & np.isfinite(quantities)
+        & (quantities > 0.0)
+    )
+    if not np.any(valid):
+        return pd.DataFrame(columns=columns), np.empty(0), np.empty(0)
+    frame = pd.DataFrame(
+        {
+            "order_id": order_ids[valid],
+            "side": sides[valid],
+            "price_tick": prices[valid],
+            "trade_ts": timestamps[valid],
+            "trade_seq": sequences[valid],
+            "trade_identity": identities[valid],
+            "qty": quantities[valid],
+        }
+    ).drop_duplicates("trade_identity", keep="first").sort_values(
+        ["order_id", "price_tick", "trade_ts", "trade_seq", "trade_identity"], kind="mergesort"
+    ).reset_index(drop=True)
+    order_array = frame["order_id"].to_numpy(dtype=np.int64, copy=False)
+    price_array = frame["price_tick"].to_numpy(dtype=np.float64, copy=False)
+    timestamp_array = frame["trade_ts"].to_numpy(
+        dtype="datetime64[ns]", copy=False
+    ).astype(np.int64)
+    sequence_array = frame["trade_seq"].to_numpy(dtype=np.int64, copy=False)
+    same_group = np.zeros(len(frame), dtype=bool)
+    same_group[1:] = (
+        (order_array[1:] == order_array[:-1])
+        & (price_array[1:] == price_array[:-1])
+    )
+    wall = np.zeros(len(frame), dtype=np.float64)
+    wall_microseconds = (
+        timestamp_array[1:] - timestamp_array[:-1]
+    ) // 1_000
+    wall[1:] = (
+        (wall_microseconds // 1_000_000).astype(np.float64)
+        + (wall_microseconds % 1_000_000).astype(np.float64) / 1e6
+    )
+    event_gap = np.zeros(len(frame), dtype=np.int64)
+    event_gap[1:] = sequence_array[1:] - sequence_array[:-1]
+    adjacent = same_group
+    wall_samples = positive_values(wall[adjacent])
+    event_samples = positive_values(event_gap[adjacent].astype(np.float64))
+    continues = (
+        adjacent
+        & (wall >= 0.0)
+        & (wall <= episode_wall_seconds)
+        & (event_gap >= 0)
+        & (event_gap <= episode_event_gap)
+    )
+    starts = np.flatnonzero(~continues)
+    ends = np.concatenate((starts[1:] - 1, np.asarray([len(frame) - 1])))
+    consumed = np.add.reduceat(
+        frame["qty"].to_numpy(dtype=np.float64, copy=False), starts
+    )
+    episodes = pd.DataFrame(
+        {
+            "episode_id": np.arange(len(starts), dtype=np.int64),
+            "order_id": order_array[starts],
+            "side": frame["side"].to_numpy(copy=False)[starts],
+            "price_tick": price_array[starts],
+            "end_ts": frame["trade_ts"].to_numpy(copy=False)[ends],
+            "end_seq": sequence_array[ends],
+            "consumed_qty": consumed,
+        },
+        columns=columns,
+    )
+    return episodes, wall_samples, event_samples
 
 
 def _ragged_window_pairs(
@@ -794,27 +861,82 @@ def global_positive_matching(
     return frame.iloc[selected].sort_values(tie_columns, kind="mergesort").reset_index(drop=True)
 
 
-def matching_path_lengths(matches: pd.DataFrame) -> np.ndarray:
-    if matches.empty:
+def matching_path_lengths(
+    matches: pd.DataFrame,
+    episodes: pd.DataFrame,
+) -> np.ndarray:
+    if matches.empty or episodes.empty:
         return np.empty(0, dtype=np.float64)
-    episode_by_order = dict(zip(matches["replacement_order_id"], matches["episode_id"], strict=False))
-    successor = dict(zip(matches["episode_id"], matches["replacement_order_id"], strict=False))
-    predecessor = {episode_by_order[order]: episode for episode, order in successor.items() if order in episode_by_order}
-    roots = [episode for episode in successor if episode not in predecessor]
+    episode_orders = dict(
+        zip(
+            pd.to_numeric(episodes["episode_id"], errors="raise").astype(np.int64),
+            pd.to_numeric(episodes["order_id"], errors="raise").astype(np.int64),
+            strict=True,
+        )
+    )
+    matched_episodes = pd.to_numeric(
+        matches["episode_id"], errors="raise"
+    ).to_numpy(dtype=np.int64)
+    if any(int(episode) not in episode_orders for episode in matched_episodes):
+        raise ValueError("matched F40 episode is absent from the episode table")
+    sources = np.fromiter(
+        (episode_orders[int(episode)] for episode in matched_episodes),
+        dtype=np.int64,
+        count=len(matched_episodes),
+    )
+    targets = pd.to_numeric(
+        matches["replacement_order_id"], errors="raise"
+    ).to_numpy(dtype=np.int64)
+    parent: dict[int, int] = {}
+
+    def find(value: int) -> int:
+        parent.setdefault(value, value)
+        while parent[value] != value:
+            parent[value] = parent[parent[value]]
+            value = parent[value]
+        return value
+
+    for source, target in zip(sources, targets, strict=True):
+        left = find(int(source))
+        right = find(int(target))
+        if left != right:
+            parent[max(left, right)] = min(left, right)
+    components: dict[int, list[int]] = {}
+    for position, source in enumerate(sources):
+        components.setdefault(find(int(source)), []).append(position)
     lengths: list[float] = []
-    for root in sorted(roots):
-        length = 0
-        current = root
-        seen: set[int] = set()
-        while current in successor and current not in seen:
-            seen.add(current)
-            length += 1
-            order = successor[current]
-            if order not in episode_by_order:
-                break
-            current = episode_by_order[order]
-        if length:
-            lengths.append(float(length))
+    for positions in components.values():
+        incoming: dict[int, int] = {}
+        outgoing: dict[int, int] = {}
+        successor: dict[int, int] = {}
+        nodes: set[int] = set()
+        for position in positions:
+            source = int(sources[position])
+            target = int(targets[position])
+            nodes.update((source, target))
+            outgoing[source] = outgoing.get(source, 0) + 1
+            incoming[target] = incoming.get(target, 0) + 1
+            successor[source] = target
+        if (
+            len(positions) != len(nodes) - 1
+            or any(count > 1 for count in incoming.values())
+            or any(count > 1 for count in outgoing.values())
+        ):
+            continue
+        roots = [node for node in nodes if incoming.get(node, 0) == 0]
+        tails = [node for node in nodes if outgoing.get(node, 0) == 0]
+        if len(roots) != 1 or len(tails) != 1:
+            continue
+        current = roots[0]
+        visited: set[int] = set()
+        transitions = 0
+        while current in successor and current not in visited:
+            visited.add(current)
+            current = successor[current]
+            transitions += 1
+        visited.add(current)
+        if visited == nodes and transitions > 0:
+            lengths.append(float(transitions))
     return positive_values(lengths)
 
 
@@ -1197,7 +1319,7 @@ def collect_structural_calibration_observations(
         "f40.search_gap_seconds": anchors["wall"],
         "f40.search_gap_events": anchors["event"],
         "f40.price_distance_ticks": anchors["price"],
-        "f40.path_transitions": matching_path_lengths(matches),
+        "f40.path_transitions": matching_path_lengths(matches, episodes),
         "lambda40.best_W": best_w,
         "lambda42.best_R": f42,
         "f85.two_sided_best_depth": two_sided_best_depth(order_prestate),

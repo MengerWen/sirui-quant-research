@@ -20,6 +20,7 @@ from algobench.formal_structural_calibration import (
     complete_v32,
     f16_priority_raw_observations,
     global_positive_matching,
+    matching_path_lengths,
     p03_depletions,
     simple_path_bottlenecks,
     two_sided_best_depth,
@@ -132,6 +133,35 @@ def test_f40_episodes_use_consumed_qty_and_skip_unrelated_successor() -> None:
     assert set(candidates["replacement_order_id"]) == {2, 3}
     best = candidates.sort_values("W", ascending=False).iloc[0]
     assert best["replacement_order_id"] == 3
+
+
+def test_f40_episode_wall_samples_keep_timestamp_total_seconds_semantics() -> None:
+    start = pd.Timestamp("2026-04-22 09:30:00")
+    lifecycle = pd.DataFrame(
+        {
+            "order_id": [1],
+            "side": ["B"],
+            "ord_type": ["L"],
+            "submit_price_tick": [100.0],
+            "trade_events": [[
+                {"seq": 10, "ts": start, "qty": 1.0, "price_tick": 100.0},
+                {
+                    "seq": 11,
+                    "ts": start + pd.Timedelta(microseconds=1_848_000),
+                    "qty": 1.0,
+                    "price_tick": 100.0,
+                },
+            ]],
+        }
+    )
+
+    _, wall, _ = build_f40_trade_episodes(
+        lifecycle,
+        episode_wall_seconds=3.11,
+        episode_event_gap=10,
+    )
+
+    assert wall[0] == pd.Timedelta(microseconds=1_848_000).total_seconds()
 
 
 def test_ragged_window_pairs_preserve_each_bounded_interval() -> None:
@@ -384,6 +414,43 @@ def test_compact_matching_solves_independent_side_slices_separately(
 
     pd.testing.assert_frame_equal(actual, expected)
     assert solve_calls == 2
+
+
+def test_matching_path_lengths_follow_replacement_orders_into_later_episodes() -> None:
+    episodes = pd.DataFrame(
+        {
+            "episode_id": [10, 11, 12],
+            "order_id": [1, 2, 3],
+        }
+    )
+    matches = pd.DataFrame(
+        {
+            "episode_id": [10, 11, 12],
+            "replacement_order_id": [2, 3, 4],
+        }
+    )
+
+    np.testing.assert_array_equal(
+        matching_path_lengths(matches, episodes),
+        np.asarray([3.0]),
+    )
+
+
+def test_matching_path_lengths_reject_order_level_branches() -> None:
+    episodes = pd.DataFrame(
+        {
+            "episode_id": [10, 11, 12],
+            "order_id": [1, 2, 2],
+        }
+    )
+    matches = pd.DataFrame(
+        {
+            "episode_id": [10, 11, 12],
+            "replacement_order_id": [2, 3, 4],
+        }
+    )
+
+    assert matching_path_lengths(matches, episodes).size == 0
 
 
 def test_f42_skips_orders_with_missing_prestate_quotes() -> None:

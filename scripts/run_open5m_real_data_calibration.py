@@ -259,6 +259,12 @@ def audit_scratch_files(scratch_root: Path) -> dict[str, object]:
     }
 
 
+def cleanup_completed_scheduler_checkpoint(scratch_root: Path) -> None:
+    (scratch_root.resolve() / "scheduler_progress.checkpoint.json").unlink(
+        missing_ok=True
+    )
+
+
 def _git_revision() -> str:
     return subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, text=True
@@ -448,6 +454,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         progress_hot_path=hot_root / "progress.jsonl",
         progress_checkpoint_interval_seconds=30.0,
     )
+    cleanup_completed_scheduler_checkpoint(args.scratch_root)
     if any(hot_root.iterdir()):
         raise RuntimeError("scheduler left hot progress files behind")
     hot_root.rmdir()

@@ -216,6 +216,21 @@ def test_scratch_orphans_are_reported_not_silently_accepted(tmp_path: Path) -> N
     assert inventory["orphan_files"] == ["orphan.bin"]
 
 
+def test_completed_scheduler_checkpoint_is_removed_without_touching_other_files(
+    tmp_path: Path,
+) -> None:
+    runner = _load()
+    checkpoint = tmp_path / "scheduler_progress.checkpoint.json"
+    checkpoint.write_text("{}", encoding="utf-8")
+    retained = tmp_path / "scheduler_progress.jsonl"
+    retained.write_text("{}\n", encoding="utf-8")
+
+    runner.cleanup_completed_scheduler_checkpoint(tmp_path)
+
+    assert not checkpoint.exists()
+    assert retained.exists()
+
+
 def test_cli_matches_guarded_launcher_contract() -> None:
     runner = _load()
     args = runner.parse_args(
