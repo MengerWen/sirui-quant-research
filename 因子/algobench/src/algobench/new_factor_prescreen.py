@@ -709,25 +709,25 @@ def _best_price_null_histogram_kernel_impl(
     result = np.zeros((len(seeds), 10), dtype=np.int64)
     for replicate in prange(len(seeds)):
         np.random.seed(int(seeds[replicate]))
-        shifted_best = grouped_best_ticks.copy()
+        available_best = grouped_best_ticks.copy()
         for group_position in range(len(group_offsets) - 1):
             start = int(group_offsets[group_position])
             end = int(group_offsets[group_position + 1])
-            for position in range(end - 1, start, -1):
-                other = np.random.randint(start, position + 1)
-                temporary = shifted_best[position]
-                shifted_best[position] = shifted_best[other]
-                shifted_best[other] = temporary
-        for position in range(len(shifted_best)):
-            if not eligible_base[position]:
-                continue
-            best = shifted_best[position]
-            if not np.isfinite(best) or best <= 0:
-                continue
-            price = price_ticks[position]
-            distance = best - price if sides[position] == 0 else price - best
-            if distance >= min_distance_ticks:
-                result[replicate, int(price) % 10] += 1
+            sampled = start
+            for position in range(start, end):
+                if not eligible_base[position]:
+                    continue
+                other = np.random.randint(sampled, end)
+                best = available_best[other]
+                available_best[other] = available_best[sampled]
+                available_best[sampled] = best
+                sampled += 1
+                if not np.isfinite(best) or best <= 0:
+                    continue
+                price = price_ticks[position]
+                distance = best - price if sides[position] == 0 else price - best
+                if distance >= min_distance_ticks:
+                    result[replicate, int(price) % 10] += 1
     return result
 
 

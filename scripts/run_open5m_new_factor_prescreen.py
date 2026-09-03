@@ -84,7 +84,6 @@ from algobench.prescreen_cuda import (  # noqa: E402
     CudaPairLayout,
     circular_shift_pair_null_histograms_cuda,
     initialize_cuda,
-    local_best_price_null_histograms_cuda,
     local_repair_null_histograms_cuda,
     pair_actual_histogram_cuda,
     prepare_cuda_pair_layout,
@@ -534,15 +533,16 @@ def _align_order_prestate(
 
 def _build_code_prescreen_artifacts(
     raw_frames: tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame],
-    normalized_orders: pd.DataFrame,
     *,
+    day: str,
     window_spec: object,
-) -> tuple[pd.DataFrame, pd.DataFrame]:
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    normalized_orders = _normalize_orders([raw_frames[0]], day)
     prestate, geometry = _build_code_artifacts(
         raw_frames, window_spec=window_spec
     )
     if prestate.empty:
-        return pd.DataFrame(), pd.DataFrame()
+        return normalized_orders, pd.DataFrame(), pd.DataFrame()
     c14_input = _align_order_prestate(normalized_orders, prestate).loc[
         :,
         [
@@ -575,7 +575,7 @@ def _build_code_prescreen_artifacts(
         if not geometry.empty
         else pd.DataFrame()
     )
-    return c14_input, geometry
+    return normalized_orders, c14_input, geometry
 
 
 def _c1_actual(
@@ -821,20 +821,12 @@ def _null_diagnostics(
         flush=True,
     )
     substage_started = time.monotonic()
-    if isinstance(pair_layout, CudaPairLayout):
-        best_price_histograms = local_best_price_null_histograms_cuda(
-            c14_input,
-            seeds=seeds,
-            block_ms=int(c14["local_time_block_ms"]),
-            min_distance_ticks=int(c14["min_distance_ticks"]),
-        )
-    else:
-        best_price_histograms = local_best_price_null_histograms(
-            c14_input,
-            seeds=seeds,
-            block_ms=int(c14["local_time_block_ms"]),
-            min_distance_ticks=int(c14["min_distance_ticks"]),
-        )
+    best_price_histograms = local_best_price_null_histograms(
+        c14_input,
+        seeds=seeds,
+        block_ms=int(c14["local_time_block_ms"]),
+        min_distance_ticks=int(c14["min_distance_ticks"]),
+    )
     matrices[("C1.4", "local_time_shift_within_strata")].extend(
         best_price_histograms
     )
@@ -1049,7 +1041,6 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         REPO_ROOT
         / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
     )
-    orders_parts: list[pd.DataFrame] = []
     artifact_futures = []
     resources = performance["resources"]
     workers = int(resources["replay_workers"])
@@ -1079,14 +1070,11 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             ):
                 raw_frames = (raw_code.order, raw_code.trade, raw_code.cancel)
                 raw_rows += sum(len(frame) for frame in raw_frames)
-                normalized = _normalize_orders([raw_code.order], args.date)
-                if not normalized.empty:
-                    orders_parts.append(normalized)
                 artifact_futures.append(
                     executor.submit(
                         _build_code_prescreen_artifacts,
                         raw_frames,
-                        normalized,
+                        day=args.date,
                         window_spec=specs.factor_windows["open5m_v1"],
                     )
                 )
@@ -1094,6 +1082,8 @@ def run(args: argparse.Namespace) -> dict[str, object]:
 
         with recorder.stage("parse_normalize") as counts:
             counts["input_rows"] = recorder.metrics[-1].output_rows
+            parts = [future.result() for future in artifact_futures]
+            orders_parts = [part[0] for part in parts if not part[0].empty]
             orders = (
                 pd.concat(orders_parts, ignore_index=True)
                 if orders_parts
@@ -1106,9 +1096,8 @@ def run(args: argparse.Namespace) -> dict[str, object]:
 
         with recorder.stage("shared_lifecycle_prestate") as counts:
             counts["input_rows"] = recorder.metrics[0].output_rows
-            parts = [future.result() for future in artifact_futures]
-            c14_parts = [part[0] for part in parts if not part[0].empty]
-            geometry_parts = [part[1] for part in parts if not part[1].empty]
+            c14_parts = [part[1] for part in parts if not part[1].empty]
+            geometry_parts = [part[2] for part in parts if not part[2].empty]
             c14_input = (
                 pd.concat(c14_parts, ignore_index=True)
                 if c14_parts
