@@ -740,6 +740,7 @@ class StructuralCalibrationConsumer:
             ),
             normalize_replay_seconds=normalize_replay_seconds,
             collect_seconds=collect_seconds,
+            collector_phase_seconds=dict(observations.telemetry.collector_seconds),
             artifact_phase_seconds=dict(artifacts.phase_seconds),
         )
         return ConsumerOutput(artifact_paths=(), payload=payload)

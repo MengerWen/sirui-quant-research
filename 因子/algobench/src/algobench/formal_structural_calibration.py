@@ -781,18 +781,28 @@ def collect_structural_calibration_observations(
     """Collect and reduce all nine groups from one causal replay."""
 
     started = time.perf_counter()
+    phase: dict[str, float] = {}
     lifecycle = getattr(replay, "lifecycle")
     event_prestate = getattr(replay, "event_prestate")
     order_prestate = getattr(replay, "order_prestate")
+    mark = time.perf_counter()
     edges = _scored_local_best_edges(replay, parameters)
+    phase["edge_reduction"] = time.perf_counter() - mark
     cancel_prestate = event_prestate[event_prestate["event_leg"].astype(str).eq("cancel")]
+    mark = time.perf_counter()
     queue, price, _ = f16_priority_raw_observations(edges, cancel_prestate, order_prestate)
+    phase["f16"] = time.perf_counter() - mark
+    mark = time.perf_counter()
     episodes, episode_wall, episode_events = build_f40_trade_episodes(
         lifecycle,
         episode_wall_seconds=parameters.f40_episode_wall_seconds,
         episode_event_gap=parameters.f40_episode_event_gap,
     )
+    phase["f40_episodes"] = time.perf_counter() - mark
+    mark = time.perf_counter()
     f40_candidates, anchors = build_f40_candidates(episodes, lifecycle, parameters)
+    phase["f40_candidates"] = time.perf_counter() - mark
+    mark = time.perf_counter()
     best_w = best_positive_per_anchor(f40_candidates, anchor="episode_id", value="W")
     matches = global_positive_matching(
         f40_candidates,
@@ -801,9 +811,16 @@ def collect_structural_calibration_observations(
         value="W",
         penalty=parameters.lambda40,
     )
+    phase["f40_matching"] = time.perf_counter() - mark
     rows = event_prestate.sort_values("event_pos", kind="mergesort").drop_duplicates("event_pos", keep="first")
     bid_depth = positive_values(pd.to_numeric(rows["bid_depth_topn_pre"], errors="coerce"))
     ask_depth = positive_values(pd.to_numeric(rows["ask_depth_topn_pre"], errors="coerce"))
+    mark = time.perf_counter()
+    f42 = _f42_best_responses(replay, edges, parameters)
+    phase["f42"] = time.perf_counter() - mark
+    mark = time.perf_counter()
+    depletion = p03_depletions(event_prestate)
+    phase["p03"] = time.perf_counter() - mark
     raw: dict[str, np.ndarray] = {
         "f16.queue_improvement_ratio": positive_values(queue),
         "f16.price_priority_ticks": positive_values(price),
@@ -815,14 +832,16 @@ def collect_structural_calibration_observations(
         "f40.price_distance_ticks": anchors["price"],
         "f40.path_transitions": matching_path_lengths(matches),
         "lambda40.best_W": best_w,
-        "lambda42.best_R": _f42_best_responses(replay, edges, parameters),
+        "lambda42.best_R": f42,
         "f85.two_sided_best_depth": two_sided_best_depth(order_prestate),
         "lambda_RV.v32": complete_v32(event_prestate),
         "z12.bid_top5_depth": bid_depth,
         "z12.ask_top5_depth": ask_depth,
-        "p03.depletion": p03_depletions(event_prestate),
+        "p03.depletion": depletion,
     }
+    mark = time.perf_counter()
     supports = {name: reduce_stock_day(values) for name, values in raw.items()}
+    phase["support_reduction"] = time.perf_counter() - mark
     group = metadata.full_group
     grouped = {
         name: MappingProxyType({group: run})
@@ -843,7 +862,9 @@ def collect_structural_calibration_observations(
         coverage=MappingProxyType(coverage),
         telemetry=StockDayTelemetry(
             replay_count=1,
-            collector_seconds=MappingProxyType({"total": time.perf_counter() - started}),
+            collector_seconds=MappingProxyType(
+                {**phase, "total": time.perf_counter() - started}
+            ),
             input_rows=MappingProxyType(
                 {
                     "normalized_events": int(len(normalized_events)),
