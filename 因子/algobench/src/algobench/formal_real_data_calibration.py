@@ -715,7 +715,7 @@ class StructuralCalibrationConsumer:
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput, update_worker_progress
 
-        from .data import events_from_tables
+        from .data import build_event_stream_from_tables
         from .formal_artifact_graph import Artifact
         from .formal_engine import build_shared_artifacts
         from .formal_impacts import build_f42_bbo_impacts
@@ -730,13 +730,11 @@ class StructuralCalibrationConsumer:
         ):
             assert_szse_extracted_frame(frame, expected_code=item.code, table=table_name)
         normalize_started = time.perf_counter()
-        events = events_from_tables(
+        events = build_event_stream_from_tables(
             item.order,
             item.trade,
             item.cancel,
             self.cfg,
-            continuous_only=False,
-            passthrough_vendor_side=True,
         )
         pair_reducer = _structural_pair_reducer_sink(self.parameters)
         artifacts = build_shared_artifacts(

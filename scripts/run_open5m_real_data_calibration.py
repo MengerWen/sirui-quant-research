@@ -612,6 +612,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         data_time_upper_bound=f"{args.date} 09:35:00",
         columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
         table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
+        order_by_code_only=True,
     )
     setup_seconds = time.perf_counter() - setup_started
     scheduler_started = time.perf_counter()

@@ -65,6 +65,7 @@ def test_v2_config_contains_exactly_nine_parameter_groups() -> None:
     source = SCRIPT.read_text(encoding="utf-8")
     assert "CalibrationStageAConsumer" not in source
     assert "FormalFactorEngine" not in source
+    assert "order_by_code_only=True" in source
 
 
 @pytest.mark.parametrize(

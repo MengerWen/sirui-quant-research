@@ -63,7 +63,7 @@ class WeightedSupportRun:
 
     @property
     def total_weight(self) -> float:
-        return math.fsum(float(value) for value in self.weights)
+        return math.fsum(map(float, self.weights))
 
     def to_artifact(self, *, weight_level: str) -> dict[str, object]:
         if not weight_level:
@@ -107,14 +107,20 @@ def _rle(values: np.ndarray, weights: np.ndarray, eligible: int) -> WeightedSupp
     order = np.argsort(values, kind="mergesort")
     ordered_values = values[order]
     ordered_weights = weights[order]
-    unique, starts = np.unique(ordered_values, return_index=True)
-    grouped = np.asarray(
-        [
-            math.fsum(sorted(float(value) for value in ordered_weights[start:stop]))
-            for start, stop in zip(starts, (*starts[1:], len(ordered_values)), strict=True)
-        ],
-        dtype=np.float64,
+    unique, starts, counts = np.unique(
+        ordered_values,
+        return_index=True,
+        return_counts=True,
     )
+    grouped = np.empty(len(unique), dtype=np.float64)
+    single = counts == 1
+    grouped[single] = ordered_weights[starts[single]]
+    for position in np.flatnonzero(~single):
+        start = int(starts[position])
+        stop = start + int(counts[position])
+        grouped[position] = math.fsum(
+            sorted(float(value) for value in ordered_weights[start:stop])
+        )
     return WeightedSupportRun(unique, grouped, eligible)
 
 

@@ -95,6 +95,25 @@ def events_from_tables(
     )
 
 
+def build_event_stream_from_tables(
+    order: pd.DataFrame,
+    trade: pd.DataFrame,
+    cancel: pd.DataFrame,
+    cfg: BenchConfig,
+) -> pd.DataFrame:
+    """Build the raw merged stream when the caller will canonicalize it once."""
+
+    ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
+    from snapshot.events import build_event_stream
+
+    return build_event_stream(
+        order,
+        trade,
+        cancel,
+        price_scale=int(cfg.raw["runtime"].get("price_scale", 10000)),
+    )
+
+
 def build_lifecycle(events: pd.DataFrame, cfg: BenchConfig | None = None) -> pd.DataFrame:
     if cfg is not None:
         ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)

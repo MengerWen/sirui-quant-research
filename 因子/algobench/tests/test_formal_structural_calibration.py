@@ -809,9 +809,22 @@ def test_f42_reduces_repeated_shocks_to_the_best_response() -> None:
     )
 
     actual = np.sort(_f42_best_responses(replay, edges, parameters))
+    preordered_impacts = impacts.copy()
+    preordered_impacts.attrs["source_side_order_proven"] = True
+    preordered = np.sort(
+        _f42_best_responses(
+            SimpleNamespace(
+                lifecycle=lifecycle,
+                market_impacts=preordered_impacts,
+            ),
+            edges,
+            parameters,
+        )
+    )
     expected_bid = 0.8 * np.exp(-0.5 * 1.0 - 0.5 * 5.0 / 10.0)
     expected_ask = 0.6 * np.exp(-0.5 * 2.0 - 0.5 * 10.0 / 10.0) * 0.75
     np.testing.assert_allclose(actual, np.sort([expected_bid, expected_ask]))
+    np.testing.assert_array_equal(preordered, actual)
 
 
 def test_f42_interval_reduction_matches_ragged_oracle() -> None:

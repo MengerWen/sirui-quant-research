@@ -1856,43 +1856,77 @@ def _f42_best_responses(
         "opponent_bbo_away_strength",
         "opponent_bbo_toward_strength",
     )
-    for side in np.unique(order_side):
-        selected_columns = [
-            "shock_ts",
-            "shock_seq",
-            *(name for name in strength_columns if name in impacts),
-        ]
-        impact_rows = impacts.loc[
-            impact_sides.eq(str(side)), selected_columns
-        ].copy()
-        if impact_rows.empty:
-            continue
-        impact_rows["_shock_ts"] = pd.to_datetime(
-            impact_rows["shock_ts"], errors="coerce"
+    preordered_impacts = bool(impacts.attrs.get("source_side_order_proven"))
+    if preordered_impacts:
+        impact_side_values = impact_sides.to_numpy(copy=False)
+        impact_ts_values = (
+            pd.to_datetime(impacts["shock_ts"], errors="coerce")
+            .to_numpy(dtype="datetime64[ns]")
+            .astype(np.int64)
         )
-        impact_rows = impact_rows[impact_rows["_shock_ts"].notna()]
-        if impact_rows.empty:
-            continue
-        impact_rows = impact_rows.sort_values(
-            ["_shock_ts", "shock_seq"], kind="mergesort"
-        )
-        shock_ts = impact_rows["_shock_ts"].to_numpy(
-            dtype="datetime64[ns]"
-        ).astype(np.int64)
-        shock_seq = pd.to_numeric(
-            impact_rows["shock_seq"], errors="coerce"
+        impact_seq_values = pd.to_numeric(
+            impacts["shock_seq"], errors="coerce"
         ).to_numpy(dtype=np.float64, na_value=np.nan)
-        strength_parts = []
-        for name in strength_columns:
-            if name in impact_rows:
-                strength_parts.append(
-                    pd.to_numeric(impact_rows[name], errors="coerce").to_numpy(
-                        dtype=np.float64, na_value=np.nan
-                    )
+        strength_parts = [
+            (
+                pd.to_numeric(impacts[name], errors="coerce").to_numpy(
+                    dtype=np.float64, na_value=np.nan
                 )
-            else:
-                strength_parts.append(np.zeros(len(impact_rows), dtype=np.float64))
-        strength_matrix = np.column_stack(strength_parts)
+                if name in impacts
+                else np.zeros(len(impacts), dtype=np.float64)
+            )
+            for name in strength_columns
+        ]
+        impact_strength_matrix = np.column_stack(strength_parts)
+    for side in np.unique(order_side):
+        if preordered_impacts:
+            impact_mask = (impact_side_values == str(side)) & (
+                impact_ts_values != np.iinfo(np.int64).min
+            )
+            if not np.any(impact_mask):
+                continue
+            shock_ts = impact_ts_values[impact_mask]
+            shock_seq = impact_seq_values[impact_mask]
+            strength_matrix = impact_strength_matrix[impact_mask]
+        else:
+            selected_columns = [
+                "shock_ts",
+                "shock_seq",
+                *(name for name in strength_columns if name in impacts),
+            ]
+            impact_rows = impacts.loc[
+                impact_sides.eq(str(side)), selected_columns
+            ].copy()
+            if impact_rows.empty:
+                continue
+            impact_rows["_shock_ts"] = pd.to_datetime(
+                impact_rows["shock_ts"], errors="coerce"
+            )
+            impact_rows = impact_rows[impact_rows["_shock_ts"].notna()]
+            if impact_rows.empty:
+                continue
+            impact_rows = impact_rows.sort_values(
+                ["_shock_ts", "shock_seq"], kind="mergesort"
+            )
+            shock_ts = impact_rows["_shock_ts"].to_numpy(
+                dtype="datetime64[ns]"
+            ).astype(np.int64)
+            shock_seq = pd.to_numeric(
+                impact_rows["shock_seq"], errors="coerce"
+            ).to_numpy(dtype=np.float64, na_value=np.nan)
+            strength_parts = []
+            for name in strength_columns:
+                if name in impact_rows:
+                    strength_parts.append(
+                        pd.to_numeric(impact_rows[name], errors="coerce").to_numpy(
+                            dtype=np.float64, na_value=np.nan
+                        )
+                    )
+                else:
+                    strength_parts.append(
+                        np.zeros(len(impact_rows), dtype=np.float64)
+                    )
+            strength_matrix = np.column_stack(strength_parts)
         finite_strength = np.any(np.isfinite(strength_matrix), axis=1)
         strength = np.max(
             np.where(np.isfinite(strength_matrix), strength_matrix, -np.inf), axis=1
