@@ -45,6 +45,17 @@ def _structural_pair_reducer_sink(parameters: StructuralCalibrationParameters):
     )
 
 
+def _structural_pair_execution_plan():
+    from .formal_pair_execution import plan_pair_execution
+
+    return plan_pair_execution(
+        phase="score",
+        train_artifact_mode="sufficient",
+        pair_scoring_mode="stream",
+        has_active_pair_specs=True,
+    ).require_valid()
+
+
 @dataclass(frozen=True)
 class CalibrationCoverage:
     date_count: int
@@ -705,6 +716,7 @@ class StructuralCalibrationConsumer:
             limit_price_gate_ticks=None,
             response_lookback_seconds=3.11,
             pair_candidate_sinks=(pair_reducer,),
+            pair_execution_plan=_structural_pair_execution_plan(),
             pair_scoring_mode="stream",
             required_artifacts=ALL_ARTIFACTS,
             window_spec=self.window_spec,

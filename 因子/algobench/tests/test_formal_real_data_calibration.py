@@ -5,6 +5,7 @@ import pytest
 
 from algobench.formal_real_data_calibration import (
     CalibrationCoverage,
+    _structural_pair_execution_plan,
     _structural_pair_reducer_sink,
     WeightedCalibrationMeasure,
     WeightedEmpiricalCdf,
@@ -163,3 +164,11 @@ def test_structural_pair_reducer_uses_the_exact_f40_score_signature() -> None:
     assert (signature.w_t, signature.w_q, signature.w_p) == (1.0, 1.0, 1.0)
     assert signature.quantity_component == "best_of_cancelled_or_residual"
     assert signature.include_price is True
+
+
+def test_structural_pair_execution_never_materializes_candidate_parquet() -> None:
+    execution = _structural_pair_execution_plan()
+
+    assert execution.create_reducer_sink is True
+    assert execution.create_parquet_sink is False
+    assert execution.persist_full_pairs is False
