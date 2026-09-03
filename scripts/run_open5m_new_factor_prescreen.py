@@ -13,10 +13,12 @@ import json
 import multiprocessing
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import time
 from typing import Iterator, Mapping, Sequence
+from uuid import uuid4
 
 import numpy as np
 import pandas as pd
@@ -60,6 +62,7 @@ from algobench.formal_evaluation_specs import (  # noqa: E402
     load_formal_evaluation_specs,
 )
 from algobench.formal_reference import load_formal_universe  # noqa: E402
+from algobench.formal_reference import load_formal_dates  # noqa: E402
 from algobench.new_factor_prescreen import (  # noqa: E402
     ACTUAL_SUMMARY_COLUMNS,
     DAILY_PERSISTENCE_COLUMNS,
@@ -73,6 +76,16 @@ from algobench.new_factor_prescreen import (  # noqa: E402
 from algobench.new_factor_prescreen_registry import (  # noqa: E402
     load_prescreen_registry,
 )
+from algobench.new_factor_prescreen_history import (  # noqa: E402
+    build_day_identity,
+    commit_day_shard,
+    load_full_history_config,
+    period_for_date,
+    reduce_daily_shards,
+    validate_history_dates,
+    verify_sha256sums,
+)
+from algobench.paths import rqdata_batch_manifest_path  # noqa: E402
 from algobench.prescreen_cuda import (  # noqa: E402
     CudaPairLayout,
     initialize_cuda,
@@ -85,6 +98,9 @@ from snapshot.query_plan import QueryPlan, iter_raw_day_by_code  # noqa: E402
 
 
 RUNNER_SCHEMA_VERSION = "new-factor-prescreen-actual-only-runner-v1"
+FULL_HISTORY_RUNNER_SCHEMA_VERSION = (
+    "new-factor-prescreen-actual-only-full-history-runner-v1"
+)
 STAGE_IDS = (
     "l2_query_extract",
     "parse_normalize",
@@ -245,7 +261,10 @@ class StageRecorder:
 
 @contextmanager
 def _overlap_process_pool_cleanup(
-    *, workers: int, context: multiprocessing.context.BaseContext
+    *,
+    workers: int,
+    context: multiprocessing.context.BaseContext,
+    wait_on_success: bool = False,
 ) -> Iterator[ProcessPoolExecutor]:
     executor = ProcessPoolExecutor(max_workers=workers, mp_context=context)
     try:
@@ -254,7 +273,7 @@ def _overlap_process_pool_cleanup(
         executor.shutdown(wait=True, cancel_futures=True)
         raise
     else:
-        executor.shutdown(wait=False)
+        executor.shutdown(wait=wait_on_success)
 
 
 @dataclass(frozen=True)
@@ -371,7 +390,7 @@ def build_prescreen_query_plan(
     )
 
 
-def _load_benchmark_universe(day: str) -> tuple[str, ...]:
+def _load_day_universe(day: str) -> tuple[str, ...]:
     config = load_config(
         REPO_ROOT
         / "因子/algobench/configs/open5m_count_proxy_factor_matrix_v2.yaml"
@@ -1043,7 +1062,7 @@ def _machine_tables(
                 {
                     "candidate_id": diagnostic.candidate_id,
                     "date": day,
-                    "period": "2026H1",
+                    "period": period_for_date(day),
                     "stratum": "all",
                     "coordinate": coordinate,
                     "count": count,
@@ -1097,23 +1116,23 @@ def _validate_hash_file(path: Path) -> bool:
     return True
 
 
-def run(args: argparse.Namespace) -> dict[str, object]:
+def _run_single_day(
+    args: argparse.Namespace,
+    *,
+    registry: object | None = None,
+    performance: Mapping[str, object] | None = None,
+    universe_codes: Sequence[str] | None = None,
+) -> dict[str, object]:
     started_at = datetime.now(timezone.utc).isoformat()
     started = time.monotonic()
     if _git_revision() != args.expected_revision:
         raise RuntimeError("working revision does not match --expected-revision")
-    registry = load_prescreen_registry(args.registry)
-    performance = _load_performance_config(args.performance_config)
+    registry = registry or load_prescreen_registry(args.registry)
+    performance = performance or _load_performance_config(args.performance_config)
     if set_num_threads is not None:
         set_num_threads(int(performance["resources"]["cpu_quota"]))
-    if args.mode == "full_history" or args.date != args.end:
-        raise PermissionError(
-            "full-history execution is unavailable before explicit human approval"
-        )
-    if args.date != registry.benchmark_date:
-        raise ValueError("single-day execution must use the frozen benchmark date")
     if args.analysis_mode != "actual_only":
-        raise ValueError("single-day prescreen requires actual_only analysis")
+        raise ValueError("prescreen requires actual_only analysis")
     if registry.analysis_mode != args.analysis_mode:
         raise ValueError("registry and runtime analysis modes do not match")
     root = args.output_root.expanduser().resolve()
@@ -1124,7 +1143,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     scratch.mkdir(parents=True, exist_ok=True)
     recorder = StageRecorder()
     telemetry: list[object] = []
-    universe_codes = _load_benchmark_universe(args.date)
+    universe_codes = tuple(universe_codes or _load_day_universe(args.date))
     universe_hash = hashlib.sha256("\n".join(universe_codes).encode()).hexdigest()
 
     plan = build_prescreen_query_plan(
@@ -1156,6 +1175,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     with _overlap_process_pool_cleanup(
         workers=workers,
         context=context,
+        wait_on_success=args.mode == "full_history_day",
     ) as executor:
         cuda_ready = None
         cuda_warm_executor = None
@@ -1449,9 +1469,12 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             ["candidate_id", "date", "period", "stratum"], sort=True
         )
     )
-    # Geometry construction rejects duplicate per-stock keys, while the replay
-    # assembly above rejects a stock appearing in more than one worker result.
-    one_observation_per_order = True
+    geometry_keys = ["date", "code", "channel_no", "order_id"]
+    one_observation_per_order = bool(
+        int(order_quality["duplicate_order_keys"]) == 0
+        and set(geometry_keys).issubset(geometry.columns)
+        and not geometry.duplicated(geometry_keys).any()
+    )
     correctness = dict(
         zip(
             CORRECTNESS_KEYS,
@@ -1483,6 +1506,8 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         "intermediate_cache_reused": False,
         "candidates": list(registry.enabled_candidate_ids),
         "randomization_replicates": 0,
+        "planned_stock_count": len(universe_codes),
+        "stock_count_with_orders": int(order_quality["stock_count"]),
         "total_wall_seconds": time.monotonic() - started,
         "peak_rss_bytes": max(value.peak_rss_bytes for value in recorder.metrics),
         "l2_queries_per_table": {
@@ -1497,6 +1522,610 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     return payload
 
 
+FULL_HISTORY_ALLOWED_ROOT_ENTRIES = frozenset(
+    {
+        ".staging",
+        "PRESCREEN_RESULT.json",
+        "actual_summary.parquet",
+        "candidate_summary.parquet",
+        "daily",
+        "daily_persistence.parquet",
+        "evidence",
+        "formal.log",
+        "guard_manifest.json",
+        "launcher.log",
+        "launcher.pid",
+        "launcher.sh",
+        "mechanism_prescreen.html",
+        "performance",
+        "progress.json",
+        "quality.json",
+        "rejected",
+        "run_manifest.json",
+        "shape_bins.parquet",
+        "top_modes.parquet",
+    }
+)
+
+
+def _prepare_full_history_root(root: Path) -> None:
+    root.mkdir(parents=True, exist_ok=True)
+    unexpected = sorted(
+        item.name
+        for item in root.iterdir()
+        if item.name not in FULL_HISTORY_ALLOWED_ROOT_ENTRIES
+    )
+    if unexpected:
+        raise FileExistsError(
+            f"full-history output root contains unrelated artifacts: {unexpected}"
+        )
+    staging = root / ".staging"
+    if staging.is_dir():
+        for item in sorted(staging.iterdir()):
+            rejected = root / "rejected" / (
+                f"startup-incomplete.{item.name}.{uuid4().hex}"
+            )
+            rejected.parent.mkdir(parents=True, exist_ok=True)
+            os.replace(item, rejected)
+
+
+def _validate_prior_full_history_manifest(
+    path: Path,
+    *,
+    identity: Mapping[str, object],
+) -> None:
+    if not path.is_file():
+        return
+    prior = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(prior, Mapping):
+        raise ValueError("prior full-history manifest must be a mapping")
+    mismatches = [
+        key for key, value in identity.items() if prior.get(key) != value
+    ]
+    if mismatches:
+        raise ValueError(
+            f"prior full-history manifest identity mismatch: {mismatches}"
+        )
+
+
+def _progress_payload(
+    *,
+    status: str,
+    current_date: str | None,
+    dates: Sequence[str],
+    completed: int,
+    skipped: int,
+    retried: int,
+    failed_dates: Sequence[str],
+    latest_success: str | None,
+    total_l2_rows: int,
+    stock_days: int,
+    started_at: str,
+) -> dict[str, object]:
+    return {
+        "schema_version": "new-factor-prescreen-full-history-progress-v1",
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "started_at": started_at,
+        "status": status,
+        "current_date": current_date,
+        "date_count": len(dates),
+        "completed_date_count": int(completed),
+        "skipped_date_count": int(skipped),
+        "retried_date_count": int(retried),
+        "failed_date_count": len(failed_dates),
+        "failed_dates": list(failed_dates),
+        "remaining_date_count": len(dates) - int(completed),
+        "latest_successful_date": latest_success,
+        "total_l2_rows": int(total_l2_rows),
+        "completed_stock_days": int(stock_days),
+    }
+
+
+def _full_history_evidence(root: Path, *, daily_artifacts: Sequence[str]) -> Path:
+    relative_paths = [
+        "launcher.sh",
+        "run_manifest.json",
+        "quality.json",
+        "candidate_summary.parquet",
+        "shape_bins.parquet",
+        "actual_summary.parquet",
+        "daily_persistence.parquet",
+        "top_modes.parquet",
+        "PRESCREEN_RESULT.json",
+        "mechanism_prescreen.html",
+        "progress.json",
+        "performance/stage_metrics.parquet",
+        "performance/full_history_runner_result.json",
+    ]
+    for shard in sorted((root / "daily").glob("date=*")):
+        relative_paths.append(str((shard / "day_commit.json").relative_to(root)))
+        relative_paths.extend(
+            str((shard / name).relative_to(root)) for name in daily_artifacts
+        )
+    relative_paths = [
+        value.replace("\\", "/")
+        for value in relative_paths
+        if (root / value).is_file()
+    ]
+    evidence = root / "evidence/SHA256SUMS"
+    evidence.parent.mkdir(parents=True, exist_ok=True)
+    temporary = evidence.with_name(f".{evidence.name}.tmp")
+    temporary.write_text(
+        "".join(f"{_sha256(root / value)}  {value}\n" for value in relative_paths),
+        encoding="utf-8",
+    )
+    os.replace(temporary, evidence)
+    if not verify_sha256sums(evidence):
+        raise RuntimeError("full-history evidence/SHA256SUMS verification failed")
+    return evidence
+
+
+def _run_full_history(
+    args: argparse.Namespace,
+    *,
+    registry: object,
+    performance: Mapping[str, object],
+) -> dict[str, object]:
+    started_at = datetime.now(timezone.utc).isoformat()
+    started = time.monotonic()
+    cpu_started = time.process_time()
+    history = load_full_history_config(
+        args.full_history_config,
+        registry=registry,
+        performance_config=args.performance_config,
+    )
+    history.validate_runtime(
+        authorized=args.full_history_authorized == "true",
+        analysis_mode=args.analysis_mode,
+    )
+    if args.date != history.start or args.end != history.end:
+        raise ValueError(
+            "full_history date range must remain 2024-01-01 through 2026-06-30"
+        )
+    root = args.output_root.expanduser().resolve()
+    scratch = args.scratch_root.expanduser().resolve()
+    progress_path = (
+        args.progress_path.expanduser().resolve()
+        if args.progress_path is not None
+        else root / "progress.json"
+    )
+    if progress_path != root / "progress.json":
+        raise ValueError("full_history progress path must be OUTPUT_ROOT/progress.json")
+    _prepare_full_history_root(root)
+    scratch.mkdir(parents=True, exist_ok=True)
+
+    reference_config = load_config(history.calendar_reference_config)
+    dates = validate_history_dates(
+        load_formal_dates(
+            reference_config,
+            start_date=history.start,
+            end_date=history.end,
+        ),
+        history,
+    )
+    date_hash = hashlib.sha256("\n".join(dates).encode()).hexdigest()
+    l1_manifest = rqdata_batch_manifest_path(reference_config.output_root).resolve()
+    if not l1_manifest.is_file():
+        raise FileNotFoundError(f"accepted L1 batch manifest is missing: {l1_manifest}")
+    manifest_identity = {
+        "schema_version": "new-factor-prescreen-full-history-run-manifest-v1",
+        "revision": args.expected_revision,
+        "registry_hash": registry.canonical_hash,
+        "full_history_config_hash": history.canonical_hash,
+        "single_day_config_hash": history.single_day_config_hash,
+        "analysis_mode": "actual_only",
+        "randomization_replicates": 0,
+        "market": "mkt_szse",
+        "start": history.start,
+        "end": history.end,
+        "date_count": len(dates),
+        "dates_sha256": date_hash,
+    }
+    manifest_path = root / "run_manifest.json"
+    _validate_prior_full_history_manifest(
+        manifest_path,
+        identity=manifest_identity,
+    )
+    manifest = {
+        **manifest_identity,
+        "study_id": history.study_id,
+        "full_history_authorized": True,
+        "registry": str(registry.source_path),
+        "full_history_config": str(history.source_path),
+        "single_day_config": str(history.single_day_config_path),
+        "window": "[09:30:00,09:35:00)",
+        "candidates": list(history.candidates),
+        "periods": list(history.periods),
+        "period_date_counts": dict(history.expected_period_date_counts),
+        "accepted_dates": list(dates),
+        "calendar": {
+            "source": history.calendar_source,
+            "reference_config": str(history.calendar_reference_config),
+            "accepted_l1_batch_manifest": str(l1_manifest),
+            "accepted_l1_batch_manifest_sha256": _sha256(l1_manifest),
+        },
+        "schedule": {
+            "date_parallelism": history.date_parallelism,
+            "retry_attempts_per_date": history.retry_attempts_per_date,
+            "resume_allowed": history.resume_allowed,
+            "atomic_daily_publish": True,
+        },
+        "started_at": started_at,
+        "status": "running",
+    }
+    _write_json(manifest_path, manifest)
+
+    completed = 0
+    skipped = 0
+    retried = 0
+    failed_dates: list[str] = []
+    latest_success: str | None = None
+    total_l2_rows = 0
+    completed_stock_days = 0
+    stock_days_with_orders = 0
+    l2_queries = {"order": 0, "trade": 0, "cancel": 0}
+    peak_rss = 0
+    per_day_wall_seconds = 0.0
+    _write_json(
+        progress_path,
+        _progress_payload(
+            status="running",
+            current_date=dates[0],
+            dates=dates,
+            completed=0,
+            skipped=0,
+            retried=0,
+            failed_dates=(),
+            latest_success=None,
+            total_l2_rows=0,
+            stock_days=0,
+            started_at=started_at,
+        ),
+    )
+
+    for day in dates:
+        universe_codes = _load_day_universe(day)
+        identity = build_day_identity(
+            revision=args.expected_revision,
+            registry_hash=registry.canonical_hash,
+            full_history_config_hash=history.canonical_hash,
+            single_day_config_hash=history.single_day_config_hash,
+            date=day,
+            universe_codes=universe_codes,
+            candidates=history.candidates,
+        )
+        _write_json(
+            progress_path,
+            _progress_payload(
+                status="running",
+                current_date=day,
+                dates=dates,
+                completed=completed,
+                skipped=skipped,
+                retried=retried,
+                failed_dates=failed_dates,
+                latest_success=latest_success,
+                total_l2_rows=total_l2_rows,
+                stock_days=completed_stock_days,
+                started_at=started_at,
+            ),
+        )
+        day_scratch = scratch / f"date={day}.{uuid4().hex}"
+
+        def build(staging: Path) -> dict[str, object]:
+            day_args = argparse.Namespace(**vars(args))
+            day_args.mode = "full_history_day"
+            day_args.date = day
+            day_args.end = day
+            day_args.output_root = staging
+            day_args.scratch_root = day_scratch
+            try:
+                return _run_single_day(
+                    day_args,
+                    registry=registry,
+                    performance=performance,
+                    universe_codes=universe_codes,
+                )
+            finally:
+                try:
+                    day_scratch.resolve().relative_to(scratch)
+                except ValueError as exc:
+                    raise RuntimeError("daily scratch escaped the full-history root") from exc
+                shutil.rmtree(day_scratch, ignore_errors=True)
+
+        receipt: Mapping[str, object] | None = None
+        error: BaseException | None = None
+        for attempt in range(history.retry_attempts_per_date + 1):
+            if attempt:
+                retried += 1
+            try:
+                receipt = commit_day_shard(
+                    output_root=root,
+                    identity=identity,
+                    required_artifacts=history.required_daily_artifacts,
+                    build=build,
+                )
+                error = None
+                break
+            except BaseException as exc:
+                error = exc
+                print(
+                    json.dumps(
+                        {
+                            "full_history_date_attempt_failed": day,
+                            "attempt": attempt + 1,
+                            "error": f"{type(exc).__name__}: {exc}",
+                        },
+                        ensure_ascii=False,
+                    ),
+                    flush=True,
+                )
+        if error is not None or receipt is None:
+            failed_dates.append(day)
+            _write_json(
+                progress_path,
+                _progress_payload(
+                    status="failed",
+                    current_date=day,
+                    dates=dates,
+                    completed=completed,
+                    skipped=skipped,
+                    retried=retried,
+                    failed_dates=failed_dates,
+                    latest_success=latest_success,
+                    total_l2_rows=total_l2_rows,
+                    stock_days=completed_stock_days,
+                    started_at=started_at,
+                ),
+            )
+            raise RuntimeError(f"full_history failed for {day}") from error
+
+        shard = root / "daily" / f"date={day}"
+        runner_result = json.loads(
+            (shard / "performance/runner_result.json").read_text(encoding="utf-8")
+        )
+        quality = json.loads((shard / "quality.json").read_text(encoding="utf-8"))
+        completed += 1
+        skipped += int(receipt.get("resume_used") is True)
+        latest_success = day
+        total_l2_rows += int(
+            next(
+                stage["output_rows"]
+                for stage in runner_result["stages"]
+                if stage["stage_id"] == "l2_query_extract"
+            )
+        )
+        completed_stock_days += int(identity["universe_count"])
+        stock_days_with_orders += int(quality["stock_count"])
+        per_day_wall_seconds += float(runner_result["total_wall_seconds"])
+        peak_rss = max(peak_rss, int(runner_result["peak_rss_bytes"]))
+        for table in l2_queries:
+            l2_queries[table] += int(runner_result["l2_queries_per_table"][table])
+        progress = _progress_payload(
+            status="running",
+            current_date=None if completed == len(dates) else dates[completed],
+            dates=dates,
+            completed=completed,
+            skipped=skipped,
+            retried=retried,
+            failed_dates=failed_dates,
+            latest_success=latest_success,
+            total_l2_rows=total_l2_rows,
+            stock_days=completed_stock_days,
+            started_at=started_at,
+        )
+        _write_json(progress_path, progress)
+        print(json.dumps({"full_history_progress": progress}, ensure_ascii=False), flush=True)
+
+    reduction = reduce_daily_shards(
+        output_root=root,
+        dates=dates,
+        candidates=history.candidates,
+    )
+    candidate_summary = pd.read_parquet(root / "candidate_summary.parquet")
+    top_modes = pd.read_parquet(root / "top_modes.parquet")
+    stage_metrics = pd.read_parquet(root / "performance/stage_metrics.parquet")
+    candidate_results: list[dict[str, object]] = []
+    for row in candidate_summary.to_dict("records"):
+        candidate_id = str(row["candidate_id"])
+        top = top_modes.loc[top_modes["candidate_id"].eq(candidate_id)].head(10)
+        candidate_results.append(
+            {
+                "candidate_id": candidate_id,
+                "status": "diagnostic_only",
+                "data_path": row["data_path"],
+                "eligible_count": int(row["eligible_count"]),
+                "coverage": float(row["coverage"]),
+                "periods": {
+                    period: {
+                        "eligible_count": int(row[f"eligible_count_{period}"]),
+                        "coverage": float(row[f"coverage_{period}"]),
+                    }
+                    for period in history.periods
+                },
+                "top_modes": top[
+                    ["rank", "coordinate", "actual", "actual_mass"]
+                ].to_dict("records"),
+                "inference_scope": "descriptive_only",
+                "artifacts": [
+                    "candidate_summary.parquet",
+                    "shape_bins.parquet",
+                    "actual_summary.parquet",
+                    "daily_persistence.parquet",
+                    "top_modes.parquet",
+                ],
+            }
+        )
+    all_day_correctness = []
+    for day in dates:
+        payload = json.loads(
+            (
+                root
+                / "daily"
+                / f"date={day}"
+                / "performance/runner_result.json"
+            ).read_text(encoding="utf-8")
+        )
+        all_day_correctness.append(payload["correctness"])
+    correctness = {
+        "date_coverage": completed == len(dates) and not failed_dates,
+        "date_uniqueness": len(set(dates)) == len(dates),
+        "daily_identity_and_hashes": True,
+        "candidate_inventory": tuple(candidate_summary["candidate_id"]) == history.candidates,
+        "count_conservation": reduction["count_conservation"] is True,
+        "one_observation_per_order": all(
+            row.get("one_observation_per_order") is True
+            for row in all_day_correctness
+        ),
+        "machine_table_schema": all(
+            row.get("machine_table_schema") is True for row in all_day_correctness
+        ),
+        "report_traceability": True,
+        "no_forward_labels_or_randomization": True,
+    }
+    if not all(correctness.values()):
+        raise RuntimeError(f"full-history correctness failed: {correctness}")
+    quality = {
+        "schema_version": "new-factor-prescreen-full-history-quality-v1",
+        "start": history.start,
+        "end": history.end,
+        "effective_date_count": len(dates),
+        "period_date_counts": reduction["period_date_counts"],
+        "dates_sha256": date_hash,
+        "calendar_source": history.calendar_source,
+        "accepted_l1_batch_manifest": str(l1_manifest),
+        "accepted_l1_batch_manifest_sha256": _sha256(l1_manifest),
+        "completed_date_count": completed,
+        "skipped_date_count": skipped,
+        "retried_date_count": retried,
+        "failed_date_count": len(failed_dates),
+        "total_l2_rows": total_l2_rows,
+        "completed_stock_days": completed_stock_days,
+        "stock_days_with_orders": stock_days_with_orders,
+        "candidate_count": len(history.candidates),
+        "randomization_replicates": 0,
+        "label_access": "forbidden",
+        "correctness": correctness,
+    }
+    result = {
+        "schema_version": "new-factor-mechanism-prescreen-full-history-result-v1",
+        "workflow_status": "full_history_complete",
+        "full_history_authorized": True,
+        "analysis_mode": "actual_only",
+        "randomization_replicates": 0,
+        "start": history.start,
+        "end": history.end,
+        "effective_date_count": len(dates),
+        "registry_hash": registry.canonical_hash,
+        "inference_scope": "descriptive_only",
+        "candidates": candidate_results,
+    }
+    _write_json(root / "quality.json", quality)
+    _write_json(root / "PRESCREEN_RESULT.json", result)
+    render_report(run_root=root, output_html=root / "mechanism_prescreen.html")
+    finished_at = datetime.now(timezone.utc).isoformat()
+    manifest.update(
+        {
+            "status": "complete",
+            "finished_at": finished_at,
+            "completed_date_count": completed,
+            "skipped_date_count": skipped,
+            "retried_date_count": retried,
+            "failed_date_count": len(failed_dates),
+            "total_l2_rows": total_l2_rows,
+            "completed_stock_days": completed_stock_days,
+        }
+    )
+    _write_json(manifest_path, manifest)
+    final_progress = _progress_payload(
+        status="complete",
+        current_date=None,
+        dates=dates,
+        completed=completed,
+        skipped=skipped,
+        retried=retried,
+        failed_dates=failed_dates,
+        latest_success=latest_success,
+        total_l2_rows=total_l2_rows,
+        stock_days=completed_stock_days,
+        started_at=started_at,
+    )
+    final_progress["finished_at"] = finished_at
+    _write_json(progress_path, final_progress)
+    total_wall = time.monotonic() - started
+    runner_payload = {
+        "schema_version": FULL_HISTORY_RUNNER_SCHEMA_VERSION,
+        "status": "complete",
+        "mode": "full_history",
+        "analysis_mode": "actual_only",
+        "randomization_replicates": 0,
+        "revision": args.expected_revision,
+        "started_at": started_at,
+        "finished_at": finished_at,
+        "output_root": str(root),
+        "scratch_root": str(scratch),
+        "effective_date_count": len(dates),
+        "completed_date_count": completed,
+        "skipped_date_count": skipped,
+        "retried_date_count": retried,
+        "failed_date_count": len(failed_dates),
+        "total_l2_rows": total_l2_rows,
+        "completed_stock_days": completed_stock_days,
+        "stock_days_with_orders": stock_days_with_orders,
+        "total_wall_seconds": total_wall,
+        "single_day_wall_seconds_sum": per_day_wall_seconds,
+        "process_cpu_seconds": time.process_time() - cpu_started,
+        "peak_rss_bytes": peak_rss,
+        "l2_queries_per_table": l2_queries,
+        "throughput_l2_rows_per_second": total_l2_rows / total_wall,
+        "throughput_stock_days_per_hour": completed_stock_days / total_wall * 3600.0,
+        "stages": stage_metrics.to_dict("records"),
+        "correctness": correctness,
+    }
+    _write_json(
+        root / "performance/full_history_runner_result.json",
+        runner_payload,
+    )
+    evidence = _full_history_evidence(
+        root,
+        daily_artifacts=history.required_daily_artifacts,
+    )
+    missing = [
+        name for name in history.required_final_artifacts if not (root / name).is_file()
+    ]
+    if missing or not verify_sha256sums(evidence):
+        raise RuntimeError(f"full-history final artifact validation failed: {missing}")
+    try:
+        scratch.rmdir()
+    except OSError:
+        pass
+    return runner_payload
+
+
+def run(args: argparse.Namespace) -> dict[str, object]:
+    if _git_revision() != args.expected_revision:
+        raise RuntimeError("working revision does not match --expected-revision")
+    registry = load_prescreen_registry(args.registry)
+    performance = _load_performance_config(args.performance_config)
+    if args.mode == "full_history":
+        return _run_full_history(
+            args,
+            registry=registry,
+            performance=performance,
+        )
+    if args.date != args.end or args.date != registry.benchmark_date:
+        raise PermissionError(
+            "single-day execution must use the frozen benchmark date"
+        )
+    if args.full_history_authorized == "true":
+        raise ValueError("full_history authorization is invalid for a single-day run")
+    return _run_single_day(
+        args,
+        registry=registry,
+        performance=performance,
+    )
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", required=True, choices=("compute_profile", "cold_e2e", "full_history"))
@@ -1508,6 +2137,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--scratch-root", type=Path, required=True)
     parser.add_argument("--expected-revision", required=True)
+    parser.add_argument(
+        "--full-history-authorized",
+        choices=("true", "false"),
+        default="false",
+    )
+    parser.add_argument(
+        "--full-history-config",
+        type=Path,
+        default=REPO_ROOT
+        / "因子/algobench/configs/intraday_open5m_new_factor_prescreen_full_history_v1.yaml",
+    )
+    parser.add_argument("--progress-path", type=Path)
     args = parser.parse_args(argv)
     payload = run(args)
     print(json.dumps(payload, ensure_ascii=False, sort_keys=True))

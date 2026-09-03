@@ -1,0 +1,50 @@
+schema_version: new-factor-actual-only-prescreen-full-history-v1
+study_id: intraday_open5m_new_factor_prescreen_full_history_v1
+start: "2024-01-01"
+end: "2026-06-30"
+market: mkt_szse
+calendar:
+  source: accepted_doris_l1_trading_calendar
+  reference_config: 因子/algobench/configs/open5m_count_proxy_factor_matrix_v2.yaml
+  expected_date_count: 601
+  expected_period_date_counts: {"2024": 242, "2025": 243, "2026H1": 116}
+registry: PLAN/factor_preregister_intraday_open5m_new_factor_prescreen_v1.yaml
+single_day_workload_config: 因子/algobench/configs/intraday_open5m_new_factor_prescreen_single_day_performance_v1.yaml
+window:
+  start_inclusive: "09:30:00"
+  end_exclusive: "09:35:00"
+analysis_mode: actual_only
+randomization_replicates: 0
+required_candidates: [C1.1, C1.3, C1.4, C3.2, C3.3, C7.1]
+periods: ["2024", "2025", "2026H1"]
+schedule:
+  date_parallelism: 1
+  retry_attempts_per_date: 1
+  resume_allowed: true
+  atomic_daily_publish: true
+required_daily_artifacts:
+  - run_manifest.json
+  - quality.json
+  - candidate_summary.parquet
+  - shape_bins.parquet
+  - actual_summary.parquet
+  - daily_persistence.parquet
+  - top_modes.parquet
+  - PRESCREEN_RESULT.json
+  - mechanism_prescreen.html
+  - performance/stage_metrics.parquet
+  - performance/runner_result.json
+  - evidence/SHA256SUMS
+required_final_artifacts:
+  - run_manifest.json
+  - quality.json
+  - candidate_summary.parquet
+  - shape_bins.parquet
+  - actual_summary.parquet
+  - daily_persistence.parquet
+  - top_modes.parquet
+  - PRESCREEN_RESULT.json
+  - mechanism_prescreen.html
+  - performance/stage_metrics.parquet
+  - performance/full_history_runner_result.json
+  - evidence/SHA256SUMS
