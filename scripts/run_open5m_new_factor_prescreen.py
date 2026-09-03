@@ -265,7 +265,11 @@ def _decode(values: pd.Series) -> pd.Series:
 
 
 def _normalize_orders(raw_orders: Sequence[pd.DataFrame], day: str) -> pd.DataFrame:
-    frame = pd.concat(raw_orders, ignore_index=True)
+    frame = (
+        raw_orders[0]
+        if len(raw_orders) == 1
+        else pd.concat(raw_orders, ignore_index=True)
+    )
     timestamps = frame["data_time"]
     if not pd.api.types.is_datetime64_any_dtype(timestamps.dtype):
         timestamps = pd.to_datetime(timestamps, errors="raise")
@@ -373,24 +377,17 @@ def _build_code_artifacts(
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     prestate_parts: list[pd.DataFrame] = []
     geometry_parts: list[pd.DataFrame] = []
-    raw_order, raw_trade, raw_cancel = raw_frames
-    channels = sorted(
-        set(pd.to_numeric(raw_order.get("channel_no", pd.Series(dtype=int))).dropna().astype(int))
-        | set(pd.to_numeric(raw_trade.get("channel_no", pd.Series(dtype=int))).dropna().astype(int))
-        | set(pd.to_numeric(raw_cancel.get("channel_no", pd.Series(dtype=int))).dropna().astype(int))
-    )
-    for channel in channels:
-        selected = tuple(
-            frame.loc[pd.to_numeric(frame["channel_no"]).eq(channel)].copy()
-            if not frame.empty
-            else frame.copy()
-            for frame in (raw_order, raw_trade, raw_cancel)
-        )
-        if sum(len(frame) for frame in selected) == 0:
-            continue
-        events = build_event_stream(*selected)
+    events = build_event_stream(*raw_frames)
+    if events.empty:
+        return pd.DataFrame(), pd.DataFrame()
+    for _, channel_events in events.groupby(
+        "channel_no", sort=False, observed=True
+    ):
         windows = split_event_windows(
-            canonicalize_event_block(events, window_spec=window_spec)
+            canonicalize_event_block(
+                channel_events.reset_index(drop=True),
+                window_spec=window_spec,
+            )
         )
         prestate = build_event_prestate(
             windows,

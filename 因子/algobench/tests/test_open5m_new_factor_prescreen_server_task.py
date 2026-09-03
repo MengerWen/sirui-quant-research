@@ -184,6 +184,47 @@ def test_shared_artifact_builder_rejects_nonpositive_worker_count() -> None:
         runner._build_shared_artifacts({}, window_spec=object(), workers=0)
 
 
+def test_stock_event_stream_is_built_once_before_channel_replay(monkeypatch) -> None:
+    runner = _load_runner()
+    event_builds = 0
+    replayed_channels: list[int] = []
+
+    def fake_build_event_stream(*raw_frames):
+        nonlocal event_builds
+        assert len(raw_frames) == 3
+        event_builds += 1
+        return pd.DataFrame({"channel_no": [1, 1, 2], "seq": [1, 2, 1]})
+
+    def fake_prestate(events, **kwargs):
+        del kwargs
+        replayed_channels.append(int(events["channel_no"].iloc[0]))
+        return pd.DataFrame({"channel_no": [events["channel_no"].iloc[0]]})
+
+    monkeypatch.setattr(runner, "build_event_stream", fake_build_event_stream)
+    monkeypatch.setattr(
+        runner, "canonicalize_event_block", lambda events, **kwargs: events
+    )
+    monkeypatch.setattr(runner, "split_event_windows", lambda events: events)
+    monkeypatch.setattr(runner, "build_event_prestate", fake_prestate)
+    monkeypatch.setattr(
+        runner,
+        "classify_execution_geometry_events",
+        lambda events, prestate: pd.DataFrame(
+            {"channel_no": [events["channel_no"].iloc[0]]}
+        ),
+    )
+
+    prestate, geometry = runner._build_code_artifacts(
+        (pd.DataFrame(), pd.DataFrame(), pd.DataFrame()),
+        window_spec=object(),
+    )
+
+    assert event_builds == 1
+    assert replayed_channels == [1, 2]
+    assert prestate["channel_no"].tolist() == [1, 2]
+    assert geometry["channel_no"].tolist() == [1, 2]
+
+
 def test_order_prestate_alignment_uses_full_composite_key() -> None:
     runner = _load_runner()
     orders = pd.DataFrame(
