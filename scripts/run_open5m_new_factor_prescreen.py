@@ -196,13 +196,13 @@ def _process_io() -> tuple[int, int]:
         counters = psutil.Process().io_counters()
     except (psutil.Error, OSError):
         return 0, 0
+    return int(counters.read_bytes), int(counters.write_bytes)
 
 
 def _process_pool_context_name(mode: str, *, platform_name: str = os.name) -> str:
     if platform_name == "nt":
         raise RuntimeError("formal prescreen streaming execution requires Linux workers")
     return "forkserver" if mode == "full_history_day" else "fork"
-    return int(counters.read_bytes), int(counters.write_bytes)
 
 
 @dataclass

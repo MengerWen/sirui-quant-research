@@ -20,7 +20,7 @@ from algobench.new_factor_prescreen_history import (
     verify_sha256sums,
 )
 from algobench.new_factor_prescreen_registry import load_prescreen_registry
-from run_open5m_new_factor_prescreen import _process_pool_context_name
+from run_open5m_new_factor_prescreen import _process_io, _process_pool_context_name
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
@@ -41,6 +41,14 @@ def test_full_history_day_uses_forkserver_without_changing_single_day() -> None:
     assert _process_pool_context_name("single_day", platform_name="posix") == "fork"
     with pytest.raises(RuntimeError, match="requires Linux workers"):
         _process_pool_context_name("full_history_day", platform_name="nt")
+
+
+def test_process_io_always_returns_integer_counters() -> None:
+    read_bytes, write_bytes = _process_io()
+    assert isinstance(read_bytes, int)
+    assert isinstance(write_bytes, int)
+    assert read_bytes >= 0
+    assert write_bytes >= 0
 
 
 def _sha256(path: Path) -> str:
