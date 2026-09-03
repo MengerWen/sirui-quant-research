@@ -725,7 +725,7 @@ def _f42_best_responses(replay: object, edges: pd.DataFrame, parameters: Structu
             if np.isfinite(value) and value > 0.0:
                 key = (int(sequence), str(response_side))
                 responses[key] = max(responses.get(key, 0.0), float(value))
-    return positive_values(responses.values())
+    return positive_values(list(responses.values()))
 
 
 def collect_structural_calibration_observations(

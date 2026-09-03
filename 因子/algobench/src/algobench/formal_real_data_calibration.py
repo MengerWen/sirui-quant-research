@@ -738,5 +738,8 @@ class StructuralCalibrationConsumer:
             support_observations=sum(
                 run.eligible_observations for run in observations.supports.values()
             ),
+            normalize_replay_seconds=normalize_replay_seconds,
+            collect_seconds=collect_seconds,
+            artifact_phase_seconds=dict(artifacts.phase_seconds),
         )
         return ConsumerOutput(artifact_paths=(), payload=payload)
