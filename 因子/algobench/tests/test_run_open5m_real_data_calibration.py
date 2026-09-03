@@ -1,49 +1,70 @@
 from __future__ import annotations
 
-from dataclasses import replace
 import importlib.util
 import json
 from pathlib import Path
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
-from algobench.formal_calibration_statistics import (
-    STATISTICS_SCHEMA_VERSION,
-    build_daily_calibration_statistics,
-)
+from algobench.formal_calibration_quantiles import reduce_stock_day
+from algobench.formal_calibration_statistics import PARAMETER_GROUP_IDS, STATISTICS_SCHEMA_VERSION
+from algobench.formal_structural_calibration import GROUPED_SUPPORT_IDS, SUPPORT_IDS
 
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = REPO_ROOT / "scripts/run_open5m_real_data_calibration.py"
+CONFIG = REPO_ROOT / "因子/algobench/configs/formal_real_data_calibration_open5m_2024_2026q2_v2.yaml"
 
 
 def _load():
-    spec = importlib.util.spec_from_file_location("real_calibration_runner", SCRIPT)
+    spec = importlib.util.spec_from_file_location("structural_calibration_runner", SCRIPT)
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     spec.loader.exec_module(module)
     return module
 
 
-def _shard(date: str = "2026-01-02"):
-    return build_daily_calibration_statistics(
-        schema_version=STATISTICS_SCHEMA_VERSION,
-        business_revision="a" * 40,
-        calculation_contract_hash="b" * 64,
-        config_hash="c" * 64,
-        date=date,
-        universe_hash="d" * 64,
-        input_fingerprints={"panel": "e" * 64},
-        scorer_member_set_hash="f" * 64,
-        kernel_bundle_hash="1" * 64,
-        distributions={"metric": ([0.0, 1.0], [0.5, 0.5])},
-        tail_moments={},
-        coverage={"stock_days": 1, "orders": 2},
-        fallback_counts={},
-        right_censored_counts={},
-        stage_telemetry={"statistics_seconds": 0.01},
+def _config(runner):
+    return {
+        "input_policy": {
+            "labels_and_returns": "forbidden",
+            "prior_calibration_results": "forbidden",
+        },
+        "structural_calibration": {
+            "schema_version": runner.RUN_SCHEMA_VERSION,
+            "parameter_groups": list(PARAMETER_GROUP_IDS),
+            "quantile_mode": "exact_sorted_runs",
+        },
+    }
+
+
+def _payload(code: str, value: float = 1.0):
+    artifact = reduce_stock_day(np.array([value])).to_artifact(
+        weight_level="equal_event_within_stock_day"
     )
+    return {
+        "date": "2026-04-22",
+        "code": code,
+        "supports": {name: artifact for name in SUPPORT_IDS},
+        "grouped_supports": {
+            name: {"XSHE|Main|global": artifact} for name in GROUPED_SUPPORT_IDS
+        },
+        "rows": {"order": 1, "trade": 2, "cancel": 3, "events": 6},
+        "worker_seconds": 1.0,
+        "normalize_replay_seconds": 0.5,
+        "collect_seconds": 0.25,
+    }
+
+
+def test_v2_config_contains_exactly_nine_parameter_groups() -> None:
+    runner = _load()
+    raw = runner._load_raw_config(CONFIG)
+    assert tuple(raw["structural_calibration"]["parameter_groups"]) == PARAMETER_GROUP_IDS
+    source = SCRIPT.read_text(encoding="utf-8")
+    assert "CalibrationStageAConsumer" not in source
+    assert "FormalFactorEngine" not in source
 
 
 @pytest.mark.parametrize(
@@ -64,22 +85,23 @@ def test_run_contract_rejects_invalid_period(start: str, end: str, message: str)
             scratch_root=Path("scratch"),
             requested_revision="a" * 40,
             actual_revision="a" * 40,
-            config={"input_policy": {"labels_and_returns": "forbidden"}},
+            config=_config(runner),
         )
 
 
-def test_run_contract_fails_closed_on_identity_paths_or_synthetic_mode(tmp_path: Path) -> None:
+def test_run_contract_fails_closed_on_revision_paths_and_input_policy(tmp_path: Path) -> None:
     runner = _load()
-    common = {
-        "start_date": "2026-01-02",
-        "end_date": "2026-01-02",
-        "requested_revision": "a" * 40,
-        "actual_revision": "a" * 40,
-        "config": {"input_policy": {"labels_and_returns": "forbidden"}},
-    }
+    common = dict(
+        start_date="2026-04-22",
+        end_date="2026-04-22",
+        requested_revision="a" * 40,
+        actual_revision="a" * 40,
+        config=_config(runner),
+        mode="single-day-benchmark",
+    )
     with pytest.raises(ValueError, match="revision"):
         runner.validate_run_contract(
-            **{**common, "requested_revision": "2" * 40},
+            **{**common, "requested_revision": "b" * 40},
             output_root=tmp_path / "out",
             scratch_root=tmp_path / "scratch",
         )
@@ -87,165 +109,103 @@ def test_run_contract_fails_closed_on_identity_paths_or_synthetic_mode(tmp_path:
         runner.validate_run_contract(
             **common, output_root=tmp_path / "same", scratch_root=tmp_path / "same"
         )
-    with pytest.raises(ValueError, match="formal-results"):
+    bad = _config(runner)
+    bad["input_policy"]["labels_and_returns"] = "allowed"
+    with pytest.raises(ValueError, match="labels"):
         runner.validate_run_contract(
-            **common,
-            output_root=tmp_path / "formal-results" / "run",
-            scratch_root=tmp_path / "scratch",
-        )
-    with pytest.raises(ValueError, match="synthetic"):
-        runner.validate_run_contract(
-            **{**common, "config": {"mode": "synthetic"}},
-            output_root=tmp_path / "out",
-            scratch_root=tmp_path / "scratch",
-        )
-    runner.validate_run_contract(
-        **{
-            **common,
-            "config": {
-                "input_policy": {"labels_and_returns": "forbidden"},
-                "synthetic_data_used": False,
-            },
-        },
-        output_root=tmp_path / "out",
-        scratch_root=tmp_path / "scratch",
-    )
-    with pytest.raises(ValueError, match="synthetic"):
-        runner.validate_run_contract(
-            **{
-                **common,
-                "config": {
-                    "input_policy": {"labels_and_returns": "forbidden"},
-                    "synthetic_data_used": True,
-                },
-            },
+            **{**common, "config": bad},
             output_root=tmp_path / "out",
             scratch_root=tmp_path / "scratch",
         )
 
 
-def test_stage_a_task_partition_conserves_evidence_and_no_evidence() -> None:
+def test_partition_conserves_success_and_no_evidence() -> None:
     runner = _load()
     tasks = (
-        SimpleNamespace(
-            date="2026-04-22",
-            code="000001",
-            status="done",
-            error="",
-        ),
-        SimpleNamespace(
-            date="2026-04-22",
-            code="000002",
-            status="no_evidence",
-            error="",
-        ),
+        SimpleNamespace(date="2026-04-22", code="000001", status="done", error=""),
+        SimpleNamespace(date="2026-04-22", code="000002", status="no_evidence", error=""),
     )
-
-    available, no_evidence = runner.partition_stage_a_tasks(
-        tasks,
-        expected_codes_by_date={"2026-04-22": ("000001", "000002")},
+    available, absent = runner.partition_tasks(
+        tasks, expected_codes_by_date={"2026-04-22": ("000001", "000002")}
     )
-
     assert available["2026-04-22"] == [tasks[0]]
-    assert no_evidence["2026-04-22"] == ("000002",)
-
-    failed = SimpleNamespace(
-        date="2026-04-22",
-        code="000001",
-        status="failed",
-        error="boom",
-    )
-    with pytest.raises(RuntimeError, match="Stage A failed"):
-        runner.partition_stage_a_tasks(
-            (failed,),
+    assert absent["2026-04-22"] == ("000002",)
+    with pytest.raises(RuntimeError, match="failed"):
+        runner.partition_tasks(
+            (SimpleNamespace(date="2026-04-22", code="000001", status="failed", error="boom"),),
             expected_codes_by_date={"2026-04-22": ("000001",)},
         )
 
 
-def test_shard_is_committed_before_receipt_and_reuse_checks_full_identity(
-    tmp_path: Path,
-) -> None:
+def test_worker_payload_merge_is_compact_exact_and_equal_stock_day() -> None:
     runner = _load()
-    shard = _shard()
-    output = tmp_path / "output"
-    scratch = tmp_path / "scratch"
-
-    stage_identity = {
-        "stage_a_schema_version": "open5m-calibration-scorer-code-v1",
-        "stage_a_manifest_hash": "2" * 64,
-        "marginal_cdf_hash": "3" * 64,
+    identity = {
+        "business_revision": "a" * 40,
+        "calculation_contract_hash": "b" * 64,
+        "config_hash": "c" * 64,
+        "universe_hash": "d" * 64,
+        "input_fingerprint": "e" * 64,
+        "statistics_schema_version": STATISTICS_SCHEMA_VERSION,
     }
-    paths = runner.commit_daily_shard(
-        shard,
-        output_root=output,
-        scratch_root=scratch,
-        stage_identity=stage_identity,
+    pack = runner.merge_worker_payloads(
+        [_payload("000001", 1.0), _payload("000002", 3.0)],
+        day="2026-04-22",
+        identity=identity,
+        expected_stock_days=2,
+        no_evidence_codes=(),
     )
-
-    assert paths.shard_path.is_file()
-    assert paths.receipt_path.is_file()
-    receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
-    expected = runner.resume_identity(shard, stage_identity=stage_identity)
-    assert receipt["shard_sha256"] == shard.canonical_sha256()
-    assert all(receipt[key] == value for key, value in expected.items())
-    reusable = runner.load_reusable_shard(
-        paths.shard_path, paths.receipt_path, expected_identity=expected
-    )
-    assert reusable.canonical_sha256() == shard.canonical_sha256()
-
-    mismatched = {**expected, "universe_hash": "9" * 64}
-    assert runner.load_reusable_shard(
-        paths.shard_path, paths.receipt_path, expected_identity=mismatched
-    ) is None
-    paths.receipt_path.write_text(
-        json.dumps({**receipt, "shard_sha256": "0" * 64}), encoding="utf-8"
-    )
-    assert runner.load_reusable_shard(
-        paths.shard_path, paths.receipt_path, expected_identity=expected
-    ) is None
+    assert tuple(pack["parameter_groups"]) == PARAMETER_GROUP_IDS
+    decoded = runner.WeightedSupportRun.from_artifact(pack["supports"][SUPPORT_IDS[0]])
+    assert decoded.values.tolist() == [1.0, 3.0]
+    assert decoded.weights.tolist() == [0.5, 0.5]
+    assert all(row["collector_status"] == "complete" for row in pack["coverage"].values())
 
 
-def test_resume_allows_revision_change_only_when_calculation_identity_matches(
-    tmp_path: Path,
-) -> None:
+def test_day_pack_atomic_receipt_and_resume_identity(tmp_path: Path) -> None:
     runner = _load()
-    original = _shard()
-    paths = runner.commit_daily_shard(
-        original, output_root=tmp_path / "output", scratch_root=tmp_path / "scratch"
+    identity = {
+        "business_revision": "a" * 40,
+        "calculation_contract_hash": "b" * 64,
+        "config_hash": "c" * 64,
+        "universe_hash": "d" * 64,
+        "input_fingerprint": "e" * 64,
+        "statistics_schema_version": STATISTICS_SCHEMA_VERSION,
+    }
+    pack = runner.merge_worker_payloads(
+        [_payload("000001")], day="2026-04-22", identity=identity,
+        expected_stock_days=1, no_evidence_codes=(),
     )
-    expected = runner.resume_identity(replace(original, business_revision="9" * 40))
-
-    reused = runner.load_reusable_shard(
-        paths.shard_path, paths.receipt_path, expected_identity=expected
+    paths = runner.commit_day_pack(
+        pack, output_root=tmp_path / "out", scratch_root=tmp_path / "scratch"
     )
+    receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
+    expected = {key: receipt[key] for key in runner.RESUME_IDENTITY_FIELDS}
+    assert runner.load_reusable_day_pack(
+        paths.pack_path, paths.receipt_path, expected_identity=expected
+    ) == pack
+    expected["universe_hash"] = "0" * 64
+    assert runner.load_reusable_day_pack(
+        paths.pack_path, paths.receipt_path, expected_identity=expected
+    ) is None
 
-    assert reused is not None
-    assert reused.business_revision == "a" * 40
 
-
-def test_scratch_audit_accepts_only_manifested_fragments(tmp_path: Path) -> None:
+def test_scratch_orphans_are_reported_not_silently_accepted(tmp_path: Path) -> None:
     runner = _load()
     scratch = tmp_path / "scratch"
-    fragment = scratch / "stage_a" / "date=2026-04-22" / "code=000001.parquet"
-    fragment.parent.mkdir(parents=True)
-    fragment.write_bytes(b"fragment")
-    manifest_path = fragment.with_suffix(".parquet.manifest.json")
-    manifest_path.write_text("{}", encoding="utf-8")
+    scratch.mkdir()
     (scratch / "scheduler_progress.jsonl").write_text("{}\n", encoding="utf-8")
-    manifest = SimpleNamespace(
-        path=manifest_path,
-        payload={"fragment_path": str(fragment), "primitive_sample_path": ""},
+    (scratch / "orphan.bin").write_bytes(b"x")
+    inventory = runner.audit_scratch_files(scratch)
+    assert inventory["orphan_files"] == ["orphan.bin"]
+
+
+def test_cli_matches_guarded_launcher_contract() -> None:
+    runner = _load()
+    args = runner.parse_args(
+        [
+            "--config", str(CONFIG), "--date", "2026-04-22",
+            "--output-root", "out", "--scratch-root", "scratch",
+            "--expected-revision", "a" * 40, "--mode", "single-day-benchmark",
+        ]
     )
-
-    inventory = runner.audit_scratch_files(scratch, manifests=(manifest,))
-
-    assert inventory["file_count"] == 3
-    assert inventory["unregistered_files"] == []
-    assert inventory["total_bytes"] == sum(
-        path.stat().st_size for path in (fragment, manifest_path, scratch / "scheduler_progress.jsonl")
-    )
-
-    orphan = scratch / "unregistered.bin"
-    orphan.write_bytes(b"orphan")
-    with pytest.raises(ValueError, match="unregistered scratch files"):
-        runner.audit_scratch_files(scratch, manifests=(manifest,))
+    assert args.progress_path is None
