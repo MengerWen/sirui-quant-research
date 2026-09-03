@@ -54,6 +54,7 @@ GROUPED_SUPPORT_IDS = (
     "z12.ask_top5_depth",
 )
 _DENSE_MATCHING_MAX_NODES = 256
+_DENSE_COMPONENT_MATCHING_MAX_NODES = 128
 _F40_CANDIDATE_PAIR_BATCH = 250_000
 
 
@@ -678,8 +679,16 @@ def _solve_matching_component_codes(
 ) -> tuple[np.ndarray, np.ndarray]:
     size = max(left_count, right_count)
     if allow_dense and size <= _DENSE_MATCHING_MAX_NODES:
-        objective = np.zeros((size, size), dtype=np.float64)
+        objective = np.full(
+            (left_count, right_count + left_count),
+            -math.inf,
+            dtype=np.float64,
+        )
         objective[row_index, column_index] = adjusted
+        objective[
+            np.arange(left_count, dtype=np.int64),
+            right_count + np.arange(left_count, dtype=np.int64),
+        ] = 0.0
         return scipy_optimize.linear_sum_assignment(objective, maximize=True)
     dummy = np.nextafter(0.0, 1.0)
     objective = scipy_sparse.coo_matrix(
@@ -763,7 +772,10 @@ def _solve_matching_codes(
             adjusted[positions],
             left_count=len(global_rows),
             right_count=len(global_columns),
-            allow_dense=False,
+            allow_dense=(
+                max(len(global_rows), len(global_columns))
+                <= _DENSE_COMPONENT_MATCHING_MAX_NODES
+            ),
         )
         actual = (rows < len(global_rows)) & (columns < len(global_columns))
         if np.any(actual):

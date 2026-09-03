@@ -366,6 +366,70 @@ def test_disconnected_sparse_matching_matches_dense_oracle(
     pd.testing.assert_frame_equal(actual, expected)
 
 
+def test_disconnected_small_components_use_dense_unmatched_assignment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    parts = []
+    for component in range(100):
+        left = component * 3
+        right = 10_000 + component * 3
+        parts.append(
+            pd.DataFrame(
+                {
+                    "episode_id": [left, left, left, left + 1, left + 2],
+                    "replacement_order_id": [
+                        right,
+                        right + 1,
+                        right + 2,
+                        right,
+                        right,
+                    ],
+                    "W": [0.9, 0.8, 0.7, 0.6, 0.5],
+                }
+            )
+        )
+    candidates = pd.concat(parts, ignore_index=True)
+    candidates.attrs["unique_pairs"] = True
+    dense_calls = 0
+    original_dense = structural_calibration.scipy_optimize.linear_sum_assignment
+
+    def counted_dense(*args, **kwargs):
+        nonlocal dense_calls
+        dense_calls += 1
+        return original_dense(*args, **kwargs)
+
+    monkeypatch.setattr(
+        structural_calibration.scipy_optimize,
+        "linear_sum_assignment",
+        counted_dense,
+    )
+    actual = _global_positive_matching_pairs(
+        candidates,
+        left="episode_id",
+        right="replacement_order_id",
+        value="W",
+        penalty=0.0,
+    )
+
+    assert dense_calls == 100
+    assert len(actual) == 200
+    expected = {
+        pair
+        for component in range(100)
+        for pair in (
+            (component * 3, 10_000 + component * 3 + 1),
+            (component * 3 + 1, 10_000 + component * 3),
+        )
+    }
+    assert set(
+        zip(
+            actual["episode_id"],
+            actual["replacement_order_id"],
+            strict=True,
+        )
+    ) == expected
+
+
 def test_compact_unique_matching_returns_same_pairs_as_general_solver() -> None:
     rng = np.random.default_rng(20260903)
     row, column = np.indices((300, 320))
