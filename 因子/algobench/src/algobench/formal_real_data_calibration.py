@@ -675,7 +675,6 @@ class StructuralCalibrationConsumer:
         from .data import events_from_tables
         from .formal_artifact_graph import ALL_ARTIFACTS
         from .formal_engine import build_shared_artifacts
-        from .formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
         from .formal_panel import assert_szse_codes, assert_szse_extracted_frame
 
         started = time.perf_counter()
@@ -707,7 +706,6 @@ class StructuralCalibrationConsumer:
             response_lookback_seconds=3.11,
             pair_candidate_sinks=(pair_reducer,),
             pair_scoring_mode="stream",
-            pair_candidate_projected_columns=PAIR_REDUCER_STREAM_COLUMNS,
             required_artifacts=ALL_ARTIFACTS,
             window_spec=self.window_spec,
             retain_market_impacts_dataframe=True,
