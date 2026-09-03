@@ -741,22 +741,52 @@ def _c1_actual_aligned(
     registry: object,
 ) -> tuple[dict[str, tuple[tuple[str, ...], np.ndarray]], pd.DataFrame]:
     c11 = registry.candidate("C1.1")
+    c11_started = time.monotonic()
     c11_counts = grid_cell_histogram(
         orders,
         share_grids=c11["share_grids"],
         notional_grids=c11["notional_grids"],
         notional_relative_tolerance=float(c11["notional_relative_tolerance"]),
     )
+    print(
+        json.dumps(
+            {
+                "prescreen_substage": "c1_grid_cells",
+                "wall_seconds": time.monotonic() - c11_started,
+            }
+        ),
+        flush=True,
+    )
     c11_coordinates = tuple(str(value) for value in registry.chart_coordinates["C1.1"])
 
     c13 = registry.candidate("C1.3")
+    c13_started = time.monotonic()
     spectrum = divisibility_spectrum(orders["qty"], divisors=c13["divisors"])
+    print(
+        json.dumps(
+            {
+                "prescreen_substage": "c1_divisibility",
+                "wall_seconds": time.monotonic() - c13_started,
+            }
+        ),
+        flush=True,
+    )
     c13_coordinates = tuple(str(value) for value in spectrum["divisor"])
 
+    c14_started = time.monotonic()
     c14_counts = far_price_last_digit_histogram(
         c14_input,
         min_distance_ticks=int(registry.candidate("C1.4")["min_distance_ticks"]),
         normalized_strings=True,
+    )
+    print(
+        json.dumps(
+            {
+                "prescreen_substage": "c1_far_price_digit",
+                "wall_seconds": time.monotonic() - c14_started,
+            }
+        ),
+        flush=True,
     )
     c14_coordinates = tuple(str(value) for value in range(10))
     actual = {
