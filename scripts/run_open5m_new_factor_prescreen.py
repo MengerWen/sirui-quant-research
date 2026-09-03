@@ -940,13 +940,17 @@ def _c3_actual_with_layout(
     day: str,
     pair_layout: object | None,
     cuda_pair_actual: Future[np.ndarray] | None,
+    sequence_layout: object | Future[object] | None = None,
 ) -> tuple[
     dict[str, tuple[tuple[str, ...], np.ndarray]],
     pd.DataFrame,
     object,
     object,
 ]:
-    sequence_layout = prepare_sequence_layout(orders, validate=False)
+    if isinstance(sequence_layout, Future):
+        sequence_layout = sequence_layout.result()
+    elif sequence_layout is None:
+        sequence_layout = prepare_sequence_layout(orders, validate=False)
     prepared_pair_layout = pair_layout
     if prepared_pair_layout is None:
         prepared_pair_layout = prepare_pair_layout(
@@ -1141,6 +1145,8 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
     )
     artifact_futures = []
+    sequence_layout_executor = None
+    sequence_layout_future = None
     resources = performance["resources"]
     workers = int(resources["replay_workers"])
     if os.name == "nt":
@@ -1211,6 +1217,10 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             }
             counts["output_rows"] = len(orders)
             del orders_parts
+            sequence_layout_executor = ThreadPoolExecutor(max_workers=1)
+            sequence_layout_future = sequence_layout_executor.submit(
+                prepare_sequence_layout, orders, validate=False
+            )
 
         with recorder.stage("shared_lifecycle_prestate") as counts:
             counts["input_rows"] = recorder.metrics[0].output_rows
@@ -1267,6 +1277,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         day=args.date,
         pair_layout=pair_layout if cuda_accelerated else None,
         cuda_pair_actual=cuda_pair_actual,
+        sequence_layout=sequence_layout_future,
     )
     c7_future = actual_executor.submit(
         _c7_actual_from_geometry, geometry, registry
@@ -1291,6 +1302,8 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         actual.update(c7_actual)
         counts["output_rows"] = len(geometry)
     actual_executor.shutdown(wait=True)
+    if sequence_layout_executor is not None:
+        sequence_layout_executor.shutdown(wait=True)
     if cuda_warm_executor is not None:
         cuda_warm_executor.shutdown(wait=True)
     geometry_coverage = execution_geometry_coverage(geometry)
