@@ -79,7 +79,7 @@ structural_calibration:
   resource:
     memory_max: 100G
     heavy_lock: heavy_task
-    extract_workers: 24
+    extract_workers: 16
     compute_workers: 32
     compute_queue_depth: 64
     parser_threads_per_stream: 2
