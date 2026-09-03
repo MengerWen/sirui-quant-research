@@ -257,52 +257,55 @@ class Diagnostic:
 
 
 def _decode(values: pd.Series) -> pd.Series:
+    if isinstance(values.dtype, pd.StringDtype):
+        return values.astype("string")
+    sample = values.dropna().head(1)
+    if sample.empty or not isinstance(sample.iloc[0], (bytes, bytearray)):
+        return values.astype("string")
     return values.map(
         lambda value: value.decode("ascii", errors="ignore")
         if isinstance(value, (bytes, bytearray))
         else str(value)
-    )
-
-
-def _board(code: str) -> str:
-    if code.startswith(("300", "301")):
-        return "chi_next"
-    if code.startswith(("688", "689")):
-        return "star"
-    if code.startswith(("000", "001", "002", "003", "600", "601", "603", "605")):
-        return "main"
-    return "other"
+    ).astype("string")
 
 
 def _normalize_orders(raw_orders: Sequence[pd.DataFrame], day: str) -> pd.DataFrame:
     frame = pd.concat(raw_orders, ignore_index=True)
-    frame["ts"] = pd.to_datetime(frame["data_time"], errors="raise")
+    timestamps = frame["data_time"]
+    if not pd.api.types.is_datetime64_any_dtype(timestamps.dtype):
+        timestamps = pd.to_datetime(timestamps, errors="raise")
     start = pd.Timestamp(f"{day} 09:30:00")
     end = pd.Timestamp(f"{day} 09:35:00")
-    frame = frame.loc[frame["ts"].ge(start) & frame["ts"].lt(end)].copy()
-    frame["date"] = day
-    frame["code"] = _decode(frame["code"]).str.zfill(6)
-    frame["side"] = _decode(frame["side"]).str.upper()
-    frame["ord_type"] = _decode(frame["ord_type"]).str.upper()
-    frame["qty"] = pd.to_numeric(frame["qty"], errors="raise").astype("int64")
-    frame["price"] = pd.to_numeric(frame["price"], errors="raise")
-    frame["price_tick"] = np.rint(frame["price"] * 10_000).astype("int64")
-    frame["seq"] = pd.to_numeric(frame["seq"], errors="raise").astype("int64")
-    frame["channel_no"] = pd.to_numeric(
-        frame["channel_no"], errors="raise"
-    ).astype("int64")
-    frame["order_id"] = pd.to_numeric(
-        frame["order_id"], errors="raise"
-    ).astype("int64")
-    frame["board"] = frame["code"].map(_board)
-    frame["exchange"] = np.where(
-        frame["code"].str.startswith(("0", "3")), "SZSE", "SSE"
+    selected = frame.loc[timestamps.ge(start) & timestamps.lt(end)]
+    selected_timestamps = timestamps.loc[selected.index].reset_index(drop=True)
+    code = _decode(selected["code"]).str.zfill(6).reset_index(drop=True)
+    side = _decode(selected["side"]).str.upper().reset_index(drop=True)
+    order_type = _decode(selected["ord_type"]).str.upper().reset_index(drop=True)
+    qty = pd.to_numeric(selected["qty"], errors="raise").to_numpy(dtype=np.int64)
+    price = pd.to_numeric(selected["price"], errors="raise").to_numpy(dtype=float)
+    result = pd.DataFrame(
+        {
+            "date": day,
+            "code": code,
+            "channel_no": pd.to_numeric(
+                selected["channel_no"], errors="raise"
+            ).to_numpy(dtype=np.int64),
+            "seq": pd.to_numeric(selected["seq"], errors="raise").to_numpy(
+                dtype=np.int64
+            ),
+            "ts": selected_timestamps,
+            "qty": qty,
+            "price": price,
+            "side": side,
+            "order_id": pd.to_numeric(
+                selected["order_id"], errors="raise"
+            ).to_numpy(dtype=np.int64),
+            "ord_type": order_type,
+            "price_tick": np.rint(price * 10_000).astype(np.int64),
+            "board": np.where(code.str.startswith("3"), "chi_next", "main"),
+        }
     )
-    frame["price_level"] = pd.qcut(
-        frame["price"], q=min(10, max(1, frame["price"].nunique())),
-        labels=False, duplicates="drop",
-    ).fillna(0).astype("int64")
-    return frame.reset_index(drop=True)
+    return result
 
 
 def _load_performance_config(path: Path) -> dict[str, object]:

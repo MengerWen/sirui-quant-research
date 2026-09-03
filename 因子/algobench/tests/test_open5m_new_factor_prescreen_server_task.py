@@ -112,6 +112,62 @@ def test_prescreen_resource_plan_does_not_oversubscribe_parser_and_replay() -> N
     )
 
 
+def test_order_normalization_keeps_only_prescreen_columns() -> None:
+    runner = _load_runner()
+    raw = pd.DataFrame(
+        {
+            "seq": [1, 2, 3],
+            "channel_no": [7, 7, 8],
+            "code": [b"000001", b"000001", b"300001"],
+            "qty": [100, 200, 300],
+            "price": [0.001, 0.0011, 0.0012],
+            "data_time": [
+                "2026-04-01 09:29:59.990",
+                "2026-04-01 09:30:00.000",
+                "2026-04-01 09:34:59.990",
+            ],
+            "side": [b"B", b"s", b"B"],
+            "order_id": [11, 12, 13],
+            "ord_type": [b"L", b"l", b"M"],
+        }
+    )
+
+    result = runner._normalize_orders([raw], "2026-04-01")
+
+    assert tuple(result.columns) == (
+        "date",
+        "code",
+        "channel_no",
+        "seq",
+        "ts",
+        "qty",
+        "price",
+        "side",
+        "order_id",
+        "ord_type",
+        "price_tick",
+        "board",
+    )
+    assert result[["code", "side", "ord_type", "price_tick", "board"]].to_dict(
+        "records"
+    ) == [
+        {
+            "code": "000001",
+            "side": "S",
+            "ord_type": "L",
+            "price_tick": 11,
+            "board": "main",
+        },
+        {
+            "code": "300001",
+            "side": "B",
+            "ord_type": "M",
+            "price_tick": 12,
+            "board": "chi_next",
+        },
+    ]
+
+
 def test_shared_artifact_builder_rejects_nonpositive_worker_count() -> None:
     runner = _load_runner()
 
