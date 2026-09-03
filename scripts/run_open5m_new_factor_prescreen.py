@@ -55,13 +55,13 @@ from algobench.event_windows import (  # noqa: E402
 )
 from algobench.execution_geometry_prescreen import (  # noqa: E402
     classify_execution_geometry,
+    classify_execution_geometry_events,
     execution_geometry_coverage,
     local_repair_null_histograms,
 )
 from algobench.formal_evaluation_specs import (  # noqa: E402
     load_formal_evaluation_specs,
 )
-from algobench.formal_lifecycle import build_formal_lifecycle  # noqa: E402
 from algobench.formal_reference import load_formal_universe  # noqa: E402
 from algobench.new_factor_prescreen import (  # noqa: E402
     DAILY_PERSISTENCE_COLUMNS,
@@ -370,7 +370,7 @@ def _build_code_artifacts(
     window_spec: object,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     prestate_parts: list[pd.DataFrame] = []
-    lifecycle_parts: list[pd.DataFrame] = []
+    geometry_parts: list[pd.DataFrame] = []
     raw_order, raw_trade, raw_cancel = raw_frames
     channels = sorted(
         set(pd.to_numeric(raw_order.get("channel_no", pd.Series(dtype=int))).dropna().astype(int))
@@ -396,32 +396,14 @@ def _build_code_artifacts(
             projected_columns=PROJECTED_PRESTATE_COLUMNS,
             emitted_event_legs=("order",),
         )
-        lifecycle = build_formal_lifecycle(windows, event_prestate=prestate)
-        if not lifecycle.empty:
-            active = np.fromiter(
-                (
-                    any(
-                        isinstance(event, Mapping)
-                        and event.get("formal_aggressor_determined") is True
-                        and int(event.get("formal_aggressor_order_id", -1))
-                        == int(order_id)
-                        for event in events
-                    )
-                    for order_id, events in zip(
-                        lifecycle["order_id"], lifecycle["trade_events"], strict=True
-                    )
-                ),
-                dtype=bool,
-                count=len(lifecycle),
-            )
-            lifecycle = lifecycle.loc[active].copy()
+        geometry = classify_execution_geometry_events(windows, prestate)
         if not prestate.empty:
             prestate_parts.append(prestate)
-        if not lifecycle.empty:
-            lifecycle_parts.append(lifecycle)
+        if not geometry.empty:
+            geometry_parts.append(geometry)
     prestate = pd.concat(prestate_parts, ignore_index=True) if prestate_parts else pd.DataFrame()
-    lifecycle = pd.concat(lifecycle_parts, ignore_index=True) if lifecycle_parts else pd.DataFrame()
-    return prestate, lifecycle
+    geometry = pd.concat(geometry_parts, ignore_index=True) if geometry_parts else pd.DataFrame()
+    return prestate, geometry
 
 
 def _fork_build_code_artifacts(code: str) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -461,13 +443,13 @@ def _build_shared_artifacts(
             _FORK_RAW_BY_CODE = None
             _FORK_WINDOW_SPEC = None
     prestate_parts = [prestate for prestate, _ in parts if not prestate.empty]
-    lifecycle_parts = [lifecycle for _, lifecycle in parts if not lifecycle.empty]
+    geometry_parts = [geometry for _, geometry in parts if not geometry.empty]
     return (
         pd.concat(prestate_parts, ignore_index=True)
         if prestate_parts
         else pd.DataFrame(),
-        pd.concat(lifecycle_parts, ignore_index=True)
-        if lifecycle_parts
+        pd.concat(geometry_parts, ignore_index=True)
+        if geometry_parts
         else pd.DataFrame(),
     )
 
@@ -543,7 +525,7 @@ def _build_code_prescreen_artifacts(
     *,
     window_spec: object,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    prestate, lifecycle = _build_code_artifacts(
+    prestate, geometry = _build_code_artifacts(
         raw_frames, window_spec=window_spec
     )
     if prestate.empty:
@@ -562,7 +544,7 @@ def _build_code_prescreen_artifacts(
         ],
     ]
     geometry = (
-        classify_execution_geometry(lifecycle, prestate).loc[
+        geometry.loc[
             :,
             [
                 "date",
@@ -577,7 +559,7 @@ def _build_code_prescreen_artifacts(
                 "geometry_status",
             ],
         ]
-        if not lifecycle.empty
+        if not geometry.empty
         else pd.DataFrame()
     )
     return c14_input, geometry

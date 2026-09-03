@@ -4,14 +4,68 @@ import pandas as pd
 
 from algobench.execution_geometry_prescreen import (
     classify_execution_geometry,
+    classify_execution_geometry_events,
     execution_geometry_coverage,
     local_repair_null,
     local_repair_null_histograms,
     ratio_native_bins,
 )
+from algobench.event_prestate import build_event_prestate
+from algobench.event_windows import canonicalize_event_block, split_event_windows
+from algobench.formal_lifecycle import build_formal_lifecycle
 
 
 DAY = "2026-04-01"
+
+
+def _event(
+    seq: int,
+    time: str,
+    etype: str,
+    *,
+    order_id: int = 0,
+    bid_id: int = 0,
+    ask_id: int = 0,
+    qty: int = 0,
+    price_tick: int = 0,
+    side: str = "",
+    ord_type: str = "",
+) -> dict[str, object]:
+    return {
+        "channel_no": 1,
+        "seq": seq,
+        "ts": pd.Timestamp(f"{DAY} {time}"),
+        "etype": etype,
+        "code": "000001",
+        "side": side,
+        "price_tick": price_tick,
+        "qty": qty,
+        "order_id": order_id,
+        "bid_id": bid_id,
+        "ask_id": ask_id,
+        "ord_type": ord_type,
+    }
+
+
+def _event_geometry_fixture():
+    events = pd.DataFrame(
+        [
+            _event(1, "09:29:59.998", "order", order_id=901, qty=100, price_tick=99, side="B", ord_type="L"),
+            _event(2, "09:29:59.999", "order", order_id=900, qty=100, price_tick=101, side="S", ord_type="L"),
+            _event(10, "09:30:00.000", "order", order_id=1, qty=100, price_tick=101, side="B", ord_type="L"),
+            _event(11, "09:30:00.010", "trade", bid_id=1, ask_id=900, qty=40, price_tick=101),
+            _event(12, "09:30:00.020", "trade", bid_id=1, ask_id=900, qty=60, price_tick=101),
+            _event(20, "09:31:00.000", "order", order_id=2, qty=150, price_tick=102, side="B", ord_type="L"),
+            _event(21, "09:31:00.010", "trade", bid_id=2, ask_id=900, qty=100, price_tick=101),
+            _event(22, "09:31:00.020", "trade", bid_id=2, ask_id=900, qty=50, price_tick=102),
+            _event(30, "09:32:00.000", "order", order_id=3, qty=20, price_tick=101, side="B", ord_type="L"),
+            _event(31, "09:32:00.010", "trade", bid_id=3, ask_id=999, qty=10, price_tick=101),
+            _event(40, "09:33:00.000", "order", order_id=4, qty=10, price_tick=101, side="B", ord_type="L"),
+            _event(41, "09:33:00.010", "cancel", order_id=4, qty=10),
+            _event(42, "09:33:00.020", "trade", bid_id=4, ask_id=900, qty=1, price_tick=101),
+        ]
+    )
+    return split_event_windows(canonicalize_event_block(events))
 
 
 def _trade(order_id: int, qty: int, price_tick: int) -> dict[str, object]:
@@ -87,6 +141,18 @@ def test_multiple_trade_messages_contribute_one_candidate_observation() -> None:
     assert len(result) == lifecycle["order_id"].nunique()
     assert not result["order_id"].duplicated().any()
     assert result.loc[result["order_id"].eq(1), "trade_message_count"].iloc[0] == 2
+
+
+def test_event_replay_matches_lifecycle_geometry_exactly() -> None:
+    windows = _event_geometry_fixture()
+    prestate = build_event_prestate(windows, top_n=1)
+    lifecycle = build_formal_lifecycle(windows, event_prestate=prestate)
+    expected = classify_execution_geometry(lifecycle, prestate)
+    expected = expected.loc[expected["trade_message_count"].gt(0)].reset_index(drop=True)
+
+    actual = classify_execution_geometry_events(windows, prestate)
+
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
 
 
 def test_ratio_bins_zoom_exactly_at_one_and_local_repair_is_deterministic() -> None:

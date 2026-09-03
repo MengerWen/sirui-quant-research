@@ -191,6 +191,28 @@ def classify_execution_geometry(
     return result
 
 
+def classify_execution_geometry_events(
+    windows: object,
+    event_prestate: pd.DataFrame,
+) -> pd.DataFrame:
+    """Classify active orders without materialising per-order child dictionaries."""
+
+    from .execution_geometry_accel import (
+        classify_execution_geometry_events_accelerated,
+    )
+    from .formal_lifecycle import _formal_lifecycle_events, build_formal_lifecycle
+
+    events = _formal_lifecycle_events(windows)
+    accelerated = classify_execution_geometry_events_accelerated(
+        windows, events, event_prestate
+    )
+    if accelerated is not None:
+        return accelerated
+    lifecycle = build_formal_lifecycle(windows, event_prestate=event_prestate)
+    geometry = classify_execution_geometry(lifecycle, event_prestate)
+    return geometry.loc[geometry["trade_message_count"].gt(0)].reset_index(drop=True)
+
+
 def ratio_native_bins(values: Sequence[object]) -> np.ndarray:
     ratio = pd.to_numeric(pd.Series(values), errors="coerce").to_numpy(dtype=float)
     result = np.full(len(ratio), None, dtype=object)
@@ -408,6 +430,7 @@ def execution_geometry_coverage(geometry: pd.DataFrame) -> dict[str, int | float
 
 __all__ = [
     "classify_execution_geometry",
+    "classify_execution_geometry_events",
     "execution_geometry_coverage",
     "local_repair_null",
     "local_repair_null_histograms",
