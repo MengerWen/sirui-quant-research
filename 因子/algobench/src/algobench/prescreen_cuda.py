@@ -14,7 +14,6 @@ class CudaPairLayout:
     elapsed_us: np.ndarray
     stock_ids: np.ndarray
     quantity_ids: np.ndarray
-    weights: np.ndarray
     quantity_values: np.ndarray
     stock_count: int
     duration_us: int
@@ -53,24 +52,12 @@ def prepare_cuda_pair_layout(
     ).astype(np.int64)
     quantity_ids, quantity_values = pd.factorize(quantities, sort=True)
     stock_ids, stock_labels = pd.factorize(orders["code"], sort=True)
-    stock_count = len(stock_labels)
-    event_keys = (
-        (
-            quantity_ids.astype(np.int64, copy=False) * stock_count
-            + stock_ids.astype(np.int64, copy=False)
-        )
-        * duration_us
-        + elapsed_us
-    )
-    unique_keys, weights = np.unique(event_keys, return_counts=True)
-    group_keys = unique_keys // duration_us
     return CudaPairLayout(
-        elapsed_us=(unique_keys % duration_us).astype(np.int64, copy=False),
-        stock_ids=(group_keys % stock_count).astype(np.int64, copy=False),
-        quantity_ids=(group_keys // stock_count).astype(np.int64, copy=False),
-        weights=weights.astype(np.int64, copy=False),
+        elapsed_us=elapsed_us,
+        stock_ids=stock_ids.astype(np.int64, copy=False),
+        quantity_ids=quantity_ids.astype(np.int64, copy=False),
         quantity_values=quantity_values.astype(np.int64, copy=False),
-        stock_count=stock_count,
+        stock_count=len(stock_labels),
         duration_us=duration_us,
     )
 
@@ -510,7 +497,6 @@ def _pair_histograms_cuda(
     quantity_ids = torch.as_tensor(
         layout.quantity_ids, dtype=torch.int64, device=target
     )
-    event_weights = torch.as_tensor(layout.weights, dtype=torch.int64, device=target)
     quantity_bucket = np.full(
         len(layout.quantity_values), len(popular) + 1, dtype=np.int64
     )
@@ -523,6 +509,9 @@ def _pair_histograms_cuda(
     base_stock = (
         quantity_ids * int(layout.stock_count) + stocks
     ) * duration
+    row_positions = torch.arange(
+        len(layout.elapsed_us), dtype=torch.int64, device=target
+    )
     bucket_count = len(popular) + 2
     results: list[np.ndarray] = []
 
@@ -530,6 +519,7 @@ def _pair_histograms_cuda(
         batch = offsets[start : start + int(batch_size)]
         offset_tensor = torch.as_tensor(batch, dtype=torch.int64, device=target)
         shifted = (elapsed.unsqueeze(0) + offset_tensor[:, stocks]) % duration
+        rows = row_positions.unsqueeze(0).expand(len(batch), -1)
         components: list[object] = []
         for base, stock_grouped in (
             (base_quantity, False),
@@ -537,16 +527,6 @@ def _pair_histograms_cuda(
         ):
             keys, source_order = torch.sort(base.unsqueeze(0) + shifted, dim=1)
             sorted_times = torch.gather(shifted, 1, source_order)
-            sorted_weights = event_weights[source_order]
-            prefix_weights = torch.cat(
-                (
-                    torch.zeros(
-                        (len(batch), 1), dtype=torch.int64, device=target
-                    ),
-                    torch.cumsum(sorted_weights, dim=1),
-                ),
-                dim=1,
-            )
             groups = torch.div(keys, duration, rounding_mode="floor")
             sorted_quantity_ids = (
                 torch.div(groups, int(layout.stock_count), rounding_mode="floor")
@@ -560,13 +540,7 @@ def _pair_histograms_cuda(
                     sorted_times - int(tolerance) * 1_000, min=0
                 )
                 left = torch.searchsorted(keys, lower_keys, side="left")
-                prior_weights = prefix_weights[:, :-1] - torch.gather(
-                    prefix_weights, 1, left
-                )
-                counts = (
-                    sorted_weights * prior_weights
-                    + sorted_weights * (sorted_weights - 1) // 2
-                )
+                counts = rows - left
                 threshold_rows.append(
                     torch.stack(
                         [
