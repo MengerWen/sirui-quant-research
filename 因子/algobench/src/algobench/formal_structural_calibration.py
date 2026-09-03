@@ -385,7 +385,7 @@ def build_f40_candidates(
         "W",
     )
     anchors = {name: [] for name in ("wall", "event", "price")}
-    candidates: list[dict[str, object]] = []
+    chunks: dict[str, list[np.ndarray]] = {column: [] for column in columns}
     orders = lifecycle.copy()
     orders = orders[
         orders["ord_type"].astype(str).str.strip().str.upper().eq("L")
@@ -428,41 +428,62 @@ def build_f40_candidates(
             anchors["event"].append(float(first_event))
         if first_price > 0.0:
             anchors["price"].append(first_price)
-        for order in later.itertuples(index=False):
-            wall = (pd.Timestamp(order.submit_ts) - pd.Timestamp(episode.end_ts)).total_seconds()
-            event_gap = int(order.submit_seq) - int(episode.end_seq)
-            price_gap = abs(float(order.submit_price_tick) - float(episode.price_tick))
-            if (
-                event_gap > parameters.f40_search_event_gap
-                or price_gap > parameters.f40_price_upper_ticks
-            ):
-                continue
-            time_score = math.exp(
+        submit_seq = pd.to_numeric(later["submit_seq"], errors="coerce").to_numpy(dtype=np.int64)
+        submit_price = pd.to_numeric(
+            later["submit_price_tick"], errors="coerce"
+        ).to_numpy(dtype=np.float64)
+        submit_qty = pd.to_numeric(later["submit_qty"], errors="coerce").to_numpy(
+            dtype=np.float64
+        )
+        submit_ts = pd.to_datetime(later["submit_ts"]).to_numpy(dtype="datetime64[ns]")
+        wall = (submit_ts - end_ts).astype("timedelta64[ns]").astype(np.int64) / 1e9
+        event_gap = submit_seq - int(episode.end_seq)
+        price_gap = np.abs(submit_price - float(episode.price_tick))
+        keep = (
+            (event_gap <= parameters.f40_search_event_gap)
+            & (price_gap <= parameters.f40_price_upper_ticks)
+        )
+        if not np.any(keep):
+            continue
+        submit_seq = submit_seq[keep]
+        submit_price = submit_price[keep]
+        submit_qty = submit_qty[keep]
+        submit_ts = submit_ts[keep]
+        wall = wall[keep]
+        event_gap = event_gap[keep]
+        price_gap = price_gap[keep]
+        weight = np.exp(
+            (
                 -0.5 * (wall / parameters.theta_wall_seconds) ** parameters.p
                 -0.5 * (event_gap / parameters.theta_events) ** parameters.p
-            )
-            price_score = math.exp(-price_gap / parameters.theta_price_ticks)
-            quantity_score = math.exp(
-                -abs(math.log(float(order.submit_qty) / float(episode.consumed_qty)))
+                -price_gap / parameters.theta_price_ticks
+                -np.abs(np.log(submit_qty / float(episode.consumed_qty)))
                 / parameters.theta_qty
             )
-            weight = (time_score * price_score * quantity_score) ** (1.0 / 3.0)
-            candidates.append(
-                {
-                    "episode_id": int(episode.episode_id),
-                    "episode_end_seq": int(episode.end_seq),
-                    "replacement_order_id": int(order.order_id),
-                    "replacement_submit_seq": int(order.submit_seq),
-                    "episode_end_ts": pd.Timestamp(episode.end_ts),
-                    "replacement_submit_ts": pd.Timestamp(order.submit_ts),
-                    "side": str(order.side),
-                    "wall_gap_seconds": wall,
-                    "event_gap": event_gap,
-                    "price_distance_ticks": price_gap,
-                    "W": weight,
-                }
-            )
-    return pd.DataFrame(candidates, columns=columns), MappingProxyType(
+            / 3.0
+        )
+        length = len(weight)
+        chunks["episode_id"].append(np.full(length, int(episode.episode_id), dtype=np.int64))
+        chunks["episode_end_seq"].append(np.full(length, int(episode.end_seq), dtype=np.int64))
+        chunks["replacement_order_id"].append(
+            pd.to_numeric(later.loc[keep, "order_id"], errors="raise").to_numpy(dtype=np.int64)
+        )
+        chunks["replacement_submit_seq"].append(submit_seq)
+        chunks["episode_end_ts"].append(np.full(length, end_ts, dtype="datetime64[ns]"))
+        chunks["replacement_submit_ts"].append(submit_ts)
+        chunks["side"].append(np.full(length, str(episode.side), dtype=object))
+        chunks["wall_gap_seconds"].append(wall)
+        chunks["event_gap"].append(event_gap)
+        chunks["price_distance_ticks"].append(price_gap)
+        chunks["W"].append(weight)
+    candidate_frame = pd.DataFrame(
+        {
+            column: np.concatenate(values) if values else np.empty(0)
+            for column, values in chunks.items()
+        },
+        columns=columns,
+    )
+    return candidate_frame, MappingProxyType(
         {
             "wall": positive_values(anchors["wall"]),
             "event": positive_values(anchors["event"]),
