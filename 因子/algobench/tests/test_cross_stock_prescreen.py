@@ -18,6 +18,7 @@ from algobench.cross_stock_prescreen import (
     sequence_neighbor_null_histograms,
 )
 from algobench.prescreen_cuda import (
+    _circular_within_stock_pair_histograms,
     circular_shift_pair_null_histograms_cuda,
     local_best_price_null_histograms_cuda,
     local_repair_null_histograms_cuda,
@@ -94,6 +95,62 @@ def test_cuda_circular_shift_histograms_match_cpu_exactly() -> None:
         tolerances_ms=(10, 20),
         popular_quantities=(100, 200),
         batch_size=2,
+    )
+
+    np.testing.assert_array_equal(actual, expected)
+
+
+def test_circular_within_stock_histograms_match_pair_enumeration() -> None:
+    orders = pd.DataFrame(
+        {
+            "code": ["A", "A", "A", "A", "A", "B", "B"],
+            "ts": pd.to_datetime(
+                [
+                    f"{DAY} 09:30:00.000",
+                    f"{DAY} 09:30:00.000",
+                    f"{DAY} 09:30:00.005",
+                    f"{DAY} 09:30:00.097",
+                    f"{DAY} 09:30:00.020",
+                    f"{DAY} 09:30:00.002",
+                    f"{DAY} 09:30:00.012",
+                ]
+            ),
+            "qty": [100, 100, 100, 100, 333, 100, 100],
+        }
+    )
+    layout = prepare_cuda_pair_layout(
+        orders,
+        window_start=f"{DAY} 09:30:00.000",
+        window_end=f"{DAY} 09:30:00.100",
+    )
+    offsets = np.array([[0, 0], [3_000, 91_000], [99_000, 7_000]])
+    tolerances_ms = (5, 10)
+    popular_quantities = (100,)
+    expected = np.zeros((len(offsets), 6), dtype=np.int64)
+    shifted = (
+        layout.elapsed_us[None, :]
+        + offsets[:, layout.stock_ids]
+    ) % layout.duration_us
+    for replicate in range(len(offsets)):
+        for right in range(len(orders)):
+            for left in range(right):
+                if (
+                    layout.stock_ids[left] != layout.stock_ids[right]
+                    or layout.quantity_ids[left] != layout.quantity_ids[right]
+                ):
+                    continue
+                quantity = int(layout.quantity_values[layout.quantity_ids[right]])
+                bucket = 0 if quantity == 100 else (1 if quantity % 100 == 0 else 2)
+                distance = abs(int(shifted[replicate, right] - shifted[replicate, left]))
+                for tolerance_position, tolerance_ms in enumerate(tolerances_ms):
+                    if distance <= tolerance_ms * 1_000:
+                        expected[replicate, tolerance_position * 3 + bucket] += 1
+
+    actual = _circular_within_stock_pair_histograms(
+        layout,
+        offsets=offsets,
+        tolerances_ms=tolerances_ms,
+        popular_quantities=popular_quantities,
     )
 
     np.testing.assert_array_equal(actual, expected)

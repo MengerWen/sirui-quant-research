@@ -8,6 +8,12 @@ from collections.abc import Sequence
 import numpy as np
 import pandas as pd
 
+try:
+    from numba import njit, prange
+except ImportError:  # pragma: no cover - production environment includes Numba.
+    njit = None
+    prange = range
+
 
 @dataclass(frozen=True)
 class CudaPairLayout:
@@ -360,6 +366,224 @@ def occupancy_divisibility_null_histograms_cuda(
     return result
 
 
+def _lower_bound_impl(
+    values: np.ndarray,
+    start: int,
+    end: int,
+    target: int,
+) -> int:
+    while start < end:
+        middle = (start + end) // 2
+        if values[middle] < target:
+            start = middle + 1
+        else:
+            end = middle
+    return start
+
+
+def _upper_bound_impl(
+    values: np.ndarray,
+    start: int,
+    end: int,
+    target: int,
+) -> int:
+    while start < end:
+        middle = (start + end) // 2
+        if values[middle] <= target:
+            start = middle + 1
+        else:
+            end = middle
+    return start
+
+
+_lower_bound = (
+    njit(cache=True, inline="always")(_lower_bound_impl) if njit else _lower_bound_impl
+)
+_upper_bound = (
+    njit(cache=True, inline="always")(_upper_bound_impl) if njit else _upper_bound_impl
+)
+
+
+def _prepare_circular_pair_boundaries_impl(
+    times: np.ndarray,
+    group_offsets: np.ndarray,
+    duration_us: int,
+    thresholds_us: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    group_count = len(group_offsets) - 1
+    threshold_count = len(thresholds_us)
+    prefix_deltas = np.zeros((threshold_count, len(times) + 1), dtype=np.int64)
+    circular_totals = np.zeros((group_count, threshold_count), dtype=np.int64)
+    wrap_baselines = np.zeros((group_count, threshold_count), dtype=np.int64)
+    for group_position in range(group_count):
+        group_start = int(group_offsets[group_position])
+        group_end = int(group_offsets[group_position + 1])
+        for threshold_position in range(threshold_count):
+            threshold = int(thresholds_us[threshold_position])
+            position = group_start
+            left = group_start
+            right = group_start
+            while position < group_end:
+                duplicate_end = position + 1
+                while (
+                    duplicate_end < group_end
+                    and times[duplicate_end] == times[position]
+                ):
+                    duplicate_end += 1
+                while left < position and times[position] - times[left] > threshold:
+                    left += 1
+                if right < duplicate_end:
+                    right = duplicate_end
+                while (
+                    right < group_end
+                    and times[right] - times[position] <= threshold
+                ):
+                    right += 1
+                multiplicity = duplicate_end - position
+                forward_pairs = multiplicity * (right - duplicate_end)
+                ending_pairs = multiplicity * (position - left)
+                wrap_start = 0
+                wrap_end = 0
+                low_bound = int(times[position]) + threshold - int(duration_us)
+                if low_bound >= 0:
+                    wrap_start = multiplicity * (
+                        _upper_bound(times, group_start, group_end, low_bound)
+                        - group_start
+                    )
+                high_bound = int(duration_us) + int(times[position]) - threshold
+                if high_bound < int(duration_us):
+                    wrap_end = multiplicity * (
+                        group_end
+                        - _lower_bound(times, group_start, group_end, high_bound)
+                    )
+                prefix_deltas[threshold_position, position + 1] += (
+                    forward_pairs + wrap_start - ending_pairs - wrap_end
+                )
+                circular_totals[group_position, threshold_position] += (
+                    multiplicity * (multiplicity - 1) // 2
+                    + forward_pairs
+                    + wrap_start
+                )
+                wrap_baselines[group_position, threshold_position] += wrap_start
+                position = duplicate_end
+            running = 0
+            for row in range(group_start, group_end):
+                running += prefix_deltas[threshold_position, row + 1]
+                prefix_deltas[threshold_position, row + 1] = running
+    return prefix_deltas, circular_totals, wrap_baselines
+
+
+def _query_circular_pair_boundaries_impl(
+    times: np.ndarray,
+    group_offsets: np.ndarray,
+    group_stocks: np.ndarray,
+    group_buckets: np.ndarray,
+    offsets: np.ndarray,
+    duration_us: int,
+    prefix_deltas: np.ndarray,
+    circular_totals: np.ndarray,
+    wrap_baselines: np.ndarray,
+    bucket_count: int,
+) -> np.ndarray:
+    result = np.zeros(
+        (len(offsets), circular_totals.shape[1] * int(bucket_count)),
+        dtype=np.int64,
+    )
+    for replicate in prange(len(offsets)):
+        for group_position in range(len(group_stocks)):
+            cut = (
+                int(duration_us)
+                - int(offsets[replicate, group_stocks[group_position]])
+            ) % int(duration_us)
+            boundary = _lower_bound(
+                times,
+                int(group_offsets[group_position]),
+                int(group_offsets[group_position + 1]),
+                cut,
+            )
+            bucket = int(group_buckets[group_position])
+            for threshold_position in range(circular_totals.shape[1]):
+                crossing = (
+                    wrap_baselines[group_position, threshold_position]
+                    + prefix_deltas[threshold_position, boundary]
+                )
+                result[
+                    replicate,
+                    threshold_position * int(bucket_count) + bucket,
+                ] += circular_totals[group_position, threshold_position] - crossing
+    return result
+
+
+_prepare_circular_pair_boundaries = (
+    njit(cache=True, nogil=True)(_prepare_circular_pair_boundaries_impl)
+    if njit
+    else _prepare_circular_pair_boundaries_impl
+)
+_query_circular_pair_boundaries = (
+    njit(cache=True, nogil=True, parallel=True)(_query_circular_pair_boundaries_impl)
+    if njit
+    else _query_circular_pair_boundaries_impl
+)
+
+
+def _circular_within_stock_pair_histograms(
+    layout: CudaPairLayout,
+    *,
+    offsets: np.ndarray,
+    tolerances_ms: Sequence[int],
+    popular_quantities: Sequence[int],
+) -> np.ndarray:
+    tolerances = np.asarray(
+        tuple(int(value) for value in tolerances_ms), dtype=np.int64
+    )
+    popular = np.asarray(
+        tuple(int(value) for value in popular_quantities), dtype=np.int64
+    )
+    bucket_count = len(popular) + 2
+    group_keys = (
+        layout.stock_ids.astype(np.int64, copy=False) * len(layout.quantity_values)
+        + layout.quantity_ids.astype(np.int64, copy=False)
+    )
+    order = np.lexsort((layout.elapsed_us, group_keys))
+    sorted_times = layout.elapsed_us[order]
+    sorted_keys = group_keys[order]
+    changes = np.flatnonzero(sorted_keys[1:] != sorted_keys[:-1]) + 1
+    group_offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            changes.astype(np.int64, copy=False),
+            np.array([len(order)], dtype=np.int64),
+        )
+    )
+    group_rows = order[group_offsets[:-1]]
+    group_stocks = layout.stock_ids[group_rows].astype(np.int64, copy=False)
+    group_quantities = layout.quantity_values[layout.quantity_ids[group_rows]]
+    group_buckets = np.full(len(group_quantities), len(popular) + 1, dtype=np.int64)
+    group_buckets[group_quantities % 100 == 0] = len(popular)
+    for position, quantity in enumerate(popular):
+        group_buckets[group_quantities == int(quantity)] = position
+    prefix_deltas, circular_totals, wrap_baselines = (
+        _prepare_circular_pair_boundaries(
+            sorted_times,
+            group_offsets,
+            int(layout.duration_us),
+            tolerances * 1_000,
+        )
+    )
+    return _query_circular_pair_boundaries(
+        sorted_times,
+        group_offsets,
+        group_stocks,
+        group_buckets,
+        np.asarray(offsets, dtype=np.int64),
+        int(layout.duration_us),
+        prefix_deltas,
+        circular_totals,
+        wrap_baselines,
+        bucket_count,
+    )
+
+
 def _mixed_group_ids(keys: Sequence[Sequence[object]]) -> np.ndarray:
     if not keys:
         raise ValueError("group keys must not be empty")
@@ -489,6 +713,16 @@ def _pair_histograms_cuda(
         raise ValueError("pair tolerances must be positive")
     if not len(popular) or len(np.unique(popular)) != len(popular):
         raise ValueError("popular quantities must be unique")
+    within_stock = (
+        _circular_within_stock_pair_histograms(
+            layout,
+            offsets=offsets,
+            tolerances_ms=tolerances,
+            popular_quantities=popular,
+        )
+        if len(offsets) > 1
+        else None
+    )
     initialize_cuda(int(device))
     torch = _torch()
     target = f"cuda:{int(device)}"
@@ -521,10 +755,12 @@ def _pair_histograms_cuda(
         shifted = (elapsed.unsqueeze(0) + offset_tensor[:, stocks]) % duration
         rows = row_positions.unsqueeze(0).expand(len(batch), -1)
         components: list[object] = []
-        for base, stock_grouped in (
-            (base_quantity, False),
-            (base_stock, True),
-        ):
+        bases = (
+            ((base_quantity, False),)
+            if within_stock is not None
+            else ((base_quantity, False), (base_stock, True))
+        )
+        for base, stock_grouped in bases:
             keys, source_order = torch.sort(base.unsqueeze(0) + shifted, dim=1)
             sorted_times = torch.gather(shifted, 1, source_order)
             groups = torch.div(keys, duration, rounding_mode="floor")
@@ -555,7 +791,13 @@ def _pair_histograms_cuda(
                 )
             components.append(torch.stack(threshold_rows, dim=1))
         torch.cuda.synchronize(int(device))
-        values = (components[0] - components[1]).cpu().numpy()
+        values = components[0].cpu().numpy()
+        if within_stock is None:
+            values -= components[1].cpu().numpy()
+        else:
+            values -= within_stock[start : start + len(batch)].reshape(
+                len(batch), len(tolerances), bucket_count
+            )
         results.append(np.rint(values).astype(np.int64).reshape(len(batch), -1))
         del shifted, offset_tensor, components
     return np.vstack(results)
