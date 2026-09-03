@@ -2,11 +2,28 @@ import pandas as pd
 import pytest
 
 from snapshot.auction import indicative_auction
-from snapshot.events import build_event_stream
+from snapshot.events import _decode_series, build_event_stream
 from snapshot.orderbook import OrderBook
 from snapshot.sessions import iter_time_grid
 from snapshot.snapshot import build_snapshots, build_trade_stat_boundary_snapshots
 from snapshot.validate import compare_three_way, compare_to_ref, validate_against_ref_eventwise
+
+
+def test_string_columns_skip_elementwise_event_decoding(monkeypatch):
+    values = pd.Series(["000001", "300001"], dtype="string")
+
+    monkeypatch.setattr(
+        pd.Series,
+        "map",
+        lambda self, *args, **kwargs: pytest.fail(
+            "StringDtype input must not use elementwise decoding"
+        ),
+    )
+
+    result = _decode_series(values)
+
+    assert result.tolist() == ["000001", "300001"]
+    assert isinstance(result.dtype, pd.StringDtype)
 
 
 def test_limit_order_trade_cancel_lifecycle():

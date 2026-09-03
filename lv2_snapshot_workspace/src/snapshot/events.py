@@ -98,4 +98,13 @@ def _copy_common(out: pd.DataFrame, df: pd.DataFrame, *, price_scale: int, has_p
 
 
 def _decode_series(series: pd.Series) -> pd.Series:
-    return series.map(lambda x: x.decode("ascii", errors="ignore") if isinstance(x, (bytes, bytearray)) else str(x))
+    if isinstance(series.dtype, pd.StringDtype):
+        return series.astype("string")
+    sample = series.dropna().head(1)
+    if sample.empty or not isinstance(sample.iloc[0], (bytes, bytearray)):
+        return series.astype("string")
+    return series.map(
+        lambda value: value.decode("ascii", errors="ignore")
+        if isinstance(value, (bytes, bytearray))
+        else str(value)
+    ).astype("string")
