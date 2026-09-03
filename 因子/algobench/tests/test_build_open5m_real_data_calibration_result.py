@@ -6,6 +6,8 @@ import json
 from pathlib import Path
 
 import pytest
+import pyarrow as pa
+import pyarrow.ipc as pa_ipc
 
 from algobench.formal_calibration_statistics import (
     BENCHMARK_RESULT_SCHEMA_VERSION,
@@ -110,3 +112,37 @@ def test_result_rejects_old_consensus_fields() -> None:
     builder = _load()
     with pytest.raises(ValueError, match="forbidden"):
         builder.reject_legacy_result_fields({"scorer_cdfs": {}})
+
+
+def test_result_validates_arrow_day_pack_metadata(tmp_path: Path) -> None:
+    builder = _load()
+    pointer, revision = _fixture(tmp_path)
+    old_pack = tmp_path / "daily_supports/date=2026-04-22/day_pack.json"
+    arrow_pack = old_pack.with_suffix(".arrow")
+    schema = pa.schema(
+        (("values", pa.float64()), ("weights", pa.float64())),
+        metadata={
+            b"day_pack_metadata": json.dumps(
+                {"parameter_groups": list(PARAMETER_GROUP_IDS)}
+            ).encode(),
+        },
+    )
+    with pa.OSFile(str(arrow_pack), "wb") as sink:
+        with pa_ipc.new_file(sink, schema):
+            pass
+    old_pack.unlink()
+    digest = hashlib.sha256(arrow_pack.read_bytes()).hexdigest()
+    _write(
+        tmp_path / "daily_supports/manifest.json",
+        {"files": [{"path": str(arrow_pack), "sha256": digest}]},
+    )
+
+    result = builder.build_benchmark_result(
+        output_root=tmp_path,
+        guard_manifest_path=pointer,
+        expected_revision=revision,
+    )
+
+    assert result["complete_business_run"] is True
+    assert result["correctness_passed"] is True
+    assert result["single_day_gate_passed"] is True

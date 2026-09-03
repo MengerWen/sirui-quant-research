@@ -11,6 +11,9 @@ from pathlib import Path
 import sys
 from typing import Mapping, Sequence
 
+import pyarrow as pa
+import pyarrow.ipc as pa_ipc
+
 
 def _repo_root() -> Path:
     configured = os.environ.get("SIRUI_REPO_ROOT")
@@ -53,6 +56,11 @@ def _load_mapping(path: Path, label: str) -> dict[str, object]:
     return value
 
 
+def _sha256_file(path: Path) -> str:
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
 def resolve_guard_report(pointer_or_report: Path) -> tuple[Path, dict[str, object]]:
     raw = pointer_or_report.read_text(encoding="utf-8").strip()
     try:
@@ -72,6 +80,18 @@ def _event_count(payload: object, key: str) -> int:
     return int(delta.get(key, 0)) if isinstance(delta, Mapping) else 0
 
 
+def _load_day_pack_metadata(path: Path) -> dict[str, object]:
+    if path.suffix == ".arrow":
+        with pa.memory_map(str(path), "r") as source:
+            reader = pa_ipc.open_file(source)
+            metadata = reader.schema.metadata or {}
+            value = json.loads(metadata[b"day_pack_metadata"])
+        if not isinstance(value, dict):
+            raise ValueError("Arrow day pack metadata must be an object")
+        return value
+    return _load_mapping(path, "day pack")
+
+
 def _validate_manifest(root: Path, manifest: Mapping[str, object]) -> list[str]:
     failures: list[str] = []
     files = manifest.get("files")
@@ -89,10 +109,14 @@ def _validate_manifest(root: Path, manifest: Mapping[str, object]) -> list[str]:
     if not path.is_file():
         failures.append("day pack is missing")
         return failures
-    if hashlib.sha256(path.read_bytes()).hexdigest() != row.get("sha256"):
+    if _sha256_file(path) != row.get("sha256"):
         failures.append("day pack hash mismatch")
         return failures
-    pack = _load_mapping(path, "day pack")
+    try:
+        pack = _load_day_pack_metadata(path)
+    except (OSError, ValueError, TypeError, KeyError, json.JSONDecodeError):
+        failures.append("day pack metadata is invalid")
+        return failures
     if tuple(pack.get("parameter_groups", ())) != PARAMETER_GROUP_IDS:
         failures.append("day pack does not contain the exact nine groups")
     return failures
