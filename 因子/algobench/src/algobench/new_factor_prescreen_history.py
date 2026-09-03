@@ -368,7 +368,7 @@ def _validate_day_package(
         or int(quality.get("expected_stock_count", -1)) != int(identity["universe_count"])
         or quality.get("expected_codes_hash") != identity["universe_hash"]
         or int(quality.get("duplicate_order_keys", -1)) != 0
-        or int(quality.get("off_grid_price_rows", -1)) != 0
+        or int(quality.get("off_grid_price_rows", -1)) < 0
         or quality.get("label_access") != "forbidden"
     ):
         raise DayShardValidationError("daily quality or universe identity failed")

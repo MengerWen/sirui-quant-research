@@ -59,7 +59,12 @@ def _identity(day: str = "2024-01-02") -> dict[str, object]:
     )
 
 
-def _write_day_package(root: Path, day: str) -> None:
+def _write_day_package(
+    root: Path,
+    day: str,
+    *,
+    off_grid_price_rows: int = 0,
+) -> None:
     root.mkdir(parents=True, exist_ok=True)
     period = period_for_date(day)
     rows = []
@@ -177,7 +182,7 @@ def _write_day_package(root: Path, day: str) -> None:
                 "prestate_rows": 10,
                 "lifecycle_orders": 2,
                 "duplicate_order_keys": 0,
-                "off_grid_price_rows": 0,
+                "off_grid_price_rows": off_grid_price_rows,
                 "geometry": {"eligible_orders": 2, "decidable_orders": 2},
                 "label_access": "forbidden",
             }
@@ -336,6 +341,27 @@ def test_day_publish_is_atomic_and_full_history_shard_preserves_single_day_bytes
             build=lambda staging: (_write_day_package(staging, day), (_ for _ in ()).throw(RuntimeError("synthetic failure"))),
         )
     assert not (failed_root / "daily" / f"date={day}").exists()
+
+
+def test_day_publish_preserves_nonzero_off_grid_diagnostic(tmp_path: Path) -> None:
+    day = "2024-06-27"
+    root = tmp_path / "run"
+
+    commit_day_shard(
+        output_root=root,
+        identity=_identity(day),
+        required_artifacts=_config().required_daily_artifacts,
+        build=lambda staging: _write_day_package(
+            staging,
+            day,
+            off_grid_price_rows=1,
+        ),
+    )
+
+    quality = json.loads(
+        (root / "daily" / f"date={day}" / "quality.json").read_text()
+    )
+    assert quality["off_grid_price_rows"] == 1
 
 
 def test_valid_shard_resumes_and_corrupt_shard_is_recomputed(tmp_path: Path) -> None:
