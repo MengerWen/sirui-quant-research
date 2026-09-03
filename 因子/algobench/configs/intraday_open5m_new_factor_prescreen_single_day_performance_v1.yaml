@@ -44,6 +44,8 @@ resources:
   parser_threads_per_query: 1
   replay_workers: 13
   worker_internal_threads: 1
+  null_accelerator: cuda
+  cuda_device: 0
   memory_max: 100G
 workflow:
   pass_status: awaiting_human_approval

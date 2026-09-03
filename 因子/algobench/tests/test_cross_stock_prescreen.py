@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from algobench.cross_stock_prescreen import (
     build_cross_stock_daily_gate,
@@ -15,6 +16,10 @@ from algobench.cross_stock_prescreen import (
     seq_neighbor_counts,
     sequence_neighbor_histograms,
     sequence_neighbor_null_histograms,
+)
+from algobench.prescreen_cuda import (
+    circular_shift_pair_null_histograms_cuda,
+    prepare_cuda_pair_layout,
 )
 
 
@@ -52,6 +57,43 @@ def _orders() -> pd.DataFrame:
             "qty": [100, 100, 200, 333, 100, 100, 100, 333],
         }
     )
+
+
+def test_cuda_circular_shift_histograms_match_cpu_exactly() -> None:
+    torch = pytest.importorskip("torch")
+    if not torch.cuda.is_available():
+        pytest.skip("CUDA is unavailable")
+    orders = _orders()
+    cpu_layout = prepare_pair_layout(
+        orders,
+        window_start=f"{DAY} 09:30:00",
+        window_end=f"{DAY} 09:35:00",
+    )
+    cuda_layout = prepare_cuda_pair_layout(
+        orders,
+        window_start=f"{DAY} 09:30:00",
+        window_end=f"{DAY} 09:35:00",
+    )
+    seeds = (17, 18, 19)
+    expected = circular_shift_pair_null_histograms(
+        orders,
+        seeds=seeds,
+        window_start=f"{DAY} 09:30:00",
+        window_end=f"{DAY} 09:35:00",
+        tolerances_ms=(10, 20),
+        popular_quantities=(100, 200),
+        layout=cpu_layout,
+    )
+
+    actual = circular_shift_pair_null_histograms_cuda(
+        cuda_layout,
+        seeds=seeds,
+        tolerances_ms=(10, 20),
+        popular_quantities=(100, 200),
+        batch_size=2,
+    )
+
+    np.testing.assert_array_equal(actual, expected)
 
 
 def test_sequence_neighbors_never_cross_channels_or_count_same_stock() -> None:

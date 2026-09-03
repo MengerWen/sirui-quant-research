@@ -105,6 +105,8 @@ def test_prescreen_resource_plan_does_not_oversubscribe_parser_and_replay() -> N
     assert resources["parser_backend"] == "pandas"
     assert resources["parser_threads_per_query"] == 1
     assert resources["replay_workers"] == 13
+    assert resources["null_accelerator"] == "cuda"
+    assert resources["cuda_device"] == 0
     assert (
         resources["table_parallelism"] * resources["parser_threads_per_query"]
         + resources["replay_workers"]

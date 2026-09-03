@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -79,6 +79,13 @@ from algobench.new_factor_prescreen import (  # noqa: E402
 )
 from algobench.new_factor_prescreen_registry import (  # noqa: E402
     load_prescreen_registry,
+)
+from algobench.prescreen_cuda import (  # noqa: E402
+    CudaPairLayout,
+    circular_shift_pair_null_histograms_cuda,
+    initialize_cuda,
+    pair_actual_histogram_cuda,
+    prepare_cuda_pair_layout,
 )
 from render_open5m_new_factor_prescreen_report import render_report  # noqa: E402
 from snapshot.events import build_event_stream  # noqa: E402
@@ -414,6 +421,10 @@ def _fork_build_code_artifacts(code: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     )
 
 
+def _worker_identity(_: int) -> int:
+    return os.getpid()
+
+
 def _build_shared_artifacts(
     raw_by_code: Mapping[str, tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]],
     *,
@@ -640,12 +651,34 @@ def _c3_actual(
 
     c33 = registry.candidate("C3.3")
     pair_started = time.monotonic()
-    pair_table = cross_stock_same_qty_pairs(
-        orders,
-        tolerances_ms=c33["time_tolerances_ms"],
-        popular_quantities=c33["popular_quantities"],
-        layout=pair_layout,
-    )
+    if isinstance(pair_layout, CudaPairLayout):
+        histogram = pair_actual_histogram_cuda(
+            pair_layout,
+            tolerances_ms=c33["time_tolerances_ms"],
+            popular_quantities=c33["popular_quantities"],
+        )
+        bucket_labels = tuple(str(value) for value in c33["popular_quantities"]) + (
+            "other_round",
+            "non_round",
+        )
+        pair_table = pd.DataFrame(
+            [
+                {
+                    "tolerance_ms": int(tolerance),
+                    "quantity_bucket": bucket,
+                    "pair_count": int(histogram[tolerance_position * len(bucket_labels) + bucket_position]),
+                }
+                for tolerance_position, tolerance in enumerate(c33["time_tolerances_ms"])
+                for bucket_position, bucket in enumerate(bucket_labels)
+            ]
+        )
+    else:
+        pair_table = cross_stock_same_qty_pairs(
+            orders,
+            tolerances_ms=c33["time_tolerances_ms"],
+            popular_quantities=c33["popular_quantities"],
+            layout=pair_layout,
+        )
     c33_coordinates: list[str] = []
     c33_counts: list[float] = []
     for tolerance in c33["time_tolerances_ms"]:
@@ -737,15 +770,23 @@ def _null_diagnostics(
             flush=True,
         )
     substage_started = time.monotonic()
-    pair_histograms = circular_shift_pair_null_histograms(
-        orders,
-        seeds=seeds,
-        window_start=start,
-        window_end=end,
-        tolerances_ms=c33["time_tolerances_ms"],
-        popular_quantities=c33["popular_quantities"],
-        layout=pair_layout,
-    )
+    if isinstance(pair_layout, CudaPairLayout):
+        pair_histograms = circular_shift_pair_null_histograms_cuda(
+            pair_layout,
+            seeds=seeds,
+            tolerances_ms=c33["time_tolerances_ms"],
+            popular_quantities=c33["popular_quantities"],
+        )
+    else:
+        pair_histograms = circular_shift_pair_null_histograms(
+            orders,
+            seeds=seeds,
+            window_start=start,
+            window_end=end,
+            tolerances_ms=c33["time_tolerances_ms"],
+            popular_quantities=c33["popular_quantities"],
+            layout=pair_layout,
+        )
     matrices[("C3.3", "independent_stock_circular_shift")].extend(
         pair_histograms
     )
@@ -998,10 +1039,19 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     if os.name == "nt":
         raise RuntimeError("formal prescreen streaming execution requires Linux fork workers")
     context = multiprocessing.get_context("fork")
+    cuda_accelerated = str(resources.get("null_accelerator", "cpu")) == "cuda"
     with ProcessPoolExecutor(
         max_workers=workers,
         mp_context=context,
     ) as executor:
+        cuda_ready = None
+        cuda_warm_executor = None
+        if cuda_accelerated:
+            list(executor.map(_worker_identity, range(workers)))
+            cuda_warm_executor = ThreadPoolExecutor(max_workers=1)
+            cuda_ready = cuda_warm_executor.submit(
+                initialize_cuda, int(resources.get("cuda_device", 0))
+            )
         with recorder.stage("l2_query_extract") as counts:
             raw_rows = 0
             for raw_code in iter_raw_day_by_code(
@@ -1057,6 +1107,11 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             counts["output_rows"] = len(c14_input) + len(geometry)
             del parts, c14_parts, geometry_parts, artifact_futures
 
+        if cuda_ready is not None:
+            cuda_ready.result()
+        if cuda_warm_executor is not None:
+            cuda_warm_executor.shutdown(wait=True)
+
     actual: dict[str, tuple[tuple[str, ...], np.ndarray]] = {}
     with recorder.stage("c1_order_fingerprint") as counts:
         counts["input_rows"] = len(orders) + len(c14_input)
@@ -1069,12 +1124,19 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     with recorder.stage("c3_cross_stock_scan") as counts:
         counts["input_rows"] = len(orders)
         sequence_layout = prepare_sequence_layout(orders, validate=False)
-        pair_layout = prepare_pair_layout(
-            orders,
-            window_start=pd.Timestamp(f"{args.date} 09:30:00"),
-            window_end=pd.Timestamp(f"{args.date} 09:35:00"),
-            validate=False,
-        )
+        if cuda_accelerated:
+            pair_layout = prepare_cuda_pair_layout(
+                orders,
+                window_start=pd.Timestamp(f"{args.date} 09:30:00"),
+                window_end=pd.Timestamp(f"{args.date} 09:35:00"),
+            )
+        else:
+            pair_layout = prepare_pair_layout(
+                orders,
+                window_start=pd.Timestamp(f"{args.date} 09:30:00"),
+                window_end=pd.Timestamp(f"{args.date} 09:35:00"),
+                validate=False,
+            )
         c3_actual, pair_table = _c3_actual(
             orders,
             registry,
