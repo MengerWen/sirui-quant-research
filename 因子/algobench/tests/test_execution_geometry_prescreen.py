@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import numpy as np
 import pandas as pd
 
 from algobench.execution_geometry_prescreen import (
@@ -194,6 +195,35 @@ def test_batched_local_repair_histograms_are_deterministic_and_complete() -> Non
     assert first.shape == (len(seeds), 10)
     pd.testing.assert_frame_equal(pd.DataFrame(first), pd.DataFrame(second))
     assert first.sum(axis=1).tolist() == [3, 3, 3]
+
+
+def test_batched_local_repair_keeps_constant_depth_strata_fixed() -> None:
+    geometry = pd.DataFrame(
+        {
+            "date": ["2026-04-01"] * 3,
+            "code": ["000001"] * 3,
+            "side": ["B"] * 3,
+            "submit_ts": pd.to_datetime(
+                [
+                    "2026-04-01 09:30:00.100",
+                    "2026-04-01 09:30:00.200",
+                    "2026-04-01 09:30:00.300",
+                ]
+            ),
+            "submit_qty": [50, 100, 150],
+            "opponent_best_qty_pre": [100.0, 100.0, 100.0],
+        }
+    )
+
+    histograms = local_repair_null_histograms(
+        geometry, seeds=(3, 4, 5), block_seconds=1
+    )
+
+    np.testing.assert_array_equal(
+        histograms,
+        np.repeat(histograms[[0]], 3, axis=0),
+    )
+    assert histograms.sum(axis=1).tolist() == [3, 3, 3]
 
 
 def test_execution_geometry_reports_depletion_penetration_and_direction_coverage() -> None:

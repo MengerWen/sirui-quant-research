@@ -7,6 +7,8 @@ from collections.abc import Mapping, Sequence
 import numpy as np
 import pandas as pd
 
+from .prescreen_random import random_index, seed_state
+
 try:
     from numba import njit, prange
 except ImportError:  # pragma: no cover - production environment includes Numba.
@@ -259,6 +261,20 @@ _ratio_bucket_kernel = (
 )
 
 
+def _ratio_histogram_impl(ratios: np.ndarray) -> np.ndarray:
+    result = np.zeros(10, dtype=np.int64)
+    for ratio in ratios:
+        result[_ratio_bucket_kernel(float(ratio))] += 1
+    return result
+
+
+_ratio_histogram = (
+    njit(cache=True, nogil=True)(_ratio_histogram_impl)
+    if njit is not None
+    else _ratio_histogram_impl
+)
+
+
 def _repair_null_histogram_kernel_impl(
     submit_quantities: np.ndarray,
     grouped_depths: np.ndarray,
@@ -267,13 +283,16 @@ def _repair_null_histogram_kernel_impl(
 ) -> np.ndarray:
     result = np.zeros((len(seeds), 10), dtype=np.int64)
     for replicate in prange(len(seeds)):
-        np.random.seed(int(seeds[replicate]))
+        random_state = seed_state(int(seeds[replicate]))
         repaired = grouped_depths.copy()
         for group_position in range(len(group_offsets) - 1):
             start = int(group_offsets[group_position])
             end = int(group_offsets[group_position + 1])
             for position in range(end - 1, start, -1):
-                other = np.random.randint(start, position + 1)
+                random_state, offset = random_index(
+                    random_state, position - start + 1
+                )
+                other = start + offset
                 temporary = repaired[position]
                 repaired[position] = repaired[other]
                 repaired[other] = temporary
@@ -287,6 +306,29 @@ _repair_null_histogram_kernel = (
     njit(cache=True, nogil=True, parallel=True)(_repair_null_histogram_kernel_impl)
     if njit is not None
     else _repair_null_histogram_kernel_impl
+)
+
+
+def _variable_depth_groups_impl(
+    values: np.ndarray,
+    group_offsets: np.ndarray,
+) -> np.ndarray:
+    result = np.zeros(len(group_offsets) - 1, dtype=np.bool_)
+    for group_position in range(len(result)):
+        start = int(group_offsets[group_position])
+        end = int(group_offsets[group_position + 1])
+        first = values[start]
+        for position in range(start + 1, end):
+            if values[position] != first:
+                result[group_position] = True
+                break
+    return result
+
+
+_variable_depth_groups = (
+    njit(cache=True, nogil=True)(_variable_depth_groups_impl)
+    if njit is not None
+    else _variable_depth_groups_impl
 )
 
 
@@ -348,14 +390,32 @@ def local_repair_null_histograms(
             np.array([len(selected)], dtype=np.int64),
         )
     )
-    return _repair_null_histogram_kernel(
-        pd.to_numeric(selected["submit_qty"]).to_numpy(dtype=float)[order],
-        pd.to_numeric(selected["opponent_best_qty_pre"]).to_numpy(dtype=float)[
-            order
-        ],
-        offsets,
-        seed_values,
+    ordered_submit = pd.to_numeric(selected["submit_qty"]).to_numpy(dtype=float)[
+        order
+    ]
+    ordered_depth = pd.to_numeric(
+        selected["opponent_best_qty_pre"]
+    ).to_numpy(dtype=float)[order]
+    variable_groups = _variable_depth_groups(ordered_depth, offsets)
+    group_lengths = np.diff(offsets)
+    variable_rows = np.repeat(variable_groups, group_lengths)
+    constant_ratios = ordered_submit[~variable_rows] / ordered_depth[~variable_rows]
+    constant_histogram = _ratio_histogram(constant_ratios)
+    if not variable_rows.any():
+        return np.repeat(constant_histogram[None, :], len(seed_values), axis=0)
+    variable_lengths = group_lengths[variable_groups]
+    variable_offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            np.cumsum(variable_lengths, dtype=np.int64),
+        )
     )
+    return _repair_null_histogram_kernel(
+        ordered_submit[variable_rows],
+        ordered_depth[variable_rows],
+        variable_offsets,
+        seed_values,
+    ) + constant_histogram
 
 
 def local_repair_null(

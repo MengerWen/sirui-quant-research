@@ -85,7 +85,6 @@ from algobench.prescreen_cuda import (  # noqa: E402
     CudaPairLayout,
     circular_shift_pair_null_histograms_cuda,
     initialize_cuda,
-    local_repair_null_histograms_cuda,
     occupancy_divisibility_null_histograms_cuda,
     pair_actual_histogram_cuda,
     prepare_cuda_pair_layout,
@@ -801,12 +800,10 @@ def _c7_actual_from_geometry(
 def _cuda_null_bundle(
     pair_layout: CudaPairLayout,
     orders: pd.DataFrame,
-    geometry: pd.DataFrame,
     seeds: np.ndarray,
     c33: Mapping[str, object],
-    c71: Mapping[str, object],
     c13: Mapping[str, object],
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, float, float, float]:
+) -> tuple[np.ndarray, np.ndarray, float, float]:
     started = time.monotonic()
     pair = circular_shift_pair_null_histograms_cuda(
         pair_layout,
@@ -815,13 +812,6 @@ def _cuda_null_bundle(
         popular_quantities=c33["popular_quantities"],
     )
     pair_seconds = time.monotonic() - started
-    started = time.monotonic()
-    repair = local_repair_null_histograms_cuda(
-        geometry,
-        seeds=seeds,
-        block_seconds=int(c71["local_time_block_seconds"]),
-    )
-    repair_seconds = time.monotonic() - started
     started = time.monotonic()
     occupancy = occupancy_divisibility_null_histograms_cuda(
         orders,
@@ -836,10 +826,8 @@ def _cuda_null_bundle(
     )
     return (
         pair,
-        repair,
         occupancy,
         pair_seconds,
-        repair_seconds,
         time.monotonic() - started,
     )
 
@@ -848,12 +836,10 @@ def _cuda_actual_and_null_bundle(
     actual_result: Future[np.ndarray],
     pair_layout: CudaPairLayout,
     orders: pd.DataFrame,
-    geometry: pd.DataFrame,
     seeds: np.ndarray,
     c33: Mapping[str, object],
-    c71: Mapping[str, object],
     c13: Mapping[str, object],
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, float, float, float]:
+) -> tuple[np.ndarray, np.ndarray, float, float]:
     try:
         actual_result.set_result(
             pair_actual_histogram_cuda(
@@ -865,16 +851,38 @@ def _cuda_actual_and_null_bundle(
         return _cuda_null_bundle(
             pair_layout,
             orders,
-            geometry,
             seeds,
             c33,
-            c71,
             c13,
         )
     except BaseException as exc:
         if not actual_result.done():
             actual_result.set_exception(exc)
         raise
+
+
+def _repair_cpu_null_bundle(
+    geometry: pd.DataFrame,
+    registry: object,
+    replicates: int,
+    threads: int,
+) -> tuple[np.ndarray, float]:
+    if set_num_threads is not None:
+        set_num_threads(int(threads))
+    seeds = np.arange(
+        int(registry.random_seed),
+        int(registry.random_seed) + int(replicates),
+        dtype=np.int64,
+    )
+    started = time.monotonic()
+    histograms = local_repair_null_histograms(
+        geometry,
+        seeds=seeds,
+        block_seconds=int(
+            registry.candidate("C7.1")["local_time_block_seconds"]
+        ),
+    )
+    return histograms, time.monotonic() - started
 
 
 def _primary_cpu_null_bundle(
@@ -956,8 +964,8 @@ def _null_histograms(
         tuple[dict[tuple[str, str], np.ndarray], dict[str, float]]
     ]
     | None = None,
-    cuda_future: Future[tuple[np.ndarray, np.ndarray, np.ndarray, float, float, float]]
-    | None = None,
+    repair_cpu_future: Future[tuple[np.ndarray, float]] | None = None,
+    cuda_future: Future[tuple[np.ndarray, np.ndarray, float, float]] | None = None,
 ) -> dict[tuple[str, str], list[np.ndarray]]:
     matrices: dict[tuple[str, str], list[np.ndarray]] = defaultdict(list)
     c11 = registry.candidate("C1.1")
@@ -980,10 +988,8 @@ def _null_histograms(
             _cuda_null_bundle,
             pair_layout,
             orders,
-            geometry,
             seeds,
             c33,
-            c71,
             c13,
         )
     if primary_cpu_future is None:
@@ -1023,6 +1029,7 @@ def _null_histograms(
             layout=pair_layout,
         )
         pair_seconds = time.monotonic() - substage_started
+    if repair_cpu_future is None:
         substage_started = time.monotonic()
         repair_histograms = local_repair_null_histograms(
             geometry,
@@ -1103,14 +1110,14 @@ def _null_histograms(
     if cuda_future is not None:
         (
             pair_histograms,
-            repair_histograms,
             occupancy_histograms,
             pair_seconds,
-            repair_seconds,
             occupancy_seconds,
         ) = cuda_future.result()
         if cuda_executor is not None:
             cuda_executor.shutdown(wait=True)
+    if repair_cpu_future is not None:
+        repair_histograms, repair_seconds = repair_cpu_future.result()
     matrices[("C3.3", "independent_stock_circular_shift")].extend(
         pair_histograms
     )
@@ -1434,10 +1441,8 @@ def run(args: argparse.Namespace) -> dict[str, object]:
                 cuda_pair_actual,
                 pair_layout,
                 orders,
-                geometry,
                 seeds,
                 registry.candidate("C3.3"),
-                registry.candidate("C7.1"),
                 registry.candidate("C1.3"),
             )
         elif cuda_warm_executor is not None:
@@ -1478,6 +1483,14 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         c1_actual, c14_input = c1_future.result()
         actual.update(c1_actual)
         counts["output_rows"] = sum(len(value[1]) for value in c1_actual.values())
+    repair_null_executor = ThreadPoolExecutor(max_workers=1)
+    repair_cpu_future = repair_null_executor.submit(
+        _repair_cpu_null_bundle,
+        geometry,
+        registry,
+        replicates,
+        4,
+    )
 
     with recorder.stage("c3_cross_stock_scan") as counts:
         counts["input_rows"] = len(orders)
@@ -1507,9 +1520,11 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             pair_layout=pair_layout,
             c14_group_offsets=c14_group_offsets,
             primary_cpu_future=primary_cpu_future,
+            repair_cpu_future=repair_cpu_future,
             cuda_future=cuda_null_future,
         )
         primary_null_executor.shutdown(wait=True)
+        repair_null_executor.shutdown(wait=True)
         if cuda_warm_executor is not None:
             cuda_warm_executor.shutdown(wait=True)
         diagnostics = _diagnostics_from_null_histograms(
