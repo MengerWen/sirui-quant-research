@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from collections import deque
 import math
 import time
 from types import MappingProxyType
@@ -593,30 +594,72 @@ def p03_depletions(event_prestate: pd.DataFrame, *, max_latency_seconds: float =
     seq = pd.to_numeric(events["seq"], errors="coerce").to_numpy(dtype=np.float64)
     bid = pd.to_numeric(events["bid_depth_topn_pre"], errors="coerce").to_numpy(dtype=np.float64)
     ask = pd.to_numeric(events["ask_depth_topn_pre"], errors="coerce").to_numpy(dtype=np.float64)
+    timestamps = ts.to_numpy(dtype="datetime64[ns]").astype(np.int64)
+    if np.any(np.diff(timestamps) < 0) or np.any(np.diff(seq[np.isfinite(seq)]) < 0):
+        raise ValueError("p03 requires causal event order")
+
+    def range_min_tree(depth: np.ndarray) -> tuple[np.ndarray, int]:
+        size = 1 << max(0, (len(depth) - 1).bit_length())
+        tree = np.full(size * 2, np.inf, dtype=np.float64)
+        tree[size : size + len(depth)] = np.where(np.isfinite(depth), depth, np.inf)
+        for start in range(size - 1, 0, -1):
+            tree[start] = min(tree[start * 2], tree[start * 2 + 1])
+        return tree, size
+
+    def range_min(tree: np.ndarray, size: int, left: int, right: int) -> float:
+        answer = np.inf
+        left += size
+        right += size
+        while left < right:
+            if left & 1:
+                answer = min(answer, tree[left])
+                left += 1
+            if right & 1:
+                right -= 1
+                answer = min(answer, tree[right])
+            left //= 2
+            right //= 2
+        return float(answer)
+
+    depths = {"B": bid, "S": ask}
+    drops = {
+        side: depth[:-1] - depth[1:]
+        for side, depth in depths.items()
+    }
+    queues: dict[str, deque[int]] = {"B": deque(), "S": deque()}
+    trees = {side: range_min_tree(depth) for side, depth in depths.items()}
     result: list[float] = []
-    order_positions = np.flatnonzero(events["event_leg"].astype(str).eq("order").to_numpy())
-    for position in order_positions:
-        side = str(events.iloc[position].get("action_side", ""))
-        depth = bid if side == "B" else ask if side == "S" else None
+    order_mask = events["event_leg"].astype(str).eq("order").to_numpy()
+    action_sides = events["action_side"].astype(str).to_numpy()
+    add_position = 0
+    for position in range(len(events)):
+        while add_position < position and timestamps[add_position] < timestamps[position]:
+            for side in ("B", "S"):
+                drop = drops[side][add_position]
+                if np.isfinite(drop) and drop > 0.0:
+                    queue = queues[side]
+                    while queue and drops[side][queue[-1]] < drop:
+                        queue.pop()
+                    queue.append(add_position)
+            add_position += 1
+        cutoff = timestamps[position] - int(max_latency_seconds * 1_000_000_000)
+        for queue in queues.values():
+            while queue and timestamps[queue[0]] < cutoff:
+                queue.popleft()
+        if not order_mask[position]:
+            continue
+        side = action_sides[position]
+        depth = depths.get(side)
         if depth is None or position + 1 >= len(events) or not np.isfinite(depth[position + 1]):
             continue
-        latency = (ts.iloc[position] - ts).dt.total_seconds().to_numpy(dtype=np.float64)
-        causal = np.flatnonzero(
-            (np.arange(len(events)) < position)
-            & (seq < seq[position])
-            & np.isfinite(latency)
-            & (latency > 0.0)
-            & (latency <= max_latency_seconds)
-            & np.isfinite(depth)
-        )
-        if not len(causal):
+        queue = queues[side]
+        while queue and seq[queue[0]] >= seq[position]:
+            queue.popleft()
+        if not queue:
             continue
-        drops = depth[causal] - depth[np.minimum(causal + 1, len(depth) - 1)]
-        positive = causal[drops > 0.0]
-        if not len(positive):
-            continue
-        shock = int(positive[np.argmax(drops[drops > 0.0])])
-        minimum = float(np.nanmin(depth[shock + 1 : position + 1]))
+        shock = queue[0]
+        tree, size = trees[side]
+        minimum = range_min(tree, size, shock + 1, position + 1)
         depletion = float(depth[shock] - minimum)
         added = max(float(depth[position + 1] - depth[position]), 0.0)
         if depletion > 0.0 and added > 0.0:
