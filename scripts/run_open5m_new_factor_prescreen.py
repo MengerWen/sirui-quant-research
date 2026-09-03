@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 from collections import defaultdict
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -629,6 +629,7 @@ def _c3_actual(
     *,
     sequence_layout: object | None = None,
     pair_layout: object | None = None,
+    cuda_pair_actual: np.ndarray | None = None,
 ) -> tuple[dict[str, tuple[tuple[str, ...], np.ndarray]], pd.DataFrame]:
     c32_coordinates: list[str] = []
     c32_counts: list[float] = []
@@ -655,10 +656,14 @@ def _c3_actual(
     c33 = registry.candidate("C3.3")
     pair_started = time.monotonic()
     if isinstance(pair_layout, CudaPairLayout):
-        histogram = pair_actual_histogram_cuda(
-            pair_layout,
-            tolerances_ms=c33["time_tolerances_ms"],
-            popular_quantities=c33["popular_quantities"],
+        histogram = (
+            cuda_pair_actual
+            if cuda_pair_actual is not None
+            else pair_actual_histogram_cuda(
+                pair_layout,
+                tolerances_ms=c33["time_tolerances_ms"],
+                popular_quantities=c33["popular_quantities"],
+            )
         )
         bucket_labels = tuple(str(value) for value in c33["popular_quantities"]) + (
             "other_round",
@@ -772,6 +777,39 @@ def _cuda_null_bundle(
     )
 
 
+def _cuda_actual_and_null_bundle(
+    actual_result: Future[np.ndarray],
+    pair_layout: CudaPairLayout,
+    orders: pd.DataFrame,
+    geometry: pd.DataFrame,
+    seeds: np.ndarray,
+    c33: Mapping[str, object],
+    c71: Mapping[str, object],
+    c13: Mapping[str, object],
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, float, float, float]:
+    try:
+        actual_result.set_result(
+            pair_actual_histogram_cuda(
+                pair_layout,
+                tolerances_ms=c33["time_tolerances_ms"],
+                popular_quantities=c33["popular_quantities"],
+            )
+        )
+        return _cuda_null_bundle(
+            pair_layout,
+            orders,
+            geometry,
+            seeds,
+            c33,
+            c71,
+            c13,
+        )
+    except BaseException as exc:
+        if not actual_result.done():
+            actual_result.set_exception(exc)
+        raise
+
+
 def _null_histograms(
     *,
     orders: pd.DataFrame,
@@ -781,6 +819,8 @@ def _null_histograms(
     replicates: int,
     sequence_layout: object | None = None,
     pair_layout: object | None = None,
+    cuda_future: Future[tuple[np.ndarray, np.ndarray, np.ndarray, float, float, float]]
+    | None = None,
 ) -> dict[tuple[str, str], list[np.ndarray]]:
     matrices: dict[tuple[str, str], list[np.ndarray]] = defaultdict(list)
     c11 = registry.candidate("C1.1")
@@ -797,8 +837,7 @@ def _null_histograms(
         dtype=np.int64,
     )
     cuda_executor = None
-    cuda_future = None
-    if isinstance(pair_layout, CudaPairLayout):
+    if cuda_future is None and isinstance(pair_layout, CudaPairLayout):
         cuda_executor = ThreadPoolExecutor(max_workers=1)
         cuda_future = cuda_executor.submit(
             _cuda_null_bundle,
@@ -906,8 +945,8 @@ def _null_histograms(
             repair_seconds,
             occupancy_seconds,
         ) = cuda_future.result()
-        assert cuda_executor is not None
-        cuda_executor.shutdown(wait=True)
+        if cuda_executor is not None:
+            cuda_executor.shutdown(wait=True)
     matrices[("C3.3", "independent_stock_circular_shift")].extend(
         pair_histograms
     )
@@ -1178,7 +1217,33 @@ def run(args: argparse.Namespace) -> dict[str, object]:
 
         if cuda_ready is not None:
             cuda_ready.result()
-        if cuda_warm_executor is not None:
+        cuda_pair_actual = None
+        cuda_null_future = None
+        if cuda_accelerated:
+            pair_layout = prepare_cuda_pair_layout(
+                orders,
+                window_start=pd.Timestamp(f"{args.date} 09:30:00"),
+                window_end=pd.Timestamp(f"{args.date} 09:35:00"),
+            )
+            seeds = np.arange(
+                int(registry.random_seed),
+                int(registry.random_seed) + int(replicates),
+                dtype=np.int64,
+            )
+            cuda_pair_actual = Future()
+            assert cuda_warm_executor is not None
+            cuda_null_future = cuda_warm_executor.submit(
+                _cuda_actual_and_null_bundle,
+                cuda_pair_actual,
+                pair_layout,
+                orders,
+                geometry,
+                seeds,
+                registry.candidate("C3.3"),
+                registry.candidate("C7.1"),
+                registry.candidate("C1.3"),
+            )
+        elif cuda_warm_executor is not None:
             cuda_warm_executor.shutdown(wait=True)
 
     actual: dict[str, tuple[tuple[str, ...], np.ndarray]] = {}
@@ -1193,13 +1258,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     with recorder.stage("c3_cross_stock_scan") as counts:
         counts["input_rows"] = len(orders)
         sequence_layout = prepare_sequence_layout(orders, validate=False)
-        if cuda_accelerated:
-            pair_layout = prepare_cuda_pair_layout(
-                orders,
-                window_start=pd.Timestamp(f"{args.date} 09:30:00"),
-                window_end=pd.Timestamp(f"{args.date} 09:35:00"),
-            )
-        else:
+        if not cuda_accelerated:
             pair_layout = prepare_pair_layout(
                 orders,
                 window_start=pd.Timestamp(f"{args.date} 09:30:00"),
@@ -1211,6 +1270,9 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             registry,
             sequence_layout=sequence_layout,
             pair_layout=pair_layout,
+            cuda_pair_actual=(
+                cuda_pair_actual.result() if cuda_pair_actual is not None else None
+            ),
         )
         actual.update(c3_actual)
         counts["output_rows"] = len(pair_table) + sum(
@@ -1233,7 +1295,10 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             replicates=replicates,
             sequence_layout=sequence_layout,
             pair_layout=pair_layout,
+            cuda_future=cuda_null_future,
         )
+        if cuda_warm_executor is not None:
+            cuda_warm_executor.shutdown(wait=True)
         diagnostics = _diagnostics_from_null_histograms(
             null_histograms,
             actual=actual,
