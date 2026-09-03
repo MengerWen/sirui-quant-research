@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from algobench.formal_structural_calibration import (
     PARAMETER_GROUP_IDS,
@@ -145,6 +146,34 @@ def test_global_matching_beats_conflicting_per_anchor_greedy_choice() -> None:
         (2, 10),
     }
     np.testing.assert_allclose(best_positive_per_anchor(candidates, anchor="episode_id", value="W"), [0.9, 0.85])
+
+
+def test_large_sparse_matching_avoids_dense_assignment(monkeypatch: pytest.MonkeyPatch) -> None:
+    node_count = 257
+    left = np.repeat(np.arange(node_count, dtype=np.int64), 3)
+    offsets = np.tile(np.arange(3, dtype=np.int64), node_count)
+    candidates = pd.DataFrame(
+        {
+            "episode_id": left,
+            "replacement_order_id": (left + offsets) % node_count,
+            "W": 1.0 - offsets.astype(np.float64) * 0.01,
+        }
+    )
+
+    def reject_dense_assignment(*args: object, **kwargs: object) -> None:
+        raise AssertionError("large sparse components must not use dense assignment")
+
+    monkeypatch.setattr("scipy.optimize.linear_sum_assignment", reject_dense_assignment)
+    matched = global_positive_matching(
+        candidates,
+        left="episode_id",
+        right="replacement_order_id",
+        value="W",
+        penalty=0.0,
+    )
+
+    assert len(matched) == node_count
+    assert (matched["episode_id"].to_numpy() == matched["replacement_order_id"].to_numpy()).all()
 
 
 def test_f85_is_same_plus_opposite_best_depth() -> None:

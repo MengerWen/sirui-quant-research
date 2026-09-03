@@ -50,6 +50,7 @@ GROUPED_SUPPORT_IDS = (
     "z12.bid_top5_depth",
     "z12.ask_top5_depth",
 )
+_DENSE_MATCHING_MAX_NODES = 256
 
 
 @dataclass(frozen=True)
@@ -554,7 +555,7 @@ def global_positive_matching(
         component_right = sorted({cell[1] for cell in cells})
         local_left = {value: index for index, value in enumerate(component_left)}
         local_right = {value: index for index, value in enumerate(component_right)}
-        if max(len(component_left), len(component_right)) <= 6_000:
+        if max(len(component_left), len(component_right)) <= _DENSE_MATCHING_MAX_NODES:
             from scipy.optimize import linear_sum_assignment
 
             size = max(len(component_left), len(component_right))
