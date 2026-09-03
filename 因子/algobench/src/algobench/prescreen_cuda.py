@@ -761,9 +761,17 @@ def _pair_histograms_cuda(
             else ((base_quantity, False), (base_stock, True))
         )
         for base, stock_grouped in bases:
-            keys, source_order = torch.sort(base.unsqueeze(0) + shifted, dim=1)
-            sorted_times = torch.gather(shifted, 1, source_order)
-            del source_order
+            if within_stock is None:
+                keys, source_order = torch.sort(
+                    base.unsqueeze(0) + shifted, dim=1
+                )
+                sorted_times = torch.gather(shifted, 1, source_order)
+                del source_order
+            else:
+                shifted.add_(base.unsqueeze(0))
+                keys = torch.sort(shifted, dim=1).values
+                sorted_times = torch.remainder(keys, duration)
+                del shifted
             groups = torch.div(keys, duration, rounding_mode="floor")
             sorted_quantity_ids = (
                 torch.div(groups, int(layout.stock_count), rounding_mode="floor")
@@ -806,7 +814,9 @@ def _pair_histograms_cuda(
                 len(batch), len(tolerances), bucket_count
             )
         results.append(np.rint(values).astype(np.int64).reshape(len(batch), -1))
-        del shifted, offset_tensor, components
+        if within_stock is None:
+            del shifted
+        del offset_tensor, components
     return np.vstack(results)
 
 
