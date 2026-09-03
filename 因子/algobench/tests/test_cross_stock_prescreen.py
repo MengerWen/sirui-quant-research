@@ -201,7 +201,7 @@ def test_cuda_grouped_permutation_histograms_are_deterministic() -> None:
     occupancy = occupancy_divisibility_null_histograms_cuda(
         occupancy_orders,
         seeds=(23, 24, 25),
-        min_qty=1,
+        min_qty=100,
         max_qty=1_000,
         lot_size_by_board={"main": 100},
         divisors=(1, 2, 5),

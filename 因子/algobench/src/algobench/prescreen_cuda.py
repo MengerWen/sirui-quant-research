@@ -349,6 +349,8 @@ def occupancy_divisibility_null_histograms_cuda(
                 torch.clamp(torch.exp(sampled), int(min_qty), int(max_qty)) / lot
             ).to(torch.int64) * lot
             rounded = torch.clamp(rounded, int(min_qty), int(max_qty))
+            lower_clipped = torch.count_nonzero(rounded == int(min_qty), dim=1)
+            upper_clipped = torch.count_nonzero(rounded == int(max_qty), dim=1)
             counts = torch.stack(
                 [
                     (
@@ -357,6 +359,16 @@ def occupancy_divisibility_null_histograms_cuda(
                             len(logs),
                             dtype=torch.int64,
                             device=target,
+                        )
+                        - (
+                            lower_clipped
+                            if int(min_qty) % int(divisor) != 0
+                            else 0
+                        )
+                        - (
+                            upper_clipped
+                            if int(max_qty) % int(divisor) != 0
+                            else 0
                         )
                         if lot % int(divisor) == 0
                         else torch.count_nonzero(
@@ -371,7 +383,15 @@ def occupancy_divisibility_null_histograms_cuda(
             result[start : start + len(batch)] += counts.cpu().numpy().astype(
                 np.int64
             )
-            del chosen, noise, sampled, rounded, counts
+            del (
+                chosen,
+                noise,
+                sampled,
+                rounded,
+                lower_clipped,
+                upper_clipped,
+                counts,
+            )
     return result
 
 
