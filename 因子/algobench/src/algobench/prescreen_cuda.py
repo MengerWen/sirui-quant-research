@@ -241,7 +241,7 @@ def occupancy_divisibility_null_histograms_cuda(
     lot_size_by_board: dict[str, int],
     divisors: Sequence[int],
     device: int = 0,
-    batch_size: int = 16,
+    batch_size: int = 32,
 ) -> np.ndarray:
     required = {"board", "side", "qty"}
     missing = sorted(required.difference(orders.columns))
@@ -276,28 +276,25 @@ def occupancy_divisibility_null_histograms_cuda(
         source = torch.as_tensor(logs, dtype=torch.float64, device=target)
         for start in range(0, len(seed_values), int(batch_size)):
             batch = seed_values[start : start + int(batch_size)]
-            sampled_rows = []
-            for seed in batch:
-                generator = torch.Generator(device=target)
-                generator.manual_seed(
-                    int(seed) + 1_000_003 * int(group_position)
-                )
-                chosen = torch.randint(
-                    0,
-                    len(logs),
-                    (len(logs),),
-                    dtype=torch.int64,
-                    device=target,
-                    generator=generator,
-                )
-                noise = torch.randn(
-                    len(logs),
-                    dtype=torch.float64,
-                    device=target,
-                    generator=generator,
-                )
-                sampled_rows.append(source[chosen] + noise * bandwidth)
-            sampled = torch.stack(sampled_rows)
+            generator = torch.Generator(device=target)
+            generator.manual_seed(
+                int(batch[0]) + 1_000_003 * int(group_position)
+            )
+            chosen = torch.randint(
+                0,
+                len(logs),
+                (len(batch), len(logs)),
+                dtype=torch.int64,
+                device=target,
+                generator=generator,
+            )
+            noise = torch.randn(
+                (len(batch), len(logs)),
+                dtype=torch.float64,
+                device=target,
+                generator=generator,
+            )
+            sampled = source[chosen] + noise * bandwidth
             rounded = torch.round(
                 torch.clamp(torch.exp(sampled), int(min_qty), int(max_qty)) / lot
             ).to(torch.int64) * lot
@@ -317,7 +314,7 @@ def occupancy_divisibility_null_histograms_cuda(
             result[start : start + len(batch)] += counts.cpu().numpy().astype(
                 np.int64
             )
-            del sampled_rows, sampled, rounded, counts
+            del chosen, noise, sampled, rounded, counts
     return result
 
 

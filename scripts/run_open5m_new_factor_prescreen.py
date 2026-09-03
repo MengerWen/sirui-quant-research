@@ -629,6 +629,7 @@ def _c3_actual(
     *,
     sequence_layout: object | None = None,
     pair_layout: object | None = None,
+    cuda_pair_actual: np.ndarray | None = None,
 ) -> tuple[dict[str, tuple[tuple[str, ...], np.ndarray]], pd.DataFrame]:
     c32_coordinates: list[str] = []
     c32_counts: list[float] = []
@@ -655,10 +656,14 @@ def _c3_actual(
     c33 = registry.candidate("C3.3")
     pair_started = time.monotonic()
     if isinstance(pair_layout, CudaPairLayout):
-        histogram = pair_actual_histogram_cuda(
-            pair_layout,
-            tolerances_ms=c33["time_tolerances_ms"],
-            popular_quantities=c33["popular_quantities"],
+        histogram = (
+            cuda_pair_actual
+            if cuda_pair_actual is not None
+            else pair_actual_histogram_cuda(
+                pair_layout,
+                tolerances_ms=c33["time_tolerances_ms"],
+                popular_quantities=c33["popular_quantities"],
+            )
         )
         bucket_labels = tuple(str(value) for value in c33["popular_quantities"]) + (
             "other_round",
@@ -772,17 +777,16 @@ def _cuda_null_bundle(
     )
 
 
-def _null_diagnostics(
+def _null_histograms(
     *,
     orders: pd.DataFrame,
     c14_input: pd.DataFrame,
     geometry: pd.DataFrame,
-    actual: Mapping[str, tuple[tuple[str, ...], np.ndarray]],
     registry: object,
     replicates: int,
     sequence_layout: object | None = None,
     pair_layout: object | None = None,
-) -> list[Diagnostic]:
+) -> dict[tuple[str, str], list[np.ndarray]]:
     matrices: dict[tuple[str, str], list[np.ndarray]] = defaultdict(list)
     c11 = registry.candidate("C1.1")
     c13 = registry.candidate("C1.3")
@@ -930,6 +934,15 @@ def _null_diagnostics(
             flush=True,
         )
 
+    return matrices
+
+
+def _diagnostics_from_null_histograms(
+    matrices: Mapping[tuple[str, str], Sequence[np.ndarray]],
+    *,
+    actual: Mapping[str, tuple[tuple[str, ...], np.ndarray]],
+    geometry: pd.DataFrame,
+) -> list[Diagnostic]:
     diagnostics: list[Diagnostic] = []
     for (candidate_id, null_id), rows in sorted(matrices.items()):
         coordinates, actual_values = actual[candidate_id]
@@ -1165,11 +1178,43 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             )
             if c14_input.empty or geometry.empty:
                 raise ValueError("shared lifecycle/prestate produced no evidence")
+            if cuda_ready is not None:
+                cuda_ready.result()
+            sequence_layout = prepare_sequence_layout(orders, validate=False)
+            if cuda_accelerated:
+                pair_layout = prepare_cuda_pair_layout(
+                    orders,
+                    window_start=pd.Timestamp(f"{args.date} 09:30:00"),
+                    window_end=pd.Timestamp(f"{args.date} 09:35:00"),
+                )
+                c33 = registry.candidate("C3.3")
+                cuda_pair_actual = pair_actual_histogram_cuda(
+                    pair_layout,
+                    tolerances_ms=c33["time_tolerances_ms"],
+                    popular_quantities=c33["popular_quantities"],
+                )
+            else:
+                pair_layout = prepare_pair_layout(
+                    orders,
+                    window_start=pd.Timestamp(f"{args.date} 09:30:00"),
+                    window_end=pd.Timestamp(f"{args.date} 09:35:00"),
+                    validate=False,
+                )
+                cuda_pair_actual = None
+            null_executor = ThreadPoolExecutor(max_workers=1)
+            null_future = null_executor.submit(
+                _null_histograms,
+                orders=orders,
+                c14_input=c14_input,
+                geometry=geometry,
+                registry=registry,
+                replicates=replicates,
+                sequence_layout=sequence_layout,
+                pair_layout=pair_layout,
+            )
             counts["output_rows"] = len(c14_input) + len(geometry)
             del parts, c14_parts, geometry_parts, artifact_futures
 
-        if cuda_ready is not None:
-            cuda_ready.result()
         if cuda_warm_executor is not None:
             cuda_warm_executor.shutdown(wait=True)
 
@@ -1184,25 +1229,12 @@ def run(args: argparse.Namespace) -> dict[str, object]:
 
     with recorder.stage("c3_cross_stock_scan") as counts:
         counts["input_rows"] = len(orders)
-        sequence_layout = prepare_sequence_layout(orders, validate=False)
-        if cuda_accelerated:
-            pair_layout = prepare_cuda_pair_layout(
-                orders,
-                window_start=pd.Timestamp(f"{args.date} 09:30:00"),
-                window_end=pd.Timestamp(f"{args.date} 09:35:00"),
-            )
-        else:
-            pair_layout = prepare_pair_layout(
-                orders,
-                window_start=pd.Timestamp(f"{args.date} 09:30:00"),
-                window_end=pd.Timestamp(f"{args.date} 09:35:00"),
-                validate=False,
-            )
         c3_actual, pair_table = _c3_actual(
             orders,
             registry,
             sequence_layout=sequence_layout,
             pair_layout=pair_layout,
+            cuda_pair_actual=cuda_pair_actual,
         )
         actual.update(c3_actual)
         counts["output_rows"] = len(pair_table) + sum(
@@ -1217,15 +1249,12 @@ def run(args: argparse.Namespace) -> dict[str, object]:
 
     with recorder.stage("research_nulls") as counts:
         counts["input_rows"] = len(orders) + len(geometry)
-        diagnostics = _null_diagnostics(
-            orders=orders,
-            c14_input=c14_input,
-            geometry=geometry,
+        null_histograms = null_future.result()
+        null_executor.shutdown(wait=True)
+        diagnostics = _diagnostics_from_null_histograms(
+            null_histograms,
             actual=actual,
-            registry=registry,
-            replicates=replicates,
-            sequence_layout=sequence_layout,
-            pair_layout=pair_layout,
+            geometry=geometry,
         )
         counts["output_rows"] = sum(
             diagnostic.null_replicates.size for diagnostic in diagnostics
