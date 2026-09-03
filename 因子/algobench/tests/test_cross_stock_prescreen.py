@@ -208,7 +208,10 @@ def test_cuda_grouped_permutation_histograms_are_deterministic() -> None:
         batch_size=2,
     )
     assert occupancy.shape == (3, 3)
-    assert occupancy[:, 0].tolist() == [len(orders)] * 3
+    np.testing.assert_array_equal(
+        occupancy,
+        np.full((3, 3), len(orders), dtype=np.int64),
+    )
 
 
 def test_sequence_neighbors_never_cross_channels_or_count_same_stock() -> None:

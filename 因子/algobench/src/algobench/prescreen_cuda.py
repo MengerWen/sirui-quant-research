@@ -351,8 +351,17 @@ def occupancy_divisibility_null_histograms_cuda(
             rounded = torch.clamp(rounded, int(min_qty), int(max_qty))
             counts = torch.stack(
                 [
-                    torch.count_nonzero(
-                        rounded % int(divisor) == 0, dim=1
+                    (
+                        torch.full(
+                            (len(batch),),
+                            len(logs),
+                            dtype=torch.int64,
+                            device=target,
+                        )
+                        if lot % int(divisor) == 0
+                        else torch.count_nonzero(
+                            rounded % int(divisor) == 0, dim=1
+                        )
                     )
                     for divisor in divisor_values
                 ],
