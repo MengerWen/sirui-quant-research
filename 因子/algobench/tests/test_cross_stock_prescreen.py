@@ -99,6 +99,40 @@ def test_cuda_circular_shift_histograms_match_cpu_exactly() -> None:
     np.testing.assert_array_equal(actual, expected)
 
 
+def test_cuda_pair_compression_preserves_duplicate_event_multiplicity() -> None:
+    torch = pytest.importorskip("torch")
+    if not torch.cuda.is_available():
+        pytest.skip("CUDA is unavailable")
+    base = _orders()
+    orders = pd.concat([base, base.iloc[[0, 0, 4]]], ignore_index=True)
+    cpu_layout = prepare_pair_layout(
+        orders,
+        window_start=f"{DAY} 09:30:00",
+        window_end=f"{DAY} 09:35:00",
+    )
+    cuda_layout = prepare_cuda_pair_layout(
+        orders,
+        window_start=f"{DAY} 09:30:00",
+        window_end=f"{DAY} 09:35:00",
+    )
+    arguments = {
+        "seeds": (17, 18, 19),
+        "tolerances_ms": (10, 20),
+        "popular_quantities": (100, 200),
+    }
+    expected = circular_shift_pair_null_histograms(
+        orders,
+        window_start=f"{DAY} 09:30:00",
+        window_end=f"{DAY} 09:35:00",
+        layout=cpu_layout,
+        **arguments,
+    )
+    actual = circular_shift_pair_null_histograms_cuda(
+        cuda_layout, batch_size=2, **arguments
+    )
+    np.testing.assert_array_equal(actual, expected)
+
+
 def test_cuda_grouped_permutation_histograms_are_deterministic() -> None:
     torch = pytest.importorskip("torch")
     if not torch.cuda.is_available():
