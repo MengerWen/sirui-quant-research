@@ -50,7 +50,7 @@ def prepare_cuda_pair_layout(
     quantities = np.rint(
         pd.to_numeric(orders["qty"], errors="raise").to_numpy(dtype=float)
     ).astype(np.int64)
-    quantity_values, quantity_ids = np.unique(quantities, return_inverse=True)
+    quantity_ids, quantity_values = pd.factorize(quantities, sort=True)
     stock_ids, stock_labels = pd.factorize(orders["code"], sort=True)
     return CudaPairLayout(
         elapsed_us=elapsed_us,

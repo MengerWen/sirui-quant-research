@@ -709,25 +709,25 @@ def _best_price_null_histogram_kernel_impl(
     result = np.zeros((len(seeds), 10), dtype=np.int64)
     for replicate in prange(len(seeds)):
         np.random.seed(int(seeds[replicate]))
-        available_best = grouped_best_ticks.copy()
+        shifted_best = grouped_best_ticks.copy()
         for group_position in range(len(group_offsets) - 1):
             start = int(group_offsets[group_position])
             end = int(group_offsets[group_position + 1])
-            sampled = start
-            for position in range(start, end):
-                if not eligible_base[position]:
-                    continue
-                other = np.random.randint(sampled, end)
-                best = available_best[other]
-                available_best[other] = available_best[sampled]
-                available_best[sampled] = best
-                sampled += 1
-                if not np.isfinite(best) or best <= 0:
-                    continue
-                price = price_ticks[position]
-                distance = best - price if sides[position] == 0 else price - best
-                if distance >= min_distance_ticks:
-                    result[replicate, int(price) % 10] += 1
+            for position in range(end - 1, start, -1):
+                other = np.random.randint(start, position + 1)
+                temporary = shifted_best[position]
+                shifted_best[position] = shifted_best[other]
+                shifted_best[other] = temporary
+        for position in range(len(shifted_best)):
+            if not eligible_base[position]:
+                continue
+            best = shifted_best[position]
+            if not np.isfinite(best) or best <= 0:
+                continue
+            price = price_ticks[position]
+            distance = best - price if sides[position] == 0 else price - best
+            if distance >= min_distance_ticks:
+                result[replicate, int(price) % 10] += 1
     return result
 
 
@@ -735,6 +735,32 @@ _best_price_null_histogram_kernel = (
     njit(cache=True, nogil=True, parallel=True)(_best_price_null_histogram_kernel_impl)
     if njit is not None
     else _best_price_null_histogram_kernel_impl
+)
+
+
+def _variable_group_mask_impl(
+    values: np.ndarray,
+    group_offsets: np.ndarray,
+) -> np.ndarray:
+    variable = np.zeros(len(group_offsets) - 1, dtype=np.bool_)
+    for group_position in range(len(group_offsets) - 1):
+        start = int(group_offsets[group_position])
+        end = int(group_offsets[group_position + 1])
+        first = values[start]
+        first_finite = np.isfinite(first)
+        for position in range(start + 1, end):
+            value = values[position]
+            finite = np.isfinite(value)
+            if finite != first_finite or (finite and value != first):
+                variable[group_position] = True
+                break
+    return variable
+
+
+_variable_group_mask = (
+    njit(cache=True, nogil=True)(_variable_group_mask_impl)
+    if njit is not None
+    else _variable_group_mask_impl
 )
 
 
@@ -785,17 +811,46 @@ def local_best_price_null_histograms(
         & np.isfinite(price)
         & (price > 0)
     )
-    return _best_price_null_histogram_kernel(
-        price,
-        pd.to_numeric(
-            orders["same_side_best_tick_pre"], errors="coerce"
-        ).to_numpy(dtype=float)[order],
-        side_codes,
-        eligible_base,
-        offsets,
+    best = pd.to_numeric(
+        orders["same_side_best_tick_pre"], errors="coerce"
+    ).to_numpy(dtype=float)[order]
+    variable_groups = _variable_group_mask(best, offsets)
+    group_lengths = np.diff(offsets)
+    variable_rows = np.repeat(variable_groups, group_lengths)
+    constant_rows = ~variable_rows
+    constant_eligible = constant_rows & eligible_base & np.isfinite(best) & (best > 0)
+    constant_distance = np.where(
+        side_codes == 0,
+        best - price,
+        price - best,
+    )
+    constant_digits = np.mod(
+        price[constant_eligible & (constant_distance >= int(min_distance_ticks))]
+        .astype(np.int64),
+        10,
+    )
+    constant_histogram = np.bincount(constant_digits, minlength=10).astype(
+        np.int64, copy=False
+    )
+    if not variable_rows.any():
+        return np.repeat(constant_histogram[None, :], len(seed_values), axis=0)
+    variable_lengths = group_lengths[variable_groups]
+    variable_offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            np.cumsum(variable_lengths, dtype=np.int64),
+        )
+    )
+    result = _best_price_null_histogram_kernel(
+        price[variable_rows],
+        best[variable_rows],
+        side_codes[variable_rows],
+        eligible_base[variable_rows],
+        variable_offsets,
         seed_values,
         int(min_distance_ticks),
     )
+    return result + constant_histogram
 
 
 def occupancy_null_quantities(

@@ -725,6 +725,30 @@ def _c7_actual_from_geometry(
     }, geometry
 
 
+def _cuda_null_bundle(
+    pair_layout: CudaPairLayout,
+    geometry: pd.DataFrame,
+    seeds: np.ndarray,
+    c33: Mapping[str, object],
+    c71: Mapping[str, object],
+) -> tuple[np.ndarray, np.ndarray, float, float]:
+    started = time.monotonic()
+    pair = circular_shift_pair_null_histograms_cuda(
+        pair_layout,
+        seeds=seeds,
+        tolerances_ms=c33["time_tolerances_ms"],
+        popular_quantities=c33["popular_quantities"],
+    )
+    pair_seconds = time.monotonic() - started
+    started = time.monotonic()
+    repair = local_repair_null_histograms_cuda(
+        geometry,
+        seeds=seeds,
+        block_seconds=int(c71["local_time_block_seconds"]),
+    )
+    return pair, repair, pair_seconds, time.monotonic() - started
+
+
 def _null_diagnostics(
     *,
     orders: pd.DataFrame,
@@ -750,6 +774,18 @@ def _null_diagnostics(
         int(registry.random_seed) + int(replicates),
         dtype=np.int64,
     )
+    cuda_executor = None
+    cuda_future = None
+    if isinstance(pair_layout, CudaPairLayout):
+        cuda_executor = ThreadPoolExecutor(max_workers=1)
+        cuda_future = cuda_executor.submit(
+            _cuda_null_bundle,
+            pair_layout,
+            geometry,
+            seeds,
+            c33,
+            c71,
+        )
     neighbor_ks = tuple(int(k) for k in c32["neighbor_k"])
     for null_id, method in (
         ("channel_day_window_permutation", "full_window"),
@@ -771,15 +807,8 @@ def _null_diagnostics(
             ),
             flush=True,
         )
-    substage_started = time.monotonic()
-    if isinstance(pair_layout, CudaPairLayout):
-        pair_histograms = circular_shift_pair_null_histograms_cuda(
-            pair_layout,
-            seeds=seeds,
-            tolerances_ms=c33["time_tolerances_ms"],
-            popular_quantities=c33["popular_quantities"],
-        )
-    else:
+    if cuda_future is None:
+        substage_started = time.monotonic()
         pair_histograms = circular_shift_pair_null_histograms(
             orders,
             seeds=seeds,
@@ -789,37 +818,14 @@ def _null_diagnostics(
             popular_quantities=c33["popular_quantities"],
             layout=pair_layout,
         )
-    matrices[("C3.3", "independent_stock_circular_shift")].extend(
-        pair_histograms
-    )
-    print(
-        json.dumps(
-            {"prescreen_substage": "null_independent_stock_circular_shift", "wall_seconds": time.monotonic() - substage_started}
-        ),
-        flush=True,
-    )
-    substage_started = time.monotonic()
-    if isinstance(pair_layout, CudaPairLayout):
-        repair_histograms = local_repair_null_histograms_cuda(
-            geometry,
-            seeds=seeds,
-            block_seconds=int(c71["local_time_block_seconds"]),
-        )
-    else:
+        pair_seconds = time.monotonic() - substage_started
+        substage_started = time.monotonic()
         repair_histograms = local_repair_null_histograms(
             geometry,
             seeds=seeds,
             block_seconds=int(c71["local_time_block_seconds"]),
         )
-    matrices[("C7.1", "local_stock_day_side_repair")].extend(
-        repair_histograms
-    )
-    print(
-        json.dumps(
-            {"prescreen_substage": "null_local_stock_day_side_repair", "wall_seconds": time.monotonic() - substage_started}
-        ),
-        flush=True,
-    )
+        repair_seconds = time.monotonic() - substage_started
     substage_started = time.monotonic()
     best_price_histograms = local_best_price_null_histograms(
         c14_input,
@@ -874,6 +880,28 @@ def _null_diagnostics(
         ),
         flush=True,
     )
+    if cuda_future is not None:
+        pair_histograms, repair_histograms, pair_seconds, repair_seconds = (
+            cuda_future.result()
+        )
+        assert cuda_executor is not None
+        cuda_executor.shutdown(wait=True)
+    matrices[("C3.3", "independent_stock_circular_shift")].extend(
+        pair_histograms
+    )
+    matrices[("C7.1", "local_stock_day_side_repair")].extend(
+        repair_histograms
+    )
+    for null_id, seconds in (
+        ("independent_stock_circular_shift", pair_seconds),
+        ("local_stock_day_side_repair", repair_seconds),
+    ):
+        print(
+            json.dumps(
+                {"prescreen_substage": f"null_{null_id}", "wall_seconds": seconds}
+            ),
+            flush=True,
+        )
 
     diagnostics: list[Diagnostic] = []
     for (candidate_id, null_id), rows in sorted(matrices.items()):
