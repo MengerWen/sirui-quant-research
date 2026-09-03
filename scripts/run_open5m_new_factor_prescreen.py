@@ -841,20 +841,23 @@ def _cuda_actual_and_null_bundle(
     c13: Mapping[str, object],
 ) -> tuple[np.ndarray, np.ndarray, float, float]:
     try:
-        actual_result.set_result(
-            pair_actual_histogram_cuda(
+        with ThreadPoolExecutor(max_workers=1) as null_executor:
+            null_future = null_executor.submit(
+                _cuda_null_bundle,
                 pair_layout,
-                tolerances_ms=c33["time_tolerances_ms"],
-                popular_quantities=c33["popular_quantities"],
+                orders,
+                seeds,
+                c33,
+                c13,
             )
-        )
-        return _cuda_null_bundle(
-            pair_layout,
-            orders,
-            seeds,
-            c33,
-            c13,
-        )
+            actual_result.set_result(
+                pair_actual_histogram_cuda(
+                    pair_layout,
+                    tolerances_ms=c33["time_tolerances_ms"],
+                    popular_quantities=c33["popular_quantities"],
+                )
+            )
+            return null_future.result()
     except BaseException as exc:
         if not actual_result.done():
             actual_result.set_exception(exc)
