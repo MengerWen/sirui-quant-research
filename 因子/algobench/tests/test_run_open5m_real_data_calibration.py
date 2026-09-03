@@ -137,6 +137,23 @@ def test_partition_conserves_success_and_no_evidence() -> None:
         )
 
 
+def test_partition_treats_scheduler_empty_stock_day_as_no_evidence() -> None:
+    runner = _load()
+    task = SimpleNamespace(
+        date="2026-04-22",
+        code="000609",
+        status="skipped_no_data",
+        error="no rows for the explicit stock-day scope",
+    )
+
+    available, absent = runner.partition_tasks(
+        (task,), expected_codes_by_date={"2026-04-22": ("000609",)}
+    )
+
+    assert available["2026-04-22"] == []
+    assert absent["2026-04-22"] == ("000609",)
+
+
 def test_worker_payload_merge_is_compact_exact_and_equal_stock_day() -> None:
     runner = _load()
     identity = {

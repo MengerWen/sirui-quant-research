@@ -61,7 +61,7 @@ DAY_PACK_SCHEMA_VERSION = "open5m-structural-calibration-day-pack-v2"
 RECEIPT_SCHEMA_VERSION = "open5m-structural-calibration-day-receipt-v2"
 SINGLE_DAY_WALL_LIMIT_SECONDS = 60.0
 DONE_STATUSES = frozenset({"done", "success"})
-NO_EVIDENCE_STATUS = "no_evidence"
+NO_EVIDENCE_STATUSES = frozenset({"no_evidence", "skipped_no_data"})
 RESUME_IDENTITY_FIELDS = (
     "date",
     "universe_hash",
@@ -157,7 +157,7 @@ def partition_tasks(tasks, *, expected_codes_by_date: Mapping[str, Sequence[str]
         seen.add(key)
         if task.status in DONE_STATUSES:
             available[day].append(task)
-        elif task.status == NO_EVIDENCE_STATUS:
+        elif task.status in NO_EVIDENCE_STATUSES:
             missing[day].append(code)
         else:
             raise RuntimeError(f"structural collection failed for {day}/{code}: {task.error}")
