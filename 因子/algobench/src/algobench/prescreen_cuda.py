@@ -87,7 +87,7 @@ def circular_shift_pair_null_histograms_cuda(
     tolerances_ms: Sequence[int],
     popular_quantities: Sequence[int],
     device: int = 0,
-    batch_size: int = 16,
+    batch_size: int = 32,
 ) -> np.ndarray:
     seed_values = tuple(int(value) for value in seeds)
     if not seed_values:
@@ -525,8 +525,8 @@ def _pair_histograms_cuda(
             (base_quantity, False),
             (base_stock, True),
         ):
-            keys, source_order = torch.sort(base.unsqueeze(0) + shifted, dim=1)
-            sorted_times = torch.gather(shifted, 1, source_order)
+            keys = torch.sort(base.unsqueeze(0) + shifted, dim=1).values
+            sorted_times = torch.remainder(keys, duration)
             groups = torch.div(keys, duration, rounding_mode="floor")
             sorted_quantity_ids = (
                 torch.div(groups, int(layout.stock_count), rounding_mode="floor")
