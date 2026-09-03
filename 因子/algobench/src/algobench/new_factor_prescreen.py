@@ -386,8 +386,11 @@ def _grid_cell_histogram_kernel_impl(
     notional_grids: np.ndarray,
     tolerance: float,
 ) -> np.ndarray:
-    result = np.zeros(4, dtype=np.int64)
-    for position in range(len(quantities)):
+    notional_only = 0
+    share_only = 0
+    both = 0
+    neither = 0
+    for position in prange(len(quantities)):
         quantity = quantities[position]
         price = prices[position]
         valid = (
@@ -417,12 +420,19 @@ def _grid_cell_histogram_kernel_impl(
             bucket = 2
         else:
             bucket = 3
-        result[bucket] += 1
-    return result
+        if bucket == 0:
+            notional_only += 1
+        elif bucket == 1:
+            share_only += 1
+        elif bucket == 2:
+            both += 1
+        else:
+            neither += 1
+    return np.asarray((notional_only, share_only, both, neither), dtype=np.int64)
 
 
 _grid_cell_histogram_kernel = (
-    njit(cache=True, nogil=True)(_grid_cell_histogram_kernel_impl)
+    njit(cache=True, nogil=True, parallel=True)(_grid_cell_histogram_kernel_impl)
     if njit is not None
     else _grid_cell_histogram_kernel_impl
 )
@@ -589,15 +599,17 @@ def _divisibility_count_kernel_impl(
     divisors: np.ndarray,
 ) -> np.ndarray:
     result = np.zeros(len(divisors), dtype=np.int64)
-    for quantity in integers:
-        for position in range(len(divisors)):
+    for position in prange(len(divisors)):
+        count = 0
+        for quantity in integers:
             if quantity % divisors[position] == 0:
-                result[position] += 1
+                count += 1
+        result[position] = count
     return result
 
 
 _divisibility_count_kernel = (
-    njit(cache=True, nogil=True)(_divisibility_count_kernel_impl)
+    njit(cache=True, nogil=True, parallel=True)(_divisibility_count_kernel_impl)
     if njit is not None
     else _divisibility_count_kernel_impl
 )

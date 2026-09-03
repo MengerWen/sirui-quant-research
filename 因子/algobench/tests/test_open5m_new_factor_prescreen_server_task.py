@@ -113,7 +113,7 @@ def test_prescreen_resource_plan_uses_parallel_query_shards_and_all_replay_cores
     assert resources["parser_backend"] == "pandas"
     assert resources["parser_threads_per_query"] == 1
     assert resources["stream_query_shards_by_table"] == {
-        "order": 3,
+        "order": 2,
         "trade": 2,
     }
     assert resources["replay_workers"] == resources["cpu_quota"] == 16

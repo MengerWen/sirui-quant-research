@@ -94,7 +94,7 @@ def load_performance_contract(path: str | Path) -> PerformanceContract:
         or raw.get("notebook_included") is not False
         or raw.get("analysis_mode") != "actual_only"
         or int(raw.get("randomization_replicates", -1)) != 0
-        or queries != {"order": 3, "trade": 2, "cancel": 1}
+        or queries != {"order": 2, "trade": 2, "cancel": 1}
     ):
         raise ValueError("single-day prescreen workload is not frozen")
     wall = float(gates.get("cold_end_to_end_wall_seconds", -1))
@@ -115,7 +115,7 @@ def load_performance_contract(path: str | Path) -> PerformanceContract:
         cold_end_to_end_wall_seconds=wall,
         max_cold_run_relative_difference=variation,
         peak_rss_bytes=peak,
-        l2_queries_per_table={"order": 3, "trade": 2, "cancel": 1},
+        l2_queries_per_table={"order": 2, "trade": 2, "cancel": 1},
         source_path=source,
     )
 
