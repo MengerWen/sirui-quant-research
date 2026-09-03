@@ -40,7 +40,9 @@ gates:
 resources:
   cpu_quota: 16
   table_parallelism: 3
-  parser_threads_per_query: 4
+  parser_backend: pandas
+  parser_threads_per_query: 1
+  replay_workers: 13
   worker_internal_threads: 1
   memory_max: 100G
 workflow:

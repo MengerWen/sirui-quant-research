@@ -1008,7 +1008,8 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     )
     orders_parts: list[pd.DataFrame] = []
     artifact_futures = []
-    workers = int(performance["resources"]["cpu_quota"])
+    resources = performance["resources"]
+    workers = int(resources["replay_workers"])
     if os.name == "nt":
         raise RuntimeError("formal prescreen streaming execution requires Linux fork workers")
     context = multiprocessing.get_context("fork")
@@ -1020,10 +1021,8 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             raw_rows = 0
             for raw_code in iter_raw_day_by_code(
                 plan,
-                backend="pyarrow",
-                arrow_threads=int(
-                    performance["resources"]["parser_threads_per_query"]
-                ),
+                backend=str(resources["parser_backend"]),
+                arrow_threads=int(resources["parser_threads_per_query"]),
                 telemetry_sink=telemetry.append,
             ):
                 raw_frames = (raw_code.order, raw_code.trade, raw_code.cancel)

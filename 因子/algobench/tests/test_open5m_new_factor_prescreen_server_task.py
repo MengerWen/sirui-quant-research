@@ -94,6 +94,24 @@ def test_runner_query_plan_is_frozen_to_szse_universe_and_minimal_columns() -> N
     }
 
 
+def test_prescreen_resource_plan_does_not_oversubscribe_parser_and_replay() -> None:
+    runner = _load_runner()
+    performance = runner._load_performance_config(
+        REPO_ROOT
+        / "因子/algobench/configs/intraday_open5m_new_factor_prescreen_single_day_performance_v1.yaml"
+    )
+    resources = performance["resources"]
+
+    assert resources["parser_backend"] == "pandas"
+    assert resources["parser_threads_per_query"] == 1
+    assert resources["replay_workers"] == 13
+    assert (
+        resources["table_parallelism"] * resources["parser_threads_per_query"]
+        + resources["replay_workers"]
+        <= resources["cpu_quota"]
+    )
+
+
 def test_shared_artifact_builder_rejects_nonpositive_worker_count() -> None:
     runner = _load_runner()
 
