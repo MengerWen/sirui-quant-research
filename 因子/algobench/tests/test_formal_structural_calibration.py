@@ -1,0 +1,166 @@
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+
+from algobench.formal_structural_calibration import (
+    PARAMETER_GROUP_IDS,
+    StockMetadata,
+    StructuralCalibrationParameters,
+    best_positive_per_anchor,
+    build_f40_candidates,
+    build_f40_trade_episodes,
+    complete_v32,
+    f16_priority_raw_observations,
+    global_positive_matching,
+    p03_depletions,
+    simple_path_bottlenecks,
+    two_sided_best_depth,
+)
+
+
+def test_v2_schema_contains_exactly_nine_parameter_groups() -> None:
+    assert PARAMETER_GROUP_IDS == (
+        "f16_priority_scales",
+        "f31_bottleneck_threshold",
+        "f40_matching_gates",
+        "lambda40",
+        "lambda42",
+        "f85_depth_scale",
+        "lambda_RV",
+        "z12_depth_scales",
+        "p03_depletion_scale",
+    )
+
+
+def test_f16_queue_and_price_observations_are_not_mixed() -> None:
+    edges = pd.DataFrame(
+        {
+            "cancel_order_id": [1, 2],
+            "cancel_seq": [10, 20],
+            "replacement_order_id": [3, 4],
+            "directed_price_change_ticks": [0.0, 2.0],
+        }
+    )
+    cancel = pd.DataFrame(
+        {"action_order_id": [1, 2], "seq": [10, 20], "qty_ahead_pre": [100.0, 30.0]}
+    )
+    orders = pd.DataFrame(
+        {"action_order_id": [3, 4], "qty_ahead_pre": [25.0, 999.0]}
+    )
+    queue, price, observable = f16_priority_raw_observations(edges, cancel, orders)
+    np.testing.assert_allclose(queue[np.isfinite(queue)], [0.75])
+    np.testing.assert_allclose(price[np.isfinite(price)], [2.0])
+    assert observable.tolist() == [True, True]
+
+
+def test_f31_uses_only_causal_simple_path_bottlenecks() -> None:
+    edges = pd.DataFrame(
+        {
+            "cancel_order_id": [1, 2, 10, 11],
+            "cancel_seq": [2, 4, 2, 3],
+            "replacement_order_id": [2, 3, 12, 12],
+            "replacement_submit_seq": [3, 5, 4, 5],
+            "edge_score": [0.8, 0.2, 0.9, 0.7],
+        }
+    )
+    np.testing.assert_allclose(simple_path_bottlenecks(edges), [0.2])
+
+
+def test_f40_episodes_use_consumed_qty_and_skip_unrelated_successor() -> None:
+    lifecycle = pd.DataFrame(
+        {
+            "order_id": [1, 2, 3],
+            "side": ["B", "B", "B"],
+            "ord_type": ["L", "L", "L"],
+            "submit_seq": [1, 20, 30],
+            "submit_ts": pd.to_datetime(["2026-04-22 09:30:00", "2026-04-22 09:30:01", "2026-04-22 09:30:02"]),
+            "submit_price_tick": [100.0, 80.0, 100.0],
+            "submit_qty": [1_000.0, 1.0, 100.0],
+            "trade_events": [
+                [
+                    {"seq": 10, "ts": pd.Timestamp("2026-04-22 09:30:00.5"), "qty": 40, "price_tick": 100},
+                    {"seq": 11, "ts": pd.Timestamp("2026-04-22 09:30:00.6"), "qty": 60, "price_tick": 100},
+                ],
+                [],
+                [],
+            ],
+        }
+    )
+    episodes, wall, event = build_f40_trade_episodes(
+        lifecycle, episode_wall_seconds=1.0, episode_event_gap=5
+    )
+    assert episodes.iloc[0]["consumed_qty"] == 100.0
+    np.testing.assert_allclose(wall, [0.1])
+    np.testing.assert_allclose(event, [1.0])
+    candidates, _ = build_f40_candidates(
+        episodes,
+        lifecycle,
+        StructuralCalibrationParameters(f40_search_wall_seconds=3.0),
+    )
+    assert set(candidates["replacement_order_id"]) == {2, 3}
+    best = candidates.sort_values("W", ascending=False).iloc[0]
+    assert best["replacement_order_id"] == 3
+
+
+def test_global_matching_beats_conflicting_per_anchor_greedy_choice() -> None:
+    candidates = pd.DataFrame(
+        {
+            "episode_id": [1, 1, 2, 2],
+            "replacement_order_id": [10, 11, 10, 11],
+            "W": [0.9, 0.8, 0.85, 0.1],
+        }
+    )
+    matched = global_positive_matching(
+        candidates, left="episode_id", right="replacement_order_id", value="W", penalty=0.0
+    )
+    assert set(zip(matched["episode_id"], matched["replacement_order_id"], strict=True)) == {
+        (1, 11),
+        (2, 10),
+    }
+    np.testing.assert_allclose(best_positive_per_anchor(candidates, anchor="episode_id", value="W"), [0.9, 0.85])
+
+
+def test_f85_is_same_plus_opposite_best_depth() -> None:
+    prestate = pd.DataFrame(
+        {"best_bid_qty_pre": [10.0, np.nan, 0.0], "best_ask_qty_pre": [20.0, 3.0, 0.0]}
+    )
+    np.testing.assert_allclose(two_sided_best_depth(prestate), [30.0])
+
+
+def test_v32_uses_complete_fixed_one_second_windows() -> None:
+    timestamps = pd.date_range("2026-04-22 09:30:00", periods=34, freq="1s")
+    frame = pd.DataFrame(
+        {"ts": timestamps, "event_pos": np.arange(34), "microprice_tick_pre": np.arange(34, dtype=float)}
+    )
+    np.testing.assert_allclose(complete_v32(frame), [1.0, 1.0])
+
+
+def test_p03_only_keeps_depletion_with_later_visible_refill() -> None:
+    frame = pd.DataFrame(
+        {
+            "event_pos": [0, 1, 2, 3],
+            "event_leg": ["trade", "other", "order", "other"],
+            "action_side": ["", "", "B", ""],
+            "ts": pd.to_datetime(
+                [
+                    "2026-04-22 09:30:00.000",
+                    "2026-04-22 09:30:00.100",
+                    "2026-04-22 09:30:00.200",
+                    "2026-04-22 09:30:00.300",
+                ],
+                format="%Y-%m-%d %H:%M:%S.%f",
+            ),
+            "seq": [10, 11, 12, 13],
+            "bid_depth_topn_pre": [100.0, 50.0, 50.0, 80.0],
+            "ask_depth_topn_pre": [100.0, 100.0, 100.0, 100.0],
+        }
+    )
+    np.testing.assert_allclose(p03_depletions(frame), [50.0])
+
+
+def test_bid_and_ask_group_identity_are_independent() -> None:
+    metadata = StockMetadata("XSHE", "MainBoard", "L3")
+    assert metadata.full_group == "XSHE|MainBoard|L3"
