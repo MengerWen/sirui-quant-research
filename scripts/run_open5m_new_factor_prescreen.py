@@ -84,6 +84,8 @@ from algobench.prescreen_cuda import (  # noqa: E402
     CudaPairLayout,
     circular_shift_pair_null_histograms_cuda,
     initialize_cuda,
+    local_best_price_null_histograms_cuda,
+    local_repair_null_histograms_cuda,
     pair_actual_histogram_cuda,
     prepare_cuda_pair_layout,
 )
@@ -797,11 +799,18 @@ def _null_diagnostics(
         flush=True,
     )
     substage_started = time.monotonic()
-    repair_histograms = local_repair_null_histograms(
-        geometry,
-        seeds=seeds,
-        block_seconds=int(c71["local_time_block_seconds"]),
-    )
+    if isinstance(pair_layout, CudaPairLayout):
+        repair_histograms = local_repair_null_histograms_cuda(
+            geometry,
+            seeds=seeds,
+            block_seconds=int(c71["local_time_block_seconds"]),
+        )
+    else:
+        repair_histograms = local_repair_null_histograms(
+            geometry,
+            seeds=seeds,
+            block_seconds=int(c71["local_time_block_seconds"]),
+        )
     matrices[("C7.1", "local_stock_day_side_repair")].extend(
         repair_histograms
     )
@@ -812,12 +821,20 @@ def _null_diagnostics(
         flush=True,
     )
     substage_started = time.monotonic()
-    best_price_histograms = local_best_price_null_histograms(
-        c14_input,
-        seeds=seeds,
-        block_ms=int(c14["local_time_block_ms"]),
-        min_distance_ticks=int(c14["min_distance_ticks"]),
-    )
+    if isinstance(pair_layout, CudaPairLayout):
+        best_price_histograms = local_best_price_null_histograms_cuda(
+            c14_input,
+            seeds=seeds,
+            block_ms=int(c14["local_time_block_ms"]),
+            min_distance_ticks=int(c14["min_distance_ticks"]),
+        )
+    else:
+        best_price_histograms = local_best_price_null_histograms(
+            c14_input,
+            seeds=seeds,
+            block_ms=int(c14["local_time_block_ms"]),
+            min_distance_ticks=int(c14["min_distance_ticks"]),
+        )
     matrices[("C1.4", "local_time_shift_within_strata")].extend(
         best_price_histograms
     )

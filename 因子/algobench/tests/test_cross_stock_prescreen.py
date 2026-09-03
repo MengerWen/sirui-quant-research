@@ -19,6 +19,8 @@ from algobench.cross_stock_prescreen import (
 )
 from algobench.prescreen_cuda import (
     circular_shift_pair_null_histograms_cuda,
+    local_best_price_null_histograms_cuda,
+    local_repair_null_histograms_cuda,
     prepare_cuda_pair_layout,
 )
 
@@ -94,6 +96,48 @@ def test_cuda_circular_shift_histograms_match_cpu_exactly() -> None:
     )
 
     np.testing.assert_array_equal(actual, expected)
+
+
+def test_cuda_grouped_permutation_histograms_are_deterministic() -> None:
+    torch = pytest.importorskip("torch")
+    if not torch.cuda.is_available():
+        pytest.skip("CUDA is unavailable")
+    orders = _orders().assign(
+        side=["B", "S"] * 4,
+        ord_type="L",
+        price_tick=[90, 111, 92, 113, 94, 115, 96, 117],
+        same_side_best_tick_pre=[100, 101, 102, 103, 104, 105, 106, 107],
+        prestate_observable=True,
+    )
+    arguments = {
+        "seeds": (23, 24, 25),
+        "block_ms": 100,
+        "min_distance_ticks": 3,
+        "batch_size": 2,
+    }
+    first = local_best_price_null_histograms_cuda(orders, **arguments)
+    second = local_best_price_null_histograms_cuda(orders, **arguments)
+    np.testing.assert_array_equal(first, second)
+    assert first.shape == (3, 10)
+    assert np.all(first.sum(axis=1) <= len(orders))
+
+    geometry = pd.DataFrame(
+        {
+            "date": [DAY] * 4,
+            "code": ["000001", "000001", "000002", "000002"],
+            "side": ["B", "B", "S", "S"],
+            "submit_ts": pd.to_datetime(
+                [f"{DAY} 09:30:00.{value:03d}" for value in range(4)]
+            ),
+            "submit_qty": [50, 100, 150, 200],
+            "opponent_best_qty_pre": [100.0, 200.0, 100.0, 200.0],
+        }
+    )
+    repaired = local_repair_null_histograms_cuda(
+        geometry, seeds=(23, 24, 25), block_seconds=30, batch_size=2
+    )
+    assert repaired.shape == (3, 10)
+    assert repaired.sum(axis=1).tolist() == [4, 4, 4]
 
 
 def test_sequence_neighbors_never_cross_channels_or_count_same_stock() -> None:

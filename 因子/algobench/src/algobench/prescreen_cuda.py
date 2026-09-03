@@ -113,6 +113,237 @@ def circular_shift_pair_null_histograms_cuda(
     )
 
 
+def local_best_price_null_histograms_cuda(
+    orders: pd.DataFrame,
+    *,
+    seeds: Sequence[int],
+    block_ms: int,
+    min_distance_ticks: int,
+    device: int = 0,
+    batch_size: int = 16,
+) -> np.ndarray:
+    required = {
+        "date",
+        "code",
+        "side",
+        "ord_type",
+        "ts",
+        "price_tick",
+        "same_side_best_tick_pre",
+        "prestate_observable",
+    }
+    missing = sorted(required.difference(orders.columns))
+    if missing:
+        raise ValueError(f"orders is missing required columns: {missing}")
+    if int(block_ms) <= 0 or int(min_distance_ticks) <= 0:
+        raise ValueError("positive block, distance, and null seeds are required")
+    seed_values = tuple(int(value) for value in seeds)
+    if not seed_values:
+        raise ValueError("positive block, distance, and null seeds are required")
+    timestamp = pd.to_datetime(orders["ts"], errors="coerce")
+    elapsed_ms = (
+        (timestamp - timestamp.dt.normalize()).dt.total_seconds() * 1000.0
+    )
+    blocks = np.floor(elapsed_ms / int(block_ms)).astype(np.int64)
+    groups = _mixed_group_ids(
+        (orders["date"], orders["code"], orders["side"], blocks)
+    )
+    source_position = np.arange(len(orders), dtype=np.int64)
+    target_order = np.lexsort((source_position, groups)).astype(np.int64, copy=False)
+    side = orders["side"].astype(str).str.upper()
+    side_code = np.where(side.eq("B"), 1, -1).astype(np.int8)
+    price = pd.to_numeric(orders["price_tick"], errors="coerce").to_numpy(
+        dtype=float
+    )
+    eligible = (
+        orders["prestate_observable"].fillna(False).to_numpy(dtype=bool)
+        & orders["ord_type"].astype(str).str.upper().eq("L").to_numpy()
+        & side.isin(["B", "S"]).to_numpy()
+        & np.isfinite(price)
+        & (price > 0)
+    )
+    best = pd.to_numeric(
+        orders["same_side_best_tick_pre"], errors="coerce"
+    ).to_numpy(dtype=float)
+    return _grouped_permutation_histograms_cuda(
+        values=best,
+        groups=groups,
+        target_order=target_order,
+        seeds=seed_values,
+        bucket_count=10,
+        device=int(device),
+        batch_size=int(batch_size),
+        evaluator="best_price",
+        target_value=price[target_order],
+        target_side=side_code[target_order],
+        target_eligible=eligible[target_order],
+        min_distance=int(min_distance_ticks),
+    )
+
+
+def local_repair_null_histograms_cuda(
+    geometry: pd.DataFrame,
+    *,
+    seeds: Sequence[int],
+    block_seconds: int,
+    device: int = 0,
+    batch_size: int = 32,
+) -> np.ndarray:
+    required = {
+        "date",
+        "code",
+        "side",
+        "submit_ts",
+        "submit_qty",
+        "opponent_best_qty_pre",
+    }
+    missing = sorted(required.difference(geometry.columns))
+    if missing:
+        raise ValueError(f"geometry is missing required columns: {missing}")
+    seed_values = tuple(int(value) for value in seeds)
+    if int(block_seconds) <= 0 or not seed_values:
+        raise ValueError("positive block_seconds and null seeds are required")
+    depth = pd.to_numeric(
+        geometry["opponent_best_qty_pre"], errors="coerce"
+    ).to_numpy(dtype=float)
+    finite = np.isfinite(depth)
+    selected = geometry.loc[finite]
+    if selected.empty:
+        return np.zeros((len(seed_values), 10), dtype=np.int64)
+    timestamp = pd.to_datetime(selected["submit_ts"], errors="coerce")
+    elapsed = (timestamp - timestamp.dt.normalize()).dt.total_seconds()
+    blocks = np.floor(elapsed / int(block_seconds)).astype(np.int64)
+    groups = _mixed_group_ids(
+        (selected["date"], selected["code"], selected["side"], blocks)
+    )
+    source_position = np.arange(len(selected), dtype=np.int64)
+    target_order = np.lexsort((source_position, groups)).astype(np.int64, copy=False)
+    return _grouped_permutation_histograms_cuda(
+        values=depth[finite],
+        groups=groups,
+        target_order=target_order,
+        seeds=seed_values,
+        bucket_count=10,
+        device=int(device),
+        batch_size=int(batch_size),
+        evaluator="ratio",
+        target_value=pd.to_numeric(selected["submit_qty"], errors="coerce")
+        .to_numpy(dtype=float)[target_order],
+    )
+
+
+def _mixed_group_ids(keys: Sequence[Sequence[object]]) -> np.ndarray:
+    if not keys:
+        raise ValueError("group keys must not be empty")
+    size = len(keys[0])
+    result = np.zeros(size, dtype=np.int64)
+    for values in keys:
+        if len(values) != size:
+            raise ValueError("group keys must have equal lengths")
+        codes, labels = pd.factorize(values, sort=True, use_na_sentinel=False)
+        result = result * max(1, len(labels)) + codes.astype(np.int64, copy=False)
+    return result
+
+
+def _grouped_permutation_histograms_cuda(
+    *,
+    values: np.ndarray,
+    groups: np.ndarray,
+    target_order: np.ndarray,
+    seeds: Sequence[int],
+    bucket_count: int,
+    device: int,
+    batch_size: int,
+    evaluator: str,
+    target_value: np.ndarray,
+    target_side: np.ndarray | None = None,
+    target_eligible: np.ndarray | None = None,
+    min_distance: int = 0,
+) -> np.ndarray:
+    if int(batch_size) <= 0:
+        raise ValueError("CUDA permutation batch size must be positive")
+    initialize_cuda(int(device))
+    torch = _torch()
+    target = f"cuda:{int(device)}"
+    source_values = torch.as_tensor(values, dtype=torch.float64, device=target)
+    group_values = torch.as_tensor(groups, dtype=torch.int64, device=target)
+    target_order_gpu = torch.as_tensor(target_order, dtype=torch.int64, device=target)
+    target_values = torch.as_tensor(target_value, dtype=torch.float64, device=target)
+    target_sides = (
+        torch.as_tensor(target_side, dtype=torch.int8, device=target)
+        if target_side is not None
+        else None
+    )
+    target_mask = (
+        torch.as_tensor(target_eligible, dtype=torch.bool, device=target)
+        if target_eligible is not None
+        else None
+    )
+    random_range = 1 << 40
+    results: list[np.ndarray] = []
+    seed_values = tuple(int(value) for value in seeds)
+    for start in range(0, len(seed_values), int(batch_size)):
+        batch = seed_values[start : start + int(batch_size)]
+        random_keys = torch.empty(
+            (len(batch), len(values)), dtype=torch.int64, device=target
+        )
+        for row, seed in enumerate(batch):
+            generator = torch.Generator(device=target)
+            generator.manual_seed(seed)
+            random_keys[row] = torch.randint(
+                0,
+                random_range,
+                (len(values),),
+                dtype=torch.int64,
+                device=target,
+                generator=generator,
+            )
+        source_order = torch.argsort(
+            group_values.unsqueeze(0) * random_range + random_keys, dim=1
+        )
+        shuffled = source_values[source_order]
+        rows: list[object] = []
+        if evaluator == "best_price":
+            if target_sides is None or target_mask is None:
+                raise RuntimeError("best-price CUDA evaluator is missing target state")
+            finite = torch.isfinite(shuffled) & (shuffled > 0)
+            distance = torch.where(
+                target_sides.unsqueeze(0) == 1,
+                shuffled - target_values.unsqueeze(0),
+                target_values.unsqueeze(0) - shuffled,
+            )
+            valid = target_mask.unsqueeze(0) & finite & (distance >= int(min_distance))
+            digits = torch.remainder(target_values.to(torch.int64), 10)
+            for row in range(len(batch)):
+                rows.append(
+                    torch.bincount(
+                        digits[valid[row]], minlength=int(bucket_count)
+                    )
+                )
+        elif evaluator == "ratio":
+            ratio = target_values.unsqueeze(0) / shuffled
+            buckets = torch.full_like(ratio, 9, dtype=torch.int64)
+            buckets[ratio < 1.2] = 8
+            buckets[ratio < 1.05] = 7
+            buckets[ratio < 1.01] = 6
+            buckets[ratio == 1.0] = 5
+            buckets[ratio < 1.0] = 4
+            buckets[ratio < 0.99] = 3
+            buckets[ratio < 0.95] = 2
+            buckets[ratio < 0.8] = 1
+            buckets[ratio < 0.5] = 0
+            for row in range(len(batch)):
+                rows.append(
+                    torch.bincount(buckets[row], minlength=int(bucket_count))
+                )
+        else:
+            raise ValueError(f"unknown CUDA permutation evaluator: {evaluator}")
+        torch.cuda.synchronize(int(device))
+        results.append(torch.stack(rows).cpu().numpy().astype(np.int64))
+        del random_keys, source_order, shuffled, rows
+    return np.vstack(results)
+
+
 def _pair_histograms_cuda(
     layout: CudaPairLayout,
     *,
@@ -214,6 +445,8 @@ __all__ = [
     "CudaPairLayout",
     "circular_shift_pair_null_histograms_cuda",
     "initialize_cuda",
+    "local_best_price_null_histograms_cuda",
+    "local_repair_null_histograms_cuda",
     "pair_actual_histogram_cuda",
     "prepare_cuda_pair_layout",
 ]
