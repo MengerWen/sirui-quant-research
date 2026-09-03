@@ -202,7 +202,7 @@ def test_stock_event_stream_is_built_once_before_channel_replay(monkeypatch) -> 
 
     monkeypatch.setattr(runner, "build_event_stream", fake_build_event_stream)
     monkeypatch.setattr(
-        runner, "canonicalize_event_block", lambda events, **kwargs: events
+        runner, "_canonical_prescreen_channel_block", lambda events, **kwargs: events
     )
     monkeypatch.setattr(runner, "split_event_windows", lambda events: events)
     monkeypatch.setattr(runner, "build_event_prestate", fake_prestate)
@@ -223,6 +223,49 @@ def test_stock_event_stream_is_built_once_before_channel_replay(monkeypatch) -> 
     assert replayed_channels == [1, 2]
     assert prestate["channel_no"].tolist() == [1, 2]
     assert geometry["channel_no"].tolist() == [1, 2]
+
+
+def test_array_channel_block_matches_canonical_event_semantics() -> None:
+    from algobench.event_windows import canonicalize_event_block
+
+    runner = _load_runner()
+    raw_order = pd.DataFrame(
+        {
+            "seq": [1, 2],
+            "channel_no": [7, 7],
+            "code": pd.Series(["000001", "000001"], dtype="string"),
+            "qty": [100, 200],
+            "price": [10.0, 10.01],
+            "data_time": pd.to_datetime(
+                ["2026-04-01 09:29:59", "2026-04-01 09:30:01"]
+            ),
+            "side": pd.Series(["b", "S"], dtype="string"),
+            "order_id": [11, 12],
+            "ord_type": pd.Series(["limit", "M"], dtype="string"),
+        }
+    )
+    raw_trade = pd.DataFrame(
+        columns=("seq", "channel_no", "code", "qty", "price", "data_time", "bid_id", "ask_id")
+    )
+    raw_cancel = pd.DataFrame(
+        columns=("seq", "channel_no", "code", "qty", "data_time", "order_id")
+    )
+    events = runner.build_event_stream(raw_order, raw_trade, raw_cancel)
+    specs = runner.load_formal_evaluation_specs(
+        REPO_ROOT
+        / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
+    )
+    window_spec = specs.factor_windows["open5m_v1"]
+
+    expected = canonicalize_event_block(events, window_spec=window_spec)
+    actual = runner._canonical_prescreen_channel_block(
+        events, window_spec=window_spec
+    )
+
+    pd.testing.assert_frame_equal(actual.frame, expected.frame, check_dtype=False)
+    assert actual.context_positions.tolist() == expected.context_positions.tolist()
+    assert actual.evidence_positions.tolist() == expected.evidence_positions.tolist()
+    assert actual.future_positions.tolist() == expected.future_positions.tolist()
 
 
 def test_order_prestate_alignment_uses_full_composite_key() -> None:

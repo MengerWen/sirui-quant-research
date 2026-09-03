@@ -47,7 +47,7 @@ from algobench.cross_stock_prescreen import (  # noqa: E402
 from algobench.config import load_config  # noqa: E402
 from algobench.event_prestate import build_event_prestate  # noqa: E402
 from algobench.event_windows import (  # noqa: E402
-    canonicalize_event_block,
+    CanonicalEventBlock,
     split_event_windows,
 )
 from algobench.execution_geometry_prescreen import (  # noqa: E402
@@ -383,11 +383,12 @@ def _build_code_artifacts(
     for _, channel_events in events.groupby(
         "channel_no", sort=False, observed=True
     ):
+        canonical = _canonical_prescreen_channel_block(
+            channel_events.reset_index(drop=True),
+            window_spec=window_spec,
+        )
         windows = split_event_windows(
-            canonicalize_event_block(
-                channel_events.reset_index(drop=True),
-                window_spec=window_spec,
-            )
+            canonical
         )
         prestate = build_event_prestate(
             windows,
@@ -403,6 +404,85 @@ def _build_code_artifacts(
     prestate = pd.concat(prestate_parts, ignore_index=True) if prestate_parts else pd.DataFrame()
     geometry = pd.concat(geometry_parts, ignore_index=True) if geometry_parts else pd.DataFrame()
     return prestate, geometry
+
+
+def _canonical_prescreen_channel_block(
+    events: pd.DataFrame,
+    *,
+    window_spec: object,
+) -> CanonicalEventBlock:
+    """Create the frozen Open5m block without re-standardizing typed rows."""
+
+    if events.empty:
+        raise ValueError("prescreen channel block must not be empty")
+    start_time = getattr(window_spec, "evidence_start", None)
+    end_time = getattr(window_spec, "evidence_end_exclusive", None)
+    if (
+        start_time is None
+        or end_time is None
+        or start_time.isoformat() != "09:30:00"
+        or end_time.isoformat() != "09:35:00"
+    ):
+        raise ValueError("prescreen channel block requires the frozen Open5m window")
+    frame = events.rename(
+        columns={"evtype": "etype", "price_i": "price_tick"}
+    ).copy()
+    channels = frame["channel_no"].to_numpy(dtype=np.int64, copy=False)
+    if np.any(channels != channels[0]):
+        raise ValueError("prescreen channel block requires one channel")
+    sequences = frame["seq"].to_numpy(dtype=np.int64, copy=False)
+    if len(sequences) > 1 and np.any(sequences[1:] < sequences[:-1]):
+        raise ValueError("prescreen channel rows must be ordered by seq")
+    codes = frame["code"].astype("string")
+    if codes.isna().any() or codes.nunique(dropna=False) != 1:
+        raise ValueError("prescreen channel block requires one stock")
+    code = str(codes.iloc[0]).strip()
+    if len(code) != 6 or not code.isdigit():
+        raise ValueError("prescreen channel block requires a six-digit code")
+    frame["code"] = code
+    frame["side"] = frame["side"].fillna("").astype("string").str.upper()
+    frame["ord_type"] = (
+        frame["ord_type"].fillna("").astype("string").str.upper().str[:1]
+    )
+    frame["vendor_aggressor_side_raw"] = pd.Series(
+        pd.NA, index=frame.index, dtype="object"
+    )
+    frame["vendor_cancel_side_raw"] = pd.Series(
+        pd.NA, index=frame.index, dtype="object"
+    )
+    timestamps = frame["ts"]
+    if not pd.api.types.is_datetime64_any_dtype(timestamps.dtype):
+        timestamps = pd.to_datetime(timestamps, errors="raise")
+        frame["ts"] = timestamps
+    timestamp_values = timestamps.to_numpy(dtype="datetime64[ns]", copy=False)
+    if np.isnat(timestamp_values).any():
+        raise ValueError("prescreen channel block contains invalid timestamps")
+    day = pd.Timestamp(timestamp_values[0]).normalize()
+    day_start = day.to_datetime64()
+    day_end = (day + pd.Timedelta(days=1)).to_datetime64()
+    if np.any(timestamp_values < day_start) or np.any(timestamp_values >= day_end):
+        raise ValueError("prescreen channel block requires one stock-day")
+    start = (day + pd.Timedelta(hours=9, minutes=30)).to_datetime64()
+    end = (day + pd.Timedelta(hours=9, minutes=35)).to_datetime64()
+    context = np.flatnonzero(timestamp_values < start).astype(np.int64, copy=False)
+    evidence = np.flatnonzero(
+        (timestamp_values >= start) & (timestamp_values < end)
+    ).astype(np.int64, copy=False)
+    future = np.flatnonzero(timestamp_values >= end).astype(np.int64, copy=False)
+    phase = pd.Series(pd.NA, index=frame.index, dtype="object")
+    phase.iloc[evidence] = "cont"
+    frame["phase"] = phase
+    frame["event_pos"] = np.arange(len(frame), dtype=np.int64)
+    frame["formal_view"] = "future_forbidden"
+    frame.loc[context, "formal_view"] = "context"
+    frame.loc[evidence, "formal_view"] = "evidence"
+    return CanonicalEventBlock(
+        frame=frame,
+        context_positions=context,
+        evidence_positions=evidence,
+        future_positions=future,
+        window_spec=window_spec,
+    )
 
 
 def _fork_build_code_artifacts(code: str) -> tuple[pd.DataFrame, pd.DataFrame]:
