@@ -56,6 +56,30 @@ def test_f16_queue_and_price_observations_are_not_mixed() -> None:
     assert observable.tolist() == [True, True]
 
 
+def test_f16_missing_prestate_is_unobservable_instead_of_raising() -> None:
+    edges = pd.DataFrame(
+        {
+            "cancel_order_id": [1],
+            "cancel_seq": [10],
+            "replacement_order_id": [2],
+            "directed_price_change_ticks": [0.0],
+        }
+    )
+    cancel = pd.DataFrame(
+        {"action_order_id": [1], "seq": [10], "qty_ahead_pre": [100.0]}
+    )
+    orders = pd.DataFrame(
+        {
+            "action_order_id": pd.Series([2], dtype="Int64"),
+            "qty_ahead_pre": pd.Series([pd.NA], dtype="Float64"),
+        }
+    )
+    queue, price, observable = f16_priority_raw_observations(edges, cancel, orders)
+    assert np.isnan(queue[0])
+    assert np.isnan(price[0])
+    assert observable.tolist() == [False]
+
+
 def test_f31_uses_only_causal_simple_path_bottlenecks() -> None:
     edges = pd.DataFrame(
         {
@@ -134,6 +158,21 @@ def test_v32_uses_complete_fixed_one_second_windows() -> None:
     timestamps = pd.date_range("2026-04-22 09:30:00", periods=34, freq="1s")
     frame = pd.DataFrame(
         {"ts": timestamps, "event_pos": np.arange(34), "microprice_tick_pre": np.arange(34, dtype=float)}
+    )
+    np.testing.assert_allclose(complete_v32(frame), [1.0, 1.0])
+
+
+def test_v32_uses_last_causal_state_when_timestamps_repeat() -> None:
+    timestamps = list(pd.date_range("2026-04-22 09:30:00", periods=34, freq="1s"))
+    timestamps.insert(1, timestamps[0])
+    values = np.arange(34, dtype=float).tolist()
+    values.insert(1, 0.0)
+    frame = pd.DataFrame(
+        {
+            "ts": timestamps,
+            "event_pos": np.arange(35),
+            "microprice_tick_pre": values,
+        }
     )
     np.testing.assert_allclose(complete_v32(frame), [1.0, 1.0])
 

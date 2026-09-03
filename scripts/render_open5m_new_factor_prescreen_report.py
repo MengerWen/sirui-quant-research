@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the fixed Page A-F label-free mechanism prescreen report."""
+"""Render the fixed Page A-F actual-only mechanism prescreen report."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ MACHINE_FILES = (
     "quality.json",
     "candidate_summary.parquet",
     "shape_bins.parquet",
-    "null_summary.parquet",
+    "actual_summary.parquet",
     "daily_persistence.parquet",
     "top_modes.parquet",
     "PRESCREEN_RESULT.json",
@@ -102,12 +102,14 @@ def render_report(*, run_root: str | Path, output_html: str | Path) -> Path:
     )
     candidate_summary = pd.read_parquet(paths["candidate_summary.parquet"])
     shape = pd.read_parquet(paths["shape_bins.parquet"])
-    null = pd.read_parquet(paths["null_summary.parquet"])
+    actual_summary = pd.read_parquet(paths["actual_summary.parquet"])
     daily = pd.read_parquet(paths["daily_persistence.parquet"])
     top = pd.read_parquet(paths["top_modes.parquet"])
     _validate_shape_conservation(shape)
-    if "envelope_lower_99" not in null or "envelope_upper_99" not in null:
-        raise ValueError("null summary must contain the 99% simultaneous envelope")
+    required_actual = {"candidate_id", "coordinate", "actual", "actual_mass", "rank"}
+    missing_actual = sorted(required_actual.difference(actual_summary.columns))
+    if missing_actual:
+        raise ValueError(f"actual summary is missing columns: {missing_actual}")
 
     hashes = pd.DataFrame(
         [
@@ -151,7 +153,7 @@ th:first-child,td:first-child{{text-align:left}}
 <header>
 <h1>新因子机制预查</h1>
 <p class="banner">NO FORWARD-RETURN LABELS USED</p>
-<p class="contract">只报告原生形状、约束 null、跨日稳定性、覆盖率和人工决策状态。预查不读取 09:35 后收益。</p>
+<p class="contract">只报告真实数据的原生形状、跨日稳定性、覆盖率和人工决策状态。任务不生成随机对照，也不读取 09:35 后收益。</p>
 </header>
 <section class="page" id="page-a">
 <h2>Page A · 数据口径与质量门</h2>
@@ -164,9 +166,9 @@ th:first-child,td:first-child{{text-align:left}}
 {_frame_table(shape, source="shape_bins.parquet")}
 </section>
 <section class="page" id="page-c" data-shared-x="true">
-<h2>Page C · actual/null 超额</h2>
-<p class="contract">actual、null 均值与 99% simultaneous null envelope 使用同一横坐标。</p>
-{_frame_table(null, source="null_summary.parquet")}
+<h2>Page C · 实际分布摘要</h2>
+<p class="contract">按真实样本频数排序；本页不提供随机基线、超额或显著性判断。</p>
+{_frame_table(actual_summary, source="actual_summary.parquet")}
 </section>
 <section class="page" id="page-d">
 <h2>Page D · 逐日持续性</h2>

@@ -157,19 +157,23 @@ def build_f16_priority_primitives(
             strict=True,
         )
     )
-    old = np.fromiter(
-        (
-            float(old_lookup.get((float(row.cancel_order_id), float(row.cancel_seq)), np.nan))
-            for row in edges.itertuples(index=False)
-        ),
-        dtype=np.float64,
-        count=count,
-    )
-    new = np.fromiter(
-        (float(new_lookup.get(float(row.replacement_order_id), np.nan)) for row in edges.itertuples(index=False)),
-        dtype=np.float64,
-        count=count,
-    )
+    old_raw: list[object] = []
+    new_raw: list[object] = []
+    for row in edges.itertuples(index=False):
+        old_id = pd.to_numeric(row.cancel_order_id, errors="coerce")
+        old_seq = pd.to_numeric(row.cancel_seq, errors="coerce")
+        new_id = pd.to_numeric(row.replacement_order_id, errors="coerce")
+        old_key = (
+            (float(old_id), float(old_seq))
+            if pd.notna(old_id) and pd.notna(old_seq)
+            else None
+        )
+        old_raw.append(old_lookup.get(old_key, np.nan))
+        new_raw.append(
+            new_lookup.get(float(new_id), np.nan) if pd.notna(new_id) else np.nan
+        )
+    old = pd.to_numeric(pd.Series(old_raw), errors="coerce").to_numpy(dtype=np.float64)
+    new = pd.to_numeric(pd.Series(new_raw), errors="coerce").to_numpy(dtype=np.float64)
     directed = pd.to_numeric(edges["directed_price_change_ticks"], errors="coerce").to_numpy(
         dtype=np.float64
     )
@@ -537,6 +541,7 @@ def complete_v32(event_prestate: pd.DataFrame) -> np.ndarray:
     if not np.any(valid):
         return np.empty(0, dtype=np.float64)
     series = pd.Series(values[valid], index=timestamps[valid]).sort_index()
+    series = series.groupby(level=0, sort=True).last()
     start = series.index[0].ceil("1s")
     end = series.index[-1].floor("1s")
     if end <= start:

@@ -13,7 +13,7 @@ from typing import Mapping
 import yaml
 
 
-SCHEMA_VERSION = "new-factor-mechanism-prescreen-v1"
+SCHEMA_VERSION = "new-factor-mechanism-actual-only-prescreen-v1"
 EXPECTED_CANDIDATE_IDS = (
     "C1.1",
     "C1.2",
@@ -64,7 +64,7 @@ _ALLOWED_TOP_LEVEL_KEYS = frozenset(
         "market",
         "dates",
         "window",
-        "randomization",
+        "analysis",
         "selection",
         "candidates",
         "scales",
@@ -99,9 +99,9 @@ class PrescreenRegistry:
     window: tuple[str, str]
     candidate_ids: tuple[str, ...]
     enabled_candidate_ids: tuple[str, ...]
-    random_seed: int
-    dev_replicates: int
-    research_replicates: int
+    analysis_mode: str
+    randomization_replicates: int
+    inference_scope: str
     scales: Mapping[str, tuple[object, ...]]
     chart_coordinates: Mapping[str, tuple[object, ...]]
     candidates: Mapping[str, Mapping[str, object]]
@@ -201,19 +201,20 @@ def load_prescreen_registry(path: str | Path) -> PrescreenRegistry:
     if tuple(enabled) != EXPECTED_ENABLED_CANDIDATE_IDS:
         raise ValueError("P0 enabled candidate inventory is not frozen")
 
-    randomization = _mapping(raw.get("randomization"), name="randomization")
-    seed = int(randomization.get("seed", -1))
-    dev_replicates = int(randomization.get("dev_profile_replicates", -1))
-    research_replicates = int(randomization.get("research_gate_replicates", -1))
-    if seed != 20260902 or dev_replicates <= 0 or research_replicates < 199:
-        raise ValueError("randomization contract is not frozen")
+    analysis = _mapping(raw.get("analysis"), name="analysis")
+    if analysis != {
+        "mode": "actual_only",
+        "randomization_replicates": 0,
+        "inference_scope": "descriptive_only",
+    }:
+        raise ValueError("actual-only analysis contract is not frozen")
 
     selection = _mapping(raw.get("selection"), name="selection")
-    if selection.get("repeat_in_each_null") is not True:
-        raise ValueError("candidate selection must repeat in every null replicate")
+    if selection.get("decisions") != ["diagnostic_only", "not_run"]:
+        raise ValueError("actual-only decision scope is not frozen")
     report = _mapping(raw.get("report"), name="report")
-    if report.get("simultaneous_envelope") != 0.99:
-        raise ValueError("report must use the 99% simultaneous null envelope")
+    if report.get("actual_only_notice") is not True:
+        raise ValueError("report must disclose the actual-only inference scope")
 
     return PrescreenRegistry(
         schema_version=SCHEMA_VERSION,
@@ -224,9 +225,9 @@ def load_prescreen_registry(path: str | Path) -> PrescreenRegistry:
         window=(str(window["start_inclusive"]), str(window["end_exclusive"])),
         candidate_ids=tuple(candidates),
         enabled_candidate_ids=tuple(enabled),
-        random_seed=seed,
-        dev_replicates=dev_replicates,
-        research_replicates=research_replicates,
+        analysis_mode="actual_only",
+        randomization_replicates=0,
+        inference_scope="descriptive_only",
         scales=_tuple_mapping(raw.get("scales"), name="scales"),
         chart_coordinates=_tuple_mapping(
             raw.get("chart_coordinates"), name="chart_coordinates"

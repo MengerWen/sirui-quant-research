@@ -33,6 +33,13 @@ RAW_BIN_COLUMNS = (
     "total",
     "mass",
 )
+ACTUAL_SUMMARY_COLUMNS = (
+    "candidate_id",
+    "coordinate",
+    "actual",
+    "actual_mass",
+    "rank",
+)
 NULL_SUMMARY_COLUMNS = (
     "candidate_id",
     "null_id",
@@ -50,17 +57,13 @@ DAILY_PERSISTENCE_COLUMNS = (
     "date",
     "coordinate",
     "actual_mass",
-    "null_mean_mass",
-    "excess",
 )
 TOP_MODE_COLUMNS = (
     "candidate_id",
     "rank",
     "coordinate",
     "actual",
-    "null_mean",
-    "excess",
-    "ratio",
+    "actual_mass",
     "coverage",
     "cross_period_direction",
 )
@@ -1063,6 +1066,7 @@ def matched_stock_day_sufficient_statistics(
 
 
 __all__ = [
+    "ACTUAL_SUMMARY_COLUMNS",
     "COVERAGE_COLUMNS",
     "DAILY_PERSISTENCE_COLUMNS",
     "Decision",

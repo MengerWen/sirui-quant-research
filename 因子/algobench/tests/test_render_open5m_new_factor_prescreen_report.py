@@ -72,18 +72,13 @@ def _write_fixture(root: Path) -> None:
         [
             {
                 "candidate_id": "C1.1",
-                "null_id": "qty_price_permutation",
                 "coordinate": "both",
-                "actual": 0.4,
-                "null_mean": 0.3,
-                "envelope_lower_99": 0.2,
-                "envelope_upper_99": 0.5,
-                "excess": 0.1,
-                "ratio": 4 / 3,
-                "replicates": 199,
+                "actual": 4,
+                "actual_mass": 0.4,
+                "rank": 1,
             }
         ]
-    ).to_parquet(root / "null_summary.parquet", index=False)
+    ).to_parquet(root / "actual_summary.parquet", index=False)
     pd.DataFrame(
         [
             {
@@ -91,8 +86,6 @@ def _write_fixture(root: Path) -> None:
                 "date": "2026-04-01",
                 "coordinate": "both",
                 "actual_mass": 0.4,
-                "null_mean_mass": 0.3,
-                "excess": 0.1,
             }
         ]
     ).to_parquet(root / "daily_persistence.parquet", index=False)
@@ -102,10 +95,8 @@ def _write_fixture(root: Path) -> None:
                 "candidate_id": "C1.1",
                 "rank": 1,
                 "coordinate": "both",
-                "actual": 0.4,
-                "null_mean": 0.3,
-                "excess": 0.1,
-                "ratio": 4 / 3,
+                "actual": 4,
+                "actual_mass": 0.4,
                 "coverage": 1.0,
                 "cross_period_direction": "not_evaluated",
             }
@@ -129,7 +120,7 @@ def _write_fixture(root: Path) -> None:
     )
 
 
-def test_report_locks_pages_shared_coordinates_envelope_quality_and_traceability(
+def test_report_locks_pages_actual_only_scope_quality_and_traceability(
     tmp_path: Path,
 ) -> None:
     root = tmp_path / "run"
@@ -143,13 +134,13 @@ def test_report_locks_pages_shared_coordinates_envelope_quality_and_traceability
     for page in "ABCDEF":
         assert f'id="page-{page.lower()}"' in html
     assert "NO FORWARD-RETURN LABELS USED" in html
-    assert "99% simultaneous null envelope" in html
+    assert "不生成随机对照" in html
     assert 'data-shared-x="true"' in html
     for filename in (
         "quality.json",
         "candidate_summary.parquet",
         "shape_bins.parquet",
-        "null_summary.parquet",
+        "actual_summary.parquet",
         "daily_persistence.parquet",
         "top_modes.parquet",
         "PRESCREEN_RESULT.json",

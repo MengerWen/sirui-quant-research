@@ -13,9 +13,9 @@ from typing import Mapping, NamedTuple, Sequence
 import yaml
 
 
-SCHEMA_VERSION = "new-factor-prescreen-performance-v1"
-RESULT_SCHEMA_VERSION = "new-factor-prescreen-performance-result-v1"
-RUNNER_SCHEMA_VERSION = "new-factor-prescreen-runner-v1"
+SCHEMA_VERSION = "new-factor-actual-only-prescreen-performance-v1"
+RESULT_SCHEMA_VERSION = "new-factor-actual-only-prescreen-performance-result-v1"
+RUNNER_SCHEMA_VERSION = "new-factor-prescreen-actual-only-runner-v1"
 REQUIRED_STAGE_IDS = (
     "l2_query_extract",
     "parse_normalize",
@@ -23,7 +23,6 @@ REQUIRED_STAGE_IDS = (
     "c1_order_fingerprint",
     "c3_cross_stock_scan",
     "c7_execution_geometry",
-    "research_nulls",
     "write_render_validate_hash",
 )
 REQUIRED_CANDIDATES = ("C1.1", "C1.3", "C1.4", "C3.2", "C3.3", "C7.1")
@@ -32,7 +31,7 @@ REQUIRED_ARTIFACTS = (
     "quality.json",
     "candidate_summary.parquet",
     "shape_bins.parquet",
-    "null_summary.parquet",
+    "actual_summary.parquet",
     "daily_persistence.parquet",
     "top_modes.parquet",
     "PRESCREEN_RESULT.json",
@@ -42,7 +41,7 @@ REQUIRED_ARTIFACTS = (
 )
 CORRECTNESS_KEYS = (
     "candidate_inventory",
-    "null_inventory",
+    "actual_inventory",
     "count_conservation",
     "one_observation_per_order",
     "machine_table_schema",
@@ -59,8 +58,8 @@ class PerformanceContract(NamedTuple):
     fresh_output_root_required: bool
     resume_allowed: bool
     intermediate_cache_allowed: bool
-    null_mode: str
-    research_gate_replicates: int
+    analysis_mode: str
+    randomization_replicates: int
     cold_end_to_end_wall_seconds: float
     max_cold_run_relative_difference: float
     peak_rss_bytes: int
@@ -93,15 +92,15 @@ def load_performance_contract(path: str | Path) -> PerformanceContract:
         or raw.get("resume_allowed") is not False
         or raw.get("intermediate_cache_allowed") is not False
         or raw.get("notebook_included") is not False
-        or raw.get("null_mode") != "research_gate"
-        or int(raw.get("research_gate_replicates", -1)) != 199
+        or raw.get("analysis_mode") != "actual_only"
+        or int(raw.get("randomization_replicates", -1)) != 0
         or queries != {"order": 1, "trade": 1, "cancel": 1}
     ):
         raise ValueError("single-day prescreen workload is not frozen")
     wall = float(gates.get("cold_end_to_end_wall_seconds", -1))
     variation = float(gates.get("max_cold_run_relative_difference", -1))
     peak = int(gates.get("peak_rss_bytes", -1))
-    if wall != 60.0 or variation != 0.05 or peak != 100 * 1024**3:
+    if wall != 45.0 or variation != 0.05 or peak != 100 * 1024**3:
         raise ValueError("single-day prescreen thresholds are not frozen")
     return PerformanceContract(
         benchmark_date="2026-04-01",
@@ -111,8 +110,8 @@ def load_performance_contract(path: str | Path) -> PerformanceContract:
         fresh_output_root_required=True,
         resume_allowed=False,
         intermediate_cache_allowed=False,
-        null_mode="research_gate",
-        research_gate_replicates=199,
+        analysis_mode="actual_only",
+        randomization_replicates=0,
         cold_end_to_end_wall_seconds=wall,
         max_cold_run_relative_difference=variation,
         peak_rss_bytes=peak,
@@ -164,7 +163,7 @@ def evaluate_performance_runs(
         run.get("schema_version") == RUNNER_SCHEMA_VERSION
         and run.get("status") == "complete"
         and run.get("mode") == "cold_e2e"
-        and run.get("null_mode") == contract.null_mode
+        and run.get("analysis_mode") == contract.analysis_mode
         and run.get("benchmark_date") == contract.benchmark_date
         for run in values
     )
@@ -181,8 +180,9 @@ def evaluate_performance_runs(
         == contract.required_candidates
         for run in values
     )
-    null_workload = identity and all(
-        int(run.get("null_replicates", -1)) == contract.research_gate_replicates
+    randomization_disabled = identity and all(
+        int(run.get("randomization_replicates", -1))
+        == contract.randomization_replicates
         for run in values
     )
     roots = [str(run.get("output_root", "")) for run in values]
@@ -235,7 +235,7 @@ def evaluate_performance_runs(
         "identity": bool(identity),
         "stage_inventory": bool(stage_inventory),
         "candidate_inventory": bool(candidate_inventory),
-        "null_workload": bool(null_workload),
+        "randomization_disabled": bool(randomization_disabled),
         "fresh_outputs": bool(fresh_outputs),
         "no_intermediate_cache": bool(no_intermediate_cache),
         "correctness": bool(correctness),

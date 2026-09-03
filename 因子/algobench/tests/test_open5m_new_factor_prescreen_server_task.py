@@ -27,7 +27,8 @@ def test_server_task_is_fixed_to_p0_guarded_business_contract() -> None:
 
     assert "2026-04-01" in text
     assert "2024-01-01" in text and "2026-06-30" in text
-    assert "research_gate" in text
+    assert "actual_only" in text
+    assert "--null-mode" not in text
     assert "--resume" in text and "is forbidden" in text
     assert "run_open5m_new_factor_prescreen.py" in text
     assert "EXPECTED_REVISION" in text
@@ -43,7 +44,7 @@ def test_full_history_gate_precedes_any_output_or_launcher_creation() -> None:
     assert approval_gate < first_creation
 
 
-def test_runner_records_all_eight_stages_with_monotonic_clock() -> None:
+def test_runner_records_all_seven_actual_only_stages_with_monotonic_clock() -> None:
     text = RUNNER.read_text(encoding="utf-8")
     for stage in (
         "l2_query_extract",
@@ -52,7 +53,6 @@ def test_runner_records_all_eight_stages_with_monotonic_clock() -> None:
         "c1_order_fingerprint",
         "c3_cross_stock_scan",
         "c7_execution_geometry",
-        "research_nulls",
         "write_render_validate_hash",
     ):
         assert stage in text
@@ -63,6 +63,9 @@ def test_runner_records_all_eight_stages_with_monotonic_clock() -> None:
     assert "l2_queries_per_table" in text
     assert "iter_raw_day_by_code" in text
     assert '"channel_no",' in text
+    assert "research_nulls" not in text
+    assert "_null_histograms" not in text
+    assert '"randomization_replicates": 0' in text
 
 
 def test_runner_query_plan_is_frozen_to_szse_universe_and_minimal_columns() -> None:
@@ -105,7 +108,7 @@ def test_prescreen_resource_plan_does_not_oversubscribe_parser_and_replay() -> N
     assert resources["parser_backend"] == "pandas"
     assert resources["parser_threads_per_query"] == 1
     assert resources["replay_workers"] == 13
-    assert resources["null_accelerator"] == "cuda"
+    assert resources["pair_accelerator"] == "cuda"
     assert resources["cuda_device"] == 0
     assert (
         resources["table_parallelism"] * resources["parser_threads_per_query"]

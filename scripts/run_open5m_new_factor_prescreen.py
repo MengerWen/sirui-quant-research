@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
 from concurrent.futures import Future, ProcessPoolExecutor, ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
@@ -40,12 +39,10 @@ for source_root in (
     sys.path.insert(0, str(source_root))
 
 from algobench.cross_stock_prescreen import (  # noqa: E402
-    circular_shift_pair_null_histograms,
     cross_stock_same_qty_pairs,
     prepare_pair_layout,
     prepare_sequence_layout,
     sequence_neighbor_histograms,
-    sequence_neighbor_null_histograms,
 )
 from algobench.config import load_config  # noqa: E402
 from algobench.event_prestate import build_event_prestate  # noqa: E402
@@ -57,25 +54,19 @@ from algobench.execution_geometry_prescreen import (  # noqa: E402
     classify_execution_geometry,
     classify_execution_geometry_events,
     execution_geometry_coverage,
-    local_repair_null_histograms,
 )
 from algobench.formal_evaluation_specs import (  # noqa: E402
     load_formal_evaluation_specs,
 )
 from algobench.formal_reference import load_formal_universe  # noqa: E402
 from algobench.new_factor_prescreen import (  # noqa: E402
+    ACTUAL_SUMMARY_COLUMNS,
     DAILY_PERSISTENCE_COLUMNS,
-    NULL_SUMMARY_COLUMNS,
     RAW_BIN_COLUMNS,
     TOP_MODE_COLUMNS,
     divisibility_spectrum,
     far_price_last_digit_histogram,
     grid_cell_histogram,
-    local_best_price_null_histograms,
-    occupancy_divisibility_null_histograms,
-    prepare_local_best_price_null_layout,
-    qty_price_null_histograms,
-    search_actual_and_null,
     validate_machine_frame,
 )
 from algobench.new_factor_prescreen_registry import (  # noqa: E402
@@ -83,9 +74,7 @@ from algobench.new_factor_prescreen_registry import (  # noqa: E402
 )
 from algobench.prescreen_cuda import (  # noqa: E402
     CudaPairLayout,
-    circular_shift_pair_null_histograms_cuda,
     initialize_cuda,
-    occupancy_divisibility_null_histograms_cuda,
     pair_actual_histogram_cuda,
     prepare_cuda_pair_layout,
 )
@@ -94,7 +83,7 @@ from snapshot.events import build_event_stream  # noqa: E402
 from snapshot.query_plan import QueryPlan, iter_raw_day_by_code  # noqa: E402
 
 
-RUNNER_SCHEMA_VERSION = "new-factor-prescreen-runner-v1"
+RUNNER_SCHEMA_VERSION = "new-factor-prescreen-actual-only-runner-v1"
 STAGE_IDS = (
     "l2_query_extract",
     "parse_normalize",
@@ -102,12 +91,11 @@ STAGE_IDS = (
     "c1_order_fingerprint",
     "c3_cross_stock_scan",
     "c7_execution_geometry",
-    "research_nulls",
     "write_render_validate_hash",
 )
 CORRECTNESS_KEYS = (
     "candidate_inventory",
-    "null_inventory",
+    "actual_inventory",
     "count_conservation",
     "one_observation_per_order",
     "machine_table_schema",
@@ -255,12 +243,10 @@ class StageRecorder:
 
 
 @dataclass(frozen=True)
-class Diagnostic:
+class ActualDiagnostic:
     candidate_id: str
-    null_id: str
     coordinates: tuple[str, ...]
     actual: np.ndarray
-    null_replicates: np.ndarray
     eligible_count: int
     decidable_count: int
 
@@ -323,6 +309,11 @@ def _load_performance_config(path: Path) -> dict[str, object]:
         raise ValueError("performance config must be a mapping")
     if tuple(raw.get("required_stage_ids", ())) != STAGE_IDS:
         raise ValueError("performance stage inventory is not frozen")
+    if (
+        raw.get("analysis_mode") != "actual_only"
+        or int(raw.get("randomization_replicates", -1)) != 0
+    ):
+        raise ValueError("performance analysis must disable randomization")
     return dict(raw)
 
 
@@ -533,8 +524,7 @@ def _build_code_prescreen_artifacts(
     *,
     day: str,
     window_spec: object,
-    c14_block_ms: int,
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, np.ndarray, dict[str, object]]:
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict[str, object]]:
     normalized_orders = _normalize_orders([raw_frames[0]], day)
     quality = {
         "codes": tuple(sorted(normalized_orders["code"].astype(str).unique())),
@@ -561,7 +551,6 @@ def _build_code_prescreen_artifacts(
             normalized_orders,
             pd.DataFrame(),
             pd.DataFrame(),
-            np.empty(0, dtype=np.int64),
             quality,
         )
     c14_input = _align_order_prestate(normalized_orders, prestate).loc[
@@ -577,10 +566,6 @@ def _build_code_prescreen_artifacts(
             "prestate_observable",
         ],
     ]
-    c14_order, c14_offsets = prepare_local_best_price_null_layout(
-        c14_input, block_ms=int(c14_block_ms)
-    )
-    c14_input = c14_input.iloc[c14_order].reset_index(drop=True)
     geometry = (
         geometry.loc[
             :,
@@ -600,7 +585,7 @@ def _build_code_prescreen_artifacts(
         if not geometry.empty
         else pd.DataFrame()
     )
-    return normalized_orders, c14_input, geometry, c14_offsets, quality
+    return normalized_orders, c14_input, geometry, quality
 
 
 def _c1_actual(
@@ -743,39 +728,31 @@ def _c3_actual_with_layout(
     day: str,
     pair_layout: object | None,
     cuda_pair_actual: Future[np.ndarray] | None,
-    sequence_layout_result: Future[object] | None = None,
 ) -> tuple[
     dict[str, tuple[tuple[str, ...], np.ndarray]],
     pd.DataFrame,
     object,
     object,
 ]:
-    try:
-        sequence_layout = prepare_sequence_layout(orders, validate=False)
-        if sequence_layout_result is not None:
-            sequence_layout_result.set_result(sequence_layout)
-        prepared_pair_layout = pair_layout
-        if prepared_pair_layout is None:
-            prepared_pair_layout = prepare_pair_layout(
-                orders,
-                window_start=pd.Timestamp(f"{day} 09:30:00"),
-                window_end=pd.Timestamp(f"{day} 09:35:00"),
-                validate=False,
-            )
-        actual, pair_table = _c3_actual(
+    sequence_layout = prepare_sequence_layout(orders, validate=False)
+    prepared_pair_layout = pair_layout
+    if prepared_pair_layout is None:
+        prepared_pair_layout = prepare_pair_layout(
             orders,
-            registry,
-            sequence_layout=sequence_layout,
-            pair_layout=prepared_pair_layout,
-            cuda_pair_actual=(
-                cuda_pair_actual.result() if cuda_pair_actual is not None else None
-            ),
+            window_start=pd.Timestamp(f"{day} 09:30:00"),
+            window_end=pd.Timestamp(f"{day} 09:35:00"),
+            validate=False,
         )
-        return actual, pair_table, sequence_layout, prepared_pair_layout
-    except BaseException as exc:
-        if sequence_layout_result is not None and not sequence_layout_result.done():
-            sequence_layout_result.set_exception(exc)
-        raise
+    actual, pair_table = _c3_actual(
+        orders,
+        registry,
+        sequence_layout=sequence_layout,
+        pair_layout=prepared_pair_layout,
+        cuda_pair_actual=(
+            cuda_pair_actual.result() if cuda_pair_actual is not None else None
+        ),
+    )
+    return actual, pair_table, sequence_layout, prepared_pair_layout
 
 
 def _c7_actual(
@@ -797,364 +774,14 @@ def _c7_actual_from_geometry(
     }, geometry
 
 
-def _cuda_null_bundle(
-    pair_layout: CudaPairLayout,
-    orders: pd.DataFrame,
-    seeds: np.ndarray,
-    c33: Mapping[str, object],
-    c13: Mapping[str, object],
-) -> tuple[np.ndarray, np.ndarray, float, float]:
-    started = time.monotonic()
-    pair = circular_shift_pair_null_histograms_cuda(
-        pair_layout,
-        seeds=seeds,
-        tolerances_ms=c33["time_tolerances_ms"],
-        popular_quantities=c33["popular_quantities"],
-    )
-    pair_seconds = time.monotonic() - started
-    started = time.monotonic()
-    occupancy = occupancy_divisibility_null_histograms_cuda(
-        orders,
-        seeds=seeds,
-        min_qty=int(c13["occupancy_quantity_bounds"][0]),
-        max_qty=int(c13["occupancy_quantity_bounds"][1]),
-        lot_size_by_board={
-            str(key): int(value)
-            for key, value in c13["lot_size_by_board"].items()
-        },
-        divisors=c13["divisors"],
-    )
-    return (
-        pair,
-        occupancy,
-        pair_seconds,
-        time.monotonic() - started,
-    )
-
-
-def _cuda_actual_and_null_bundle(
-    actual_result: Future[np.ndarray],
-    pair_layout: CudaPairLayout,
-    orders: pd.DataFrame,
-    seeds: np.ndarray,
-    c33: Mapping[str, object],
-    c13: Mapping[str, object],
-) -> tuple[np.ndarray, np.ndarray, float, float]:
-    try:
-        with ThreadPoolExecutor(max_workers=1) as null_executor:
-            null_future = null_executor.submit(
-                _cuda_null_bundle,
-                pair_layout,
-                orders,
-                seeds,
-                c33,
-                c13,
-            )
-            actual_result.set_result(
-                pair_actual_histogram_cuda(
-                    pair_layout,
-                    tolerances_ms=c33["time_tolerances_ms"],
-                    popular_quantities=c33["popular_quantities"],
-                )
-            )
-            return null_future.result()
-    except BaseException as exc:
-        if not actual_result.done():
-            actual_result.set_exception(exc)
-        raise
-
-
-def _repair_cpu_null_bundle(
-    geometry: pd.DataFrame,
-    registry: object,
-    replicates: int,
-    threads: int,
-) -> tuple[np.ndarray, float]:
-    if set_num_threads is not None:
-        set_num_threads(int(threads))
-    seeds = np.arange(
-        int(registry.random_seed),
-        int(registry.random_seed) + int(replicates),
-        dtype=np.int64,
-    )
-    started = time.monotonic()
-    histograms = local_repair_null_histograms(
-        geometry,
-        seeds=seeds,
-        block_seconds=int(
-            registry.candidate("C7.1")["local_time_block_seconds"]
-        ),
-    )
-    return histograms, time.monotonic() - started
-
-
-def _primary_cpu_null_bundle(
-    orders: pd.DataFrame,
-    c14_input: pd.DataFrame,
-    registry: object,
-    replicates: int,
-    c14_group_offsets: np.ndarray,
-    sequence_layout_result: Future[object],
-    threads: int,
-) -> tuple[dict[tuple[str, str], np.ndarray], dict[str, float]]:
-    if set_num_threads is not None:
-        set_num_threads(int(threads))
-    seeds = np.arange(
-        int(registry.random_seed),
-        int(registry.random_seed) + int(replicates),
-        dtype=np.int64,
-    )
-    c11 = registry.candidate("C1.1")
-    c14 = registry.candidate("C1.4")
-    c32 = registry.candidate("C3.2")
-    matrices: dict[tuple[str, str], np.ndarray] = {}
-    timings: dict[str, float] = {}
-
-    started = time.monotonic()
-    matrices[("C1.4", "local_time_shift_within_strata")] = (
-        local_best_price_null_histograms(
-            c14_input,
-            seeds=seeds,
-            block_ms=int(c14["local_time_block_ms"]),
-            min_distance_ticks=int(c14["min_distance_ticks"]),
-            group_offsets=c14_group_offsets,
-            normalized_strings=True,
-        )
-    )
-    timings["local_time_shift_within_strata"] = time.monotonic() - started
-
-    started = time.monotonic()
-    matrices[("C1.1", "qty_price_permutation")] = qty_price_null_histograms(
-        orders,
-        seeds=seeds,
-        strata=("date", "code", "side", "ord_type"),
-        share_grids=c11["share_grids"],
-        notional_grids=c11["notional_grids"],
-        notional_relative_tolerance=float(c11["notional_relative_tolerance"]),
-    )
-    timings["qty_price_permutation"] = time.monotonic() - started
-
-    sequence_layout = sequence_layout_result.result()
-    neighbor_ks = tuple(int(k) for k in c32["neighbor_k"])
-    for null_id, method in (
-        ("channel_day_window_permutation", "full_window"),
-        ("local_time_block_permutation", "local_time_block"),
-    ):
-        started = time.monotonic()
-        matrices[("C3.2", null_id)] = sequence_neighbor_null_histograms(
-            orders,
-            seeds=seeds,
-            method=method,
-            block_ms=int(c32["local_time_block_ms"]),
-            ks=neighbor_ks,
-            layout=sequence_layout,
-        )
-        timings[null_id] = time.monotonic() - started
-    return matrices, timings
-
-
-def _null_histograms(
-    *,
-    orders: pd.DataFrame,
-    c14_input: pd.DataFrame,
-    geometry: pd.DataFrame,
-    registry: object,
-    replicates: int,
-    sequence_layout: object | None = None,
-    pair_layout: object | None = None,
-    c14_group_offsets: np.ndarray | None = None,
-    primary_cpu_future: Future[
-        tuple[dict[tuple[str, str], np.ndarray], dict[str, float]]
-    ]
-    | None = None,
-    repair_cpu_future: Future[tuple[np.ndarray, float]] | None = None,
-    cuda_future: Future[tuple[np.ndarray, np.ndarray, float, float]] | None = None,
-) -> dict[tuple[str, str], list[np.ndarray]]:
-    matrices: dict[tuple[str, str], list[np.ndarray]] = defaultdict(list)
-    c11 = registry.candidate("C1.1")
-    c13 = registry.candidate("C1.3")
-    c14 = registry.candidate("C1.4")
-    c32 = registry.candidate("C3.2")
-    c33 = registry.candidate("C3.3")
-    c71 = registry.candidate("C7.1")
-    start = pd.Timestamp(f"{orders['date'].iloc[0]} 09:30:00")
-    end = pd.Timestamp(f"{orders['date'].iloc[0]} 09:35:00")
-    seeds = np.arange(
-        int(registry.random_seed),
-        int(registry.random_seed) + int(replicates),
-        dtype=np.int64,
-    )
-    cuda_executor = None
-    if cuda_future is None and isinstance(pair_layout, CudaPairLayout):
-        cuda_executor = ThreadPoolExecutor(max_workers=1)
-        cuda_future = cuda_executor.submit(
-            _cuda_null_bundle,
-            pair_layout,
-            orders,
-            seeds,
-            c33,
-            c13,
-        )
-    if primary_cpu_future is None:
-        neighbor_ks = tuple(int(k) for k in c32["neighbor_k"])
-        for null_id, method in (
-            ("channel_day_window_permutation", "full_window"),
-            ("local_time_block_permutation", "local_time_block"),
-        ):
-            substage_started = time.monotonic()
-            histograms = sequence_neighbor_null_histograms(
-                orders,
-                seeds=seeds,
-                method=method,
-                block_ms=int(c32["local_time_block_ms"]),
-                ks=neighbor_ks,
-                layout=sequence_layout,
-            )
-            matrices[("C3.2", null_id)].extend(histograms)
-            print(
-                json.dumps(
-                    {
-                        "prescreen_substage": f"null_{null_id}",
-                        "wall_seconds": time.monotonic() - substage_started,
-                    }
-                ),
-                flush=True,
-            )
-    if cuda_future is None:
-        substage_started = time.monotonic()
-        pair_histograms = circular_shift_pair_null_histograms(
-            orders,
-            seeds=seeds,
-            window_start=start,
-            window_end=end,
-            tolerances_ms=c33["time_tolerances_ms"],
-            popular_quantities=c33["popular_quantities"],
-            layout=pair_layout,
-        )
-        pair_seconds = time.monotonic() - substage_started
-    if repair_cpu_future is None:
-        substage_started = time.monotonic()
-        repair_histograms = local_repair_null_histograms(
-            geometry,
-            seeds=seeds,
-            block_seconds=int(c71["local_time_block_seconds"]),
-        )
-        repair_seconds = time.monotonic() - substage_started
-    if primary_cpu_future is None:
-        substage_started = time.monotonic()
-        best_price_histograms = local_best_price_null_histograms(
-            c14_input,
-            seeds=seeds,
-            block_ms=int(c14["local_time_block_ms"]),
-            min_distance_ticks=int(c14["min_distance_ticks"]),
-            group_offsets=c14_group_offsets,
-            normalized_strings=c14_group_offsets is not None,
-        )
-        matrices[("C1.4", "local_time_shift_within_strata")].extend(
-            best_price_histograms
-        )
-        print(
-            json.dumps(
-                {
-                    "prescreen_substage": "null_local_time_shift_within_strata",
-                    "wall_seconds": time.monotonic() - substage_started,
-                }
-            ),
-            flush=True,
-        )
-        substage_started = time.monotonic()
-        qty_price_histograms = qty_price_null_histograms(
-            orders,
-            seeds=seeds,
-            strata=("date", "code", "side", "ord_type"),
-            share_grids=c11["share_grids"],
-            notional_grids=c11["notional_grids"],
-            notional_relative_tolerance=float(c11["notional_relative_tolerance"]),
-        )
-        matrices[("C1.1", "qty_price_permutation")].extend(
-            qty_price_histograms
-        )
-        print(
-            json.dumps(
-                {
-                    "prescreen_substage": "null_qty_price_permutation",
-                    "wall_seconds": time.monotonic() - substage_started,
-                }
-            ),
-            flush=True,
-        )
-    else:
-        primary_matrices, primary_timings = primary_cpu_future.result()
-        for key, histogram in primary_matrices.items():
-            matrices[key].extend(histogram)
-        for null_id, seconds in primary_timings.items():
-            print(
-                json.dumps(
-                    {
-                        "prescreen_substage": f"null_{null_id}",
-                        "wall_seconds": seconds,
-                    }
-                ),
-                flush=True,
-            )
-    if cuda_future is None:
-        substage_started = time.monotonic()
-        occupancy_histograms = occupancy_divisibility_null_histograms(
-            orders,
-            seeds=seeds,
-            min_qty=int(c13["occupancy_quantity_bounds"][0]),
-            max_qty=int(c13["occupancy_quantity_bounds"][1]),
-            lot_size_by_board={
-                str(key): int(value) for key, value in c13["lot_size_by_board"].items()
-            },
-            divisors=c13["divisors"],
-        )
-        occupancy_seconds = time.monotonic() - substage_started
-    if cuda_future is not None:
-        (
-            pair_histograms,
-            occupancy_histograms,
-            pair_seconds,
-            occupancy_seconds,
-        ) = cuda_future.result()
-        if cuda_executor is not None:
-            cuda_executor.shutdown(wait=True)
-    if repair_cpu_future is not None:
-        repair_histograms, repair_seconds = repair_cpu_future.result()
-    matrices[("C3.3", "independent_stock_circular_shift")].extend(
-        pair_histograms
-    )
-    matrices[("C7.1", "local_stock_day_side_repair")].extend(
-        repair_histograms
-    )
-    matrices[("C1.3", "occupancy_smooth_log_qty")].extend(
-        occupancy_histograms
-    )
-    for null_id, seconds in (
-        ("independent_stock_circular_shift", pair_seconds),
-        ("local_stock_day_side_repair", repair_seconds),
-        ("occupancy_smooth_log_qty", occupancy_seconds),
-    ):
-        print(
-            json.dumps(
-                {"prescreen_substage": f"null_{null_id}", "wall_seconds": seconds}
-            ),
-            flush=True,
-        )
-
-    return matrices
-
-
-def _diagnostics_from_null_histograms(
-    matrices: Mapping[tuple[str, str], Sequence[np.ndarray]],
-    *,
+def _actual_diagnostics(
     actual: Mapping[str, tuple[tuple[str, ...], np.ndarray]],
+    *,
     geometry: pd.DataFrame,
     geometry_coverage: Mapping[str, int | float] | None = None,
-) -> list[Diagnostic]:
-    diagnostics: list[Diagnostic] = []
-    for (candidate_id, null_id), rows in sorted(matrices.items()):
-        coordinates, actual_values = actual[candidate_id]
+) -> list[ActualDiagnostic]:
+    diagnostics: list[ActualDiagnostic] = []
+    for candidate_id, (coordinates, actual_values) in actual.items():
         eligible = int(actual_values.sum())
         decidable = eligible
         if candidate_id == "C7.1":
@@ -1166,12 +793,10 @@ def _diagnostics_from_null_histograms(
             eligible = int(coverage["eligible_orders"])
             decidable = int(coverage["decidable_orders"])
         diagnostics.append(
-            Diagnostic(
+            ActualDiagnostic(
                 candidate_id=candidate_id,
-                null_id=null_id,
                 coordinates=coordinates,
                 actual=actual_values,
-                null_replicates=np.vstack(rows),
                 eligible_count=eligible,
                 decidable_count=decidable,
             )
@@ -1180,52 +805,24 @@ def _diagnostics_from_null_histograms(
 
 
 def _machine_tables(
-    diagnostics: Sequence[Diagnostic],
+    diagnostics: Sequence[ActualDiagnostic],
     *,
     day: str,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
-    primary: dict[str, Diagnostic] = {}
-    for diagnostic in diagnostics:
-        primary.setdefault(diagnostic.candidate_id, diagnostic)
     shape_rows: list[dict[str, object]] = []
-    null_rows: list[dict[str, object]] = []
+    actual_rows: list[dict[str, object]] = []
     daily_rows: list[dict[str, object]] = []
     top_rows: list[dict[str, object]] = []
     for diagnostic in diagnostics:
-        search = search_actual_and_null(
-            actual=diagnostic.actual,
-            null_replicates=diagnostic.null_replicates,
-            coordinates=diagnostic.coordinates,
-        )
-        null_mean = np.asarray(search.null_mean_by_coordinate)
-        for index, coordinate in enumerate(diagnostic.coordinates):
-            actual_value = float(diagnostic.actual[index])
-            mean = float(null_mean[index])
-            null_rows.append(
-                {
-                    "candidate_id": diagnostic.candidate_id,
-                    "null_id": diagnostic.null_id,
-                    "coordinate": coordinate,
-                    "actual": actual_value,
-                    "null_mean": mean,
-                    "envelope_lower_99": float(search.envelope_lower[index]),
-                    "envelope_upper_99": float(search.envelope_upper[index]),
-                    "excess": actual_value - mean,
-                    "ratio": actual_value / mean if mean else np.nan,
-                    "replicates": diagnostic.null_replicates.shape[0],
-                }
-            )
-        if primary[diagnostic.candidate_id] is not diagnostic:
-            continue
         total = int(diagnostic.actual.sum())
         if total <= 0:
             raise ValueError(f"candidate {diagnostic.candidate_id} has no observations")
-        excess = diagnostic.actual - null_mean
-        order = np.argsort(-excess, kind="stable")
+        order = np.argsort(-diagnostic.actual, kind="stable")
+        ranks = np.empty(len(order), dtype=np.int64)
+        ranks[order] = np.arange(1, len(order) + 1, dtype=np.int64)
         for index, coordinate in enumerate(diagnostic.coordinates):
             count = int(diagnostic.actual[index])
             mass = count / total
-            mean_mass = float(null_mean[index] / max(float(null_mean.sum()), 1.0))
             shape_rows.append(
                 {
                     "candidate_id": diagnostic.candidate_id,
@@ -1238,27 +835,31 @@ def _machine_tables(
                     "mass": mass,
                 }
             )
+            actual_rows.append(
+                {
+                    "candidate_id": diagnostic.candidate_id,
+                    "coordinate": coordinate,
+                    "actual": count,
+                    "actual_mass": mass,
+                    "rank": int(ranks[index]),
+                }
+            )
             daily_rows.append(
                 {
                     "candidate_id": diagnostic.candidate_id,
                     "date": day,
                     "coordinate": coordinate,
                     "actual_mass": mass,
-                    "null_mean_mass": mean_mass,
-                    "excess": mass - mean_mass,
                 }
             )
         for rank, index in enumerate(order[: min(10, len(order))], start=1):
-            mean = float(null_mean[index])
             top_rows.append(
                 {
                     "candidate_id": diagnostic.candidate_id,
                     "rank": rank,
                     "coordinate": diagnostic.coordinates[int(index)],
-                    "actual": float(diagnostic.actual[index]),
-                    "null_mean": mean,
-                    "excess": float(excess[index]),
-                    "ratio": float(diagnostic.actual[index] / mean) if mean else np.nan,
+                    "actual": int(diagnostic.actual[index]),
+                    "actual_mass": float(diagnostic.actual[index] / total),
                     "coverage": diagnostic.decidable_count / diagnostic.eligible_count
                     if diagnostic.eligible_count
                     else 0.0,
@@ -1266,10 +867,10 @@ def _machine_tables(
                 }
             )
     shape = pd.DataFrame(shape_rows, columns=RAW_BIN_COLUMNS)
-    null = pd.DataFrame(null_rows, columns=NULL_SUMMARY_COLUMNS)
+    actual_summary = pd.DataFrame(actual_rows, columns=ACTUAL_SUMMARY_COLUMNS)
     daily = pd.DataFrame(daily_rows, columns=DAILY_PERSISTENCE_COLUMNS)
     top = pd.DataFrame(top_rows, columns=TOP_MODE_COLUMNS)
-    return shape, null, daily, top
+    return shape, actual_summary, daily, top
 
 
 def _validate_hash_file(path: Path) -> bool:
@@ -1295,13 +896,10 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         )
     if args.date != registry.benchmark_date:
         raise ValueError("single-day execution must use the frozen benchmark date")
-    if args.null_mode not in {"dev_profile", "research_gate"}:
-        raise ValueError("unknown null mode")
-    replicates = (
-        registry.dev_replicates
-        if args.null_mode == "dev_profile"
-        else registry.research_replicates
-    )
+    if args.analysis_mode != "actual_only":
+        raise ValueError("single-day prescreen requires actual_only analysis")
+    if registry.analysis_mode != args.analysis_mode:
+        raise ValueError("registry and runtime analysis modes do not match")
     root = args.output_root.expanduser().resolve()
     scratch = args.scratch_root.expanduser().resolve()
     _ensure_fresh_root(root)
@@ -1328,7 +926,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     if os.name == "nt":
         raise RuntimeError("formal prescreen streaming execution requires Linux fork workers")
     context = multiprocessing.get_context("fork")
-    cuda_accelerated = str(resources.get("null_accelerator", "cpu")) == "cuda"
+    cuda_accelerated = str(resources.get("pair_accelerator", "cpu")) == "cuda"
     with ProcessPoolExecutor(
         max_workers=workers,
         mp_context=context,
@@ -1350,9 +948,6 @@ def run(args: argparse.Namespace) -> dict[str, object]:
                     raw_frames,
                     day=args.date,
                     window_spec=specs.factor_windows["open5m_v1"],
-                    c14_block_ms=int(
-                        registry.candidate("C1.4")["local_time_block_ms"]
-                    ),
                 )
                 artifact_futures.append(artifact_future)
                 if cuda_accelerated and cuda_ready is None:
@@ -1374,17 +969,17 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             if orders.empty:
                 raise ValueError("benchmark day has no evidence-window orders")
             worker_codes = tuple(
-                code for part in parts for code in part[4]["codes"]
+                code for part in parts for code in part[3]["codes"]
             )
             if len(worker_codes) != len(set(worker_codes)):
                 raise ValueError("query yielded the same stock in multiple replay tasks")
             order_quality = {
                 "stock_count": len(set(worker_codes)),
                 "duplicate_order_keys": sum(
-                    int(part[4]["duplicate_order_keys"]) for part in parts
+                    int(part[3]["duplicate_order_keys"]) for part in parts
                 ),
                 "off_grid_price_rows": sum(
-                    int(part[4]["off_grid_price_rows"]) for part in parts
+                    int(part[3]["off_grid_price_rows"]) for part in parts
                 ),
             }
             counts["output_rows"] = len(orders)
@@ -1399,19 +994,6 @@ def run(args: argparse.Namespace) -> dict[str, object]:
                 if c14_parts
                 else pd.DataFrame()
             )
-            offset_chunks: list[np.ndarray] = []
-            c14_base = 0
-            for part in parts:
-                if part[1].empty:
-                    continue
-                offsets = np.asarray(part[3], dtype=np.int64)
-                if len(offsets) < 2 or offsets[-1] != len(part[1]):
-                    raise ValueError("worker returned invalid C1.4 group offsets")
-                offset_chunks.append(offsets[1:] + c14_base)
-                c14_base += len(part[1])
-            c14_group_offsets = np.concatenate(
-                (np.array([0], dtype=np.int64), *offset_chunks)
-            )
             geometry = (
                 pd.concat(geometry_parts, ignore_index=True)
                 if geometry_parts
@@ -1425,28 +1007,19 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         if cuda_ready is not None:
             cuda_ready.result()
         cuda_pair_actual = None
-        cuda_null_future = None
         if cuda_accelerated:
             pair_layout = prepare_cuda_pair_layout(
                 orders,
                 window_start=pd.Timestamp(f"{args.date} 09:30:00"),
                 window_end=pd.Timestamp(f"{args.date} 09:35:00"),
             )
-            seeds = np.arange(
-                int(registry.random_seed),
-                int(registry.random_seed) + int(replicates),
-                dtype=np.int64,
-            )
-            cuda_pair_actual = Future()
             assert cuda_warm_executor is not None
-            cuda_null_future = cuda_warm_executor.submit(
-                _cuda_actual_and_null_bundle,
-                cuda_pair_actual,
+            c33 = registry.candidate("C3.3")
+            cuda_pair_actual = cuda_warm_executor.submit(
+                pair_actual_histogram_cuda,
                 pair_layout,
-                orders,
-                seeds,
-                registry.candidate("C3.3"),
-                registry.candidate("C1.3"),
+                tolerances_ms=c33["time_tolerances_ms"],
+                popular_quantities=c33["popular_quantities"],
             )
         elif cuda_warm_executor is not None:
             cuda_warm_executor.shutdown(wait=True)
@@ -1455,7 +1028,6 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     c1_future = actual_executor.submit(
         _c1_actual_aligned, orders, c14_input, registry
     )
-    sequence_layout_result: Future[object] = Future()
     c3_future = actual_executor.submit(
         _c3_actual_with_layout,
         orders,
@@ -1463,38 +1035,16 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         day=args.date,
         pair_layout=pair_layout if cuda_accelerated else None,
         cuda_pair_actual=cuda_pair_actual,
-        sequence_layout_result=sequence_layout_result,
     )
     c7_future = actual_executor.submit(
         _c7_actual_from_geometry, geometry, registry
     )
-    primary_null_executor = ThreadPoolExecutor(max_workers=1)
-    primary_cpu_future = primary_null_executor.submit(
-        _primary_cpu_null_bundle,
-        orders,
-        c14_input,
-        registry,
-        replicates,
-        c14_group_offsets,
-        sequence_layout_result,
-        max(1, int(resources["cpu_quota"]) - 4),
-    )
-
     actual: dict[str, tuple[tuple[str, ...], np.ndarray]] = {}
     with recorder.stage("c1_order_fingerprint") as counts:
         counts["input_rows"] = len(orders) + len(c14_input)
         c1_actual, c14_input = c1_future.result()
         actual.update(c1_actual)
         counts["output_rows"] = sum(len(value[1]) for value in c1_actual.values())
-    repair_null_executor = ThreadPoolExecutor(max_workers=1)
-    repair_cpu_future = repair_null_executor.submit(
-        _repair_cpu_null_bundle,
-        geometry,
-        registry,
-        replicates,
-        4,
-    )
-
     with recorder.stage("c3_cross_stock_scan") as counts:
         counts["input_rows"] = len(orders)
         c3_actual, pair_table, sequence_layout, pair_layout = c3_future.result()
@@ -1509,42 +1059,22 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         actual.update(c7_actual)
         counts["output_rows"] = len(geometry)
     actual_executor.shutdown(wait=True)
+    if cuda_warm_executor is not None:
+        cuda_warm_executor.shutdown(wait=True)
     geometry_coverage = execution_geometry_coverage(geometry)
-
-    with recorder.stage("research_nulls") as counts:
-        counts["input_rows"] = len(orders) + len(geometry)
-        null_histograms = _null_histograms(
-            orders=orders,
-            c14_input=c14_input,
-            geometry=geometry,
-            registry=registry,
-            replicates=replicates,
-            sequence_layout=sequence_layout,
-            pair_layout=pair_layout,
-            c14_group_offsets=c14_group_offsets,
-            primary_cpu_future=primary_cpu_future,
-            repair_cpu_future=repair_cpu_future,
-            cuda_future=cuda_null_future,
-        )
-        primary_null_executor.shutdown(wait=True)
-        repair_null_executor.shutdown(wait=True)
-        if cuda_warm_executor is not None:
-            cuda_warm_executor.shutdown(wait=True)
-        diagnostics = _diagnostics_from_null_histograms(
-            null_histograms,
-            actual=actual,
-            geometry=geometry,
-            geometry_coverage=geometry_coverage,
-        )
-        counts["output_rows"] = sum(
-            diagnostic.null_replicates.size for diagnostic in diagnostics
-        )
+    diagnostics = _actual_diagnostics(
+        actual,
+        geometry=geometry,
+        geometry_coverage=geometry_coverage,
+    )
 
     with recorder.stage("write_render_validate_hash") as counts:
-        shape, null, daily, top = _machine_tables(diagnostics, day=args.date)
+        shape, actual_summary, daily, top = _machine_tables(
+            diagnostics, day=args.date
+        )
         for frame, columns in (
             (shape, RAW_BIN_COLUMNS),
-            (null, NULL_SUMMARY_COLUMNS),
+            (actual_summary, ACTUAL_SUMMARY_COLUMNS),
             (daily, DAILY_PERSISTENCE_COLUMNS),
             (top, TOP_MODE_COLUMNS),
         ):
@@ -1569,7 +1099,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
                         if item.candidate_id == candidate_id
                     ),
                     "coverage": coverage_by_candidate[candidate_id],
-                    "null_replicates": replicates,
+                    "analysis_mode": "actual_only",
                 }
                 for candidate_id in registry.enabled_candidate_ids
             ]
@@ -1590,7 +1120,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             "label_access": "forbidden",
         }
         result = {
-            "schema_version": "new-factor-mechanism-prescreen-result-v1",
+            "schema_version": "new-factor-mechanism-prescreen-actual-only-result-v1",
             "workflow_status": "single_day_gate_pending",
             "full_history_authorized": False,
             "date": args.date,
@@ -1601,29 +1131,26 @@ def run(args: argparse.Namespace) -> dict[str, object]:
                     "status": "not_run",
                     "data_path": registry.candidate(candidate_id)["data_path"],
                     "raw_structure_observed": None,
-                    "null_excess_observed": None,
                     "cross_period_stable": None,
                     "order_attributable": candidate_id != "C3.2",
                     "coverage": coverage_by_candidate[candidate_id],
-                    "main_confound_checks": list(
-                        registry.candidate(candidate_id).get("nulls", ())
-                    ),
+                    "inference_scope": "descriptive_only",
                     "artifacts": [
-                        "shape_bins.parquet", "null_summary.parquet", "top_modes.parquet"
+                        "shape_bins.parquet", "actual_summary.parquet", "top_modes.parquet"
                     ],
                 }
                 for candidate_id in registry.enabled_candidate_ids
             ],
         }
         manifest = {
-            "schema_version": "new-factor-prescreen-run-manifest-v1",
+            "schema_version": "new-factor-actual-only-prescreen-run-manifest-v1",
             "revision": args.expected_revision,
             "registry": str(args.registry.resolve()),
             "registry_hash": registry.canonical_hash,
             "performance_config": str(args.performance_config.resolve()),
             "mode": args.mode,
-            "null_mode": args.null_mode,
-            "null_replicates": replicates,
+            "analysis_mode": args.analysis_mode,
+            "randomization_replicates": 0,
             "date": args.date,
             "end": args.end,
             "market": registry.market,
@@ -1637,7 +1164,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         _write_json(root / "PRESCREEN_RESULT.json", result)
         candidate_summary.to_parquet(root / "candidate_summary.parquet", index=False)
         shape.to_parquet(root / "shape_bins.parquet", index=False)
-        null.to_parquet(root / "null_summary.parquet", index=False)
+        actual_summary.to_parquet(root / "actual_summary.parquet", index=False)
         daily.to_parquet(root / "daily_persistence.parquet", index=False)
         top.to_parquet(root / "top_modes.parquet", index=False)
         render_report(
@@ -1649,7 +1176,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         # Include the active final stage with provisional elapsed metrics, then
         # overwrite it after the context manager closes below.
         stage_frame.to_parquet(performance_root / "stage_metrics.parquet", index=False)
-        counts["input_rows"] = len(shape) + len(null) + len(daily) + len(top)
+        counts["input_rows"] = len(shape) + len(actual_summary) + len(daily) + len(top)
         counts["output_rows"] = counts["input_rows"]
 
     pd.DataFrame(asdict(value) for value in recorder.metrics).to_parquet(
@@ -1667,11 +1194,9 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         encoding="utf-8",
     )
     artifact_hashes = {value: _sha256(root / value) for value in required_artifacts}
-    null_inventory = {
+    actual_inventory = {
         diagnostic.candidate_id for diagnostic in diagnostics
-    } == set(registry.enabled_candidate_ids) and all(
-        diagnostic.null_replicates.shape[0] == replicates for diagnostic in diagnostics
-    )
+    } == set(registry.enabled_candidate_ids)
     count_conservation = all(
         int(group["count"].sum()) == int(group["total"].iloc[0])
         and abs(float(group["mass"].sum()) - 1.0) <= 1e-9
@@ -1687,7 +1212,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             CORRECTNESS_KEYS,
             (
                 tuple(actual) == registry.enabled_candidate_ids,
-                null_inventory,
+                actual_inventory,
                 count_conservation,
                 one_observation_per_order,
                 True,
@@ -1701,7 +1226,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         "schema_version": RUNNER_SCHEMA_VERSION,
         "status": "complete" if all(correctness.values()) else "failed",
         "mode": args.mode,
-        "null_mode": args.null_mode,
+        "analysis_mode": args.analysis_mode,
         "benchmark_date": args.date,
         "started_at": started_at,
         "finished_at": datetime.now(timezone.utc).isoformat(),
@@ -1712,7 +1237,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         "resume_used": False,
         "intermediate_cache_reused": False,
         "candidates": list(registry.enabled_candidate_ids),
-        "null_replicates": replicates,
+        "randomization_replicates": 0,
         "total_wall_seconds": time.monotonic() - started,
         "peak_rss_bytes": max(value.peak_rss_bytes for value in recorder.metrics),
         "l2_queries_per_table": {"order": 1, "trade": 1, "cancel": 1},
@@ -1728,7 +1253,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", required=True, choices=("compute_profile", "cold_e2e", "full_history"))
-    parser.add_argument("--null-mode", required=True)
+    parser.add_argument("--analysis-mode", required=True, choices=("actual_only",))
     parser.add_argument("--date", required=True)
     parser.add_argument("--end", required=True)
     parser.add_argument("--registry", type=Path, required=True)

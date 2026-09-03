@@ -8,7 +8,7 @@ EXPECTED_REVISION=''
 OUTPUT_ROOT=''
 SCRATCH_ROOT=''
 RUN_KIND=''
-NULL_MODE='research_gate'
+ANALYSIS_MODE='actual_only'
 FULL_HISTORY_AUTHORIZED='false'
 REGISTRY='PLAN/factor_preregister_intraday_open5m_new_factor_prescreen_v1.yaml'
 PERFORMANCE_CONFIG='因子/algobench/configs/intraday_open5m_new_factor_prescreen_single_day_performance_v1.yaml'
@@ -19,7 +19,7 @@ while (($#)); do
     --output-root) OUTPUT_ROOT="$2"; shift 2 ;;
     --scratch-root) SCRATCH_ROOT="$2"; shift 2 ;;
     --run-kind) RUN_KIND="$2"; shift 2 ;;
-    --null-mode) NULL_MODE="$2"; shift 2 ;;
+    --analysis-mode) ANALYSIS_MODE="$2"; shift 2 ;;
     --full-history-authorized) FULL_HISTORY_AUTHORIZED="$2"; shift 2 ;;
     --resume) printf '%s\n' '--resume is forbidden' >&2; exit 64 ;;
     *) printf 'unknown argument: %s\n' "$1" >&2; exit 64 ;;
@@ -35,7 +35,7 @@ fi
 [[ "$OUTPUT_ROOT" = /home/wenjie/hdd-store/outputs/sirui/* ]]
 [[ "$SCRATCH_ROOT" = /home/wenjie/hdd-store/scratch/sirui/* ]]
 [[ "$OUTPUT_ROOT" != "$SCRATCH_ROOT" ]]
-[[ "$NULL_MODE" == research_gate || "$NULL_MODE" == dev_profile ]]
+[[ "$ANALYSIS_MODE" == actual_only ]]
 case "$RUN_KIND" in
   compute_profile|cold_e2e)
     START_DATE='2026-04-01'
@@ -44,7 +44,7 @@ case "$RUN_KIND" in
   full_history)
     START_DATE='2024-01-01'
     END_DATE='2026-06-30'
-    [[ "$NULL_MODE" == research_gate ]]
+    [[ "$ANALYSIS_MODE" == actual_only ]]
     ;;
   *) printf '%s\n' 'unknown run kind' >&2; exit 64 ;;
 esac
@@ -65,7 +65,7 @@ mkdir -p "$SCRATCH_ROOT"
 
 python -u scripts/run_open5m_new_factor_prescreen.py \
   --mode "$RUN_KIND" \
-  --null-mode "$NULL_MODE" \
+  --analysis-mode "$ANALYSIS_MODE" \
   --date "$START_DATE" \
   --end "$END_DATE" \
   --registry "$REGISTRY" \

@@ -1,4 +1,4 @@
-schema_version: new-factor-prescreen-performance-v1
+schema_version: new-factor-actual-only-prescreen-performance-v1
 benchmark_date: "2026-04-01"
 registry: PLAN/factor_preregister_intraday_open5m_new_factor_prescreen_v1.yaml
 window:
@@ -8,8 +8,8 @@ fresh_output_root_required: true
 resume_allowed: false
 intermediate_cache_allowed: false
 notebook_included: false
-null_mode: research_gate
-research_gate_replicates: 199
+analysis_mode: actual_only
+randomization_replicates: 0
 required_candidates: [C1.1, C1.3, C1.4, C3.2, C3.3, C7.1]
 required_stage_ids:
   - l2_query_extract
@@ -18,14 +18,13 @@ required_stage_ids:
   - c1_order_fingerprint
   - c3_cross_stock_scan
   - c7_execution_geometry
-  - research_nulls
   - write_render_validate_hash
 required_artifacts:
   - run_manifest.json
   - quality.json
   - candidate_summary.parquet
   - shape_bins.parquet
-  - null_summary.parquet
+  - actual_summary.parquet
   - daily_persistence.parquet
   - top_modes.parquet
   - PRESCREEN_RESULT.json
@@ -33,7 +32,7 @@ required_artifacts:
   - performance/stage_metrics.parquet
   - evidence/SHA256SUMS
 gates:
-  cold_end_to_end_wall_seconds: 60.0
+  cold_end_to_end_wall_seconds: 45.0
   max_cold_run_relative_difference: 0.05
   peak_rss_bytes: 107374182400
   l2_queries_per_table: {order: 1, trade: 1, cancel: 1}
@@ -44,7 +43,7 @@ resources:
   parser_threads_per_query: 1
   replay_workers: 13
   worker_internal_threads: 1
-  null_accelerator: cuda
+  pair_accelerator: cuda
   cuda_device: 0
   memory_max: 100G
 workflow:

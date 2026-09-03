@@ -28,10 +28,10 @@ def _walk_keys(value: object) -> set[str]:
     return set()
 
 
-def test_registry_freezes_diagnostics_dates_nulls_scales_and_coordinates() -> None:
+def test_registry_freezes_actual_only_diagnostics_dates_scales_and_coordinates() -> None:
     registry = load_prescreen_registry(REGISTRY_PATH)
 
-    assert registry.schema_version == "new-factor-mechanism-prescreen-v1"
+    assert registry.schema_version == "new-factor-mechanism-actual-only-prescreen-v1"
     assert registry.market == "mkt_szse"
     assert registry.benchmark_date == "2026-04-01"
     assert registry.full_history == ("2024-01-01", "2026-06-30")
@@ -61,25 +61,23 @@ def test_registry_freezes_diagnostics_dates_nulls_scales_and_coordinates() -> No
         "C3.3",
         "C7.1",
     )
-    assert registry.research_replicates >= 199
-    assert registry.random_seed == 20260902
+    assert registry.analysis_mode == "actual_only"
+    assert registry.randomization_replicates == 0
+    assert registry.inference_scope == "descriptive_only"
     assert registry.scales["C3.2"] == (5, 20)
     assert registry.chart_coordinates["C1.4"] == tuple(range(10))
     assert len(registry.canonical_hash) == 64
 
 
-def test_registry_contains_all_four_identification_corrections() -> None:
+def test_registry_keeps_actual_statistics_without_p0_randomization() -> None:
     registry = load_prescreen_registry(REGISTRY_PATH)
 
     c11 = registry.candidate("C1.1")
     assert c11["statistics"]["share_grid_mass"]["role"] == "descriptive_only"
-    assert (
-        c11["statistics"]["notional_grid_excess"]["null"]
-        == "qty_price_permutation"
-    )
+    assert c11["statistics"]["notional_grid_mass"]["role"] == "descriptive_only"
 
     c13 = registry.candidate("C1.3")
-    assert c13["nulls"] == ["occupancy_smooth_log_qty", "matched_stock_day"]
+    assert "nulls" not in c13
 
     c2 = registry.candidate("C2")
     assert c2["primary_statistic"] == "pearson_dispersion_lower_tail_z"
