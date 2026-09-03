@@ -416,6 +416,8 @@ def build_f40_candidates(
         "W",
     )
     chunks: dict[str, list[np.ndarray]] = {column: [] for column in columns}
+    independent_matching_slices: list[tuple[int, int]] = []
+    candidate_count = 0
     orders = lifecycle[
         lifecycle["ord_type"].astype(str).str.strip().str.upper().eq("L")
         & pd.to_numeric(lifecycle["submit_price_tick"], errors="coerce").gt(0.0)
@@ -459,6 +461,7 @@ def build_f40_candidates(
     for side, side_episodes in episode_frame.groupby(
         episode_frame["side"].astype(str), sort=False
     ):
+        side_candidate_start = candidate_count
         side_index = indexed.get(str(side))
         if side_index is None:
             continue
@@ -555,6 +558,11 @@ def build_f40_candidates(
             chunks["replacement_order_id"].append(replacement_order_id.astype(np.int64))
             chunks["replacement_submit_seq"].append(submit_sequence.astype(np.int64))
             chunks["W"].append(weight)
+            candidate_count += len(weight)
+        if candidate_count > side_candidate_start:
+            independent_matching_slices.append(
+                (side_candidate_start, candidate_count)
+            )
     candidate_arrays = {
         column: np.concatenate(values) if values else np.empty(0)
         for column, values in chunks.items()
@@ -562,6 +570,9 @@ def build_f40_candidates(
     chunks.clear()
     candidate_frame = pd.DataFrame(candidate_arrays, columns=columns, copy=False)
     candidate_frame.attrs["unique_pairs"] = not orders["order_id"].duplicated().any()
+    candidate_frame.attrs["independent_matching_slices"] = tuple(
+        independent_matching_slices
+    )
     return candidate_frame, MappingProxyType(
         {
             "wall": positive_values(anchors["wall"]),
@@ -639,6 +650,34 @@ def _global_positive_matching_pairs(
         return global_positive_matching(
             frame, left=left, right=right, value=value, penalty=penalty
         ).loc[:, [left, right]]
+    independent_slices = tuple(
+        frame.attrs.get("independent_matching_slices", ())
+    )
+    if len(independent_slices) > 1:
+        cursor = 0
+        results: list[pd.DataFrame] = []
+        for start, stop in independent_slices:
+            start = int(start)
+            stop = int(stop)
+            if start != cursor or stop <= start or stop > len(frame):
+                raise ValueError("invalid independent matching slices")
+            component = frame.iloc[start:stop]
+            component.attrs = {"unique_pairs": True}
+            results.append(
+                _global_positive_matching_pairs(
+                    component,
+                    left=left,
+                    right=right,
+                    value=value,
+                    penalty=penalty,
+                )
+            )
+            cursor = stop
+        if cursor != len(frame):
+            raise ValueError("independent matching slices do not cover candidates")
+        return pd.concat(results, ignore_index=True).sort_values(
+            [left, right], kind="mergesort"
+        ).reset_index(drop=True)
     values = pd.to_numeric(frame[value], errors="coerce").to_numpy(
         dtype=np.float64, na_value=np.nan
     )

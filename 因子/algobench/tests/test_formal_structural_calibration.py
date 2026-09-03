@@ -206,11 +206,12 @@ def test_f40_candidate_anchors_preserve_episode_order_across_sides() -> None:
         }
     )
 
-    _, anchors = build_f40_candidates(
+    candidates, anchors = build_f40_candidates(
         episodes, lifecycle, StructuralCalibrationParameters()
     )
 
     np.testing.assert_allclose(anchors["wall"], [0.3, 0.1])
+    assert candidates.attrs["independent_matching_slices"] == ((0, 1), (1, 2))
 
 
 def test_global_matching_beats_conflicting_per_anchor_greedy_choice() -> None:
@@ -328,6 +329,61 @@ def test_compact_unique_matching_returns_same_pairs_as_general_solver() -> None:
     )
 
     pd.testing.assert_frame_equal(actual, expected)
+
+
+def test_compact_matching_solves_independent_side_slices_separately(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    rng = np.random.default_rng(20260904)
+
+    def component(offset: int) -> pd.DataFrame:
+        row, column = np.indices((270, 280))
+        keep = (row == column) | (rng.random(row.shape) < 0.08)
+        return pd.DataFrame(
+            {
+                "episode_id": row[keep] + offset,
+                "replacement_order_id": column[keep] + offset + 10_000,
+                "W": rng.random(np.count_nonzero(keep)) + 0.01,
+            }
+        )
+
+    first = component(0)
+    second = component(1_000)
+    candidates = pd.concat((first, second), ignore_index=True)
+    candidates.attrs["unique_pairs"] = True
+    solve_calls = 0
+    original_solve = structural_calibration._solve_matching_codes
+
+    def counted_solve(*args, **kwargs):
+        nonlocal solve_calls
+        solve_calls += 1
+        return original_solve(*args, **kwargs)
+
+    monkeypatch.setattr(structural_calibration, "_solve_matching_codes", counted_solve)
+    expected = _global_positive_matching_pairs(
+        candidates,
+        left="episode_id",
+        right="replacement_order_id",
+        value="W",
+        penalty=0.0,
+    )
+    assert solve_calls == 1
+    solve_calls = 0
+    candidates.attrs["independent_matching_slices"] = (
+        (0, len(first)),
+        (len(first), len(candidates)),
+    )
+
+    actual = _global_positive_matching_pairs(
+        candidates,
+        left="episode_id",
+        right="replacement_order_id",
+        value="W",
+        penalty=0.0,
+    )
+
+    pd.testing.assert_frame_equal(actual, expected)
+    assert solve_calls == 2
 
 
 def test_f42_skips_orders_with_missing_prestate_quotes() -> None:
