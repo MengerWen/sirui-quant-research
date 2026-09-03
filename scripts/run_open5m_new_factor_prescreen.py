@@ -243,6 +243,20 @@ class StageRecorder:
             )
 
 
+@contextmanager
+def _overlap_process_pool_cleanup(
+    *, workers: int, context: multiprocessing.context.BaseContext
+) -> Iterator[ProcessPoolExecutor]:
+    executor = ProcessPoolExecutor(max_workers=workers, mp_context=context)
+    try:
+        yield executor
+    except BaseException:
+        executor.shutdown(wait=True, cancel_futures=True)
+        raise
+    else:
+        executor.shutdown(wait=False)
+
+
 @dataclass(frozen=True)
 class ActualDiagnostic:
     candidate_id: str
@@ -1075,9 +1089,9 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         raise RuntimeError("formal prescreen streaming execution requires Linux fork workers")
     context = multiprocessing.get_context("fork")
     cuda_accelerated = str(resources.get("pair_accelerator", "cpu")) == "cuda"
-    with ProcessPoolExecutor(
-        max_workers=workers,
-        mp_context=context,
+    with _overlap_process_pool_cleanup(
+        workers=workers,
+        context=context,
     ) as executor:
         cuda_ready = None
         cuda_warm_executor = None
