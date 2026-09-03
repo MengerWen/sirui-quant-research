@@ -561,6 +561,7 @@ def build_f40_candidates(
     }
     chunks.clear()
     candidate_frame = pd.DataFrame(candidate_arrays, columns=columns, copy=False)
+    candidate_frame.attrs["unique_pairs"] = not orders["order_id"].duplicated().any()
     return candidate_frame, MappingProxyType(
         {
             "wall": positive_values(anchors["wall"]),
@@ -586,6 +587,100 @@ def best_positive_per_anchor(frame: pd.DataFrame, *, anchor: str, value: str) ->
     maxima = np.full(int(inverse.max()) + 1, -np.inf, dtype=np.float64)
     np.maximum.at(maxima, inverse, values[valid])
     return positive_values(maxima)
+
+
+def _solve_matching_codes(
+    row_index: np.ndarray,
+    column_index: np.ndarray,
+    adjusted: np.ndarray,
+    *,
+    left_count: int,
+    right_count: int,
+) -> tuple[np.ndarray, np.ndarray]:
+    size = max(left_count, right_count)
+    if size <= _DENSE_MATCHING_MAX_NODES:
+        objective = np.zeros((size, size), dtype=np.float64)
+        objective[row_index, column_index] = adjusted
+        return scipy_optimize.linear_sum_assignment(objective, maximize=True)
+    dummy = np.nextafter(0.0, 1.0)
+    objective = scipy_sparse.coo_matrix(
+        (
+            np.concatenate((adjusted, np.full(left_count, dummy))),
+            (
+                np.concatenate((row_index, np.arange(left_count, dtype=np.int64))),
+                np.concatenate(
+                    (
+                        column_index,
+                        right_count + np.arange(left_count, dtype=np.int64),
+                    )
+                ),
+            ),
+        ),
+        shape=(left_count, right_count + left_count),
+    ).tocsr()
+    return scipy_sparse.csgraph.min_weight_full_bipartite_matching(
+        objective, maximize=True
+    )
+
+
+def _global_positive_matching_pairs(
+    frame: pd.DataFrame,
+    *,
+    left: str,
+    right: str,
+    value: str,
+    penalty: float,
+) -> pd.DataFrame:
+    """Solve a deterministic unique-edge graph and return only matched node IDs."""
+
+    if frame.empty:
+        return frame.loc[:, [left, right]].copy()
+    if not frame.attrs.get("unique_pairs"):
+        return global_positive_matching(
+            frame, left=left, right=right, value=value, penalty=penalty
+        ).loc[:, [left, right]]
+    values = pd.to_numeric(frame[value], errors="coerce").to_numpy(
+        dtype=np.float64, na_value=np.nan
+    )
+    left_values = pd.to_numeric(frame[left], errors="coerce").to_numpy(
+        dtype=np.float64, na_value=np.nan
+    )
+    right_values = pd.to_numeric(frame[right], errors="coerce").to_numpy(
+        dtype=np.float64, na_value=np.nan
+    )
+    adjusted = values - float(penalty)
+    valid = (
+        np.isfinite(adjusted)
+        & (adjusted > 0.0)
+        & np.isfinite(left_values)
+        & np.isfinite(right_values)
+    )
+    if not np.any(valid):
+        return frame.iloc[0:0].loc[:, [left, right]].copy()
+    left_ids = left_values[valid].astype(np.int64)
+    right_ids = right_values[valid].astype(np.int64)
+    row_index, unique_left_ids = pd.factorize(left_ids, sort=True)
+    column_index, unique_right_ids = pd.factorize(right_ids, sort=True)
+    left_count = len(unique_left_ids)
+    right_count = len(unique_right_ids)
+    if max(left_count, right_count) <= _DENSE_MATCHING_MAX_NODES:
+        return global_positive_matching(
+            frame, left=left, right=right, value=value, penalty=penalty
+        ).loc[:, [left, right]]
+    rows, columns = _solve_matching_codes(
+        row_index.astype(np.int64, copy=False),
+        column_index.astype(np.int64, copy=False),
+        adjusted[valid],
+        left_count=left_count,
+        right_count=right_count,
+    )
+    actual = (rows < left_count) & (columns < right_count)
+    return pd.DataFrame(
+        {
+            left: np.asarray(unique_left_ids, dtype=np.int64)[rows[actual]],
+            right: np.asarray(unique_right_ids, dtype=np.int64)[columns[actual]],
+        }
+    ).sort_values([left, right], kind="mergesort").reset_index(drop=True)
 
 
 def global_positive_matching(
@@ -641,34 +736,13 @@ def global_positive_matching(
     column_index = column_index[first].astype(np.int64, copy=False)
     source_positions = ordered_positions[first]
     adjusted = adjusted_all[source_positions]
-    size = max(len(left_ids), len(right_ids))
-    if size <= _DENSE_MATCHING_MAX_NODES:
-        objective = np.zeros((size, size), dtype=np.float64)
-        objective[row_index, column_index] = adjusted
-        rows, columns = scipy_optimize.linear_sum_assignment(objective, maximize=True)
-    else:
-        dummy = np.nextafter(0.0, 1.0)
-        objective = scipy_sparse.coo_matrix(
-            (
-                np.concatenate((adjusted, np.full(len(left_ids), dummy))),
-                (
-                    np.concatenate((row_index, np.arange(len(left_ids), dtype=np.int64))),
-                    np.concatenate(
-                        (
-                            column_index,
-                            len(right_ids) + np.arange(len(left_ids), dtype=np.int64),
-                        )
-                    ),
-                ),
-            ),
-            shape=(
-                len(left_ids),
-                len(right_ids) + len(left_ids),
-            ),
-        ).tocsr()
-        rows, columns = scipy_sparse.csgraph.min_weight_full_bipartite_matching(
-            objective, maximize=True
-        )
+    rows, columns = _solve_matching_codes(
+        row_index,
+        column_index,
+        adjusted,
+        left_count=len(left_ids),
+        right_count=len(right_ids),
+    )
     actual = (rows < len(left_ids)) & (columns < len(right_ids))
     matched_codes = rows[actual] * len(right_ids) + columns[actual]
     edge_codes = row_index * len(right_ids) + column_index
@@ -1058,7 +1132,7 @@ def collect_structural_calibration_observations(
     phase["f40_candidates"] = time.perf_counter() - mark
     mark = time.perf_counter()
     best_w = best_positive_per_anchor(f40_candidates, anchor="episode_id", value="W")
-    matches = global_positive_matching(
+    matches = _global_positive_matching_pairs(
         f40_candidates,
         left="episode_id",
         right="replacement_order_id",

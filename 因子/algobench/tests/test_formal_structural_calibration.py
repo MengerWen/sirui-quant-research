@@ -12,6 +12,7 @@ from algobench.formal_structural_calibration import (
     StockMetadata,
     StructuralCalibrationParameters,
     _f42_best_responses,
+    _global_positive_matching_pairs,
     _ragged_window_pairs,
     best_positive_per_anchor,
     build_f40_candidates,
@@ -286,6 +287,39 @@ def test_sparse_global_matching_matches_dense_oracle(monkeypatch: pytest.MonkeyP
 
     monkeypatch.setattr(structural_calibration, "_DENSE_MATCHING_MAX_NODES", 0)
     actual = global_positive_matching(
+        candidates,
+        left="episode_id",
+        right="replacement_order_id",
+        value="W",
+        penalty=0.15,
+    )
+
+    pd.testing.assert_frame_equal(actual, expected)
+
+
+def test_compact_unique_matching_returns_same_pairs_as_general_solver() -> None:
+    rng = np.random.default_rng(20260903)
+    row, column = np.indices((300, 320))
+    keep = (row % 20 == column % 20) & (rng.random(row.shape) < 0.25)
+    candidates = pd.DataFrame(
+        {
+            "episode_id": row[keep],
+            "replacement_order_id": column[keep] + 100,
+            "W": rng.random(np.count_nonzero(keep)),
+        }
+    )
+    candidates.attrs["unique_pairs"] = True
+
+    expected = global_positive_matching(
+        candidates,
+        left="episode_id",
+        right="replacement_order_id",
+        value="W",
+        penalty=0.15,
+    )[["episode_id", "replacement_order_id"]].sort_values(
+        ["episode_id", "replacement_order_id"], kind="mergesort"
+    ).reset_index(drop=True)
+    actual = _global_positive_matching_pairs(
         candidates,
         left="episode_id",
         right="replacement_order_id",
