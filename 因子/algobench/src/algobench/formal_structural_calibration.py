@@ -513,9 +513,6 @@ def global_positive_matching(
 
     if frame.empty:
         return frame.copy()
-    from scipy.sparse import coo_matrix
-    from scipy.sparse.csgraph import min_weight_full_bipartite_matching
-
     work = frame.copy()
     work["_adjusted"] = pd.to_numeric(work[value], errors="coerce") - float(penalty)
     work = work[np.isfinite(work["_adjusted"]) & work["_adjusted"].gt(0.0)].copy()
@@ -532,23 +529,41 @@ def global_positive_matching(
         cell = (left_pos[row[left]], right_pos[row[right]])
         if cell not in chosen:
             chosen[cell] = int(index)
-    row_index = [cell[0] for cell in chosen]
-    column_index = [cell[1] for cell in chosen]
-    adjusted = [float(work.loc[index, "_adjusted"]) for index in chosen.values()]
-    dummy = np.nextafter(0.0, 1.0)
-    row_index.extend(range(len(left_ids)))
-    column_index.extend(len(right_ids) + row for row in range(len(left_ids)))
-    adjusted.extend([dummy] * len(left_ids))
-    objective = coo_matrix(
-        (adjusted, (row_index, column_index)),
-        shape=(len(left_ids), len(right_ids) + len(left_ids)),
-    ).tocsr()
-    rows, columns = min_weight_full_bipartite_matching(objective, maximize=True)
-    selected = [
-        chosen[(int(row), int(column))]
-        for row, column in zip(rows, columns, strict=True)
-        if int(column) < len(right_ids) and (int(row), int(column)) in chosen
-    ]
+    if max(len(left_ids), len(right_ids)) <= 6_000:
+        from scipy.optimize import linear_sum_assignment
+
+        size = max(len(left_ids), len(right_ids))
+        objective = np.zeros((size, size), dtype=np.float64)
+        for cell, index in chosen.items():
+            objective[cell] = float(work.loc[index, "_adjusted"])
+        rows, columns = linear_sum_assignment(objective, maximize=True)
+        selected = [
+            chosen[(int(row), int(column))]
+            for row, column in zip(rows, columns, strict=True)
+            if (int(row), int(column)) in chosen
+            and objective[int(row), int(column)] > 0.0
+        ]
+    else:
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.csgraph import min_weight_full_bipartite_matching
+
+        row_index = [cell[0] for cell in chosen]
+        column_index = [cell[1] for cell in chosen]
+        adjusted = [float(work.loc[index, "_adjusted"]) for index in chosen.values()]
+        dummy = np.nextafter(0.0, 1.0)
+        row_index.extend(range(len(left_ids)))
+        column_index.extend(len(right_ids) + row for row in range(len(left_ids)))
+        adjusted.extend([dummy] * len(left_ids))
+        objective = coo_matrix(
+            (adjusted, (row_index, column_index)),
+            shape=(len(left_ids), len(right_ids) + len(left_ids)),
+        ).tocsr()
+        rows, columns = min_weight_full_bipartite_matching(objective, maximize=True)
+        selected = [
+            chosen[(int(row), int(column))]
+            for row, column in zip(rows, columns, strict=True)
+            if int(column) < len(right_ids) and (int(row), int(column)) in chosen
+        ]
     return work.loc[selected].drop(columns="_adjusted").sort_values(tie_columns, kind="mergesort").reset_index(drop=True)
 
 
