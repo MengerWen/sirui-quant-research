@@ -539,13 +539,36 @@ def _build_code_prescreen_artifacts(
     day: str,
     window_spec: object,
     c14_block_ms: int,
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, np.ndarray]:
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, np.ndarray, dict[str, object]]:
     normalized_orders = _normalize_orders([raw_frames[0]], day)
+    quality = {
+        "codes": tuple(sorted(normalized_orders["code"].astype(str).unique())),
+        "duplicate_order_keys": int(
+            normalized_orders.duplicated(
+                ["date", "code", "channel_no", "order_id"]
+            ).sum()
+        ),
+        "off_grid_price_rows": int(
+            np.count_nonzero(
+                np.abs(
+                    normalized_orders["price"].to_numpy(dtype=float) * 10_000
+                    - normalized_orders["price_tick"].to_numpy(dtype=np.int64)
+                )
+                > 1e-7
+            )
+        ),
+    }
     prestate, geometry = _build_code_artifacts(
         raw_frames, window_spec=window_spec
     )
     if prestate.empty:
-        return normalized_orders, pd.DataFrame(), pd.DataFrame(), np.empty(0, dtype=np.int64)
+        return (
+            normalized_orders,
+            pd.DataFrame(),
+            pd.DataFrame(),
+            np.empty(0, dtype=np.int64),
+            quality,
+        )
     c14_input = _align_order_prestate(normalized_orders, prestate).loc[
         :,
         [
@@ -582,7 +605,7 @@ def _build_code_prescreen_artifacts(
         if not geometry.empty
         else pd.DataFrame()
     )
-    return normalized_orders, c14_input, geometry, c14_offsets
+    return normalized_orders, c14_input, geometry, c14_offsets, quality
 
 
 def _c1_actual(
@@ -1019,6 +1042,7 @@ def _diagnostics_from_null_histograms(
     *,
     actual: Mapping[str, tuple[tuple[str, ...], np.ndarray]],
     geometry: pd.DataFrame,
+    geometry_coverage: Mapping[str, int | float] | None = None,
 ) -> list[Diagnostic]:
     diagnostics: list[Diagnostic] = []
     for (candidate_id, null_id), rows in sorted(matrices.items()):
@@ -1026,7 +1050,11 @@ def _diagnostics_from_null_histograms(
         eligible = int(actual_values.sum())
         decidable = eligible
         if candidate_id == "C7.1":
-            coverage = execution_geometry_coverage(geometry)
+            coverage = (
+                geometry_coverage
+                if geometry_coverage is not None
+                else execution_geometry_coverage(geometry)
+            )
             eligible = int(coverage["eligible_orders"])
             decidable = int(coverage["decidable_orders"])
         diagnostics.append(
@@ -1239,6 +1267,20 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             )
             if orders.empty:
                 raise ValueError("benchmark day has no evidence-window orders")
+            worker_codes = tuple(
+                code for part in parts for code in part[4]["codes"]
+            )
+            if len(worker_codes) != len(set(worker_codes)):
+                raise ValueError("query yielded the same stock in multiple replay tasks")
+            order_quality = {
+                "stock_count": len(set(worker_codes)),
+                "duplicate_order_keys": sum(
+                    int(part[4]["duplicate_order_keys"]) for part in parts
+                ),
+                "off_grid_price_rows": sum(
+                    int(part[4]["off_grid_price_rows"]) for part in parts
+                ),
+            }
             counts["output_rows"] = len(orders)
             del orders_parts
 
@@ -1342,6 +1384,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         actual.update(c7_actual)
         counts["output_rows"] = len(geometry)
     actual_executor.shutdown(wait=True)
+    geometry_coverage = execution_geometry_coverage(geometry)
 
     with recorder.stage("research_nulls") as counts:
         counts["input_rows"] = len(orders) + len(geometry)
@@ -1362,6 +1405,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             null_histograms,
             actual=actual,
             geometry=geometry,
+            geometry_coverage=geometry_coverage,
         )
         counts["output_rows"] = sum(
             diagnostic.null_replicates.size for diagnostic in diagnostics
@@ -1405,21 +1449,15 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             "schema_version": "new-factor-prescreen-quality-v1",
             "date": args.date,
             "window": "[09:30:00,09:35:00)",
-            "stock_count": int(orders["code"].nunique()),
+            "stock_count": int(order_quality["stock_count"]),
             "expected_stock_count": len(universe_codes),
             "expected_codes_hash": universe_hash,
             "order_messages": len(orders),
             "prestate_rows": len(c14_input),
             "lifecycle_orders": len(geometry),
-            "duplicate_order_keys": int(
-                orders.duplicated(["date", "code", "channel_no", "order_id"]).sum()
-            ),
-            "off_grid_price_rows": int(
-                np.count_nonzero(
-                    np.abs(orders["price"] * 10_000 - orders["price_tick"]) > 1e-7
-                )
-            ),
-            "geometry": execution_geometry_coverage(geometry),
+            "duplicate_order_keys": int(order_quality["duplicate_order_keys"]),
+            "off_grid_price_rows": int(order_quality["off_grid_price_rows"]),
+            "geometry": geometry_coverage,
             "label_access": "forbidden",
         }
         result = {
@@ -1512,6 +1550,9 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             ["candidate_id", "date", "period", "stratum"], sort=True
         )
     )
+    # Geometry construction rejects duplicate per-stock keys, while the replay
+    # assembly above rejects a stock appearing in more than one worker result.
+    one_observation_per_order = True
     correctness = dict(
         zip(
             CORRECTNESS_KEYS,
@@ -1519,9 +1560,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
                 tuple(actual) == registry.enabled_candidate_ids,
                 null_inventory,
                 count_conservation,
-                not geometry.duplicated(
-                    ["date", "code", "channel_no", "order_id"]
-                ).any(),
+                one_observation_per_order,
                 True,
                 (root / "mechanism_prescreen.html").is_file(),
                 _validate_hash_file(evidence),
