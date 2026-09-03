@@ -814,6 +814,91 @@ def test_f42_reduces_repeated_shocks_to_the_best_response() -> None:
     np.testing.assert_allclose(actual, np.sort([expected_bid, expected_ask]))
 
 
+def test_f42_interval_reduction_matches_ragged_oracle() -> None:
+    rng = np.random.default_rng(20260903)
+    base = pd.Timestamp("2026-04-22 09:30:00")
+    parameters = StructuralCalibrationParameters(
+        theta_wall_seconds=1.7,
+        theta_events=80.0,
+        p=1.0,
+    )
+    for _ in range(100):
+        order_count = 60
+        order_ids = np.arange(1, order_count + 1, dtype=np.int64)
+        sides = np.where(rng.random(order_count) < 0.5, "B", "S")
+        lifecycle = pd.DataFrame(
+            {
+                "order_id": order_ids,
+                "ord_type": "L",
+                "side": sides,
+                "submit_seq": rng.integers(900, 1110, size=order_count),
+                "submit_price_tick": np.where(sides == "B", 98.0, 102.0),
+                "pre_best_bid_tick": 99.0,
+                "pre_best_ask_tick": 101.0,
+            }
+        )
+        action_seq = rng.integers(1001, 1210, size=140, dtype=np.int64)
+        scores = rng.random(len(action_seq))
+        scores[::11] = 0.5
+        edges = pd.DataFrame(
+            {
+                "cancel_order_id": rng.choice(order_ids, size=len(action_seq)),
+                "replacement_submit_ts": base
+                + pd.to_timedelta(
+                    np.sort(
+                        rng.integers(
+                            20_000_001,
+                            4_200_000_000,
+                            size=len(action_seq),
+                            dtype=np.int64,
+                        )
+                    ),
+                    unit="ns",
+                ),
+                "replacement_submit_seq": action_seq,
+                "edge_score": scores,
+            }
+        )
+        shock_seq = np.arange(1000, 1160, 2, dtype=np.int64)
+        impacts = pd.DataFrame(
+            {
+                "response_side": np.where(
+                    rng.random(len(shock_seq)) < 0.5, "B", "S"
+                ),
+                "shock_ts": base
+                + pd.to_timedelta(
+                    np.sort(
+                        rng.integers(
+                            1,
+                            3_200_000_000,
+                            size=len(shock_seq),
+                            dtype=np.int64,
+                        )
+                    ),
+                    unit="ns",
+                ),
+                "shock_seq": shock_seq,
+                "own_bbo_aggressive_strength": rng.random(len(shock_seq)),
+                "own_bbo_retreat_strength": rng.random(len(shock_seq)),
+                "opponent_bbo_away_strength": rng.random(len(shock_seq)),
+                "opponent_bbo_toward_strength": rng.random(len(shock_seq)),
+            }
+        )
+        replay = SimpleNamespace(
+            lifecycle=lifecycle, market_impacts=impacts
+        )
+
+        expected = _f42_best_responses(
+            replay,
+            edges,
+            parameters,
+            _use_interval_reduction=False,
+        )
+        actual = _f42_best_responses(replay, edges, parameters)
+
+        np.testing.assert_array_equal(actual, expected)
+
+
 def test_f85_is_same_plus_opposite_best_depth() -> None:
     prestate = pd.DataFrame(
         {"best_bid_qty_pre": [10.0, np.nan, 0.0], "best_ask_qty_pre": [20.0, 3.0, 0.0]}
