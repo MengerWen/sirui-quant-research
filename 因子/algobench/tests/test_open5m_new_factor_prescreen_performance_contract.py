@@ -45,7 +45,7 @@ def _run(root: str, wall: float) -> dict[str, object]:
         "randomization_replicates": 0,
         "total_wall_seconds": wall,
         "peak_rss_bytes": 1024,
-        "l2_queries_per_table": {"order": 1, "trade": 1, "cancel": 1},
+        "l2_queries_per_table": {"order": 2, "trade": 2, "cancel": 1},
         "stages": [
             {
                 "stage_id": stage,
@@ -71,11 +71,11 @@ def _run(root: str, wall: float) -> dict[str, object]:
     }
 
 
-def test_performance_config_freezes_actual_only_workload_and_45_second_gate() -> None:
+def test_performance_config_freezes_actual_only_workload_and_30_second_gate() -> None:
     contract = MODULE.load_performance_contract(CONFIG)
 
     assert contract.benchmark_date == "2026-04-01"
-    assert contract.cold_end_to_end_wall_seconds == 45.0
+    assert contract.cold_end_to_end_wall_seconds == 30.0
     assert contract.max_cold_run_relative_difference == 0.05
     assert contract.fresh_output_root_required is True
     assert contract.resume_allowed is False
@@ -88,7 +88,7 @@ def test_performance_config_freezes_actual_only_workload_and_45_second_gate() ->
 
 def test_performance_gate_treats_json_object_key_order_as_irrelevant() -> None:
     contract = MODULE.load_performance_contract(CONFIG)
-    runs = [_run("/outputs/run-a", 40.0), _run("/outputs/run-b", 41.0)]
+    runs = [_run("/outputs/run-a", 28.0), _run("/outputs/run-b", 29.0)]
     for run in runs:
         run["correctness"] = dict(reversed(list(run["correctness"].items())))
         run["artifacts"] = dict(reversed(list(run["artifacts"].items())))
@@ -115,15 +115,15 @@ def test_performance_gate_treats_json_object_key_order_as_irrelevant() -> None:
             lambda runs: runs[0]["correctness"].update(count_conservation=False),
             "correctness",
         ),
-        (lambda runs: runs[0].update(total_wall_seconds=45.001), "wall_time"),
-        (lambda runs: runs[1].update(total_wall_seconds=52.6), "cold_run_variation"),
+        (lambda runs: runs[0].update(total_wall_seconds=30.001), "wall_time"),
+        (lambda runs: runs[1].update(total_wall_seconds=29.6), "cold_run_variation"),
     ],
 )
 def test_performance_result_fails_closed_for_any_contract_drift(
     mutate,
     failed_gate: str,
 ) -> None:
-    runs = [_run("/outputs/run-a", 40.0), _run("/outputs/run-b", 42.0)]
+    runs = [_run("/outputs/run-a", 28.0), _run("/outputs/run-b", 29.0)]
     mutate(runs)
 
     result = MODULE.evaluate_performance_runs(
@@ -139,7 +139,7 @@ def test_performance_result_fails_closed_for_any_contract_drift(
 def test_single_day_pass_stops_at_human_approval_and_cannot_self_authorize() -> None:
     result = MODULE.evaluate_performance_runs(
         contract=MODULE.load_performance_contract(CONFIG),
-        runs=[_run("/outputs/run-a", 40.0), _run("/outputs/run-b", 42.0)],
+        runs=[_run("/outputs/run-a", 28.0), _run("/outputs/run-b", 29.0)],
     )
 
     assert result["gate_status"] == "pass"

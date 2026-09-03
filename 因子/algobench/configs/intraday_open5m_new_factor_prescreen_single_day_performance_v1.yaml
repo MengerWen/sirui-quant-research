@@ -32,16 +32,17 @@ required_artifacts:
   - performance/stage_metrics.parquet
   - evidence/SHA256SUMS
 gates:
-  cold_end_to_end_wall_seconds: 45.0
+  cold_end_to_end_wall_seconds: 30.0
   max_cold_run_relative_difference: 0.05
   peak_rss_bytes: 107374182400
-  l2_queries_per_table: {order: 1, trade: 1, cancel: 1}
+  l2_queries_per_table: {order: 2, trade: 2, cancel: 1}
 resources:
   cpu_quota: 16
   table_parallelism: 3
+  stream_query_shards_by_table: {order: 2, trade: 2}
   parser_backend: pandas
   parser_threads_per_query: 1
-  replay_workers: 13
+  replay_workers: 16
   worker_internal_threads: 1
   pair_accelerator: cuda
   cuda_device: 0

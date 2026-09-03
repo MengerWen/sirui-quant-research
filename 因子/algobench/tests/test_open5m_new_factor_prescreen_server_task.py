@@ -75,6 +75,7 @@ def test_runner_query_plan_is_frozen_to_szse_universe_and_minimal_columns() -> N
         day="2026-04-01",
         codes=("000001", "300001"),
         table_parallelism=3,
+        stream_query_shards_by_table={"order": 2, "trade": 2},
     )
 
     assert plan.codes == ("000001", "300001")
@@ -82,6 +83,10 @@ def test_runner_query_plan_is_frozen_to_szse_universe_and_minimal_columns() -> N
     assert plan.order_by_code_only is True
     assert plan.data_time_upper_bound == "2026-04-01 09:35:00"
     assert plan.data_time_intervals_by_table == {}
+    assert dict(plan.stream_query_shards_by_table) == {
+        "order": 2,
+        "trade": 2,
+    }
     assert plan.columns_by_table == {
         "order": (
             "seq", "channel_no", "code", "qty", "price", "data_time",
@@ -97,7 +102,7 @@ def test_runner_query_plan_is_frozen_to_szse_universe_and_minimal_columns() -> N
     }
 
 
-def test_prescreen_resource_plan_does_not_oversubscribe_parser_and_replay() -> None:
+def test_prescreen_resource_plan_uses_parallel_query_shards_and_all_replay_cores() -> None:
     runner = _load_runner()
     performance = runner._load_performance_config(
         REPO_ROOT
@@ -107,14 +112,13 @@ def test_prescreen_resource_plan_does_not_oversubscribe_parser_and_replay() -> N
 
     assert resources["parser_backend"] == "pandas"
     assert resources["parser_threads_per_query"] == 1
-    assert resources["replay_workers"] == 13
+    assert resources["stream_query_shards_by_table"] == {
+        "order": 2,
+        "trade": 2,
+    }
+    assert resources["replay_workers"] == resources["cpu_quota"] == 16
     assert resources["pair_accelerator"] == "cuda"
     assert resources["cuda_device"] == 0
-    assert (
-        resources["table_parallelism"] * resources["parser_threads_per_query"]
-        + resources["replay_workers"]
-        <= resources["cpu_quota"]
-    )
 
 
 def test_order_normalization_keeps_only_prescreen_columns() -> None:

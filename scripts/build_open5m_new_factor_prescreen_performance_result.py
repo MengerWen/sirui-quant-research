@@ -94,13 +94,13 @@ def load_performance_contract(path: str | Path) -> PerformanceContract:
         or raw.get("notebook_included") is not False
         or raw.get("analysis_mode") != "actual_only"
         or int(raw.get("randomization_replicates", -1)) != 0
-        or queries != {"order": 1, "trade": 1, "cancel": 1}
+        or queries != {"order": 2, "trade": 2, "cancel": 1}
     ):
         raise ValueError("single-day prescreen workload is not frozen")
     wall = float(gates.get("cold_end_to_end_wall_seconds", -1))
     variation = float(gates.get("max_cold_run_relative_difference", -1))
     peak = int(gates.get("peak_rss_bytes", -1))
-    if wall != 45.0 or variation != 0.05 or peak != 100 * 1024**3:
+    if wall != 30.0 or variation != 0.05 or peak != 100 * 1024**3:
         raise ValueError("single-day prescreen thresholds are not frozen")
     return PerformanceContract(
         benchmark_date="2026-04-01",
@@ -115,7 +115,7 @@ def load_performance_contract(path: str | Path) -> PerformanceContract:
         cold_end_to_end_wall_seconds=wall,
         max_cold_run_relative_difference=variation,
         peak_rss_bytes=peak,
-        l2_queries_per_table={"order": 1, "trade": 1, "cancel": 1},
+        l2_queries_per_table={"order": 2, "trade": 2, "cancel": 1},
         source_path=source,
     )
 

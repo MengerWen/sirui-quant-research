@@ -322,6 +322,7 @@ def build_prescreen_query_plan(
     day: str,
     codes: Sequence[str],
     table_parallelism: int,
+    stream_query_shards_by_table: Mapping[str, int] | None = None,
 ) -> QueryPlan:
     universe = tuple(str(code) for code in codes)
     if not universe or any(
@@ -336,6 +337,7 @@ def build_prescreen_query_plan(
         columns_by_table=PRESCREEN_QUERY_COLUMNS,
         table_parallelism=int(table_parallelism),
         order_by_code_only=True,
+        stream_query_shards_by_table=stream_query_shards_by_table,
     )
 
 
@@ -915,6 +917,14 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         day=args.date,
         codes=universe_codes,
         table_parallelism=int(performance["resources"]["table_parallelism"]),
+        stream_query_shards_by_table={
+            str(table): int(shards)
+            for table, shards in dict(
+                performance["resources"].get(
+                    "stream_query_shards_by_table", {}
+                )
+            ).items()
+        },
     )
     specs = load_formal_evaluation_specs(
         REPO_ROOT
@@ -1240,7 +1250,9 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         "randomization_replicates": 0,
         "total_wall_seconds": time.monotonic() - started,
         "peak_rss_bytes": max(value.peak_rss_bytes for value in recorder.metrics),
-        "l2_queries_per_table": {"order": 1, "trade": 1, "cancel": 1},
+        "l2_queries_per_table": {
+            value.table: int(value.query_count) for value in telemetry
+        },
         "query_telemetry": [asdict(value) for value in telemetry],
         "stages": [asdict(value) for value in recorder.metrics],
         "correctness": correctness,
