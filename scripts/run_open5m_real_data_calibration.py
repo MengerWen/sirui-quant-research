@@ -63,7 +63,6 @@ DAY_PACK_SCHEMA_VERSION = "open5m-structural-calibration-day-pack-v2"
 DAY_PACK_FILE_SCHEMA_VERSION = "open5m-structural-calibration-arrow-pack-v1"
 RECEIPT_SCHEMA_VERSION = "open5m-structural-calibration-day-receipt-v2"
 SINGLE_DAY_WALL_LIMIT_SECONDS = 60.0
-STREAM_QUERY_SHARDS_BY_TABLE = {"order": 2, "trade": 2}
 DONE_STATUSES = frozenset({"done", "success"})
 NO_EVIDENCE_STATUSES = frozenset({"no_evidence", "skipped_no_data"})
 RESUME_IDENTITY_FIELDS = (
@@ -613,9 +612,6 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         data_time_upper_bound=f"{args.date} 09:35:00",
         columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
         table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
-        stream_query_shards_by_table=STREAM_QUERY_SHARDS_BY_TABLE,
-        shared_stream_parser_budget=True,
-        prestart_compute_pool=True,
     )
     setup_seconds = time.perf_counter() - setup_started
     scheduler_started = time.perf_counter()

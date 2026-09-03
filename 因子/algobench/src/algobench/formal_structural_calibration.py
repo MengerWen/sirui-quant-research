@@ -1648,78 +1648,7 @@ def _scored_local_best_edges(replay: object, parameters: StructuralCalibrationPa
     return pd.DataFrame() if best is None else best
 
 
-def _range_max_edge_indices_impl(
-    starts: np.ndarray,
-    stops: np.ndarray,
-    priorities: np.ndarray,
-    point_count: int,
-) -> np.ndarray:
-    tree_size = 1
-    while tree_size < point_count:
-        tree_size *= 2
-    node_priority = np.full(tree_size * 2, -np.inf, dtype=np.float64)
-    node_edge = np.full(tree_size * 2, -1, dtype=np.int64)
-    for edge in range(len(starts)):
-        priority = priorities[edge]
-        if not np.isfinite(priority) or starts[edge] >= stops[edge]:
-            continue
-        left = starts[edge] + tree_size
-        right = stops[edge] + tree_size
-        while left < right:
-            if left & 1:
-                if priority > node_priority[left] or (
-                    priority == node_priority[left]
-                    and (node_edge[left] < 0 or edge < node_edge[left])
-                ):
-                    node_priority[left] = priority
-                    node_edge[left] = edge
-                left += 1
-            if right & 1:
-                right -= 1
-                if priority > node_priority[right] or (
-                    priority == node_priority[right]
-                    and (node_edge[right] < 0 or edge < node_edge[right])
-                ):
-                    node_priority[right] = priority
-                    node_edge[right] = edge
-            left //= 2
-            right //= 2
-    for node in range(1, tree_size):
-        edge = node_edge[node]
-        if edge < 0:
-            continue
-        priority = node_priority[node]
-        left = node * 2
-        right = left + 1
-        if priority > node_priority[left] or (
-            priority == node_priority[left]
-            and (node_edge[left] < 0 or edge < node_edge[left])
-        ):
-            node_priority[left] = priority
-            node_edge[left] = edge
-        if priority > node_priority[right] or (
-            priority == node_priority[right]
-            and (node_edge[right] < 0 or edge < node_edge[right])
-        ):
-            node_priority[right] = priority
-            node_edge[right] = edge
-    return node_edge[tree_size : tree_size + point_count]
-
-
-_range_max_edge_indices = (
-    njit(cache=True, nogil=True)(_range_max_edge_indices_impl)
-    if njit is not None
-    else _range_max_edge_indices_impl
-)
-
-
-def _f42_best_responses(
-    replay: object,
-    edges: pd.DataFrame,
-    parameters: StructuralCalibrationParameters,
-    *,
-    _use_interval_reduction: bool = True,
-) -> np.ndarray:
+def _f42_best_responses(replay: object, edges: pd.DataFrame, parameters: StructuralCalibrationParameters) -> np.ndarray:
     impacts = getattr(replay, "market_impacts", pd.DataFrame())
     lifecycle = getattr(replay, "lifecycle", pd.DataFrame())
     if impacts.empty or edges.empty or lifecycle.empty:
@@ -1862,123 +1791,34 @@ def _f42_best_responses(
         shock_keys = shock_seq[finite_shock].astype(np.int64)
         unique_shocks = np.unique(shock_keys)
         best = np.zeros(len(unique_shocks), dtype=np.float64)
-        interval_path = (
-            _use_interval_reduction
-            and parameters.p == 1.0
-            and np.all(finite_shock)
-            and (
-                len(shock_keys) < 2
-                or np.all(shock_keys[1:] >= shock_keys[:-1])
+        for local_edges, impact_positions in _ragged_window_pairs(starts, stops):
+            source_edges = side_edges[local_edges]
+            sequences = shock_seq[impact_positions]
+            eligible = (
+                np.isfinite(sequences)
+                & (sequences > order_submit_seq[source_edges])
+                & (sequences < action_seq[source_edges])
             )
-        )
-        if interval_path:
-            edge_starts = np.maximum(
-                starts,
-                np.searchsorted(
-                    shock_keys,
-                    order_submit_seq[side_edges],
-                    side="right",
-                ),
+            if not np.any(eligible):
+                continue
+            source_edges = source_edges[eligible]
+            impact_positions = impact_positions[eligible]
+            sequences = sequences[eligible]
+            wall = (action_ts[source_edges] - shock_ts[impact_positions]) / 1e9
+            event_gap = action_seq[source_edges] - sequences
+            kernel = np.exp(
+                -0.5 * (wall / parameters.theta_wall_seconds) ** parameters.p
+                -0.5 * (event_gap / parameters.theta_events) ** parameters.p
             )
-            edge_stops = np.minimum(
-                stops,
-                np.searchsorted(
-                    shock_keys,
-                    action_seq[side_edges],
-                    side="left",
-                ),
+            values = (
+                strength[impact_positions] * kernel * edge_score[source_edges]
             )
-            reference_ts = int(shock_ts[0]) if len(shock_ts) else 0
-            reference_seq = int(shock_keys[0]) if len(shock_keys) else 0
-            side_edge_score = edge_score[side_edges]
-            log_edge_score = np.full(len(side_edge_score), -np.inf)
-            positive_edge_score = side_edge_score > 0.0
-            log_edge_score[positive_edge_score] = np.log(
-                side_edge_score[positive_edge_score]
-            )
-            priorities = (
-                log_edge_score
-                - 0.5
-                * (
-                    (action_ts[side_edges] - reference_ts)
-                    / 1e9
-                    / parameters.theta_wall_seconds
+            positive = np.isfinite(values) & (values > 0.0)
+            if np.any(positive):
+                shock_positions = np.searchsorted(
+                    unique_shocks, sequences[positive].astype(np.int64)
                 )
-                - 0.5
-                * (
-                    (action_seq[side_edges] - reference_seq)
-                    / parameters.theta_events
-                )
-            )
-            winners = _range_max_edge_indices(
-                edge_starts.astype(np.int64, copy=False),
-                edge_stops.astype(np.int64, copy=False),
-                priorities,
-                len(shock_ts),
-            )
-            observed = winners >= 0
-            if np.any(observed):
-                source_edges = side_edges[winners[observed]]
-                sequences = shock_seq[observed]
-                wall = (
-                    action_ts[source_edges] - shock_ts[observed]
-                ) / 1e9
-                event_gap = action_seq[source_edges] - sequences
-                kernel = np.exp(
-                    -0.5
-                    * (wall / parameters.theta_wall_seconds) ** parameters.p
-                    -0.5
-                    * (event_gap / parameters.theta_events) ** parameters.p
-                )
-                values = (
-                    strength[observed]
-                    * kernel
-                    * edge_score[source_edges]
-                )
-                positive = np.isfinite(values) & (values > 0.0)
-                if np.any(positive):
-                    shock_positions = np.searchsorted(
-                        unique_shocks,
-                        sequences[positive].astype(np.int64),
-                    )
-                    np.maximum.at(best, shock_positions, values[positive])
-        else:
-            for local_edges, impact_positions in _ragged_window_pairs(
-                starts, stops
-            ):
-                source_edges = side_edges[local_edges]
-                sequences = shock_seq[impact_positions]
-                eligible = (
-                    np.isfinite(sequences)
-                    & (sequences > order_submit_seq[source_edges])
-                    & (sequences < action_seq[source_edges])
-                )
-                if not np.any(eligible):
-                    continue
-                source_edges = source_edges[eligible]
-                impact_positions = impact_positions[eligible]
-                sequences = sequences[eligible]
-                wall = (
-                    action_ts[source_edges] - shock_ts[impact_positions]
-                ) / 1e9
-                event_gap = action_seq[source_edges] - sequences
-                kernel = np.exp(
-                    -0.5
-                    * (wall / parameters.theta_wall_seconds) ** parameters.p
-                    -0.5
-                    * (event_gap / parameters.theta_events) ** parameters.p
-                )
-                values = (
-                    strength[impact_positions]
-                    * kernel
-                    * edge_score[source_edges]
-                )
-                positive = np.isfinite(values) & (values > 0.0)
-                if np.any(positive):
-                    shock_positions = np.searchsorted(
-                        unique_shocks, sequences[positive].astype(np.int64)
-                    )
-                    np.maximum.at(best, shock_positions, values[positive])
+                np.maximum.at(best, shock_positions, values[positive])
         responses.append(positive_values(best))
     return (
         np.concatenate(responses)
