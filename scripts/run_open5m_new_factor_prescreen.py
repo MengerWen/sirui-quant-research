@@ -424,10 +424,6 @@ def _fork_build_code_artifacts(code: str) -> tuple[pd.DataFrame, pd.DataFrame]:
     )
 
 
-def _worker_identity(_: int) -> int:
-    return os.getpid()
-
-
 def _build_shared_artifacts(
     raw_by_code: Mapping[str, tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]],
     *,
@@ -1329,12 +1325,6 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     ) as executor:
         cuda_ready = None
         cuda_warm_executor = None
-        if cuda_accelerated:
-            list(executor.map(_worker_identity, range(workers)))
-            cuda_warm_executor = ThreadPoolExecutor(max_workers=1)
-            cuda_ready = cuda_warm_executor.submit(
-                initialize_cuda, int(resources.get("cuda_device", 0))
-            )
         with recorder.stage("l2_query_extract") as counts:
             raw_rows = 0
             for raw_code in iter_raw_day_by_code(
@@ -1345,17 +1335,21 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             ):
                 raw_frames = (raw_code.order, raw_code.trade, raw_code.cancel)
                 raw_rows += sum(len(frame) for frame in raw_frames)
-                artifact_futures.append(
-                    executor.submit(
-                        _build_code_prescreen_artifacts,
-                        raw_frames,
-                        day=args.date,
-                        window_spec=specs.factor_windows["open5m_v1"],
-                        c14_block_ms=int(
-                            registry.candidate("C1.4")["local_time_block_ms"]
-                        ),
-                    )
+                artifact_future = executor.submit(
+                    _build_code_prescreen_artifacts,
+                    raw_frames,
+                    day=args.date,
+                    window_spec=specs.factor_windows["open5m_v1"],
+                    c14_block_ms=int(
+                        registry.candidate("C1.4")["local_time_block_ms"]
+                    ),
                 )
+                artifact_futures.append(artifact_future)
+                if cuda_accelerated and cuda_ready is None:
+                    cuda_warm_executor = ThreadPoolExecutor(max_workers=1)
+                    cuda_ready = cuda_warm_executor.submit(
+                        initialize_cuda, int(resources.get("cuda_device", 0))
+                    )
             counts["output_rows"] = raw_rows
 
         with recorder.stage("parse_normalize") as counts:

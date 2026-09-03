@@ -525,8 +525,8 @@ def _pair_histograms_cuda(
             (base_quantity, False),
             (base_stock, True),
         ):
-            keys = torch.sort(base.unsqueeze(0) + shifted, dim=1).values
-            sorted_times = torch.remainder(keys, duration)
+            keys, source_order = torch.sort(base.unsqueeze(0) + shifted, dim=1)
+            sorted_times = torch.gather(shifted, 1, source_order)
             groups = torch.div(keys, duration, rounding_mode="floor")
             sorted_quantity_ids = (
                 torch.div(groups, int(layout.stock_count), rounding_mode="floor")
