@@ -529,41 +529,77 @@ def global_positive_matching(
         cell = (left_pos[row[left]], right_pos[row[right]])
         if cell not in chosen:
             chosen[cell] = int(index)
-    if max(len(left_ids), len(right_ids)) <= 6_000:
-        from scipy.optimize import linear_sum_assignment
+    parent = np.arange(len(left_ids) + len(right_ids), dtype=np.int64)
 
-        size = max(len(left_ids), len(right_ids))
-        objective = np.zeros((size, size), dtype=np.float64)
-        for cell, index in chosen.items():
-            objective[cell] = float(work.loc[index, "_adjusted"])
-        rows, columns = linear_sum_assignment(objective, maximize=True)
-        selected = [
-            chosen[(int(row), int(column))]
-            for row, column in zip(rows, columns, strict=True)
-            if (int(row), int(column)) in chosen
-            and objective[int(row), int(column)] > 0.0
-        ]
-    else:
+    def find(node: int) -> int:
+        while parent[node] != node:
+            parent[node] = parent[parent[node]]
+            node = int(parent[node])
+        return node
+
+    def union(a: int, b: int) -> None:
+        root_a, root_b = find(a), find(b)
+        if root_a != root_b:
+            parent[root_b] = root_a
+
+    for left_cell, right_cell in chosen:
+        union(left_cell, len(left_ids) + right_cell)
+    components: dict[int, list[tuple[int, int]]] = {}
+    for cell in chosen:
+        components.setdefault(find(cell[0]), []).append(cell)
+
+    selected: list[int] = []
+    for cells in components.values():
+        component_left = sorted({cell[0] for cell in cells})
+        component_right = sorted({cell[1] for cell in cells})
+        local_left = {value: index for index, value in enumerate(component_left)}
+        local_right = {value: index for index, value in enumerate(component_right)}
+        if max(len(component_left), len(component_right)) <= 6_000:
+            from scipy.optimize import linear_sum_assignment
+
+            size = max(len(component_left), len(component_right))
+            objective = np.zeros((size, size), dtype=np.float64)
+            for cell in cells:
+                objective[local_left[cell[0]], local_right[cell[1]]] = float(
+                    work.loc[chosen[cell], "_adjusted"]
+                )
+            rows, columns = linear_sum_assignment(objective, maximize=True)
+            reverse_left = {value: key for key, value in local_left.items()}
+            reverse_right = {value: key for key, value in local_right.items()}
+            selected.extend(
+                chosen[(reverse_left[int(row)], reverse_right[int(column)])]
+                for row, column in zip(rows, columns, strict=True)
+                if int(row) in reverse_left
+                and int(column) in reverse_right
+                and objective[int(row), int(column)] > 0.0
+            )
+            continue
         from scipy.sparse import coo_matrix
         from scipy.sparse.csgraph import min_weight_full_bipartite_matching
 
-        row_index = [cell[0] for cell in chosen]
-        column_index = [cell[1] for cell in chosen]
-        adjusted = [float(work.loc[index, "_adjusted"]) for index in chosen.values()]
+        row_index = [local_left[cell[0]] for cell in cells]
+        column_index = [local_right[cell[1]] for cell in cells]
+        adjusted = [float(work.loc[chosen[cell], "_adjusted"]) for cell in cells]
         dummy = np.nextafter(0.0, 1.0)
-        row_index.extend(range(len(left_ids)))
-        column_index.extend(len(right_ids) + row for row in range(len(left_ids)))
-        adjusted.extend([dummy] * len(left_ids))
+        row_index.extend(range(len(component_left)))
+        column_index.extend(
+            len(component_right) + row for row in range(len(component_left))
+        )
+        adjusted.extend([dummy] * len(component_left))
         objective = coo_matrix(
             (adjusted, (row_index, column_index)),
-            shape=(len(left_ids), len(right_ids) + len(left_ids)),
+            shape=(
+                len(component_left),
+                len(component_right) + len(component_left),
+            ),
         ).tocsr()
         rows, columns = min_weight_full_bipartite_matching(objective, maximize=True)
-        selected = [
-            chosen[(int(row), int(column))]
+        selected.extend(
+            chosen[(component_left[int(row)], component_right[int(column)])]
             for row, column in zip(rows, columns, strict=True)
-            if int(column) < len(right_ids) and (int(row), int(column)) in chosen
-        ]
+            if int(column) < len(component_right)
+            and (component_left[int(row)], component_right[int(column)]) in chosen
+        )
     return work.loc[selected].drop(columns="_adjusted").sort_values(tie_columns, kind="mergesort").reset_index(drop=True)
 
 
