@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 import time
 from types import MappingProxyType
@@ -684,8 +684,9 @@ class StructuralCalibrationConsumer:
         from snapshot.scheduler import ConsumerOutput, update_worker_progress
 
         from .data import events_from_tables
-        from .formal_artifact_graph import ALL_ARTIFACTS
+        from .formal_artifact_graph import Artifact
         from .formal_engine import build_shared_artifacts
+        from .formal_impacts import build_f42_bbo_impacts
         from .formal_panel import assert_szse_codes, assert_szse_extracted_frame
 
         started = time.perf_counter()
@@ -718,7 +719,12 @@ class StructuralCalibrationConsumer:
             pair_candidate_sinks=(pair_reducer,),
             pair_execution_plan=_structural_pair_execution_plan(),
             pair_scoring_mode="stream",
-            required_artifacts=ALL_ARTIFACTS,
+            required_artifacts={
+                Artifact.PRESTATE,
+                Artifact.LIFECYCLE,
+                Artifact.ORDER_PRESTATE,
+                Artifact.PAIRS,
+            },
             window_spec=self.window_spec,
             retain_market_impacts_dataframe=True,
             capture_exactness_evidence=False,
@@ -726,6 +732,12 @@ class StructuralCalibrationConsumer:
             collect_pair_replacement_order_ids=False,
             full_pair_enumeration_audit=False,
             build_pair_stock_context_on_return=False,
+        )
+        artifacts = replace(
+            artifacts,
+            market_impacts=build_f42_bbo_impacts(
+                artifacts.event_prestate
+            ),
         )
         normalize_replay_seconds = time.perf_counter() - normalize_started
         collect_started = time.perf_counter()

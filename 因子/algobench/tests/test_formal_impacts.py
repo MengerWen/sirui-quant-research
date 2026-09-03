@@ -6,8 +6,10 @@ import pytest
 from types import SimpleNamespace
 
 from algobench.formal_impacts import (
+    F42_BBO_IMPACT_COLUMNS,
     MARKET_IMPACT_SCHEMA_VERSION,
     MARKET_IMPACT_STRENGTH_COLUMNS,
+    build_f42_bbo_impacts,
     build_market_impacts,
 )
 from algobench.formal_evaluation_specs import default_factor_window_spec
@@ -192,6 +194,31 @@ def test_market_impact_flow_orients_bbo_queue_trade_spread_and_flip_by_side():
         buy_after_trade["aggressive_trade_pressure_strength"]
     )
     assert set(buy_after_trade["trigger_order_ids"]) == {11, 22}
+
+
+def test_f42_bbo_projection_matches_full_market_impacts() -> None:
+    prestate = _transition_prestate()
+    full = build_market_impacts(
+        prestate,
+        volatility_short_events=2,
+        volatility_normal_events=4,
+    )
+
+    projected = build_f42_bbo_impacts(prestate)
+
+    expected = full.loc[:, list(F42_BBO_IMPACT_COLUMNS)].copy()
+    expected.attrs.clear()
+    actual = projected.copy()
+    actual.attrs.clear()
+    pd.testing.assert_frame_equal(
+        actual,
+        expected,
+        check_flags=False,
+    )
+    assert projected.attrs == {
+        "market_impact_projection": "f42_bbo_v1",
+        "source_side_order_proven": True,
+    }
 
 
 def test_all_market_impact_strengths_are_finite_and_bounded():

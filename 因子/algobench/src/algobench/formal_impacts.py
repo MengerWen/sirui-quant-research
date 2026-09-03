@@ -45,6 +45,16 @@ MARKET_IMPACT_COLUMNS = (
     "normal_volatility",
 )
 
+F42_BBO_IMPACT_COLUMNS = (
+    "shock_ts",
+    "shock_seq",
+    "response_side",
+    "own_bbo_aggressive_strength",
+    "own_bbo_retreat_strength",
+    "opponent_bbo_away_strength",
+    "opponent_bbo_toward_strength",
+)
+
 _REQUIRED_COLUMNS = {
     "date",
     "code",
@@ -313,6 +323,112 @@ def build_market_impacts(
     )
     result.attrs["volatility_short_events"] = short_window
     result.attrs["volatility_normal_events"] = normal_window
+    result.attrs["source_side_order_proven"] = True
+    return result
+
+
+def build_f42_bbo_impacts(event_prestate: pd.DataFrame) -> pd.DataFrame:
+    """Build only the four BBO transition strengths consumed by F42."""
+
+    required = {
+        "channel_no",
+        "seq",
+        "ts",
+        "event_pos",
+        "event_leg",
+        "action_order_id",
+        "best_bid_tick_pre",
+        "best_ask_tick_pre",
+        "spread_ticks_pre",
+    }
+    if not isinstance(event_prestate, pd.DataFrame):
+        raise TypeError("event_prestate must be a pandas DataFrame")
+    missing = sorted(required - set(event_prestate.columns))
+    if missing:
+        raise KeyError(f"event_prestate missing F42 BBO columns: {missing}")
+    if event_prestate.empty:
+        return pd.DataFrame(columns=F42_BBO_IMPACT_COLUMNS)
+
+    ordered = (
+        event_prestate
+        if bool(event_prestate.attrs.get("source_event_order_proven"))
+        else event_prestate.sort_values(
+            ["event_pos", "seq", "event_leg", "action_order_id"],
+            kind="mergesort",
+        )
+    )
+    if ordered.duplicated(
+        ["channel_no", "seq", "event_leg", "action_order_id"]
+    ).any():
+        raise ValueError("event_prestate contains duplicate action legs")
+    unique = ordered.loc[
+        ~ordered.duplicated(["channel_no", "seq"], keep="first")
+    ].reset_index(drop=True)
+    event_count = max(len(unique) - 1, 0)
+    if event_count == 0:
+        return pd.DataFrame(columns=F42_BBO_IMPACT_COLUMNS)
+
+    sequences = pd.to_numeric(unique["seq"], errors="raise").to_numpy(
+        dtype=np.int64
+    )
+    if np.any(sequences[1:] <= sequences[:-1]):
+        raise ValueError(
+            "F42 BBO impacts require strictly increasing event seq"
+        )
+    before = unique.iloc[:-1]
+    after = unique.iloc[1:]
+    spread = _numeric_array(before["spread_ticks_pre"])
+    spread = np.where(
+        np.isfinite(spread) & (spread > 0.0),
+        spread,
+        1.0,
+    )
+    bid_delta = _difference_array(
+        _numeric_array(after["best_bid_tick_pre"]),
+        _numeric_array(before["best_bid_tick_pre"]),
+    )
+    ask_delta = _difference_array(
+        _numeric_array(after["best_ask_tick_pre"]),
+        _numeric_array(before["best_ask_tick_pre"]),
+    )
+    bid_up = _scaled_strength_array(np.maximum(bid_delta, 0.0), spread)
+    bid_down = _scaled_strength_array(np.maximum(-bid_delta, 0.0), spread)
+    ask_up = _scaled_strength_array(np.maximum(ask_delta, 0.0), spread)
+    ask_down = _scaled_strength_array(np.maximum(-ask_delta, 0.0), spread)
+    repeat = lambda values: np.repeat(np.asarray(values), 2)
+    result = pd.DataFrame(
+        {
+            "shock_ts": repeat(
+                pd.to_datetime(before["ts"], errors="raise").to_numpy()
+            ),
+            "shock_seq": repeat(sequences[:-1]),
+            "response_side": np.tile(
+                np.asarray(["B", "S"], dtype=object), event_count
+            ),
+            "own_bbo_aggressive_strength": np.column_stack(
+                (bid_up, ask_down)
+            ).ravel(),
+            "own_bbo_retreat_strength": np.column_stack(
+                (bid_down, ask_up)
+            ).ravel(),
+            "opponent_bbo_away_strength": np.column_stack(
+                (ask_up, bid_down)
+            ).ravel(),
+            "opponent_bbo_toward_strength": np.column_stack(
+                (ask_down, bid_up)
+            ).ravel(),
+        },
+        columns=F42_BBO_IMPACT_COLUMNS,
+    )
+    strengths = result.loc[:, list(F42_BBO_IMPACT_COLUMNS[3:])].to_numpy(
+        dtype=np.float64,
+        copy=False,
+    )
+    if not np.isfinite(strengths).all():
+        raise ValueError("F42 BBO strengths must be finite")
+    if np.any(strengths < 0.0) or np.any(strengths > 1.0):
+        raise ValueError("F42 BBO strengths must be inside [0, 1]")
+    result.attrs["market_impact_projection"] = "f42_bbo_v1"
     result.attrs["source_side_order_proven"] = True
     return result
 
