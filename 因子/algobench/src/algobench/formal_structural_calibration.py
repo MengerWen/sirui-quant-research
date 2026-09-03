@@ -1890,8 +1890,14 @@ def _f42_best_responses(
             )
             reference_ts = int(shock_ts[0]) if len(shock_ts) else 0
             reference_seq = int(shock_keys[0]) if len(shock_keys) else 0
+            side_edge_score = edge_score[side_edges]
+            log_edge_score = np.full(len(side_edge_score), -np.inf)
+            positive_edge_score = side_edge_score > 0.0
+            log_edge_score[positive_edge_score] = np.log(
+                side_edge_score[positive_edge_score]
+            )
             priorities = (
-                np.log(edge_score[side_edges])
+                log_edge_score
                 - 0.5
                 * (
                     (action_ts[side_edges] - reference_ts)
@@ -1919,8 +1925,10 @@ def _f42_best_responses(
                 ) / 1e9
                 event_gap = action_seq[source_edges] - sequences
                 kernel = np.exp(
-                    -0.5 * (wall / parameters.theta_wall_seconds)
-                    -0.5 * (event_gap / parameters.theta_events)
+                    -0.5
+                    * (wall / parameters.theta_wall_seconds) ** parameters.p
+                    -0.5
+                    * (event_gap / parameters.theta_events) ** parameters.p
                 )
                 values = (
                     strength[observed]

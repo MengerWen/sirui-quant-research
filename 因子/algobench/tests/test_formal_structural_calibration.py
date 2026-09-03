@@ -842,7 +842,17 @@ def test_f42_interval_reduction_matches_ragged_oracle() -> None:
             {
                 "cancel_order_id": rng.choice(order_ids, size=len(action_seq)),
                 "replacement_submit_ts": base
-                + pd.to_timedelta((action_seq - 1000) * 20, unit="ms"),
+                + pd.to_timedelta(
+                    np.sort(
+                        rng.integers(
+                            20_000_001,
+                            4_200_000_000,
+                            size=len(action_seq),
+                            dtype=np.int64,
+                        )
+                    ),
+                    unit="ns",
+                ),
                 "replacement_submit_seq": action_seq,
                 "edge_score": rng.random(len(action_seq)),
             }
@@ -854,7 +864,17 @@ def test_f42_interval_reduction_matches_ragged_oracle() -> None:
                     rng.random(len(shock_seq)) < 0.5, "B", "S"
                 ),
                 "shock_ts": base
-                + pd.to_timedelta((shock_seq - 1000) * 20, unit="ms"),
+                + pd.to_timedelta(
+                    np.sort(
+                        rng.integers(
+                            1,
+                            3_200_000_000,
+                            size=len(shock_seq),
+                            dtype=np.int64,
+                        )
+                    ),
+                    unit="ns",
+                ),
                 "shock_seq": shock_seq,
                 "own_bbo_aggressive_strength": rng.random(len(shock_seq)),
                 "own_bbo_retreat_strength": rng.random(len(shock_seq)),
