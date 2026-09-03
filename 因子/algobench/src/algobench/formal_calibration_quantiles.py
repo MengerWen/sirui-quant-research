@@ -1,0 +1,216 @@
+"""Exact hierarchical supports for structural calibration."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import heapq
+import json
+import math
+from pathlib import Path
+from typing import Mapping, Sequence
+
+import numpy as np
+
+
+SUPPORT_SCHEMA_VERSION = "open5m-calibration-weighted-support-v2"
+
+
+def _canonical_json(value: object) -> bytes:
+    return json.dumps(
+        value,
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
+        allow_nan=False,
+    ).encode("utf-8")
+
+
+@dataclass(frozen=True)
+class WeightedSupportRun:
+    """A sorted, run-length encoded exact support."""
+
+    values: np.ndarray
+    weights: np.ndarray
+    eligible_observations: int
+
+    def __post_init__(self) -> None:
+        values = np.asarray(self.values, dtype=np.float64)
+        weights = np.asarray(self.weights, dtype=np.float64)
+        if values.ndim != 1 or weights.ndim != 1 or len(values) != len(weights):
+            raise ValueError("support values and weights must be equal one-dimensional arrays")
+        if not np.isfinite(values).all() or not np.isfinite(weights).all():
+            raise ValueError("support values and weights must be finite")
+        if np.any(weights <= 0.0):
+            raise ValueError("support weights must be strictly positive")
+        if len(values) and np.any(values[1:] <= values[:-1]):
+            raise ValueError("support values must be strictly increasing")
+        eligible = int(self.eligible_observations)
+        if eligible < 0 or eligible != self.eligible_observations:
+            raise ValueError("eligible_observations must be a non-negative integer")
+        if (eligible == 0) != (len(values) == 0):
+            raise ValueError("empty supports and eligible_observations must agree")
+        values = np.ascontiguousarray(values)
+        weights = np.ascontiguousarray(weights)
+        values.setflags(write=False)
+        weights.setflags(write=False)
+        object.__setattr__(self, "values", values)
+        object.__setattr__(self, "weights", weights)
+        object.__setattr__(self, "eligible_observations", eligible)
+
+    @classmethod
+    def empty(cls) -> "WeightedSupportRun":
+        return cls(np.empty(0, dtype=np.float64), np.empty(0, dtype=np.float64), 0)
+
+    @property
+    def total_weight(self) -> float:
+        return math.fsum(sorted(float(value) for value in self.weights))
+
+    def to_artifact(self, *, weight_level: str) -> dict[str, object]:
+        if not weight_level:
+            raise ValueError("weight_level must not be empty")
+        core = {
+            "schema_version": SUPPORT_SCHEMA_VERSION,
+            "dtype": "float64",
+            "sort_order": "ascending",
+            "weight_level": str(weight_level),
+            "eligible_observations": self.eligible_observations,
+            "values": self.values.tolist(),
+            "weights": self.weights.tolist(),
+        }
+        return {**core, "content_sha256": hashlib.sha256(_canonical_json(core)).hexdigest()}
+
+    @classmethod
+    def from_artifact(cls, artifact: Mapping[str, object]) -> "WeightedSupportRun":
+        core = {key: value for key, value in artifact.items() if key != "content_sha256"}
+        if artifact.get("schema_version") != SUPPORT_SCHEMA_VERSION:
+            raise ValueError("support schema version mismatch")
+        if artifact.get("dtype") != "float64" or artifact.get("sort_order") != "ascending":
+            raise ValueError("support dtype or ordering contract mismatch")
+        if not str(artifact.get("weight_level", "")):
+            raise ValueError("support weight level is missing")
+        expected = hashlib.sha256(_canonical_json(core)).hexdigest()
+        if artifact.get("content_sha256") != expected:
+            raise ValueError("support content hash mismatch")
+        try:
+            return cls(
+                np.asarray(artifact["values"], dtype=np.float64),
+                np.asarray(artifact["weights"], dtype=np.float64),
+                int(artifact["eligible_observations"]),
+            )
+        except (KeyError, TypeError, ValueError) as exc:
+            raise ValueError("invalid weighted support artifact") from exc
+
+
+def _rle(values: np.ndarray, weights: np.ndarray, eligible: int) -> WeightedSupportRun:
+    if len(values) == 0:
+        return WeightedSupportRun.empty()
+    order = np.argsort(values, kind="mergesort")
+    ordered_values = values[order]
+    ordered_weights = weights[order]
+    unique, starts = np.unique(ordered_values, return_index=True)
+    grouped = np.asarray(
+        [
+            math.fsum(sorted(float(value) for value in ordered_weights[start:stop]))
+            for start, stop in zip(starts, (*starts[1:], len(ordered_values)), strict=True)
+        ],
+        dtype=np.float64,
+    )
+    return WeightedSupportRun(unique, grouped, eligible)
+
+
+def reduce_stock_day(values: np.ndarray) -> WeightedSupportRun:
+    sample = np.asarray(values, dtype=np.float64)
+    if sample.ndim != 1:
+        raise ValueError("stock-day values must be one-dimensional")
+    sample = sample[np.isfinite(sample)]
+    if len(sample) == 0:
+        return WeightedSupportRun.empty()
+    return _rle(sample, np.full(len(sample), 1.0 / len(sample)), len(sample))
+
+
+def _merge_equal(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
+    present = tuple(run for run in runs if run.eligible_observations > 0)
+    if not present:
+        return WeightedSupportRun.empty()
+    heap: list[tuple[float, int, int]] = []
+    normalized: list[np.ndarray] = []
+    for run_index, run in enumerate(present):
+        total = run.total_weight
+        if total <= 0.0:
+            raise ValueError("support run has no positive total weight")
+        normalized.append(run.weights / (total * len(present)))
+        heapq.heappush(heap, (float(run.values[0]), run_index, 0))
+    merged_values: list[float] = []
+    merged_weights: list[float] = []
+    while heap:
+        value = heap[0][0]
+        tied_weights: list[float] = []
+        while heap and heap[0][0] == value:
+            _, run_index, position = heapq.heappop(heap)
+            tied_weights.append(float(normalized[run_index][position]))
+            next_position = position + 1
+            if next_position < len(present[run_index].values):
+                heapq.heappush(
+                    heap,
+                    (float(present[run_index].values[next_position]), run_index, next_position),
+                )
+        merged_values.append(value)
+        merged_weights.append(math.fsum(sorted(tied_weights)))
+    return WeightedSupportRun(
+        np.asarray(merged_values, dtype=np.float64),
+        np.asarray(merged_weights, dtype=np.float64),
+        sum(run.eligible_observations for run in present),
+    )
+
+
+def merge_equal_stock_days(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
+    return _merge_equal(runs)
+
+
+def merge_equal_dates(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
+    return _merge_equal(runs)
+
+
+def right_continuous_quantiles(
+    runs: Sequence[WeightedSupportRun], probabilities: Sequence[float]
+) -> dict[float, float]:
+    probabilities_array = np.asarray(probabilities, dtype=np.float64)
+    if probabilities_array.ndim != 1 or not len(probabilities_array):
+        raise ValueError("probabilities must be a non-empty one-dimensional sequence")
+    if not np.isfinite(probabilities_array).all() or np.any(
+        (probabilities_array < 0.0) | (probabilities_array > 1.0)
+    ):
+        raise ValueError("probabilities must be finite values in [0, 1]")
+    merged = _merge_equal(runs)
+    if merged.eligible_observations == 0:
+        raise ValueError("exact quantiles require at least one eligible observation")
+    cumulative = np.fromiter(
+        (math.fsum(float(value) for value in merged.weights[: index + 1]) for index in range(len(merged.weights))),
+        dtype=np.float64,
+        count=len(merged.weights),
+    )
+    total = float(cumulative[-1])
+    positions = np.searchsorted(cumulative, probabilities_array * total, side="left")
+    positions = np.minimum(positions, len(merged.values) - 1)
+    return {
+        float(probability): float(merged.values[position])
+        for probability, position in zip(probabilities_array, positions, strict=True)
+    }
+
+
+def write_support_run(path: Path, run: WeightedSupportRun, *, weight_level: str) -> dict[str, object]:
+    artifact = run.to_artifact(weight_level=weight_level)
+    encoded = _canonical_json(artifact)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f".{path.name}.pending")
+    temporary.write_bytes(encoded)
+    temporary.replace(path)
+    return artifact
+
+
+def read_support_run(path: Path) -> WeightedSupportRun:
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(payload, Mapping):
+        raise ValueError("weighted support file must contain a mapping")
+    return WeightedSupportRun.from_artifact(payload)
