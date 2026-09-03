@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import hashlib
-import heapq
 import json
 import math
 from pathlib import Path
@@ -133,33 +132,36 @@ def _merge_equal(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
     present = tuple(run for run in runs if run.eligible_observations > 0)
     if not present:
         return WeightedSupportRun.empty()
-    heap: list[tuple[float, int, int]] = []
+    values: list[np.ndarray] = []
     normalized: list[np.ndarray] = []
-    for run_index, run in enumerate(present):
+    for run in present:
         total = run.total_weight
         if total <= 0.0:
             raise ValueError("support run has no positive total weight")
+        values.append(run.values)
         normalized.append(run.weights / (total * len(present)))
-        heapq.heappush(heap, (float(run.values[0]), run_index, 0))
-    merged_values: list[float] = []
-    merged_weights: list[float] = []
-    while heap:
-        value = heap[0][0]
-        tied_weights: list[float] = []
-        while heap and heap[0][0] == value:
-            _, run_index, position = heapq.heappop(heap)
-            tied_weights.append(float(normalized[run_index][position]))
-            next_position = position + 1
-            if next_position < len(present[run_index].values):
-                heapq.heappush(
-                    heap,
-                    (float(present[run_index].values[next_position]), run_index, next_position),
-                )
-        merged_values.append(value)
-        merged_weights.append(math.fsum(sorted(tied_weights)))
+    combined_values = np.concatenate(values)
+    combined_weights = np.concatenate(normalized)
+    order = np.argsort(combined_values, kind="mergesort")
+    ordered_values = combined_values[order]
+    ordered_weights = combined_weights[order]
+    merged_values, starts, counts = np.unique(
+        ordered_values,
+        return_index=True,
+        return_counts=True,
+    )
+    merged_weights = np.empty(len(merged_values), dtype=np.float64)
+    single = counts == 1
+    merged_weights[single] = ordered_weights[starts[single]]
+    for position in np.flatnonzero(~single):
+        start = int(starts[position])
+        stop = start + int(counts[position])
+        merged_weights[position] = math.fsum(
+            sorted(float(value) for value in ordered_weights[start:stop])
+        )
     return WeightedSupportRun(
-        np.asarray(merged_values, dtype=np.float64),
-        np.asarray(merged_weights, dtype=np.float64),
+        merged_values,
+        merged_weights,
         sum(run.eligible_observations for run in present),
     )
 
