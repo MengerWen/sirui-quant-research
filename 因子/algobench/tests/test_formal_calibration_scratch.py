@@ -252,3 +252,77 @@ def test_stage_b_uses_global_cdfs_and_only_derived_code_scans(tmp_path: Path) ->
     assert len(result.family_manifests_by_date["2026-04-21"]) == 1
     assert "family.L" in result.daily_distributions["2026-04-21"]
     assert "f16.queue_improvement" in result.daily_distributions["2026-04-21"]
+
+
+def test_contiguous_stage_b_matches_legacy_fragment_reduction(tmp_path: Path) -> None:
+    groups = {
+        family: (DependencyGroup(family.lower(), (member,)),)
+        for family, member in zip(("L", "P", "C", "R"), ("l1", "p1", "c1", "r1"))
+    }
+    values = {
+        "l1": [0.0, 0.2, 0.8, 1.0],
+        "p1": [0.0, 0.3, 0.7, 1.0],
+        "c1": [0.0, 0.4, 0.6, 1.0],
+        "r1": [0.0, 0.5, 0.9, 1.0],
+    }
+    codebook = ScorerCodebook(128, tuple(values))
+    stock = encode_stage_a_stock(
+        date="2026-04-22",
+        code="000001",
+        order_ids=[1, 2, 3, 4],
+        scorer_scores=values,
+        scorer_observable={name: [True] * 4 for name in values},
+        codebook=codebook,
+        primitive_samples={"f16.queue_improvement": [0.0, 1.0, 2.0, 3.0]},
+        identity=_identity(),
+    )
+    packed = write_stage_a_day_pack(
+        tmp_path / "packed" / "scorer-code.parquet",
+        date="2026-04-22",
+        stocks=(stock,),
+        codebook=codebook,
+    )
+    legacy = write_stage_a_fragment(
+        tmp_path / "legacy" / "code=000001.parquet",
+        date="2026-04-22",
+        code="000001",
+        order_ids=[1, 2, 3, 4],
+        scorer_values=values,
+        codebook=codebook,
+        primitives=pd.DataFrame(
+            {"primitive__f16.queue_improvement": [0.0, 1.0, 2.0, 3.0]}
+        ),
+        identity=_identity(),
+    )
+
+    packed_result = reduce_stage_b(
+        {"2026-04-22": packed},
+        scorer_codebook=codebook,
+        family_groups=groups,
+        scratch_root=tmp_path / "packed_stage_b",
+        identity=_identity(),
+    )
+    legacy_result = reduce_stage_b(
+        {"2026-04-22": (legacy,)},
+        scorer_codebook=codebook,
+        family_groups=groups,
+        scratch_root=tmp_path / "legacy_stage_b",
+        identity=_identity(),
+    )
+
+    assert packed_result.within_family_beta == legacy_result.within_family_beta
+    assert packed_result.cross_family_alpha == legacy_result.cross_family_alpha
+    assert {
+        key: value.to_artifact()
+        for key, value in packed_result.daily_distributions["2026-04-22"].items()
+    } == {
+        key: value.to_artifact()
+        for key, value in legacy_result.daily_distributions["2026-04-22"].items()
+    }
+    assert {
+        key: value.to_artifact()
+        for key, value in packed_result.daily_tail_moments["2026-04-22"].items()
+    } == {
+        key: value.to_artifact()
+        for key, value in legacy_result.daily_tail_moments["2026-04-22"].items()
+    }

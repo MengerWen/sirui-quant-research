@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 import hashlib
 import json
@@ -94,6 +95,15 @@ def _read_parquet_table(path: Path | str) -> pa.Table:
     table = _open_parquet_file(source).read()
     _OPEN_PARQUET_TABLES[key] = table
     return table
+
+
+def _cache_parquet_table(path: Path | str, table: pa.Table) -> None:
+    source = Path(path).resolve()
+    stat = source.stat()
+    key = (str(source), int(stat.st_size), int(stat.st_mtime_ns))
+    if len(_OPEN_PARQUET_TABLES) >= 16:
+        _OPEN_PARQUET_TABLES.clear()
+    _OPEN_PARQUET_TABLES[key] = table
 
 
 @dataclass(frozen=True)
@@ -665,6 +675,7 @@ def write_stage_a_day_pack(
             row_group_size=262_144,
         )
         os.replace(temporary, destination)
+        _cache_parquet_table(destination, packed_table)
         if primitive_tables:
             packed_primitives = pa.concat_tables(primitive_tables)
             pq.write_table(
@@ -677,6 +688,7 @@ def write_stage_a_day_pack(
                 row_group_size=262_144,
             )
             os.replace(primitive_temporary, primitive_destination)
+            _cache_parquet_table(primitive_destination, packed_primitives)
     except BaseException:
         temporary.unlink(missing_ok=True)
         primitive_temporary.unlink(missing_ok=True)
@@ -724,6 +736,7 @@ def write_stage_a_day_pack(
         write_statistics=False,
     )
     os.replace(marginal_temporary, marginal_destination)
+    _cache_parquet_table(marginal_destination, marginal_table)
     marginal_hash = file_sha256(marginal_destination)
     pack_compressed_bytes = int(destination.stat().st_size)
     for fragment in fragments:
@@ -981,6 +994,283 @@ def _code_value_lookup(codebook: ScorerCodebook) -> np.ndarray:
     return lookup
 
 
+def _reduce_contiguous_stage_a_day(
+    manifests: Sequence[StageAFragmentManifest],
+    *,
+    date: str,
+    scorer_codebook: ScorerCodebook,
+    family_groups: Mapping[str, Sequence[DependencyGroup]],
+    scorer_h: Mapping[str, np.ndarray],
+    identity: Mapping[str, object],
+    marginal_cdf_hash: str,
+    tail_threshold: float,
+) -> tuple[
+    dict[str, WeightedDistributionStatistic],
+    dict[str, WeightedTailMomentStatistic],
+    list[EncodedStageAStock],
+] | None:
+    """Reduce one contiguous day pack in bulk with exact stock-day weights."""
+
+    if not manifests or any(
+        item.payload.get("pack_row_offset") is None for item in manifests
+    ):
+        return None
+    ordered = tuple(
+        sorted(manifests, key=lambda item: int(item.payload["pack_row_offset"]))
+    )
+    fragment_paths = {
+        str(Path(str(item.payload["fragment_path"])).resolve()) for item in ordered
+    }
+    physical_hashes = {
+        str(item.payload.get("physical_sha256", "")) for item in ordered
+    }
+    if len(fragment_paths) != 1 or len(physical_hashes) != 1:
+        raise ValueError("contiguous Stage A day has inconsistent pack identity")
+    fragment = Path(next(iter(fragment_paths)))
+    if (
+        not fragment.is_file()
+        or _verified_file_sha256(fragment) != next(iter(physical_hashes))
+    ):
+        raise ValueError("contiguous Stage A day physical hash mismatch")
+    table = _read_parquet_table(fragment)
+    if tuple(table.column_names) != ("order_id", *scorer_codebook.member_order):
+        raise ValueError("contiguous Stage A day schema mismatch")
+    cursor = 0
+    row_weights = np.empty(table.num_rows, dtype=np.float64)
+    stock_weight = 1.0 / len(ordered)
+    for manifest in ordered:
+        payload = manifest.payload
+        offset = int(payload["pack_row_offset"])
+        count = int(payload["row_count"])
+        if (
+            str(payload.get("date")) != str(date)
+            or payload.get("codebook_identity_hash")
+            != scorer_codebook.identity_hash
+            or offset != cursor
+            or count <= 0
+        ):
+            raise ValueError("contiguous Stage A day has invalid logical bounds")
+        row_weights[offset : offset + count] = stock_weight / count
+        cursor += count
+    if cursor != table.num_rows:
+        raise ValueError("contiguous Stage A day does not cover its physical table")
+
+    code_arrays: dict[str, np.ndarray] = {}
+    for member in scorer_codebook.member_order:
+        values = table[member].combine_chunks().to_numpy(zero_copy_only=False)
+        if values.dtype != scorer_codebook.dtype or np.any(
+            values > scorer_codebook.bins + 1
+        ):
+            raise ValueError(f"Stage A scorer code is invalid: {member}")
+        code_arrays[member] = values
+
+    scorer_h_codes = {
+        member: scorer_codebook.encode(scorer_h[member])
+        for member in scorer_codebook.member_order
+    }
+    scorer_h_tail = {
+        member: np.asarray(scorer_h[member] >= tail_threshold, dtype=bool)
+        for member in scorer_codebook.member_order
+    }
+    def reduce_family(
+        family_id: str,
+    ) -> tuple[dict[str, np.ndarray], WeightedTailMomentStatistic]:
+        family_group_codes: dict[str, np.ndarray] = {}
+        family_tail_arrays: list[np.ndarray] = []
+        complete = np.ones(table.num_rows, dtype=bool)
+        for group in family_groups[family_id]:
+            group_complete = np.ones(table.num_rows, dtype=bool)
+            calibrated_codes: list[np.ndarray] = []
+            calibrated_tail: list[np.ndarray] = []
+            for member in group.members:
+                codes = code_arrays[member]
+                group_complete &= codes != UNOBSERVABLE_CODE
+                calibrated_codes.append(scorer_h_codes[member][codes])
+                calibrated_tail.append(scorer_h_tail[member][codes])
+            representative_codes = np.maximum.reduce(calibrated_codes)
+            representative_codes[~group_complete] = UNOBSERVABLE_CODE
+            family_group_codes[
+                f"{family_id}.{group.group_id}"
+            ] = representative_codes
+            family_tail_arrays.append(np.logical_or.reduce(calibrated_tail))
+            complete &= group_complete
+        if not np.any(complete):
+            raise ValueError(f"Stage B has no complete {family_id} observations for {date}")
+        statistic = WeightedTailMomentStatistic.from_samples(
+            member_names=tuple(
+                group.group_id for group in family_groups[family_id]
+            ),
+            values=np.column_stack(family_tail_arrays)[complete],
+            weights=row_weights[complete],
+            threshold=tail_threshold,
+        )
+        return family_group_codes, statistic
+
+    group_codes: dict[str, np.ndarray] = {}
+    within: dict[str, WeightedTailMomentStatistic] = {}
+    with ThreadPoolExecutor(max_workers=len(FAMILY_ORDER)) as executor:
+        futures = {
+            family_id: executor.submit(reduce_family, family_id)
+            for family_id in FAMILY_ORDER
+        }
+        for family_id in FAMILY_ORDER:
+            family_group_codes, statistic = futures[family_id].result()
+            group_codes.update(family_group_codes)
+            within[f"within_family.{family_id}"] = statistic
+
+    distributions: dict[str, WeightedDistributionStatistic] = {}
+    primitive_paths = {
+        str(item.payload.get("primitive_sample_path", "")).strip()
+        for item in ordered
+        if str(item.payload.get("primitive_sample_path", "")).strip()
+    }
+    if primitive_paths:
+        if len(primitive_paths) != 1:
+            raise ValueError("contiguous Stage A day has inconsistent primitive packs")
+        primitive_path = Path(next(iter(primitive_paths))).resolve()
+        primitive_hashes = {
+            str(item.payload.get("primitive_sample_sha256", ""))
+            for item in ordered
+            if str(item.payload.get("primitive_sample_path", "")).strip()
+        }
+        if (
+            len(primitive_hashes) != 1
+            or not primitive_path.is_file()
+            or _verified_file_sha256(primitive_path) != next(iter(primitive_hashes))
+        ):
+            raise ValueError("contiguous Stage A primitive pack hash mismatch")
+        primitive_table = _read_parquet_table(primitive_path)
+        metadata = primitive_table.schema.metadata or {}
+        primitive_names = {
+            int(raw_id): str(name)
+            for raw_id, name in json.loads(
+                metadata[b"primitive_names"].decode("utf-8")
+            ).items()
+        }
+        primitive_ids = primitive_table["primitive_id"].combine_chunks().to_numpy(
+            zero_copy_only=False
+        )
+        primitive_values = primitive_table["value"].combine_chunks().to_numpy(
+            zero_copy_only=False
+        ).astype(np.float64, copy=False)
+        primitive_weights = np.empty(len(primitive_values), dtype=np.float64)
+        covered = np.zeros(len(primitive_values), dtype=bool)
+        id_by_name = {name: raw_id for raw_id, name in primitive_names.items()}
+        for manifest in ordered:
+            payload = manifest.payload
+            offset = int(payload.get("primitive_sample_row_offset", -1))
+            counts = payload.get("primitive_sample_counts", {})
+            if offset < 0:
+                if counts:
+                    raise ValueError("primitive sample counts have no pack offset")
+                continue
+            if not isinstance(counts, Mapping):
+                raise ValueError("primitive sample counts are invalid")
+            cursor = offset
+            for name in sorted(counts):
+                count = int(counts[name])
+                stop = cursor + count
+                expected_id = id_by_name[str(name)]
+                if count <= 0 or stop > len(primitive_ids) or np.any(
+                    primitive_ids[cursor:stop] != expected_id
+                ):
+                    raise ValueError("primitive sample pack has invalid logical bounds")
+                primitive_weights[cursor:stop] = stock_weight / count
+                covered[cursor:stop] = True
+                cursor = stop
+            if cursor != offset + int(payload["primitive_sample_row_count"]):
+                raise ValueError("primitive sample row count mismatch")
+        if not np.all(covered):
+            raise ValueError("primitive sample manifests do not cover their pack")
+        for raw_id, name in sorted(primitive_names.items()):
+            selected = primitive_ids == raw_id
+            if np.any(selected):
+                distributions[name] = WeightedDistributionStatistic.from_samples(
+                    primitive_values[selected],
+                    primitive_weights[selected],
+                    mode="exact",
+                )
+
+    group_codebook = ScorerCodebook(scorer_codebook.bins, tuple(group_codes))
+    group_matrix = np.column_stack(
+        [group_codes[name] for name in group_codebook.member_order]
+    )
+    group_stocks: list[EncodedStageAStock] = []
+    for manifest in ordered:
+        payload = manifest.payload
+        offset = int(payload["pack_row_offset"])
+        count = int(payload["row_count"])
+        stock_slice = slice(offset, offset + count)
+        group_stocks.append(
+            EncodedStageAStock(
+                date=str(date),
+                code=str(payload["code"]),
+                order_ids=table["order_id"].slice(offset, count).to_numpy(
+                    zero_copy_only=False
+                ),
+                scorer_codes=group_matrix[stock_slice],
+                primitive_samples=MappingProxyType({}),
+                identity={
+                    **dict(identity),
+                    "derived_stage": "group_code_v1",
+                    "source_manifest_sha256": manifest.manifest_sha256,
+                    "marginal_cdf_hash": marginal_cdf_hash,
+                },
+            )
+        )
+    return distributions, within, group_stocks
+
+
+def _load_contiguous_code_pack(
+    manifests: Sequence[StageAFragmentManifest],
+    *,
+    date: str,
+    codebook: ScorerCodebook,
+) -> tuple[pa.Table, tuple[StageAFragmentManifest, ...], np.ndarray] | None:
+    if not manifests or any(
+        item.payload.get("pack_row_offset") is None for item in manifests
+    ):
+        return None
+    ordered = tuple(
+        sorted(manifests, key=lambda item: int(item.payload["pack_row_offset"]))
+    )
+    paths = {
+        str(Path(str(item.payload["fragment_path"])).resolve()) for item in ordered
+    }
+    hashes = {str(item.payload.get("physical_sha256", "")) for item in ordered}
+    if len(paths) != 1 or len(hashes) != 1:
+        raise ValueError("contiguous code pack has inconsistent physical identity")
+    path = Path(next(iter(paths)))
+    if not path.is_file() or _verified_file_sha256(path) != next(iter(hashes)):
+        raise ValueError("contiguous code pack physical hash mismatch")
+    table = _read_parquet_table(path)
+    if tuple(table.column_names) != ("order_id", *codebook.member_order):
+        raise ValueError("contiguous code pack schema mismatch")
+    weights = np.empty(table.num_rows, dtype=np.float64)
+    stock_weight = 1.0 / len(ordered)
+    cursor = 0
+    for manifest in ordered:
+        payload = manifest.payload
+        offset = int(payload["pack_row_offset"])
+        count = int(payload["row_count"])
+        if (
+            str(payload.get("date")) != str(date)
+            or payload.get("codebook_identity_hash") != codebook.identity_hash
+            or offset != cursor
+            or count <= 0
+        ):
+            raise ValueError("contiguous code pack has invalid logical bounds")
+        weights[offset : offset + count] = stock_weight / count
+        cursor += count
+    if cursor != table.num_rows:
+        raise ValueError("contiguous code pack does not cover its table")
+    for member in codebook.member_order:
+        values = table[member].combine_chunks().to_numpy(zero_copy_only=False)
+        if values.dtype != codebook.dtype or np.any(values > codebook.bins + 1):
+            raise ValueError(f"contiguous code pack has invalid codes: {member}")
+    return table, ordered, weights
+
+
 def reduce_stage_b(
     manifests_by_date: Mapping[str, Sequence[StageAFragmentManifest]],
     *,
@@ -1061,6 +1351,29 @@ def reduce_stage_b(
             family_id: [] for family_id in FAMILY_ORDER
         }
         group_stocks: list[EncodedStageAStock] = []
+        contiguous = _reduce_contiguous_stage_a_day(
+            normalized[date],
+            date=date,
+            scorer_codebook=scorer_codebook,
+            family_groups=family_groups,
+            scorer_h=scorer_h,
+            identity=identity,
+            marginal_cdf_hash=marginal_cdf_hash,
+            tail_threshold=tail_threshold,
+        )
+        if contiguous is not None:
+            primitive_distributions, within, group_stocks = contiguous
+            daily_distributions[date].update(primitive_distributions)
+            group_manifests[date].extend(
+                write_stage_a_day_pack(
+                    group_root / f"date={date}" / "group-code.parquet",
+                    date=date,
+                    stocks=group_stocks,
+                    codebook=group_codebook,
+                )
+            )
+            daily_within[date] = within
+            continue
         stock_weight = 1.0 / len(normalized[date])
         for manifest in normalized[date]:
             restored, table = read_stage_a_fragment(
@@ -1243,6 +1556,78 @@ def reduce_stage_b(
     }
     for date in dates:
         family_stocks: list[EncodedStageAStock] = []
+        contiguous_group = _load_contiguous_code_pack(
+            group_manifests[date], date=date, codebook=group_codebook
+        )
+        if contiguous_group is not None:
+            table, ordered_manifests, _row_weights = contiguous_group
+            def build_family_values(family_id: str) -> np.ndarray:
+                columns = [
+                    group_value_lookup[
+                        table[f"{family_id}.{group.group_id}"]
+                        .combine_chunks()
+                        .to_numpy(zero_copy_only=False)
+                    ]
+                    for group in family_groups[family_id]
+                ]
+                matrix = np.column_stack(columns)
+                complete = np.all(np.isfinite(matrix), axis=1)
+                ordered_values = np.sort(
+                    np.nan_to_num(matrix, nan=0.0), axis=1
+                )[:, ::-1]
+                values = 1.0 - (1.0 - ordered_values[:, 0]) * np.prod(
+                    1.0 - ordered_values[:, 1:] * beta[family_id], axis=1
+                )
+                values[~complete] = np.nan
+                return values
+
+            with ThreadPoolExecutor(max_workers=len(FAMILY_ORDER)) as executor:
+                futures = {
+                    family_id: executor.submit(build_family_values, family_id)
+                    for family_id in FAMILY_ORDER
+                }
+                family_values = {
+                    family_id: futures[family_id].result()
+                    for family_id in FAMILY_ORDER
+                }
+            family_matrix = np.column_stack(
+                [
+                    family_codebook.encode(family_values[family_id])
+                    for family_id in FAMILY_ORDER
+                ]
+            )
+            for manifest in ordered_manifests:
+                payload = manifest.payload
+                offset = int(payload["pack_row_offset"])
+                count = int(payload["row_count"])
+                stock_slice = slice(offset, offset + count)
+                family_stocks.append(
+                    EncodedStageAStock(
+                        date=str(date),
+                        code=str(payload["code"]),
+                        order_ids=table["order_id"].slice(offset, count).to_numpy(
+                            zero_copy_only=False
+                        ),
+                        scorer_codes=family_matrix[stock_slice],
+                        primitive_samples=MappingProxyType({}),
+                        identity={
+                            **dict(identity),
+                            "derived_stage": "family_code_v1",
+                            "source_manifest_sha256": manifest.manifest_sha256,
+                            "marginal_cdf_hash": marginal_cdf_hash,
+                            "within_family_beta": beta,
+                        },
+                    )
+                )
+            family_manifests[date].extend(
+                write_stage_a_day_pack(
+                    family_root / f"date={date}" / "family-code.parquet",
+                    date=date,
+                    stocks=family_stocks,
+                    codebook=family_codebook,
+                )
+            )
+            continue
         for manifest in group_manifests[date]:
             restored, table = read_stage_a_fragment(
                 manifest, codebook=group_codebook
@@ -1326,6 +1711,37 @@ def reduce_stage_b(
                 for family_id in FAMILY_ORDER
             }
         )
+        contiguous_family = _load_contiguous_code_pack(
+            family_manifests[date], date=date, codebook=family_codebook
+        )
+        if contiguous_family is not None:
+            table, _ordered_manifests, weights = contiguous_family
+            codes = np.column_stack(
+                [
+                    table[family_id].combine_chunks().to_numpy(
+                        zero_copy_only=False
+                    )
+                    for family_id in FAMILY_ORDER
+                ]
+            )
+            complete = np.all(codes != UNOBSERVABLE_CODE, axis=1)
+            if not np.any(complete):
+                raise ValueError(
+                    f"Stage B has no complete cross-family observations for {date}"
+                )
+            mapped = np.column_stack(
+                [
+                    family_q[family_id][codes[:, position]]
+                    for position, family_id in enumerate(FAMILY_ORDER)
+                ]
+            )
+            daily_cross[date] = WeightedTailMomentStatistic.from_samples(
+                member_names=FAMILY_ORDER,
+                values=mapped[complete],
+                weights=weights[complete],
+                threshold=tail_threshold,
+            )
+            continue
         parts: list[WeightedTailMomentStatistic] = []
         stock_weight = 1.0 / len(family_manifests[date])
         for manifest in family_manifests[date]:
