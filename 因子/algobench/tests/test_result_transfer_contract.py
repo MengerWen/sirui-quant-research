@@ -1,0 +1,119 @@
+from __future__ import annotations
+
+import importlib.util
+from pathlib import Path
+import shutil
+
+import pytest
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+SCRIPT_PATH = REPO_ROOT / "scripts" / "result_transfer_contract.py"
+SPEC = importlib.util.spec_from_file_location("result_transfer_contract", SCRIPT_PATH)
+assert SPEC is not None and SPEC.loader is not None
+contract = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(contract)
+
+
+def _published_run(tmp_path: Path) -> Path:
+    source = tmp_path / "source" / "canary-001"
+    (source / "nested" / "empty-directory").mkdir(parents=True)
+    (source / "empty.bin").write_bytes(b"")
+    (source / "nested" / "unicode 空格.txt").write_text("结果\n", encoding="utf-8")
+    (source / "large.bin").write_bytes(bytes(range(256)) * 4096)
+    contract.publish(
+        source,
+        producer="wangly",
+        producer_host="dataserver-2",
+        git_revision="a" * 40,
+    )
+    return source
+
+
+def _copied_run(tmp_path: Path) -> Path:
+    source = _published_run(tmp_path)
+    target = tmp_path / "target" / source.name
+    shutil.copytree(source, target, copy_function=shutil.copy2)
+    return target
+
+
+def test_publish_and_verify_exact_inventory(tmp_path: Path) -> None:
+    target = _copied_run(tmp_path)
+
+    result = contract.verify(
+        target,
+        expected_producer="wangly",
+        expected_host="dataserver-2",
+        expected_revision="a" * 40,
+        expected_run_id="canary-001",
+        write_marker=True,
+    )
+
+    assert result["status"] == "verified"
+    assert result["file_count"] == 3
+    assert (target / contract.TARGET_MARKER_NAME).is_file()
+    contract.verify(target, write_marker=True)
+
+
+@pytest.mark.parametrize("failure", ["missing", "extra", "tampered"])
+def test_verify_fails_closed_for_inventory_or_content_changes(
+    tmp_path: Path, failure: str
+) -> None:
+    target = _copied_run(tmp_path)
+    if failure == "missing":
+        (target / "empty.bin").unlink()
+    elif failure == "extra":
+        (target / "unexpected.txt").write_text("unexpected", encoding="utf-8")
+    else:
+        (target / "large.bin").write_bytes(b"changed")
+
+    with pytest.raises(contract.ContractError):
+        contract.verify(target, write_marker=True)
+
+    assert not (target / contract.TARGET_MARKER_NAME).exists()
+
+
+def test_verify_rejects_wrong_provenance(tmp_path: Path) -> None:
+    target = _copied_run(tmp_path)
+
+    with pytest.raises(contract.ContractError, match="unexpected git_revision"):
+        contract.verify(target, expected_revision="b" * 40, write_marker=True)
+
+    assert not (target / contract.TARGET_MARKER_NAME).exists()
+
+
+def test_publish_rejects_symbolic_links(tmp_path: Path) -> None:
+    source = tmp_path / "canary-002"
+    source.mkdir()
+    payload = source / "payload.txt"
+    payload.write_text("payload", encoding="utf-8")
+    try:
+        (source / "link.txt").symlink_to(payload)
+    except OSError:
+        pytest.skip("symbolic-link creation is unavailable on this host")
+
+    with pytest.raises(contract.ContractError, match="symbolic links are forbidden"):
+        contract.publish(
+            source,
+            producer="wangly",
+            producer_host="dataserver-2",
+            git_revision="a" * 40,
+        )
+
+    assert not (source / contract.SOURCE_MARKER_NAME).exists()
+
+
+def test_verify_rejects_symbolic_link_control_file(tmp_path: Path) -> None:
+    target = _copied_run(tmp_path)
+    manifest = target / contract.MANIFEST_NAME
+    replacement = target / "manifest-copy.json"
+    manifest.replace(replacement)
+    try:
+        manifest.symlink_to(replacement)
+    except OSError:
+        pytest.skip("symbolic-link creation is unavailable on this host")
+
+    with pytest.raises(contract.ContractError, match="control file must be a regular file"):
+        contract.verify(target, write_marker=True)
+
+    assert not (target / contract.TARGET_MARKER_NAME).exists()
