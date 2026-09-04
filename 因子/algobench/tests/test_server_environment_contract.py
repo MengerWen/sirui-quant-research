@@ -89,5 +89,9 @@ def test_server_env_exports_shared_venv_and_tsinghua_index() -> None:
     assert "export SIRUI_VENV" in text
     assert 'SIRUI_VENV="${HOME}/hdd-store/.venvs/sirui"' in text
     assert 'SIRUI_VENV="${HOME}/.venvs/sirui"' not in text
+    assert 'SIRUI_OUTPUT_ROOT="${SIRUI_OUTPUT_ROOT:-${HOME}/hdd-store/outputs/sirui}"' in text
+    assert 'SIRUI_SCRATCH_ROOT="${SIRUI_SCRATCH_ROOT:-${HOME}/hdd-store/scratch/sirui}"' in text
+    assert "/home/wenjie" not in text
+    assert "/home/wangly" not in text
     assert "https://pypi.tuna.tsinghua.edu.cn/simple" in text
     assert "export SIRUI_PIP_INDEX_URL" in text
