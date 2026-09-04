@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+import algobench.formal_calibration_quantiles as calibration_quantiles
 from algobench.formal_calibration_quantiles import (
     WeightedSupportRun,
     merge_equal_dates,
@@ -80,7 +81,9 @@ def test_empty_support_fails_closed() -> None:
         right_continuous_quantiles((empty,), (0.5,))
 
 
-def test_memory_bounded_merge_matches_the_previous_exact_bytes() -> None:
+def test_memory_bounded_merge_matches_the_previous_exact_bytes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     rng = np.random.default_rng(20260905)
     runs = tuple(
         reduce_stock_day(
@@ -113,9 +116,13 @@ def test_memory_bounded_merge_matches_the_previous_exact_bytes() -> None:
         )
 
     actual = merge_equal_dates(runs)
+    monkeypatch.setattr(calibration_quantiles, "_EXTERNAL_MERGE_MIN_VALUES", 0)
+    spilled = merge_equal_dates(runs, workspace=tmp_path)
 
     assert actual.values.tobytes() == expected_values.tobytes()
     assert actual.weights.tobytes() == expected_weights.tobytes()
+    assert spilled.values.tobytes() == expected_values.tobytes()
+    assert spilled.weights.tobytes() == expected_weights.tobytes()
     assert actual.eligible_observations == sum(
         run.eligible_observations for run in present
     )

@@ -6,13 +6,17 @@ from dataclasses import dataclass
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
+import uuid
 from typing import Mapping, Sequence
 
 import numpy as np
 
 
 SUPPORT_SCHEMA_VERSION = "open5m-calibration-weighted-support-v2"
+_EXTERNAL_MERGE_MIN_VALUES = 2_000_000
+_EXTERNAL_MERGE_SCAN_VALUES = 4_000_000
 
 
 def _canonical_json(value: object) -> bytes:
@@ -134,11 +138,115 @@ def reduce_stock_day(values: np.ndarray) -> WeightedSupportRun:
     return _rle(sample, np.full(len(sample), 1.0 / len(sample)), len(sample))
 
 
-def _merge_equal(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
+def _mapped_array(
+    workspace: Path, label: str, dtype: np.dtype | type, length: int
+) -> tuple[Path, np.memmap]:
+    workspace.mkdir(parents=True, exist_ok=True)
+    path = workspace / f"{label}-{uuid.uuid4().hex}.bin"
+    return path, np.memmap(path, dtype=dtype, mode="w+", shape=(length,))
+
+
+def _unlink_mapping(path: Path, array: np.memmap) -> None:
+    array.flush()
+    if os.name == "posix":
+        path.unlink()
+
+
+def _merge_equal_external(
+    present: Sequence[WeightedSupportRun], workspace: Path, total_length: int
+) -> WeightedSupportRun:
+    combined_path, combined_values = _mapped_array(
+        workspace, "combined-values", np.float64, total_length
+    )
+    cursor = 0
+    for run in present:
+        stop = cursor + len(run.values)
+        combined_values[cursor:stop] = run.values
+        cursor = stop
+    combined_values.sort(kind="quicksort")
+
+    unique_count = 0
+    previous: float | None = None
+    for start in range(0, total_length, _EXTERNAL_MERGE_SCAN_VALUES):
+        chunk = np.asarray(
+            combined_values[start : min(start + _EXTERNAL_MERGE_SCAN_VALUES, total_length)]
+        )
+        if len(chunk):
+            unique_count += int(np.count_nonzero(chunk[1:] != chunk[:-1]))
+            unique_count += int(previous is None or chunk[0] != previous)
+            previous = float(chunk[-1])
+
+    values_path, merged_values = _mapped_array(
+        workspace, "merged-values", np.float64, unique_count
+    )
+    cursor = 0
+    previous = None
+    for start in range(0, total_length, _EXTERNAL_MERGE_SCAN_VALUES):
+        chunk = np.asarray(
+            combined_values[start : min(start + _EXTERNAL_MERGE_SCAN_VALUES, total_length)]
+        )
+        keep = np.empty(len(chunk), dtype=np.bool_)
+        keep[0] = previous is None or chunk[0] != previous
+        keep[1:] = chunk[1:] != chunk[:-1]
+        selected = chunk[keep]
+        merged_values[cursor : cursor + len(selected)] = selected
+        cursor += len(selected)
+        previous = float(chunk[-1])
+    del chunk, keep, selected
+    combined_values.flush()
+    combined_values._mmap.close()
+    del combined_values
+    combined_path.unlink()
+
+    weights_path, merged_weights = _mapped_array(
+        workspace, "merged-weights", np.float64, unique_count
+    )
+    counts_path, contribution_counts = _mapped_array(
+        workspace, "contribution-counts", np.uint32, unique_count
+    )
+    contribution_counts[:] = 0
+    duplicate_weights: dict[int, list[float]] = {}
+    run_count = len(present)
+    for run in present:
+        total = run.total_weight
+        if total <= 0.0:
+            raise ValueError("support run has no positive total weight")
+        normalized = run.weights / (total * run_count)
+        positions = np.searchsorted(merged_values, run.values)
+        new = contribution_counts[positions] == 0
+        merged_weights[positions[new]] = normalized[new]
+        for position, weight in zip(positions[~new], normalized[~new], strict=True):
+            key = int(position)
+            contributions = duplicate_weights.get(key)
+            if contributions is None:
+                contributions = [float(merged_weights[key])]
+                duplicate_weights[key] = contributions
+            contributions.append(float(weight))
+        contribution_counts[positions] += 1
+    for position, contributions in duplicate_weights.items():
+        merged_weights[position] = math.fsum(sorted(contributions))
+    contribution_counts.flush()
+    contribution_counts._mmap.close()
+    del contribution_counts
+    counts_path.unlink()
+    _unlink_mapping(values_path, merged_values)
+    _unlink_mapping(weights_path, merged_weights)
+    return WeightedSupportRun(
+        merged_values,
+        merged_weights,
+        sum(run.eligible_observations for run in present),
+    )
+
+
+def _merge_equal(
+    runs: Sequence[WeightedSupportRun], *, workspace: Path | None = None
+) -> WeightedSupportRun:
     present = tuple(run for run in runs if run.eligible_observations > 0)
     if not present:
         return WeightedSupportRun.empty()
     total_length = sum(len(run.values) for run in present)
+    if workspace is not None and total_length >= _EXTERNAL_MERGE_MIN_VALUES:
+        return _merge_equal_external(present, workspace.resolve(), total_length)
     combined_values = np.empty(total_length, dtype=np.float64)
     cursor = 0
     for run in present:
@@ -185,12 +293,16 @@ def _merge_equal(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
     )
 
 
-def merge_equal_stock_days(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
-    return _merge_equal(runs)
+def merge_equal_stock_days(
+    runs: Sequence[WeightedSupportRun], *, workspace: Path | None = None
+) -> WeightedSupportRun:
+    return _merge_equal(runs, workspace=workspace)
 
 
-def merge_equal_dates(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
-    return _merge_equal(runs)
+def merge_equal_dates(
+    runs: Sequence[WeightedSupportRun], *, workspace: Path | None = None
+) -> WeightedSupportRun:
+    return _merge_equal(runs, workspace=workspace)
 
 
 def right_continuous_quantiles(

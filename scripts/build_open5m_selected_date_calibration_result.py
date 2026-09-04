@@ -11,6 +11,7 @@ import json
 import math
 import os
 from pathlib import Path
+import shutil
 import sys
 from typing import Iterable, Mapping, Sequence
 
@@ -52,6 +53,73 @@ MIN_Z12_STOCK_DAYS = 20
 MIN_GROUP_STOCK_DAYS = 50
 F85_SUPPORT = "f85.two_sided_best_depth"
 Z12_SUPPORTS = ("z12.bid_top5_depth", "z12.ask_top5_depth")
+
+
+class _SupportSpool:
+    def __init__(self, root: Path, label: str) -> None:
+        digest = hashlib.sha256(label.encode("utf-8")).hexdigest()[:16]
+        self.root = root.resolve()
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.values_path = self.root / f"{digest}-values.bin"
+        self.weights_path = self.root / f"{digest}-weights.bin"
+        self._values_handle = self.values_path.open("xb")
+        self._weights_handle = self.weights_path.open("xb")
+        self._entries: dict[str, list[tuple[int, int, int]]] = defaultdict(list)
+        self._length = 0
+        self._values_map: np.memmap | None = None
+        self._weights_map: np.memmap | None = None
+
+    def append(self, key: str, run: WeightedSupportRun) -> None:
+        length = len(run.values)
+        np.ascontiguousarray(run.values, dtype="<f8").tofile(self._values_handle)
+        np.ascontiguousarray(run.weights, dtype="<f8").tofile(self._weights_handle)
+        self._entries[key].append((self._length, length, run.eligible_observations))
+        self._length += length
+
+    def seal(self) -> None:
+        if self._values_map is not None:
+            return
+        self._values_handle.close()
+        self._weights_handle.close()
+        self._values_map = np.memmap(
+            self.values_path, dtype="<f8", mode="r", shape=(self._length,)
+        )
+        self._weights_map = np.memmap(
+            self.weights_path, dtype="<f8", mode="r", shape=(self._length,)
+        )
+
+    def keys(self) -> tuple[str, ...]:
+        return tuple(sorted(self._entries))
+
+    def runs(self, key: str) -> tuple[WeightedSupportRun, ...]:
+        self.seal()
+        assert self._values_map is not None and self._weights_map is not None
+        return tuple(
+            WeightedSupportRun(
+                self._values_map[offset : offset + length],
+                self._weights_map[offset : offset + length],
+                eligible,
+            )
+            for offset, length, eligible in self._entries[key]
+        )
+
+    def close(self) -> None:
+        if not self._values_handle.closed:
+            self._values_handle.close()
+        if not self._weights_handle.closed:
+            self._weights_handle.close()
+        self._values_map = None
+        self._weights_map = None
+        gc.collect()
+        for path in (self.values_path, self.weights_path):
+            if path.exists():
+                path.unlink()
+
+    def __enter__(self) -> "_SupportSpool":
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.close()
 
 
 def canonical_bytes(value: object) -> bytes:
@@ -283,6 +351,7 @@ def _depth_statistics(
     support_id: str,
     *,
     include_stock_scales: bool,
+    merge_workspace: Path,
 ) -> dict[str, object]:
     metadata_by_stock: dict[str, dict[str, object]] = {}
     for row in rows:
@@ -303,35 +372,35 @@ def _depth_statistics(
     stock_scales: dict[str, float] = {}
     stock_quality: dict[str, dict[str, object]] = {}
     if include_stock_scales:
-        stock_runs: dict[str, list[WeightedSupportRun]] = defaultdict(list)
-        for row in rows:
-            _, selected = _selected_runs(
-                Path(row["pack_path"]), support_id, kinds=("stock",)
-            )
-            seen_codes: set[str] = set()
-            for _, code, run in selected:
-                if code in seen_codes:
-                    raise ValueError(
-                        f"duplicate stock support within day: {support_id}/{code}"
-                    )
-                seen_codes.add(code)
-                if code not in metadata_by_stock:
-                    raise ValueError(f"stock support has no grouping metadata: {code}")
-                stock_runs[code].append(run)
-        for code, runs in sorted(stock_runs.items()):
-            merged = merge_equal_dates(runs)
-            stock_scales[code] = _quantile(merged, 0.5)
-            stock_quality[code] = {
-                "eligible_stock_days": len(runs),
-                "eligible_observations": merged.eligible_observations,
-                "support_count": len(merged.values),
-                "merged_support_sha256": day_runner._support_array_sha256(
-                    merged.values, merged.weights
-                ),
-            }
-            del merged
-        del stock_runs
-        gc.collect()
+        with _SupportSpool(merge_workspace, f"{support_id}-stock") as spool:
+            for row in rows:
+                _, selected = _selected_runs(
+                    Path(row["pack_path"]), support_id, kinds=("stock",)
+                )
+                seen_codes: set[str] = set()
+                for _, code, run in selected:
+                    if code in seen_codes:
+                        raise ValueError(
+                            f"duplicate stock support within day: {support_id}/{code}"
+                        )
+                    seen_codes.add(code)
+                    if code not in metadata_by_stock:
+                        raise ValueError(f"stock support has no grouping metadata: {code}")
+                    spool.append(code, run)
+            for code in spool.keys():
+                runs = spool.runs(code)
+                merged = merge_equal_dates(runs, workspace=merge_workspace)
+                stock_scales[code] = _quantile(merged, 0.5)
+                stock_quality[code] = {
+                    "eligible_stock_days": len(runs),
+                    "eligible_observations": merged.eligible_observations,
+                    "support_count": len(merged.values),
+                    "merged_support_sha256": day_runner._support_array_sha256(
+                        merged.values, merged.weights
+                    ),
+                }
+                del merged, runs
+            gc.collect()
 
     group_scales: dict[str, dict[str, float]] = {}
     group_quality: dict[str, dict[str, dict[str, object]]] = {}
@@ -341,48 +410,48 @@ def _depth_statistics(
         "exchange",
         "global",
     ):
-        group_day_runs: dict[str, list[WeightedSupportRun]] = defaultdict(list)
         group_stock_days: Counter[str] = Counter()
-        for row in rows:
-            pack, selected = _selected_runs(
-                Path(row["pack_path"]), support_id, kinds=("stock",)
-            )
-            stock_metadata = pack.get("stock_metadata")
-            if not isinstance(stock_metadata, Mapping):
-                raise ValueError("day pack stock metadata is missing")
-            by_group: dict[str, list[WeightedSupportRun]] = defaultdict(list)
-            seen_codes: set[str] = set()
-            for _, code, run in selected:
-                if code in seen_codes:
-                    raise ValueError(
-                        f"duplicate stock support within day: {support_id}/{code}"
-                    )
-                seen_codes.add(code)
-                metadata = stock_metadata.get(code)
-                if not isinstance(metadata, Mapping):
-                    raise ValueError(f"stock support has no grouping metadata: {code}")
-                key = _group_keys(metadata)[level]
-                by_group[key].append(run)
-                group_stock_days[key] += 1
-            for key, runs in by_group.items():
-                group_day_runs[key].append(merge_equal_stock_days(runs))
-        group_scales[level] = {}
-        group_quality[level] = {}
-        for key, runs in sorted(group_day_runs.items()):
-            merged = merge_equal_dates(runs)
-            group_scales[level][key] = _quantile(merged, 0.5)
-            group_quality[level][key] = {
-                "eligible_dates": len(runs),
-                "eligible_stock_days": group_stock_days[key],
-                "eligible_observations": merged.eligible_observations,
-                "support_count": len(merged.values),
-                "merged_support_sha256": day_runner._support_array_sha256(
-                    merged.values, merged.weights
-                ),
-            }
-            del merged
-        del group_day_runs
-        gc.collect()
+        with _SupportSpool(merge_workspace, f"{support_id}-{level}") as spool:
+            for row in rows:
+                pack, selected = _selected_runs(
+                    Path(row["pack_path"]), support_id, kinds=("stock",)
+                )
+                stock_metadata = pack.get("stock_metadata")
+                if not isinstance(stock_metadata, Mapping):
+                    raise ValueError("day pack stock metadata is missing")
+                by_group: dict[str, list[WeightedSupportRun]] = defaultdict(list)
+                seen_codes: set[str] = set()
+                for _, code, run in selected:
+                    if code in seen_codes:
+                        raise ValueError(
+                            f"duplicate stock support within day: {support_id}/{code}"
+                        )
+                    seen_codes.add(code)
+                    metadata = stock_metadata.get(code)
+                    if not isinstance(metadata, Mapping):
+                        raise ValueError(f"stock support has no grouping metadata: {code}")
+                    key = _group_keys(metadata)[level]
+                    by_group[key].append(run)
+                    group_stock_days[key] += 1
+                for key, runs in by_group.items():
+                    spool.append(key, merge_equal_stock_days(runs))
+            group_scales[level] = {}
+            group_quality[level] = {}
+            for key in spool.keys():
+                runs = spool.runs(key)
+                merged = merge_equal_dates(runs, workspace=merge_workspace)
+                group_scales[level][key] = _quantile(merged, 0.5)
+                group_quality[level][key] = {
+                    "eligible_dates": len(runs),
+                    "eligible_stock_days": group_stock_days[key],
+                    "eligible_observations": merged.eligible_observations,
+                    "support_count": len(merged.values),
+                    "merged_support_sha256": day_runner._support_array_sha256(
+                        merged.values, merged.weights
+                    ),
+                }
+                del merged, runs
+            gc.collect()
     return {
         "stock_scales": stock_scales,
         "stock_quality": stock_quality,
@@ -435,8 +504,14 @@ def build_selected_date_bundle(
     expected_revision: str,
     expected_dates_sha256: str,
     compatible_day_pack_revisions: Sequence[str] = (),
+    merge_workspace: Path | None = None,
 ) -> tuple[dict[str, object], dict[str, object]]:
     root = output_root.resolve()
+    workspace = (
+        merge_workspace.resolve()
+        if merge_workspace is not None
+        else (root / ".selected-merge-workspace").resolve()
+    )
     manifest, rows = validate_daily_manifest(
         root,
         expected_dates=expected_dates,
@@ -444,6 +519,9 @@ def build_selected_date_bundle(
         expected_dates_sha256=expected_dates_sha256,
         compatible_day_pack_revisions=compatible_day_pack_revisions,
     )
+    if workspace.exists():
+        raise ValueError(f"merge workspace already exists: {workspace}")
+    workspace.mkdir(parents=True)
     quantile_probabilities = {
         "f16.queue_improvement_ratio": (0.5,),
         "f16.price_priority_ticks": (0.5,),
@@ -536,7 +614,12 @@ def build_selected_date_bundle(
             {support_id: quality[support_id]},
         )
 
-    f85 = _depth_statistics(rows, F85_SUPPORT, include_stock_scales=False)
+    f85 = _depth_statistics(
+        rows,
+        F85_SUPPORT,
+        include_stock_scales=False,
+        merge_workspace=workspace,
+    )
     f85_assignments: dict[str, dict[str, object]] = {}
     f85_fallbacks: Counter[str] = Counter()
     full_groups = sorted(
@@ -578,7 +661,12 @@ def build_selected_date_bundle(
     )
 
     z12_depth = {
-        support_id: _depth_statistics(rows, support_id, include_stock_scales=True)
+        support_id: _depth_statistics(
+            rows,
+            support_id,
+            include_stock_scales=True,
+            merge_workspace=workspace,
+        )
         for support_id in Z12_SUPPORTS
     }
     z12_assignments: dict[str, dict[str, object]] = {}
@@ -707,6 +795,7 @@ def build_selected_date_bundle(
         "manifest_sha256": bundle["daily_manifest_sha256"],
         "bundle_logical_sha256": hashlib.sha256(canonical_bytes(bundle)).hexdigest(),
     }
+    shutil.rmtree(workspace)
     return bundle, acceptance
 
 

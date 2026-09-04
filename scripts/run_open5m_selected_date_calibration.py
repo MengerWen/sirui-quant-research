@@ -880,20 +880,29 @@ def run(args: argparse.Namespace) -> int:
         phase="merging",
         reused_dates=reused_dates,
     )
-    first_bundle, first_correctness = result_builder.build_selected_date_bundle(
-        output_root=output_root,
-        expected_dates=dates,
-        expected_revision=args.expected_revision,
-        expected_dates_sha256=args.expected_dates_sha256,
-        compatible_day_pack_revisions=args.compatible_day_pack_revision,
-    )
-    second_bundle, second_correctness = result_builder.build_selected_date_bundle(
-        output_root=output_root,
-        expected_dates=dates,
-        expected_revision=args.expected_revision,
-        expected_dates_sha256=args.expected_dates_sha256,
-        compatible_day_pack_revisions=args.compatible_day_pack_revision,
-    )
+    merge_workspaces = (scratch_root / "merge-first", scratch_root / "merge-second")
+    for workspace in merge_workspaces:
+        _safe_remove_tree(workspace, allowed_root=scratch_root)
+    try:
+        first_bundle, first_correctness = result_builder.build_selected_date_bundle(
+            output_root=output_root,
+            expected_dates=dates,
+            expected_revision=args.expected_revision,
+            expected_dates_sha256=args.expected_dates_sha256,
+            compatible_day_pack_revisions=args.compatible_day_pack_revision,
+            merge_workspace=merge_workspaces[0],
+        )
+        second_bundle, second_correctness = result_builder.build_selected_date_bundle(
+            output_root=output_root,
+            expected_dates=dates,
+            expected_revision=args.expected_revision,
+            expected_dates_sha256=args.expected_dates_sha256,
+            compatible_day_pack_revisions=args.compatible_day_pack_revision,
+            merge_workspace=merge_workspaces[1],
+        )
+    finally:
+        for workspace in merge_workspaces:
+            _safe_remove_tree(workspace, allowed_root=scratch_root)
     first_bytes = result_builder.canonical_bytes(first_bundle)
     second_bytes = result_builder.canonical_bytes(second_bundle)
     determinism = {
