@@ -309,11 +309,17 @@ def _run_order_qty_query(sql: str) -> tuple[pd.DataFrame, int]:
 
 
 def period_for_date(day: str) -> str:
-    if "2024-01-01" <= str(day) <= "2024-12-31":
+    try:
+        selected_day = _canonical_day(str(day))
+    except ValueError as exc:
+        raise ValueError(
+            f"date is outside the frozen study periods: {day!r}"
+        ) from exc
+    if "2024-01-01" <= selected_day <= "2024-12-31":
         return "2024"
-    if "2025-01-01" <= str(day) <= "2025-12-31":
+    if "2025-01-01" <= selected_day <= "2025-12-31":
         return "2025"
-    if "2026-01-01" <= str(day) <= "2026-06-30":
+    if "2026-01-01" <= selected_day <= "2026-06-30":
         return "2026H1"
     raise ValueError(f"date is outside the frozen study periods: {day!r}")
 
@@ -462,13 +468,16 @@ def build_log_binned_distribution(
             boundaries, group["qty"].to_numpy(dtype=np.int64), side="right"
         ) - 1
         max_position = int(positions.max())
-        histogram = np.bincount(
+        histogram = np.zeros(max_position + 1, dtype=np.int64)
+        for position, count in zip(
             positions,
-            weights=group["order_count"].to_numpy(dtype=np.int64),
-            minlength=max_position + 1,
-        )
-        if not np.equal(histogram, np.floor(histogram)).all():
-            raise OverflowError("log-bin count aggregation lost integer precision")
+            group["order_count"].to_numpy(dtype=np.int64),
+            strict=True,
+        ):
+            next_value = int(histogram[int(position)]) + int(count)
+            if next_value > np.iinfo(np.int64).max:
+                raise OverflowError("log-bin count exceeds int64")
+            histogram[int(position)] = next_value
         binned = pd.DataFrame(
             {
                 "scope_type": str(scope_type),
@@ -479,7 +488,7 @@ def build_log_binned_distribution(
                 "order_count": histogram.astype(np.int64),
             }
         )
-        total = int(binned["order_count"].sum())
+        total = _checked_int64_total(binned["order_count"])
         binned["order_mass"] = binned["order_count"].astype(float) / total
         binned["ccdf"] = binned["order_mass"][::-1].cumsum()[::-1]
         pieces.append(binned)
@@ -509,14 +518,17 @@ def build_remainder100_distribution(counts: pd.DataFrame) -> pd.DataFrame:
             or order_count.le(0).any()
         ):
             raise ValueError("remainder counts must be positive integers")
-        histogram = np.bincount(
+        histogram = np.zeros(100, dtype=np.int64)
+        for remainder, count in zip(
             np.remainder(qty.astype("int64").to_numpy(), 100),
-            weights=order_count.astype("int64").to_numpy(),
-            minlength=100,
-        )
-        if not np.equal(histogram, np.floor(histogram)).all():
-            raise OverflowError("remainder count aggregation lost integer precision")
-        total = int(histogram.sum())
+            order_count.astype("int64").to_numpy(),
+            strict=True,
+        ):
+            next_value = int(histogram[int(remainder)]) + int(count)
+            if next_value > np.iinfo(np.int64).max:
+                raise OverflowError("remainder count exceeds int64")
+            histogram[int(remainder)] = next_value
+        total = _checked_int64_total(histogram)
         piece = pd.DataFrame(
             {
                 "side": str(side),
@@ -543,7 +555,7 @@ def build_qty_summary(counts: pd.DataFrame) -> pd.DataFrame:
     for (scope_type, scope_value), group in exact.groupby(
         ["scope_type", "scope_value"], sort=True, dropna=False
     ):
-        total = int(group["order_count"].sum())
+        total = _checked_int64_total(group["order_count"])
         if total <= 0:
             raise ValueError("summary scope order count must be positive")
         quantiles = weighted_qty_quantiles(group, probabilities)
@@ -620,11 +632,11 @@ def validate_distribution_bundle(bundle: Mapping[str, pd.DataFrame]) -> None:
     ]
     if all_exact.empty:
         raise ValueError("exact distribution has no all scope")
-    overall_total = int(all_exact["order_count"].sum())
+    overall_total = _checked_int64_total(all_exact["order_count"])
     for (scope_type, scope_value), group in exact.groupby(
         ["scope_type", "scope_value"], sort=True, dropna=False
     ):
-        total = int(group["order_count"].sum())
+        total = _checked_int64_total(group["order_count"])
         expected_mass = group["order_count"].to_numpy(dtype=float) / total
         if (
             total <= 0
@@ -638,8 +650,8 @@ def validate_distribution_bundle(bundle: Mapping[str, pd.DataFrame]) -> None:
                 f"exact distribution mass or rank failed: {scope_type}/{scope_value}"
             )
     for scope_type in ("period", "side", "board", "ord_type"):
-        scoped_total = int(
-            exact.loc[exact["scope_type"].eq(scope_type), "order_count"].sum()
+        scoped_total = _checked_int64_total(
+            exact.loc[exact["scope_type"].eq(scope_type), "order_count"]
         )
         if scoped_total != overall_total:
             raise ValueError(f"exact {scope_type} count conservation failed")
@@ -650,29 +662,29 @@ def validate_distribution_bundle(bundle: Mapping[str, pd.DataFrame]) -> None:
         masses = group["order_mass"].to_numpy(dtype=float)
         ccdf = group["ccdf"].to_numpy(dtype=float)
         if (
-            int(group["order_count"].sum()) <= 0
+            _checked_int64_total(group["order_count"]) <= 0
             or not np.isclose(masses.sum(), 1.0, rtol=0, atol=1e-12)
             or np.any(np.diff(ccdf) > 1e-12)
             or not np.isclose(ccdf[-1], masses[-1], rtol=0, atol=1e-12)
         ):
             raise ValueError(f"log-bin mass failed: {scope_type}/{scope_value}")
-    log_total = int(
+    log_total = _checked_int64_total(
         log_bins.loc[
             log_bins["scope_type"].eq("all") & log_bins["scope_value"].eq("all"),
             "order_count",
-        ].sum()
+        ]
     )
     if log_total != overall_total:
         raise ValueError("log-bin count conservation failed")
 
     for side, group in remainder.groupby("side", sort=True, dropna=False):
         if (
-            int(group["order_count"].sum()) <= 0
+            _checked_int64_total(group["order_count"]) <= 0
             or not np.isclose(group["order_mass"].sum(), 1.0, rtol=0, atol=1e-12)
             or set(group["remainder100"].astype(int)) != set(range(100))
         ):
             raise ValueError(f"remainder mass failed: {side}")
-    if int(remainder["order_count"].sum()) != overall_total:
+    if _checked_int64_total(remainder["order_count"]) != overall_total:
         raise ValueError("remainder count conservation failed")
 
     summary_all = summary.loc[

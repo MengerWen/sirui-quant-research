@@ -169,7 +169,7 @@ def test_period_boundaries_are_2024_2025_2026h1() -> None:
     assert period_for_date("2025-12-31") == "2025"
     assert period_for_date("2026-01-01") == "2026H1"
     assert period_for_date("2026-06-30") == "2026H1"
-    for day in ("2023-12-31", "2026-07-01", "not-a-date"):
+    for day in ("2023-12-31", "2024-02-30", "2026-07-01", "not-a-date"):
         with pytest.raises(ValueError, match="outside"):
             period_for_date(day)
 
@@ -222,6 +222,21 @@ def test_count_overflow_fails_closed() -> None:
 
     with pytest.raises(OverflowError, match="int64"):
         reduce_exact_counts(counts)
+
+
+def test_large_int64_counts_remain_exact_in_histograms() -> None:
+    large = 2**53 + 1
+    counts = _daily_counts().iloc[[0]].copy()
+    counts["order_count"] = pd.Series([large], dtype="int64")
+
+    log_bins = build_log_binned_distribution(
+        counts, np.asarray([1, 101], dtype=np.int64)
+    )
+    remainder = build_remainder100_distribution(counts)
+
+    assert log_bins.loc[log_bins["scope_type"].eq("all"), "order_count"].item() == large
+    assert remainder["order_count"].sum() == large
+    assert remainder.loc[remainder["remainder100"].eq(0), "order_count"].item() == large
 
 
 def test_generated_sql_is_read_only_and_has_exact_open5m_bounds() -> None:
