@@ -49,6 +49,14 @@ def test_tie_at_threshold_returns_the_real_tied_observation() -> None:
     }
 
 
+def test_large_exact_support_uses_the_same_right_continuous_boundary() -> None:
+    values = np.arange(200_000, dtype=np.float64)
+    run = reduce_stock_day(values)
+
+    assert right_continuous_quantiles((run,), (0.5, 0.999))[0.5] == 99_999.0
+    assert right_continuous_quantiles((run,), (0.5, 0.999))[0.999] == 199_799.0
+
+
 def test_input_order_and_completion_order_produce_identical_support_bytes(tmp_path: Path) -> None:
     runs = (
         reduce_stock_day(np.asarray([3.0, 1.0, 1.0])),

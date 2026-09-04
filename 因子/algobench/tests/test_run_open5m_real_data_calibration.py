@@ -177,6 +177,10 @@ def test_worker_payload_merge_is_compact_exact_and_equal_stock_day() -> None:
     assert isinstance(decoded, runner.WeightedSupportRun)
     assert decoded.values.tolist() == [1.0, 3.0]
     assert decoded.weights.tolist() == [0.5, 0.5]
+    assert sorted(pack["stock_supports"][GROUPED_SUPPORT_IDS[0]]) == [
+        "000001",
+        "000002",
+    ]
     assert all(row["collector_status"] == "complete" for row in pack["coverage"].values())
 
 
@@ -211,6 +215,15 @@ def test_day_pack_atomic_receipt_and_resume_identity(tmp_path: Path) -> None:
     expected_run = pack["supports"][SUPPORT_IDS[0]]
     np.testing.assert_array_equal(decoded.values, expected_run.values)
     np.testing.assert_array_equal(decoded.weights, expected_run.weights)
+    assert set(loaded["stock_supports"]) == set(GROUPED_SUPPORT_IDS)
+    assert receipt["business_revision"] == "a" * 40
+    revision_mismatch = dict(expected)
+    revision_mismatch["business_revision"] = "f" * 40
+    assert runner.load_reusable_day_pack(
+        paths.pack_path,
+        paths.receipt_path,
+        expected_identity=revision_mismatch,
+    ) is None
     expected["universe_hash"] = "0" * 64
     assert runner.load_reusable_day_pack(
         paths.pack_path, paths.receipt_path, expected_identity=expected
