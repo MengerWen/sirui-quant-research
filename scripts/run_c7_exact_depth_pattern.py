@@ -68,6 +68,7 @@ from run_open5m_new_factor_prescreen import (  # noqa: E402
 )
 from snapshot.events import build_event_stream  # noqa: E402
 from snapshot.query_plan import QueryPlan, iter_raw_day_by_code  # noqa: E402
+from render_c7_exact_depth_pattern_report import render_report  # noqa: E402
 
 
 STAGE_IDS = (
@@ -654,7 +655,6 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     write_started = time.monotonic()
     write_cpu_started = time.process_time()
     reduce_daily_shards(output_root=output_root, dates=dates)
-    from render_c7_exact_depth_pattern_report import render_report
     render_report(run_root=output_root)
     quality = pd.DataFrame([
         {"date": identity["date"], "universe_count": identity["universe_count"],

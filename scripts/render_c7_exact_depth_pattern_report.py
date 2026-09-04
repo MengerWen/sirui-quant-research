@@ -37,7 +37,7 @@ def _load(root: Path, name: str) -> pd.DataFrame:
 
 def _save(fig: plt.Figure, path: Path) -> None:
     fig.tight_layout()
-    fig.savefig(path, dpi=160, bbox_inches="tight")
+    fig.savefig(path, dpi=110)
     plt.close(fig)
 
 
@@ -200,11 +200,18 @@ def render_report(*, run_root: str | Path) -> Path:
         ("Order type and price reach", "tables/order_type_price_reach.parquet", reach),
     ):
         sections.append(f"<h2>{html.escape(title)}</h2><p>Source: {html.escape(filename)}</p>")
-        sections.append(frame.to_html(index=False, classes="sortable", border=0))
+        if filename == "tables/qty_frequency_exact.parquet":
+            sections.append(
+                '<pre class="machine-table">'
+                + html.escape(frame.to_csv(index=False))
+                + "</pre>"
+            )
+        else:
+            sections.append(frame.to_html(index=False, classes="sortable", border=0))
     output = root / "c7_exact_depth_pattern.html"
     output.write_text(
         "<!doctype html><html><head><meta charset='utf-8'><title>C7 exact-depth pattern</title>"
-        "<style>body{font-family:sans-serif;max-width:1400px;margin:auto;padding:24px}img{max-width:100%}table{border-collapse:collapse;font-size:12px}th,td{padding:4px 8px;border:1px solid #ddd}</style>"
+        "<style>body{font-family:sans-serif;max-width:1400px;margin:auto;padding:24px}img{max-width:100%}table{border-collapse:collapse;font-size:12px}th,td{padding:4px 8px;border:1px solid #ddd}.machine-table{max-height:36rem;overflow:auto;font-size:11px}</style>"
         "</head><body>" + "".join(sections) + "</body></html>",
         encoding="utf-8",
     )
