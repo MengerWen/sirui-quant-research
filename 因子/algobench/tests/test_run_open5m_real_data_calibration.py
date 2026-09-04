@@ -81,6 +81,18 @@ def test_v2_config_contains_exactly_nine_parameter_groups() -> None:
     assert "order_by_code_only=True" in source
 
 
+def test_support_array_hash_matches_the_canonical_byte_contract() -> None:
+    runner = _load()
+    values = np.asarray([-0.0, 1.5, 9.0], dtype=np.float64)
+    weights = np.asarray([0.25, 0.5, 0.25], dtype=np.float64)
+    expected = hashlib.sha256()
+    expected.update(len(values).to_bytes(8, "little", signed=False))
+    expected.update(np.asarray(values, dtype="<f8").tobytes(order="C"))
+    expected.update(np.asarray(weights, dtype="<f8").tobytes(order="C"))
+
+    assert runner._support_array_sha256(values, weights) == expected.hexdigest()
+
+
 def test_runner_prefers_the_checked_out_snapshot_runtime(tmp_path: Path) -> None:
     stale_root = tmp_path / "stale-runtime"
     stale_package = stale_root / "snapshot"

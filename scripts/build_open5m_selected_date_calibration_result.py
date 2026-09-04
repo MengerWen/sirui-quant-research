@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+import gc
 import hashlib
 import json
 import math
@@ -449,6 +450,8 @@ def build_selected_date_bundle(
         probabilities = quantile_probabilities.get(support_id)
         if probabilities:
             quantiles[support_id] = right_continuous_quantiles([run], probabilities)
+        del run
+        gc.collect()
 
     q = lambda name, p: quantiles[name][p]
     groups: dict[str, dict[str, object]] = {}

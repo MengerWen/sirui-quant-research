@@ -138,33 +138,46 @@ def _merge_equal(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
     present = tuple(run for run in runs if run.eligible_observations > 0)
     if not present:
         return WeightedSupportRun.empty()
-    values: list[np.ndarray] = []
-    normalized: list[np.ndarray] = []
+    total_length = sum(len(run.values) for run in present)
+    combined_values = np.empty(total_length, dtype=np.float64)
+    cursor = 0
+    for run in present:
+        stop = cursor + len(run.values)
+        combined_values[cursor:stop] = run.values
+        cursor = stop
+
+    # Sorting only the values avoids the full-sized permutation and reordered
+    # value/weight copies that made exact multi-date merges exceed the guard.
+    # Stable ordering preserves the existing signed-zero representative.
+    combined_values.sort(kind="mergesort")
+    keep = np.empty(total_length, dtype=np.bool_)
+    keep[0] = True
+    keep[1:] = combined_values[1:] != combined_values[:-1]
+    merged_values = combined_values[keep]
+    del keep, combined_values
+
+    merged_weights = np.empty(len(merged_values), dtype=np.float64)
+    contribution_counts = np.zeros(len(merged_values), dtype=np.uint32)
+    duplicate_weights: dict[int, list[float]] = {}
+    date_count = len(present)
     for run in present:
         total = run.total_weight
         if total <= 0.0:
             raise ValueError("support run has no positive total weight")
-        values.append(run.values)
-        normalized.append(run.weights / (total * len(present)))
-    combined_values = np.concatenate(values)
-    combined_weights = np.concatenate(normalized)
-    order = np.argsort(combined_values, kind="mergesort")
-    ordered_values = combined_values[order]
-    ordered_weights = combined_weights[order]
-    merged_values, starts, counts = np.unique(
-        ordered_values,
-        return_index=True,
-        return_counts=True,
-    )
-    merged_weights = np.empty(len(merged_values), dtype=np.float64)
-    single = counts == 1
-    merged_weights[single] = ordered_weights[starts[single]]
-    for position in np.flatnonzero(~single):
-        start = int(starts[position])
-        stop = start + int(counts[position])
-        merged_weights[position] = math.fsum(
-            sorted(float(value) for value in ordered_weights[start:stop])
-        )
+        normalized = run.weights / (total * date_count)
+        positions = np.searchsorted(merged_values, run.values)
+        new = contribution_counts[positions] == 0
+        merged_weights[positions[new]] = normalized[new]
+        for position, weight in zip(positions[~new], normalized[~new], strict=True):
+            key = int(position)
+            contributions = duplicate_weights.get(key)
+            if contributions is None:
+                contributions = [float(merged_weights[key])]
+                duplicate_weights[key] = contributions
+            contributions.append(float(weight))
+        contribution_counts[positions] += 1
+    for position, contributions in duplicate_weights.items():
+        merged_weights[position] = math.fsum(sorted(contributions))
     return WeightedSupportRun(
         merged_values,
         merged_weights,

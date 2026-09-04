@@ -192,12 +192,12 @@ def _resume_identity(pack: Mapping[str, object]) -> dict[str, object]:
 
 
 def _support_array_sha256(values: np.ndarray, weights: np.ndarray) -> str:
-    value_bytes = np.asarray(values, dtype="<f8").tobytes(order="C")
-    weight_bytes = np.asarray(weights, dtype="<f8").tobytes(order="C")
+    value_array = np.ascontiguousarray(values, dtype="<f8")
+    weight_array = np.ascontiguousarray(weights, dtype="<f8")
     digest = hashlib.sha256()
     digest.update(len(values).to_bytes(8, "little", signed=False))
-    digest.update(value_bytes)
-    digest.update(weight_bytes)
+    digest.update(memoryview(value_array).cast("B"))
+    digest.update(memoryview(weight_array).cast("B"))
     return digest.hexdigest()
 
 

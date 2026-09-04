@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -77,3 +78,44 @@ def test_empty_support_fails_closed() -> None:
     assert empty.eligible_observations == 0
     with pytest.raises(ValueError, match="eligible observation"):
         right_continuous_quantiles((empty,), (0.5,))
+
+
+def test_memory_bounded_merge_matches_the_previous_exact_bytes() -> None:
+    rng = np.random.default_rng(20260905)
+    runs = tuple(
+        reduce_stock_day(
+            np.concatenate(
+                (
+                    rng.integers(0, 40, size=2_000).astype(np.float64),
+                    rng.normal(size=2_000),
+                )
+            )
+        )
+        for _ in range(11)
+    )
+    present = tuple(run for run in runs if run.eligible_observations > 0)
+    values = [run.values for run in present]
+    normalized = [
+        run.weights / (run.total_weight * len(present)) for run in present
+    ]
+    combined_values = np.concatenate(values)
+    combined_weights = np.concatenate(normalized)
+    order = np.argsort(combined_values, kind="mergesort")
+    ordered_values = combined_values[order]
+    ordered_weights = combined_weights[order]
+    expected_values, starts, counts = np.unique(
+        ordered_values, return_index=True, return_counts=True
+    )
+    expected_weights = np.empty(len(expected_values), dtype=np.float64)
+    for position, (start, count) in enumerate(zip(starts, counts, strict=True)):
+        expected_weights[position] = math.fsum(
+            sorted(float(value) for value in ordered_weights[start : start + count])
+        )
+
+    actual = merge_equal_dates(runs)
+
+    assert actual.values.tobytes() == expected_values.tobytes()
+    assert actual.weights.tobytes() == expected_weights.tobytes()
+    assert actual.eligible_observations == sum(
+        run.eligible_observations for run in present
+    )
