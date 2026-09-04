@@ -59,6 +59,19 @@ def _sha256_file(path: Path) -> str:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
+def _discard_file_cache(path: Path) -> bool:
+    if not hasattr(os, "posix_fadvise") or not hasattr(os, "POSIX_FADV_DONTNEED"):
+        return False
+    descriptor = os.open(path, os.O_RDONLY)
+    try:
+        os.posix_fadvise(descriptor, 0, 0, os.POSIX_FADV_DONTNEED)
+    except OSError:
+        return False
+    finally:
+        os.close(descriptor)
+    return True
+
+
 def _canonical_bytes(value: object) -> bytes:
     return json.dumps(
         value,
@@ -231,8 +244,8 @@ def _manifest_row(output_root: Path, day: str) -> dict[str, object]:
         "path": str(pack_path.resolve()),
         "receipt_path": str(receipt_path.resolve()),
         "input_receipt_path": str(input_receipt_path.resolve()),
-        "sha256": _sha256_file(pack_path),
-        "bytes": pack_path.stat().st_size,
+        "sha256": receipt["pack_sha256"],
+        "bytes": receipt["pack_bytes"],
         "receipt_sha256": _sha256_file(receipt_path),
         "input_receipt_sha256": _sha256_file(input_receipt_path),
         "universe_hash": receipt["universe_hash"],
@@ -282,6 +295,7 @@ def validate_completed_day(
             materialize=False,
         ) is None:
             return None
+        _discard_file_cache(pack_path)
         return _manifest_row(output_root, day)
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
         return None
