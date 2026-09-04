@@ -4,9 +4,8 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import date
-from functools import partial
 import hashlib
 import json
 import multiprocessing
@@ -63,6 +62,7 @@ DAY_PACK_SCHEMA_VERSION = "open5m-structural-calibration-day-pack-v2"
 DAY_PACK_FILE_SCHEMA_VERSION = "open5m-structural-calibration-arrow-pack-v2"
 RECEIPT_SCHEMA_VERSION = "open5m-structural-calibration-day-receipt-v3"
 SINGLE_DAY_WALL_LIMIT_SECONDS = 60.0
+CALIBRATION_MAX_TASKS_PER_WORKER = 4
 DONE_STATUSES = frozenset({"done", "success"})
 NO_EVIDENCE_STATUSES = frozenset({"no_evidence", "skipped_no_data"})
 RESUME_IDENTITY_FIELDS = (
@@ -492,6 +492,77 @@ def _peak_rss_bytes() -> int:
     return value if sys.platform == "darwin" else value * 1024
 
 
+class CalibrationProcessPoolExecutor:
+    """用持续补员的进程池限制每个定标 worker 的任务数。"""
+
+    def __init__(self, *, max_workers: int) -> None:
+        workers = int(max_workers)
+        if workers <= 0:
+            raise ValueError("max_workers must be positive")
+        self.max_workers = workers
+        self.start_method = "forkserver" if os.name == "posix" else "spawn"
+        self.max_tasks_per_worker = CALIBRATION_MAX_TASKS_PER_WORKER
+        self._context = multiprocessing.get_context(self.start_method)
+        self._pool = self._context.Pool(
+            processes=workers,
+            maxtasksperchild=self.max_tasks_per_worker,
+        )
+        self._futures: set[Future] = set()
+        self._shutdown = False
+
+    def submit(self, fn, /, *args, **kwargs):
+        if self._shutdown:
+            raise RuntimeError("cannot schedule new futures after shutdown")
+        future = Future()
+        self._futures.add(future)
+
+        def complete(value) -> None:
+            if not future.cancelled():
+                future.set_result(value)
+            self._futures.discard(future)
+
+        def fail(error) -> None:
+            if not future.cancelled():
+                future.set_exception(error)
+            self._futures.discard(future)
+
+        try:
+            self._pool.apply_async(
+                fn,
+                args=args,
+                kwds=kwargs,
+                callback=complete,
+                error_callback=fail,
+            )
+        except BaseException:
+            self._futures.discard(future)
+            raise
+        return future
+
+    def shutdown(self, wait: bool = True, *, cancel_futures: bool = False) -> None:
+        if self._shutdown:
+            return
+        self._shutdown = True
+        if cancel_futures:
+            for future in tuple(self._futures):
+                future.cancel()
+            self._pool.terminate()
+        else:
+            self._pool.close()
+        if wait:
+            self._pool.join()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        self.shutdown(wait=True, cancel_futures=exc_type is not None)
+
+
+def calibration_compute_executor_factory():
+    return CalibrationProcessPoolExecutor
+
+
 def hot_progress_root(output_root: Path, scratch_root: Path) -> Path:
     identity = hashlib.sha256(
         f"{output_root.resolve()}\0{scratch_root.resolve()}".encode("utf-8")
@@ -712,11 +783,9 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         materialized_day_limit=int(resources["materialized_day_limit"]),
         worker_internal_threads=int(resources["worker_internal_threads"]),
     )
-    kwargs: dict[str, object] = {}
-    if os.name == "posix":
-        kwargs["compute_executor_factory"] = partial(
-            ProcessPoolExecutor, mp_context=multiprocessing.get_context("fork")
-        )
+    kwargs: dict[str, object] = {
+        "compute_executor_factory": calibration_compute_executor_factory()
+    }
     scheduler = DailyScheduler(settings, **kwargs)
     spec_path = REPO_ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
     window_spec = load_formal_evaluation_specs(spec_path).factor_windows["open5m_v1"]
@@ -831,6 +900,11 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             "structural_collection_worker_seconds": collect_seconds,
             "all_worker_seconds": worker_seconds,
             "date_merge_and_write_seconds": merge_write_seconds,
+            "compute_process_start_method": (
+                "forkserver" if os.name == "posix" else "spawn"
+            ),
+            "compute_pool_backend": "multiprocessing_pool",
+            "compute_max_tasks_per_worker": CALIBRATION_MAX_TASKS_PER_WORKER,
         },
         "business_command_wall_seconds": total,
         "single_day_wall_limit_seconds": SINGLE_DAY_WALL_LIMIT_SECONDS,

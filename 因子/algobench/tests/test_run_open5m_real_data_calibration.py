@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from collections import Counter
 import importlib.util
 import json
+import os
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -273,3 +275,22 @@ def test_hot_progress_is_isolated_by_run_roots(tmp_path: Path) -> None:
     second = runner.hot_progress_root(tmp_path / "out-2", tmp_path / "scratch-2")
     assert first != second
     assert first.parent == second.parent
+
+
+def test_calibration_process_pool_recycles_workers_before_retained_rss_accumulates() -> None:
+    runner = _load()
+    factory = runner.calibration_compute_executor_factory()
+
+    with factory(max_workers=2) as executor:
+        expected_start_method = "forkserver" if runner.os.name == "posix" else "spawn"
+        assert executor.start_method == expected_start_method
+        assert executor.max_tasks_per_worker == 4
+        futures = [executor.submit(os.getpid) for _ in range(12)]
+        pids = [future.result(timeout=10) for future in futures]
+        failed = executor.submit(int, "not-an-integer")
+        with pytest.raises(ValueError):
+            failed.result(timeout=10)
+
+    assert len(pids) == 12
+    assert len(set(pids)) >= 3
+    assert max(Counter(pids).values()) <= 4
