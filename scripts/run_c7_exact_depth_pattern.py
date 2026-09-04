@@ -178,6 +178,55 @@ def _load_day_universe(day: str) -> tuple[str, ...]:
 _DAY_SOURCE_END = object()
 
 
+class _DirectDay:
+    """Stream the first non-prefetched day without an extra thread queue."""
+
+    def __init__(
+        self,
+        *,
+        day: str,
+        runtime: Mapping[str, object],
+        batch_codes: int,
+    ) -> None:
+        self.day = day
+        self._runtime = dict(runtime)
+        self._batch_codes = int(batch_codes)
+        self._universe = _load_day_universe(day)
+        self._plan = build_c7_query_plan(
+            day=day,
+            codes=self._universe,
+            table_parallelism=int(self._runtime["table_parallelism"]),
+            stream_query_shards_by_table={
+                str(key): int(value)
+                for key, value in dict(
+                    self._runtime["stream_query_shards_by_table"]
+                ).items()
+            },
+        )
+
+    def universe(self) -> tuple[str, ...]:
+        return self._universe
+
+    def batches(
+        self,
+    ) -> Iterator[tuple[tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame], ...]]:
+        pending: list[tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]] = []
+        for raw in iter_raw_day_by_code(
+            self._plan,
+            backend=str(self._runtime["parser_backend"]),
+            arrow_threads=int(self._runtime["parser_threads_per_query"]),
+        ):
+            pending.append((raw.order, raw.trade, raw.cancel))
+            if len(pending) >= self._batch_codes:
+                yield tuple(pending)
+                pending.clear()
+        if pending:
+            yield tuple(pending)
+
+    def close(self) -> None:
+        return None
+
+
 class _PrefetchedDay:
     """Bounded producer that overlaps one day's query with prior-day replay."""
 
@@ -629,7 +678,7 @@ def run_day(
     *, day: str, output_root: Path, config_path: Path,
     expected_revision: str,
     executor: ProcessPoolExecutor,
-    raw_source: _PrefetchedDay | None,
+    raw_source: _DirectDay | _PrefetchedDay | None,
     on_query_complete: Callable[[], None] | None = None,
     universe_codes: Sequence[str] | None = None,
 ) -> tuple[Path, list[StageMetric], dict[str, object]]:
@@ -764,6 +813,13 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             queue_batches=queue_batches,
         )
 
+    def direct_source_for(day: str) -> _DirectDay:
+        return _DirectDay(
+            day=day,
+            runtime=runtime,
+            batch_codes=batch_codes,
+        )
+
     with ProcessPoolExecutor(
         max_workers=replay_workers,
         mp_context=context,
@@ -800,7 +856,7 @@ def run(args: argparse.Namespace) -> dict[str, object]:
                     if source is None or source.day != day:
                         if source is not None:
                             source.close()
-                        source = source_for(day)
+                        source = direct_source_for(day)
                     universe_codes = None
 
                 def begin_next_query() -> None:
