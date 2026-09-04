@@ -387,6 +387,8 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             "last_shard": str(shard), "updated_at": datetime.now(timezone.utc).isoformat(),
         })
 
+    write_started = time.monotonic()
+    write_cpu_started = time.process_time()
     reduce_daily_shards(output_root=output_root, dates=dates)
     from render_c7_exact_depth_pattern_report import render_report
     render_report(run_root=output_root)
@@ -397,6 +399,16 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     ])
     (output_root / "quality").mkdir(exist_ok=True)
     quality.to_parquet(output_root / "quality/daily_quality.parquet", index=False)
+    all_metrics.append(
+        StageMetric(
+            stage_id="write_render_validate_hash",
+            wall_seconds=time.monotonic() - write_started,
+            cpu_seconds=time.process_time() - write_cpu_started,
+            peak_rss_bytes=psutil.Process().memory_info().rss,
+            input_rows=len(dates),
+            output_rows=7,
+        )
+    )
     performance = output_root / "performance"
     performance.mkdir(exist_ok=True)
     stage_frame = pd.DataFrame(asdict(metric) for metric in all_metrics)
