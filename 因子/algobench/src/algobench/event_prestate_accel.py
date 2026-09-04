@@ -178,6 +178,7 @@ def build_event_prestate_accelerated(
     output = _compiled_replay(
         kind,
         evidence,
+        np.ones(len(kind), dtype=np.bool_),
         seq,
         event_pos,
         ts_ns,
@@ -253,9 +254,12 @@ def build_event_prestate_with_depth_accelerated(
         | (4 if "cancel" in legs else 0)
         | (8 if "trade_ask" in legs else 0)
     )
+    geometry_replay = np.zeros(len(kind), dtype=np.bool_)
+    geometry_replay[block.replay_positions] = True
     output = _compiled_replay(
         kind,
         evidence,
+        geometry_replay,
         seq,
         event_pos,
         ts_ns,
@@ -676,6 +680,7 @@ if njit is not None:
 def _compiled_replay_impl(
     kind,
     evidence,
+    geometry_replay,
     seq,
     event_pos,
     ts_ns,
@@ -1005,7 +1010,7 @@ def _compiled_replay_impl(
         # Geometry consumes the same pre-event state before the book mutation.
         geometry_candidate = -1
         geometry_opponent_best = -1
-        if emit_geometry and kind[index] == 1:
+        if emit_geometry and geometry_replay[index] and kind[index] == 1:
             bslot = bid_slot[index]
             aslot = ask_slot[index]
             bid_exists = bslot >= 0 and exists[bslot]
@@ -1072,7 +1077,7 @@ def _compiled_replay_impl(
             submit_last_pos[slot] = event_pos[index]
             submit_best_bid[slot] = prices[best_bid_pos] if best_bid_pos >= 0 else -1
             submit_best_ask[slot] = prices[best_ask_pos] if best_ask_pos >= 0 else -1
-            if emit_geometry:
+            if emit_geometry and geometry_replay[index]:
                 best_bid_qty = bid_depth[best_bid_pos] if best_bid_pos >= 0 else 0
                 best_ask_qty = ask_depth[best_ask_pos] if best_ask_pos >= 0 else 0
                 geometry_scalar[slot, _GEOM_SUBMIT_SEQ] = seq[index]
@@ -1165,7 +1170,7 @@ def _compiled_replay_impl(
                 recent_tail += 1
                 recent_count += 1
                 recent_total += qty[index]
-            if emit_geometry:
+            if emit_geometry and geometry_replay[index]:
                 bslot = bid_slot[index]
                 aslot = ask_slot[index]
                 missing = not (
@@ -1204,7 +1209,7 @@ def _compiled_replay_impl(
         else:
             slot = order_slot[index]
             if slot >= 0 and exists[slot]:
-                if emit_geometry:
+                if emit_geometry and geometry_replay[index]:
                     before = lifecycle_remaining[slot]
                     if before <= 0 or qty[index] <= 0 or qty[index] > before:
                         lifecycle_anomaly[slot] = True

@@ -69,6 +69,9 @@ def _event_geometry_fixture():
             _event(40, "09:33:00.000", "order", order_id=4, qty=10, price_tick=101, side="B", ord_type="L"),
             _event(41, "09:33:00.010", "cancel", order_id=4, qty=10),
             _event(42, "09:33:00.020", "trade", bid_id=4, ask_id=900, qty=1, price_tick=101),
+            _event(50, "10:28:00.000", "order", order_id=950, qty=100, price_tick=101, side="S", ord_type="L"),
+            _event(51, "10:29:00.000", "order", order_id=5, qty=100, price_tick=101, side="B", ord_type="L"),
+            _event(52, "10:31:00.000", "trade", bid_id=5, ask_id=950, qty=100, price_tick=101),
         ]
     )
     return split_event_windows(canonicalize_event_block(events))
