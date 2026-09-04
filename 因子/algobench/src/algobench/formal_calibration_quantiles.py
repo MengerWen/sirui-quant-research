@@ -203,7 +203,19 @@ def right_continuous_quantiles(
         (probabilities_array < 0.0) | (probabilities_array > 1.0)
     ):
         raise ValueError("probabilities must be finite values in [0, 1]")
-    merged = _merge_equal(runs)
+    present = tuple(run for run in runs if run.eligible_observations > 0)
+    if len(present) == 1:
+        run = present[0]
+        total = run.total_weight
+        if total <= 0.0:
+            raise ValueError("support run has no positive total weight")
+        merged = WeightedSupportRun(
+            run.values,
+            run.weights / total,
+            run.eligible_observations,
+        )
+    else:
+        merged = _merge_equal(present)
     if merged.eligible_observations == 0:
         raise ValueError("exact quantiles require at least one eligible observation")
     cumulative = np.empty_like(merged.weights, dtype=np.float64)

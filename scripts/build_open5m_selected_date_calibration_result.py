@@ -284,22 +284,11 @@ def _depth_statistics(
     *,
     include_stock_scales: bool,
 ) -> dict[str, object]:
-    stock_runs: dict[str, list[WeightedSupportRun]] = defaultdict(list)
     metadata_by_stock: dict[str, dict[str, object]] = {}
-    group_day_runs: dict[str, dict[str, list[WeightedSupportRun]]] = {
-        level: defaultdict(list)
-        for level in (
-            "exchange_board_liquidity",
-            "exchange_board",
-            "exchange",
-            "global",
-        )
-    }
-    group_stock_days: Counter[tuple[str, str]] = Counter()
     for row in rows:
-        pack, selected = _selected_runs(
-            Path(row["pack_path"]), support_id, kinds=("stock",)
-        )
+        pack, selected = _selected_runs(Path(row["pack_path"]), support_id, kinds=())
+        if selected:
+            raise AssertionError("metadata-only depth scan materialized supports")
         stock_metadata = pack.get("stock_metadata")
         if not isinstance(stock_metadata, Mapping):
             raise ValueError("day pack stock metadata is missing")
@@ -310,57 +299,90 @@ def _depth_statistics(
             previous = metadata_by_stock.setdefault(str(code), normalized)
             if previous != normalized:
                 raise ValueError(f"stock grouping metadata changed across selected dates: {code}")
-        by_level: dict[str, dict[str, list[WeightedSupportRun]]] = {
-            level: defaultdict(list) for level in group_day_runs
-        }
-        seen_codes: set[str] = set()
-        for _, code, run in selected:
-            if code in seen_codes:
-                raise ValueError(f"duplicate stock support within day: {support_id}/{code}")
-            seen_codes.add(code)
-            metadata = stock_metadata.get(code)
-            if not isinstance(metadata, Mapping):
-                raise ValueError(f"stock support has no grouping metadata: {code}")
-            if include_stock_scales:
-                stock_runs[code].append(run)
-            for level, key in _group_keys(metadata).items():
-                by_level[level][key].append(run)
-                group_stock_days[(level, key)] += 1
-        for level, groups in by_level.items():
-            for key, runs in groups.items():
-                group_day_runs[level][key].append(merge_equal_stock_days(runs))
 
     stock_scales: dict[str, float] = {}
     stock_quality: dict[str, dict[str, object]] = {}
-    for code, runs in sorted(stock_runs.items()):
-        merged = merge_equal_dates(runs)
-        stock_scales[code] = _quantile(merged, 0.5)
-        stock_quality[code] = {
-            "eligible_stock_days": len(runs),
-            "eligible_observations": merged.eligible_observations,
-            "support_count": len(merged.values),
-            "merged_support_sha256": day_runner._support_array_sha256(
-                merged.values, merged.weights
-            ),
-        }
-
-    group_scales: dict[str, dict[str, float]] = {}
-    group_quality: dict[str, dict[str, dict[str, object]]] = {}
-    for level, groups in group_day_runs.items():
-        group_scales[level] = {}
-        group_quality[level] = {}
-        for key, runs in sorted(groups.items()):
+    if include_stock_scales:
+        stock_runs: dict[str, list[WeightedSupportRun]] = defaultdict(list)
+        for row in rows:
+            _, selected = _selected_runs(
+                Path(row["pack_path"]), support_id, kinds=("stock",)
+            )
+            seen_codes: set[str] = set()
+            for _, code, run in selected:
+                if code in seen_codes:
+                    raise ValueError(
+                        f"duplicate stock support within day: {support_id}/{code}"
+                    )
+                seen_codes.add(code)
+                if code not in metadata_by_stock:
+                    raise ValueError(f"stock support has no grouping metadata: {code}")
+                stock_runs[code].append(run)
+        for code, runs in sorted(stock_runs.items()):
             merged = merge_equal_dates(runs)
-            group_scales[level][key] = _quantile(merged, 0.5)
-            group_quality[level][key] = {
-                "eligible_dates": len(runs),
-                "eligible_stock_days": group_stock_days[(level, key)],
+            stock_scales[code] = _quantile(merged, 0.5)
+            stock_quality[code] = {
+                "eligible_stock_days": len(runs),
                 "eligible_observations": merged.eligible_observations,
                 "support_count": len(merged.values),
                 "merged_support_sha256": day_runner._support_array_sha256(
                     merged.values, merged.weights
                 ),
             }
+            del merged
+        del stock_runs
+        gc.collect()
+
+    group_scales: dict[str, dict[str, float]] = {}
+    group_quality: dict[str, dict[str, dict[str, object]]] = {}
+    for level in (
+        "exchange_board_liquidity",
+        "exchange_board",
+        "exchange",
+        "global",
+    ):
+        group_day_runs: dict[str, list[WeightedSupportRun]] = defaultdict(list)
+        group_stock_days: Counter[str] = Counter()
+        for row in rows:
+            pack, selected = _selected_runs(
+                Path(row["pack_path"]), support_id, kinds=("stock",)
+            )
+            stock_metadata = pack.get("stock_metadata")
+            if not isinstance(stock_metadata, Mapping):
+                raise ValueError("day pack stock metadata is missing")
+            by_group: dict[str, list[WeightedSupportRun]] = defaultdict(list)
+            seen_codes: set[str] = set()
+            for _, code, run in selected:
+                if code in seen_codes:
+                    raise ValueError(
+                        f"duplicate stock support within day: {support_id}/{code}"
+                    )
+                seen_codes.add(code)
+                metadata = stock_metadata.get(code)
+                if not isinstance(metadata, Mapping):
+                    raise ValueError(f"stock support has no grouping metadata: {code}")
+                key = _group_keys(metadata)[level]
+                by_group[key].append(run)
+                group_stock_days[key] += 1
+            for key, runs in by_group.items():
+                group_day_runs[key].append(merge_equal_stock_days(runs))
+        group_scales[level] = {}
+        group_quality[level] = {}
+        for key, runs in sorted(group_day_runs.items()):
+            merged = merge_equal_dates(runs)
+            group_scales[level][key] = _quantile(merged, 0.5)
+            group_quality[level][key] = {
+                "eligible_dates": len(runs),
+                "eligible_stock_days": group_stock_days[key],
+                "eligible_observations": merged.eligible_observations,
+                "support_count": len(merged.values),
+                "merged_support_sha256": day_runner._support_array_sha256(
+                    merged.values, merged.weights
+                ),
+            }
+            del merged
+        del group_day_runs
+        gc.collect()
     return {
         "stock_scales": stock_scales,
         "stock_quality": stock_quality,
