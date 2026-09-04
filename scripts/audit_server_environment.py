@@ -151,6 +151,7 @@ def audit(repo_root: Path, *, expected_index_url: str) -> dict[str, Any]:
         errors.append("torch_runtime")
 
     requirement_paths = [
+        repo_root / "requirements/server-py314.lock",
         repo_root / "requirements/server-py314.in",
         repo_root / "requirements/server.in",
         repo_root / "requirements/intraday-ml-py314.in",

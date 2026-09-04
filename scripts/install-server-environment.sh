@@ -8,7 +8,7 @@ export SIRUI_VENV="${SIRUI_VENV:-${HOME}/hdd-store/.venvs/sirui}"
 source "${SCRIPT_DIR}/server-env.sh"
 
 PYTHON="${SIRUI_VENV}/bin/python"
-REQUIREMENTS="${REPO_ROOT}/requirements/server-py314.in"
+REQUIREMENTS="${REPO_ROOT}/requirements/server-py314.lock"
 INDEX_URL="${SIRUI_PIP_INDEX_URL}"
 REVISION="$(git -C "${REPO_ROOT}" rev-parse HEAD)"
 EVIDENCE_ROOT="${SIRUI_ENV_EVIDENCE_ROOT:-${SIRUI_OUTPUT_ROOT}/environment/shared-py314/${REVISION}}"
@@ -100,6 +100,7 @@ done
   --expected-index-url "${INDEX_URL}" \
   --output "${EVIDENCE_ROOT}/ENVIRONMENT_AUDIT.json"
 sha256sum \
+  "${REPO_ROOT}/requirements/server-py314.lock" \
   "${REPO_ROOT}/requirements/server-py314.in" \
   "${REPO_ROOT}/requirements/server.in" \
   "${REPO_ROOT}/requirements/intraday-ml-py314.in" \

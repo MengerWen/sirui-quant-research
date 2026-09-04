@@ -44,6 +44,15 @@ def test_shared_server_requirements_use_only_external_index_argument_and_pin_ml(
     } <= ml
     shared = set(_requirements("server-py314.in"))
     assert {"-r server.in", "-r intraday-ml-py314.in"} <= shared
+    locked = _requirements("server-py314.lock")
+    assert len(locked) == 107
+    assert len({item.casefold().split("==", 1)[0] for item in locked}) == 107
+    assert {
+        "cuda-pathfinder==1.6.0",
+        "orjson==3.11.9",
+        "torch==2.13.0",
+        "xgboost-cpu==3.4.0",
+    } <= set(locked)
 
 
 def test_subproject_metadata_declares_direct_runtime_imports() -> None:
@@ -81,6 +90,7 @@ def test_server_installer_is_shared_locked_tsinghua_only_and_audited() -> None:
     assert "--editable" in installer
     assert "audit_server_environment.py" in installer
     assert "SERVER_ENVIRONMENT.lock" in installer
+    assert 'requirements/server-py314.lock' in installer
     assert "PIP_INSPECT.json" in installer and "SHA256SUMS" in installer
 
 
