@@ -40,8 +40,8 @@ from algobench.event_prestate import (  # noqa: E402
     build_event_prestate,
 )
 from algobench.event_prestate_accel import (  # noqa: E402
-    attach_lagged_opponent_depth_accelerated,
     build_event_prestate_with_depth_accelerated,
+    count_lagged_opponent_depth_accelerated,
 )
 from algobench.event_windows import split_event_windows  # noqa: E402
 from algobench.execution_geometry_pattern import (  # noqa: E402
@@ -216,11 +216,12 @@ def build_lagged_match_counts(geometry: pd.DataFrame) -> pd.DataFrame:
 def _build_code_geometry(
     raw_frames: tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame],
     *, day: str, window_spec: object,
-) -> tuple[pd.DataFrame, dict[str, float | int]]:
+) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, float | int]]:
     parse_started = time.monotonic()
     events = build_event_stream(*raw_frames)
     parse_seconds = time.monotonic() - parse_started
     geometry_parts: list[pd.DataFrame] = []
+    lag_parts: list[pd.DataFrame] = []
     prestate_seconds = 0.0
     geometry_seconds = 0.0
     for _, channel_events in events.groupby("channel_no", sort=False, observed=True):
@@ -249,18 +250,23 @@ def _build_code_geometry(
         started = time.monotonic()
         geometry = classify_execution_geometry_events(windows, prestate)
         if not geometry.empty:
+            joint = _joint(geometry)
             if accelerated is None:
                 geometry = attach_lagged_opponent_depth(
                     geometry, checkpoints, offsets_ms=LAG_OFFSETS_MS
                 )
+                lag_parts.append(build_lagged_match_counts(geometry))
             else:
-                geometry = attach_lagged_opponent_depth_accelerated(
-                    geometry, checkpoints, offsets_ms=LAG_OFFSETS_MS
-                )
+                lag_parts.append(count_lagged_opponent_depth_accelerated(
+                    joint,
+                    checkpoints,
+                    offsets_ms=LAG_OFFSETS_MS,
+                ))
             geometry_parts.append(geometry)
         geometry_seconds += time.monotonic() - started
     geometry = pd.concat(geometry_parts, ignore_index=True) if geometry_parts else pd.DataFrame()
-    return geometry, {
+    lagged = _pool_lag_tables(lag_parts) if lag_parts else pd.DataFrame()
+    return geometry, lagged, {
         "parse_seconds": parse_seconds,
         "prestate_seconds": prestate_seconds,
         "geometry_seconds": geometry_seconds,
@@ -268,13 +274,21 @@ def _build_code_geometry(
     }
 
 
-def _build_sparse_tables(geometry: pd.DataFrame) -> dict[str, pd.DataFrame]:
+def _build_sparse_tables(
+    geometry: pd.DataFrame,
+    *,
+    lagged_counts: pd.DataFrame | None = None,
+) -> dict[str, pd.DataFrame]:
     """Reduce one in-memory geometry block before crossing a process boundary."""
 
     return {
         "joint_counts.parquet": build_joint_relation_execution(geometry),
         "qty_frequency_exact.parquet": build_exact_quantity_frequencies(geometry),
-        "lagged_match_counts.parquet": build_lagged_match_counts(geometry),
+        "lagged_match_counts.parquet": (
+            build_lagged_match_counts(geometry)
+            if lagged_counts is None
+            else lagged_counts
+        ),
         "order_type_price_reach.parquet": build_order_type_price_reach_table(geometry),
     }
 
@@ -288,6 +302,7 @@ def _build_batch_sparse_tables(
     """Pool a bounded stock batch before returning sufficient statistics."""
 
     geometry_parts: list[pd.DataFrame] = []
+    lag_parts: list[pd.DataFrame] = []
     totals: dict[str, float | int] = {
         "parse_seconds": 0.0,
         "prestate_seconds": 0.0,
@@ -296,7 +311,7 @@ def _build_batch_sparse_tables(
         "geometry_rows": 0,
     }
     for raw_frames in raw_batch:
-        geometry, metrics = _build_code_geometry(
+        geometry, lagged, metrics = _build_code_geometry(
             raw_frames,
             day=day,
             window_spec=window_spec,
@@ -309,13 +324,20 @@ def _build_batch_sparse_tables(
         if not geometry.empty:
             geometry_parts.append(geometry)
             totals["geometry_rows"] += len(geometry)
+        if not lagged.empty:
+            lag_parts.append(lagged)
     geometry = (
         pd.concat(geometry_parts, ignore_index=True)
         if geometry_parts
         else pd.DataFrame()
     )
     aggregate_started = time.monotonic()
-    tables = _build_sparse_tables(geometry) if not geometry.empty else {}
+    lagged = _pool_lag_tables(lag_parts) if lag_parts else pd.DataFrame()
+    tables = (
+        _build_sparse_tables(geometry, lagged_counts=lagged)
+        if not geometry.empty
+        else {}
+    )
     totals["aggregate_seconds"] = time.monotonic() - aggregate_started
     return tables, totals
 
@@ -332,6 +354,22 @@ def _pooled_mass(
         denominator.to_numpy(dtype=float),
         out=np.zeros(len(result), dtype=float),
         where=denominator.to_numpy(dtype=float) != 0,
+    )
+    return result
+
+
+def _pool_lag_tables(parts: Sequence[pd.DataFrame]) -> pd.DataFrame:
+    raw = pd.concat(parts, ignore_index=True)
+    keys = ["offset_ms", "is_future_descriptive"]
+    values = [column for column in raw if column.endswith("_orders")]
+    result = raw.groupby(keys, as_index=False)[values].sum()
+    for column in values:
+        result[column] = result[column].astype("int64")
+    result["exact_qty_match_mass"] = np.divide(
+        result["exact_qty_match_orders"],
+        result["observable_orders"],
+        out=np.zeros(len(result), dtype=float),
+        where=result["observable_orders"].ne(0),
     )
     return result
 
@@ -380,18 +418,7 @@ def _combine_sparse_tables(
     ).reset_index(drop=True)
     qty["qty_rank"] = qty.groupby(qty_keys[:-1]).cumcount().add(1).astype("int64")
 
-    lag_raw = pd.concat(collected["lagged_match_counts.parquet"], ignore_index=True)
-    lag_keys = ["offset_ms", "is_future_descriptive"]
-    lag_values = [column for column in lag_raw if column.endswith("_orders")]
-    lag = lag_raw.groupby(lag_keys, as_index=False)[lag_values].sum()
-    for column in lag_values:
-        lag[column] = lag[column].astype("int64")
-    lag["exact_qty_match_mass"] = np.divide(
-        lag["exact_qty_match_orders"],
-        lag["observable_orders"],
-        out=np.zeros(len(lag), dtype=float),
-        where=lag["observable_orders"].ne(0),
-    )
+    lag = _pool_lag_tables(collected["lagged_match_counts.parquet"])
 
     reach_raw = pd.concat(
         collected["order_type_price_reach.parquet"], ignore_index=True

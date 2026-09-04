@@ -10,6 +10,7 @@ from algobench.event_prestate import (
 from algobench.event_prestate_accel import (
     attach_lagged_opponent_depth_accelerated,
     build_event_prestate_with_depth_accelerated,
+    count_lagged_opponent_depth_accelerated,
 )
 from algobench.event_windows import canonicalize_event_block, split_event_windows
 
@@ -171,3 +172,18 @@ def test_one_pass_compact_checkpoints_match_dataframe_reference() -> None:
         if column.startswith("opponent_") or column.startswith("lag_")
     ]
     pd.testing.assert_frame_equal(actual[lag_columns], expected[lag_columns])
+    counts = count_lagged_opponent_depth_accelerated(
+        orders,
+        compact,
+        offsets_ms=offsets,
+    ).set_index("offset_ms")
+    for offset in offsets:
+        token = f"lag_{'m' if offset < 0 else 'p' if offset > 0 else 'z'}{abs(offset)}ms"
+        observable = expected[f"lag_observable_{token}"].astype(bool)
+        q = expected.loc[observable, "submit_qty"]
+        d = expected.loc[observable, f"opponent_best_qty_{token}"]
+        assert counts.loc[offset, "eligible_orders"] == len(expected)
+        assert counts.loc[offset, "observable_orders"] == int(observable.sum())
+        assert counts.loc[offset, "q_lt_d_orders"] == int((q < d).sum())
+        assert counts.loc[offset, "q_eq_d_orders"] == int((q == d).sum())
+        assert counts.loc[offset, "q_gt_d_orders"] == int((q > d).sum())

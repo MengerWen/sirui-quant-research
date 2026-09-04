@@ -342,6 +342,91 @@ def attach_lagged_opponent_depth_accelerated(
     return result
 
 
+def count_lagged_opponent_depth_accelerated(
+    orders: pd.DataFrame,
+    checkpoints: CompactDepthCheckpoints,
+    *,
+    offsets_ms: tuple[int, ...],
+) -> pd.DataFrame:
+    """Count exact lagged depth relations without materialising lag columns."""
+
+    offsets = tuple(dict.fromkeys(int(value) for value in offsets_ms))
+    if not offsets:
+        raise ValueError("offsets_ms cannot be empty")
+    seq_column = "submit_seq" if "submit_seq" in orders else "seq"
+    required = {"side", "submit_ts", "submit_qty", seq_column}
+    missing = sorted(required.difference(orders.columns))
+    if missing:
+        raise ValueError(f"orders are missing required columns: {missing}")
+    checkpoint_ts = np.asarray(checkpoints.ts_ns, dtype=np.int64)
+    checkpoint_seq = np.asarray(checkpoints.seq, dtype=np.int64)
+    values = np.asarray(checkpoints.values, dtype=np.int64)
+    if values.shape != (len(checkpoint_ts), 6) or len(checkpoint_seq) != len(
+        checkpoint_ts
+    ):
+        raise ValueError("compact depth checkpoint arrays are misaligned")
+    order_ts = (
+        pd.to_datetime(orders["submit_ts"])
+        .to_numpy(dtype="datetime64[ns]")
+        .astype(np.int64)
+    )
+    order_seq = pd.to_numeric(orders[seq_column]).to_numpy(dtype=np.int64)
+    quantities = pd.to_numeric(orders["submit_qty"]).to_numpy(dtype=np.int64)
+    sides = orders["side"].astype(str).str.upper().to_numpy()
+    buy = sides == "B"
+    sell = sides == "S"
+    valid_side = buy | sell
+    rows: list[dict[str, object]] = []
+    for offset in offsets:
+        if offset == 0:
+            starts = np.searchsorted(checkpoint_ts, order_ts, side="left")
+            ends = np.searchsorted(checkpoint_ts, order_ts, side="right")
+            source = starts - 1
+            for position in np.flatnonzero(ends > starts):
+                start = int(starts[position])
+                end = int(ends[position])
+                within = np.searchsorted(
+                    checkpoint_seq[start:end],
+                    order_seq[position],
+                    side="left",
+                )
+                source[position] = start + within - 1
+        else:
+            source = np.searchsorted(
+                checkpoint_ts,
+                order_ts + int(offset) * 1_000_000,
+                side="right",
+            ) - 1
+        valid = (source >= 0) & valid_side
+        safe_source = np.maximum(source, 0)
+        depth = np.where(
+            buy,
+            values[safe_source, 4],
+            values[safe_source, 1],
+        )
+        observable = valid & (depth > 0)
+        q = quantities[observable]
+        d = depth[observable]
+        observable_count = int(np.count_nonzero(observable))
+        equal = int(np.count_nonzero(q == d))
+        rows.append(
+            {
+                "offset_ms": int(offset),
+                "is_future_descriptive": bool(offset > 0),
+                "eligible_orders": int(len(orders)),
+                "observable_orders": observable_count,
+                "exact_qty_match_orders": equal,
+                "q_lt_d_orders": int(np.count_nonzero(q < d)),
+                "q_eq_d_orders": equal,
+                "q_gt_d_orders": int(np.count_nonzero(q > d)),
+                "exact_qty_match_mass": (
+                    equal / observable_count if observable_count else 0.0
+                ),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 def _prepare_inputs(
     windows: EventWindows,
     events: pd.DataFrame,
