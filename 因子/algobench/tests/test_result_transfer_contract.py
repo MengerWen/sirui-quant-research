@@ -14,6 +14,14 @@ assert SPEC is not None and SPEC.loader is not None
 contract = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(contract)
 
+TRANSFER_SCRIPT_PATH = REPO_ROOT / "scripts" / "transfer_wangly_result.py"
+TRANSFER_SPEC = importlib.util.spec_from_file_location(
+    "transfer_wangly_result", TRANSFER_SCRIPT_PATH
+)
+assert TRANSFER_SPEC is not None and TRANSFER_SPEC.loader is not None
+transfer = importlib.util.module_from_spec(TRANSFER_SPEC)
+TRANSFER_SPEC.loader.exec_module(transfer)
+
 
 def _published_run(tmp_path: Path) -> Path:
     source = tmp_path / "source" / "canary-001"
@@ -117,3 +125,22 @@ def test_verify_rejects_symbolic_link_control_file(tmp_path: Path) -> None:
         contract.verify(target, write_marker=True)
 
     assert not (target / contract.TARGET_MARKER_NAME).exists()
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "", "/absolute", "../escape", "a/../escape", "a//b", "a/./b",
+        "a\\b", "a/", "a\nb",
+    ],
+)
+def test_transfer_rejects_unsafe_or_noncanonical_run_paths(value: str) -> None:
+    with pytest.raises(transfer.TransferError):
+        transfer._validate_relative_run(value)
+
+
+def test_transfer_accepts_nested_ascii_run_path() -> None:
+    assert (
+        transfer._validate_relative_run("project/2026-09-04-run_01").as_posix()
+        == "project/2026-09-04-run_01"
+    )
