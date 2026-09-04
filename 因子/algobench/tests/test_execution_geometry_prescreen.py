@@ -6,6 +6,7 @@ import pandas as pd
 from algobench.execution_geometry_prescreen import (
     classify_execution_geometry,
     classify_execution_geometry_events,
+    classify_price_reach,
     execution_geometry_coverage,
     local_repair_null,
     local_repair_null_histograms,
@@ -96,6 +97,8 @@ def _fixtures() -> tuple[pd.DataFrame, pd.DataFrame]:
                 ]
             ),
             "side": ["B", "B", "B", "S"],
+            "ord_type": ["L", "L", "L", "L"],
+            "submit_price_tick": [101, 101, 102, 99],
             "submit_qty": [100, 80, 150, 100],
             "observable_for_lifecycle": [True, True, True, True],
             "trade_events": [
@@ -115,6 +118,7 @@ def _fixtures() -> tuple[pd.DataFrame, pd.DataFrame]:
             "best_ask_tick_pre": [101, 101, 101, 101],
             "opponent_best_qty_pre": [100, 100, 100, 100],
             "pre_state_complete_pre": [True, True, True, False],
+            "opponent_second_price_tick_pre": [102, 102, 102, 98],
         }
     )
     return lifecycle, prestate
@@ -243,3 +247,58 @@ def test_execution_geometry_reports_depletion_penetration_and_direction_coverage
         "sell_decidable_orders": 0,
         "decidable_coverage": 0.75,
     }
+
+
+def test_geometry_emits_ord_type_submit_price_and_int_quantity_relation() -> None:
+    lifecycle, prestate = _fixtures()
+    result = classify_execution_geometry(lifecycle, prestate)
+    assert result["ord_type"].tolist() == ["L", "L", "L", "L"]
+    assert result["submit_price_tick"].tolist() == [101, 101, 102, 99]
+    assert result["q_relation"].tolist() == ["Q=D", "Q<D", "Q>D", "indeterminate"]
+
+
+def test_limit_order_reaching_only_best_is_best_only() -> None:
+    assert classify_price_reach(
+        side="B", ord_type="L", submit_price_tick=101,
+        opponent_best_price_tick=101, opponent_second_price_tick=102,
+    ) == "best_only"
+
+
+def test_limit_order_reaching_second_level_is_second_or_deeper() -> None:
+    assert classify_price_reach(
+        side="S", ord_type="L", submit_price_tick=98,
+        opponent_best_price_tick=99, opponent_second_price_tick=98,
+    ) == "second_or_deeper"
+
+
+def test_market_order_type_reach_uses_szse_semantics() -> None:
+    assert classify_price_reach(
+        side="B", ord_type="M", submit_price_tick=0,
+        opponent_best_price_tick=101, opponent_second_price_tick=102,
+    ) == "second_or_deeper"
+    assert classify_price_reach(
+        side="B", ord_type="U", submit_price_tick=0,
+        opponent_best_price_tick=101, opponent_second_price_tick=102,
+    ) == "unknown"
+
+
+def test_absent_second_level_is_not_classified_as_best_only() -> None:
+    assert classify_price_reach(
+        side="B", ord_type="L", submit_price_tick=101,
+        opponent_best_price_tick=101, opponent_second_price_tick=pd.NA,
+    ) == "second_level_absent"
+
+
+def test_q_equals_d_full_fill_is_exact_depletion() -> None:
+    lifecycle, prestate = _fixtures()
+    result = classify_execution_geometry(lifecycle.iloc[[0]], prestate.iloc[[0]])
+    assert result.loc[0, "geometry_status"] == "exact_best_depletion"
+
+
+def test_q_greater_d_can_be_exact_depletion_without_penetration() -> None:
+    lifecycle, prestate = _fixtures()
+    lifecycle = lifecycle.iloc[[0]].copy()
+    lifecycle["submit_qty"] = 150
+    result = classify_execution_geometry(lifecycle, prestate.iloc[[0]])
+    assert result.loc[0, "q_relation"] == "Q>D"
+    assert result.loc[0, "geometry_status"] == "exact_best_depletion"
