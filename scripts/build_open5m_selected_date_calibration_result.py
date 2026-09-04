@@ -147,6 +147,7 @@ def validate_daily_manifest(
     expected_dates: Sequence[str],
     expected_revision: str,
     expected_dates_sha256: str,
+    compatible_day_pack_revisions: Sequence[str] = (),
 ) -> tuple[dict[str, object], list[dict[str, object]]]:
     root = output_root.resolve()
     manifest = _load_mapping(root / "daily_supports" / "manifest.json", "daily manifest")
@@ -159,6 +160,9 @@ def validate_daily_manifest(
     files = manifest.get("files")
     if not isinstance(files, list) or len(files) != len(expected_dates):
         raise ValueError("daily manifest does not contain one pack per selected date")
+    authorized_revisions = frozenset(
+        (expected_revision, *compatible_day_pack_revisions)
+    )
     rows: list[dict[str, object]] = []
     seen: set[str] = set()
     for expected_date, raw_row in zip(expected_dates, files, strict=True):
@@ -186,7 +190,7 @@ def validate_daily_manifest(
         identity = {
             field: receipt[field] for field in day_runner.RESUME_IDENTITY_FIELDS
         }
-        if identity["business_revision"] != expected_revision:
+        if identity["business_revision"] not in authorized_revisions:
             raise ValueError(f"day pack revision mismatch: {expected_date}")
         if receipt.get("selected_dates_sha256") != expected_dates_sha256:
             raise ValueError(f"day pack selected-date identity mismatch: {expected_date}")
@@ -407,6 +411,7 @@ def build_selected_date_bundle(
     expected_dates: Sequence[str],
     expected_revision: str,
     expected_dates_sha256: str,
+    compatible_day_pack_revisions: Sequence[str] = (),
 ) -> tuple[dict[str, object], dict[str, object]]:
     root = output_root.resolve()
     manifest, rows = validate_daily_manifest(
@@ -414,6 +419,7 @@ def build_selected_date_bundle(
         expected_dates=expected_dates,
         expected_revision=expected_revision,
         expected_dates_sha256=expected_dates_sha256,
+        compatible_day_pack_revisions=compatible_day_pack_revisions,
     )
     quantile_probabilities = {
         "f16.queue_improvement_ratio": (0.5,),
@@ -609,12 +615,21 @@ def build_selected_date_bundle(
     universe_hashes = {
         str(row["date"]): str(row["receipt"]["universe_hash"]) for row in rows
     }
+    source_revisions = {
+        str(row["date"]): str(row["receipt"]["business_revision"]) for row in rows
+    }
+    source_revision_counts = dict(sorted(Counter(source_revisions.values()).items()))
     bundle: dict[str, object] = {
         "schema_version": BUNDLE_SCHEMA_VERSION,
         "calibration_status": "complete",
         "calibration_scope": "L1_market_regime_selected_200_dates",
         "source_period": ["2024-01-02", "2026-06-30"],
         "business_revision": expected_revision,
+        "authorized_compatible_day_pack_revisions": sorted(
+            set(compatible_day_pack_revisions)
+        ),
+        "source_day_pack_revision_by_date": source_revisions,
+        "source_day_pack_revision_counts": source_revision_counts,
         "r29_numerical_kernel_revision": "f983496e0f60ae4045495ee386692ae54a0fae06",
         "dates": list(expected_dates),
         "selected_date_count": len(expected_dates),
@@ -644,6 +659,9 @@ def build_selected_date_bundle(
             "selected_dates_exact_and_unique": len(expected_dates) == len(set(expected_dates)),
             "no_out_of_scope_dates": tuple(universe_hashes) == tuple(expected_dates),
             "all_day_packs_verified": len(rows) == len(expected_dates),
+            "all_day_pack_revisions_authorized": set(source_revisions.values()).issubset(
+                {expected_revision, *compatible_day_pack_revisions}
+            ),
             "daily_universe_hashes_kept_separate": len(universe_hashes) == len(expected_dates),
             "exact_nine_parameter_groups": tuple(groups) == PARAMETER_GROUP_IDS,
             "all_required_supports_nonempty": nonempty_supports == set(SUPPORT_IDS),

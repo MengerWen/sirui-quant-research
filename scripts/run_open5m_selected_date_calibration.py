@@ -236,15 +236,17 @@ def _manifest_row(output_root: Path, day: str) -> dict[str, object]:
         "receipt_sha256": _sha256_file(receipt_path),
         "input_receipt_sha256": _sha256_file(input_receipt_path),
         "universe_hash": receipt["universe_hash"],
+        "source_business_revision": receipt["business_revision"],
     }
 
 
-def _validate_completed_day(
+def validate_completed_day(
     *,
     output_root: Path,
     day: str,
     expected_identity: Mapping[str, object],
     selected_dates_sha256: str,
+    compatible_day_pack_revisions: Sequence[str] = (),
 ) -> dict[str, object] | None:
     date_root = output_root / "daily_supports" / f"date={day}"
     pack_path = date_root / "day_pack.arrow"
@@ -255,18 +257,28 @@ def _validate_completed_day(
         receipt = _load_mapping(receipt_path, "day receipt")
         input_receipt = _load_mapping(input_receipt_path, "input receipt")
         summary = _load_mapping(day_summary_path, "day summary")
+        source_revision = receipt.get("business_revision")
+        if source_revision not in {
+            expected_identity["business_revision"],
+            *compatible_day_pack_revisions,
+        }:
+            return None
+        source_identity = {
+            **expected_identity,
+            "business_revision": source_revision,
+        }
         if receipt.get("selected_dates_sha256") != selected_dates_sha256:
             return None
         if receipt.get("input_receipt_sha256") != _sha256_file(input_receipt_path):
             return None
-        if any(input_receipt.get(key) != value for key, value in expected_identity.items()):
+        if any(input_receipt.get(key) != value for key, value in source_identity.items()):
             return None
-        if summary.get("status") != "complete" or summary.get("business_revision") != expected_identity["business_revision"]:
+        if summary.get("status") != "complete" or summary.get("business_revision") != source_revision:
             return None
         if day_runner.load_reusable_day_pack(
             pack_path,
             receipt_path,
-            expected_identity=expected_identity,
+            expected_identity=source_identity,
             materialize=False,
         ) is None:
             return None
@@ -290,6 +302,17 @@ def _write_manifest(
         "daily_universe_hashes": {
             day: rows_by_date[day]["universe_hash"] for day in completed
         },
+        "source_business_revision_by_date": {
+            day: rows_by_date[day]["source_business_revision"] for day in completed
+        },
+        "source_business_revision_counts": dict(
+            sorted(
+                Counter(
+                    str(rows_by_date[day]["source_business_revision"])
+                    for day in completed
+                ).items()
+            )
+        ),
     }
     atomic_write_json(output_root / "daily_supports" / "manifest.json", manifest)
     return manifest
@@ -492,6 +515,13 @@ def _summarize_run(
         "status": "complete",
         "business_exit_code": 0,
         "business_revision": revision,
+        "source_day_pack_revision_counts": dict(
+            sorted(Counter(str(row["business_revision"]) for row in summaries).items())
+        ),
+        "source_day_pack_revision_by_date": {
+            day: str(row["business_revision"])
+            for day, row in zip(dates, summaries, strict=True)
+        },
         "calibration_scope": "L1_market_regime_selected_200_dates",
         "selected_dates_sha256": selected_dates_sha256,
         "completed_date_count": len(dates),
@@ -572,6 +602,9 @@ def run(args: argparse.Namespace) -> int:
             "schema_version": "open5m-structural-calibration-selected-run-identity-v1",
             "mode": MODE,
             "business_revision": args.expected_revision,
+            "authorized_compatible_day_pack_revisions": sorted(
+                set(args.compatible_day_pack_revision)
+            ),
             "r29_numerical_kernel_revision": "f983496e0f60ae4045495ee386692ae54a0fae06",
             "config_path": str(config_path),
             "config_sha256": _sha256_file(config_path),
@@ -594,11 +627,12 @@ def run(args: argparse.Namespace) -> int:
             revision=args.expected_revision,
         )
         expected_by_date[day] = (identity, metadata)
-        row = _validate_completed_day(
+        row = validate_completed_day(
             output_root=output_root,
             day=day,
             expected_identity=identity,
             selected_dates_sha256=args.expected_dates_sha256,
+            compatible_day_pack_revisions=args.compatible_day_pack_revision,
         )
         if row is not None:
             rows_by_date[day] = row
@@ -742,12 +776,14 @@ def run(args: argparse.Namespace) -> int:
         expected_dates=dates,
         expected_revision=args.expected_revision,
         expected_dates_sha256=args.expected_dates_sha256,
+        compatible_day_pack_revisions=args.compatible_day_pack_revision,
     )
     second_bundle, second_correctness = result_builder.build_selected_date_bundle(
         output_root=output_root,
         expected_dates=dates,
         expected_revision=args.expected_revision,
         expected_dates_sha256=args.expected_dates_sha256,
+        compatible_day_pack_revisions=args.compatible_day_pack_revision,
     )
     first_bytes = result_builder.canonical_bytes(first_bundle)
     second_bytes = result_builder.canonical_bytes(second_bundle)
@@ -797,6 +833,12 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--scratch-root", type=Path, required=True)
     parser.add_argument("--expected-revision", required=True)
+    parser.add_argument(
+        "--compatible-day-pack-revision",
+        action="append",
+        default=[],
+        help="explicitly authorize a prior revision as a verified day-pack source",
+    )
     parser.add_argument("--progress-path", type=Path, required=True)
     parser.add_argument("--max-day-attempts", type=int, default=2)
     parser.add_argument("--mode", choices=(MODE,), required=True)

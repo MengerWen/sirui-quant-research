@@ -45,9 +45,15 @@ def _payload(day: str, code: str, value: float) -> dict[str, object]:
     }
 
 
-def _publish_day(root: Path, day: str, value: float, universe_hash: str) -> dict[str, object]:
+def _publish_day(
+    root: Path,
+    day: str,
+    value: float,
+    universe_hash: str,
+    *,
+    revision: str = "a" * 40,
+) -> dict[str, object]:
     runner = _load(RUNNER_PATH, f"day_runner_{day}")
-    revision = "a" * 40
     identity = {
         "business_revision": revision,
         "date": day,
@@ -88,6 +94,10 @@ def _publish_day(root: Path, day: str, value: float, universe_hash: str) -> dict
         }
     )
     paths.receipt_path.write_text(json.dumps(receipt, sort_keys=True), encoding="utf-8")
+    (paths.pack_path.parent / "day_summary.json").write_text(
+        json.dumps({"status": "complete", "business_revision": revision}),
+        encoding="utf-8",
+    )
     return {
         "date": day,
         "path": str(paths.pack_path.resolve()),
@@ -158,6 +168,119 @@ def test_selected_bundle_accepts_per_date_universe_hashes_and_is_deterministic(
     z12 = first["parameter_groups"]["z12_depth_scales"]["values"]["depth_scale_by_stock"]
     assert z12["000001"]["bid"]["source_level"] == "stock"
     assert z12["000001"]["ask"]["source_level"] == "stock"
+
+
+def test_selected_bundle_reuses_only_explicitly_compatible_day_pack_revisions(
+    tmp_path: Path,
+) -> None:
+    builder = _load(BUILDER_PATH, "selected_builder_compatible_revision")
+    builder.MIN_GROUP_STOCK_DAYS = 1
+    builder.MIN_Z12_STOCK_DAYS = 2
+    root = tmp_path / "run"
+    current_revision = "a" * 40
+    compatible_revision = "b" * 40
+    rows = [
+        _publish_day(
+            root,
+            "2026-04-21",
+            1.0,
+            "1" * 64,
+            revision=compatible_revision,
+        ),
+        _publish_day(
+            root,
+            "2026-04-22",
+            3.0,
+            "2" * 64,
+            revision=current_revision,
+        ),
+    ]
+    manifest = {
+        "schema_version": "open5m-structural-calibration-selected-daily-manifest-v1",
+        "selected_dates_sha256": "d" * 64,
+        "selected_date_count": 2,
+        "completed_date_count": 2,
+        "dates": ["2026-04-21", "2026-04-22"],
+        "files": rows,
+    }
+    manifest_path = root / "daily_supports" / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, sort_keys=True), encoding="utf-8")
+
+    with np.testing.assert_raises_regex(ValueError, "revision mismatch"):
+        builder.build_selected_date_bundle(
+            output_root=root,
+            expected_dates=("2026-04-21", "2026-04-22"),
+            expected_revision=current_revision,
+            expected_dates_sha256="d" * 64,
+        )
+
+    bundle, correctness = builder.build_selected_date_bundle(
+        output_root=root,
+        expected_dates=("2026-04-21", "2026-04-22"),
+        expected_revision=current_revision,
+        expected_dates_sha256="d" * 64,
+        compatible_day_pack_revisions=(compatible_revision,),
+    )
+
+    assert bundle["business_revision"] == current_revision
+    assert bundle["source_day_pack_revision_counts"] == {
+        current_revision: 1,
+        compatible_revision: 1,
+    }
+    assert bundle["source_day_pack_revision_by_date"] == {
+        "2026-04-21": compatible_revision,
+        "2026-04-22": current_revision,
+    }
+    assert correctness["checks"]["all_day_pack_revisions_authorized"] is True
+
+
+def test_selected_runner_reuses_a_complete_day_only_for_an_explicit_revision(
+    tmp_path: Path,
+) -> None:
+    selected = _load(SELECTED_RUNNER_PATH, "selected_runner_compatible_revision")
+    root = tmp_path / "run"
+    compatible_revision = "b" * 40
+    _publish_day(
+        root,
+        "2026-04-21",
+        1.0,
+        "1" * 64,
+        revision=compatible_revision,
+    )
+    expected_identity = {
+        "business_revision": "a" * 40,
+        "date": "2026-04-21",
+        "calculation_contract_hash": "b" * 64,
+        "config_hash": "c" * 64,
+        "universe_hash": "1" * 64,
+        "input_fingerprint": hashlib.sha256(b"2026-04-21").hexdigest(),
+        "statistics_schema_version": STATISTICS_SCHEMA_VERSION,
+    }
+
+    assert selected.validate_completed_day(
+        output_root=root,
+        day="2026-04-21",
+        expected_identity=expected_identity,
+        selected_dates_sha256="d" * 64,
+    ) is None
+    reused = selected.validate_completed_day(
+        output_root=root,
+        day="2026-04-21",
+        expected_identity=expected_identity,
+        selected_dates_sha256="d" * 64,
+        compatible_day_pack_revisions=(compatible_revision,),
+    )
+    assert reused is not None
+    assert reused["source_business_revision"] == compatible_revision
+
+    mismatched = dict(expected_identity, config_hash="e" * 64)
+    assert selected.validate_completed_day(
+        output_root=root,
+        day="2026-04-21",
+        expected_identity=mismatched,
+        selected_dates_sha256="d" * 64,
+        compatible_day_pack_revisions=(compatible_revision,),
+    ) is None
 
 
 def test_post_guard_acceptance_requires_the_frozen_guard_contract(tmp_path: Path) -> None:
