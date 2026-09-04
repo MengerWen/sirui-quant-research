@@ -67,6 +67,8 @@ DAY_PACK_FILE_SCHEMA_VERSION = "open5m-structural-calibration-arrow-pack-v2"
 RECEIPT_SCHEMA_VERSION = "open5m-structural-calibration-day-receipt-v3"
 SINGLE_DAY_WALL_LIMIT_SECONDS = 60.0
 CALIBRATION_MAX_TASKS_PER_WORKER = 4
+CALIBRATION_HEAVY_STOCK_INPUT_ROWS_THRESHOLD = 250_000
+CALIBRATION_HEAVY_STOCK_CONCURRENCY = 2
 DONE_STATUSES = frozenset({"done", "success"})
 NO_EVIDENCE_STATUSES = frozenset({"no_evidence", "skipped_no_data"})
 RESUME_IDENTITY_FIELDS = (
@@ -787,9 +789,17 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         materialized_day_limit=int(resources["materialized_day_limit"]),
         worker_internal_threads=int(resources["worker_internal_threads"]),
         heavy_stock_input_rows_threshold=int(
-            resources["heavy_stock_input_rows_threshold"]
+            resources.get(
+                "heavy_stock_input_rows_threshold",
+                CALIBRATION_HEAVY_STOCK_INPUT_ROWS_THRESHOLD,
+            )
         ),
-        heavy_stock_concurrency=int(resources["heavy_stock_concurrency"]),
+        heavy_stock_concurrency=int(
+            resources.get(
+                "heavy_stock_concurrency",
+                CALIBRATION_HEAVY_STOCK_CONCURRENCY,
+            )
+        ),
     )
     kwargs: dict[str, object] = {
         "compute_executor_factory": calibration_compute_executor_factory()

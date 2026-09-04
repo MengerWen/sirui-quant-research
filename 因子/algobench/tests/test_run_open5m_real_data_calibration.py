@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from collections import Counter
+import hashlib
 import importlib.util
 import json
 import os
@@ -67,8 +68,13 @@ def test_v2_config_contains_exactly_nine_parameter_groups() -> None:
     raw = runner._load_raw_config(CONFIG)
     assert tuple(raw["structural_calibration"]["parameter_groups"]) == PARAMETER_GROUP_IDS
     resources = raw["structural_calibration"]["resource"]
-    assert resources["heavy_stock_input_rows_threshold"] == 250_000
-    assert resources["heavy_stock_concurrency"] == 2
+    assert "heavy_stock_input_rows_threshold" not in resources
+    assert "heavy_stock_concurrency" not in resources
+    assert runner.CALIBRATION_HEAVY_STOCK_INPUT_ROWS_THRESHOLD == 250_000
+    assert runner.CALIBRATION_HEAVY_STOCK_CONCURRENCY == 2
+    assert hashlib.sha256(CONFIG.read_bytes()).hexdigest() == (
+        "f796f9cac97e65219226ab2b467bef6f3a5a072e24ddcccbf48685e20eb04b17"
+    )
     source = SCRIPT.read_text(encoding="utf-8")
     assert "CalibrationStageAConsumer" not in source
     assert "FormalFactorEngine" not in source
