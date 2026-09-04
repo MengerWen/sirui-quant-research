@@ -1,0 +1,62 @@
+schema_version: open5m-order-qty-distribution-v1
+analysis_mode: actual_only
+research_mode: descriptive_only
+market: mkt_szse
+
+date_range:
+  start: "2024-01-01"
+  end: "2026-06-30"
+  expected_trading_days: 601
+  period_date_counts:
+    "2024": 242
+    "2025": 243
+    "2026H1": 116
+
+window:
+  start: "09:30:00"
+  end_exclusive: "09:35:00"
+
+universe:
+  reference_config: open5m_count_proxy_factor_matrix_v2.yaml
+  exchange: XSHE
+  security_type: CS
+  code_pattern: "^[03][0-9]{5}$"
+  point_in_time: true
+
+orders:
+  table: order
+  identity: [date, code, channel_no, order_id]
+  valid_qty: positive_integer
+  unknown_value: UNKNOWN
+  pooled_weight: order_count
+
+quality:
+  fail_on_duplicate_order_identity: true
+  fail_on_unknown_side: false
+  fail_on_unknown_ord_type: false
+  allowed_sides: [B, S]
+  allowed_ord_types: [L, M, U]
+
+distribution:
+  log10_bin_width: 0.05
+  min_supported_qty: 1
+  max_supported_qty: 1000000000
+  divisors: [100, 200, 500, 1000]
+  exact_quantities: [100, 200, 500, 1000]
+  quantiles: [0.5, 0.75, 0.9, 0.95, 0.99, 0.999]
+
+report:
+  top_exact_qty: 100
+  period_top_exact_qty: 30
+  plot_dpi: 160
+  figure_width_inches: 12
+  figure_height_inches: 7
+  language: zh-CN
+
+canary:
+  date: "2026-04-01"
+  first_sorted_codes: 20
+
+runtime:
+  watchdog_timeout_seconds: 7200
+  memory_max: 100G
