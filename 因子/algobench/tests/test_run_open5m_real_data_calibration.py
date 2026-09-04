@@ -64,6 +64,9 @@ def test_v2_config_contains_exactly_nine_parameter_groups() -> None:
     runner = _load()
     raw = runner._load_raw_config(CONFIG)
     assert tuple(raw["structural_calibration"]["parameter_groups"]) == PARAMETER_GROUP_IDS
+    resources = raw["structural_calibration"]["resource"]
+    assert resources["heavy_stock_input_rows_threshold"] == 250_000
+    assert resources["heavy_stock_concurrency"] == 2
     source = SCRIPT.read_text(encoding="utf-8")
     assert "CalibrationStageAConsumer" not in source
     assert "FormalFactorEngine" not in source
@@ -186,6 +189,36 @@ def test_worker_payload_merge_is_compact_exact_and_equal_stock_day() -> None:
     assert all(row["collector_status"] == "complete" for row in pack["coverage"].values())
 
 
+def test_worker_payload_merge_is_independent_of_completion_order(tmp_path: Path) -> None:
+    runner = _load()
+    identity = {
+        "business_revision": "a" * 40,
+        "calculation_contract_hash": "b" * 64,
+        "config_hash": "c" * 64,
+        "universe_hash": "d" * 64,
+        "input_fingerprint": "e" * 64,
+        "statistics_schema_version": STATISTICS_SCHEMA_VERSION,
+    }
+    payloads = [_payload("000001", 1.0), _payload("000002", 3.0)]
+    packs = [
+        runner.merge_worker_payloads(
+            ordered,
+            day="2026-04-22",
+            identity=identity,
+            expected_stock_days=2,
+            no_evidence_codes=(),
+        )
+        for ordered in (payloads, list(reversed(payloads)))
+    ]
+    encoded = []
+    for index, pack in enumerate(packs):
+        target = tmp_path / f"pack-{index}.arrow"
+        runner._write_day_pack_arrow(pack, target)
+        encoded.append(target.read_bytes())
+
+    assert encoded[0] == encoded[1]
+
+
 def test_day_pack_atomic_receipt_and_resume_identity(tmp_path: Path) -> None:
     runner = _load()
     identity = {
@@ -284,7 +317,7 @@ def test_calibration_process_pool_recycles_workers_before_retained_rss_accumulat
     with factory(max_workers=2) as executor:
         expected_start_method = "forkserver" if runner.os.name == "posix" else "spawn"
         assert executor.start_method == expected_start_method
-        assert executor.max_tasks_per_worker == 1
+        assert executor.max_tasks_per_worker == 4
         futures = [executor.submit(os.getpid) for _ in range(12)]
         pids = [future.result(timeout=10) for future in futures]
         failed = executor.submit(int, "not-an-integer")

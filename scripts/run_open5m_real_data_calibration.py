@@ -62,7 +62,7 @@ DAY_PACK_SCHEMA_VERSION = "open5m-structural-calibration-day-pack-v2"
 DAY_PACK_FILE_SCHEMA_VERSION = "open5m-structural-calibration-arrow-pack-v2"
 RECEIPT_SCHEMA_VERSION = "open5m-structural-calibration-day-receipt-v3"
 SINGLE_DAY_WALL_LIMIT_SECONDS = 60.0
-CALIBRATION_MAX_TASKS_PER_WORKER = 1
+CALIBRATION_MAX_TASKS_PER_WORKER = 4
 DONE_STATUSES = frozenset({"done", "success"})
 NO_EVIDENCE_STATUSES = frozenset({"no_evidence", "skipped_no_data"})
 RESUME_IDENTITY_FIELDS = (
@@ -782,6 +782,10 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         parser_threads_per_stream=int(resources["parser_threads_per_stream"]),
         materialized_day_limit=int(resources["materialized_day_limit"]),
         worker_internal_threads=int(resources["worker_internal_threads"]),
+        heavy_stock_input_rows_threshold=int(
+            resources["heavy_stock_input_rows_threshold"]
+        ),
+        heavy_stock_concurrency=int(resources["heavy_stock_concurrency"]),
     )
     kwargs: dict[str, object] = {
         "compute_executor_factory": calibration_compute_executor_factory()
@@ -905,6 +909,13 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             ),
             "compute_pool_backend": "multiprocessing_pool",
             "compute_max_tasks_per_worker": CALIBRATION_MAX_TASKS_PER_WORKER,
+            "heavy_stock_input_rows_threshold": (
+                settings.heavy_stock_input_rows_threshold
+            ),
+            "heavy_stock_concurrency": settings.heavy_stock_concurrency,
+            "max_heavy_stock_tasks_in_flight_observed": (
+                run.max_heavy_stock_tasks_in_flight_observed
+            ),
         },
         "business_command_wall_seconds": total,
         "single_day_wall_limit_seconds": SINGLE_DAY_WALL_LIMIT_SECONDS,

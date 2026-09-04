@@ -217,7 +217,7 @@ def _retry_record(
 
 
 def _invalid_published_day_record(
-    *, output_root: Path, day: str, date_root: Path, reason: str
+    *, output_root: Path, day: str, quarantine_root: Path, reason: str
 ) -> Path:
     path = output_root / "retries" / f"date={day}-invalid-published.json"
     atomic_write_json(
@@ -227,10 +227,66 @@ def _invalid_published_day_record(
             "date": day,
             "reason": reason,
             "recorded_at": datetime.now(timezone.utc).isoformat(),
-            "inventory": _tree_inventory(date_root),
+            "quarantine_root": str(quarantine_root.resolve()),
+            "inventory": _tree_inventory(quarantine_root),
         },
     )
     return path
+
+
+def _quarantine_published_day(
+    *, output_root: Path, day: str, date_root: Path, reason: str
+) -> Path:
+    root = output_root.resolve()
+    source = Path(date_root)
+    expected_source = root / "daily_supports" / f"date={day}"
+    if source.absolute() != expected_source.absolute():
+        raise ValueError(f"published day path is not the expected date root: {source}")
+    if source.is_symlink() or not source.is_dir():
+        raise ValueError(f"published day quarantine source is invalid: {source}")
+    resolved_source = source.resolve(strict=True)
+    if (
+        resolved_source != expected_source.resolve(strict=True)
+        or root not in resolved_source.parents
+    ):
+        raise ValueError(
+            f"published day path escapes the authorized run root: {resolved_source}"
+        )
+    quarantine_root = root / "quarantine"
+    target_parent = quarantine_root / "daily_supports"
+    for component in (quarantine_root, target_parent):
+        if component.is_symlink():
+            raise ValueError(
+                f"published day quarantine path may not be a symlink: {component}"
+            )
+        if component.exists() and not component.is_dir():
+            raise ValueError(
+                f"published day quarantine path is not a directory: {component}"
+            )
+        if component.exists() and root not in component.resolve(strict=True).parents:
+            raise ValueError(
+                f"published day quarantine path escapes run root: {component}"
+            )
+    target_parent.mkdir(parents=True, exist_ok=True)
+    resolved_target_parent = target_parent.resolve(strict=True)
+    if root not in resolved_target_parent.parents:
+        raise ValueError(
+            "published day quarantine parent escapes run root: "
+            f"{resolved_target_parent}"
+        )
+    target = resolved_target_parent / f"date={day}"
+    if root not in target.parents or target == root:
+        raise ValueError(f"published day quarantine target escapes run root: {target}")
+    if target.exists() or target.is_symlink():
+        raise FileExistsError(f"published day quarantine target already exists: {target}")
+    os.replace(source, target)
+    _invalid_published_day_record(
+        output_root=root,
+        day=day,
+        quarantine_root=target,
+        reason=reason,
+    )
+    return target
 
 
 def _manifest_row(output_root: Path, day: str) -> dict[str, object]:
@@ -299,6 +355,48 @@ def validate_completed_day(
         return _manifest_row(output_root, day)
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
         return None
+
+
+def validate_resume_inventory(
+    *,
+    output_root: Path,
+    dates: Sequence[str],
+    expected_by_date: Mapping[
+        str, tuple[Mapping[str, object], Mapping[str, object]]
+    ],
+    selected_dates_sha256: str,
+    compatible_day_pack_revisions: Sequence[str],
+    required_reuse_count: int,
+) -> tuple[
+    dict[str, Mapping[str, object]],
+    list[str],
+    list[tuple[str, Path]],
+]:
+    rows_by_date: dict[str, Mapping[str, object]] = {}
+    reused_dates: list[str] = []
+    invalid_published: list[tuple[str, Path]] = []
+    for day in dates:
+        identity, _ = expected_by_date[day]
+        row = validate_completed_day(
+            output_root=output_root,
+            day=day,
+            expected_identity=identity,
+            selected_dates_sha256=selected_dates_sha256,
+            compatible_day_pack_revisions=compatible_day_pack_revisions,
+        )
+        if row is not None:
+            rows_by_date[day] = row
+            reused_dates.append(day)
+            continue
+        date_root = output_root / "daily_supports" / f"date={day}"
+        if date_root.exists() or date_root.is_symlink():
+            invalid_published.append((day, date_root))
+    if len(reused_dates) < required_reuse_count:
+        raise RuntimeError(
+            "validated reusable day-pack count is below the required minimum: "
+            f"{len(reused_dates)} < {required_reuse_count}"
+        )
+    return rows_by_date, reused_dates, invalid_published
 
 
 def _write_manifest(
@@ -619,6 +717,7 @@ def run(args: argparse.Namespace) -> int:
             "authorized_compatible_day_pack_revisions": sorted(
                 set(args.compatible_day_pack_revision)
             ),
+            "required_reuse_count": args.required_reuse_count,
             "r29_numerical_kernel_revision": "f983496e0f60ae4045495ee386692ae54a0fae06",
             "config_path": str(config_path),
             "config_sha256": _sha256_file(config_path),
@@ -630,9 +729,7 @@ def run(args: argparse.Namespace) -> int:
         },
     )
 
-    rows_by_date: dict[str, Mapping[str, object]] = {}
     expected_by_date: dict[str, tuple[dict[str, object], dict[str, object]]] = {}
-    reused_dates: list[str] = []
     for day in dates:
         identity, metadata = _expected_day_identity(
             cfg=cfg,
@@ -641,26 +738,24 @@ def run(args: argparse.Namespace) -> int:
             revision=args.expected_revision,
         )
         expected_by_date[day] = (identity, metadata)
-        row = validate_completed_day(
+    rows_by_date, reused_dates, invalid_published = validate_resume_inventory(
+        output_root=output_root,
+        dates=dates,
+        expected_by_date=expected_by_date,
+        selected_dates_sha256=args.expected_dates_sha256,
+        compatible_day_pack_revisions=args.compatible_day_pack_revision,
+        required_reuse_count=args.required_reuse_count,
+    )
+    for day, date_root in invalid_published:
+        _quarantine_published_day(
             output_root=output_root,
             day=day,
-            expected_identity=identity,
-            selected_dates_sha256=args.expected_dates_sha256,
-            compatible_day_pack_revisions=args.compatible_day_pack_revision,
+            date_root=date_root,
+            reason=(
+                "published day failed receipt, identity, content-hash, "
+                "or completeness validation"
+            ),
         )
-        if row is not None:
-            rows_by_date[day] = row
-            reused_dates.append(day)
-        else:
-            date_root = output_root / "daily_supports" / f"date={day}"
-            if date_root.exists():
-                _invalid_published_day_record(
-                    output_root=output_root,
-                    day=day,
-                    date_root=date_root,
-                    reason="published day failed receipt, identity, content-hash, or completeness validation",
-                )
-                _safe_remove_tree(date_root, allowed_root=output_root)
     _write_manifest(
         output_root=output_root,
         dates=dates,
@@ -854,11 +949,24 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="explicitly authorize a prior revision as a verified day-pack source",
     )
     parser.add_argument("--progress-path", type=Path, required=True)
+    parser.add_argument(
+        "--required-reuse-count",
+        type=int,
+        default=0,
+        help=(
+            "fail before quarantining any published day unless at least this "
+            "many day packs validate for reuse"
+        ),
+    )
     parser.add_argument("--max-day-attempts", type=int, default=2)
     parser.add_argument("--mode", choices=(MODE,), required=True)
     args = parser.parse_args(argv)
     if args.max_day_attempts < 1:
         parser.error("--max-day-attempts must be positive")
+    if args.required_reuse_count < 0:
+        parser.error("--required-reuse-count must be non-negative")
+    if args.required_reuse_count > args.expected_date_count:
+        parser.error("--required-reuse-count cannot exceed --expected-date-count")
     return args
 
 

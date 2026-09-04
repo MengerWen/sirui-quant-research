@@ -263,6 +263,7 @@ def test_selected_runner_reuses_a_complete_day_only_for_an_explicit_revision(
         expected_identity=expected_identity,
         selected_dates_sha256="d" * 64,
     ) is None
+
     reused = selected.validate_completed_day(
         output_root=root,
         day="2026-04-21",
@@ -281,6 +282,140 @@ def test_selected_runner_reuses_a_complete_day_only_for_an_explicit_revision(
         selected_dates_sha256="d" * 64,
         compatible_day_pack_revisions=(compatible_revision,),
     ) is None
+
+
+def test_resume_inventory_requires_both_legacy_revisions_before_any_move(
+    tmp_path: Path,
+) -> None:
+    selected = _load(SELECTED_RUNNER_PATH, "selected_runner_reuse_guard")
+    root = tmp_path / "run"
+    current_revision = "c" * 40
+    first_revision = "a" * 40
+    second_revision = "b" * 40
+    days = ("2026-04-21", "2026-04-22", "2026-04-23")
+    revisions = (first_revision, second_revision, current_revision)
+    expected_by_date = {}
+    for position, (day, revision) in enumerate(zip(days, revisions, strict=True), start=1):
+        universe_hash = str(position) * 64
+        _publish_day(
+            root,
+            day,
+            float(position),
+            universe_hash,
+            revision=revision,
+        )
+        expected_by_date[day] = (
+            {
+                "business_revision": current_revision,
+                "date": day,
+                "calculation_contract_hash": "b" * 64,
+                "config_hash": "c" * 64,
+                "universe_hash": universe_hash,
+                "input_fingerprint": hashlib.sha256(day.encode()).hexdigest(),
+                "statistics_schema_version": STATISTICS_SCHEMA_VERSION,
+            },
+            {},
+        )
+
+    with np.testing.assert_raises_regex(RuntimeError, "below the required minimum"):
+        selected.validate_resume_inventory(
+            output_root=root,
+            dates=days,
+            expected_by_date=expected_by_date,
+            selected_dates_sha256="d" * 64,
+            compatible_day_pack_revisions=(first_revision,),
+            required_reuse_count=3,
+        )
+
+    assert all((root / "daily_supports" / f"date={day}").is_dir() for day in days)
+    assert not (root / "quarantine").exists()
+
+    rows, reused, invalid = selected.validate_resume_inventory(
+        output_root=root,
+        dates=days,
+        expected_by_date=expected_by_date,
+        selected_dates_sha256="d" * 64,
+        compatible_day_pack_revisions=(first_revision, second_revision),
+        required_reuse_count=3,
+    )
+    assert tuple(rows) == days
+    assert reused == list(days)
+    assert invalid == []
+
+
+def test_invalid_published_day_is_atomically_quarantined_inside_temp_run(
+    tmp_path: Path,
+) -> None:
+    selected = _load(SELECTED_RUNNER_PATH, "selected_runner_quarantine")
+    root = tmp_path / "run"
+    day = "2026-04-21"
+    revision = "a" * 40
+    _publish_day(root, day, 1.0, "1" * 64, revision=revision)
+    source = root / "daily_supports" / f"date={day}"
+    receipt_path = source / "receipt.json"
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+    receipt["pack_sha256"] = "0" * 64
+    receipt_path.write_text(json.dumps(receipt), encoding="utf-8")
+    expected_by_date = {
+        day: (
+            {
+                "business_revision": revision,
+                "date": day,
+                "calculation_contract_hash": "b" * 64,
+                "config_hash": "c" * 64,
+                "universe_hash": "1" * 64,
+                "input_fingerprint": hashlib.sha256(day.encode()).hexdigest(),
+                "statistics_schema_version": STATISTICS_SCHEMA_VERSION,
+            },
+            {},
+        )
+    }
+    _, reused, invalid = selected.validate_resume_inventory(
+        output_root=root,
+        dates=(day,),
+        expected_by_date=expected_by_date,
+        selected_dates_sha256="d" * 64,
+        compatible_day_pack_revisions=(),
+        required_reuse_count=0,
+    )
+    assert reused == []
+    assert invalid == [(day, source)]
+
+    target = selected._quarantine_published_day(
+        output_root=root,
+        day=day,
+        date_root=source,
+        reason="test corruption",
+    )
+
+    assert not source.exists()
+    assert target == (root / "quarantine" / "daily_supports" / f"date={day}").resolve()
+    assert (target / "day_pack.arrow").is_file()
+    record = root / "retries" / f"date={day}-invalid-published.json"
+    assert json.loads(record.read_text(encoding="utf-8"))["quarantine_root"] == str(target)
+
+
+def test_selected_cli_accepts_repeated_revisions_and_required_reuse_count() -> None:
+    selected = _load(SELECTED_RUNNER_PATH, "selected_runner_cli_guard")
+    args = selected.parse_args(
+        [
+            "--config", "config.yaml",
+            "--dates-file", "dates.txt",
+            "--expected-dates-sha256", "d" * 64,
+            "--expected-date-count", "200",
+            "--output-root", "output",
+            "--scratch-root", "scratch",
+            "--expected-revision", "c" * 40,
+            "--compatible-day-pack-revision", "a" * 40,
+            "--compatible-day-pack-revision", "b" * 40,
+            "--required-reuse-count", "164",
+            "--progress-path", "progress.json",
+            "--mode", selected.MODE,
+        ]
+    )
+
+    assert args.compatible_day_pack_revision == ["a" * 40, "b" * 40]
+    assert args.required_reuse_count == 164
 
 
 def test_post_guard_acceptance_requires_the_frozen_guard_contract(tmp_path: Path) -> None:

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 import inspect
 import json
 import multiprocessing
@@ -164,6 +164,18 @@ def test_resource_quota_comes_only_from_environment_and_enforces_caps() -> None:
             quota=ResourceQuota(cpu_cores=16, memory_gib=16),
             extract_workers=16,
             estimated_day_gib=13,
+        )
+    with pytest.raises(ValueError, match="must be configured together"):
+        SchedulerSettings(
+            quota=ResourceQuota(cpu_cores=16, memory_gib=128),
+            heavy_stock_input_rows_threshold=250_000,
+        )
+    with pytest.raises(ValueError, match="cannot exceed compute_workers"):
+        SchedulerSettings(
+            quota=ResourceQuota(cpu_cores=16, memory_gib=128),
+            compute_workers=2,
+            heavy_stock_input_rows_threshold=250_000,
+            heavy_stock_concurrency=3,
         )
     with pytest.raises(ValueError, match="SIRUI_CPU_QUOTA"):
         ResourceQuota.from_env(
@@ -363,6 +375,268 @@ def test_single_day_stream_prioritizes_heavy_items_within_lookahead() -> None:
     )
 
     assert calls == ["000002", "000003", "000001"]
+
+
+def test_stream_bounds_heavy_stocks_without_blocking_ordinary_stocks() -> None:
+    normal_started = threading.Event()
+    release_normal = threading.Event()
+    lock = threading.Lock()
+    heavy_active = 0
+    heavy_peak = 0
+    normal_overlapped_heavy = False
+
+    def frame(code: str, rows: int) -> pd.DataFrame:
+        return pd.DataFrame({"code": [code] * rows, "seq": range(rows)})
+
+    def streaming_loader(plan, **_kwargs):
+        for code, rows in (("000001", 10), ("000002", 10), ("000003", 1)):
+            yield RawCodeFrames(
+                date=plan.date,
+                code=code,
+                order=frame(code, rows),
+                trade=frame(code, rows),
+                cancel=frame(code, rows),
+            )
+
+    class AdmissionConsumer:
+        def __call__(self, item: CodeDayInput) -> ConsumerOutput:
+            nonlocal heavy_active, heavy_peak, normal_overlapped_heavy
+            if item.input_rows >= 20:
+                with lock:
+                    heavy_active += 1
+                    heavy_peak = max(heavy_peak, heavy_active)
+                try:
+                    assert normal_started.wait(timeout=2.0)
+                    release_normal.set()
+                finally:
+                    with lock:
+                        heavy_active -= 1
+            else:
+                with lock:
+                    normal_overlapped_heavy = heavy_active > 0
+                normal_started.set()
+                assert release_normal.wait(timeout=2.0)
+            return ConsumerOutput()
+
+    settings = SchedulerSettings(
+        quota=ResourceQuota(cpu_cores=4, memory_gib=64),
+        extract_workers=1,
+        compute_workers=4,
+        compute_queue_depth=64,
+        parser_threads_per_stream=1,
+        heavy_stock_input_rows_threshold=20,
+        heavy_stock_concurrency=1,
+    )
+    scheduler = DailyScheduler(
+        settings,
+        loader=query_plan_module.load_raw_day,
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=ThreadPoolExecutor,
+    )
+    scheduler.streaming_loader = streaming_loader
+    scheduler.register("admission", AdmissionConsumer())
+
+    result = scheduler.run(
+        [
+            QueryPlan.create(
+                "2024-01-02",
+                ["000001", "000002", "000003"],
+                table_parallelism=3,
+            )
+        ]
+    )
+
+    assert {row.status for row in result.tasks} == {"done"}
+    assert heavy_peak == 1
+    assert normal_overlapped_heavy is True
+    assert result.max_heavy_stock_tasks_in_flight_observed == 1
+
+
+def test_heavy_admission_releases_after_worker_failure_and_cancellation() -> None:
+    class CancelFirstExecutor:
+        def __init__(self, *, max_workers: int) -> None:
+            self._pool = ThreadPoolExecutor(max_workers=max_workers)
+            self._cancel_next = True
+
+        def __enter__(self):
+            self._pool.__enter__()
+            return self
+
+        def __exit__(self, exc_type, exc, traceback):
+            return self._pool.__exit__(exc_type, exc, traceback)
+
+        def submit(self, function, *args, **kwargs):
+            if self._cancel_next:
+                self._cancel_next = False
+                future = Future()
+                assert future.cancel()
+                return future
+            return self._pool.submit(function, *args, **kwargs)
+
+    def frame(code: str) -> pd.DataFrame:
+        return pd.DataFrame({"code": [code] * 10, "seq": range(10)})
+
+    def streaming_loader(plan, **_kwargs):
+        for code in plan.codes or ():
+            yield RawCodeFrames(
+                date=plan.date,
+                code=code,
+                order=frame(code),
+                trade=frame(code),
+                cancel=frame(code),
+            )
+
+    settings = SchedulerSettings(
+        quota=ResourceQuota(cpu_cores=4, memory_gib=64),
+        extract_workers=1,
+        compute_workers=2,
+        compute_queue_depth=64,
+        parser_threads_per_stream=1,
+        heavy_stock_input_rows_threshold=20,
+        heavy_stock_concurrency=1,
+    )
+    canceled_scheduler = DailyScheduler(
+        settings,
+        loader=query_plan_module.load_raw_day,
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=CancelFirstExecutor,
+    )
+    canceled_scheduler.streaming_loader = streaming_loader
+    canceled_scheduler.register("consumer", _Consumer("consumer"))
+    canceled = canceled_scheduler.run(
+        [
+            QueryPlan.create(
+                "2024-01-02",
+                ["000001", "000002"],
+                table_parallelism=3,
+            )
+        ]
+    )
+
+    assert [task.status for task in canceled.tasks] == ["failed", "done"]
+    assert canceled.max_heavy_stock_tasks_in_flight_observed == 1
+
+    failed_scheduler = DailyScheduler(
+        settings,
+        loader=query_plan_module.load_raw_day,
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=ThreadPoolExecutor,
+    )
+    failed_scheduler.streaming_loader = streaming_loader
+    failed_scheduler.register("consumer", _Consumer("consumer", fail_code="000001"))
+    failed = failed_scheduler.run(
+        [
+            QueryPlan.create(
+                "2024-01-02",
+                ["000001", "000002"],
+                table_parallelism=3,
+            )
+        ]
+    )
+
+    assert [task.status for task in failed.tasks] == ["failed", "done"]
+    assert failed.max_heavy_stock_tasks_in_flight_observed == 1
+
+
+def test_heavy_admission_releases_when_submit_is_rejected(monkeypatch) -> None:
+    admissions = []
+    original_admission = scheduler_module._HeavyStockAdmission
+
+    class RecordingAdmission(original_admission):
+        def __init__(self, settings) -> None:
+            super().__init__(settings)
+            admissions.append(self)
+
+    class RejectingExecutor(ThreadPoolExecutor):
+        def submit(self, *_args, **_kwargs):
+            raise RuntimeError("synthetic heavy submit rejection")
+
+    frame = pd.DataFrame({"code": ["000001"] * 10, "seq": range(10)})
+
+    def streaming_loader(plan, **_kwargs):
+        yield RawCodeFrames(
+            date=plan.date,
+            code="000001",
+            order=frame,
+            trade=frame,
+            cancel=frame,
+        )
+
+    monkeypatch.setattr(scheduler_module, "_HeavyStockAdmission", RecordingAdmission)
+    settings = SchedulerSettings(
+        quota=ResourceQuota(cpu_cores=4, memory_gib=64),
+        extract_workers=1,
+        compute_workers=1,
+        compute_queue_depth=64,
+        parser_threads_per_stream=1,
+        heavy_stock_input_rows_threshold=20,
+        heavy_stock_concurrency=1,
+    )
+    scheduler = DailyScheduler(
+        settings,
+        loader=query_plan_module.load_raw_day,
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=RejectingExecutor,
+    )
+    scheduler.streaming_loader = streaming_loader
+    scheduler.register("consumer", _Consumer("consumer"))
+
+    result = scheduler.run(
+        [
+            QueryPlan.create(
+                "2024-01-02",
+                ["000001"],
+                table_parallelism=3,
+            )
+        ]
+    )
+
+    assert result.dates[0].status == "failed"
+    assert "synthetic heavy submit rejection" in result.dates[0].error
+    assert len(admissions) == 1
+    assert admissions[0].active == 0
+
+
+def test_heavy_admission_with_queue_depth_64_completes_without_deadlock() -> None:
+    codes = tuple(f"{index:06d}" for index in range(96))
+
+    def streaming_loader(plan, **_kwargs):
+        for index, code in enumerate(plan.codes or ()):
+            rows = 10 if index % 4 == 0 else 1
+            frame = pd.DataFrame({"code": [code] * rows, "seq": range(rows)})
+            yield RawCodeFrames(
+                date=plan.date,
+                code=code,
+                order=frame,
+                trade=frame,
+                cancel=frame,
+            )
+
+    settings = SchedulerSettings(
+        quota=ResourceQuota(cpu_cores=8, memory_gib=64),
+        extract_workers=1,
+        compute_workers=8,
+        compute_queue_depth=64,
+        parser_threads_per_stream=1,
+        heavy_stock_input_rows_threshold=20,
+        heavy_stock_concurrency=2,
+    )
+    scheduler = DailyScheduler(
+        settings,
+        loader=query_plan_module.load_raw_day,
+        extraction_executor_factory=ThreadPoolExecutor,
+        compute_executor_factory=ThreadPoolExecutor,
+    )
+    scheduler.streaming_loader = streaming_loader
+    scheduler.register("consumer", _Consumer("consumer"))
+
+    result = scheduler.run(
+        [QueryPlan.create("2024-01-02", codes, table_parallelism=3)]
+    )
+
+    assert len(result.tasks) == len(codes)
+    assert {task.status for task in result.tasks} == {"done"}
+    assert result.max_heavy_stock_tasks_in_flight_observed == 2
 
 
 def test_multi_day_stream_reuses_compute_pool_and_commits_each_day() -> None:

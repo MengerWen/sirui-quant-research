@@ -85,3 +85,5 @@ structural_calibration:
     parser_threads_per_stream: 2
     materialized_day_limit: 1
     worker_internal_threads: 1
+    heavy_stock_input_rows_threshold: 250000
+    heavy_stock_concurrency: 2

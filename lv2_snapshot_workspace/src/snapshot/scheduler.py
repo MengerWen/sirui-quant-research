@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import deque
 from concurrent.futures import (
     Executor,
     Future,
@@ -103,6 +104,8 @@ class SchedulerSettings:
     pure_extract: bool = False
     estimated_day_gib: float = 12.5
     streaming_priority_lookahead: int = 1
+    heavy_stock_input_rows_threshold: int | None = None
+    heavy_stock_concurrency: int | None = None
 
     def __post_init__(self) -> None:
         extract_workers = _positive_int(self.extract_workers, "extract_workers")
@@ -175,6 +178,26 @@ class SchedulerSettings:
             self.streaming_priority_lookahead,
             "streaming_priority_lookahead",
         )
+        heavy_threshold = self.heavy_stock_input_rows_threshold
+        heavy_concurrency = self.heavy_stock_concurrency
+        if (heavy_threshold is None) != (heavy_concurrency is None):
+            raise ValueError(
+                "heavy_stock_input_rows_threshold and heavy_stock_concurrency "
+                "must be configured together"
+            )
+        if heavy_threshold is not None:
+            heavy_threshold = _positive_int(
+                heavy_threshold,
+                "heavy_stock_input_rows_threshold",
+            )
+            heavy_concurrency = _positive_int(
+                heavy_concurrency,
+                "heavy_stock_concurrency",
+            )
+            if heavy_concurrency > compute_workers:
+                raise ValueError(
+                    "heavy_stock_concurrency cannot exceed compute_workers"
+                )
         # Concurrency is an operator-approved setting; retain the hard check
         # that even one complete trading day fits inside the memory envelope.
         if float(self.estimated_day_gib) > self.quota.memory_gib * 0.8:
@@ -203,6 +226,16 @@ class SchedulerSettings:
             "streaming_priority_lookahead",
             streaming_priority_lookahead,
         )
+        object.__setattr__(
+            self,
+            "heavy_stock_input_rows_threshold",
+            heavy_threshold,
+        )
+        object.__setattr__(
+            self,
+            "heavy_stock_concurrency",
+            heavy_concurrency,
+        )
 
     @classmethod
     def from_env(
@@ -216,6 +249,8 @@ class SchedulerSettings:
         worker_internal_threads: int = DEFAULT_WORKER_INTERNAL_THREADS,
         pure_extract: bool = False,
         streaming_priority_lookahead: int = 1,
+        heavy_stock_input_rows_threshold: int | None = None,
+        heavy_stock_concurrency: int | None = None,
         environ: Mapping[str, str] | None = None,
     ) -> "SchedulerSettings":
         return cls(
@@ -232,6 +267,10 @@ class SchedulerSettings:
             worker_internal_threads=worker_internal_threads,
             pure_extract=pure_extract,
             streaming_priority_lookahead=streaming_priority_lookahead,
+            heavy_stock_input_rows_threshold=(
+                heavy_stock_input_rows_threshold
+            ),
+            heavy_stock_concurrency=heavy_stock_concurrency,
         )
 
 
@@ -310,6 +349,7 @@ class CodeTaskMetadata:
     code: str
     input_rows: int
     parent_prepare_and_submit: float
+    heavy_stock: bool = False
 
 
 @dataclass(frozen=True)
@@ -334,6 +374,7 @@ class DateRecord:
     scheduler_queue_fill_seconds: float = 0.0
     scheduler_initial_queue_fill_seconds: float = 0.0
     scheduler_queue_ramp_seconds: float = 0.0
+    max_heavy_stock_tasks_in_flight_observed: int = 0
     error: str = ""
 
 
@@ -363,6 +404,7 @@ class SchedulerRun:
     scheduler_queue_fill_seconds: float = 0.0
     scheduler_initial_queue_fill_seconds: float = 0.0
     scheduler_queue_ramp_seconds: float = 0.0
+    max_heavy_stock_tasks_in_flight_observed: int = 0
 
     def write_manifest(self, path: str | Path) -> Path:
         target = assert_allowed_derived_artifact(path, kind="manifest")
@@ -379,6 +421,10 @@ class SchedulerRun:
             "streaming_priority_lookahead": (
                 self.settings.streaming_priority_lookahead
             ),
+            "heavy_stock_input_rows_threshold": (
+                self.settings.heavy_stock_input_rows_threshold
+            ),
+            "heavy_stock_concurrency": self.settings.heavy_stock_concurrency,
             "max_materialized_days_observed": (
                 self.max_materialized_days_observed
             ),
@@ -386,6 +432,9 @@ class SchedulerRun:
                 self.max_compute_tasks_in_flight_observed
             ),
             "max_busy_workers_observed": self.max_busy_workers_observed,
+            "max_heavy_stock_tasks_in_flight_observed": (
+                self.max_heavy_stock_tasks_in_flight_observed
+            ),
             "raw_day_parent_retained_bytes_current": (
                 self.raw_day_parent_retained_bytes_current
             ),
@@ -522,6 +571,7 @@ class _ConsumeDayResult:
     scheduler_queue_fill_seconds: float
     scheduler_initial_queue_fill_seconds: float
     scheduler_queue_ramp_seconds: float
+    max_heavy_stock_tasks_in_flight: int
 
 
 @dataclass(frozen=True)
@@ -538,6 +588,39 @@ class _WorkerOutcome:
     worker_execution: float
     worker_started_at: float
     worker_finished_at: float
+
+
+class _HeavyStockAdmission:
+    """Bound concurrent high-row-count stocks without OS-level semaphores."""
+
+    def __init__(self, settings: SchedulerSettings) -> None:
+        self.threshold = settings.heavy_stock_input_rows_threshold
+        self.limit = settings.heavy_stock_concurrency
+        self.active = 0
+        self.maximum = 0
+
+    def is_heavy(self, input_rows: int) -> bool:
+        return self.threshold is not None and input_rows >= self.threshold
+
+    def can_acquire(self, input_rows: int) -> bool:
+        return not self.is_heavy(input_rows) or self.active < int(self.limit)
+
+    def acquire(self, input_rows: int) -> bool:
+        heavy = self.is_heavy(input_rows)
+        if not heavy:
+            return False
+        if not self.can_acquire(input_rows):
+            raise RuntimeError("heavy-stock admission limit exceeded")
+        self.active += 1
+        self.maximum = max(self.maximum, self.active)
+        return True
+
+    def release(self, heavy: bool) -> None:
+        if not heavy:
+            return
+        if self.active <= 0:
+            raise RuntimeError("heavy-stock admission token released twice")
+        self.active -= 1
 
 
 class _ProgressPersistence:
@@ -826,6 +909,7 @@ class DailyScheduler:
         scheduler_queue_fill_seconds = 0.0
         scheduler_initial_queue_fill_seconds = 0.0
         scheduler_queue_ramp_seconds = 0.0
+        max_heavy_stock_tasks_in_flight = 0
         _configure_worker_thread_environment(
             self.settings.worker_internal_threads
         )
@@ -956,6 +1040,10 @@ class DailyScheduler:
                                 scheduler_queue_ramp_seconds += (
                                     consume_result.scheduler_queue_ramp_seconds
                                 )
+                                max_heavy_stock_tasks_in_flight = max(
+                                    max_heavy_stock_tasks_in_flight,
+                                    consume_result.max_heavy_stock_tasks_in_flight,
+                                )
                                 failed_consumers = tuple(
                                     record
                                     for record in records
@@ -1022,6 +1110,9 @@ class DailyScheduler:
                                     ),
                                     scheduler_queue_ramp_seconds=(
                                         consume_result.scheduler_queue_ramp_seconds
+                                    ),
+                                    max_heavy_stock_tasks_in_flight_observed=(
+                                        consume_result.max_heavy_stock_tasks_in_flight
                                     ),
                                     error=(
                                         _day_failure_summary(
@@ -1146,6 +1237,9 @@ class DailyScheduler:
                 scheduler_initial_queue_fill_seconds
             ),
             scheduler_queue_ramp_seconds=scheduler_queue_ramp_seconds,
+            max_heavy_stock_tasks_in_flight_observed=(
+                max_heavy_stock_tasks_in_flight
+            ),
         )
         if tracker.active != 0:
             raise RuntimeError("materialized-day permit leaked after scheduler run")
@@ -1184,6 +1278,7 @@ class DailyScheduler:
         scheduler_queue_fill_seconds = 0.0
         scheduler_initial_queue_fill_seconds = 0.0
         scheduler_queue_ramp_seconds = 0.0
+        max_heavy_stock_tasks_in_flight = 0
 
         with self.compute_executor_factory(
             max_workers=self.settings.compute_workers
@@ -1278,6 +1373,9 @@ class DailyScheduler:
                         scheduler_queue_ramp_seconds=(
                             consume.scheduler_queue_ramp_seconds
                         ),
+                        max_heavy_stock_tasks_in_flight_observed=(
+                            consume.max_heavy_stock_tasks_in_flight
+                        ),
                         error=(
                             _day_failure_summary(failed, blocked)
                             if day_failed
@@ -1318,6 +1416,10 @@ class DailyScheduler:
                     )
                     scheduler_queue_ramp_seconds += (
                         consume.scheduler_queue_ramp_seconds
+                    )
+                    max_heavy_stock_tasks_in_flight = max(
+                        max_heavy_stock_tasks_in_flight,
+                        consume.max_heavy_stock_tasks_in_flight,
                     )
                     if on_day_complete is not None and not day_failed:
                         callback_started = time.perf_counter()
@@ -1404,6 +1506,9 @@ class DailyScheduler:
                 scheduler_initial_queue_fill_seconds
             ),
             scheduler_queue_ramp_seconds=scheduler_queue_ramp_seconds,
+            max_heavy_stock_tasks_in_flight_observed=(
+                max_heavy_stock_tasks_in_flight
+            ),
         )
         if manifest_path is not None:
             result.write_manifest(manifest_path)
@@ -1422,7 +1527,10 @@ class DailyScheduler:
             raise RuntimeError("streaming daily loader is not configured")
         outcomes: list[TaskRecord] = []
         pending: dict[Future[Any], CodeTaskMetadata] = {}
-        buffered: list[
+        buffered_heavy: list[
+            tuple[int, str, int, int, CodeDayInput]
+        ] = []
+        buffered_regular: list[
             tuple[int, str, int, int, CodeDayInput]
         ] = []
         worker_intervals: list[tuple[float, float]] = []
@@ -1442,6 +1550,7 @@ class DailyScheduler:
         stream_started = time.perf_counter()
         first_compute_started: float | None = None
         ramp_started = stream_started
+        admission = _HeavyStockAdmission(self.settings)
 
         def finish_future(future: Future[Any]) -> None:
             nonlocal completed
@@ -1459,31 +1568,33 @@ class DailyScheduler:
                         progress_path=progress_path,
                     )
                 )
-                return
-            received_at = time.time()
-            worker_intervals.append(
-                (
-                    worker_outcome.worker_started_at,
-                    worker_outcome.worker_finished_at,
+            else:
+                received_at = time.time()
+                worker_intervals.append(
+                    (
+                        worker_outcome.worker_started_at,
+                        worker_outcome.worker_finished_at,
+                    )
                 )
-            )
-            outcomes.extend(
-                replace(
-                    record,
-                    parent_prepare_and_submit=(
-                        metadata.parent_prepare_and_submit
-                    ),
-                    queue_wait=worker_outcome.queue_wait,
-                    worker_execution=worker_outcome.worker_execution,
-                    parent_receive=max(
-                        0.0,
-                        received_at - worker_outcome.worker_finished_at,
-                    ),
-                    worker_started_at=worker_outcome.worker_started_at,
-                    worker_finished_at=worker_outcome.worker_finished_at,
+                outcomes.extend(
+                    replace(
+                        record,
+                        parent_prepare_and_submit=(
+                            metadata.parent_prepare_and_submit
+                        ),
+                        queue_wait=worker_outcome.queue_wait,
+                        worker_execution=worker_outcome.worker_execution,
+                        parent_receive=max(
+                            0.0,
+                            received_at - worker_outcome.worker_finished_at,
+                        ),
+                        worker_started_at=worker_outcome.worker_started_at,
+                        worker_finished_at=worker_outcome.worker_finished_at,
+                    )
+                    for record in worker_outcome.records
                 )
-                for record in worker_outcome.records
-            )
+            finally:
+                admission.release(metadata.heavy_stock)
 
         def harvest_ready() -> None:
             for future in tuple(pending):
@@ -1500,8 +1611,16 @@ class DailyScheduler:
             nonlocal submitted
             nonlocal payload_peak
             fill_started = time.perf_counter()
-            while buffered and len(pending) < max_pending:
-                _, _, _, retained, item = heapq.heappop(buffered)
+            while (buffered_heavy or buffered_regular) and len(pending) < max_pending:
+                if buffered_heavy and admission.can_acquire(
+                    buffered_heavy[0][4].input_rows
+                ):
+                    source = buffered_heavy
+                elif buffered_regular:
+                    source = buffered_regular
+                else:
+                    break
+                _, _, _, retained, item = heapq.heappop(source)
                 retained_current -= retained
                 if item.input_rows == 0:
                     outcomes.extend(
@@ -1516,20 +1635,26 @@ class DailyScheduler:
                 if first_compute_started is None:
                     first_compute_started = submit_started
                 submitted_at = time.time()
-                future = compute_executor.submit(
-                    _run_code_consumers,
-                    item,
-                    tuple(self._consumers),
-                    submitted_at,
-                    failure_path,
-                    progress_path,
-                )
+                heavy_stock = admission.acquire(item.input_rows)
+                try:
+                    future = compute_executor.submit(
+                        _run_code_consumers,
+                        item,
+                        tuple(self._consumers),
+                        submitted_at,
+                        failure_path,
+                        progress_path,
+                    )
+                except BaseException:
+                    admission.release(heavy_stock)
+                    raise
                 parent_seconds = time.perf_counter() - submit_started
                 pending[future] = CodeTaskMetadata(
                     date=item.date,
                     code=item.code,
                     input_rows=item.input_rows,
                     parent_prepare_and_submit=parent_seconds,
+                    heavy_stock=heavy_stock,
                 )
                 submitted += 1
                 max_observed = max(max_observed, len(pending))
@@ -1574,8 +1699,13 @@ class DailyScheduler:
                     cancel=raw.cancel,
                 )
                 ordinal += 1
+                target = (
+                    buffered_heavy
+                    if admission.is_heavy(item.input_rows)
+                    else buffered_regular
+                )
                 heapq.heappush(
-                    buffered,
+                    target,
                     (-item.input_rows, item.code, ordinal, retained, item),
                 )
                 retained_current += retained
@@ -1586,18 +1716,28 @@ class DailyScheduler:
                 if progress_persistence is not None:
                     progress_persistence.publish_checkpoint()
             extraction_seconds = time.perf_counter() - stream_started
-            while buffered or pending:
+            while buffered_heavy or buffered_regular or pending:
                 harvest_ready()
                 fill_pending()
                 if pending and (
-                    len(pending) >= max_pending or not buffered
+                    len(pending) >= max_pending
+                    or not (buffered_heavy or buffered_regular)
+                    or (
+                        buffered_heavy
+                        and not buffered_regular
+                        and not admission.can_acquire(
+                            buffered_heavy[0][4].input_rows
+                        )
+                    )
                 ):
                     finish_future(next(as_completed(tuple(pending))))
                 if progress_persistence is not None:
                     progress_persistence.publish_checkpoint()
         except BaseException:
-            for future in pending:
+            for future, metadata in tuple(pending.items()):
                 future.cancel()
+                admission.release(metadata.heavy_stock)
+            pending.clear()
             raise
 
         if submitted != completed:
@@ -1607,6 +1747,8 @@ class DailyScheduler:
                 "streamed raw parent bytes were not fully released: "
                 f"{retained_current}"
             )
+        if admission.active != 0:
+            raise RuntimeError("heavy-stock admission token leaked after stream")
         compute_seconds = (
             0.0
             if first_compute_started is None
@@ -1628,6 +1770,7 @@ class DailyScheduler:
                 scheduler_queue_fill_seconds=queue_fill_seconds,
                 scheduler_initial_queue_fill_seconds=initial_fill_seconds,
                 scheduler_queue_ramp_seconds=queue_ramp_seconds,
+                max_heavy_stock_tasks_in_flight=admission.maximum,
             ),
             extraction_seconds=extraction_seconds,
             compute_seconds=compute_seconds,
@@ -1673,7 +1816,13 @@ class DailyScheduler:
             for code in codes
         ]
         prepared.sort(key=lambda value: (-value.input_rows, value.code))
-        inputs = iter(prepared)
+        admission = _HeavyStockAdmission(self.settings)
+        heavy_inputs = deque(
+            item for item in prepared if admission.is_heavy(item.input_rows)
+        )
+        regular_inputs = deque(
+            item for item in prepared if not admission.is_heavy(item.input_rows)
+        )
         outcomes: list[TaskRecord] = []
         pending: dict[Future[Any], CodeTaskMetadata] = {}
         worker_intervals: list[tuple[float, float]] = []
@@ -1701,9 +1850,13 @@ class DailyScheduler:
             nonlocal first_fill
             fill_started = time.perf_counter()
             while len(pending) < max_pending:
-                try:
-                    prepared_item = next(inputs)
-                except StopIteration:
+                if heavy_inputs and admission.can_acquire(
+                    heavy_inputs[0].input_rows
+                ):
+                    prepared_item = heavy_inputs.popleft()
+                elif regular_inputs:
+                    prepared_item = regular_inputs.popleft()
+                else:
                     elapsed = time.perf_counter() - fill_started
                     queue_fill_seconds += elapsed
                     if first_fill:
@@ -1733,14 +1886,19 @@ class DailyScheduler:
                     continue
                 submit_started = time.perf_counter()
                 submitted_at = time.time()
-                future = compute_executor.submit(
-                    _run_code_consumers,
-                    item,
-                    tuple(self._consumers),
-                    submitted_at,
-                    failure_path,
-                    progress_path,
-                )
+                heavy_stock = admission.acquire(item.input_rows)
+                try:
+                    future = compute_executor.submit(
+                        _run_code_consumers,
+                        item,
+                        tuple(self._consumers),
+                        submitted_at,
+                        failure_path,
+                        progress_path,
+                    )
+                except BaseException:
+                    admission.release(heavy_stock)
+                    raise
                 parent_prepare_and_submit = (
                     parent_slice_seconds
                     + time.perf_counter()
@@ -1751,6 +1909,7 @@ class DailyScheduler:
                     code=item.code,
                     input_rows=item.input_rows,
                     parent_prepare_and_submit=parent_prepare_and_submit,
+                    heavy_stock=heavy_stock,
                 )
                 pending[future] = metadata
                 submitted_stock_frames += 1
@@ -1814,6 +1973,8 @@ class DailyScheduler:
                     )
                     for record in worker_outcome.records
                 )
+            finally:
+                admission.release(metadata.heavy_stock)
             fill_pending()
             if progress_persistence is not None:
                 progress_persistence.publish_checkpoint()
@@ -1825,6 +1986,8 @@ class DailyScheduler:
                 "raw parent retained bytes were not fully released: "
                 f"{parent_retained_current}"
             )
+        if admission.active != 0:
+            raise RuntimeError("heavy-stock admission token leaked after day")
         return _ConsumeDayResult(
             records=tuple(outcomes),
             max_compute_tasks_in_flight=max_observed,
@@ -1842,6 +2005,7 @@ class DailyScheduler:
             scheduler_queue_fill_seconds=queue_fill_seconds,
             scheduler_initial_queue_fill_seconds=initial_queue_fill_seconds,
             scheduler_queue_ramp_seconds=float(queue_ramp_seconds or 0.0),
+            max_heavy_stock_tasks_in_flight=admission.maximum,
         )
 
 
