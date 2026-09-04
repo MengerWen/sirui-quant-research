@@ -4,6 +4,7 @@
 *.yaml text eol=lf
 *.yml text eol=lf
 *.md text eol=lf
+*.txt text eol=lf
 *.in text eol=lf
 *.ipynb text eol=lf
 .env.example text eol=lf

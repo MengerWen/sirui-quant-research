@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -11,6 +12,13 @@ import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 SCRIPT = REPO_ROOT / "scripts/select_l1_calibration_dates_by_regime.py"
+DATE_SET = (
+    REPO_ROOT
+    / "因子"
+    / "algobench"
+    / "configs"
+    / "open5m_calibration_dates_l1_regime_2024_2026q2_v1.txt"
+)
 
 
 def _load():
@@ -146,3 +154,17 @@ def test_query_contract_reads_only_xshe_l1_daily_aggregates() -> None:
     ) in sql
     assert "factor" not in sql.lower()
     assert "return_label" not in sql.lower()
+
+
+def test_frozen_real_l1_date_set_is_complete_and_identified() -> None:
+    payload = DATE_SET.read_bytes()
+    dates = payload.decode("utf-8").splitlines()
+
+    assert len(dates) == 200
+    assert len(set(dates)) == 200
+    assert dates == sorted(dates)
+    assert dates[0] == "2024-01-03"
+    assert dates[-1] == "2026-06-30"
+    assert hashlib.sha256(payload).hexdigest() == (
+        "1ec2a1bfb58b51d02d8b3a707dad761ff56c505201bd85d9abec5f7a0b0cbf39"
+    )
