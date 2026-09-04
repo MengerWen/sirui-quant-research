@@ -27,6 +27,7 @@ forbidden_outputs: [factor, return, ic, rank_ic, null, advance, stop]
 runtime:
   replay_workers: 16
   replay_batch_codes: 32
+  prefetch_queue_batches: 2
   table_parallelism: 3
   stream_query_shards_by_table: {order: 2, trade: 2}
   parser_backend: pandas

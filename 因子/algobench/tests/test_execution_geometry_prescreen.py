@@ -6,6 +6,7 @@ import pandas as pd
 from algobench.execution_geometry_prescreen import (
     classify_execution_geometry,
     classify_execution_geometry_events,
+    classify_execution_geometry_fused,
     classify_price_reach,
     execution_geometry_coverage,
     local_repair_null,
@@ -13,6 +14,9 @@ from algobench.execution_geometry_prescreen import (
     ratio_native_bins,
 )
 from algobench.event_prestate import build_event_prestate
+from algobench.event_prestate_accel import (
+    build_event_prestate_with_depth_accelerated,
+)
 from algobench.event_windows import canonicalize_event_block, split_event_windows
 from algobench.formal_lifecycle import build_formal_lifecycle
 
@@ -156,6 +160,43 @@ def test_event_replay_matches_lifecycle_geometry_exactly() -> None:
     expected = expected.loc[expected["trade_message_count"].gt(0)].reset_index(drop=True)
 
     actual = classify_execution_geometry_events(windows, prestate)
+
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+
+
+def test_fused_replay_matches_standalone_compiled_geometry_exactly() -> None:
+    windows = _event_geometry_fixture()
+    columns = (
+        "date",
+        "code",
+        "channel_no",
+        "seq",
+        "event_leg",
+        "action_order_id",
+        "action_side",
+        "ord_type",
+        "price_tick",
+        "best_bid_tick_pre",
+        "best_ask_tick_pre",
+        "opponent_best_qty_pre",
+        "bid_prices_topn_pre",
+        "ask_prices_topn_pre",
+        "pre_state_complete_pre",
+    )
+    replayed = build_event_prestate_with_depth_accelerated(
+        windows,
+        top_n=2,
+        event_prestate_columns=columns,
+        emit_execution_geometry=True,
+    )
+    assert replayed is not None
+    prestate, _, fused = replayed
+    expected = classify_execution_geometry_events(windows, prestate)
+    actual = classify_execution_geometry_fused(
+        windows.canonical_block.frame,
+        prestate,
+        fused,
+    )
 
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
 

@@ -227,6 +227,23 @@ def classify_execution_geometry_events(
     return geometry.loc[geometry["trade_message_count"].gt(0)].reset_index(drop=True)
 
 
+def classify_execution_geometry_fused(
+    events: pd.DataFrame,
+    event_prestate: pd.DataFrame,
+    replay: object,
+) -> pd.DataFrame:
+    """Finalize geometry accumulated by the shared prestate replay."""
+
+    from .execution_geometry_accel import materialize_execution_geometry_replay
+
+    geometry = materialize_execution_geometry_replay(events, replay)
+    return _attach_c7_geometry_fields(
+        geometry,
+        lifecycle=None,
+        event_prestate=event_prestate,
+    )
+
+
 def classify_price_reach(
     *,
     side: object,
@@ -685,6 +702,7 @@ __all__ = [
     "classify_price_reach",
     "classify_execution_geometry",
     "classify_execution_geometry_events",
+    "classify_execution_geometry_fused",
     "execution_geometry_coverage",
     "local_repair_null",
     "local_repair_null_histograms",

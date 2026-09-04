@@ -3,6 +3,7 @@ from __future__ import annotations
 import inspect
 from pathlib import Path
 import sys
+from types import SimpleNamespace
 
 import pandas as pd
 
@@ -127,3 +128,48 @@ def test_worker_sparse_tables_pool_to_the_same_full_day_counts() -> None:
 def test_report_manifest_is_written_before_rendering() -> None:
     source = inspect.getsource(runner.run)
     assert source.index('run_manifest.json') < source.index("render_report")
+
+
+def test_runner_reuses_one_process_pool_across_all_dates() -> None:
+    run_source = inspect.getsource(runner.run)
+    day_source = inspect.getsource(runner.run_day)
+    assert run_source.count("ProcessPoolExecutor(") == 1
+    assert "ProcessPoolExecutor(" not in day_source
+
+
+def test_runner_requests_geometry_from_the_shared_replay() -> None:
+    source = inspect.getsource(runner._build_code_geometry)
+    assert "emit_execution_geometry=True" in source
+    assert "classify_execution_geometry_fused" in source
+
+
+def test_prefetched_day_batches_are_bounded_and_complete(monkeypatch) -> None:
+    monkeypatch.setattr(runner, "_load_day_universe", lambda day: ("000001", "000002"))
+    monkeypatch.setattr(runner, "build_c7_query_plan", lambda **kwargs: object())
+    rows = [
+        SimpleNamespace(
+            order=pd.DataFrame({"row": [position]}),
+            trade=pd.DataFrame(),
+            cancel=pd.DataFrame(),
+        )
+        for position in range(3)
+    ]
+    monkeypatch.setattr(runner, "iter_raw_day_by_code", lambda *args, **kwargs: iter(rows))
+    source = runner._PrefetchedDay(
+        day="2026-04-01",
+        runtime={
+            "table_parallelism": 3,
+            "stream_query_shards_by_table": {"order": 2, "trade": 2},
+            "parser_backend": "pandas",
+            "parser_threads_per_query": 1,
+        },
+        batch_codes=2,
+        queue_batches=1,
+    )
+    try:
+        batches = list(source.batches())
+    finally:
+        source.close()
+
+    assert [len(batch) for batch in batches] == [2, 1]
+    assert source.universe() == ("000001", "000002")

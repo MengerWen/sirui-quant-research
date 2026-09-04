@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 if TYPE_CHECKING:
+    from .event_prestate_accel import FusedExecutionGeometry
     from .event_windows import EventWindows
 
 try:
@@ -17,6 +18,116 @@ except ImportError:  # pragma: no cover - the formal runtime includes Numba.
 
 
 _NA_INT = np.iinfo(np.int64).min
+
+
+def materialize_execution_geometry_replay(
+    events: pd.DataFrame,
+    replay: FusedExecutionGeometry,
+) -> pd.DataFrame:
+    """Materialize geometry already accumulated by the shared replay."""
+
+    from .event_prestate_accel import (
+        _GEOM_ACTIVE,
+        _GEOM_BEST_TRADE_QTY,
+        _GEOM_LIFECYCLE_OBSERVABLE,
+        _GEOM_OPPONENT_DEPTH,
+        _GEOM_ORD_TYPE,
+        _GEOM_PENETRATED,
+        _GEOM_PRE_ASK,
+        _GEOM_PRE_BID,
+        _GEOM_PRE_COMPLETE,
+        _GEOM_SIDE,
+        _GEOM_SUBMIT_PRICE,
+        _GEOM_SUBMIT_QTY,
+        _GEOM_SUBMIT_SEQ,
+        _GEOM_SUBMIT_TS_NS,
+        _GEOM_TARGET,
+        _GEOM_TOTAL_TRADE_QTY,
+        _GEOM_TRADE_COUNT,
+        _GEOM_VALID,
+    )
+
+    scalar = np.asarray(replay.scalar, dtype=np.int64)
+    flags = np.asarray(replay.flags, dtype=np.bool_)
+    if scalar.shape != (len(replay.order_ids), 12) or flags.shape != (
+        len(replay.order_ids),
+        6,
+    ):
+        raise ValueError("fused execution geometry arrays are misaligned")
+    selected = np.flatnonzero(flags[:, _GEOM_ACTIVE] & flags[:, _GEOM_TARGET])
+    selected = selected[
+        np.argsort(scalar[selected, _GEOM_SUBMIT_SEQ], kind="stable")
+    ]
+    side = np.where(scalar[selected, _GEOM_SIDE] == 1, "B", "S")
+    bid = scalar[selected, _GEOM_PRE_BID].astype(float)
+    ask = scalar[selected, _GEOM_PRE_ASK].astype(float)
+    bid[bid < 0] = np.nan
+    ask[ask < 0] = np.nan
+    best = np.where(side == "B", ask, bid)
+    depth = scalar[selected, _GEOM_OPPONENT_DEPTH].astype(float)
+    observable = (
+        flags[selected, _GEOM_LIFECYCLE_OBSERVABLE]
+        & flags[selected, _GEOM_VALID]
+        & flags[selected, _GEOM_PRE_COMPLETE]
+        & np.isfinite(depth)
+        & (depth > 0)
+        & np.isfinite(best)
+        & (best > 0)
+    )
+    submit_qty = scalar[selected, _GEOM_SUBMIT_QTY]
+    trade_count = scalar[selected, _GEOM_TRADE_COUNT]
+    total_trade_qty = scalar[selected, _GEOM_TOTAL_TRADE_QTY]
+    best_trade_qty = scalar[selected, _GEOM_BEST_TRADE_QTY]
+    ratio = np.full(len(selected), np.nan, dtype=float)
+    ratio[observable] = submit_qty[observable] / depth[observable]
+    decidable = observable & (trade_count > 0)
+    status = np.full(len(selected), "indeterminate", dtype=object)
+    status[decidable] = "blocked_by_best"
+    status[decidable & flags[selected, _GEOM_PENETRATED]] = (
+        "penetrated_next_level"
+    )
+    exact = (
+        decidable
+        & ~flags[selected, _GEOM_PENETRATED]
+        & (best_trade_qty == depth)
+        & (total_trade_qty == best_trade_qty)
+    )
+    status[exact] = "exact_best_depletion"
+    depth_output = np.where(decidable, depth, np.nan)
+
+    from .execution_geometry_prescreen import ratio_native_bins
+
+    result = pd.DataFrame(
+        {
+            "date": np.repeat(
+                pd.Timestamp(events["ts"].iloc[0]).date().isoformat(),
+                len(selected),
+            ),
+            "code": np.repeat(str(events["code"].iloc[0]), len(selected)),
+            "channel_no": np.repeat(
+                int(events["channel_no"].iloc[0]), len(selected)
+            ).astype(np.int64),
+            "order_id": replay.order_ids[selected],
+            "submit_seq": scalar[selected, _GEOM_SUBMIT_SEQ],
+            "submit_ts": scalar[selected, _GEOM_SUBMIT_TS_NS]
+            .view("datetime64[ns]")
+            .astype(events["ts"].to_numpy().dtype),
+            "side": side,
+            "submit_qty": submit_qty,
+            "opponent_best_qty_pre": depth_output,
+            "best_price_tick_pre": best,
+            "trade_message_count": trade_count,
+            "best_trade_qty": best_trade_qty,
+            "total_trade_qty": total_trade_qty,
+            "ratio": ratio,
+            "ratio_bin": ratio_native_bins(ratio),
+            "geometry_status": status,
+            "decidable": decidable,
+        }
+    )
+    if result.duplicated(["date", "code", "channel_no", "order_id"]).any():
+        raise RuntimeError("one active order contributed more than one observation")
+    return result
 
 
 def classify_execution_geometry_events_accelerated(

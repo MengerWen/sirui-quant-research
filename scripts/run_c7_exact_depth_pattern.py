@@ -13,10 +13,12 @@ import json
 import multiprocessing
 import os
 from pathlib import Path
+import queue
 import subprocess
 import sys
+import threading
 import time
-from collections.abc import Iterator, Mapping, Sequence
+from collections.abc import Callable, Iterator, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
@@ -59,6 +61,7 @@ from algobench.execution_geometry_pattern_history import (  # noqa: E402
 )
 from algobench.execution_geometry_prescreen import (  # noqa: E402
     classify_execution_geometry_events,
+    classify_execution_geometry_fused,
 )
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs  # noqa: E402
 from algobench.formal_reference import load_formal_dates, load_formal_universe  # noqa: E402
@@ -172,6 +175,115 @@ def _load_day_universe(day: str) -> tuple[str, ...]:
     return codes
 
 
+_DAY_SOURCE_END = object()
+
+
+class _PrefetchedDay:
+    """Bounded producer that overlaps one day's query with prior-day replay."""
+
+    def __init__(
+        self,
+        *,
+        day: str,
+        runtime: Mapping[str, object],
+        batch_codes: int,
+        queue_batches: int,
+    ) -> None:
+        self.day = day
+        self._runtime = dict(runtime)
+        self._batch_codes = int(batch_codes)
+        self._queue: queue.Queue[object] = queue.Queue(
+            maxsize=int(queue_batches)
+        )
+        self._ready = threading.Event()
+        self._stop = threading.Event()
+        self._universe: tuple[str, ...] | None = None
+        self._error: BaseException | None = None
+        self._thread = threading.Thread(
+            target=self._produce,
+            name=f"c7-query-{day}",
+            daemon=True,
+        )
+        self._thread.start()
+
+    def _put(self, item: object) -> bool:
+        while not self._stop.is_set():
+            try:
+                self._queue.put(item, timeout=0.2)
+                return True
+            except queue.Full:
+                continue
+        return False
+
+    def _produce(self) -> None:
+        try:
+            universe = _load_day_universe(self.day)
+            self._universe = universe
+            plan = build_c7_query_plan(
+                day=self.day,
+                codes=universe,
+                table_parallelism=int(self._runtime["table_parallelism"]),
+                stream_query_shards_by_table={
+                    str(key): int(value)
+                    for key, value in dict(
+                        self._runtime["stream_query_shards_by_table"]
+                    ).items()
+                },
+            )
+            self._ready.set()
+            pending: list[tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]] = []
+            for raw in iter_raw_day_by_code(
+                plan,
+                backend=str(self._runtime["parser_backend"]),
+                arrow_threads=int(self._runtime["parser_threads_per_query"]),
+            ):
+                if self._stop.is_set():
+                    return
+                pending.append((raw.order, raw.trade, raw.cancel))
+                if len(pending) >= self._batch_codes:
+                    if not self._put(tuple(pending)):
+                        return
+                    pending.clear()
+            if pending and not self._put(tuple(pending)):
+                return
+        except BaseException as exc:
+            self._error = exc
+        finally:
+            self._ready.set()
+            self._put(_DAY_SOURCE_END)
+
+    def universe(self) -> tuple[str, ...]:
+        self._ready.wait()
+        if self._universe is None:
+            if self._error is not None:
+                raise self._error
+            raise RuntimeError(f"C7 query source for {self.day} did not initialize")
+        return self._universe
+
+    def batches(
+        self,
+    ) -> Iterator[tuple[tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame], ...]]:
+        self.universe()
+        while True:
+            item = self._queue.get()
+            if item is _DAY_SOURCE_END:
+                if self._error is not None:
+                    raise self._error
+                return
+            yield item  # type: ignore[misc]
+
+    def close(self) -> None:
+        self._stop.set()
+        self._thread.join(timeout=1.0)
+
+
+def _warm_replay_worker() -> int:
+    """Start process-pool workers before any query thread exists."""
+
+    time.sleep(0.05)
+    return os.getpid()
+
+
 def _joint(geometry: pd.DataFrame) -> pd.DataFrame:
     status = geometry["geometry_status"].astype(str)
     return geometry.loc[
@@ -236,6 +348,7 @@ def _build_code_geometry(
             top_n=2,
             event_prestate_columns=C7_PRESTATE_COLUMNS,
             emitted_event_legs=("order",),
+            emit_execution_geometry=True,
         )
         if accelerated is None:
             prestate = build_event_prestate(
@@ -245,11 +358,20 @@ def _build_code_geometry(
                 emitted_event_legs=("order",),
             )
             checkpoints = build_depth_checkpoints(windows, top_n=2)
+            fused_geometry = None
         else:
-            prestate, checkpoints = accelerated
+            prestate, checkpoints, fused_geometry = accelerated
         prestate_seconds += time.monotonic() - started
         started = time.monotonic()
-        geometry = classify_execution_geometry_events(windows, prestate)
+        geometry = (
+            classify_execution_geometry_events(windows, prestate)
+            if fused_geometry is None
+            else classify_execution_geometry_fused(
+                windows.canonical_block.frame,
+                prestate,
+                fused_geometry,
+            )
+        )
         if not geometry.empty:
             joint = _joint(geometry)
             if accelerated is None:
@@ -505,11 +627,18 @@ def _write_sparse_tables(
 
 def run_day(
     *, day: str, output_root: Path, config_path: Path,
-    expected_revision: str, universe_codes: Sequence[str] | None = None,
+    expected_revision: str,
+    executor: ProcessPoolExecutor,
+    raw_source: _PrefetchedDay | None,
+    on_query_complete: Callable[[], None] | None = None,
+    universe_codes: Sequence[str] | None = None,
 ) -> tuple[Path, list[StageMetric], dict[str, object]]:
     config = load_pattern_config(config_path)
     runtime = dict(config["runtime"])
-    universe = tuple(universe_codes or _load_day_universe(day))
+    universe = tuple(
+        universe_codes
+        or (raw_source.universe() if raw_source is not None else _load_day_universe(day))
+    )
     identity = day_identity(
         revision=expected_revision, config_sha256=sha256_file(config_path),
         date=day, universe_codes=universe,
@@ -517,14 +646,11 @@ def run_day(
     existing = output_root / "daily" / f"date={day}"
     if existing.exists():
         return existing, [], identity
+    if raw_source is None:
+        raise ValueError("raw_source is required for an incomplete C7 day")
     metrics: list[StageMetric] = []
     specs = load_formal_evaluation_specs(
         REPO_ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
-    )
-    plan = build_c7_query_plan(
-        day=day, codes=universe,
-        table_parallelism=int(runtime["table_parallelism"]),
-        stream_query_shards_by_table={str(k): int(v) for k, v in dict(runtime["stream_query_shards_by_table"]).items()},
     )
     futures: set[Future[tuple[dict[str, pd.DataFrame], dict[str, float | int]]]] = set()
     parts: list[tuple[dict[str, pd.DataFrame], dict[str, float | int]]] = []
@@ -534,52 +660,42 @@ def run_day(
     if batch_codes <= 0:
         raise ValueError("replay_batch_codes must be positive")
     max_in_flight = max(workers, workers * 2)
-    context = multiprocessing.get_context("spawn" if os.name == "nt" else "fork")
-    with ProcessPoolExecutor(max_workers=workers, mp_context=context) as executor:
-        pending_batch: list[tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]] = []
 
-        def submit_batch() -> None:
-            if not pending_batch:
-                return
+    def collect(*, block: bool) -> None:
+        if not futures:
+            return
+        done, _ = wait(
+            futures,
+            return_when=FIRST_COMPLETED,
+            timeout=None if block else 0,
+        )
+        for future in done:
+            futures.remove(future)
+            parts.append(future.result())
+
+    with _stage(metrics, "l2_query_extract") as counts:
+        for raw_batch in raw_source.batches():
+            raw_rows += sum(
+                len(frame)
+                for frames in raw_batch
+                for frame in frames
+            )
             futures.add(executor.submit(
                 _build_batch_sparse_tables,
-                tuple(pending_batch),
+                raw_batch,
                 day=day,
                 window_spec=specs.factor_windows["open5m_v1"],
             ))
-            pending_batch.clear()
-
-        def collect(*, block: bool) -> None:
-            if not futures:
-                return
-            done, _ = wait(
-                futures,
-                return_when=FIRST_COMPLETED,
-                timeout=None if block else 0,
-            )
-            for future in done:
-                futures.remove(future)
-                parts.append(future.result())
-
-        with _stage(metrics, "l2_query_extract") as counts:
-            for raw in iter_raw_day_by_code(
-                plan, backend=str(runtime["parser_backend"]),
-                arrow_threads=int(runtime["parser_threads_per_query"]),
-            ):
-                frames = (raw.order, raw.trade, raw.cancel)
-                raw_rows += sum(len(frame) for frame in frames)
-                pending_batch.append(frames)
-                if len(pending_batch) >= batch_codes:
-                    submit_batch()
-                collect(block=False)
-                if len(futures) >= max_in_flight:
-                    collect(block=True)
-            submit_batch()
-            counts["output_rows"] = raw_rows
-        with _stage(metrics, "parse_normalize", input_rows=raw_rows) as counts:
-            while futures:
+            collect(block=False)
+            if len(futures) >= max_in_flight:
                 collect(block=True)
-            counts["output_rows"] = sum(int(meta["event_rows"]) for _, meta in parts)
+        counts["output_rows"] = raw_rows
+    if on_query_complete is not None:
+        on_query_complete()
+    with _stage(metrics, "parse_normalize", input_rows=raw_rows) as counts:
+        while futures:
+            collect(block=True)
+        counts["output_rows"] = sum(int(meta["event_rows"]) for _, meta in parts)
     with _stage(metrics, "event_prestate_and_checkpoints", input_rows=raw_rows) as counts:
         counts["output_rows"] = sum(int(meta["geometry_rows"]) for _, meta in parts)
     with _stage(metrics, "execution_geometry", input_rows=raw_rows) as counts:
@@ -631,18 +747,101 @@ def run(args: argparse.Namespace) -> dict[str, object]:
         ))
     all_metrics: list[StageMetric] = []
     identities = []
-    for position, day in enumerate(dates, start=1):
-        shard, metrics, identity = run_day(
-            day=day, output_root=output_root, config_path=config_path,
-            expected_revision=args.expected_revision,
+    runtime = dict(config["runtime"])
+    replay_workers = int(runtime["replay_workers"])
+    batch_codes = int(runtime.get("replay_batch_codes", 32))
+    queue_batches = int(runtime.get("prefetch_queue_batches", 2))
+    if replay_workers <= 0 or batch_codes <= 0 or queue_batches <= 0:
+        raise ValueError("C7 worker and bounded-prefetch settings must be positive")
+    context = multiprocessing.get_context("spawn" if os.name == "nt" else "fork")
+    prefetched_source: _PrefetchedDay | None = None
+
+    def source_for(day: str) -> _PrefetchedDay:
+        return _PrefetchedDay(
+            day=day,
+            runtime=runtime,
+            batch_codes=batch_codes,
+            queue_batches=queue_batches,
         )
-        all_metrics.extend(metrics)
-        identities.append(identity)
-        _write_json(progress_path, {
-            "schema_version": "c7-exact-depth-progress-v1", "status": "running",
-            "completed_dates": position, "total_dates": len(dates), "last_date": day,
-            "last_shard": str(shard), "updated_at": datetime.now(timezone.utc).isoformat(),
-        })
+
+    with ProcessPoolExecutor(
+        max_workers=replay_workers,
+        mp_context=context,
+    ) as executor:
+        warm_started = time.monotonic()
+        warm_cpu_started = time.process_time()
+        warm_futures = [
+            executor.submit(_warm_replay_worker)
+            for _ in range(replay_workers)
+        ]
+        for future in warm_futures:
+            future.result()
+        all_metrics.append(
+            StageMetric(
+                stage_id="l2_query_extract",
+                wall_seconds=time.monotonic() - warm_started,
+                cpu_seconds=time.process_time() - warm_cpu_started,
+                peak_rss_bytes=psutil.Process().memory_info().rss,
+                input_rows=0,
+                output_rows=0,
+            )
+        )
+        try:
+            for index, day in enumerate(dates):
+                existing = output_root / "daily" / f"date={day}"
+                source = prefetched_source
+                prefetched_source = None
+                if existing.exists():
+                    if source is not None:
+                        source.close()
+                    source = None
+                    universe_codes = _load_day_universe(day)
+                else:
+                    if source is None or source.day != day:
+                        if source is not None:
+                            source.close()
+                        source = source_for(day)
+                    universe_codes = None
+
+                def begin_next_query() -> None:
+                    nonlocal prefetched_source
+                    if index + 1 >= len(dates):
+                        return
+                    next_day = dates[index + 1]
+                    next_shard = output_root / "daily" / f"date={next_day}"
+                    if not next_shard.exists():
+                        prefetched_source = source_for(next_day)
+
+                try:
+                    shard, metrics, identity = run_day(
+                        day=day,
+                        output_root=output_root,
+                        config_path=config_path,
+                        expected_revision=args.expected_revision,
+                        executor=executor,
+                        raw_source=source,
+                        on_query_complete=(
+                            begin_next_query if source is not None else None
+                        ),
+                        universe_codes=universe_codes,
+                    )
+                finally:
+                    if source is not None:
+                        source.close()
+                all_metrics.extend(metrics)
+                identities.append(identity)
+                _write_json(progress_path, {
+                    "schema_version": "c7-exact-depth-progress-v1",
+                    "status": "running",
+                    "completed_dates": index + 1,
+                    "total_dates": len(dates),
+                    "last_date": day,
+                    "last_shard": str(shard),
+                    "updated_at": datetime.now(timezone.utc).isoformat(),
+                })
+        finally:
+            if prefetched_source is not None:
+                prefetched_source.close()
 
     manifest = {
         "schema_version": "c7-exact-depth-run-manifest-v1",

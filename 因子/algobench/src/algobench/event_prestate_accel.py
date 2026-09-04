@@ -68,6 +68,32 @@ _AMOUNT_REASONS = (
     "missing_same_side_bbo",
 )
 
+# Fused geometry scalar matrix columns.
+(
+    _GEOM_SUBMIT_SEQ,
+    _GEOM_SUBMIT_TS_NS,
+    _GEOM_SIDE,
+    _GEOM_ORD_TYPE,
+    _GEOM_SUBMIT_PRICE,
+    _GEOM_SUBMIT_QTY,
+    _GEOM_PRE_BID,
+    _GEOM_PRE_ASK,
+    _GEOM_OPPONENT_DEPTH,
+    _GEOM_TRADE_COUNT,
+    _GEOM_TOTAL_TRADE_QTY,
+    _GEOM_BEST_TRADE_QTY,
+) = range(12)
+
+# Fused geometry flag matrix columns.
+(
+    _GEOM_TARGET,
+    _GEOM_ACTIVE,
+    _GEOM_PRE_COMPLETE,
+    _GEOM_LIFECYCLE_OBSERVABLE,
+    _GEOM_PENETRATED,
+    _GEOM_VALID,
+) = range(6)
+
 
 @dataclass(frozen=True)
 class CompactDepthCheckpoints:
@@ -76,6 +102,15 @@ class CompactDepthCheckpoints:
     ts_ns: np.ndarray
     seq: np.ndarray
     values: np.ndarray
+
+
+@dataclass(frozen=True)
+class FusedExecutionGeometry:
+    """Per-order geometry state produced by the shared event replay."""
+
+    order_ids: np.ndarray
+    scalar: np.ndarray
+    flags: np.ndarray
 
 
 def acceleration_available() -> bool:
@@ -159,6 +194,7 @@ def build_event_prestate_accelerated(
         int(trade_lookback_ms) * 1_000_000,
         emit_mask,
         False,
+        False,
     )
     return _materialize(
         windows,
@@ -177,7 +213,10 @@ def build_event_prestate_with_depth_accelerated(
     trade_lookback_ms: int = 1000,
     event_prestate_columns: tuple[str, ...],
     emitted_event_legs: tuple[str, ...] = ("order",),
-) -> tuple[pd.DataFrame, CompactDepthCheckpoints] | None:
+    emit_execution_geometry: bool = False,
+) -> tuple[pd.DataFrame, CompactDepthCheckpoints] | tuple[
+    pd.DataFrame, CompactDepthCheckpoints, FusedExecutionGeometry
+] | None:
     """Build evidence prestate and full causal checkpoints in one replay."""
 
     block = windows.canonical_block
@@ -233,6 +272,7 @@ def build_event_prestate_with_depth_accelerated(
         int(trade_lookback_ms) * 1_000_000,
         emit_mask,
         True,
+        bool(emit_execution_geometry),
     )
     prestate = _materialize(
         windows,
@@ -242,10 +282,17 @@ def build_event_prestate_with_depth_accelerated(
         trade_lookback_ms=int(trade_lookback_ms),
         columns=event_prestate_columns,
     )
-    return prestate, CompactDepthCheckpoints(
+    checkpoints = CompactDepthCheckpoints(
         ts_ns=ts_ns,
         seq=seq,
         values=output[-1],
+    )
+    if not emit_execution_geometry:
+        return prestate, checkpoints
+    return prestate, checkpoints, FusedExecutionGeometry(
+        order_ids=order_ids,
+        scalar=output[-3],
+        flags=output[-2],
     )
 
 
@@ -645,6 +692,7 @@ def _compiled_replay_impl(
     lookback_ns,
     emit_mask,
     emit_checkpoints,
+    emit_geometry,
 ):
     event_count = len(kind)
     output_count = 0
@@ -702,6 +750,17 @@ def _compiled_replay_impl(
     submit_last_pos = np.zeros(order_count, dtype=np.int64)
     submit_best_bid = np.full(order_count, -1, dtype=np.int64)
     submit_best_ask = np.full(order_count, -1, dtype=np.int64)
+
+    geometry_count = order_count if emit_geometry else 0
+    geometry_scalar = np.zeros((geometry_count, 12), dtype=np.int64)
+    geometry_scalar[:, _GEOM_PRE_BID] = -1
+    geometry_scalar[:, _GEOM_PRE_ASK] = -1
+    geometry_flags = np.zeros((geometry_count, 6), dtype=np.bool_)
+    lifecycle_remaining = np.zeros(geometry_count, dtype=np.int64)
+    lifecycle_traded = np.zeros(geometry_count, dtype=np.int64)
+    lifecycle_cancelled = np.zeros(geometry_count, dtype=np.int64)
+    lifecycle_ref_complete = np.ones(geometry_count, dtype=np.bool_)
+    lifecycle_anomaly = np.zeros(geometry_count, dtype=np.bool_)
 
     bid_depth = np.zeros(price_count, dtype=np.int64)
     ask_depth = np.zeros(price_count, dtype=np.int64)
@@ -943,6 +1002,66 @@ def _compiled_replay_impl(
                         scalar[row, _QTY_AHEAD] = better + ahead
             out += action_count
 
+        # Geometry consumes the same pre-event state before the book mutation.
+        geometry_candidate = -1
+        geometry_opponent_best = -1
+        if emit_geometry and kind[index] == 1:
+            bslot = bid_slot[index]
+            aslot = ask_slot[index]
+            bid_exists = bslot >= 0 and exists[bslot]
+            ask_exists = aslot >= 0 and exists[aslot]
+            determined = False
+            if bid_exists and ask_exists and submit_seq[bslot] != submit_seq[aslot]:
+                geometry_candidate = (
+                    bslot if submit_seq[bslot] > submit_seq[aslot] else aslot
+                )
+                expected_side = 1 if geometry_candidate == bslot else -1
+                if (
+                    order_side[geometry_candidate] == expected_side
+                    and seq[index] > submit_seq[geometry_candidate]
+                    and event_pos[index] == submit_last_pos[geometry_candidate] + 1
+                ):
+                    geometry_opponent_best = (
+                        submit_best_ask[geometry_candidate]
+                        if expected_side == 1
+                        else submit_best_bid[geometry_candidate]
+                    )
+                    if geometry_opponent_best > 0:
+                        if order_ord[geometry_candidate] == 1:
+                            determined = True
+                        elif (
+                            order_ord[geometry_candidate] == 0
+                            and order_price[geometry_candidate] > 0
+                        ):
+                            determined = (
+                                order_price[geometry_candidate]
+                                >= geometry_opponent_best
+                                if expected_side == 1
+                                else order_price[geometry_candidate]
+                                <= geometry_opponent_best
+                            )
+            if (
+                determined
+                and geometry_flags[geometry_candidate, _GEOM_TARGET]
+            ):
+                geometry_flags[geometry_candidate, _GEOM_ACTIVE] = True
+                geometry_scalar[geometry_candidate, _GEOM_TRADE_COUNT] += 1
+                geometry_scalar[geometry_candidate, _GEOM_TOTAL_TRADE_QTY] += qty[index]
+                if price_tick[index] <= 0 or qty[index] <= 0:
+                    geometry_flags[geometry_candidate, _GEOM_VALID] = False
+                elif price_tick[index] == geometry_opponent_best:
+                    geometry_scalar[
+                        geometry_candidate, _GEOM_BEST_TRADE_QTY
+                    ] += qty[index]
+                elif (
+                    expected_side == 1
+                    and price_tick[index] > geometry_opponent_best
+                ) or (
+                    expected_side == -1
+                    and price_tick[index] < geometry_opponent_best
+                ):
+                    geometry_flags[geometry_candidate, _GEOM_PENETRATED] = True
+
         # Apply the current event only after all evidence rows are captured.
         if kind[index] == 0:
             slot = order_slot[index]
@@ -953,6 +1072,28 @@ def _compiled_replay_impl(
             submit_last_pos[slot] = event_pos[index]
             submit_best_bid[slot] = prices[best_bid_pos] if best_bid_pos >= 0 else -1
             submit_best_ask[slot] = prices[best_ask_pos] if best_ask_pos >= 0 else -1
+            if emit_geometry:
+                best_bid_qty = bid_depth[best_bid_pos] if best_bid_pos >= 0 else 0
+                best_ask_qty = ask_depth[best_ask_pos] if best_ask_pos >= 0 else 0
+                geometry_scalar[slot, _GEOM_SUBMIT_SEQ] = seq[index]
+                geometry_scalar[slot, _GEOM_SUBMIT_TS_NS] = ts_ns[index]
+                geometry_scalar[slot, _GEOM_SIDE] = side[index]
+                geometry_scalar[slot, _GEOM_ORD_TYPE] = ord_type[index]
+                geometry_scalar[slot, _GEOM_SUBMIT_PRICE] = price_tick[index]
+                geometry_scalar[slot, _GEOM_SUBMIT_QTY] = qty[index]
+                geometry_scalar[slot, _GEOM_PRE_BID] = submit_best_bid[slot]
+                geometry_scalar[slot, _GEOM_PRE_ASK] = submit_best_ask[slot]
+                geometry_scalar[slot, _GEOM_OPPONENT_DEPTH] = (
+                    best_ask_qty if side[index] == 1 else best_bid_qty
+                )
+                geometry_flags[slot, _GEOM_TARGET] = evidence[index]
+                geometry_flags[slot, _GEOM_PRE_COMPLETE] = (
+                    submit_best_bid[slot] > 0
+                    and submit_best_ask[slot] > 0
+                    and best_bid_qty + best_ask_qty > 0
+                )
+                geometry_flags[slot, _GEOM_VALID] = True
+                lifecycle_remaining[slot] = qty[index]
             effective_price = price_tick[index]
             is_resting = ord_type[index] == 0 and effective_price > 0
             if ord_type[index] == 2:
@@ -1024,6 +1165,26 @@ def _compiled_replay_impl(
                 recent_tail += 1
                 recent_count += 1
                 recent_total += qty[index]
+            if emit_geometry:
+                bslot = bid_slot[index]
+                aslot = ask_slot[index]
+                missing = not (
+                    bslot >= 0
+                    and aslot >= 0
+                    and exists[bslot]
+                    and exists[aslot]
+                )
+                for slot in (bslot, aslot):
+                    if slot < 0 or not exists[slot]:
+                        continue
+                    if missing:
+                        lifecycle_ref_complete[slot] = False
+                        lifecycle_anomaly[slot] = True
+                    before = lifecycle_remaining[slot]
+                    if before <= 0 or qty[index] <= 0 or qty[index] > before:
+                        lifecycle_anomaly[slot] = True
+                    lifecycle_remaining[slot] = before - qty[index]
+                    lifecycle_traded[slot] += qty[index]
             for slot in (bid_slot[index], ask_slot[index]):
                 if slot < 0 or not exists[slot]:
                     continue
@@ -1043,6 +1204,12 @@ def _compiled_replay_impl(
         else:
             slot = order_slot[index]
             if slot >= 0 and exists[slot]:
+                if emit_geometry:
+                    before = lifecycle_remaining[slot]
+                    if before <= 0 or qty[index] <= 0 or qty[index] > before:
+                        lifecycle_anomaly[slot] = True
+                    lifecycle_remaining[slot] = before - qty[index]
+                    lifecycle_cancelled[slot] += qty[index]
                 reduction = qty[index] if qty[index] <= remaining[slot] else remaining[slot]
                 remaining[slot] -= reduction
                 if resting[slot]:
@@ -1089,6 +1256,21 @@ def _compiled_replay_impl(
             else:
                 checkpoints[index, 4] = 0
 
+    if emit_geometry:
+        for slot in range(order_count):
+            conservation = (
+                geometry_scalar[slot, _GEOM_SUBMIT_QTY]
+                == lifecycle_traded[slot]
+                + lifecycle_cancelled[slot]
+                + lifecycle_remaining[slot]
+            )
+            geometry_flags[slot, _GEOM_LIFECYCLE_OBSERVABLE] = (
+                conservation
+                and lifecycle_remaining[slot] >= 0
+                and lifecycle_ref_complete[slot]
+                and not lifecycle_anomaly[slot]
+            )
+
     return (
         source,
         leg,
@@ -1104,6 +1286,8 @@ def _compiled_replay_impl(
         ask_top_qty,
         bid_top_count,
         ask_top_count,
+        geometry_scalar,
+        geometry_flags,
         checkpoints,
     )
 
@@ -1139,6 +1323,8 @@ def _materialize(
         ask_top_qty,
         bid_top_count,
         ask_top_count,
+        _,
+        _,
         _,
     ) = output
     selected = events.iloc[source]
