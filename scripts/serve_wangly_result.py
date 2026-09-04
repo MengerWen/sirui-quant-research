@@ -26,6 +26,7 @@ class TransferServer(HTTPServer):
 
 class ResultHandler(BaseHTTPRequestHandler):
     server: TransferServer
+    protocol_version = "HTTP/1.1"
 
     def log_message(self, _format: str, *_args: object) -> None:
         return
@@ -57,14 +58,18 @@ class ResultHandler(BaseHTTPRequestHandler):
         assert process.stderr is not None
         self.send_response(200)
         self.send_header("Content-Type", "application/x-tar")
+        self.send_header("Transfer-Encoding", "chunked")
         self.send_header("Connection", "close")
         self.end_headers()
         started = time.monotonic()
         streamed = 0
         try:
             for chunk in iter(lambda: process.stdout.read(8 * 1024 * 1024), b""):
+                self.wfile.write(f"{len(chunk):X}\r\n".encode("ascii"))
                 self.wfile.write(chunk)
+                self.wfile.write(b"\r\n")
                 streamed += len(chunk)
+            self.wfile.write(b"0\r\n\r\n")
             self.wfile.flush()
         except (BrokenPipeError, ConnectionResetError):
             process.kill()
