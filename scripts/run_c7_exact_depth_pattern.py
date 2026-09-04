@@ -4,7 +4,7 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -230,6 +230,162 @@ def _build_code_geometry(
     }
 
 
+def _build_sparse_tables(geometry: pd.DataFrame) -> dict[str, pd.DataFrame]:
+    """Reduce one in-memory geometry block before crossing a process boundary."""
+
+    return {
+        "joint_counts.parquet": build_joint_relation_execution(geometry),
+        "qty_frequency_exact.parquet": build_exact_quantity_frequencies(geometry),
+        "lagged_match_counts.parquet": build_lagged_match_counts(geometry),
+        "order_type_price_reach.parquet": build_order_type_price_reach_table(geometry),
+    }
+
+
+def _build_batch_sparse_tables(
+    raw_batch: tuple[tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame], ...],
+    *,
+    day: str,
+    window_spec: object,
+) -> tuple[dict[str, pd.DataFrame], dict[str, float | int]]:
+    """Pool a bounded stock batch before returning sufficient statistics."""
+
+    geometry_parts: list[pd.DataFrame] = []
+    totals: dict[str, float | int] = {
+        "parse_seconds": 0.0,
+        "prestate_seconds": 0.0,
+        "geometry_seconds": 0.0,
+        "event_rows": 0,
+        "geometry_rows": 0,
+    }
+    for raw_frames in raw_batch:
+        geometry, metrics = _build_code_geometry(
+            raw_frames,
+            day=day,
+            window_spec=window_spec,
+        )
+        for key in (
+            "parse_seconds", "prestate_seconds", "geometry_seconds",
+            "event_rows",
+        ):
+            totals[key] += metrics[key]
+        if not geometry.empty:
+            geometry_parts.append(geometry)
+            totals["geometry_rows"] += len(geometry)
+    geometry = (
+        pd.concat(geometry_parts, ignore_index=True)
+        if geometry_parts
+        else pd.DataFrame()
+    )
+    aggregate_started = time.monotonic()
+    tables = _build_sparse_tables(geometry) if not geometry.empty else {}
+    totals["aggregate_seconds"] = time.monotonic() - aggregate_started
+    return tables, totals
+
+
+def _pooled_mass(
+    frame: pd.DataFrame,
+    *,
+    groups: Sequence[str],
+) -> pd.DataFrame:
+    result = frame.copy()
+    denominator = result.groupby(list(groups), dropna=False)["order_count"].transform("sum")
+    result["order_mass"] = np.divide(
+        result["order_count"].to_numpy(dtype=float),
+        denominator.to_numpy(dtype=float),
+        out=np.zeros(len(result), dtype=float),
+        where=denominator.to_numpy(dtype=float) != 0,
+    )
+    return result
+
+
+def _combine_sparse_tables(
+    parts: Sequence[dict[str, pd.DataFrame]],
+) -> dict[str, pd.DataFrame]:
+    """Pool worker-local sufficient statistics without rebuilding geometry."""
+
+    names = (
+        "joint_counts.parquet",
+        "qty_frequency_exact.parquet",
+        "lagged_match_counts.parquet",
+        "order_type_price_reach.parquet",
+    )
+    collected = {
+        name: [part[name] for part in parts if name in part and not part[name].empty]
+        for name in names
+    }
+    if any(not frames for frames in collected.values()):
+        missing = [name for name, frames in collected.items() if not frames]
+        raise ValueError(f"C7 sparse workers produced no rows for: {missing}")
+
+    joint_keys = ["scope_type", "scope_value", "q_relation", "execution_status"]
+    joint = (
+        pd.concat(collected["joint_counts.parquet"], ignore_index=True)
+        .groupby(joint_keys, as_index=False, dropna=False)["order_count"]
+        .sum()
+    )
+    joint["order_count"] = joint["order_count"].astype("int64")
+    joint = _pooled_mass(joint, groups=joint_keys[:2])
+
+    qty_keys = [
+        "scope_type", "scope_value", "event_subset", "quantity_role", "qty"
+    ]
+    qty = (
+        pd.concat(collected["qty_frequency_exact.parquet"], ignore_index=True)
+        .groupby(qty_keys, as_index=False, dropna=False)["order_count"]
+        .sum()
+    )
+    qty["order_count"] = qty["order_count"].astype("int64")
+    qty = _pooled_mass(qty, groups=qty_keys[:-1])
+    qty = qty.sort_values(
+        [*qty_keys[:-1], "order_count", "qty"],
+        ascending=[True] * (len(qty_keys) - 1) + [False, True],
+    ).reset_index(drop=True)
+    qty["qty_rank"] = qty.groupby(qty_keys[:-1]).cumcount().add(1).astype("int64")
+
+    lag_raw = pd.concat(collected["lagged_match_counts.parquet"], ignore_index=True)
+    lag_keys = ["offset_ms", "is_future_descriptive"]
+    lag_values = [column for column in lag_raw if column.endswith("_orders")]
+    lag = lag_raw.groupby(lag_keys, as_index=False)[lag_values].sum()
+    for column in lag_values:
+        lag[column] = lag[column].astype("int64")
+    lag["exact_qty_match_mass"] = np.divide(
+        lag["exact_qty_match_orders"],
+        lag["observable_orders"],
+        out=np.zeros(len(lag), dtype=float),
+        where=lag["observable_orders"].ne(0),
+    )
+
+    reach_raw = pd.concat(
+        collected["order_type_price_reach.parquet"], ignore_index=True
+    )
+    reach_keys = [
+        "dimension_type", "side", "dimension_value", "q_relation", "execution_status"
+    ]
+    reach = reach_raw.groupby(
+        reach_keys, as_index=False, dropna=False
+    )["order_count"].sum()
+    reach["order_count"] = reach["order_count"].astype("int64")
+    reach = _pooled_mass(
+        reach,
+        groups=["dimension_type", "side", "dimension_value"],
+    )
+
+    tables = {
+        "joint_counts.parquet": joint,
+        "qty_frequency_exact.parquet": qty,
+        "lagged_match_counts.parquet": lag,
+        "order_type_price_reach.parquet": reach,
+    }
+    validate_pattern_bundle(
+        {
+            "joint_relation_execution": joint,
+            "qty_frequency_exact": qty,
+            "order_type_price_reach": reach,
+        }
+    )
+    return tables
+
+
 @dataclass
 class StageMetric:
     stage_id: str
@@ -260,12 +416,7 @@ def _stage(metrics: list[StageMetric], stage_id: str, *, input_rows: int = 0) ->
 
 
 def _write_daily_tables(root: Path, geometry: pd.DataFrame) -> dict[str, pd.DataFrame]:
-    tables = {
-        "joint_counts.parquet": build_joint_relation_execution(geometry),
-        "qty_frequency_exact.parquet": build_exact_quantity_frequencies(geometry),
-        "lagged_match_counts.parquet": build_lagged_match_counts(geometry),
-        "order_type_price_reach.parquet": build_order_type_price_reach_table(geometry),
-    }
+    tables = _build_sparse_tables(geometry)
     validate_pattern_bundle(
         {
             "joint_relation_execution": tables["joint_counts.parquet"],
@@ -276,6 +427,14 @@ def _write_daily_tables(root: Path, geometry: pd.DataFrame) -> dict[str, pd.Data
     for name, frame in tables.items():
         frame.to_parquet(root / name, index=False)
     return tables
+
+
+def _write_sparse_tables(
+    root: Path,
+    tables: Mapping[str, pd.DataFrame],
+) -> None:
+    for name, frame in tables.items():
+        frame.to_parquet(root / name, index=False)
 
 
 def run_day(
@@ -301,11 +460,41 @@ def run_day(
         table_parallelism=int(runtime["table_parallelism"]),
         stream_query_shards_by_table={str(k): int(v) for k, v in dict(runtime["stream_query_shards_by_table"]).items()},
     )
-    futures = []
+    futures: set[Future[tuple[dict[str, pd.DataFrame], dict[str, float | int]]]] = set()
+    parts: list[tuple[dict[str, pd.DataFrame], dict[str, float | int]]] = []
     raw_rows = 0
     workers = min(int(runtime["replay_workers"]), len(universe))
-    context = multiprocessing.get_context("spawn" if os.name == "nt" else "forkserver")
+    batch_codes = int(runtime.get("replay_batch_codes", 32))
+    if batch_codes <= 0:
+        raise ValueError("replay_batch_codes must be positive")
+    max_in_flight = max(workers, workers * 2)
+    context = multiprocessing.get_context("spawn" if os.name == "nt" else "fork")
     with ProcessPoolExecutor(max_workers=workers, mp_context=context) as executor:
+        pending_batch: list[tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]] = []
+
+        def submit_batch() -> None:
+            if not pending_batch:
+                return
+            futures.add(executor.submit(
+                _build_batch_sparse_tables,
+                tuple(pending_batch),
+                day=day,
+                window_spec=specs.factor_windows["open5m_v1"],
+            ))
+            pending_batch.clear()
+
+        def collect(*, block: bool) -> None:
+            if not futures:
+                return
+            done, _ = wait(
+                futures,
+                return_when=FIRST_COMPLETED,
+                timeout=None if block else 0,
+            )
+            for future in done:
+                futures.remove(future)
+                parts.append(future.result())
+
         with _stage(metrics, "l2_query_extract") as counts:
             for raw in iter_raw_day_by_code(
                 plan, backend=str(runtime["parser_backend"]),
@@ -313,28 +502,30 @@ def run_day(
             ):
                 frames = (raw.order, raw.trade, raw.cancel)
                 raw_rows += sum(len(frame) for frame in frames)
-                futures.append(executor.submit(
-                    _build_code_geometry, frames, day=day,
-                    window_spec=specs.factor_windows["open5m_v1"],
-                ))
+                pending_batch.append(frames)
+                if len(pending_batch) >= batch_codes:
+                    submit_batch()
+                collect(block=False)
+                if len(futures) >= max_in_flight:
+                    collect(block=True)
+            submit_batch()
             counts["output_rows"] = raw_rows
         with _stage(metrics, "parse_normalize", input_rows=raw_rows) as counts:
-            parts = [future.result() for future in futures]
+            while futures:
+                collect(block=True)
             counts["output_rows"] = sum(int(meta["event_rows"]) for _, meta in parts)
     with _stage(metrics, "event_prestate_and_checkpoints", input_rows=raw_rows) as counts:
-        counts["output_rows"] = sum(len(frame) for frame, _ in parts)
+        counts["output_rows"] = sum(int(meta["geometry_rows"]) for _, meta in parts)
     with _stage(metrics, "execution_geometry", input_rows=raw_rows) as counts:
-        frames = [frame for frame, _ in parts if not frame.empty]
-        geometry = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
-        if geometry.empty:
+        geometry_rows = sum(int(meta["geometry_rows"]) for _, meta in parts)
+        if geometry_rows == 0:
             raise ValueError("C7 day produced no order-attributable execution geometry")
-        counts["output_rows"] = len(geometry)
+        counts["output_rows"] = geometry_rows
     day_tables: dict[str, pd.DataFrame] = {}
-    with _stage(metrics, "daily_sparse_aggregation", input_rows=len(geometry)) as counts:
-        staging_holder: dict[str, Path] = {}
+    with _stage(metrics, "daily_sparse_aggregation", input_rows=geometry_rows) as counts:
+        day_tables.update(_combine_sparse_tables([tables for tables, _ in parts if tables]))
         def build(staging: Path) -> None:
-            staging_holder["path"] = staging
-            day_tables.update(_write_daily_tables(staging, geometry))
+            _write_sparse_tables(staging, day_tables)
         shard = commit_day_shard(output_root=output_root, identity=identity, build=build)
         counts["output_rows"] = sum(len(frame) for frame in day_tables.values())
     return shard, metrics, identity
@@ -387,6 +578,14 @@ def run(args: argparse.Namespace) -> dict[str, object]:
             "last_shard": str(shard), "updated_at": datetime.now(timezone.utc).isoformat(),
         })
 
+    manifest = {
+        "schema_version": "c7-exact-depth-run-manifest-v1",
+        "revision": args.expected_revision, "config_sha256": sha256_file(config_path),
+        "dates": list(dates), "date_count": len(dates), "market": "mkt_szse",
+        "window": "[09:30:00,09:35:00)", "analysis_mode": "actual_only",
+        "research_mode": "descriptive_only", "started_at": started_at,
+    }
+    _write_json(output_root / "run_manifest.json", manifest)
     write_started = time.monotonic()
     write_cpu_started = time.process_time()
     reduce_daily_shards(output_root=output_root, dates=dates)
@@ -415,14 +614,6 @@ def run(args: argparse.Namespace) -> dict[str, object]:
     if stage_frame.empty:
         stage_frame = pd.DataFrame(columns=[field for field in StageMetric.__dataclass_fields__])
     stage_frame.to_parquet(performance / "stage_metrics.parquet", index=False)
-    manifest = {
-        "schema_version": "c7-exact-depth-run-manifest-v1",
-        "revision": args.expected_revision, "config_sha256": sha256_file(config_path),
-        "dates": list(dates), "date_count": len(dates), "market": "mkt_szse",
-        "window": "[09:30:00,09:35:00)", "analysis_mode": "actual_only",
-        "research_mode": "descriptive_only", "started_at": started_at,
-    }
-    _write_json(output_root / "run_manifest.json", manifest)
     evidence_names = (
         "run_manifest.json", "quality/daily_quality.parquet",
         "tables/joint_relation_execution.parquet", "tables/qty_frequency_exact.parquet",

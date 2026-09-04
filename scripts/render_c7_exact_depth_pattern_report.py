@@ -191,7 +191,11 @@ def render_report(*, run_root: str | Path) -> Path:
         sections.append(f'<h2>{html.escape(name)}</h2><img src="plots/{html.escape(name)}" alt="{html.escape(name)}">')
     for title, filename, frame in (
         ("Joint relation and execution", "tables/joint_relation_execution.parquet", joint),
-        ("Complete exact quantity frequencies", "tables/qty_frequency_exact.parquet", qty),
+        (
+            "Complete exact quantity frequencies (all-scope)",
+            "tables/qty_frequency_exact.parquet",
+            _all_scope(qty),
+        ),
         ("Lagged depth match", "tables/lagged_depth_match.parquet", lag),
         ("Order type and price reach", "tables/order_type_price_reach.parquet", reach),
     ):

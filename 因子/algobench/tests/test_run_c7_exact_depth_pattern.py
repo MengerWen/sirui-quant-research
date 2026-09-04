@@ -72,3 +72,58 @@ def test_lag_zero_matches_exact_integer_relation() -> None:
         row[f"opponent_best_qty_{token}"] = 100 if offset == 0 else pd.NA
     result = runner.build_lagged_match_counts(pd.DataFrame([row]))
     assert result.loc[result["offset_ms"].eq(0), "exact_qty_match_orders"].iloc[0] == 1
+
+
+def test_worker_sparse_tables_pool_to_the_same_full_day_counts() -> None:
+    rows = []
+    for order_id, side, qty, depth, status in (
+        (1, "B", 100, 100, "exact_best_depletion"),
+        (2, "S", 250, 300, "blocked_by_best"),
+        (3, "B", 500, 200, "penetrated_next_level"),
+        (4, "S", 100, 100, "exact_best_depletion"),
+    ):
+        row = {
+            "date": "2026-04-01",
+            "code": f"{order_id:06d}",
+            "channel_no": 1,
+            "order_id": order_id,
+            "submit_seq": order_id,
+            "submit_ts": pd.Timestamp(f"2026-04-01 09:3{order_id}:00"),
+            "side": side,
+            "ord_type": "L",
+            "price_reach": "best_only",
+            "submit_qty": qty,
+            "opponent_best_qty_pre": depth,
+            "trade_message_count": 1,
+            "geometry_status": status,
+            "q_relation": "Q=D" if qty == depth else "Q<D" if qty < depth else "Q>D",
+        }
+        for offset in runner.LAG_OFFSETS_MS:
+            token = f"lag_{'m' if offset < 0 else 'p' if offset > 0 else 'z'}{abs(offset)}ms"
+            row[f"lag_observable_{token}"] = True
+            row[f"opponent_best_qty_{token}"] = depth
+        rows.append(row)
+    geometry = pd.DataFrame(rows)
+    expected = runner._build_sparse_tables(geometry)
+    actual = runner._combine_sparse_tables(
+        [
+            runner._build_sparse_tables(geometry.iloc[:2].reset_index(drop=True)),
+            runner._build_sparse_tables(geometry.iloc[2:].reset_index(drop=True)),
+        ]
+    )
+    for name, expected_frame in expected.items():
+        keys = [column for column in expected_frame if column not in {"order_count", "order_mass", "qty_rank", "exact_qty_match_mass"}]
+        expected_sorted = expected_frame.sort_values(keys).reset_index(drop=True)
+        actual_sorted = actual[name].sort_values(keys).reset_index(drop=True)
+        pd.testing.assert_frame_equal(
+            actual_sorted,
+            expected_sorted,
+            check_exact=False,
+            rtol=1e-12,
+            atol=1e-12,
+        )
+
+
+def test_report_manifest_is_written_before_rendering() -> None:
+    source = inspect.getsource(runner.run)
+    assert source.index('run_manifest.json') < source.index("render_report")
