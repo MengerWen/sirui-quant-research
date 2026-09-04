@@ -314,6 +314,7 @@ t_nw_lag1
 - Create: `scripts/render_open5m_cancel_phase_launcher.py`
 - Create: `scripts/run_open5m_cancel_phase_server_task.sh`
 - Create: `因子/algobench/tests/test_open5m_cancel_phase_server_task.py`
+- Test: `因子/algobench/tests/test_server_environment_contract.py`
 
 **步骤**
 
@@ -323,6 +324,8 @@ t_nw_lag1
 4. 两种模式都调用 `scripts/run_guarded.py`，`--memory-max 100G` 保持不变。
 5. launcher 永久保存在各自 `RUN_ROOT/launcher.sh`，使用 nohup 启动并写 PID。
 6. 在测试中解析 launcher，断言 H1 命令绝不出现在单日 launcher 中。
+7. launcher 必须使用 `scripts/server-env.sh` 已激活的 Python，不得调用系统 Python，也不得在任务启动时运行 `pip install`。
+8. 环境安装脚本的测试必须断言唯一允许的包索引为 `https://pypi.tuna.tsinghua.edu.cn/simple`，并拒绝额外 index、PyPI 官方源和 PyTorch 官方下载源。
 
 **重任务模板**
 
@@ -356,6 +359,7 @@ printf '%s\n' "$!" > "<RUN_ROOT>/launcher.pid"
 4. 在本地 `main` 提交并 push；不在服务器提交或修改代码。
 5. 记录 push 后的完整 40 位 `EXPECTED_REVISION`。
 6. 再次记录本地 HEAD、branch、`git status --short`，确认原有无关修改未变化。
+7. 如使用额外本地 worktree，先把任务提交合并进本地 `main` 并推送，再移除该 worktree；最终不得留下临时 worktree 或仅存在于临时分支的任务提交。
 
 不得自动 `reset`、`clean`、`stash` 或删除已有修改。若本任务文件与已有未提交修改重叠，停止并报告冲突，不覆盖用户工作。
 
@@ -364,19 +368,22 @@ printf '%s\n' "$!" > "<RUN_ROOT>/launcher.pid"
 固定位置：
 
 - 本地仓库：`D:\MG\！Internship\26 Summer\❗思瑞投资\sirui-quant-research`
-- SSH：`sirui-server`
-- 服务器 checkout：`/home/wenjie/src/sirui-quant-research`
-- output root：`/home/wenjie/hdd-store/outputs/sirui`
-- scratch root：`/home/wenjie/hdd-store/scratch/sirui`
-- 正式结果入口：`/home/wenjie/hdd-store/outputs/sirui/formal-results`
-- 历史源码归档：`/home/wenjie/src/sirui-quant-research-archive-open3m-derived-20260806`
+- SSH：`sirui-server-wangly`
+- 服务器 checkout：`/home/wangly/src/sirui-quant-research`
+- Python 环境：`/home/wangly/hdd-store/.venvs/sirui`
+- output root：`/home/wangly/hdd-store/outputs/sirui`
+- scratch root：`/home/wangly/hdd-store/scratch/sirui`
+- 正式结果入口：`/home/wangly/hdd-store/outputs/sirui/formal-results`
+- 可同步结果根目录：`/home/wangly/hdd-store/outputs/sirui/published`
 
-历史源码归档只用于审计，禁止修改，也禁止从中运行新任务。
+`wangly` 没有 `wenjie` 的历史源码归档。本任务不得假设、复制或使用任何 `/home/wenjie/...` 路径。
+
+`wangly` 的 GitHub deploy key 只保留读取权限。不得改成可写，也不得把堡垒机密钥、密码、`.mylogin.cnf` 或其他账户凭据复制到服务器。
 
 **服务器预检**
 
 ```bash
-cd /home/wenjie/src/sirui-quant-research
+cd /home/wangly/src/sirui-quant-research
 git ls-remote --exit-code origin refs/heads/main
 git status --short
 ```
@@ -393,6 +400,31 @@ test "$(git rev-parse HEAD)" = "<EXPECTED_REVISION>"
 test -z "$(git status --porcelain=v1)"
 ```
 
+**环境和只读数据库预检**
+
+```bash
+source scripts/server-env.sh
+test "$SIRUI_VENV" = "/home/wangly/hdd-store/.venvs/sirui"
+test "$SIRUI_OUTPUT_ROOT" = "/home/wangly/hdd-store/outputs/sirui"
+test "$SIRUI_SCRATCH_ROOT" = "/home/wangly/hdd-store/scratch/sirui"
+test "$(python -c 'import platform; print(platform.python_version())')" = "3.14.4"
+python -m pip check
+timeout 15s mysql --login-path="$SIRUI_DB_LOGIN_PATH" \
+  --batch --skip-column-names -e 'SELECT 1'
+```
+
+如果 Python 版本、虚拟环境或依赖审计失败，先确认服务器 checkout clean 且仍为 `EXPECTED_REVISION`，然后运行：
+
+```bash
+bash scripts/install-server-environment.sh
+```
+
+安装脚本必须只使用 `https://pypi.tuna.tsinghua.edu.cn/simple`。安装完成后重新运行全部环境和数据库预检；任务脚本不得临时安装依赖。
+
+数据库探针失败时停止真实数据任务，并报告 `SIRUI_DB_LOGIN_PATH`/login-path 错误。不得猜测密码，也不得复制其他服务器的 `.mylogin.cnf`。
+
+guard 启动前还要核对实际 cgroup 预检满足 `memory.high=120 GiB` 的运行合同。`--memory-max 100G` 至少预留 20 GiB；若实际合同不满足，立即停止，不自行提高资源值。
+
 **并发重任务检查**
 
 ```bash
@@ -404,11 +436,11 @@ pgrep -af 'run_guarded.py|run_formal_panel|open5m_cancel_phase' || true
 ```powershell
 $remoteScript = @'
 set -euo pipefail
-cd /home/wenjie/src/sirui-quant-research
+cd /home/wangly/src/sirui-quant-research
 source scripts/server-env.sh
 <COMMAND>
 '@
-$remoteScript | ssh sirui-server bash -s
+$remoteScript | ssh sirui-server-wangly bash -s
 ```
 
 ### Task 9：执行固定单日全市场性能门禁
@@ -417,8 +449,8 @@ $remoteScript | ssh sirui-server bash -s
 
 ```text
 RUN_ID=open5m-cancel-phase-benchmark-20260630-<REV12>-<UTC>
-RUN_ROOT=/home/wenjie/hdd-store/outputs/sirui/<RUN_ID>
-SCRATCH_ROOT=/home/wenjie/hdd-store/scratch/sirui/<RUN_ID>
+RUN_ROOT=/home/wangly/hdd-store/outputs/sirui/<RUN_ID>
+SCRATCH_ROOT=/home/wangly/hdd-store/scratch/sirui/<RUN_ID>
 RESULT_JSON=<RUN_ROOT>/CANCEL_PHASE_BENCHMARK_RESULT.json
 PROGRESS_PATH=<RUN_ROOT>/progress.json
 ```
@@ -451,7 +483,11 @@ PROGRESS_PATH=<RUN_ROOT>/progress.json
 
 优先优化顺序：重复读取/解析、生命周期状态构建、重复排序与分桶、FFT/充分统计共享、跨进程序列化、写盘批次。不能为了过 60 秒门禁而更改 24 个因子的数学定义、减少股票、跳过异常股票、复用前次因子结果或缩短输入窗口。
 
+如果同一 revision 内增加多种实现模式用于观察性比较，各模式必须使用相同 revision、日期、universe 和资源配置，分别保存结果并生成 comparison JSON。跨 revision 的优化尝试也可放入同一比较表，但必须明确它不是受控因果 A/B。
+
 每个候选 revision 都必须重新通过逐值等价测试。只有“正确性通过且正式 wall time ≤60 秒”的同一次运行可以成为 accepted benchmark。
+
+如果失败前已经生成了按同一业务合同计算、且 manifest、revision、registry、输入和 universe 指纹均可验证的完整日分片，H1 阶段可以按 Task 3 的兼容性规则复用。未完成分片、缺少证据的分片和 benchmark 缓存不得冒充成功结果。
 
 ### Task 11：单日通过后的强制人工停点
 
@@ -480,13 +516,16 @@ accepted benchmark 完成后：
 推荐命名：
 
 ```text
+PROJECT=open5m-cancel-phase-2026h1
 RUN_ID=open5m-cancel-phase-2026h1-<REV12>-<UTC>
-RUN_ROOT=/home/wenjie/hdd-store/outputs/sirui/<RUN_ID>
-SCRATCH_ROOT=/home/wenjie/hdd-store/scratch/sirui/<RUN_ID>
+RUN_ROOT=/home/wangly/hdd-store/outputs/sirui/published/<PROJECT>/<RUN_ID>
+SCRATCH_ROOT=/home/wangly/hdd-store/scratch/sirui/<RUN_ID>
 RESULT_JSON=<RUN_ROOT>/CANCEL_PHASE_2026H1_RESULT.json
 ```
 
-H1 因子计算仍通过 guard/nohup 启动并按 30—50 秒节奏监控。计算完成后再运行标签对齐、评价、notebook、报告和 result builder。只有最终合同全部通过后，才在 `formal-results` 下创建易读符号链接；真实计算结果不得直接写入 `formal-results`。
+H1 因子计算仍通过 guard/nohup 启动并按 30—50 秒节奏监控。计算完成后再运行标签对齐、评价、notebook、报告和 result builder。只有最终合同全部通过后，才在 `formal-results` 下创建指向该 published RUN_ROOT 的易读符号链接；真实计算结果不得直接写入 `formal-results`。
+
+H1 的最终 RUN_ROOT 从一开始就位于 `published/<PROJECT>/<RUN_ID>`。运行完成、业务验收和证据哈希全部通过后写入 `RUN_SEAL.json`；完成最终 SHA-256 校验后，该 RUN_ROOT 不再修改。本任务不自动把结果同步到 `wenjie`，除非收到明确指令。
 
 ### Task 13：证据固化与最终验收
 
@@ -497,6 +536,7 @@ EVIDENCE_FILES=(
   "<RUN_ROOT>/launcher.sh"
   "<RUN_ROOT>/guard_manifest.json"
   "<RESULT_JSON>"
+  # H1 成功封存时加入 <RUN_ROOT>/RUN_SEAL.json
   # 存在多次 benchmark 时加入 <BENCHMARK_COMPARISON_JSON>
   # 确实创建了 evidence.tar.gz 时再加入，不能写死文件名
 )
@@ -519,6 +559,8 @@ SHA-256 只证明文件此后未变化，不代替因子值、样本、日期、
 - 本地任务修改已 commit/push；
 - 本地原有无关修改保持不变；
 - output、scratch、launcher、guard、result JSON、comparison JSON 和 SHA256SUMS 均未删除。
+- H1 成功 RUN_ROOT 位于 `published/<PROJECT>/<RUN_ID>`，已写 `RUN_SEAL.json`，最终哈希校验后没有继续修改；
+- 不执行跨账户同步，只记录结果是否仍待同步到 `wenjie`。
 
 ## 6. 必须生成的结果文件
 
@@ -543,6 +585,7 @@ SHA-256 只证明文件此后未变化，不代替因子值、样本、日期、
 - 人工可读评价报告；
 - `CANCEL_PHASE_2026H1_RESULT.json`；
 - launcher、guard、日志、证据哈希；
+- `RUN_SEAL.json`；
 - `formal-results` 下指向成功 RUN_ROOT 的易读符号链接。
 
 ## 7. 汇报格式
@@ -550,14 +593,15 @@ SHA-256 只证明文件此后未变化，不代替因子值、样本、日期、
 每个阶段的汇报必须分开写清：
 
 1. **业务运行 revision**：真正生成结果的 40 位 commit；
-2. **当前服务器 HEAD**：汇报时服务器 checkout 的 revision 与 clean 状态；
+2. **当前 `wangly` 服务器 HEAD**：汇报时服务器 checkout 的 revision 与 clean 状态；
 3. **当前本地 HEAD**：汇报时本地 revision、branch 与原有无关修改状态；
 4. **正确性证据**：24 列合同、逐值对照、日期/universe、标签对齐、guard/OOM、文件完整性；
 5. **实测性能**：正式 wall time、各阶段耗时、CPU/RSS 峰值和门禁结论；
 6. **未执行或证据不足项**：尤其在单日阶段明确 H1 未执行；
 7. **机械外推**：如展示 `单日耗时 × 116`，必须单列并注明它不是 H1 预计完成时间，也不是通过条件；
 8. **未经人工批准的默认值**：worker 数、并行策略、watchdog timeout、分片大小等逐项列出；
-9. **所有结果和证据路径**：output、scratch、formal-results symlink、launcher/formal log、guard、result、comparison 和 SHA256SUMS。
+9. **所有结果和证据路径**：output、scratch、published RUN_ROOT、formal-results symlink、launcher/formal log、guard、result、comparison 和 SHA256SUMS；
+10. **封存与同步状态**：`RUN_SEAL.json` 是否已生成、published RUN_ROOT 是否已停止修改、是否仍待同步到 `wenjie`。
 
 单日门禁通过只证明固定环境下该日全市场的计算速度达标。它不证明 116 日总耗时一定是单日耗时的线性倍数；H1 的 I/O、数据量差异、恢复开销和资源竞争必须以真实运行证据为准。
 
