@@ -5,6 +5,8 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import numpy as np
@@ -71,6 +73,42 @@ def test_v2_config_contains_exactly_nine_parameter_groups() -> None:
     assert "CalibrationStageAConsumer" not in source
     assert "FormalFactorEngine" not in source
     assert "order_by_code_only=True" in source
+
+
+def test_runner_prefers_the_checked_out_snapshot_runtime(tmp_path: Path) -> None:
+    stale_root = tmp_path / "stale-runtime"
+    stale_package = stale_root / "snapshot"
+    stale_package.mkdir(parents=True)
+    (stale_package / "__init__.py").write_text("", encoding="utf-8")
+    (stale_package / "scheduler.py").write_text(
+        "RUNTIME_MARKER = 'stale'\n",
+        encoding="utf-8",
+    )
+    command = (
+        "import importlib.util; "
+        f"spec=importlib.util.spec_from_file_location('runner', {str(SCRIPT)!r}); "
+        "module=importlib.util.module_from_spec(spec); "
+        "spec.loader.exec_module(module); "
+        "import snapshot.scheduler as scheduler; "
+        "from pathlib import Path; "
+        "print(Path(scheduler.__file__).resolve() == "
+        "(module.SNAPSHOT_SRC / 'snapshot/scheduler.py').resolve())"
+    )
+    environment = {
+        **os.environ,
+        "PYTHONPATH": str(stale_root),
+        "SIRUI_REPO_ROOT": str(REPO_ROOT),
+    }
+
+    completed = subprocess.run(
+        [sys.executable, "-c", command],
+        check=True,
+        capture_output=True,
+        text=True,
+        env=environment,
+    )
+
+    assert completed.stdout.strip() == "True"
 
 
 @pytest.mark.parametrize(

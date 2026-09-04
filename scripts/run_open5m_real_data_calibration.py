@@ -35,8 +35,12 @@ def _repo_root() -> Path:
 
 REPO_ROOT = _repo_root()
 SRC = REPO_ROOT / "因子" / "algobench" / "src"
-if str(SRC) not in sys.path:
-    sys.path.insert(0, str(SRC))
+SNAPSHOT_SRC = REPO_ROOT / "lv2_snapshot_workspace" / "src"
+for runtime_path in (SRC, SNAPSHOT_SRC):
+    runtime_text = str(runtime_path)
+    if runtime_text in sys.path:
+        sys.path.remove(runtime_text)
+    sys.path.insert(0, runtime_text)
 
 from algobench.formal_calibration_quantiles import (  # noqa: E402
     WeightedSupportRun,
