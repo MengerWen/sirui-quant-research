@@ -5,6 +5,11 @@ import pandas as pd
 from algobench.event_prestate import (
     attach_lagged_opponent_depth,
     build_depth_checkpoints,
+    build_event_prestate,
+)
+from algobench.event_prestate_accel import (
+    attach_lagged_opponent_depth_accelerated,
+    build_event_prestate_with_depth_accelerated,
 )
 from algobench.event_windows import canonicalize_event_block, split_event_windows
 
@@ -106,3 +111,63 @@ def test_missing_history_and_missing_second_level_are_explicit() -> None:
     assert pd.isna(result.loc[0, "opponent_best_qty_lag_m5000ms"])
     one_level = checkpoints.loc[checkpoints["seq"].eq(2)].iloc[0]
     assert pd.isna(one_level["second_ask_tick"])
+
+
+def test_one_pass_compact_checkpoints_match_dataframe_reference() -> None:
+    windows = _windows()
+    columns = (
+        "date",
+        "code",
+        "channel_no",
+        "seq",
+        "event_leg",
+        "action_order_id",
+        "action_side",
+        "ord_type",
+        "price_tick",
+        "best_bid_tick_pre",
+        "best_ask_tick_pre",
+        "opponent_best_qty_pre",
+        "bid_prices_topn_pre",
+        "ask_prices_topn_pre",
+        "pre_state_complete_pre",
+    )
+    accelerated = build_event_prestate_with_depth_accelerated(
+        windows,
+        top_n=2,
+        event_prestate_columns=columns,
+    )
+    assert accelerated is not None
+    prestate, compact = accelerated
+    expected_prestate = build_event_prestate(
+        windows,
+        top_n=2,
+        projected_columns=columns,
+        emitted_event_legs=("order",),
+    )
+    pd.testing.assert_frame_equal(prestate, expected_prestate)
+    orders = pd.concat(
+        [
+            _order(seq=4, ts="09:30:00.000"),
+            _order(seq=5, ts="09:30:00.000"),
+            _order(seq=7, ts="09:30:00.200"),
+        ],
+        ignore_index=True,
+    )
+    offsets = (-5000, -100, 0, 100)
+    expected = attach_lagged_opponent_depth(
+        orders,
+        build_depth_checkpoints(windows),
+        offsets_ms=offsets,
+    )
+    actual = attach_lagged_opponent_depth_accelerated(
+        orders,
+        compact,
+        offsets_ms=offsets,
+    )
+    lag_columns = [
+        column
+        for column in expected
+        if column.startswith("opponent_") or column.startswith("lag_")
+    ]
+    pd.testing.assert_frame_equal(actual[lag_columns], expected[lag_columns])

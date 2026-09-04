@@ -9,6 +9,9 @@ import pandas as pd
 
 from .prescreen_random import random_index, seed_state
 
+
+_NA_INT = np.iinfo(np.int64).min
+
 try:
     from numba import njit, prange
 except ImportError:  # pragma: no cover - production environment includes Numba.
@@ -278,6 +281,39 @@ def _second_price(row: pd.Series) -> object:
     return pd.NA
 
 
+def _second_opponent_prices(prestate: pd.DataFrame) -> pd.arrays.IntegerArray:
+    explicit = prestate.get("opponent_second_price_tick_pre")
+    if explicit is not None:
+        return pd.array(explicit, dtype="Int64")
+    sides = prestate.get(
+        "action_side",
+        prestate.get("side", pd.Series("", index=prestate.index)),
+    ).astype(str).str.upper().to_numpy()
+    bids = prestate.get(
+        "bid_prices_topn_pre",
+        pd.Series([()] * len(prestate), index=prestate.index),
+    ).to_numpy(dtype=object, copy=False)
+    asks = prestate.get(
+        "ask_prices_topn_pre",
+        pd.Series([()] * len(prestate), index=prestate.index),
+    ).to_numpy(dtype=object, copy=False)
+    values = np.fromiter(
+        (
+            int(levels[1])
+            if isinstance(levels, (list, tuple, np.ndarray)) and len(levels) > 1
+            else _NA_INT
+            for side, bid_levels, ask_levels in zip(sides, bids, asks, strict=True)
+            for levels in (ask_levels if side == "B" else bid_levels if side == "S" else (),)
+        ),
+        dtype=np.int64,
+        count=len(prestate),
+    )
+    return pd.array(
+        [pd.NA if value == _NA_INT else int(value) for value in values],
+        dtype="Int64",
+    )
+
+
 def _attach_c7_geometry_fields(
     geometry: pd.DataFrame,
     *,
@@ -302,9 +338,7 @@ def _attach_c7_geometry_fields(
         event_prestate["event_leg"].astype(str).eq("order")
     ].copy()
     prestate["order_id"] = pd.to_numeric(prestate["action_order_id"]).astype("int64")
-    prestate["opponent_second_price_tick_pre"] = prestate.apply(
-        _second_price, axis=1
-    )
+    prestate["opponent_second_price_tick_pre"] = _second_opponent_prices(prestate)
     prestate_join_keys = (
         key_columns
         if {"date", "code", "channel_no"}.issubset(prestate.columns)

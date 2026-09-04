@@ -39,6 +39,10 @@ from algobench.event_prestate import (  # noqa: E402
     build_depth_checkpoints,
     build_event_prestate,
 )
+from algobench.event_prestate_accel import (  # noqa: E402
+    attach_lagged_opponent_depth_accelerated,
+    build_event_prestate_with_depth_accelerated,
+)
 from algobench.event_windows import split_event_windows  # noqa: E402
 from algobench.execution_geometry_pattern import (  # noqa: E402
     build_exact_quantity_frequencies,
@@ -75,6 +79,23 @@ STAGE_IDS = (
     "write_render_validate_hash",
 )
 LAG_OFFSETS_MS = (-10000, -5000, -3000, -1000, -500, -100, 0, 100, 500, 1000, 3000, 5000, 10000)
+C7_PRESTATE_COLUMNS = (
+    "date",
+    "code",
+    "channel_no",
+    "seq",
+    "event_leg",
+    "action_order_id",
+    "action_side",
+    "ord_type",
+    "price_tick",
+    "best_bid_tick_pre",
+    "best_ask_tick_pre",
+    "opponent_best_qty_pre",
+    "bid_prices_topn_pre",
+    "ask_prices_topn_pre",
+    "pre_state_complete_pre",
+)
 
 
 def _git_revision() -> str:
@@ -208,17 +229,34 @@ def _build_code_geometry(
         )
         windows = split_event_windows(canonical)
         started = time.monotonic()
-        prestate = build_event_prestate(
-            windows, top_n=2, emitted_event_legs=("order",)
+        accelerated = build_event_prestate_with_depth_accelerated(
+            windows,
+            top_n=2,
+            event_prestate_columns=C7_PRESTATE_COLUMNS,
+            emitted_event_legs=("order",),
         )
-        checkpoints = build_depth_checkpoints(windows, top_n=2)
+        if accelerated is None:
+            prestate = build_event_prestate(
+                windows,
+                top_n=2,
+                projected_columns=C7_PRESTATE_COLUMNS,
+                emitted_event_legs=("order",),
+            )
+            checkpoints = build_depth_checkpoints(windows, top_n=2)
+        else:
+            prestate, checkpoints = accelerated
         prestate_seconds += time.monotonic() - started
         started = time.monotonic()
         geometry = classify_execution_geometry_events(windows, prestate)
         if not geometry.empty:
-            geometry = attach_lagged_opponent_depth(
-                geometry, checkpoints, offsets_ms=LAG_OFFSETS_MS
-            )
+            if accelerated is None:
+                geometry = attach_lagged_opponent_depth(
+                    geometry, checkpoints, offsets_ms=LAG_OFFSETS_MS
+                )
+            else:
+                geometry = attach_lagged_opponent_depth_accelerated(
+                    geometry, checkpoints, offsets_ms=LAG_OFFSETS_MS
+                )
             geometry_parts.append(geometry)
         geometry_seconds += time.monotonic() - started
     geometry = pd.concat(geometry_parts, ignore_index=True) if geometry_parts else pd.DataFrame()

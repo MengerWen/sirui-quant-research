@@ -9,6 +9,7 @@ state machine remains the fail-closed fallback.
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -66,6 +67,15 @@ _AMOUNT_REASONS = (
     "same_side_bbo",
     "missing_same_side_bbo",
 )
+
+
+@dataclass(frozen=True)
+class CompactDepthCheckpoints:
+    """Post-event BBO and second-price state aligned to canonical events."""
+
+    ts_ns: np.ndarray
+    seq: np.ndarray
+    values: np.ndarray
 
 
 def acceleration_available() -> bool:
@@ -148,6 +158,7 @@ def build_event_prestate_accelerated(
         int(top_n) if needs_top_n else 0,
         int(trade_lookback_ms) * 1_000_000,
         emit_mask,
+        False,
     )
     return _materialize(
         windows,
@@ -159,11 +170,189 @@ def build_event_prestate_accelerated(
     )
 
 
+def build_event_prestate_with_depth_accelerated(
+    windows: EventWindows,
+    *,
+    top_n: int,
+    trade_lookback_ms: int = 1000,
+    event_prestate_columns: tuple[str, ...],
+    emitted_event_legs: tuple[str, ...] = ("order",),
+) -> tuple[pd.DataFrame, CompactDepthCheckpoints] | None:
+    """Build evidence prestate and full causal checkpoints in one replay."""
+
+    block = windows.canonical_block
+    if (
+        not NUMBA_EVENT_PRESTATE_AVAILABLE
+        or block is None
+        or block.frame.empty
+    ):
+        return None
+    events = block.frame
+    prepared = _prepare_inputs(windows, events, include_future=True)
+    if prepared is None:
+        return None
+    (
+        kind,
+        evidence,
+        seq,
+        event_pos,
+        ts_ns,
+        qty,
+        price_tick,
+        order_slot,
+        bid_slot,
+        ask_slot,
+        side,
+        ord_type,
+        order_ids,
+        prices,
+    ) = prepared
+    legs = set(emitted_event_legs)
+    emit_mask = (
+        (1 if "order" in legs else 0)
+        | (2 if "trade_bid" in legs else 0)
+        | (4 if "cancel" in legs else 0)
+        | (8 if "trade_ask" in legs else 0)
+    )
+    output = _compiled_replay(
+        kind,
+        evidence,
+        seq,
+        event_pos,
+        ts_ns,
+        qty,
+        price_tick,
+        order_slot,
+        bid_slot,
+        ask_slot,
+        side,
+        ord_type,
+        order_ids,
+        prices,
+        int(top_n),
+        int(trade_lookback_ms) * 1_000_000,
+        emit_mask,
+        True,
+    )
+    prestate = _materialize(
+        windows,
+        events,
+        output,
+        top_n=int(top_n),
+        trade_lookback_ms=int(trade_lookback_ms),
+        columns=event_prestate_columns,
+    )
+    return prestate, CompactDepthCheckpoints(
+        ts_ns=ts_ns,
+        seq=seq,
+        values=output[-1],
+    )
+
+
+def attach_lagged_opponent_depth_accelerated(
+    orders: pd.DataFrame,
+    checkpoints: CompactDepthCheckpoints,
+    *,
+    offsets_ms: tuple[int, ...],
+) -> pd.DataFrame:
+    """Attach fixed-lag opponent depth from compact post-event arrays."""
+
+    offsets = tuple(dict.fromkeys(int(value) for value in offsets_ms))
+    if not offsets:
+        raise ValueError("offsets_ms cannot be empty")
+    seq_column = "submit_seq" if "submit_seq" in orders else "seq"
+    required = {"side", "submit_ts", seq_column}
+    missing = sorted(required.difference(orders.columns))
+    if missing:
+        raise ValueError(f"orders are missing required columns: {missing}")
+    checkpoint_ts = np.asarray(checkpoints.ts_ns, dtype=np.int64)
+    checkpoint_seq = np.asarray(checkpoints.seq, dtype=np.int64)
+    values = np.asarray(checkpoints.values, dtype=np.int64)
+    if values.shape != (len(checkpoint_ts), 6) or len(checkpoint_seq) != len(
+        checkpoint_ts
+    ):
+        raise ValueError("compact depth checkpoint arrays are misaligned")
+    if len(checkpoint_ts) > 1 and np.any(checkpoint_ts[1:] < checkpoint_ts[:-1]):
+        raise ValueError("compact depth checkpoint timestamps must be sorted")
+
+    result = orders.copy()
+    row_count = len(result)
+    order_ts = (
+        pd.to_datetime(result["submit_ts"])
+        .to_numpy(dtype="datetime64[ns]")
+        .astype(np.int64)
+    )
+    order_seq = pd.to_numeric(result[seq_column]).to_numpy(dtype=np.int64)
+    sides = result["side"].astype(str).str.upper().to_numpy()
+    buy = sides == "B"
+    sell = sides == "S"
+    valid_side = buy | sell
+
+    for offset in offsets:
+        if offset == 0:
+            starts = np.searchsorted(checkpoint_ts, order_ts, side="left")
+            ends = np.searchsorted(checkpoint_ts, order_ts, side="right")
+            source = starts - 1
+            for position in np.flatnonzero(ends > starts):
+                start = int(starts[position])
+                end = int(ends[position])
+                within = np.searchsorted(
+                    checkpoint_seq[start:end],
+                    order_seq[position],
+                    side="left",
+                )
+                source[position] = start + within - 1
+        else:
+            target_ts = order_ts + int(offset) * 1_000_000
+            source = np.searchsorted(checkpoint_ts, target_ts, side="right") - 1
+
+        valid = (source >= 0) & valid_side
+        safe_source = np.maximum(source, 0)
+        depth = np.where(
+            buy,
+            values[safe_source, 4],
+            values[safe_source, 1],
+        ).astype(float)
+        price = np.where(
+            buy,
+            values[safe_source, 3],
+            values[safe_source, 0],
+        ).astype(float)
+        second = np.where(
+            buy,
+            values[safe_source, 5],
+            values[safe_source, 2],
+        ).astype(float)
+        depth[~valid] = np.nan
+        price[(~valid) | (price < 0)] = np.nan
+        second[(~valid) | (second < 0)] = np.nan
+        token = f"lag_{'m' if offset < 0 else 'p' if offset > 0 else 'z'}{abs(offset)}ms"
+        result[f"opponent_best_qty_{token}"] = pd.array(depth, dtype="Int64")
+        result[f"opponent_best_price_tick_{token}"] = pd.array(
+            price, dtype="Int64"
+        )
+        result[f"opponent_second_price_tick_{token}"] = pd.array(
+            second, dtype="Int64"
+        )
+        result[f"lag_observable_{token}"] = valid & np.isfinite(depth) & (depth > 0)
+        result[f"lag_descriptive_only_{token}"] = offset > 0
+    result.attrs["lagged_depth_schema_version"] = "lagged_opponent_depth_v1"
+    result.attrs["positive_offsets_descriptive_only"] = True
+    result.attrs["offsets_ms"] = offsets
+    return result
+
+
 def _prepare_inputs(
     windows: EventWindows,
     events: pd.DataFrame,
+    *,
+    include_future: bool = False,
 ) -> tuple[np.ndarray, ...] | None:
-    compact = _compact_event_arrays(windows, events)
+    compact = _compact_event_arrays(
+        windows,
+        events,
+        include_future=include_future,
+    )
     if compact is None:
         etype_text = events["etype"].astype(str)
         kind_series = etype_text.map({"order": 0, "trade": 1, "cancel": 2})
@@ -259,6 +448,8 @@ def _prepare_inputs(
 def _compact_event_arrays(
     windows: EventWindows,
     events: pd.DataFrame,
+    *,
+    include_future: bool = False,
 ) -> tuple[
     np.ndarray,
     np.ndarray,
@@ -270,7 +461,11 @@ def _compact_event_arrays(
     block = windows.canonical_block
     if block is None or block.event_arrays is None:
         return None
-    positions = block.replay_positions
+    positions = (
+        np.arange(len(block.event_arrays.kind), dtype=np.int64)
+        if include_future
+        else block.replay_positions
+    )
     if len(events) != len(positions) or not np.array_equal(
         events.index.to_numpy(dtype=np.int64, copy=False), positions
     ):
@@ -364,6 +559,7 @@ def _compiled_replay_impl(
     top_n,
     lookback_ns,
     emit_mask,
+    emit_checkpoints,
 ):
     event_count = len(kind)
     output_count = 0
@@ -399,6 +595,11 @@ def _compiled_replay_impl(
     ask_top_qty = np.zeros((output_count, top_n), dtype=np.int64)
     bid_top_count = np.zeros(output_count, dtype=np.int64)
     ask_top_count = np.zeros(output_count, dtype=np.int64)
+    checkpoints = np.full(
+        (event_count if emit_checkpoints else 0, 6),
+        -1,
+        dtype=np.int64,
+    )
 
     order_count = len(order_ids)
     price_count = len(prices)
@@ -771,6 +972,38 @@ def _compiled_replay_impl(
                         _fenwick_add(ask_tree, pos, -reduction)
                 submit_last_pos[slot] = event_pos[index]
 
+        if emit_checkpoints:
+            while best_bid_pos >= 0 and bid_depth[best_bid_pos] <= 0:
+                best_bid_pos -= 1
+            while (
+                best_ask_pos >= 0
+                and best_ask_pos < price_count
+                and ask_depth[best_ask_pos] <= 0
+            ):
+                best_ask_pos += 1
+            if best_ask_pos >= price_count:
+                best_ask_pos = -1
+            if best_bid_pos >= 0:
+                checkpoints[index, 0] = prices[best_bid_pos]
+                checkpoints[index, 1] = bid_depth[best_bid_pos]
+                cursor = best_bid_pos - 1
+                while cursor >= 0 and bid_depth[cursor] <= 0:
+                    cursor -= 1
+                if cursor >= 0:
+                    checkpoints[index, 2] = prices[cursor]
+            else:
+                checkpoints[index, 1] = 0
+            if best_ask_pos >= 0:
+                checkpoints[index, 3] = prices[best_ask_pos]
+                checkpoints[index, 4] = ask_depth[best_ask_pos]
+                cursor = best_ask_pos + 1
+                while cursor < price_count and ask_depth[cursor] <= 0:
+                    cursor += 1
+                if cursor < price_count:
+                    checkpoints[index, 5] = prices[cursor]
+            else:
+                checkpoints[index, 4] = 0
+
     return (
         source,
         leg,
@@ -786,6 +1019,7 @@ def _compiled_replay_impl(
         ask_top_qty,
         bid_top_count,
         ask_top_count,
+        checkpoints,
     )
 
 
@@ -820,6 +1054,7 @@ def _materialize(
         ask_top_qty,
         bid_top_count,
         ask_top_count,
+        _,
     ) = output
     selected = events.iloc[source]
     row_count = len(source)
