@@ -60,12 +60,13 @@ PERIOD_START = date(2024, 1, 2)
 PERIOD_END = date(2026, 6, 30)
 RUN_SCHEMA_VERSION = "open5m-structural-calibration-run-v2"
 DAY_PACK_SCHEMA_VERSION = "open5m-structural-calibration-day-pack-v2"
-DAY_PACK_FILE_SCHEMA_VERSION = "open5m-structural-calibration-arrow-pack-v1"
-RECEIPT_SCHEMA_VERSION = "open5m-structural-calibration-day-receipt-v2"
+DAY_PACK_FILE_SCHEMA_VERSION = "open5m-structural-calibration-arrow-pack-v2"
+RECEIPT_SCHEMA_VERSION = "open5m-structural-calibration-day-receipt-v3"
 SINGLE_DAY_WALL_LIMIT_SECONDS = 60.0
 DONE_STATUSES = frozenset({"done", "success"})
 NO_EVIDENCE_STATUSES = frozenset({"no_evidence", "skipped_no_data"})
 RESUME_IDENTITY_FIELDS = (
+    "business_revision",
     "date",
     "universe_hash",
     "input_fingerprint",
@@ -207,11 +208,22 @@ def _day_pack_entries(pack: Mapping[str, object]):
             raise ValueError("grouped day pack support must be a mapping")
         for group in sorted(groups):
             yield "grouped", str(name), str(group), groups[group]
+    stock_supports = pack.get("stock_supports", {})
+    if not isinstance(stock_supports, Mapping):
+        raise ValueError("stock day pack supports must be a mapping")
+    for name in sorted(stock_supports):
+        stocks = stock_supports[name]
+        if not isinstance(stocks, Mapping):
+            raise ValueError("stock day pack support must be a mapping")
+        for stock_key in sorted(stocks):
+            yield "stock", str(name), str(stock_key), stocks[stock_key]
 
 
 def _write_day_pack_arrow(pack: Mapping[str, object], path: Path) -> None:
     descriptors: list[dict[str, object]] = []
-    arrays: list[tuple[np.ndarray, np.ndarray]] = []
+    blocks: list[list[tuple[np.ndarray, np.ndarray]]] = []
+    block_keys: list[tuple[str, str]] = []
+    block_offsets: list[int] = []
     for kind, name, group, artifact in _day_pack_entries(pack):
         if isinstance(artifact, WeightedSupportRun):
             run = artifact
@@ -231,6 +243,13 @@ def _write_day_pack_arrow(pack: Mapping[str, object], path: Path) -> None:
             }
         else:
             raise ValueError("day pack support must be a weighted run or artifact mapping")
+        block_key = (kind, name)
+        if not block_keys or block_keys[-1] != block_key:
+            block_keys.append(block_key)
+            blocks.append([])
+            block_offsets.append(0)
+        batch_index = len(blocks) - 1
+        offset = block_offsets[batch_index]
         descriptors.append(
             {
                 "kind": kind,
@@ -238,13 +257,17 @@ def _write_day_pack_arrow(pack: Mapping[str, object], path: Path) -> None:
                 "group": group,
                 "artifact": artifact_core,
                 "array_sha256": _support_array_sha256(run.values, run.weights),
+                "offset": offset,
+                "length": len(run.values),
+                "batch_index": batch_index,
             }
         )
-        arrays.append((run.values, run.weights))
+        blocks[batch_index].append((run.values, run.weights))
+        block_offsets[batch_index] += len(run.values)
     metadata_pack = {
         key: value
         for key, value in pack.items()
-        if key not in {"supports", "grouped_supports"}
+        if key not in {"supports", "grouped_supports", "stock_supports"}
     }
     schema = pa.schema(
         (("values", pa.float64()), ("weights", pa.float64())),
@@ -257,7 +280,17 @@ def _write_day_pack_arrow(pack: Mapping[str, object], path: Path) -> None:
     options = pa_ipc.IpcWriteOptions(compression="zstd", use_threads=True)
     with pa.OSFile(str(path), "wb") as sink:
         with pa_ipc.new_file(sink, schema, options=options) as writer:
-            for values, weights in arrays:
+            for arrays in blocks:
+                values = (
+                    np.concatenate([item[0] for item in arrays])
+                    if arrays
+                    else np.empty(0, dtype=np.float64)
+                )
+                weights = (
+                    np.concatenate([item[1] for item in arrays])
+                    if arrays
+                    else np.empty(0, dtype=np.float64)
+                )
                 writer.write_batch(
                     pa.record_batch(
                         [pa.array(values), pa.array(weights)], schema=schema
@@ -278,14 +311,39 @@ def _read_day_pack_arrow(path: Path, *, materialize: bool) -> dict[str, object]:
             raise ValueError("day pack file schema mismatch")
         pack = json.loads(metadata[b"day_pack_metadata"])
         descriptors = json.loads(metadata[b"support_descriptors"])
-        if len(descriptors) != reader.num_record_batches:
-            raise ValueError("day pack support descriptor count mismatch")
+        expected_batches = 1 + max(
+            (int(descriptor["batch_index"]) for descriptor in descriptors),
+            default=-1,
+        )
+        if reader.num_record_batches != expected_batches:
+            raise ValueError("day pack support block count mismatch")
         supports: dict[str, object] = {}
         grouped: dict[str, dict[str, object]] = {}
-        for position, descriptor in enumerate(descriptors):
-            batch = reader.get_batch(position)
-            values = batch.column(0).to_numpy(zero_copy_only=False)
-            weights = batch.column(1).to_numpy(zero_copy_only=False)
+        stock_supports: dict[str, dict[str, object]] = {}
+        cursors = [0] * expected_batches
+        batches: dict[int, tuple[np.ndarray, np.ndarray]] = {}
+        for descriptor in descriptors:
+            batch_index = int(descriptor["batch_index"])
+            if not 0 <= batch_index < expected_batches:
+                raise ValueError("day pack support batch index is invalid")
+            if batch_index not in batches:
+                batch = reader.get_batch(batch_index)
+                batches[batch_index] = (
+                    batch.column(0).to_numpy(zero_copy_only=False),
+                    batch.column(1).to_numpy(zero_copy_only=False),
+                )
+            packed_values, packed_weights = batches[batch_index]
+            offset = int(descriptor["offset"])
+            length = int(descriptor["length"])
+            if (
+                offset != cursors[batch_index]
+                or length < 0
+                or offset + length > len(packed_values)
+            ):
+                raise ValueError("day pack support offsets are invalid")
+            values = packed_values[offset : offset + length]
+            weights = packed_weights[offset : offset + length]
+            cursors[batch_index] += length
             if _support_array_sha256(values, weights) != descriptor["array_sha256"]:
                 raise ValueError("day pack support array hash mismatch")
             artifact_core = descriptor["artifact"]
@@ -309,11 +367,21 @@ def _read_day_pack_arrow(path: Path, *, materialize: bool) -> dict[str, object]:
                 supports[name] = artifact
             elif descriptor["kind"] == "grouped":
                 grouped.setdefault(name, {})[str(descriptor["group"])] = artifact
+            elif descriptor["kind"] == "stock":
+                stock_supports.setdefault(name, {})[
+                    str(descriptor["group"])
+                ] = artifact
             else:
                 raise ValueError("unknown day pack support kind")
+        if any(
+            cursors[index] != len(values) or len(values) != len(weights)
+            for index, (values, weights) in batches.items()
+        ):
+            raise ValueError("day pack contains unclaimed packed support values")
     if materialize:
         pack["supports"] = supports
         pack["grouped_supports"] = grouped
+        pack["stock_supports"] = stock_supports
     return pack
 
 
@@ -446,8 +514,12 @@ def merge_worker_payloads(
     identity: Mapping[str, object],
     expected_stock_days: int,
     no_evidence_codes: Sequence[str],
+    metadata_by_code: Mapping[str, StockMetadata] | None = None,
 ) -> dict[str, object]:
     ordered = sorted(payloads, key=lambda row: str(row["code"]))
+    codes = [str(row["code"]).zfill(6) for row in ordered]
+    if len(codes) != len(set(codes)):
+        raise ValueError("worker payloads contain duplicate stock-days")
     support_runs = {
         support_id: tuple(
             _decode_support(row["supports"][support_id]) for row in ordered
@@ -508,6 +580,50 @@ def merge_worker_payloads(
         }
         for support_id in GROUPED_SUPPORT_IDS
     }
+    stock_supports: dict[str, dict[str, WeightedSupportRun]] = {}
+    for support_id in GROUPED_SUPPORT_IDS:
+        stocks: dict[str, WeightedSupportRun] = {}
+        for row in ordered:
+            run = _decode_support(row["supports"][support_id])
+            if run.eligible_observations > 0:
+                stocks[str(row["code"]).zfill(6)] = run
+        stock_supports[support_id] = stocks
+    if metadata_by_code is not None:
+        metadata_source = metadata_by_code
+    else:
+        metadata_source: dict[str, StockMetadata] = {}
+        for row in ordered:
+            raw_metadata = row.get("metadata")
+            if isinstance(raw_metadata, Mapping):
+                metadata = StockMetadata(
+                    str(raw_metadata["exchange"]),
+                    str(raw_metadata["board"]),
+                    str(raw_metadata["liquidity"]),
+                )
+            else:
+                grouped_keys = sorted(
+                    {
+                        str(key)
+                        for support_id in GROUPED_SUPPORT_IDS
+                        for key in row.get("grouped_supports", {})
+                        .get(support_id, {})
+                    }
+                )
+                parts = grouped_keys[0].split("|") if grouped_keys else []
+                metadata = (
+                    StockMetadata(*parts)
+                    if len(parts) == 3
+                    else StockMetadata("XSHE", "unknown", "global")
+                )
+            metadata_source[str(row["code"]).zfill(6)] = metadata
+    stock_metadata = {
+        str(code).zfill(6): {
+            "exchange": metadata.exchange,
+            "board": metadata.board,
+            "liquidity": metadata.liquidity,
+        }
+        for code, metadata in sorted(metadata_source.items())
+    }
     row_totals = {
         name: sum(int(row["rows"][name]) for row in ordered)
         for name in ("order", "trade", "cancel", "events")
@@ -520,6 +636,8 @@ def merge_worker_payloads(
         "parameter_groups": list(PARAMETER_GROUP_IDS),
         "supports": supports,
         "grouped_supports": grouped,
+        "stock_supports": stock_supports,
+        "stock_metadata": stock_metadata,
         "coverage": coverage,
         "stock_day_count": expected_stock_days,
         "evidence_stock_day_count": len(ordered),
@@ -602,9 +720,14 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     scheduler = DailyScheduler(settings, **kwargs)
     spec_path = REPO_ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
     window_spec = load_formal_evaluation_specs(spec_path).factor_windows["open5m_v1"]
+    metadata_by_code = _metadata(universe)
     scheduler.register(
         "open5m_structural_calibration_v2",
-        StructuralCalibrationConsumer(cfg=cfg, window_spec=window_spec, metadata_by_code=_metadata(universe)),
+        StructuralCalibrationConsumer(
+            cfg=cfg,
+            window_spec=window_spec,
+            metadata_by_code=metadata_by_code,
+        ),
     )
     plan = QueryPlan.create(
         args.date,
@@ -642,6 +765,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         identity=identity,
         expected_stock_days=len(codes),
         no_evidence_codes=absent[args.date],
+        metadata_by_code=metadata_by_code,
     )
     paths = commit_day_pack(pack, output_root=args.output_root, scratch_root=args.scratch_root)
     merge_write_seconds = time.perf_counter() - merge_started

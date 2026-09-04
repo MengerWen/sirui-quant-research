@@ -193,12 +193,17 @@ def right_continuous_quantiles(
     merged = _merge_equal(runs)
     if merged.eligible_observations == 0:
         raise ValueError("exact quantiles require at least one eligible observation")
-    cumulative = np.fromiter(
-        (math.fsum(float(value) for value in merged.weights[: index + 1]) for index in range(len(merged.weights))),
-        dtype=np.float64,
-        count=len(merged.weights),
-    )
-    total = float(cumulative[-1])
+    cumulative = np.empty_like(merged.weights, dtype=np.float64)
+    running = 0.0
+    compensation = 0.0
+    for index, weight in enumerate(merged.weights):
+        corrected = float(weight) - compensation
+        updated = running + corrected
+        compensation = (updated - running) - corrected
+        running = updated
+        cumulative[index] = running
+    total = merged.total_weight
+    cumulative[-1] = total
     positions = np.searchsorted(cumulative, probabilities_array * total, side="left")
     positions = np.minimum(positions, len(merged.values) - 1)
     return {

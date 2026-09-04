@@ -1,0 +1,216 @@
+from __future__ import annotations
+
+import hashlib
+import importlib.util
+import json
+from pathlib import Path
+
+import numpy as np
+
+from algobench.formal_calibration_quantiles import reduce_stock_day
+from algobench.formal_calibration_statistics import PARAMETER_GROUP_IDS, STATISTICS_SCHEMA_VERSION
+from algobench.formal_structural_calibration import GROUPED_SUPPORT_IDS, SUPPORT_IDS, StockMetadata
+
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+RUNNER_PATH = REPO_ROOT / "scripts/run_open5m_real_data_calibration.py"
+SELECTED_RUNNER_PATH = REPO_ROOT / "scripts/run_open5m_selected_date_calibration.py"
+BUILDER_PATH = REPO_ROOT / "scripts/build_open5m_selected_date_calibration_result.py"
+
+
+def _load(path: Path, name: str):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def _payload(day: str, code: str, value: float) -> dict[str, object]:
+    artifact = reduce_stock_day(np.asarray([value])).to_artifact(
+        weight_level="equal_event_within_stock_day"
+    )
+    return {
+        "date": day,
+        "code": code,
+        "metadata": {"exchange": "XSHE", "board": "MainBoard", "liquidity": "global"},
+        "supports": {name: artifact for name in SUPPORT_IDS},
+        "grouped_supports": {
+            name: {"XSHE|MainBoard|global": artifact} for name in GROUPED_SUPPORT_IDS
+        },
+        "rows": {"order": 1, "trade": 2, "cancel": 3, "events": 6},
+        "worker_seconds": 1.0,
+        "normalize_replay_seconds": 0.5,
+        "collect_seconds": 0.25,
+    }
+
+
+def _publish_day(root: Path, day: str, value: float, universe_hash: str) -> dict[str, object]:
+    runner = _load(RUNNER_PATH, f"day_runner_{day}")
+    revision = "a" * 40
+    identity = {
+        "business_revision": revision,
+        "date": day,
+        "calculation_contract_hash": "b" * 64,
+        "config_hash": "c" * 64,
+        "universe_hash": universe_hash,
+        "input_fingerprint": hashlib.sha256(day.encode()).hexdigest(),
+        "statistics_schema_version": STATISTICS_SCHEMA_VERSION,
+    }
+    metadata = {"000001": StockMetadata("XSHE", "MainBoard", "global")}
+    pack = runner.merge_worker_payloads(
+        [_payload(day, "000001", value)],
+        day=day,
+        identity=identity,
+        expected_stock_days=1,
+        no_evidence_codes=(),
+        metadata_by_code=metadata,
+    )
+    paths = runner.commit_day_pack(
+        pack, output_root=root, scratch_root=root.parent / "scratch"
+    )
+    input_receipt = {
+        "schema_version": "open5m-structural-calibration-input-receipt-v1",
+        **identity,
+        "stock_days": 1,
+        "evidence_stock_days": 1,
+        "no_evidence_stock_days": 0,
+        "rows": {"order": 1, "trade": 2, "cancel": 3, "events": 6},
+    }
+    input_path = paths.pack_path.parent / "input_receipt.json"
+    input_path.write_text(json.dumps(input_receipt, sort_keys=True), encoding="utf-8")
+    input_hash = hashlib.sha256(input_path.read_bytes()).hexdigest()
+    receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
+    receipt.update(
+        {
+            "selected_dates_sha256": "d" * 64,
+            "input_receipt_sha256": input_hash,
+        }
+    )
+    paths.receipt_path.write_text(json.dumps(receipt, sort_keys=True), encoding="utf-8")
+    return {
+        "date": day,
+        "path": str(paths.pack_path.resolve()),
+        "receipt_path": str(paths.receipt_path.resolve()),
+        "input_receipt_path": str(input_path.resolve()),
+        "sha256": hashlib.sha256(paths.pack_path.read_bytes()).hexdigest(),
+        "bytes": paths.pack_path.stat().st_size,
+        "receipt_sha256": hashlib.sha256(paths.receipt_path.read_bytes()).hexdigest(),
+        "input_receipt_sha256": input_hash,
+        "universe_hash": universe_hash,
+    }
+
+
+def test_selected_date_file_requires_exact_hash_count_uniqueness_and_order(tmp_path: Path) -> None:
+    selected = _load(SELECTED_RUNNER_PATH, "selected_runner_dates")
+    path = tmp_path / "dates.txt"
+    path.write_text("2026-04-21\n2026-04-22\n", encoding="utf-8")
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    assert selected.read_selected_dates(
+        path, expected_sha256=digest, expected_count=2
+    ) == ("2026-04-21", "2026-04-22")
+
+
+def test_selected_bundle_accepts_per_date_universe_hashes_and_is_deterministic(
+    tmp_path: Path,
+) -> None:
+    builder = _load(BUILDER_PATH, "selected_builder")
+    builder.MIN_GROUP_STOCK_DAYS = 1
+    builder.MIN_Z12_STOCK_DAYS = 2
+    root = tmp_path / "run"
+    rows = [
+        _publish_day(root, "2026-04-21", 1.0, "1" * 64),
+        _publish_day(root, "2026-04-22", 3.0, "2" * 64),
+    ]
+    manifest = {
+        "schema_version": "open5m-structural-calibration-selected-daily-manifest-v1",
+        "selected_dates_sha256": "d" * 64,
+        "selected_date_count": 2,
+        "completed_date_count": 2,
+        "dates": ["2026-04-21", "2026-04-22"],
+        "files": rows,
+    }
+    manifest_path = root / "daily_supports" / "manifest.json"
+    manifest_path.write_text(json.dumps(manifest, sort_keys=True), encoding="utf-8")
+
+    first, correctness = builder.build_selected_date_bundle(
+        output_root=root,
+        expected_dates=("2026-04-21", "2026-04-22"),
+        expected_revision="a" * 40,
+        expected_dates_sha256="d" * 64,
+    )
+    second, second_correctness = builder.build_selected_date_bundle(
+        output_root=root,
+        expected_dates=("2026-04-21", "2026-04-22"),
+        expected_revision="a" * 40,
+        expected_dates_sha256="d" * 64,
+    )
+
+    assert builder.canonical_bytes(first) == builder.canonical_bytes(second)
+    assert correctness == second_correctness
+    assert correctness["passed"] is True
+    assert tuple(first["parameter_groups"]) == PARAMETER_GROUP_IDS
+    assert first["daily_universe_hashes"] == {
+        "2026-04-21": "1" * 64,
+        "2026-04-22": "2" * 64,
+    }
+    assert first["parameter_groups"]["f31_bottleneck_threshold"]["values"]["tau_hc"] == 3.0
+    z12 = first["parameter_groups"]["z12_depth_scales"]["values"]["depth_scale_by_stock"]
+    assert z12["000001"]["bid"]["source_level"] == "stock"
+    assert z12["000001"]["ask"]["source_level"] == "stock"
+
+
+def test_post_guard_acceptance_requires_the_frozen_guard_contract(tmp_path: Path) -> None:
+    builder = _load(BUILDER_PATH, "selected_builder_guard")
+    root = tmp_path / "run"
+    root.mkdir()
+    for name, payload in (
+        ("business_correctness.json", {"passed": True}),
+        ("determinism_check.json", {"passed": True}),
+        (
+            "run_summary.json",
+            {"business_revision": "a" * 40, "completed_date_count": 200},
+        ),
+        (
+            "calibration_bundle.json",
+            {"calibration_scope": "L1_market_regime_selected_200_dates"},
+        ),
+    ):
+        (root / name).write_text(json.dumps(payload), encoding="utf-8")
+    guard_path = root / "guard.json"
+    guard = {
+        "exit_code": 0,
+        "git_revision": "a" * 40,
+        "lock_name": "heavy_task",
+        "memory_max": "100G",
+        "termination_reason": None,
+        "watchdog": {
+            "enabled": True,
+            "timeout_seconds": 600.0,
+            "check_interval_seconds": 30.0,
+            "triggered": False,
+            "termination_reason": None,
+        },
+        "scope": {"events_delta": {"oom": 0, "oom_kill": 0, "oom_group_kill": 0}},
+        "parent_slice": {
+            "events_delta": {"oom": 0, "oom_kill": 0, "oom_group_kill": 0}
+        },
+        "scope_memory_peak_bytes": 123,
+    }
+    guard_path.write_text(json.dumps(guard), encoding="utf-8")
+
+    assert builder.build_post_guard_acceptance(
+        output_root=root,
+        guard_manifest_path=guard_path,
+        expected_revision="a" * 40,
+    )["passed"] is True
+
+    guard["watchdog"]["timeout_seconds"] = 601.0
+    guard_path.write_text(json.dumps(guard), encoding="utf-8")
+    failed = builder.build_post_guard_acceptance(
+        output_root=root,
+        guard_manifest_path=guard_path,
+        expected_revision="a" * 40,
+    )
+    assert failed["passed"] is False
+    assert "watchdog contract failed" in failed["failures"]
