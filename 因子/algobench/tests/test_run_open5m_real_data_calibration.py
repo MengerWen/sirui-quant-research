@@ -284,7 +284,7 @@ def test_calibration_process_pool_recycles_workers_before_retained_rss_accumulat
     with factory(max_workers=2) as executor:
         expected_start_method = "forkserver" if runner.os.name == "posix" else "spawn"
         assert executor.start_method == expected_start_method
-        assert executor.max_tasks_per_worker == 4
+        assert executor.max_tasks_per_worker == 1
         futures = [executor.submit(os.getpid) for _ in range(12)]
         pids = [future.result(timeout=10) for future in futures]
         failed = executor.submit(int, "not-an-integer")
