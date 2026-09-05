@@ -143,13 +143,19 @@ def _mapped_array(
 ) -> tuple[Path, np.memmap]:
     workspace.mkdir(parents=True, exist_ok=True)
     path = workspace / f"{label}-{uuid.uuid4().hex}.bin"
-    return path, np.memmap(path, dtype=dtype, mode="w+", shape=(length,))
+    with path.open("xb+") as handle:
+        handle.truncate(np.dtype(dtype).itemsize * length)
+        array = np.memmap(handle, dtype=dtype, mode="r+", shape=(length,))
+        if os.name == "posix":
+            # 映射保留文件生命期，进程退出后由系统释放，无须上传排序中间文件。
+            path.unlink()
+    return path, array
 
 
 def _unlink_mapping(path: Path, array: np.memmap) -> None:
     if os.name == "posix":
         # POSIX 映射在 unlink 后仍可读写；临时数据无需同步到持久存储。
-        path.unlink()
+        path.unlink(missing_ok=True)
     else:
         array.flush()
 

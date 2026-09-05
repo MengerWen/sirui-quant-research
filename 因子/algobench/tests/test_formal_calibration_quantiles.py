@@ -34,6 +34,18 @@ def test_temporary_mapping_unlinks_without_synchronizing_discarded_data(tmp_path
     assert not path.exists()
 
 
+def test_private_mapping_preserves_values_until_the_mapping_closes(tmp_path: Path) -> None:
+    path, array = calibration_quantiles._mapped_array(tmp_path, "private", np.float64, 1000)
+    if os.name == "posix":
+        assert not path.exists()
+    array[:] = np.arange(1000, dtype=float)
+    np.testing.assert_array_equal(array, np.arange(1000, dtype=float))
+    calibration_quantiles._unlink_mapping(path, array)
+    array._mmap.close()
+    path.unlink(missing_ok=True)
+    assert not list(tmp_path.iterdir())
+
+
 def test_three_level_equal_weighting_does_not_favor_large_stock_days_or_dates() -> None:
     small = reduce_stock_day(np.asarray([0.0]))
     large = reduce_stock_day(np.full(99, 10.0))
