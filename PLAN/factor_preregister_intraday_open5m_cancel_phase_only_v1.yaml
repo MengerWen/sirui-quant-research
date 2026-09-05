@@ -1,0 +1,174 @@
+schema_version: open5m-cancel-phase-only-v1
+core_version: cancel-phase-fft-v1
+specs:
+- family_id: cph01_cancel_phase_kernel_energy
+  age_token: 1000_10000ms
+  period_ms: 500
+  kernel: heat_20ms
+  denominator: event_pairs
+  window_token: win_0930_0935
+- family_id: cph01_cancel_phase_kernel_energy
+  age_token: 1000_10000ms
+  period_ms: 500
+  kernel: heat_50ms
+  denominator: event_pairs
+  window_token: win_0930_0935
+- family_id: cph01_cancel_phase_kernel_energy
+  age_token: 1000_10000ms
+  period_ms: 1000
+  kernel: heat_20ms
+  denominator: event_pairs
+  window_token: win_0930_0935
+- family_id: cph01_cancel_phase_kernel_energy
+  age_token: 1000_10000ms
+  period_ms: 1000
+  kernel: heat_50ms
+  denominator: event_pairs
+  window_token: win_0930_0935
+- family_id: cph02_cancel_phase_cross_cycle_coherence
+  age_token: 1000_10000ms
+  period_ms: 500
+  kernel: heat_20ms
+  denominator: cross_cycle_pairs
+  window_token: win_0930_0935
+- family_id: cph02_cancel_phase_cross_cycle_coherence
+  age_token: 1000_10000ms
+  period_ms: 500
+  kernel: heat_50ms
+  denominator: cross_cycle_pairs
+  window_token: win_0930_0935
+- family_id: cph02_cancel_phase_cross_cycle_coherence
+  age_token: 1000_10000ms
+  period_ms: 1000
+  kernel: heat_20ms
+  denominator: cross_cycle_pairs
+  window_token: win_0930_0935
+- family_id: cph02_cancel_phase_cross_cycle_coherence
+  age_token: 1000_10000ms
+  period_ms: 1000
+  kernel: heat_50ms
+  denominator: cross_cycle_pairs
+  window_token: win_0930_0935
+- family_id: cph03_cancel_phase_cross_fitted_total_variation
+  age_token: 1000_10000ms
+  period_ms: 500
+  kernel: heat_20ms
+  denominator: cross_fit_cycles
+  window_token: win_0930_0935
+- family_id: cph03_cancel_phase_cross_fitted_total_variation
+  age_token: 1000_10000ms
+  period_ms: 500
+  kernel: heat_50ms
+  denominator: cross_fit_cycles
+  window_token: win_0930_0935
+- family_id: cph03_cancel_phase_cross_fitted_total_variation
+  age_token: 1000_10000ms
+  period_ms: 1000
+  kernel: heat_20ms
+  denominator: cross_fit_cycles
+  window_token: win_0930_0935
+- family_id: cph03_cancel_phase_cross_fitted_total_variation
+  age_token: 1000_10000ms
+  period_ms: 1000
+  kernel: heat_50ms
+  denominator: cross_fit_cycles
+  window_token: win_0930_0935
+- family_id: cph04_cancel_phase_kernel_attention_energy
+  age_token: 1000_10000ms
+  period_ms: 500
+  kernel: heat_20ms
+  denominator: all_orders_squared
+  window_token: win_0930_0935
+- family_id: cph04_cancel_phase_kernel_attention_energy
+  age_token: 1000_10000ms
+  period_ms: 500
+  kernel: heat_50ms
+  denominator: all_orders_squared
+  window_token: win_0930_0935
+- family_id: cph04_cancel_phase_kernel_attention_energy
+  age_token: 1000_10000ms
+  period_ms: 1000
+  kernel: heat_20ms
+  denominator: all_orders_squared
+  window_token: win_0930_0935
+- family_id: cph04_cancel_phase_kernel_attention_energy
+  age_token: 1000_10000ms
+  period_ms: 1000
+  kernel: heat_50ms
+  denominator: all_orders_squared
+  window_token: win_0930_0935
+- family_id: cph05_cancel_phase_cross_order_kernel_energy
+  age_token: 1000_10000ms
+  period_ms: 500
+  kernel: heat_20ms
+  denominator: cross_order_pairs
+  window_token: win_0930_0935
+- family_id: cph05_cancel_phase_cross_order_kernel_energy
+  age_token: 1000_10000ms
+  period_ms: 500
+  kernel: heat_50ms
+  denominator: cross_order_pairs
+  window_token: win_0930_0935
+- family_id: cph05_cancel_phase_cross_order_kernel_energy
+  age_token: 1000_10000ms
+  period_ms: 1000
+  kernel: heat_20ms
+  denominator: cross_order_pairs
+  window_token: win_0930_0935
+- family_id: cph05_cancel_phase_cross_order_kernel_energy
+  age_token: 1000_10000ms
+  period_ms: 1000
+  kernel: heat_50ms
+  denominator: cross_order_pairs
+  window_token: win_0930_0935
+- family_id: cph06_cancel_phase_sharp_kernel_energy
+  age_token: 1000_10000ms
+  period_ms: 500
+  kernel: sharp_20_50ms
+  denominator: event_pairs
+  window_token: win_0930_0935
+- family_id: cph06_cancel_phase_sharp_kernel_energy
+  age_token: 1000_10000ms
+  period_ms: 1000
+  kernel: sharp_20_50ms
+  denominator: event_pairs
+  window_token: win_0930_0935
+- family_id: cph07_cancel_phase_cross_order_sharp_kernel_energy
+  age_token: 1000_10000ms
+  period_ms: 500
+  kernel: sharp_20_50ms
+  denominator: cross_order_pairs
+  window_token: win_0930_0935
+- family_id: cph07_cancel_phase_cross_order_sharp_kernel_energy
+  age_token: 1000_10000ms
+  period_ms: 1000
+  kernel: sharp_20_50ms
+  denominator: cross_order_pairs
+  window_token: win_0930_0935
+columns:
+- cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_event_pairs__win_0930_0935
+- cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_event_pairs__win_0930_0935
+- cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_event_pairs__win_0930_0935
+- cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_event_pairs__win_0930_0935
+- cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935
+- cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935
+- cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935
+- cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935
+- cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935
+- cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935
+- cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935
+- cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935
+- cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935
+- cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935
+- cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935
+- cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935
+- cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935
+- cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935
+- cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935
+- cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935
+- cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935
+- cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935
+- cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935
+- cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935
+window: '[09:30:00,09:35:00)'
+lag_tick_ns: 10000000

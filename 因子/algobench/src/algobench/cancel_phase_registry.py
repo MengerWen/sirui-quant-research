@@ -6,6 +6,10 @@ from dataclasses import dataclass
 import re
 from types import MappingProxyType
 from typing import Mapping, Sequence
+import hashlib
+import json
+from dataclasses import asdict
+from pathlib import Path
 
 
 CANCEL_PHASE_SCHEMA_VERSION = "open5m-cancel-phase-registry-v1"
@@ -14,6 +18,36 @@ CANCEL_PHASE_PERIODS_MS = (500, 1000)
 CANCEL_PHASE_HEAT_KERNELS = ("heat_20ms", "heat_50ms")
 CANCEL_PHASE_SHARP_KERNEL = "sharp_20_50ms"
 CANCEL_PHASE_WINDOW_TOKEN = "win_0930_0935"
+CANCEL_PHASE_CORE_VERSION = "cancel-phase-fft-v1"
+
+
+def cancel_phase_columns() -> tuple[str, ...]:
+    return tuple(map(render_cancel_phase_column, expand_cancel_phase_specs()))
+
+
+def cancel_phase_contract() -> dict[str, object]:
+    return {
+        "schema_version": "open5m-cancel-phase-only-v1",
+        "core_version": CANCEL_PHASE_CORE_VERSION,
+        "specs": [asdict(spec) for spec in expand_cancel_phase_specs()],
+        "columns": list(cancel_phase_columns()),
+        "window": "[09:30:00,09:35:00)",
+        "lag_tick_ns": 10_000_000,
+    }
+
+
+def cancel_phase_registry_hash() -> str:
+    return hashlib.sha256(json.dumps(cancel_phase_contract(), sort_keys=True).encode()).hexdigest()
+
+
+def load_cancel_phase_only_registry(path: str | Path) -> dict[str, object]:
+    """Load the standalone contract without resolving any base registry."""
+    import yaml
+
+    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    if raw != cancel_phase_contract():
+        raise ValueError("phase-only registry differs from the frozen 24-column contract")
+    return raw
 
 _FAMILY_CONTRACTS = (
     ("cph01_cancel_phase_kernel_energy", "event_pairs", "heat"),

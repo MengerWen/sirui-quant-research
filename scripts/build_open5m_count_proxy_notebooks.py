@@ -245,7 +245,15 @@ def generate_notebooks(
     output_root: str | Path = DEFAULT_OUTPUT,
     kernel_name: str = "rq",
     refresh: bool = False,
+    factor_kind: str | None = None,
 ) -> tuple[Path, tuple[Path, ...]]:
+    if factor_kind == "cancel_phase":
+        from algobench.cancel_phase_registry import load_cancel_phase_only_registry, cancel_phase_registry_hash
+        from build_open5m_cancel_phase_report import build_phase_notebooks
+        load_cancel_phase_only_registry(registry_path)
+        return build_phase_notebooks(output_root, cancel_phase_registry_hash())
+    if factor_kind is not None:
+        raise ValueError(f"unsupported factor kind: {factor_kind}")
     registry = load_count_proxy_registry(registry_path)
     document = load_preregister_document(registry_path)
     definitions = _definition_lookup(document)
@@ -341,6 +349,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument("--output-root", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--kernel-name", default="rq")
     parser.add_argument("--refresh", action="store_true")
+    parser.add_argument("--factor-kind", choices=["cancel_phase"])
     return parser.parse_args()
 
 
@@ -351,6 +360,7 @@ def main() -> int:
         output_root=args.output_root,
         kernel_name=args.kernel_name,
         refresh=args.refresh,
+        factor_kind=args.factor_kind,
     )
     print(
         json.dumps(

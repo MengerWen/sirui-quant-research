@@ -13,6 +13,7 @@ from typing import Mapping, Sequence
 import yaml
 
 from .cancel_phase_registry import (
+    load_cancel_phase_only_registry,
     CancelPhaseFactorSpec,
     render_cancel_phase_column,
     validate_cancel_phase_declaration,

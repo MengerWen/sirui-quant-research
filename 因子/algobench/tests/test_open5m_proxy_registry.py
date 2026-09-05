@@ -1,5 +1,16 @@
 from __future__ import annotations
 
+
+def test_phase_only_contract_matches_overlay_expansion():
+    from pathlib import Path
+    from algobench.cancel_phase_registry import cancel_phase_columns, load_cancel_phase_only_registry
+    from algobench.formal_preregister_loader import load_count_proxy_registry
+    root = Path(__file__).resolve().parents[3]
+    document = load_cancel_phase_only_registry(root / "PLAN/factor_preregister_intraday_open5m_cancel_phase_only_v1.yaml")
+    overlay = load_count_proxy_registry(root / "PLAN/factor_preregister_intraday_open5m_cancel_phase_v1.yaml")
+    assert tuple(document["columns"]) == cancel_phase_columns() == tuple(c for c in overlay.factor_ids if c.startswith("cph"))
+    assert len(set(document["columns"])) == 24
+
 import shutil
 from pathlib import Path
 

@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""Validate business evidence independently of benchmark performance."""
+import argparse
+import json
+from pathlib import Path
+import math
+import pandas as pd
+from run_open5m_cancel_phase_panel import atomic_json, file_hash, validate_dates, validate_day, digest, cancel_phase_registry_hash
+
+
+def build_result(run_root, *, mode, revision):
+    root = Path(run_root).resolve()
+    if mode not in ("single_day_benchmark", "h1_evaluation"):
+        raise ValueError("unknown result mode")
+    benchmark = mode == "single_day_benchmark"
+    run = json.loads((root / "panel/run_manifest.json").read_text())
+    guard = json.loads((root / "guard_manifest.json").read_text())
+    if run["status"] != "complete" or run["revision"] != revision or run["benchmark"] != benchmark:
+        raise ValueError("run status/revision/mode mismatch")
+    dates = validate_dates(run["dates"], benchmark=benchmark)
+    validate_dates(run["h1_dates"])
+    if run["dates_hash"] != digest(list(dates)) or run["h1_dates_hash"] != digest(run["h1_dates"]):
+        raise ValueError("date hashes mismatch")
+    if run["registry_hash"] != cancel_phase_registry_hash():
+        raise ValueError("run registry mismatch")
+    if guard.get("exit_code") != 0 or guard.get("killed_by_guard") or guard.get("guard_error") or guard.get("watchdog", {}).get("triggered"):
+        raise ValueError("guard/watchdog failed")
+    if guard.get("scope_empty_after_cleanup") is not True:
+        raise ValueError("guard has not confirmed an empty scope")
+    for section in ("scope", "parent_slice"):
+        events = guard[section]["events_delta"]
+        if any(events.get(name, 0) for name in ("oom", "oom_kill", "oom_group_kill")):
+            raise ValueError("OOM evidence is nonzero")
+    wall = guard["resource_usage"]["wall_seconds"]
+    internal = run["total_business_wall_seconds"]
+    if not isinstance(wall, (float, int)) or not math.isfinite(wall) or wall <= 0 or internal <= 0 or internal > wall + 2:
+        raise ValueError("invalid or inconsistent guard/business timing")
+    scratch = Path(run["scratch_root"])
+    if not scratch.is_dir() or any(scratch.iterdir()):
+        raise ValueError("scratch has missing ownership or orphan files")
+    shards = sorted((root / "panel/days").iterdir())
+    if [p.name for p in shards] != list(dates):
+        raise ValueError("day shard inventory mismatch")
+    stock_counts, telemetry = {}, {}
+    for shard in shards:
+        manifest = validate_day(shard)
+        identity = manifest["identity"]
+        if identity["revision"] != revision or identity["config_hash"] != run["config_hash"]:
+            raise ValueError("day/run revision or config mismatch")
+        stock_counts[shard.name] = manifest["rows"]
+        telemetry[shard.name] = json.loads((shard / "telemetry.json").read_text())
+    if benchmark and run["reused_days"]:
+        raise ValueError("benchmark must not reuse factor results")
+    if not benchmark:
+        evaluation = json.loads((root / "evaluation/evaluation_manifest.json").read_text())
+        if evaluation["status"] != "complete" or evaluation["dates"] != list(dates) or evaluation["revision"] != revision:
+            raise ValueError("H1 evaluation identity mismatch")
+        for name in ("daily_ic", "period_summary", "coverage", "stability", "correlation", "decile_spread", "decile_spread_summary"):
+            frame = pd.read_parquet(root / "evaluation" / f"{name}.parquet")
+            if frame.empty or not (root / "evaluation" / f"{name}.csv").is_file():
+                raise ValueError("H1 evaluation table is incomplete")
+        index = json.loads((root / "notebooks/NOTEBOOK_INDEX.json").read_text())
+        if index["factor_count"] != 24 or index["registry_hash"] != run["registry_hash"] or len(list((root / "notebooks").glob("*.ipynb"))) != 24:
+            raise ValueError("H1 notebook inventory mismatch")
+        for entry in index["notebooks"]:
+            if file_hash(root / "notebooks" / entry["relative_path"]) != entry["sha256"]:
+                raise ValueError("notebook hash mismatch")
+        if not list((root / "report").glob("????-??-??-*.md")):
+            raise ValueError("H1 report is missing")
+    result = {"schema_version": "cancel-phase-benchmark-result-v1" if benchmark else "cancel-phase-2026h1-result-v1",
+              "status": "accepted" if (not benchmark or wall <= 60) else "performance_failed",
+              "business_correctness": "passed", "business_revision": revision,
+              "h1_executed": not benchmark, "wall_seconds": wall, "business_wall_seconds": internal,
+              "wrapper_overhead_seconds": wall - internal, "performance_limit_seconds": 60 if benchmark else None,
+              "resource_usage": guard["resource_usage"], "dates": list(dates), "stock_counts": stock_counts,
+              "registry_hash": run["registry_hash"], "config_hash": run["config_hash"], "telemetry": telemetry,
+              "reused_days": run["reused_days"], "scratch_root": str(scratch), "run_root": str(root),
+              "defaults": {"workers": run["workers"], "worker_internal_threads": 1,
+                           "watchdog_timeout_seconds": 900, "memory_max": "100G", "queue_depth": run["workers"] * 2},
+              "h1_requires_subsequent_explicit_approval": benchmark,
+              "files": [{"path": str(p.relative_to(root)), "bytes": p.stat().st_size, "sha256": file_hash(p)}
+                        for p in sorted(root.rglob("*")) if p.is_file() and p.name not in ("launcher.log", "formal.log", "launcher.pid") and "evidence" not in p.parts]}
+    name = "CANCEL_PHASE_BENCHMARK_RESULT.json" if benchmark else "CANCEL_PHASE_2026H1_RESULT.json"
+    atomic_json(root / name, result)
+    return result
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--run-root", required=True)
+    p.add_argument("--mode", required=True, choices=["single_day_benchmark", "h1_evaluation"])
+    p.add_argument("--revision", required=True)
+    a = p.parse_args()
+    result = build_result(a.run_root, mode=a.mode, revision=a.revision)
+    print(json.dumps({"status": result["status"], "wall_seconds": result["wall_seconds"]}), flush=True)

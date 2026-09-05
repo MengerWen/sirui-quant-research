@@ -22,6 +22,19 @@ def _load():
     return module
 
 
+def test_phase_only_notebook_selection(tmp_path):
+    sys.path.insert(0, str(REPO_ROOT / "scripts"))
+    module = _load()
+    index_path, paths = module.generate_notebooks(
+        registry_path=REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_cancel_phase_only_v1.yaml",
+        output_root=tmp_path / "phase", factor_kind="cancel_phase",
+    )
+    assert len(paths) == 24
+    assert json.loads(index_path.read_text())["factor_count"] == 24
+    for path in paths:
+        nbformat.validate(nbformat.read(path, as_version=4))
+
+
 def test_generates_exact_expanded_registry_inventory(tmp_path: Path) -> None:
     module = _load()
     index_path, paths = module.generate_notebooks(

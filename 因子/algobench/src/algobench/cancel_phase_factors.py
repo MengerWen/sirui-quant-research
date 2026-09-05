@@ -102,7 +102,7 @@ def build_cancel_phase_event_table(
     key_pairs = np.column_stack((channel, order))
     if len(key_pairs) and len(np.unique(key_pairs, axis=0)) != len(key_pairs):
         raise ValueError("cancel phase lifecycle contains duplicate composite order keys")
-    submit_ts = pd.to_datetime(lifecycle["submit_ts"], errors="raise")
+    submit_ts = pd.to_datetime(lifecycle["submit_ts"], errors="raise").astype("datetime64[ns]")
     if submit_ts.isna().any():
         raise ValueError("cancel phase lifecycle contains missing submit timestamps")
     submit_ns = submit_ts.array.asi8.copy()
@@ -121,7 +121,7 @@ def build_cancel_phase_event_table(
         raise ValueError("cancel phase lifecycle contract is internally inconsistent")
 
     if not canonical_events.empty:
-        canonical_ts = pd.to_datetime(canonical_events["ts"], errors="raise")
+        canonical_ts = pd.to_datetime(canonical_events["ts"], errors="raise").astype("datetime64[ns]")
         if canonical_ts.isna().any():
             raise ValueError("cancel phase canonical events contain missing timestamps")
     else:

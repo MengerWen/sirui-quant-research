@@ -408,6 +408,26 @@ class FormalLifecycleReplay:
             self.elapsed_seconds += time.perf_counter() - started
 
 
+def build_cancel_phase_lifecycle(windows: EventWindows) -> pd.DataFrame:
+    """Replay the shared ledger with count eligibility only.
+
+    Phase factors consume no price or BBO fields. Their pre-submit count
+    eligibility is exactly positive order identity and positive quantity.
+    Child references, quantity conservation and anomalies still use the
+    formal ledger, including pre-open context.
+    """
+    orders = windows.evidence_events.loc[windows.evidence_events["etype"].eq("order")]
+    prestate = pd.DataFrame({
+        "seq": orders["seq"], "event_leg": "order", "action_order_id": orders["order_id"],
+        "count_eligible_pre": orders["order_id"].gt(0) & orders["qty"].gt(0),
+        "qty_eligible_pre": orders["order_id"].gt(0) & orders["qty"].gt(0),
+        "amount_eligible_pre": False, "best_bid_tick_pre": pd.NA,
+        "best_ask_tick_pre": pd.NA, "amount_reference_price_tick_pre": pd.NA,
+        "amount_reference_reason_pre": "not_consumed_by_phase",
+    })
+    return build_formal_lifecycle(windows, event_prestate=prestate)
+
+
 def build_formal_lifecycle(
     windows: EventWindows,
     *,
