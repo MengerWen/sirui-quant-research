@@ -32,6 +32,7 @@ def main(argv: list[str] | None = None) -> int:
         "--config",
         default=str(ALGOBENCH_ROOT / "configs" / "labels_d1_1030.yaml"),
     )
+    parser.add_argument("--output-root")
     parser.add_argument("--force", action="store_true")
     parser.add_argument("--extract-workers", type=int, default=4)
     parser.add_argument("--compute-workers", type=int, default=8)
@@ -43,7 +44,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    cfg = load_formal_label_config(args.config)
+    cfg = load_formal_label_config(args.config, output_root=args.output_root)
     batch = load_rqdata_price_batch(cfg)
     audit = (
         read_rqdata_vwap_audit(cfg.output_root)

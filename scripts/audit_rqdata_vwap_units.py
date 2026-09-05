@@ -29,8 +29,9 @@ def main(argv: list[str] | None = None) -> int:
         "--config",
         default=str(ALGOBENCH_ROOT / "configs" / "labels_d1_1030.yaml"),
     )
+    parser.add_argument("--output-root")
     args = parser.parse_args(argv)
-    cfg = load_formal_label_config(args.config)
+    cfg = load_formal_label_config(args.config, output_root=args.output_root)
     batch = load_rqdata_price_batch(cfg)
     path, report = write_rqdata_vwap_audit(cfg, batch)
     print(
