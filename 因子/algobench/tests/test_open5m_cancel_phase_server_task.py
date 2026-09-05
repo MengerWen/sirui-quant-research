@@ -17,6 +17,7 @@ def test_benchmark_is_physically_separate():
     assert "--resume" not in script
     assert "pip install" not in script
     assert "--watchdog-timeout 900" in script
+    assert '--name "cancel-phase-$(date -u +%Y%m%dT%H%M%SZ)"' in script
 
 
 def test_h1_requires_separate_approval_and_published_root():
