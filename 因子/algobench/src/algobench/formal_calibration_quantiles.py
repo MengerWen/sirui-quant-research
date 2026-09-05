@@ -17,6 +17,7 @@ import numpy as np
 SUPPORT_SCHEMA_VERSION = "open5m-calibration-weighted-support-v2"
 _EXTERNAL_MERGE_MIN_VALUES = 2_000_000
 _EXTERNAL_MERGE_SCAN_VALUES = 4_000_000
+_EXTERNAL_MERGE_WEIGHT_VALUES = 100_000
 
 
 def _canonical_json(value: object) -> bytes:
@@ -210,35 +211,39 @@ def _merge_equal_external(
     weights_path, merged_weights = _mapped_array(
         workspace, "merged-weights", np.float64, unique_count
     )
-    counts_path, contribution_counts = _mapped_array(
-        workspace, "contribution-counts", np.uint32, unique_count
-    )
-    contribution_counts[:] = 0
-    duplicate_weights: dict[int, list[float]] = {}
     run_count = len(present)
+    denominators = []
     for run in present:
         total = run.total_weight
         if total <= 0.0:
             raise ValueError("support run has no positive total weight")
-        normalized = run.weights / (total * run_count)
-        positions = np.searchsorted(merged_values, run.values)
-        new = contribution_counts[positions] == 0
-        merged_weights[positions[new]] = normalized[new]
-        for position, weight in zip(positions[~new], normalized[~new], strict=True):
-            key = int(position)
-            contributions = duplicate_weights.get(key)
-            if contributions is None:
-                contributions = [float(merged_weights[key])]
-                duplicate_weights[key] = contributions
-            contributions.append(float(weight))
-        contribution_counts[positions] += 1
-    for position, contributions in duplicate_weights.items():
-        merged_weights[position] = math.fsum(sorted(contributions))
-    _unlink_mapping(counts_path, contribution_counts)
-    contribution_counts._mmap.close()
-    del contribution_counts
-    if counts_path.exists():
-        counts_path.unlink()
+        denominators.append(total * run_count)
+    # 按完整的不同值分块；同一个值的所有日期贡献始终在同一块内精确求和。
+    for start in range(0, unique_count, _EXTERNAL_MERGE_WEIGHT_VALUES):
+        stop = min(start + _EXTERNAL_MERGE_WEIGHT_VALUES, unique_count)
+        block_values = merged_values[start:stop]
+        block_weights = merged_weights[start:stop]
+        contribution_counts = np.zeros(stop - start, dtype=np.uint32)
+        duplicate_weights: dict[int, list[float]] = {}
+        for run, denominator in zip(present, denominators, strict=True):
+            left = int(np.searchsorted(run.values, block_values[0], side="left"))
+            right = int(np.searchsorted(run.values, block_values[-1], side="right"))
+            if left == right:
+                continue
+            normalized = run.weights[left:right] / denominator
+            positions = np.searchsorted(block_values, run.values[left:right])
+            new = contribution_counts[positions] == 0
+            block_weights[positions[new]] = normalized[new]
+            for position, weight in zip(positions[~new], normalized[~new], strict=True):
+                key = int(position)
+                contributions = duplicate_weights.get(key)
+                if contributions is None:
+                    contributions = [float(block_weights[key])]
+                    duplicate_weights[key] = contributions
+                contributions.append(float(weight))
+            contribution_counts[positions] += 1
+        for position, contributions in duplicate_weights.items():
+            block_weights[position] = math.fsum(sorted(contributions))
     _unlink_mapping(values_path, merged_values)
     _unlink_mapping(weights_path, merged_weights)
     return WeightedSupportRun(

@@ -144,6 +144,7 @@ def test_memory_bounded_merge_matches_the_previous_exact_bytes(
 
     actual = merge_equal_dates(runs)
     monkeypatch.setattr(calibration_quantiles, "_EXTERNAL_MERGE_MIN_VALUES", 0)
+    monkeypatch.setattr(calibration_quantiles, "_EXTERNAL_MERGE_WEIGHT_VALUES", 7)
     spilled = merge_equal_dates(runs, workspace=tmp_path)
 
     assert actual.values.tobytes() == expected_values.tobytes()

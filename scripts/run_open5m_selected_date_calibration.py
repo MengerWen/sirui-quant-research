@@ -685,6 +685,14 @@ def run(args: argparse.Namespace) -> int:
     started = time.perf_counter()
     output_root = args.output_root.resolve()
     scratch_root = args.scratch_root.resolve()
+    merge_scratch = getattr(args, "merge_scratch_root", None)
+    merge_root = merge_scratch.resolve() if merge_scratch is not None else scratch_root
+    if (
+        merge_root == output_root
+        or merge_root in output_root.parents
+        or output_root in merge_root.parents
+    ):
+        raise ValueError("merge scratch and output roots must not overlap")
     config_path = args.config.resolve()
     dates_path = args.dates_file.resolve()
     if output_root == scratch_root:
@@ -724,6 +732,7 @@ def run(args: argparse.Namespace) -> int:
                 set(args.compatible_day_pack_revision)
             ),
             "required_reuse_count": args.required_reuse_count,
+            "merge_scratch_root": str(merge_root),
             "r29_numerical_kernel_revision": "f983496e0f60ae4045495ee386692ae54a0fae06",
             "config_path": str(config_path),
             "config_sha256": _sha256_file(config_path),
@@ -886,9 +895,9 @@ def run(args: argparse.Namespace) -> int:
         phase="merging",
         reused_dates=reused_dates,
     )
-    merge_workspaces = (scratch_root / "merge-first", scratch_root / "merge-second")
+    merge_workspaces = (merge_root / "merge-first", merge_root / "merge-second")
     for workspace in merge_workspaces:
-        _safe_remove_tree(workspace, allowed_root=scratch_root)
+        _safe_remove_tree(workspace, allowed_root=merge_root)
     last_merge_progress_at = 0.0
     last_merge_stage: tuple[str, str] | None = None
 
@@ -941,7 +950,7 @@ def run(args: argparse.Namespace) -> int:
         )
     finally:
         for workspace in merge_workspaces:
-            _safe_remove_tree(workspace, allowed_root=scratch_root)
+            _safe_remove_tree(workspace, allowed_root=merge_root)
     first_bytes = result_builder.canonical_bytes(first_bundle)
     second_bytes = result_builder.canonical_bytes(second_bundle)
     determinism = {
@@ -967,9 +976,11 @@ def run(args: argparse.Namespace) -> int:
         reused_dates=reused_dates,
     )
     summary["scratch_peak_bytes"] = scratch_peak
+    summary["merge_scratch_root"] = str(merge_root)
+    summary["merge_scratch_inventory"] = _tree_inventory(merge_root)
     summary["final_bundle_sha256"] = _sha256_file(output_root / "calibration_bundle.json")
     atomic_write_json(output_root / "run_summary.json", summary)
-    if summary["scratch_orphan_files"]:
+    if summary["scratch_orphan_files"] or summary["merge_scratch_inventory"]["files"]:
         raise RuntimeError("selected-date scratch contains orphan files")
     _write_progress(
         path=args.progress_path.resolve(),
@@ -989,6 +1000,10 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--expected-date-count", type=int, required=True)
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--scratch-root", type=Path, required=True)
+    parser.add_argument(
+        "--merge-scratch-root", type=Path,
+        help="本次运行专用的合并暂存目录；省略时沿用 scratch-root，仍受原 guard 约束",
+    )
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument(
         "--compatible-day-pack-revision",

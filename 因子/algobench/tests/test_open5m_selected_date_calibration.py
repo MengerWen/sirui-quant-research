@@ -495,6 +495,7 @@ def test_selected_cli_accepts_repeated_revisions_and_required_reuse_count() -> N
             "--expected-date-count", "200",
             "--output-root", "output",
             "--scratch-root", "scratch",
+            "--merge-scratch-root", "merge-scratch",
             "--expected-revision", "c" * 40,
             "--compatible-day-pack-revision", "a" * 40,
             "--compatible-day-pack-revision", "b" * 40,
@@ -506,6 +507,7 @@ def test_selected_cli_accepts_repeated_revisions_and_required_reuse_count() -> N
 
     assert args.compatible_day_pack_revision == ["a" * 40, "b" * 40]
     assert args.required_reuse_count == 164
+    assert args.merge_scratch_root == Path("merge-scratch")
 
 
 def test_post_guard_acceptance_requires_the_frozen_guard_contract(tmp_path: Path) -> None:
