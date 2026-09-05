@@ -1,0 +1,16 @@
+{
+  "finished_at": "2026-09-05T12:11:37.322852+00:00",
+  "serialization_atomic_commit": 0.21816651988774538,
+  "source_frame_conversion_seconds": 3.495312003418803,
+  "source_read_parse_seconds": 7.911183566786349,
+  "source_stream_wall_seconds": 15.02419216837734,
+  "started_at": "2026-09-05T12:11:22.117419+00:00",
+  "stock_stage_worker_seconds": {
+    "event_canonicalization_window_filter": 26.612028701230884,
+    "lifecycle_construction": 24.28198771364987,
+    "phase_event_table_extraction": 35.66318198014051,
+    "shared_24_factor_computation": 3.024186379276216,
+    "stock_business_wall_seconds": 90.05407364107668
+  },
+  "total_business_wall_seconds": 15.164091277867556
+}

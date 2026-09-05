@@ -1,0 +1,29 @@
+........................................................................ [ 59%]
+.................................................                        [100%]
+============================== warnings summary ===============================
+tests/test_run_open5m_cancel_phase_panel.py::test_arrow_parser_preserves_mysql_integer_strings_and_nulls
+  D:\\MG\\\uff01Internship\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\tests\\test_run_open5m_cancel_phase_panel.py:50: FutureWarning: Mismatched null-like values None and nan found. In a future version, pandas equality-testing functions (e.g. assert_frame_equal) will consider these not-matching and raise.\n    pd.testing.assert_frame_equal(runner.parse_source(raw),expected)
+
+tests/test_evaluate_open5m_cancel_phase_2026h1.py::test_shared_ic_exactness_with_ties_missing_constants_and_small_samples
+tests/test_evaluate_open5m_cancel_phase_2026h1.py::test_shared_ic_exactness_with_ties_missing_constants_and_small_samples
+tests/test_evaluate_open5m_cancel_phase_2026h1.py::test_shared_ic_exactness_with_ties_missing_constants_and_small_samples
+tests/test_evaluate_open5m_cancel_phase_2026h1.py::test_shared_ic_exactness_with_ties_missing_constants_and_small_samples
+  D:\miniconda\Lib\site-packages\numpy\lib\_function_base_impl.py:3023: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[:, None]
+
+tests/test_evaluate_open5m_cancel_phase_2026h1.py::test_shared_ic_exactness_with_ties_missing_constants_and_small_samples
+tests/test_evaluate_open5m_cancel_phase_2026h1.py::test_shared_ic_exactness_with_ties_missing_constants_and_small_samples
+tests/test_evaluate_open5m_cancel_phase_2026h1.py::test_shared_ic_exactness_with_ties_missing_constants_and_small_samples
+tests/test_evaluate_open5m_cancel_phase_2026h1.py::test_shared_ic_exactness_with_ties_missing_constants_and_small_samples
+  D:\miniconda\Lib\site-packages\numpy\lib\_function_base_impl.py:3024: RuntimeWarning: invalid value encountered in divide
+    c /= stddev[None, :]
+
+tests/test_evaluate_open5m_cancel_phase_2026h1.py::test_shared_ic_exactness_with_ties_missing_constants_and_small_samples
+tests/test_evaluate_open5m_cancel_phase_2026h1.py::test_shared_ic_exactness_with_ties_missing_constants_and_small_samples
+tests/test_evaluate_open5m_cancel_phase_2026h1.py::test_shared_ic_exactness_with_ties_missing_constants_and_small_samples
+tests/test_evaluate_open5m_cancel_phase_2026h1.py::test_shared_ic_exactness_with_ties_missing_constants_and_small_samples
+  D:\miniconda\Lib\site-packages\pandas\core\nanops.py:1632: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+    return spearmanr(a, b)[0]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+121 passed, 13 warnings in 26.57s

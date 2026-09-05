@@ -1,0 +1,83 @@
+{
+  "head": "648e0a31895890352db62eb290118695043ea2b3",
+  "branch": "main",
+  "status": [
+    " M CONTEXT.md",
+    "?? PLAN/2026-09-01-A-clean-max-staged-implementation.md",
+    "?? PLAN/2026-09-02-new-factor-mechanism-prescreen.md",
+    "?? PLAN/2026-09-05-C7.1-exact-depth-market-pattern-prescreen.md",
+    "?? reports/2026-09/2026-09-01-A-clean-max-methodology-review.md",
+    "?? reports/2026-09/2026-09-01-arbitrary-multimodal-circular-phase-methods-review.md",
+    "?? reports/2026-09/2026-09-01-f54-consensus-calibration-methods-research.md",
+    "?? reports/2026-09/2026-09-02-新因子idea-proposal.md",
+    "?? reports/2026-09/2026-09-03-D2-D7-primary-source-review.md",
+    "?? reports/2026-09/2026-09-03-D2-D7-因子审阅.md",
+    "?? reports/2026-09/2026-09-03-execution-algorithm-l2-signatures-research.md",
+    "?? reports/2026-09/2026-09-03-算法识别新信息通道因子提案.md",
+    "?? reports/2026-09/2026-09-05-open5m-selected-200-calibration-completion.md",
+    "?? scripts/audit_open5m_consensus_dominance.py",
+    "?? 因子/algobench/tests/test_audit_open5m_consensus_dominance.py"
+  ],
+  "files": [
+    {
+      "path": "PLAN/2026-09-01-A-clean-max-staged-implementation.md",
+      "sha256": "476A5D70A2771E698D0B8D67B9252F66E5B31191FA9766D571EFDCD2E423C643"
+    },
+    {
+      "path": "PLAN/2026-09-02-new-factor-mechanism-prescreen.md",
+      "sha256": "E522191CFE7E3B99180578596096422690447668CDCFE271DB087CBEEBA43795"
+    },
+    {
+      "path": "PLAN/2026-09-05-C7.1-exact-depth-market-pattern-prescreen.md",
+      "sha256": "0743A33F786A9CB20E51D6E3F3039B76CAA5137F1B699A7C170813D93C8F6F63"
+    },
+    {
+      "path": "reports/2026-09/2026-09-01-A-clean-max-methodology-review.md",
+      "sha256": "794358790214DA9094BE79FC0B9A8AFB253AD3ACC5341A7919886C56D22ECFE2"
+    },
+    {
+      "path": "reports/2026-09/2026-09-01-arbitrary-multimodal-circular-phase-methods-review.md",
+      "sha256": "7521F9F6DB73B9145E24D2B4A069E809D32BE2BAB5622A540F30F296A9B80968"
+    },
+    {
+      "path": "reports/2026-09/2026-09-01-f54-consensus-calibration-methods-research.md",
+      "sha256": "814E4C8AE4296C7A91CF5C9D26E9FAAA9C65F8A84C26A301F965F419CF7EF600"
+    },
+    {
+      "path": "reports/2026-09/2026-09-02-新因子idea-proposal.md",
+      "sha256": "2E1AB7095D8949599E2D5F6DEC550121647FC192BA1241BF5DF5DDD3CBB2DFED"
+    },
+    {
+      "path": "reports/2026-09/2026-09-03-D2-D7-primary-source-review.md",
+      "sha256": "74E321A3F05814104A46E807EF552C867B5AB9D45143598C35E02FF6746D9A3B"
+    },
+    {
+      "path": "reports/2026-09/2026-09-03-D2-D7-因子审阅.md",
+      "sha256": "98D0ACC842F1C831706966D8C671082AD45161B28DC6649AA9E2181DE00DE555"
+    },
+    {
+      "path": "reports/2026-09/2026-09-03-execution-algorithm-l2-signatures-research.md",
+      "sha256": "4CF87CE32F348379AC5B00CABCC07EA965E7E999605C584E0E9B95A35EA5036D"
+    },
+    {
+      "path": "reports/2026-09/2026-09-03-算法识别新信息通道因子提案.md",
+      "sha256": "500A6D6ADECEAC1F7EECBC3F1A80B7BE3BD8F0CBF8C80F966D4F37A6690A043A"
+    },
+    {
+      "path": "reports/2026-09/2026-09-05-open5m-selected-200-calibration-completion.md",
+      "sha256": "AF978B7971236899FB37AA8F89B2C876CBCFEFF1DE4E0EAB9BE1AB45AFE9C1CC"
+    },
+    {
+      "path": "scripts/audit_open5m_consensus_dominance.py",
+      "sha256": "5203D82C906FAB4DA57A31796CE43EEECDC42EBBF8DCD473F9526D34C1E099A4"
+    },
+    {
+      "path": "因子/algobench/tests/test_audit_open5m_consensus_dominance.py",
+      "sha256": "AB49053F48E29A0647FF53727704712B6F2927DD56F8E0B9ADBD70AC1B712208"
+    },
+    {
+      "path": "CONTEXT.md",
+      "sha256": "FF75D001F77F620CD38FAD056561121833AE6E65CDF34A1CF72EBC837B45456B"
+    }
+  ]
+}
