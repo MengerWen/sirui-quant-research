@@ -83,6 +83,40 @@ def test_phase_path_builds_event_table_and_bank_once(monkeypatch):
     assert counts == {"table": 1, "bank": 1}
 
 
+@pytest.mark.parametrize("seed", range(12))
+def test_clean_integer_reduction_matches_full_ledger(seed):
+    from algobench.formal_lifecycle import build_cancel_phase_lifecycle, _clean_count_lifecycle
+    rng = np.random.default_rng(seed)
+    raw = events(tuple(int(x)*10 for x in rng.integers(100,900,size=20)))
+    raw["qty"] = np.where(raw.etype.eq("order"),1000,10)
+    raw = raw.sort_values("ts",kind="stable").reset_index(drop=True)
+    raw["seq"] = np.arange(len(raw),dtype=np.int64)+1
+    windows = split_event_windows(canonicalize_event_block(raw, window_spec=WINDOW))
+    assert _clean_count_lifecycle(windows) is not None
+    fast=build_cancel_phase_lifecycle(windows)
+    full=build_formal_lifecycle(windows)
+    pd.testing.assert_frame_equal(fast.sort_values("order_id").reset_index(drop=True),full[list(fast.columns)].sort_values("order_id").reset_index(drop=True))
+
+
+@pytest.mark.parametrize("fault",["duplicate", "quantity", "missing", "side", "zero"])
+def test_unproven_ledgers_use_shared_replay(fault):
+    from algobench.formal_lifecycle import build_cancel_phase_lifecycle, _clean_count_lifecycle
+    raw=events()
+    if fault=="duplicate": raw.loc[1,"order_id"]=1
+    if fault=="quantity": raw.loc[3,"qty"]=1000
+    if fault=="missing": raw.loc[3,"order_id"]=999
+    if fault=="side": raw["vendor_cancel_side_raw"]="S"
+    if fault=="zero": raw.loc[3,"qty"]=0
+    windows=split_event_windows(canonicalize_event_block(raw,window_spec=WINDOW))
+    assert _clean_count_lifecycle(windows) is None
+    fast=build_cancel_phase_lifecycle(windows)
+    if fault == "duplicate":
+        assert any(any("duplicate_order_id" in reason for reason in reasons) for reasons in fast.anomaly_reasons)
+        return
+    full=build_formal_lifecycle(windows)
+    pd.testing.assert_frame_equal(fast.sort_values("order_id").reset_index(drop=True),full[list(fast.columns)].sort_values("order_id").reset_index(drop=True))
+
+
 def test_phase_import_does_not_load_formal_engine_or_old_scorers():
     root = Path(__file__).resolve().parents[1]
     code = f"import sys;sys.path.insert(0,{str(root / 'src')!r});import algobench.cancel_phase_panel;assert not any(m.endswith(('formal_engine','formal_scorers','formal_preregister_loader')) for m in sys.modules)"

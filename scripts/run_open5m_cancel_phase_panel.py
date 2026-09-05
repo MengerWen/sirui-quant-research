@@ -208,6 +208,7 @@ def run_panel(*, start, end, output, scratch, revision, workers=14, benchmark=Fa
            "dates": list(dates), "dates_hash": digest(list(dates)), "h1_dates": list(all_dates),
            "h1_dates_hash": digest(list(all_dates)), "benchmark": benchmark,
            "workers": workers, "worker_internal_threads": 1, "reused_days": [],
+           "performance_limit_seconds": float(config_raw["wall_seconds_limit"]),
            "scratch_root": str(scratch), "started_at": datetime.now(timezone.utc).isoformat(),
            "status": "running", "days": []}
     existing_manifest = output / "run_manifest.json"

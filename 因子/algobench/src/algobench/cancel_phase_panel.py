@@ -8,7 +8,7 @@ import pandas as pd
 
 from .cancel_phase_factors import build_cancel_phase_event_table, compute_cancel_phase_bank
 from .cancel_phase_registry import cancel_phase_columns, cancel_phase_registry_hash
-from .event_windows import canonicalize_event_block, split_event_windows
+from .event_windows import CanonicalEventBlock, canonicalize_event_block, split_event_windows
 from .formal_evaluation_specs import FactorWindowSpec
 from .formal_lifecycle import build_cancel_phase_lifecycle
 
@@ -55,20 +55,45 @@ def compute_cancel_phase_stock_day(events: pd.DataFrame, *, day: str, code: str)
     started = time.perf_counter()
     if not events.empty:
         timestamps = pd.to_datetime(events["ts"], errors="raise")
-        if timestamps.isna().any() or not timestamps.dt.strftime("%Y-%m-%d").eq(day).all():
+        midnight = pd.Timestamp(day)
+        if timestamps.isna().any() or not (timestamps.ge(midnight) & timestamps.lt(midnight + pd.Timedelta(days=1))).all():
             raise ValueError("phase input must contain exactly the requested date")
         if not events["code"].astype(str).eq(code).all():
             raise ValueError("phase input must contain exactly the requested stock")
         # No factor builder receives future events, including lifecycle context.
         events = events.loc[timestamps.lt(pd.Timestamp(day + " 09:35:00"))].copy()
         events["ts"] = timestamps.loc[events.index].astype("datetime64[ns]")
-    canonical = canonicalize_event_block(events, window_spec=WINDOW)
+    canonical = canonicalize_phase_events(events, day=day)
     windows = split_event_windows(canonical)
     canonicalized = time.perf_counter()
     lifecycle = build_cancel_phase_lifecycle(windows)
     built = time.perf_counter()
     values, diagnostics, telemetry = compute_phase_from_lifecycle(lifecycle, canonical.frame)
+    diagnostics["lifecycle_clean_integer_reduction"] = bool(lifecycle.attrs.get("phase_clean_integer_reduction", False))
     telemetry.update(event_canonicalization_window_filter=canonicalized - started,
                      lifecycle_construction=built - canonicalized,
                      stock_business_wall_seconds=time.perf_counter() - started)
     return {"date": day, "code": code, **values}, {"date": day, "code": code, **diagnostics}, telemetry
+
+
+def canonicalize_phase_events(events, *, day):
+    """Reuse already typed and ordered source fields; normalize other inputs."""
+    integers = ("channel_no", "seq", "qty", "price_tick", "order_id", "bid_id", "ask_id")
+    required = (*integers, "etype", "side", "ord_type", "code", "ts")
+    if events.empty or any(c not in events for c in required) or any(events[c].dtype != np.dtype("int64") for c in integers):
+        return canonicalize_event_block(events, window_spec=WINDOW)
+    if (any(c.startswith("vendor_") for c in events.columns)
+            or not (events["side"].isna() | events["side"].isin(("B", "S", "N", ""))).all()
+            or not (events["ord_type"].isna() | events["ord_type"].isin(("L", "M", "U", ""))).all()
+            or not events["etype"].isin(("order", "trade", "cancel")).all()
+            or events["channel_no"].nunique() != 1
+            or not events["seq"].is_monotonic_increasing):
+        return canonicalize_event_block(events, window_spec=WINDOW)
+    frame = events.reset_index(drop=True).copy(deep=False)
+    frame["side"] = frame["side"].fillna("")
+    frame["ord_type"] = frame["ord_type"].fillna("")
+    evidence = frame["ts"].ge(pd.Timestamp(day + " 09:30:00")).to_numpy()
+    frame["formal_view"] = np.where(evidence, "evidence", "context")
+    frame["event_pos"] = np.arange(len(frame), dtype=np.int64)
+    return CanonicalEventBlock(frame, np.flatnonzero(~evidence), np.flatnonzero(evidence),
+                               np.empty(0, dtype=np.int64), window_spec=WINDOW)

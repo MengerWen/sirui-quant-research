@@ -38,6 +38,9 @@ def build_result(run_root, *, mode, revision):
         if any(events.get(name, 0) for name in ("oom", "oom_kill", "oom_group_kill")):
             raise ValueError("OOM evidence is nonzero")
     wall = guard["resource_usage"]["wall_seconds"]
+    limit = float(run.get("performance_limit_seconds", 60))
+    if not math.isfinite(limit) or limit <= 0 or limit > 60:
+        raise ValueError("invalid benchmark performance limit")
     internal = run["total_business_wall_seconds"]
     if not isinstance(wall, (float, int)) or not math.isfinite(wall) or wall <= 0 or internal <= 0 or internal > wall + 2:
         raise ValueError("invalid or inconsistent guard/business timing")
@@ -74,10 +77,10 @@ def build_result(run_root, *, mode, revision):
         if not list((root / "report").glob("????-??-??-*.md")):
             raise ValueError("H1 report is missing")
     result = {"schema_version": "cancel-phase-benchmark-result-v1" if benchmark else "cancel-phase-2026h1-result-v1",
-              "status": "accepted" if (not benchmark or wall <= 60) else "performance_failed",
+              "status": "accepted" if (not benchmark or wall <= limit) else "performance_failed",
               "business_correctness": "passed", "business_revision": revision,
               "h1_executed": not benchmark, "wall_seconds": wall, "business_wall_seconds": internal,
-              "wrapper_overhead_seconds": wall - internal, "performance_limit_seconds": 60 if benchmark else None,
+              "wrapper_overhead_seconds": wall - internal, "performance_limit_seconds": limit if benchmark else None,
               "resource_usage": guard["resource_usage"], "dates": list(dates), "stock_counts": stock_counts,
               "registry_hash": run["registry_hash"], "config_hash": run["config_hash"], "telemetry": telemetry,
               "reused_days": run["reused_days"], "scratch_root": str(scratch), "run_root": str(root),

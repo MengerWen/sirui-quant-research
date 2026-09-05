@@ -416,6 +416,10 @@ def build_cancel_phase_lifecycle(windows: EventWindows) -> pd.DataFrame:
     Child references, quantity conservation and anomalies still use the
     formal ledger, including pre-open context.
     """
+    clean = _clean_count_lifecycle(windows)
+    if clean is not None:
+        clean.attrs["phase_clean_integer_reduction"] = True
+        return clean
     orders = windows.evidence_events.loc[windows.evidence_events["etype"].eq("order")]
     prestate = pd.DataFrame({
         "seq": orders["seq"], "event_leg": "order", "action_order_id": orders["order_id"],
@@ -426,6 +430,71 @@ def build_cancel_phase_lifecycle(windows: EventWindows) -> pd.DataFrame:
         "amount_reference_reason_pre": "not_consumed_by_phase",
     })
     return build_formal_lifecycle(windows, event_prestate=prestate, _phase_projection=True)
+
+
+def _clean_count_lifecycle(windows: EventWindows) -> pd.DataFrame | None:
+    """Prove the positive-quantity ledger is clean using integer reductions.
+
+    Unique submissions, earlier known references and positive children whose
+    total does not exceed submission imply every prefix has positive remaining
+    before a child, nonnegative remaining after it, and exact conservation.
+    Any case outside that proof is handled by the shared event replay.
+    """
+    events = _formal_lifecycle_events(windows)
+    if events.empty:
+        return None
+    day, _, channel = _validate_stock_day(events)
+    _validate_view_boundaries(events, day, windows.window_spec)
+    seq = events["seq"].to_numpy(dtype=np.int64, copy=False)
+    if len(np.unique(seq)) != len(seq):
+        raise ValueError("formal lifecycle requires unique seq within the stock-day channel")
+    kinds = events["etype"].to_numpy()
+    if not np.isin(kinds, ("order", "trade", "cancel")).all():
+        return None
+    order_pos = np.flatnonzero(kinds == "order")
+    if not len(order_pos):
+        return None
+    ids = events["order_id"].to_numpy(dtype=np.int64, copy=False)[order_pos]
+    quantities = events["qty"].to_numpy(dtype=np.int64, copy=False)
+    # The scalar reference uses Python integers. Bound sums before int64 work.
+    if np.any(ids <= 0) or len(np.unique(ids)) != len(ids) or np.any(quantities <= 0) or quantities.max() > np.iinfo(np.int64).max // (2 * len(events)):
+        return None
+    trade_pos = np.flatnonzero(kinds == "trade")
+    cancel_pos = np.flatnonzero(kinds == "cancel")
+    child_pos = np.concatenate((trade_pos, trade_pos, cancel_pos))
+    child_ids = np.concatenate((events["bid_id"].to_numpy(dtype=np.int64)[trade_pos],
+                                events["ask_id"].to_numpy(dtype=np.int64)[trade_pos],
+                                events["order_id"].to_numpy(dtype=np.int64)[cancel_pos]))
+    order_sort = np.argsort(ids, kind="stable")
+    sorted_ids = ids[order_sort]
+    found = np.searchsorted(sorted_ids, child_ids)
+    if np.any(found >= len(ids)) or not np.array_equal(sorted_ids[found], child_ids):
+        return None
+    owner = order_sort[found]
+    if np.any(seq[order_pos[owner]] >= seq[child_pos]):
+        return None
+    totals = np.zeros(len(ids), dtype=np.int64)
+    np.add.at(totals, owner, quantities[child_pos])
+    if np.any(totals > quantities[order_pos]):
+        return None
+    if "vendor_cancel_side_raw" in events and len(cancel_pos):
+        vendor = events["vendor_cancel_side_raw"].iloc[cancel_pos]
+        submitted = events["side"].iloc[order_pos[owner[-len(cancel_pos):]]].to_numpy()
+        if np.any(vendor.isin(("B", "S")).to_numpy() & np.isin(submitted, ("B", "S")) & (vendor.fillna("").to_numpy() != submitted)):
+            return None
+    evidence = events["formal_view"].to_numpy()[order_pos] == "evidence"
+    # Preserve the reference ledger's target-set order, including FFT grouping.
+    target_ids = np.asarray(list(set(ids[evidence].tolist())), dtype=np.int64)
+    selected = order_sort[np.searchsorted(sorted_ids, target_ids)]
+    return pd.DataFrame({
+        "channel_no": np.full(len(selected), channel, dtype=np.int64),
+        "order_id": ids[selected], "submit_ts": events["ts"].iloc[order_pos[selected]].to_numpy(),
+        "count_eligible_pre": np.ones(len(selected), dtype=bool),
+        "conservation_ok": np.ones(len(selected), dtype=bool),
+        "ref_complete": np.ones(len(selected), dtype=bool),
+        "anomaly_reasons": [[] for _ in selected],
+        "observable_for_lifecycle": np.ones(len(selected), dtype=bool),
+    })
 
 
 def build_formal_lifecycle(

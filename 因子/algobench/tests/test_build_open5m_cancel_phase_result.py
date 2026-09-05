@@ -36,6 +36,17 @@ def test_guard_wall_time_is_the_performance_gate(tmp_path, monkeypatch):
     assert observed["h1_executed"] is False
 
 
+def test_thirty_second_contract_uses_guard_time(tmp_path,monkeypatch):
+    root=tmp_path/"run"
+    fixture_run(root,monkeypatch,wall=52)
+    run=json.loads((root/"panel/run_manifest.json").read_text())
+    run["performance_limit_seconds"]=30
+    atomic_json(root/"panel/run_manifest.json",run)
+    observed=result.build_result(root,mode="single_day_benchmark",revision="a"*40)
+    assert observed["status"]=="performance_failed"
+    assert observed["performance_limit_seconds"]==30
+
+
 def test_final_evidence_hashes_cover_completed_files(tmp_path, monkeypatch):
     from finalize_open5m_cancel_phase_run import finalize
     from run_open5m_cancel_phase_panel import file_hash

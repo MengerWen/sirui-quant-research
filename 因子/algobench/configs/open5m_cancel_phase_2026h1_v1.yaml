@@ -12,7 +12,7 @@ window: '[09:30:00,09:35:00)'
 preopen_context: include
 label: ret_intraday_vwap_0944_0945_from_d1_0935_last
 minimum_cross_section: 30
-wall_seconds_limit: 60.0
+wall_seconds_limit: 30.0
 workers: 14
 worker_internal_threads: 1
 watchdog_timeout_seconds: 900
