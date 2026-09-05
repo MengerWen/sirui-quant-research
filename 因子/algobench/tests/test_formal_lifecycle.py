@@ -94,6 +94,16 @@ def _by_id(lifecycle: pd.DataFrame, order_id: int) -> pd.Series:
     return lifecycle.loc[lifecycle["order_id"].eq(order_id)].iloc[0]
 
 
+def test_phase_projection_preserves_full_ledger_quality_and_anomalies():
+    from algobench.formal_lifecycle import build_cancel_phase_lifecycle
+    windows = _synthetic_windows()
+    full = build_formal_lifecycle(windows)
+    phase = build_cancel_phase_lifecycle(windows)
+    expected = full[list(phase.columns)].sort_values("order_id").reset_index(drop=True)
+    observed = phase.sort_values("order_id").reset_index(drop=True)
+    pd.testing.assert_frame_equal(observed, expected)
+
+
 def test_open3m_lifecycle_ends_at_0933_and_ignores_later_children() -> None:
     open3m = load_formal_evaluation_specs().factor_windows["open3m_v1"]
     events = pd.DataFrame(

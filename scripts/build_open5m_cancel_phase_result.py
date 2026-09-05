@@ -85,7 +85,7 @@ def build_result(run_root, *, mode, revision):
                            "watchdog_timeout_seconds": 900, "memory_max": "100G", "queue_depth": run["workers"] * 2},
               "h1_requires_subsequent_explicit_approval": benchmark,
               "files": [{"path": str(p.relative_to(root)), "bytes": p.stat().st_size, "sha256": file_hash(p)}
-                        for p in sorted(root.rglob("*")) if p.is_file() and p.name not in ("launcher.log", "formal.log", "launcher.pid") and "evidence" not in p.parts]}
+                        for p in sorted(root.rglob("*")) if p.is_file() and p.name not in ("launcher.log", "formal.log", "launcher.pid", "CANCEL_PHASE_BENCHMARK_RESULT.json", "CANCEL_PHASE_2026H1_RESULT.json") and "evidence" not in p.parts]}
     name = "CANCEL_PHASE_BENCHMARK_RESULT.json" if benchmark else "CANCEL_PHASE_2026H1_RESULT.json"
     atomic_json(root / name, result)
     return result

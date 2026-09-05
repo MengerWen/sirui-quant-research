@@ -425,7 +425,7 @@ def build_cancel_phase_lifecycle(windows: EventWindows) -> pd.DataFrame:
         "best_ask_tick_pre": pd.NA, "amount_reference_price_tick_pre": pd.NA,
         "amount_reference_reason_pre": "not_consumed_by_phase",
     })
-    return build_formal_lifecycle(windows, event_prestate=prestate)
+    return build_formal_lifecycle(windows, event_prestate=prestate, _phase_projection=True)
 
 
 def build_formal_lifecycle(
@@ -433,6 +433,7 @@ def build_formal_lifecycle(
     *,
     pre_state_by_submit_seq: Mapping[int, Mapping[str, object]] | None = None,
     event_prestate: pd.DataFrame | None = None,
+    _phase_projection: bool = False,
 ) -> pd.DataFrame:
     """Build the formal lifecycle for orders submitted in ``evidence_events``.
 
@@ -503,6 +504,8 @@ def build_formal_lifecycle(
     finally:
         replay._measure_individual_events = True
         replay.elapsed_seconds += time.perf_counter() - replay_started
+    if _phase_projection:
+        return _materialize_phase_replay(replay)
     return replay.finish()
 
 
@@ -912,6 +915,31 @@ def _vendor_agrees_formal(
     return "agree" if vendor_side == formal.get("formal_aggressor_side") else "disagree"
 
 
+def _ledger_quality(ledger: _Ledger) -> tuple[bool, bool]:
+    live_qty = int(ledger.remaining)
+    quantity_equation = ledger.submit_qty == ledger.traded_qty + ledger.cancelled_qty + live_qty
+    has_quantity_error = any(
+        reason.startswith(("over_reduction:", "negative_remaining:", "nonpositive_"))
+        for reason in ledger.anomaly_reasons
+    )
+    conservation_ok = bool(quantity_equation and live_qty >= 0 and not has_quantity_error)
+    observable = bool(conservation_ok and ledger.ref_complete and not ledger.anomaly_reasons)
+    return conservation_ok, observable
+
+
+def _materialize_phase_replay(replay: FormalLifecycleReplay) -> pd.DataFrame:
+    columns = ("channel_no", "order_id", "submit_ts", "count_eligible_pre",
+               "conservation_ok", "ref_complete", "anomaly_reasons", "observable_for_lifecycle")
+    rows = []
+    for order_id in replay.target_ids:
+        ledger = replay.ledgers[order_id]
+        conservation, observable = _ledger_quality(ledger)
+        rows.append((ledger.channel_no, ledger.order_id, ledger.submit_ts,
+                     ledger.count_eligible_pre, conservation, ledger.ref_complete,
+                     list(ledger.anomaly_reasons), observable))
+    return pd.DataFrame(rows, columns=columns)
+
+
 def _materialize(
     ledger: _Ledger,
     observation_end: pd.Timestamp,
@@ -937,13 +965,7 @@ def _materialize(
             else observation_reason
         )
 
-    quantity_equation = ledger.submit_qty == ledger.traded_qty + ledger.cancelled_qty + live_qty
-    has_quantity_error = any(
-        reason.startswith(("over_reduction:", "negative_remaining:", "nonpositive_"))
-        for reason in ledger.anomaly_reasons
-    )
-    conservation_ok = bool(quantity_equation and live_qty >= 0 and not has_quantity_error)
-    observable = bool(conservation_ok and ledger.ref_complete and not ledger.anomaly_reasons)
+    conservation_ok, observable = _ledger_quality(ledger)
     denominator = ledger.submit_qty if ledger.submit_qty > 0 else None
 
     return {

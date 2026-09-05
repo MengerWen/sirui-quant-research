@@ -36,6 +36,20 @@ def test_guard_wall_time_is_the_performance_gate(tmp_path, monkeypatch):
     assert observed["h1_executed"] is False
 
 
+def test_final_evidence_hashes_cover_completed_files(tmp_path, monkeypatch):
+    from finalize_open5m_cancel_phase_run import finalize
+    from run_open5m_cancel_phase_panel import file_hash
+    root=tmp_path/"run"
+    fixture_run(root,monkeypatch)
+    (root/"launcher.pid").write_text("999999999")
+    (root/"launcher.sh").write_text("#!/bin/bash\n")
+    hashes=finalize(root,mode="single_day_benchmark",revision="a"*40)
+    for line in hashes.read_text().splitlines():
+        expected,relative=line.split("  ",1)
+        assert file_hash(root/relative)==expected
+    assert not (root/"RUN_SEAL.json").exists()
+
+
 @pytest.mark.parametrize("fault",["oom","watchdog","scope","revision","orphan"])
 def test_fail_closed_evidence(tmp_path,monkeypatch,fault):
     root=tmp_path/"run"
