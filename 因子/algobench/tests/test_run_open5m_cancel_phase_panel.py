@@ -48,3 +48,28 @@ def test_arrow_parser_preserves_mysql_integer_strings_and_nulls():
     raw = b"code\tchannel_no\tseq\tts\tqty\tetype\tside\tprice_tick\torder_id\tbid_id\task_id\tord_type\n000001\t2014\t9007199254740993\t2026-06-30 09:30:00.010\t100\torder\tB\t10000\t123\t0\t0\tL\n000001\t2014\t9007199254740994\t2026-06-30 09:30:01.010\t10\tcancel\tNULL\t0\t123\t0\t0\t\n"
     expected = pd.read_csv(io.BytesIO(raw),sep="\t",dtype={"code":str},na_values=["NULL","\\N"],keep_default_na=False)
     pd.testing.assert_frame_equal(runner.parse_source(raw),expected)
+
+
+@pytest.mark.parametrize("block_size",[256,512,4096])
+def test_streamed_stock_boundaries_and_input_hash_are_exact(block_size):
+    import io
+    import hashlib
+    header="code\tchannel_no\tseq\tts\tqty\tetype\tside\tprice_tick\torder_id\tbid_id\task_id\tord_type\n"
+    lines=[f"{code}\t2014\t{i}\t2026-06-30 09:30:00.010\t100\torder\tB\t10000\t{i}\t0\t0\tL\n" for code,n in (("000001",3),("000002",20),("300001",2)) for i in range(1,n+1)]
+    raw=(header+"".join(lines)).encode()
+    stream=runner.HashingSource(io.BytesIO(raw))
+    metrics={}
+    groups=list(runner.iter_source_frames(stream,metrics,block_size=block_size))
+    assert [code for code,_ in groups]==["000001","000002","300001"]
+    expected=runner.parse_source(raw)
+    expected["ts"]=pd.to_datetime(expected["ts"]).astype("datetime64[ns]")
+    pd.testing.assert_frame_equal(pd.concat([f for _,f in groups],ignore_index=True),expected)
+    assert stream.byte_count==len(raw)
+    assert stream.sha256.hexdigest()==hashlib.sha256(raw).hexdigest()
+
+
+def test_streaming_rejects_repeated_out_of_order_stocks():
+    import io
+    raw=b"code\tchannel_no\tseq\tts\tqty\tetype\tside\tprice_tick\torder_id\tbid_id\task_id\tord_type\n000002\t1\t1\t2026-06-30 09:30:00\t1\torder\tB\t1\t1\t0\t0\tL\n000001\t1\t2\t2026-06-30 09:30:00\t1\torder\tB\t1\t2\t0\t0\tL\n"
+    with pytest.raises(ValueError,match="ordered"):
+        list(runner.iter_source_frames(io.BytesIO(raw),{}))

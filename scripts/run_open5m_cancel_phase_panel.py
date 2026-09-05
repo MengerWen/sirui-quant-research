@@ -14,6 +14,8 @@ import re
 import subprocess
 import sys
 import time
+import tempfile
+from contextlib import closing
 from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -177,6 +179,100 @@ def parse_source(data):
     return table.to_pandas(use_threads=False)
 
 
+class HashingSource(io.RawIOBase):
+    def __init__(self, stream):
+        self.stream = stream
+        self.sha256 = hashlib.sha256()
+        self.byte_count = 0
+
+    def readable(self):
+        return True
+
+    def readinto(self, target):
+        count = self.stream.readinto(target)
+        if count:
+            self.sha256.update(memoryview(target)[:count])
+            self.byte_count += count
+        return count
+
+
+def iter_source_frames(stream, timings, *, block_size=8 * 1024 * 1024):
+    """Emit complete ordered stocks, retaining only the trailing partial stock."""
+    import pyarrow as pa
+    import pyarrow.csv as pc
+    types = {name: pa.int64() for name in ("channel_no", "seq", "qty", "price_tick", "order_id", "bid_id", "ask_id")}
+    types.update({name: pa.string() for name in ("code", "etype", "side", "ord_type")})
+    types["ts"] = pa.timestamp("ns")
+    started = time.perf_counter()
+    reader = pc.open_csv(stream, read_options=pc.ReadOptions(use_threads=False, block_size=block_size),
+                         parse_options=pc.ParseOptions(delimiter="\t"),
+                         convert_options=pc.ConvertOptions(column_types=types, null_values=["NULL", "\\N"], strings_can_be_null=True))
+    timings["source_read_parse_seconds"] = time.perf_counter() - started
+    timings["source_frame_conversion_seconds"] = 0.0
+    code, parts = None, []
+    def convert(items):
+        started = time.perf_counter()
+        result = pa.concat_tables(items).to_pandas(use_threads=False)
+        timings["source_frame_conversion_seconds"] += time.perf_counter() - started
+        return result
+    with reader:
+        while True:
+            started = time.perf_counter()
+            try:
+                batch = next(reader)
+            except StopIteration:
+                timings["source_read_parse_seconds"] += time.perf_counter() - started
+                break
+            timings["source_read_parse_seconds"] += time.perf_counter() - started
+            table = pa.Table.from_batches([batch])
+            names = table["code"].to_numpy()
+            if not len(names):
+                continue
+            cuts = np.r_[0, np.flatnonzero(names[1:] != names[:-1]) + 1, len(names)]
+            for left, right in zip(cuts[:-1], cuts[1:]):
+                current = str(names[left])
+                if code is not None and current < code:
+                    raise ValueError("source stocks must be ordered")
+                if code is not None and current != code:
+                    yield code, convert(parts)
+                    parts = []
+                code = current
+                parts.append(table.slice(int(left), int(right-left)))
+        if parts:
+            yield code, convert(parts)
+
+
+def iter_source(day, codes, summary):
+    sql = build_source_sql(day, codes)
+    login, database = os.environ.get("SIRUI_DB_LOGIN_PATH", ""), os.environ.get("SIRUI_DB_NAME", "")
+    if not re.fullmatch(r"[\w-]+", login) or not re.fullmatch(r"[\w-]+", database):
+        raise ValueError("SIRUI_DB_LOGIN_PATH/SIRUI_DB_NAME are required")
+    started = time.perf_counter()
+    with tempfile.TemporaryFile() as errors:
+        process = subprocess.Popen(["mysql", f"--login-path={login}", f"--database={database}",
+                                    "--batch", "--raw", "--quick", "-e", sql],
+                                   stdout=subprocess.PIPE, stderr=errors)
+        stream = HashingSource(process.stdout)
+        rows = 0
+        try:
+            for code, frame in iter_source_frames(stream, summary):
+                rows += len(frame)
+                yield code, frame
+            if process.wait(timeout=840):
+                errors.seek(0)
+                raise RuntimeError("Doris query failed: " + errors.read(2000).decode(errors="replace"))
+            summary["source_stream_wall_seconds"] = time.perf_counter() - started
+            summary["input_identity"] = {"source": "Doris", "database": database,
+                "query_sha256": hashlib.sha256(sql.encode()).hexdigest(), "bytes": stream.byte_count,
+                "content_sha256": stream.sha256.hexdigest(), "rows": rows,
+                "boundary": "day start <= data_time < 09:35:00"}
+        finally:
+            if process.poll() is None:
+                process.kill()
+            process.wait()
+            process.stdout.close()
+
+
 def run_panel(*, start, end, output, scratch, revision, workers=14, benchmark=False,
               resume=False, config=CONFIG, registry=REGISTRY, progress=None):
     started = time.perf_counter()
@@ -223,25 +319,18 @@ def run_panel(*, start, end, output, scratch, revision, workers=14, benchmark=Fa
         for day in dates:
             day_started = time.perf_counter()
             codes = tuple(sorted(universe.loc[universe["date"].eq(day), "code"].astype(str)))
-            frame, source_identity, telemetry = read_source(day, codes)
-            identity = day_identity(day, codes, revision, config_hash, source_identity)
             shard = output / "days" / day
             if resume and shard.exists():
+                frame, source_identity, telemetry = read_source(day, codes)
+                identity = day_identity(day, codes, revision, config_hash, source_identity)
                 validate_day(shard, identity)
                 run["reused_days"].append(day)
                 run["days"].append(str(shard))
                 continue
             rows, diagnostics, stock_timings = [], [], []
-            grouped = {str(code): group for code, group in frame.groupby("code", sort=False)}
-            empty = frame.iloc[:0]
-            # A bounded queue prevents a full-day copy per process submission.
-            ordered = sorted(codes, key=lambda c: len(grouped.get(c, empty)), reverse=True)
-            pending, cursor = {}, 0
-            while cursor < len(ordered) or pending:
-                while cursor < len(ordered) and len(pending) < workers * 2:
-                    code = ordered[cursor]
-                    pending[pool.submit(compute_cancel_phase_stock_day, grouped.pop(code, empty), day=day, code=code)] = code
-                    cursor += 1
+            pending, observed, telemetry = {}, set(), {}
+            def consume_one():
+                nonlocal completed
                 future = next(as_completed(pending))
                 pending.pop(future)
                 row, diag, timing = future.result()
@@ -249,6 +338,22 @@ def run_panel(*, start, end, output, scratch, revision, workers=14, benchmark=Fa
                 completed += 1
                 atomic_json(progress, {"date": day, "completed_stocks": completed,
                                        "day_completed_stocks": len(rows), "day_total_stocks": len(codes)})
+            with closing(iter_source(day, codes, telemetry)) as source:
+                for code, group in source:
+                    if code not in codes or code in observed:
+                        raise ValueError("source stock inventory differs from universe")
+                    observed.add(code)
+                    while len(pending) >= workers * 2:
+                        consume_one()
+                    pending[pool.submit(compute_cancel_phase_stock_day, group, day=day, code=code)] = code
+            empty = pd.DataFrame(columns=["code", "channel_no", "seq", "ts", "qty", "etype", "side", "price_tick", "order_id", "bid_id", "ask_id", "ord_type"])
+            for code in sorted(set(codes) - observed):
+                while len(pending) >= workers * 2:
+                    consume_one()
+                pending[pool.submit(compute_cancel_phase_stock_day, empty, day=day, code=code)] = code
+            while pending:
+                consume_one()
+            identity = day_identity(day, codes, revision, config_hash, telemetry.pop("input_identity"))
             panel = pd.DataFrame(rows).sort_values("code").reset_index(drop=True)
             diag_frame = pd.DataFrame(diagnostics).sort_values("code").reset_index(drop=True)
             telemetry["stock_stage_worker_seconds"] = {key: sum(t[key] for t in stock_timings) for key in stock_timings[0]}
