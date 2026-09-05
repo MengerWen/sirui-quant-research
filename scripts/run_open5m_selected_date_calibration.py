@@ -438,21 +438,27 @@ def _write_progress(
     phase: str,
     active_date: str | None = None,
     reused_dates: Sequence[str] = (),
+    merge_progress: Mapping[str, object] | None = None,
 ) -> None:
     completed = [day for day in dates if day in rows_by_date]
+    payload: dict[str, object] = {
+        "schema_version": PROGRESS_SCHEMA_VERSION,
+        "phase": phase,
+        "active_date": active_date,
+        "selected_date_count": len(dates),
+        "completed_date_count": len(completed),
+        "completed_dates": completed,
+        "reused_date_count": len(reused_dates),
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+        "published_pack_bytes": sum(
+            int(rows_by_date[day]["bytes"]) for day in completed
+        ),
+    }
+    if merge_progress is not None:
+        payload["merge_progress"] = dict(merge_progress)
     atomic_write_json(
         path,
-        {
-            "schema_version": PROGRESS_SCHEMA_VERSION,
-            "phase": phase,
-            "active_date": active_date,
-            "selected_date_count": len(dates),
-            "completed_date_count": len(completed),
-            "completed_dates": completed,
-            "reused_date_count": len(reused_dates),
-            "updated_at": datetime.now(timezone.utc).isoformat(),
-            "published_pack_bytes": sum(int(rows_by_date[day]["bytes"]) for day in completed),
-        },
+        payload,
     )
 
 
@@ -883,6 +889,37 @@ def run(args: argparse.Namespace) -> int:
     merge_workspaces = (scratch_root / "merge-first", scratch_root / "merge-second")
     for workspace in merge_workspaces:
         _safe_remove_tree(workspace, allowed_root=scratch_root)
+    last_merge_progress_at = 0.0
+    last_merge_stage: tuple[str, str] | None = None
+
+    def merge_progress_callback(repetition: str):
+        def write(stage: str, completed: int, total: int) -> None:
+            nonlocal last_merge_progress_at, last_merge_stage
+            now = time.monotonic()
+            stage_identity = (repetition, stage)
+            if (
+                stage_identity != last_merge_stage
+                or completed == total
+                or now - last_merge_progress_at >= 30.0
+            ):
+                _write_progress(
+                    path=args.progress_path.resolve(),
+                    dates=dates,
+                    rows_by_date=rows_by_date,
+                    phase="merging",
+                    reused_dates=reused_dates,
+                    merge_progress={
+                        "repetition": repetition,
+                        "stage": stage,
+                        "completed_units": completed,
+                        "total_units": total,
+                    },
+                )
+                last_merge_progress_at = now
+                last_merge_stage = stage_identity
+
+        return write
+
     try:
         first_bundle, first_correctness = result_builder.build_selected_date_bundle(
             output_root=output_root,
@@ -891,6 +928,7 @@ def run(args: argparse.Namespace) -> int:
             expected_dates_sha256=args.expected_dates_sha256,
             compatible_day_pack_revisions=args.compatible_day_pack_revision,
             merge_workspace=merge_workspaces[0],
+            progress_callback=merge_progress_callback("first"),
         )
         second_bundle, second_correctness = result_builder.build_selected_date_bundle(
             output_root=output_root,
@@ -899,6 +937,7 @@ def run(args: argparse.Namespace) -> int:
             expected_dates_sha256=args.expected_dates_sha256,
             compatible_day_pack_revisions=args.compatible_day_pack_revision,
             merge_workspace=merge_workspaces[1],
+            progress_callback=merge_progress_callback("second"),
         )
     finally:
         for workspace in merge_workspaces:

@@ -143,11 +143,15 @@ def test_selected_bundle_accepts_per_date_universe_hashes_and_is_deterministic(
     manifest_path = root / "daily_supports" / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, sort_keys=True), encoding="utf-8")
 
+    progress_events: list[tuple[str, int, int]] = []
     first, correctness = builder.build_selected_date_bundle(
         output_root=root,
         expected_dates=("2026-04-21", "2026-04-22"),
         expected_revision="a" * 40,
         expected_dates_sha256="d" * 64,
+        progress_callback=lambda stage, completed, total: progress_events.append(
+            (stage, completed, total)
+        ),
     )
     second, second_correctness = builder.build_selected_date_bundle(
         output_root=root,
@@ -168,6 +172,37 @@ def test_selected_bundle_accepts_per_date_universe_hashes_and_is_deterministic(
     z12 = first["parameter_groups"]["z12_depth_scales"]["values"]["depth_scale_by_stock"]
     assert z12["000001"]["bid"]["source_level"] == "stock"
     assert z12["000001"]["ask"]["source_level"] == "stock"
+    assert progress_events
+    assert ("global_support_spool:f16.queue_improvement_ratio", 2, 2) in progress_events
+    assert ("depth_group_spool:f85.two_sided_best_depth:global", 2, 2) in progress_events
+    assert ("depth_stock_spool:z12.bid_top5_depth", 2, 2) in progress_events
+
+
+def test_merge_progress_is_written_as_verified_work_units(tmp_path: Path) -> None:
+    selected = _load(SELECTED_RUNNER_PATH, "selected_runner_merge_progress")
+    progress_path = tmp_path / "progress.json"
+    selected._write_progress(
+        path=progress_path,
+        dates=("2026-04-21",),
+        rows_by_date={"2026-04-21": {"bytes": 123}},
+        phase="merging",
+        reused_dates=("2026-04-21",),
+        merge_progress={
+            "repetition": "first",
+            "stage": "global_support_spool:f16.queue_improvement_ratio",
+            "completed_units": 1,
+            "total_units": 1,
+        },
+    )
+
+    progress = json.loads(progress_path.read_text(encoding="utf-8"))
+    assert progress["completed_date_count"] == 1
+    assert progress["merge_progress"] == {
+        "repetition": "first",
+        "stage": "global_support_spool:f16.queue_improvement_ratio",
+        "completed_units": 1,
+        "total_units": 1,
+    }
 
 
 def test_selected_bundle_reuses_only_explicitly_compatible_day_pack_revisions(

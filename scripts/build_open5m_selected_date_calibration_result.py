@@ -13,7 +13,7 @@ import os
 from pathlib import Path
 import shutil
 import sys
-from typing import Iterable, Mapping, Sequence
+from typing import Callable, Iterable, Mapping, Sequence
 
 import numpy as np
 import pyarrow as pa
@@ -53,6 +53,7 @@ MIN_Z12_STOCK_DAYS = 20
 MIN_GROUP_STOCK_DAYS = 50
 F85_SUPPORT = "f85.two_sided_best_depth"
 Z12_SUPPORTS = ("z12.bid_top5_depth", "z12.ask_top5_depth")
+MergeProgressCallback = Callable[[str, int, int], None]
 
 
 class _SupportSpool:
@@ -291,13 +292,14 @@ def _global_support(
     support_id: str,
     *,
     merge_workspace: Path,
+    progress_callback: MergeProgressCallback | None = None,
 ) -> tuple[WeightedSupportRun, dict[str, int]]:
     eligible_dates = 0
     eligible_stock_days = 0
     eligible_observations = 0
     missing_stock_days = 0
     with _SupportSpool(merge_workspace, f"{support_id}-global") as spool:
-        for row in rows:
+        for row_index, row in enumerate(rows, start=1):
             pack, selected = _selected_runs(
                 Path(row["pack_path"]), support_id, kinds=("support",)
             )
@@ -311,9 +313,17 @@ def _global_support(
             eligible_stock_days += int(coverage["eligible_stock_days"])
             eligible_observations += int(coverage["eligible_observations"])
             missing_stock_days += int(coverage["missing_stock_days"])
+            if progress_callback is not None:
+                progress_callback(
+                    f"global_support_spool:{support_id}", row_index, len(rows)
+                )
         if eligible_dates:
             day_runs = spool.runs("global")
+            if progress_callback is not None:
+                progress_callback(f"global_support_merge:{support_id}", 0, 1)
             merged = merge_equal_dates(day_runs, workspace=merge_workspace)
+            if progress_callback is not None:
+                progress_callback(f"global_support_merge:{support_id}", 1, 1)
             del day_runs
         else:
             merged = WeightedSupportRun.empty()
@@ -362,9 +372,10 @@ def _depth_statistics(
     *,
     include_stock_scales: bool,
     merge_workspace: Path,
+    progress_callback: MergeProgressCallback | None = None,
 ) -> dict[str, object]:
     metadata_by_stock: dict[str, dict[str, object]] = {}
-    for row in rows:
+    for row_index, row in enumerate(rows, start=1):
         pack, selected = _selected_runs(Path(row["pack_path"]), support_id, kinds=())
         if selected:
             raise AssertionError("metadata-only depth scan materialized supports")
@@ -378,12 +389,14 @@ def _depth_statistics(
             previous = metadata_by_stock.setdefault(str(code), normalized)
             if previous != normalized:
                 raise ValueError(f"stock grouping metadata changed across selected dates: {code}")
+        if progress_callback is not None:
+            progress_callback(f"depth_metadata:{support_id}", row_index, len(rows))
 
     stock_scales: dict[str, float] = {}
     stock_quality: dict[str, dict[str, object]] = {}
     if include_stock_scales:
         with _SupportSpool(merge_workspace, f"{support_id}-stock") as spool:
-            for row in rows:
+            for row_index, row in enumerate(rows, start=1):
                 _, selected = _selected_runs(
                     Path(row["pack_path"]), support_id, kinds=("stock",)
                 )
@@ -397,7 +410,12 @@ def _depth_statistics(
                     if code not in metadata_by_stock:
                         raise ValueError(f"stock support has no grouping metadata: {code}")
                     spool.append(code, run)
-            for code in spool.keys():
+                if progress_callback is not None:
+                    progress_callback(
+                        f"depth_stock_spool:{support_id}", row_index, len(rows)
+                    )
+            stock_keys = spool.keys()
+            for key_index, code in enumerate(stock_keys, start=1):
                 runs = spool.runs(code)
                 merged = merge_equal_dates(runs, workspace=merge_workspace)
                 stock_scales[code] = _quantile(merged, 0.5)
@@ -410,6 +428,10 @@ def _depth_statistics(
                     ),
                 }
                 del merged, runs
+                if progress_callback is not None:
+                    progress_callback(
+                        f"depth_stock_merge:{support_id}", key_index, len(stock_keys)
+                    )
             gc.collect()
 
     group_scales: dict[str, dict[str, float]] = {}
@@ -422,7 +444,7 @@ def _depth_statistics(
     ):
         group_stock_days: Counter[str] = Counter()
         with _SupportSpool(merge_workspace, f"{support_id}-{level}") as spool:
-            for row in rows:
+            for row_index, row in enumerate(rows, start=1):
                 pack, selected = _selected_runs(
                     Path(row["pack_path"]), support_id, kinds=("stock",)
                 )
@@ -445,9 +467,16 @@ def _depth_statistics(
                     group_stock_days[key] += 1
                 for key, runs in by_group.items():
                     spool.append(key, merge_equal_stock_days(runs))
+                if progress_callback is not None:
+                    progress_callback(
+                        f"depth_group_spool:{support_id}:{level}",
+                        row_index,
+                        len(rows),
+                    )
             group_scales[level] = {}
             group_quality[level] = {}
-            for key in spool.keys():
+            group_keys = spool.keys()
+            for key_index, key in enumerate(group_keys, start=1):
                 runs = spool.runs(key)
                 merged = merge_equal_dates(runs, workspace=merge_workspace)
                 group_scales[level][key] = _quantile(merged, 0.5)
@@ -461,6 +490,12 @@ def _depth_statistics(
                     ),
                 }
                 del merged, runs
+                if progress_callback is not None:
+                    progress_callback(
+                        f"depth_group_merge:{support_id}:{level}",
+                        key_index,
+                        len(group_keys),
+                    )
             gc.collect()
     return {
         "stock_scales": stock_scales,
@@ -515,6 +550,7 @@ def build_selected_date_bundle(
     expected_dates_sha256: str,
     compatible_day_pack_revisions: Sequence[str] = (),
     merge_workspace: Path | None = None,
+    progress_callback: MergeProgressCallback | None = None,
 ) -> tuple[dict[str, object], dict[str, object]]:
     root = output_root.resolve()
     workspace = (
@@ -553,7 +589,10 @@ def build_selected_date_bundle(
     nonempty_supports: set[str] = set()
     for support_id in SUPPORT_IDS:
         run, coverage[support_id] = _global_support(
-            rows, support_id, merge_workspace=workspace
+            rows,
+            support_id,
+            merge_workspace=workspace,
+            progress_callback=progress_callback,
         )
         if run.eligible_observations == 0:
             raise ValueError(f"required selected-date support is empty: {support_id}")
@@ -631,6 +670,7 @@ def build_selected_date_bundle(
         F85_SUPPORT,
         include_stock_scales=False,
         merge_workspace=workspace,
+        progress_callback=progress_callback,
     )
     f85_assignments: dict[str, dict[str, object]] = {}
     f85_fallbacks: Counter[str] = Counter()
@@ -678,6 +718,7 @@ def build_selected_date_bundle(
             support_id,
             include_stock_scales=True,
             merge_workspace=workspace,
+            progress_callback=progress_callback,
         )
         for support_id in Z12_SUPPORTS
     }
