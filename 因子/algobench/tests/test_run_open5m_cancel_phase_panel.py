@@ -41,3 +41,10 @@ def test_source_boundary_retains_preopen_and_reads_only_required_tables():
     assert "ret_intraday" not in sql
     with pytest.raises(ValueError):
         runner.build_source_sql("2026-06-30", ("000001';DROP",))
+
+
+def test_arrow_parser_preserves_mysql_integer_strings_and_nulls():
+    import io
+    raw = b"code\tchannel_no\tseq\tts\tqty\tetype\tside\tprice_tick\torder_id\tbid_id\task_id\tord_type\n000001\t2014\t9007199254740993\t2026-06-30 09:30:00.010\t100\torder\tB\t10000\t123\t0\t0\tL\n000001\t2014\t9007199254740994\t2026-06-30 09:30:01.010\t10\tcancel\tNULL\t0\t123\t0\t0\t\n"
+    expected = pd.read_csv(io.BytesIO(raw),sep="\t",dtype={"code":str},na_values=["NULL","\\N"],keep_default_na=False)
+    pd.testing.assert_frame_equal(runner.parse_source(raw),expected)

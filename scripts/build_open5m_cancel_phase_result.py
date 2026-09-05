@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import math
+import subprocess
 import pandas as pd
 from run_open5m_cancel_phase_panel import atomic_json, file_hash, validate_dates, validate_day, digest, cancel_phase_registry_hash
 
@@ -26,7 +27,12 @@ def build_result(run_root, *, mode, revision):
     if guard.get("exit_code") != 0 or guard.get("killed_by_guard") or guard.get("guard_error") or guard.get("watchdog", {}).get("triggered"):
         raise ValueError("guard/watchdog failed")
     if guard.get("scope_empty_after_cleanup") is not True:
-        raise ValueError("guard has not confirmed an empty scope")
+        unit = guard.get("scope_unit")
+        if guard.get("scope_empty_after_cleanup") is False or not unit:
+            raise ValueError("guard has not confirmed an empty scope")
+        state = subprocess.run(["systemctl", "--user", "show", unit, "--property=ActiveState", "--value"], capture_output=True, text=True, check=True).stdout.strip()
+        if state not in ("inactive", "failed"):
+            raise ValueError(f"business scope is still active: {state}")
     for section in ("scope", "parent_slice"):
         events = guard[section]["events_delta"]
         if any(events.get(name, 0) for name in ("oom", "oom_kill", "oom_group_kill")):

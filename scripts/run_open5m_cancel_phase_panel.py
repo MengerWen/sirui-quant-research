@@ -158,13 +158,23 @@ def read_source(day, codes):
                              "--batch", "--raw", "--quick", "-e", sql],
                             capture_output=True, check=True, timeout=840)
     read_finished = time.perf_counter()
-    frame = pd.read_csv(io.BytesIO(result.stdout), sep="\t", dtype={"code": str},
-                        na_values=["NULL", "\\N"], keep_default_na=False)
+    frame = parse_source(result.stdout)
     identity = {"source": "Doris", "database": database, "query_sha256": hashlib.sha256(sql.encode()).hexdigest(),
                 "bytes": len(result.stdout), "content_sha256": hashlib.sha256(result.stdout).hexdigest(),
                 "rows": len(frame), "boundary": "day start <= data_time < 09:35:00"}
     return frame, identity, {"source_discovery_read": read_finished - started,
                              "source_parse": time.perf_counter() - read_finished}
+
+
+def parse_source(data):
+    import pyarrow as pa
+    import pyarrow.csv as pc
+    types = {name: pa.int64() for name in ("channel_no", "seq", "qty", "price_tick", "order_id", "bid_id", "ask_id")}
+    types.update({name: pa.string() for name in ("code", "ts", "etype", "side", "ord_type")})
+    table = pc.read_csv(io.BytesIO(data), read_options=pc.ReadOptions(use_threads=False),
+                        parse_options=pc.ParseOptions(delimiter="\t"),
+                        convert_options=pc.ConvertOptions(column_types=types, null_values=["NULL", "\\N"], strings_can_be_null=True))
+    return table.to_pandas(use_threads=False)
 
 
 def run_panel(*, start, end, output, scratch, revision, workers=14, benchmark=False,

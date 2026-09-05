@@ -49,9 +49,10 @@ def render_launcher(*, mode, revision, run_root, scratch_root, workers=14,
                 f'--output "$RUN_ROOT/panel" --scratch "$SCRATCH_ROOT" --revision "$EXPECTED_REVISION" --workers {workers} '
                 '--progress "$HOT_ROOT/progress.json"' + (" --benchmark-single-day" if benchmark else ""))
     lines += ['python scripts/run_guarded.py --name "cancel-phase-$(date -u +%Y%m%dT%H%M%SZ)" --memory-max 100G '
-              '--manifest-out "$RUN_ROOT/guard_manifest.json" --log "$RUN_ROOT/formal.log" '
+              '--manifest-out "$RUN_ROOT/guard_manifest.path" --log "$RUN_ROOT/formal.log" '
               '--lock-name heavy_task --watchdog-timeout 900 --watchdog-check-interval 30 '
               '--watchdog-path "$HOT_ROOT/progress.json" --watchdog-cpu-progress -- ' + business,
+              'cp -- "$(cat "$RUN_ROOT/guard_manifest.path")" "$RUN_ROOT/guard_manifest.json"',
               'cp -- "$HOT_ROOT/progress.json" "$RUN_ROOT/progress.json"']
     if not benchmark:
         lines += [f'python scripts/evaluate_open5m_cancel_phase_2026h1.py --panel-root "$RUN_ROOT/panel" --label-root {q(label_root)} --output "$RUN_ROOT/evaluation"',
