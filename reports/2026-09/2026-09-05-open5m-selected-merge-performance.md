@@ -60,16 +60,8 @@ Windows 相关测试 78 项通过，1 项 POSIX 专用测试跳过；服务器�
 
 仓库新增 `scripts/benchmark_open5m_selected_support_merge.py`：只读取 manifest 内已发布日包，验证文件哈希，复用生产精确合并入口，记录日期、输入哈希、支持集哈希、分位数和阶段耗时；不生成正式九参数 bundle。
 
-## 正式续跑
+## 正式运行结果
 
-正式九参数、两轮合并仍保持暂停；本次完成的是代码优化和性能验证。200 个已发布日包全部保留，最终九参数 bundle 尚未生成。
+优化版本已复用并验证全部 200 个日包，完成九组精确合并、两轮确定性复核和最终验收。业务正确性通过，guard 退出码为 0，watchdog 未触发，OOM/OOM kill 为 0；持久 scratch 和专用合并 tmpfs 均已清空。
 
-已准备并检查 `launcher-optimized-e18dbf8.sh`，位于上述证据目录，尚未执行。它核对服务器 revision 和干净状态，使用 `/tmp/sirui-open5m-selected200-e18dbf8` 作为专用合并暂存，保留原持久 scratch、100G guard、重任务锁与 watchdog，强制 `--required-reuse-count 200`。任何日包复用校验失败都会在重新计算日期前退出。原日期清单、九参数定义及 worker 配置不变。
-
-启动命令：
-
-```bash
-ssh sirui-server 'nohup bash /home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/calibration-nine-l1regime200-d4ab0ca-r01/launcher-optimized-e18dbf8.sh > /home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/calibration-nine-l1regime200-d4ab0ca-r01/launcher-optimized-e18dbf8.log 2>&1 < /dev/null &'
-```
-
-正式运行后仍须完成九组业务正确性、两轮确定性比较及最终证据检查；单支持集性能基准不代替这些验收。
+最终结果、覆盖率、耗时、资源和证据路径见 [Open5m L1 市场状态选定 200 日定标完成报告](./2026-09-05-open5m-selected-200-calibration-completion.md)。
