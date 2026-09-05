@@ -147,9 +147,11 @@ def _mapped_array(
 
 
 def _unlink_mapping(path: Path, array: np.memmap) -> None:
-    array.flush()
     if os.name == "posix":
+        # POSIX 映射在 unlink 后仍可读写；临时数据无需同步到持久存储。
         path.unlink()
+    else:
+        array.flush()
 
 
 def _merge_equal_external(
@@ -193,10 +195,11 @@ def _merge_equal_external(
         cursor += len(selected)
         previous = float(chunk[-1])
     del chunk, keep, selected
-    combined_values.flush()
+    _unlink_mapping(combined_path, combined_values)
     combined_values._mmap.close()
     del combined_values
-    combined_path.unlink()
+    if combined_path.exists():
+        combined_path.unlink()
 
     weights_path, merged_weights = _mapped_array(
         workspace, "merged-weights", np.float64, unique_count
@@ -225,10 +228,11 @@ def _merge_equal_external(
         contribution_counts[positions] += 1
     for position, contributions in duplicate_weights.items():
         merged_weights[position] = math.fsum(sorted(contributions))
-    contribution_counts.flush()
+    _unlink_mapping(counts_path, contribution_counts)
     contribution_counts._mmap.close()
     del contribution_counts
-    counts_path.unlink()
+    if counts_path.exists():
+        counts_path.unlink()
     _unlink_mapping(values_path, merged_values)
     _unlink_mapping(weights_path, merged_weights)
     return WeightedSupportRun(

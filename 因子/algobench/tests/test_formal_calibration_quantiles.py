@@ -2,10 +2,24 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
 
 import numpy as np
 import pytest
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX open-file unlink contract")
+def test_temporary_mapping_unlinks_without_synchronizing_discarded_data(tmp_path: Path) -> None:
+    path = tmp_path / "mapped.bin"
+    path.write_bytes(b"temporary")
+
+    class Mapping:
+        def flush(self):
+            raise AssertionError("unlinked temporary data must not be synchronized")
+
+    calibration_quantiles._unlink_mapping(path, Mapping())
+    assert not path.exists()
 
 import algobench.formal_calibration_quantiles as calibration_quantiles
 from algobench.formal_calibration_quantiles import (
