@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import hashlib
 import importlib.util
-import json
 import io
+import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -23,25 +24,52 @@ def test_support_spool_appends_without_per_run_file_sync(tmp_path: Path) -> None
     builder = _load(BUILDER_PATH, "selected_builder_stream_write")
 
     class SequentialWriter(io.BufferedWriter):
+        allow_mapping = False
+
         def fileno(self):
-            raise AssertionError("spool append must use buffered sequential writes")
+            if not self.allow_mapping:
+                raise AssertionError("spool append must use buffered sequential writes")
+            return super().fileno()
 
     expected = []
     with builder._SupportSpool(tmp_path, "stream") as spool:
         spool._values_handle.close()
         spool._weights_handle.close()
-        spool._values_handle = SequentialWriter(io.FileIO(spool.values_path, "wb"))
-        spool._weights_handle = SequentialWriter(io.FileIO(spool.weights_path, "wb"))
+        spool._values_handle = SequentialWriter(io.FileIO(spool.values_path, "wb+"))
+        spool._weights_handle = SequentialWriter(io.FileIO(spool.weights_path, "wb+"))
         for index in range(8):
             run = reduce_stock_day(np.arange(10_000, dtype=float)[::2] + index)
             expected.append(run)
             spool.append("global", run)
+        spool._values_handle.allow_mapping = True
+        spool._weights_handle.allow_mapping = True
         actual = spool.runs("global")
         for left, right in zip(actual, expected, strict=True):
             assert left.values.tobytes() == right.values.tobytes()
             assert left.weights.tobytes() == right.weights.tobytes()
             assert left.eligible_observations == right.eligible_observations
         del actual, left
+    assert not list(tmp_path.iterdir())
+
+
+def test_support_spool_maps_private_handles_and_preserves_group_offsets(tmp_path: Path) -> None:
+    builder = _load(BUILDER_PATH, "selected_builder_private_spool")
+    first = reduce_stock_day(np.asarray([1.0, 2.0, 2.0]))
+    second = reduce_stock_day(np.asarray([3.0, 5.0]))
+    with builder._SupportSpool(tmp_path, "private") as spool:
+        if os.name == "posix":
+            assert not list(tmp_path.iterdir())
+        spool.append("a", first)
+        spool.append("b", second)
+        spool.append("a", second)
+        a = spool.runs("a")
+        b = spool.runs("b")
+        assert spool.keys() == ("a", "b")
+        assert a[0].values.tobytes() == first.values.tobytes()
+        assert a[0].weights.tobytes() == first.weights.tobytes()
+        assert a[1].values.tobytes() == b[0].values.tobytes() == second.values.tobytes()
+        assert a[1].weights.tobytes() == b[0].weights.tobytes() == second.weights.tobytes()
+        del a, b
     assert not list(tmp_path.iterdir())
 
 

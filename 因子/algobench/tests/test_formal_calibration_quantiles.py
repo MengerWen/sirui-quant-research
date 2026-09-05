@@ -9,6 +9,18 @@ import numpy as np
 import pytest
 
 
+import algobench.formal_calibration_quantiles as calibration_quantiles
+from algobench.formal_calibration_quantiles import (
+    WeightedSupportRun,
+    merge_equal_dates,
+    merge_equal_stock_days,
+    read_support_run,
+    reduce_stock_day,
+    right_continuous_quantiles,
+    write_support_run,
+)
+
+
 @pytest.mark.skipif(os.name != "posix", reason="POSIX open-file unlink contract")
 def test_temporary_mapping_unlinks_without_synchronizing_discarded_data(tmp_path: Path) -> None:
     path = tmp_path / "mapped.bin"
@@ -20,17 +32,6 @@ def test_temporary_mapping_unlinks_without_synchronizing_discarded_data(tmp_path
 
     calibration_quantiles._unlink_mapping(path, Mapping())
     assert not path.exists()
-
-import algobench.formal_calibration_quantiles as calibration_quantiles
-from algobench.formal_calibration_quantiles import (
-    WeightedSupportRun,
-    merge_equal_dates,
-    merge_equal_stock_days,
-    read_support_run,
-    reduce_stock_day,
-    right_continuous_quantiles,
-    write_support_run,
-)
 
 
 def test_three_level_equal_weighting_does_not_favor_large_stock_days_or_dates() -> None:

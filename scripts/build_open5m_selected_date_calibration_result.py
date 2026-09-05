@@ -63,8 +63,12 @@ class _SupportSpool:
         self.root.mkdir(parents=True, exist_ok=True)
         self.values_path = self.root / f"{digest}-values.bin"
         self.weights_path = self.root / f"{digest}-weights.bin"
-        self._values_handle = self.values_path.open("xb")
-        self._weights_handle = self.weights_path.open("xb")
+        self._values_handle = self.values_path.open("xb+")
+        self._weights_handle = self.weights_path.open("xb+")
+        if os.name == "posix":
+            # 进程私有暂存只依赖打开的句柄，避免对象存储上传无须保留的文件。
+            self.values_path.unlink()
+            self.weights_path.unlink()
         self._entries: dict[str, list[tuple[int, int, int]]] = defaultdict(list)
         self._length = 0
         self._values_map: np.memmap | None = None
@@ -86,14 +90,16 @@ class _SupportSpool:
     def seal(self) -> None:
         if self._values_map is not None:
             return
-        self._values_handle.close()
-        self._weights_handle.close()
+        self._values_handle.flush()
+        self._weights_handle.flush()
         self._values_map = np.memmap(
-            self.values_path, dtype="<f8", mode="r", shape=(self._length,)
+            self._values_handle, dtype="<f8", mode="r", shape=(self._length,)
         )
         self._weights_map = np.memmap(
-            self.weights_path, dtype="<f8", mode="r", shape=(self._length,)
+            self._weights_handle, dtype="<f8", mode="r", shape=(self._length,)
         )
+        self._values_handle.close()
+        self._weights_handle.close()
 
     def keys(self) -> tuple[str, ...]:
         return tuple(sorted(self._entries))
