@@ -11,15 +11,16 @@ from run_open5m_cancel_phase_panel import atomic_json, file_hash, validate_dates
 
 def build_result(run_root, *, mode, revision):
     root = Path(run_root).resolve()
-    if mode not in ("single_day_benchmark", "h1_evaluation"):
+    if mode not in ("single_day_benchmark", "h1_evaluation", "full_history_evaluation"):
         raise ValueError("unknown result mode")
     benchmark = mode == "single_day_benchmark"
+    full_history = mode == "full_history_evaluation"
     run = json.loads((root / "panel/run_manifest.json").read_text())
     guard = json.loads((root / "guard_manifest.json").read_text())
     if run["status"] != "complete" or run["revision"] != revision or run["benchmark"] != benchmark:
         raise ValueError("run status/revision/mode mismatch")
-    dates = validate_dates(run["dates"], benchmark=benchmark)
-    validate_dates(run["h1_dates"])
+    dates = validate_dates(run["dates"], benchmark=benchmark, full_history=full_history)
+    validate_dates(run["h1_dates"], full_history=full_history)
     if run["dates_hash"] != digest(list(dates)) or run["h1_dates_hash"] != digest(run["h1_dates"]):
         raise ValueError("date hashes mismatch")
     if run["registry_hash"] != cancel_phase_registry_hash():

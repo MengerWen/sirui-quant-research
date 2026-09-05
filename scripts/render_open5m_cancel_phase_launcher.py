@@ -9,7 +9,7 @@ import shlex
 
 def render_launcher(*, mode, revision, run_root, scratch_root, workers=14,
                     approval_file=None, label_root=None):
-    if mode not in ("single_day_benchmark", "h1_evaluation") or not re.fullmatch(r"[0-9a-f]{40}", revision):
+    if mode not in ("single_day_benchmark", "h1_evaluation", "full_history_evaluation") or not re.fullmatch(r"[0-9a-f]{40}", revision):
         raise ValueError("invalid launcher mode/revision")
     if not 1 <= workers <= 14:
         raise ValueError("workers must be between 1 and 14")
@@ -21,8 +21,11 @@ def render_launcher(*, mode, revision, run_root, scratch_root, workers=14,
             raise ValueError("unsafe launcher path")
     q = shlex.quote
     benchmark = mode == "single_day_benchmark"
-    if not benchmark and (not approval_file or not label_root or not run_root.startswith(prefix + "published/open5m-cancel-phase-2026h1/")):
+    full_history = mode == "full_history_evaluation"
+    if mode == "h1_evaluation" and (not approval_file or not label_root or not run_root.startswith(prefix + "published/open5m-cancel-phase-2026h1/")):
         raise ValueError("H1 requires an explicit approval file, labels and published root")
+    if full_history and not run_root.startswith(prefix + "published/open5m-cancel-phase-2024-2026q2/"):
+        raise ValueError("full history requires the published 2024-2026Q2 root")
     lines = ["#!/usr/bin/env bash", "set -Eeuo pipefail",
              "cd /home/wangly/src/sirui-quant-research", "source scripts/server-env.sh",
              f"EXPECTED_REVISION={q(revision)}", f"RUN_ROOT={q(run_root)}", f"SCRATCH_ROOT={q(scratch_root)}",
@@ -38,28 +41,29 @@ def render_launcher(*, mode, revision, run_root, scratch_root, workers=14,
              'export NUMBA_CACHE_DIR="$HOT_ROOT/numba"',
              'cleanup_hot() { cp -- "$HOT_ROOT/progress.json" "$RUN_ROOT/progress.json" 2>/dev/null || true; rm -rf -- "$HOT_ROOT"; }',
              'trap cleanup_hot EXIT']
-    if not benchmark:
+    if mode == "h1_evaluation":
         approval_code = ("import json,sys; a=json.load(open(sys.argv[1])); "
                          "assert a.get('approved') is True and a.get('stage')=='h1_evaluation' and a.get('revision')==sys.argv[2] and a.get('accepted_benchmark_result'); "
                          "b=json.load(open(a['accepted_benchmark_result'])); "
                          "assert b['status']=='accepted' and b['business_revision']==sys.argv[2] and b['wall_seconds']<=60 and b['h1_executed'] is False")
         lines.append(f"python -c {q(approval_code)} {q(approval_file)} \"$EXPECTED_REVISION\"")
-    start = "2026-06-30" if benchmark else "2026-01-05"
+    start = "2026-06-30" if benchmark else ("2024-01-02" if full_history else "2026-01-05")
     business = (f"python -u scripts/run_open5m_cancel_phase_panel.py --start {start} --end 2026-06-30 "
                 f'--output "$RUN_ROOT/panel" --scratch "$SCRATCH_ROOT" --revision "$EXPECTED_REVISION" --workers {workers} '
-                '--progress "$HOT_ROOT/progress.json"' + (" --benchmark-single-day" if benchmark else ""))
+                '--progress "$HOT_ROOT/progress.json"' + (" --benchmark-single-day" if benchmark else (" --full-history" if full_history else "")) )
     lines += ['python scripts/run_guarded.py --name "cancel-phase-$(date -u +%Y%m%dT%H%M%SZ)" --memory-max 100G '
               '--manifest-out "$RUN_ROOT/guard_manifest.path" --log "$RUN_ROOT/formal.log" '
               '--lock-name heavy_task --watchdog-timeout 900 --watchdog-check-interval 30 '
               '--watchdog-path "$HOT_ROOT/progress.json" --watchdog-cpu-progress -- ' + business,
               'cp -- "$(cat "$RUN_ROOT/guard_manifest.path")" "$RUN_ROOT/guard_manifest.json"',
               'cp -- "$HOT_ROOT/progress.json" "$RUN_ROOT/progress.json"']
-    if not benchmark:
+    if mode == "h1_evaluation":
         lines += [f'python scripts/evaluate_open5m_cancel_phase_2026h1.py --panel-root "$RUN_ROOT/panel" --label-root {q(label_root)} --output "$RUN_ROOT/evaluation"',
                   'python scripts/build_open5m_count_proxy_notebooks.py --factor-kind cancel_phase --registry PLAN/factor_preregister_intraday_open5m_cancel_phase_only_v1.yaml --output-root "$RUN_ROOT/notebooks"',
                   'python scripts/build_open5m_cancel_phase_report.py --evaluation "$RUN_ROOT/evaluation" --output "$RUN_ROOT/report" --revision "$EXPECTED_REVISION"']
-    lines += [f'python scripts/build_open5m_cancel_phase_result.py --run-root "$RUN_ROOT" --mode {mode} --revision "$EXPECTED_REVISION"',
-              'printf "%s\\n" "Business task finished; evidence verification is required."']
+    if mode != "full_history_evaluation":
+        lines += [f'python scripts/build_open5m_cancel_phase_result.py --run-root "$RUN_ROOT" --mode {mode} --revision "$EXPECTED_REVISION"']
+    lines += ['printf "%s\\n" "Business task finished; evidence verification is required."']
     return "\n".join(lines) + "\n"
 
 
