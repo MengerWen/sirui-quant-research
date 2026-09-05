@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import io
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +17,32 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 RUNNER_PATH = REPO_ROOT / "scripts/run_open5m_real_data_calibration.py"
 SELECTED_RUNNER_PATH = REPO_ROOT / "scripts/run_open5m_selected_date_calibration.py"
 BUILDER_PATH = REPO_ROOT / "scripts/build_open5m_selected_date_calibration_result.py"
+
+
+def test_support_spool_appends_without_per_run_file_sync(tmp_path: Path) -> None:
+    builder = _load(BUILDER_PATH, "selected_builder_stream_write")
+
+    class SequentialWriter(io.BufferedWriter):
+        def fileno(self):
+            raise AssertionError("spool append must use buffered sequential writes")
+
+    expected = []
+    with builder._SupportSpool(tmp_path, "stream") as spool:
+        spool._values_handle.close()
+        spool._weights_handle.close()
+        spool._values_handle = SequentialWriter(io.FileIO(spool.values_path, "wb"))
+        spool._weights_handle = SequentialWriter(io.FileIO(spool.weights_path, "wb"))
+        for index in range(8):
+            run = reduce_stock_day(np.arange(10_000, dtype=float)[::2] + index)
+            expected.append(run)
+            spool.append("global", run)
+        actual = spool.runs("global")
+        for left, right in zip(actual, expected, strict=True):
+            assert left.values.tobytes() == right.values.tobytes()
+            assert left.weights.tobytes() == right.weights.tobytes()
+            assert left.eligible_observations == right.eligible_observations
+        del actual, left
+    assert not list(tmp_path.iterdir())
 
 
 def _load(path: Path, name: str):

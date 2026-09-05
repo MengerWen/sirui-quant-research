@@ -72,8 +72,14 @@ class _SupportSpool:
 
     def append(self, key: str, run: WeightedSupportRun) -> None:
         length = len(run.values)
-        np.ascontiguousarray(run.values, dtype="<f8").tofile(self._values_handle)
-        np.ascontiguousarray(run.weights, dtype="<f8").tofile(self._weights_handle)
+        # tofile 会为每个 run 复制并关闭文件描述符，触发 s3fs 重传不断增长的文件。
+        # 连续写入同一缓冲流，到 seal 时统一关闭；memoryview 不复制整个支持集。
+        self._values_handle.write(
+            memoryview(np.ascontiguousarray(run.values, dtype="<f8")).cast("B")
+        )
+        self._weights_handle.write(
+            memoryview(np.ascontiguousarray(run.weights, dtype="<f8")).cast("B")
+        )
         self._entries[key].append((self._length, length, run.eligible_observations))
         self._length += length
 
