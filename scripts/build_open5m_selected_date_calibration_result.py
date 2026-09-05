@@ -287,29 +287,39 @@ def validate_daily_manifest(
 
 
 def _global_support(
-    rows: Sequence[Mapping[str, object]], support_id: str
+    rows: Sequence[Mapping[str, object]],
+    support_id: str,
+    *,
+    merge_workspace: Path,
 ) -> tuple[WeightedSupportRun, dict[str, int]]:
-    day_runs: list[WeightedSupportRun] = []
+    eligible_dates = 0
     eligible_stock_days = 0
     eligible_observations = 0
     missing_stock_days = 0
-    for row in rows:
-        pack, selected = _selected_runs(
-            Path(row["pack_path"]), support_id, kinds=("support",)
-        )
-        if len(selected) != 1:
-            raise ValueError(f"day pack does not have one global support: {support_id}")
-        run = selected[0][2]
-        if run.eligible_observations > 0:
-            day_runs.append(run)
-        coverage = pack["coverage"][support_id]
-        eligible_stock_days += int(coverage["eligible_stock_days"])
-        eligible_observations += int(coverage["eligible_observations"])
-        missing_stock_days += int(coverage["missing_stock_days"])
-    merged = merge_equal_dates(day_runs)
+    with _SupportSpool(merge_workspace, f"{support_id}-global") as spool:
+        for row in rows:
+            pack, selected = _selected_runs(
+                Path(row["pack_path"]), support_id, kinds=("support",)
+            )
+            if len(selected) != 1:
+                raise ValueError(f"day pack does not have one global support: {support_id}")
+            run = selected[0][2]
+            if run.eligible_observations > 0:
+                spool.append("global", run)
+                eligible_dates += 1
+            coverage = pack["coverage"][support_id]
+            eligible_stock_days += int(coverage["eligible_stock_days"])
+            eligible_observations += int(coverage["eligible_observations"])
+            missing_stock_days += int(coverage["missing_stock_days"])
+        if eligible_dates:
+            day_runs = spool.runs("global")
+            merged = merge_equal_dates(day_runs, workspace=merge_workspace)
+            del day_runs
+        else:
+            merged = WeightedSupportRun.empty()
     return merged, {
-        "eligible_dates": len(day_runs),
-        "missing_dates": len(rows) - len(day_runs),
+        "eligible_dates": eligible_dates,
+        "missing_dates": len(rows) - eligible_dates,
         "eligible_stock_days": eligible_stock_days,
         "missing_stock_days": missing_stock_days,
         "eligible_observations": eligible_observations,
@@ -542,7 +552,9 @@ def build_selected_date_bundle(
     quality: dict[str, dict[str, object]] = {}
     nonempty_supports: set[str] = set()
     for support_id in SUPPORT_IDS:
-        run, coverage[support_id] = _global_support(rows, support_id)
+        run, coverage[support_id] = _global_support(
+            rows, support_id, merge_workspace=workspace
+        )
         if run.eligible_observations == 0:
             raise ValueError(f"required selected-date support is empty: {support_id}")
         nonempty_supports.add(support_id)
