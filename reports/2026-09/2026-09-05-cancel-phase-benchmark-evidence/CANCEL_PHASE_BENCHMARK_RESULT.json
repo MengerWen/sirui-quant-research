@@ -1,0 +1,124 @@
+{
+  "business_correctness": "passed",
+  "business_revision": "16f3b1e20dd842bd5c70615e44a07be2f7415021",
+  "business_wall_seconds": 49.30471531674266,
+  "config_hash": "a8eca6ec25ce78ba3a67bdcaf18e32d370d28c69f7e33ac9f05d76a7f64dfeb4",
+  "dates": [
+    "2026-06-30"
+  ],
+  "defaults": {
+    "memory_max": "100G",
+    "queue_depth": 28,
+    "watchdog_timeout_seconds": 900,
+    "worker_internal_threads": 1,
+    "workers": 14
+  },
+  "files": [
+    {
+      "bytes": 5998,
+      "path": "benchmark_comparison.json",
+      "sha256": "de77afab5636de250b05463953f6b9cc9371276fd2ef93d6a065a9c47f6c9b81"
+    },
+    {
+      "bytes": 5360,
+      "path": "guard_manifest.json",
+      "sha256": "e5f79f8ae092f1b6a71a7296a8bd16a706b79ef47c1537b2debad52e9bd1f5a5"
+    },
+    {
+      "bytes": 146,
+      "path": "guard_manifest.path",
+      "sha256": "06a6d924b7040936b887a133ac827393458855d274d95be9556e5f3ea5132e47"
+    },
+    {
+      "bytes": 32,
+      "path": "hot_root.txt",
+      "sha256": "249cb6137efd217a05551bed29af6fdd2bc5647f0854a1baf144dc67afec9d11"
+    },
+    {
+      "bytes": 2092,
+      "path": "launcher.sh",
+      "sha256": "b73713db8872ec149eeefc0c57d751657c12d95b21b1bb126fe9a8999accf25e"
+    },
+    {
+      "bytes": 92,
+      "path": "panel/days/2026-06-30/COMPLETE.json",
+      "sha256": "1bb013cc48e7f3feaa866614323a6fd1f6b2241f6fd21b32b181fd3cb841bfa6"
+    },
+    {
+      "bytes": 130829,
+      "path": "panel/days/2026-06-30/diagnostics.parquet",
+      "sha256": "c6f16a12d1c7f43b86f051ae9590994692a5af72284a2a78ed78bbd0e23c42e3"
+    },
+    {
+      "bytes": 713308,
+      "path": "panel/days/2026-06-30/factors.parquet",
+      "sha256": "f54cef71886c4e4e6b342f23872c054f9aae9c969b87638ceaf946cb8715b3e1"
+    },
+    {
+      "bytes": 54819,
+      "path": "panel/days/2026-06-30/manifest.json",
+      "sha256": "0f0f9c6dbd5af794120869925413f0b22ce77cdb48bbf81157e8d6b14e1ca0ea"
+    },
+    {
+      "bytes": 615,
+      "path": "panel/days/2026-06-30/telemetry.json",
+      "sha256": "50eb3f1c0b7487e40c13ae41ee16701943a261497b81f1f7edeed2538ecc75f7"
+    },
+    {
+      "bytes": 3142,
+      "path": "panel/run_manifest.json",
+      "sha256": "c05644bda498fb2c828a989acaa8b36f2d866b493295ace139d99d570c99766e"
+    },
+    {
+      "bytes": 115,
+      "path": "progress.json",
+      "sha256": "bc7c557181190a1a5996a0cc040a2ca3b5669e0d034dc259add6d78179bfa546"
+    }
+  ],
+  "h1_executed": false,
+  "h1_requires_subsequent_explicit_approval": true,
+  "performance_limit_seconds": 60,
+  "registry_hash": "86ede4a19e8c7a545a3b97ab4fb247bcb61dcb85dcdabbc61f08e03366b97f94",
+  "resource_usage": {
+    "average_effective_cores": 7.108448069223352,
+    "cpu_system_seconds": 9.855301,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 371.411969,
+    "cpu_user_seconds": 361.556667,
+    "io_read_bytes": 0,
+    "io_read_operations": 1195248,
+    "io_write_bytes": 1920836,
+    "io_write_operations": 1645683,
+    "memory_current_end_bytes": 115400704,
+    "memory_peak_bytes": 14038421504,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 52.24937502294779
+  },
+  "reused_days": [],
+  "run_root": "/home/wangly/hdd-store/outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z",
+  "schema_version": "cancel-phase-benchmark-result-v1",
+  "scratch_root": "/home/wangly/hdd-store/scratch/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z",
+  "status": "accepted",
+  "stock_counts": {
+    "2026-06-30": 2894
+  },
+  "telemetry": {
+    "2026-06-30": {
+      "finished_at": "2026-09-05T11:43:36.015463+00:00",
+      "serialization_atomic_commit": 0.3360856557264924,
+      "source_discovery_read": 13.770473847165704,
+      "source_parse": 6.465517678298056,
+      "started_at": "2026-09-05T11:42:47.923308+00:00",
+      "stock_stage_worker_seconds": {
+        "event_canonicalization_window_filter": 132.41504117660224,
+        "lifecycle_construction": 175.23056125082076,
+        "phase_event_table_extraction": 27.664087373763323,
+        "shared_24_factor_computation": 2.5582687174901366,
+        "stock_business_wall_seconds": 338.2621926870197
+      },
+      "total_business_wall_seconds": 48.00955920200795
+    }
+  },
+  "wall_seconds": 52.24937502294779,
+  "wrapper_overhead_seconds": 2.9446597062051296
+}

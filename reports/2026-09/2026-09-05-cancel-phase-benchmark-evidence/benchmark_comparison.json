@@ -1,0 +1,153 @@
+{
+  "attempts": [
+    {
+      "business_correctness": "passed",
+      "defaults": {
+        "memory_max": "100G",
+        "queue_depth": 28,
+        "watchdog_timeout_seconds": 900,
+        "worker_internal_threads": 1,
+        "workers": 14
+      },
+      "resource_usage": {
+        "average_effective_cores": 7.457189137929775,
+        "cpu_system_seconds": 11.724956,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 486.660705,
+        "cpu_user_seconds": 474.935748,
+        "io_read_bytes": 57344,
+        "io_read_operations": 1194416,
+        "io_write_bytes": 1817480,
+        "io_write_operations": 1641538,
+        "memory_current_end_bytes": 118665216,
+        "memory_peak_bytes": 13514330112,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 65.26060905773193
+      },
+      "revision": "6257c2aa82ef940612e0f387633ff4de97829733",
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z",
+      "status": "performance_failed",
+      "telemetry": {
+        "2026-06-30": {
+          "finished_at": "2026-09-05T11:34:04.108476+00:00",
+          "serialization_atomic_commit": 0.16857975162565708,
+          "source_discovery_read": 12.666575803421438,
+          "source_parse": 12.31807584501803,
+          "started_at": "2026-09-05T11:33:03.391250+00:00",
+          "stock_stage_worker_seconds": {
+            "event_canonicalization_window_filter": 130.27030847594142,
+            "lifecycle_construction": 285.1278269253671,
+            "phase_event_table_extraction": 21.58847719989717,
+            "shared_24_factor_computation": 2.5017861910164356,
+            "stock_business_wall_seconds": 439.8709287531674
+          },
+          "total_business_wall_seconds": 60.61582040786743
+        }
+      },
+      "wall_seconds": 65.26060905773193
+    },
+    {
+      "business_correctness": "passed",
+      "defaults": {
+        "memory_max": "100G",
+        "queue_depth": 28,
+        "watchdog_timeout_seconds": 900,
+        "worker_internal_threads": 1,
+        "workers": 14
+      },
+      "resource_usage": {
+        "average_effective_cores": 8.293116410448675,
+        "cpu_system_seconds": 11.45488,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 507.528659,
+        "cpu_user_seconds": 496.073779,
+        "io_read_bytes": 0,
+        "io_read_operations": 1190362,
+        "io_write_bytes": 1817476,
+        "io_write_operations": 1662437,
+        "memory_current_end_bytes": 118353920,
+        "memory_peak_bytes": 15734673408,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 61.198786304332316
+      },
+      "revision": "db405a9cd117e5a7849d324f8ac3109bba5a2140",
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z",
+      "status": "performance_failed",
+      "telemetry": {
+        "2026-06-30": {
+          "finished_at": "2026-09-05T11:38:36.156486+00:00",
+          "serialization_atomic_commit": 0.1532567646354437,
+          "source_discovery_read": 12.69518912397325,
+          "source_parse": 7.329184887930751,
+          "started_at": "2026-09-05T11:37:38.637563+00:00",
+          "stock_stage_worker_seconds": {
+            "event_canonicalization_window_filter": 135.9260654868558,
+            "lifecycle_construction": 302.11780744604766,
+            "phase_event_table_extraction": 22.86145910527557,
+            "shared_24_factor_computation": 2.5556345926597714,
+            "stock_business_wall_seconds": 463.8542687119916
+          },
+          "total_business_wall_seconds": 57.47192860022187
+        }
+      },
+      "wall_seconds": 61.198786304332316
+    },
+    {
+      "business_correctness": "passed",
+      "defaults": {
+        "memory_max": "100G",
+        "queue_depth": 28,
+        "watchdog_timeout_seconds": 900,
+        "worker_internal_threads": 1,
+        "workers": 14
+      },
+      "resource_usage": {
+        "average_effective_cores": 7.108448069223352,
+        "cpu_system_seconds": 9.855301,
+        "cpu_throttled_seconds": 0.0,
+        "cpu_usage_seconds": 371.411969,
+        "cpu_user_seconds": 361.556667,
+        "io_read_bytes": 0,
+        "io_read_operations": 1195248,
+        "io_write_bytes": 1920836,
+        "io_write_operations": 1645683,
+        "memory_current_end_bytes": 115400704,
+        "memory_peak_bytes": 14038421504,
+        "swap_peak_bytes": 0,
+        "wall_seconds": 52.24937502294779
+      },
+      "revision": "16f3b1e20dd842bd5c70615e44a07be2f7415021",
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z",
+      "status": "accepted",
+      "telemetry": {
+        "2026-06-30": {
+          "finished_at": "2026-09-05T11:43:36.015463+00:00",
+          "serialization_atomic_commit": 0.3360856557264924,
+          "source_discovery_read": 13.770473847165704,
+          "source_parse": 6.465517678298056,
+          "started_at": "2026-09-05T11:42:47.923308+00:00",
+          "stock_stage_worker_seconds": {
+            "event_canonicalization_window_filter": 132.41504117660224,
+            "lifecycle_construction": 175.23056125082076,
+            "phase_event_table_extraction": 27.664087373763323,
+            "shared_24_factor_computation": 2.5582687174901366,
+            "stock_business_wall_seconds": 338.2621926870197
+          },
+          "total_business_wall_seconds": 48.00955920200795
+        }
+      },
+      "wall_seconds": 52.24937502294779
+    }
+  ],
+  "causal_ab": false,
+  "comparison_kind": "observational_across_revisions",
+  "date": "2026-06-30",
+  "exact_factor_values_equal": true,
+  "formal_columns": 24,
+  "input_sha256": "22598e5b82dc04cab3b591091e1fdce467931d68e382505ac3f23db7802d7499",
+  "max_abs_difference": 0.0,
+  "nan_positions_equal": true,
+  "rows": 2894,
+  "schema_version": "cancel-phase-benchmark-comparison-v1",
+  "universe_hash": "59fe0bf5dc09ff3df29bc4645789fec2e4a199ec22034cf214a7809074702d9a"
+}
