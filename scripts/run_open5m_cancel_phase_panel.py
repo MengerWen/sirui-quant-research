@@ -52,11 +52,15 @@ def atomic_json(path, payload):
     os.replace(temp, path)
 
 
-def validate_dates(dates, *, benchmark=False):
+def validate_dates(dates, *, benchmark=False, full_history=False):
     dates = tuple(dates)
     if benchmark:
         if dates != ("2026-06-30",):
             raise ValueError("benchmark requires exactly 2026-06-30")
+    elif full_history:
+        if (len(dates) != 601 or dates != tuple(sorted(set(dates)))
+                or dates[0] != "2024-01-02" or dates[-1] != "2026-06-30"):
+            raise ValueError("full history requires all 601 accepted L1 trading dates from 2024-01-02 through 2026-06-30")
     elif (len(dates) != 116 or dates != tuple(sorted(set(dates)))
           or dates[0] != "2026-01-05" or dates[-1] != "2026-06-30"
           or not set(f"2026-03-{d}" for d in range(23, 28)).issubset(dates)):
@@ -274,15 +278,17 @@ def iter_source(day, codes, summary):
 
 
 def run_panel(*, start, end, output, scratch, revision, workers=14, benchmark=False,
-              resume=False, config=CONFIG, registry=REGISTRY, progress=None):
+              resume=False, full_history=False, config=CONFIG, registry=REGISTRY, progress=None):
     started = time.perf_counter()
     output, scratch = Path(output).resolve(), Path(scratch).resolve()
     if output == scratch or output in scratch.parents or scratch in output.parents:
         raise ValueError("output and scratch must be independent roots")
     if benchmark and (resume or (start, end) != ("2026-06-30", "2026-06-30")):
         raise ValueError("benchmark requires a fresh single day without resume")
-    if not benchmark and (start, end) != ("2026-01-05", "2026-06-30"):
+    if not benchmark and not full_history and (start, end) != ("2026-01-05", "2026-06-30"):
         raise ValueError("H1 requires the complete frozen range")
+    if full_history and (start, end) != ("2024-01-02", "2026-06-30"):
+        raise ValueError("full history requires the complete 2024-01-02..2026-06-30 range")
     for root in (output, scratch):
         if root.exists() and any(root.iterdir()) and not resume:
             raise FileExistsError(f"fresh root required: {root}")
@@ -292,8 +298,9 @@ def run_panel(*, start, end, output, scratch, revision, workers=14, benchmark=Fa
     if workers < 1 or workers > int(os.environ.get("SIRUI_CPU_QUOTA", "16")) - 2:
         raise ValueError("workers must leave two CPUs for source/parser/coordinator")
     reference = load_config(Path(config).with_name(config_raw["reference_config"]))
-    all_dates = validate_dates(load_formal_dates(reference, start_date="2026-01-05", end_date="2026-06-30"))
-    dates = validate_dates([d for d in all_dates if start <= d <= end], benchmark=benchmark)
+    calendar_start = "2024-01-02" if full_history else "2026-01-05"
+    all_dates = validate_dates(load_formal_dates(reference, start_date=calendar_start, end_date="2026-06-30"), full_history=full_history)
+    dates = validate_dates([d for d in all_dates if start <= d <= end], benchmark=benchmark, full_history=full_history)
     universe = load_formal_universe(reference, dates)
     if universe.duplicated(["date", "code"]).any() or set(universe["date"]) != set(dates):
         raise ValueError("accepted L1 universe identity mismatch")
@@ -302,7 +309,7 @@ def run_panel(*, start, end, output, scratch, revision, workers=14, benchmark=Fa
     run = {"schema_version": "cancel-phase-panel-v1", "revision": revision,
            "registry_hash": cancel_phase_registry_hash(), "config_hash": config_hash,
            "dates": list(dates), "dates_hash": digest(list(dates)), "h1_dates": list(all_dates),
-           "h1_dates_hash": digest(list(all_dates)), "benchmark": benchmark,
+           "h1_dates_hash": digest(list(all_dates)), "full_history": full_history, "benchmark": benchmark,
            "workers": workers, "worker_internal_threads": 1, "reused_days": [],
            "performance_limit_seconds": float(config_raw["wall_seconds_limit"]),
            "scratch_root": str(scratch), "started_at": datetime.now(timezone.utc).isoformat(),
@@ -310,7 +317,7 @@ def run_panel(*, start, end, output, scratch, revision, workers=14, benchmark=Fa
     existing_manifest = output / "run_manifest.json"
     if resume and existing_manifest.exists():
         previous = json.loads(existing_manifest.read_text())
-        for key in ("revision", "registry_hash", "config_hash", "dates_hash", "h1_dates_hash", "benchmark", "scratch_root"):
+        for key in ("revision", "registry_hash", "config_hash", "dates_hash", "h1_dates_hash", "full_history", "benchmark", "scratch_root"):
             if previous.get(key) != run[key]:
                 raise ValueError(f"resume run identity mismatch: {key}")
     atomic_json(output / "run_manifest.json", run)
@@ -379,9 +386,11 @@ def main(argv=None):
     p.add_argument("--config", type=Path, default=CONFIG)
     p.add_argument("--progress", type=Path)
     p.add_argument("--benchmark-single-day", action="store_true")
+    p.add_argument("--full-history", action="store_true")
     p.add_argument("--resume-compatible-days", action="store_true")
     a = vars(p.parse_args(argv))
     a["benchmark"] = a.pop("benchmark_single_day")
+    a["full_history"] = a.pop("full_history")
     a["resume"] = a.pop("resume_compatible_days")
     if subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip() != a["revision"]:
         raise ValueError("business checkout differs from requested revision")

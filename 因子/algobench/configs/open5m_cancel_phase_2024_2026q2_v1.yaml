@@ -1,0 +1,17 @@
+schema_version: open5m-cancel-phase-2024-2026q2-v1
+reference_config: open5m_count_proxy_factor_matrix_v2.yaml
+phase: evaluation
+factor_kind: cancel_phase
+factor_count: 24
+start: '2024-01-02'
+end: '2026-06-30'
+expected_trading_days: 601
+window: '[09:30:00,09:35:00)'
+preopen_context: include
+label: ret_intraday_vwap_0944_0945_from_d1_0935_last
+minimum_cross_section: 30
+wall_seconds_limit: 30.0
+workers: 14
+worker_internal_threads: 1
+watchdog_timeout_seconds: 900
+memory_max: 100G
