@@ -78,13 +78,13 @@ r29 数值内核版本为 `f983496e0f60ae4045495ee386692ae54a0fae06`。业务版
 
 正式合并由 100G cgroup 保护，cgroup 峰值内存为 56,677,683,200 字节，约 52.785 GiB；父进程峰值 RSS 为 42,184,593,408 字节，约 39.287 GiB；单日 worker 峰值 RSS 为 5,097,848,832 字节，约 4.748 GiB。监控采样到的 tmpfs 最高使用量为 38,658,072,576 字节，约 36.003 GiB。
 
-已发布日包占 29,710,287,944 字节，约 27.670 GiB。完成后的整个 RUN_ROOT 为 29,717,619,139 字节，`du` 显示约 28 GiB。持久 scratch 文件数为 0，专用合并 `/tmp` 文件数为 0。
+已发布日包占 29,710,287,944 字节，约 27.670 GiB。清理后的整个 RUN_ROOT 为 29,712,661,498 字节，`du` 显示约 28 GiB。持久 scratch 和专用合并 `/tmp` 目录均已删除。
 
 ## 重试、清理与最终验收
 
-重试日期为 2025-08-29、2026-01-07、2026-01-13 和 2026-01-15。四日最终日包均通过 receipt、identity、内容哈希和完整性检查，并计入 200/200。失败尝试的错误摘要保留在 `retries/`；八份进度证据单独存入 `retries/progress-evidence/`，`retry-evidence-inventory.json` 记录并核验了移动前后的哈希。
+重试日期为 2025-08-29、2026-01-07、2026-01-13 和 2026-01-15。四日最终日包均通过 receipt、identity、内容哈希和完整性检查，并计入 200/200。`retries/` 保留 10 份简短错误摘要；最终审计通过后，详细热进度、逐日诊断日志和进度快照已删除。
 
-已清理本次任务的未发布 staging、完成后的 scheduler 临时文件、checkpoint、worker 缓存、持久 scratch 和专用合并 tmpfs 文件。最终检查没有 launcher、guard 或业务进程仍在运行。
+已清理本次任务的未发布 staging、完成后的 scheduler 临时文件、checkpoint、worker 缓存、旧轮次 launcher/guard/run identity、19 份旧 guard 报告、持久 scratch 和六个专用 Open5m `/tmp` 目录。服务器共删除 16,372,008 字节冗余文件；隔离 worktree 的 Python 和 pytest 缓存也已清空。最终检查没有 launcher、guard 或业务进程仍在运行。
 
 `business_correctness.json` 通过。两个确定性重复结果的逻辑 SHA-256 均为 `4d6aa3d5fb6e157e9ff240bc39e3115835c468077c026661e57a6a9998a60971`。`lambda42.best_R` 的完整支持集 SHA-256 为 `1b39dab9c63b34d288ad30b6255253d0a290dc532086a031cc6bf5c346c2acf7`，与独立完成的 200 日规模验证一致。
 
@@ -109,7 +109,7 @@ guard 退出码为 0，watchdog 没有触发。任务 cgroup 与父 slice 的 OO
 - 正式日志：`/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/calibration-nine-l1regime200-d4ab0ca-r01/formal-optimized-e18dbf8.log`
 - 监控记录：`/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/calibration-nine-l1regime200-d4ab0ca-r01/monitor-optimized-e18dbf8.jsonl`
 - guard 指针：`/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/calibration-nine-l1regime200-d4ab0ca-r01/guard_manifest-optimized-e18dbf8.json`
-- 持久 scratch：`/home/wenjie/hdd-store/scratch/sirui/calibration-benchmarks/calibration-nine-l1regime200-d4ab0ca-r01`
+- 已删除的持久 scratch：`/home/wenjie/hdd-store/scratch/sirui/calibration-benchmarks/calibration-nine-l1regime200-d4ab0ca-r01`
 - 最终校验清单：`/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/calibration-nine-l1regime200-d4ab0ca-r01/SHA256SUMS-final`
 
-`SHA256SUMS-final` 覆盖 856 个关键文件，包括全部日包及收据、最终结果、日志、guard、重试证据、日期文件和配置。清单自身 SHA-256 为 `b9896b0222a150ecaac05b2271ef4dd3463fe5e67c0ef503d3d791cad8485200`，全量回验通过。
+`SHA256SUMS-final` 覆盖清理后保留的 832 个关键文件，包括全部日包及收据、最终结果、日志、guard、重试摘要、日期文件和配置。清单自身 SHA-256 为 `9170bfef974482efa28198db46a60e83328d698afec0d065c80f3ed26162d2b3`，全量回验通过。
