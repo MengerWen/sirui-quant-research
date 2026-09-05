@@ -5,6 +5,7 @@ import importlib.util
 import io
 import json
 import os
+from argparse import Namespace
 from pathlib import Path
 
 import numpy as np
@@ -71,6 +72,22 @@ def test_support_spool_maps_private_handles_and_preserves_group_offsets(tmp_path
         assert a[1].weights.tobytes() == b[0].weights.tobytes() == second.weights.tobytes()
         del a, b
     assert not list(tmp_path.iterdir())
+
+
+def test_merge_scratch_rejects_output_overlap_before_reading_inputs(tmp_path: Path) -> None:
+    selected = _load(SELECTED_RUNNER_PATH, "selected_runner_merge_overlap")
+    output = tmp_path / "run"
+    output.mkdir()
+    sentinel = output / "receipt.json"
+    sentinel.write_text("preserved", encoding="utf-8")
+    for merge_root in (output, tmp_path, output / "nested"):
+        with np.testing.assert_raises_regex(ValueError, "must not overlap"):
+            selected.run(Namespace(
+                output_root=output,
+                scratch_root=tmp_path / "scratch",
+                merge_scratch_root=merge_root,
+            ))
+    assert sentinel.read_text(encoding="utf-8") == "preserved"
 
 
 def _load(path: Path, name: str):
