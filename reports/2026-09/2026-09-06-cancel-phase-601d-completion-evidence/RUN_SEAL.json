@@ -1,0 +1,8 @@
+{
+  "evaluation_revision": "9d2a97aeefaff710736a51ead5a01bf5d374f179",
+  "result_sha256": "9672e9e2830fe7fd19b41d283764e78214f61b1206502ebc08c71870fa198127",
+  "revision": "e4f11f94037461d26be50554cebed2b7938f181c",
+  "schema_version": "cancel-phase-run-seal-v1",
+  "status": "sealed",
+  "sync_to_wenjie": "not_requested"
+}

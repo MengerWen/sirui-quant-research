@@ -1,0 +1,17 @@
+{
+  "status": "passed",
+  "wangly": {
+    "path": "/home/wangly/hdd-store/outputs/sirui/published/open5m-cancel-phase-2024-2026q2/open5m-cancel-phase-2024-2026q2-e4f11f940374-20260905T122117Z/labels/intraday_labels/intraday_vwap_0944_0945_from_0935_v1/shards/date=2026-06-30.parquet",
+    "rows": 2894,
+    "valid_labels": 2881,
+    "duplicate_keys": 0,
+    "value_sha256": "4707f0d710a955d7b0db0d5aef13e2fc053ddadb575be4e5c25a9b2c97b5c961"
+  },
+  "wenjie": {
+    "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/intraday_labels/intraday_vwap_0944_0945_from_0935_v1/shards/date=2026-06-30.parquet",
+    "rows": 2894,
+    "valid_labels": 2881,
+    "duplicate_keys": 0,
+    "value_sha256": "4707f0d710a955d7b0db0d5aef13e2fc053ddadb575be4e5c25a9b2c97b5c961"
+  }
+}

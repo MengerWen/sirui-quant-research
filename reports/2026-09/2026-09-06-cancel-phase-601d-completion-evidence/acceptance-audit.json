@@ -1,0 +1,307 @@
+{
+  "status": "accepted",
+  "sealed": true,
+  "result_sha256": "9672e9e2830fe7fd19b41d283764e78214f61b1206502ebc08c71870fa198127",
+  "run_root": "/home/wangly/hdd-store/outputs/sirui/published/open5m-cancel-phase-2024-2026q2/open5m-cancel-phase-2024-2026q2-e4f11f940374-20260905T122117Z",
+  "formal": "/home/wangly/hdd-store/outputs/sirui/formal-results/open5m-cancel-phase-2024-2026q2-e4f11f940374-20260905T122117Z",
+  "dates": 601,
+  "factor_rows": 1719612,
+  "label_rows": 1719612,
+  "valid_labels": 1710977,
+  "missing_keys": 0,
+  "duplicate_keys": 0,
+  "daily_ic_rows": 14424,
+  "daily_ic_duplicates": 0,
+  "period_rows": 1080,
+  "periods": [
+    "2024",
+    "2024-01",
+    "2024-02",
+    "2024-03",
+    "2024-04",
+    "2024-05",
+    "2024-06",
+    "2024-07",
+    "2024-08",
+    "2024-09",
+    "2024-10",
+    "2024-11",
+    "2024-12",
+    "2024-2026Q2",
+    "2024Q1",
+    "2024Q2",
+    "2024Q3",
+    "2024Q4",
+    "2025",
+    "2025-01",
+    "2025-02",
+    "2025-03",
+    "2025-04",
+    "2025-05",
+    "2025-06",
+    "2025-07",
+    "2025-08",
+    "2025-09",
+    "2025-10",
+    "2025-11",
+    "2025-12",
+    "2025Q1",
+    "2025Q2",
+    "2025Q3",
+    "2025Q4",
+    "2026",
+    "2026-01",
+    "2026-02",
+    "2026-03",
+    "2026-04",
+    "2026-05",
+    "2026-06",
+    "2026H1",
+    "2026Q1",
+    "2026Q2"
+  ],
+  "notebooks": 24,
+  "hashes_count": 4905,
+  "timing": {
+    "extraction_seconds": {
+      "median": 13.145987156778574,
+      "p95": 18.67859812453389,
+      "max": 25.324678515084088,
+      "sum": 7955.574525674805
+    },
+    "compute_seconds": {
+      "median": 3.134039519354701,
+      "p95": 3.456462741829455,
+      "max": 7.907535452395678,
+      "sum": 1915.7017934657633
+    }
+  },
+  "guards": {
+    "guard_manifest.json": {
+      "exit_code": 0,
+      "scope": "guard-cancel-phase-20260905T122119Z-5dce64a7.scope",
+      "state": "inactive",
+      "memory_peak_bytes": 5551869952,
+      "wall_seconds": 8504.378621480428
+    },
+    "completion/guard_manifest.json": {
+      "exit_code": 0,
+      "scope": "guard-cancel-phase-reports-9ae33fc-51cf942d.scope",
+      "state": "inactive",
+      "memory_peak_bytes": 828559360,
+      "wall_seconds": 27.29865201935172
+    },
+    "completion/label_evaluation/guard_manifest.json": {
+      "exit_code": 1,
+      "scope": "guard-cancel-phase-completion-9d2a97a-bddd9f5f.scope",
+      "state": "inactive",
+      "memory_peak_bytes": 8885821440,
+      "wall_seconds": 8214.063806449063
+    }
+  },
+  "effective_rank": 3.4151178223788032,
+  "duplicate_columns": [],
+  "complete_case_count": 1699382,
+  "top_abs_rank_ic": [
+    {
+      "formal_column": "cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935",
+      "IC": -0.009351876256235242,
+      "Rank_IC": 0.004559803585265306,
+      "ICIR": 0.06476012284649954,
+      "n_days": 601,
+      "t_nw_lag1": 1.6044253705421494
+    },
+    {
+      "formal_column": "cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935",
+      "IC": -0.009351876256235242,
+      "Rank_IC": 0.004559795429724505,
+      "ICIR": 0.06475998945619083,
+      "n_days": 601,
+      "t_nw_lag1": 1.6044222896909301
+    },
+    {
+      "formal_column": "cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935",
+      "IC": -0.008993069002582744,
+      "Rank_IC": 0.004495386406977401,
+      "ICIR": 0.06806808587179772,
+      "n_days": 601,
+      "t_nw_lag1": 1.68135678590385
+    },
+    {
+      "formal_column": "cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935",
+      "IC": -0.008993069002582742,
+      "Rank_IC": 0.004495367861029459,
+      "ICIR": 0.06806778256273718,
+      "n_days": 601,
+      "t_nw_lag1": 1.6813491911116871
+    }
+  ],
+  "max_abs_t_nw": 1.68135678590385,
+  "cleanup": {
+    "status": "complete",
+    "archive": "/home/wangly/hdd-store/outputs/sirui/published/open5m-cancel-phase-2024-2026q2/open5m-cancel-phase-2024-2026q2-e4f11f940374-20260905T122117Z/completion/obsolete-label-evidence.tar.gz",
+    "archive_sha256": "0053e8766132107a25f491e7c0a3042554039f43f4586f6194771142ac8f7304",
+    "archived_files": [
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/audit.formal.log",
+        "bytes": 399,
+        "sha256": "a48d863ebdd804dd4864b8b544bc801ef5e2c9f8ab393f960c4c716f24f3e682"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/audit.launcher.log",
+        "bytes": 554,
+        "sha256": "a1bfafdd8d70d72dcc38405a1dc243176adaf949757548675784c088b6497bfa"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/build-fast.formal.log",
+        "bytes": 931027,
+        "sha256": "14ba1972c68c67aae0d90891e94bf55a8b33ddb24fea2c838f123ee2b19ed424"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/build-fast.launcher.log",
+        "bytes": 931187,
+        "sha256": "cae0637a72d6061984de0c35a5b4c44ff99ef8d0970bf9386b29f3b58e51241b"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/build.formal.log",
+        "bytes": 129032,
+        "sha256": "878d6c62d7dbc0430f57742c04eeaf439b6156f215e04b8d84d0af18efcc8a84"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/build.launcher.log",
+        "bytes": 129187,
+        "sha256": "6b4cea8f5267c47a2cc1e990242cbfeb91d93d235487b1320ea14c62f8201fbc"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/audits/rqdata_vwap_units.json",
+        "bytes": 5752,
+        "sha256": "d5d7bdd082df731cd565a34c98d83d79a0434526ac70112fee68f24b6f5b3a09"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/scheduler/.scheduler_manifest_2024-01-02_2026-06-30_05ad3e357dcb.progress.jsonl.lock",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/scheduler/scheduler_manifest_2024-01-02_2026-06-30_05ad3e357dcb.failures.jsonl",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/scheduler/scheduler_manifest_2024-01-02_2026-06-30_05ad3e357dcb.progress.jsonl",
+        "bytes": 21535824,
+        "sha256": "37da7463218d41076cfd6611e2e6fb850fb7114e0141ca65a457aac6af9402b7"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/checkpoints/paused-20260906T015834Z/build-fast.formal.log",
+        "bytes": 931027,
+        "sha256": "14ba1972c68c67aae0d90891e94bf55a8b33ddb24fea2c838f123ee2b19ed424"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/checkpoints/paused-20260906T015834Z/build-fast.launcher.log",
+        "bytes": 931187,
+        "sha256": "cae0637a72d6061984de0c35a5b4c44ff99ef8d0970bf9386b29f3b58e51241b"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/checkpoints/paused-20260906T015834Z/label-build-2024-2026q2-fast-20260905T162141Z.json",
+        "bytes": 145,
+        "sha256": "95c37bfac9111850bae4c9e503c7800f2633391c9fbf2e24be87d3f9e244cb30"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/checkpoints/paused-20260906T015834Z/label-build-2024-2026q2-fast_20260905T162141Z_275c739c88e6443c8d18d7f2eb3ac73d.json",
+        "bytes": 4273,
+        "sha256": "890d08fd2b7c187af9c49d309e1c8d62beb96f22a85edfd150878fa1d5bedc96"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/checkpoints/paused-20260906T015834Z/pause_checkpoint.json",
+        "bytes": 3176,
+        "sha256": "32f8c001f34e2495824330c1f763a9c659dc21df7a288a1e50a2fb0c624a6756"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/checkpoints/paused-20260906T015834Z/scheduler_manifest_2024-01-02_2026-06-30_05ad3e357dcb.failures.jsonl",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030/checkpoints/paused-20260906T015834Z/scheduler_manifest_2024-01-02_2026-06-30_05ad3e357dcb.progress.jsonl",
+        "bytes": 21535824,
+        "sha256": "37da7463218d41076cfd6611e2e6fb850fb7114e0141ca65a457aac6af9402b7"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030_fast/audit.formal.log",
+        "bytes": 704,
+        "sha256": "3d78359e983bff62b9e4f5f6e4fe386a9e9cd30ef1c9104e5696b086886fe786"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030_fast/audit.launcher.log",
+        "bytes": 852,
+        "sha256": "8998c02de5ee3f859bc66ffda928207e575156a171e9d3f816b04703f5ba3cb1"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030.formal.log",
+        "bytes": 838,
+        "sha256": "00bbabd38a0559a4dfeb4100780d6884e55bcdc81ea4589ad66872592689e815"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/algobench/labels_d1_1030.launcher.log",
+        "bytes": 992,
+        "sha256": "6512d5247d6ac934c61cc856e2ac561ff73854d01b9ae623c8504194ae503583"
+      }
+    ],
+    "removed_probe_files": [
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/diagnostics/2026-09-06-label-performance/consumer-progress-1788673264707943071.jsonl",
+        "bytes": 21537247,
+        "sha256": "fb9591700f2ae0955385f74e7302dbdc8d98de9d33f26fd1961469e71c633a30"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/diagnostics/2026-09-06-label-performance/probe-1788673086484603814.jsonl",
+        "bytes": 4526,
+        "sha256": "20b4f9b732dd4b6b2f409afe006dc8cd75b76095a79b253ab0f022ccf66109d9"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/diagnostics/2026-09-06-label-performance/s3fs_large-1788673128379669665.jsonl",
+        "bytes": 21547184,
+        "sha256": "62575c00b2e3d665238c720558b80473212d515ef231e5475e7e511445cb7413"
+      },
+      {
+        "path": "/home/wangly/hdd-store/outputs/sirui/diagnostics/2026-09-06-label-performance/s3fs_small-1788673126846402046.jsonl",
+        "bytes": 11360,
+        "sha256": "86a1ab89733d7242c7135a4f8c2893a2c9f3f99ca09c8eba6e92ea395a4f0f7a"
+      },
+      {
+        "path": "/tmp/sirui-label-io-probe-p20amhxy/progress.jsonl",
+        "bytes": 4526
+      },
+      {
+        "path": "/tmp/sirui-label-io-probe-p20amhxy/.progress.jsonl.lock",
+        "bytes": 0
+      },
+      {
+        "path": "/tmp/sirui-label-sized-probe-tu4s9lez/.local_large-1788673126821535317.jsonl.lock",
+        "bytes": 0
+      },
+      {
+        "path": "/tmp/sirui-label-sized-probe-tu4s9lez/local_large-1788673126821535317.jsonl",
+        "bytes": 21547184
+      },
+      {
+        "path": "/tmp/sirui-consumer-probe-xtxpqxu1/progress.jsonl",
+        "bytes": 1427
+      },
+      {
+        "path": "/tmp/sirui-consumer-probe-xtxpqxu1/.progress.jsonl.lock",
+        "bytes": 0
+      }
+    ],
+    "archive_bytes": 2567364,
+    "removed_bytes": 111725434
+  },
+  "scheduler_cleanup": {
+    "status": "verified_and_compacted",
+    "archive": "/home/wangly/hdd-store/outputs/sirui/published/open5m-cancel-phase-2024-2026q2/open5m-cancel-phase-2024-2026q2-e4f11f940374-20260905T122117Z/completion/scheduler-evidence.tar.gz",
+    "archive_bytes": 323988004,
+    "archive_sha256": "b2db3ddc998ad84442ae908eaab6524331dc9591fff9bbaacc34a0475efd7495",
+    "removed_bytes": 3495714897
+  }
+}

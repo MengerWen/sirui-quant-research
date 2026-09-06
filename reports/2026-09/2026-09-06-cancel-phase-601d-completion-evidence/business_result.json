@@ -1,0 +1,14 @@
+{
+  "day_count": 601,
+  "evaluation_reused": true,
+  "evaluation_revision": "9d2a97aeefaff710736a51ead5a01bf5d374f179",
+  "factor_revision": "e4f11f94037461d26be50554cebed2b7938f181c",
+  "label": "ret_intraday_vwap_0944_0945_from_d1_0935_last",
+  "report_revision": "9ae33fc3414192bb66a5c7336731d1ceeb2ec555",
+  "stages_seconds": {
+    "evaluation": 136.188,
+    "labels": 8054.896516124718,
+    "report_notebooks": 0.6970501681789756
+  },
+  "status": "complete"
+}

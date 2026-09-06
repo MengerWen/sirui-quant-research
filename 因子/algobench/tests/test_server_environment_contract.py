@@ -45,11 +45,12 @@ def test_shared_server_requirements_use_only_external_index_argument_and_pin_ml(
     shared = set(_requirements("server-py314.in"))
     assert {"-r server.in", "-r intraday-ml-py314.in"} <= shared
     locked = _requirements("server-py314.lock")
-    assert len(locked) == 107
-    assert len({item.casefold().split("==", 1)[0] for item in locked}) == 107
+    assert len({item.casefold().split("==", 1)[0] for item in locked}) == len(locked)
+    assert {item for item in shared if not item.startswith("-r ")} <= set(locked)
     assert {
         "cuda-pathfinder==1.6.0",
         "orjson==3.11.9",
+        "tabulate==0.9.0",
         "torch==2.13.0",
         "xgboost-cpu==3.4.0",
     } <= set(locked)
@@ -61,7 +62,7 @@ def test_subproject_metadata_declares_direct_runtime_imports() -> None:
     assert "rqdatac" in snapshot_extras["data"]
 
     algobench, algobench_extras = _project_dependencies("因子/algobench")
-    assert {"joblib", "numba", "psutil", "scikit-learn", "threadpoolctl"} <= algobench
+    assert {"joblib", "numba", "psutil", "scikit-learn", "tabulate", "threadpoolctl"} <= algobench
     assert {"lightgbm", "xgboost-cpu", "torch", "shap"} <= algobench_extras["ml"]
     assert {"akshare", "rqdatac"} <= algobench_extras["data"]
     assert {"ipython", "nbclient", "nbformat"} <= algobench_extras["notebook"]

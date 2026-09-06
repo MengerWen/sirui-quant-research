@@ -1,0 +1,126 @@
+{
+  "factor_count": 24,
+  "notebooks": [
+    {
+      "formal_column": "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_event_pairs__win_0930_0935",
+      "relative_path": "cph-01.ipynb",
+      "sha256": "d81a2b287afb358b244268e102bd389c6a24d21fb74663f39fc4cdec1a628e2f"
+    },
+    {
+      "formal_column": "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_event_pairs__win_0930_0935",
+      "relative_path": "cph-02.ipynb",
+      "sha256": "3f1c9613f263fae18cff28fd5a730f28ecad75c519d62651e328327d2c30a32d"
+    },
+    {
+      "formal_column": "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_event_pairs__win_0930_0935",
+      "relative_path": "cph-03.ipynb",
+      "sha256": "d53d9b97760d8a4733a311c688112cb20de0ce662bdf93c058a3372c1faa85a4"
+    },
+    {
+      "formal_column": "cph01_cancel_phase_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_event_pairs__win_0930_0935",
+      "relative_path": "cph-04.ipynb",
+      "sha256": "b07ce53f946a3586e16c423a439a398aee67e3892e6375154d788004f21bb2ae"
+    },
+    {
+      "formal_column": "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935",
+      "relative_path": "cph-05.ipynb",
+      "sha256": "eec0af5c2cbaec368c99ce418dbb9188a58c85d3687d772ba3aa62871952bc3a"
+    },
+    {
+      "formal_column": "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935",
+      "relative_path": "cph-06.ipynb",
+      "sha256": "9ff761e9e6cda7a9d4428c9f0fde1569e703ed708128d067fd17145e6cf4186e"
+    },
+    {
+      "formal_column": "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_cycle_pairs__win_0930_0935",
+      "relative_path": "cph-07.ipynb",
+      "sha256": "acee973521c5e91e2cce1e59a9637f8914055facfaa9dc10a09a404dd7991f47"
+    },
+    {
+      "formal_column": "cph02_cancel_phase_cross_cycle_coherence__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_cycle_pairs__win_0930_0935",
+      "relative_path": "cph-08.ipynb",
+      "sha256": "9bfdd62c3e9978927310bb52cc2b54c34ae16bba75f13461d2144d22297797be"
+    },
+    {
+      "formal_column": "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935",
+      "relative_path": "cph-09.ipynb",
+      "sha256": "31d192364ceb251aff25e17dc14dd22295669a21af59462f1b076f4e3414836f"
+    },
+    {
+      "formal_column": "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935",
+      "relative_path": "cph-10.ipynb",
+      "sha256": "a74ecd2e1fa497eda7ac574379a3294ebbcbb3a838c7f943ce260d5c0c694904"
+    },
+    {
+      "formal_column": "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_fit_cycles__win_0930_0935",
+      "relative_path": "cph-11.ipynb",
+      "sha256": "65d052552a0dadd9b07777fe7ea7d75f6f69623995b9c446982858d9f84c9232"
+    },
+    {
+      "formal_column": "cph03_cancel_phase_cross_fitted_total_variation__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_fit_cycles__win_0930_0935",
+      "relative_path": "cph-12.ipynb",
+      "sha256": "bea6f8b58cb674c33315c2e96ca6c19f602d318deac2e85d5171bba9f4bbffbd"
+    },
+    {
+      "formal_column": "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935",
+      "relative_path": "cph-13.ipynb",
+      "sha256": "fc79af41eab7b62fdc909a00fc1beaf289ae5fdaa1a45133ef783d58bf3ea4d7"
+    },
+    {
+      "formal_column": "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935",
+      "relative_path": "cph-14.ipynb",
+      "sha256": "9c93c02e732f89e7c02bbd80461ca72a54ea2c4990fc18a5a602f0ad98875a7f"
+    },
+    {
+      "formal_column": "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_all_orders_squared__win_0930_0935",
+      "relative_path": "cph-15.ipynb",
+      "sha256": "cb3050d13ff57e5cb0612506338b2496482069d7d29b4dff15b710a266440a6d"
+    },
+    {
+      "formal_column": "cph04_cancel_phase_kernel_attention_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_all_orders_squared__win_0930_0935",
+      "relative_path": "cph-16.ipynb",
+      "sha256": "b3e9084a9e85c2eb244e8cc761ae70b5598e941ec04606b42e7a62c2865ae711"
+    },
+    {
+      "formal_column": "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935",
+      "relative_path": "cph-17.ipynb",
+      "sha256": "3c8a4593f671b3f99eea50126dd16e0aea1b40e2210e0aa48a407978b31b710c"
+    },
+    {
+      "formal_column": "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_500ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935",
+      "relative_path": "cph-18.ipynb",
+      "sha256": "4776c83a4e73c9a61a350c3e97c328e961eccb7d7403947eb9828c625693aea1"
+    },
+    {
+      "formal_column": "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_20ms__den_cross_order_pairs__win_0930_0935",
+      "relative_path": "cph-19.ipynb",
+      "sha256": "2d243f4dbeb72307fef48eeca701d36ee1f79d6d82b4ed2497b92b6c788cf8d1"
+    },
+    {
+      "formal_column": "cph05_cancel_phase_cross_order_kernel_energy__age_1000_10000ms__period_1000ms__kernel_heat_50ms__den_cross_order_pairs__win_0930_0935",
+      "relative_path": "cph-20.ipynb",
+      "sha256": "2ec6be5099847ea8eeb1e59caee2e77517c924633cc27035deebd910c77eea78"
+    },
+    {
+      "formal_column": "cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935",
+      "relative_path": "cph-21.ipynb",
+      "sha256": "ee0ce84aa8b37f6bfee610eea536d8dc6e68c7379e3e9412734a289e0233137b"
+    },
+    {
+      "formal_column": "cph06_cancel_phase_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_event_pairs__win_0930_0935",
+      "relative_path": "cph-22.ipynb",
+      "sha256": "97b64805f15af0aa1368eca668b21237ffd6af318e25fb981d83e200c74761f3"
+    },
+    {
+      "formal_column": "cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_500ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935",
+      "relative_path": "cph-23.ipynb",
+      "sha256": "41ce0515c254da7137b2ceb2c532c10bdd8f69042965e15e60ab1c172176d1ed"
+    },
+    {
+      "formal_column": "cph07_cancel_phase_cross_order_sharp_kernel_energy__age_1000_10000ms__period_1000ms__kernel_sharp_20_50ms__den_cross_order_pairs__win_0930_0935",
+      "relative_path": "cph-24.ipynb",
+      "sha256": "95f63f69277d1801f20342a04201c3b092eabcbcdd88e5c71c8cd2dfc7f67f88"
+    }
+  ],
+  "registry_hash": "86ede4a19e8c7a545a3b97ab4fb247bcb61dcb85dcdabbc61f08e03366b97f94"
+}

@@ -1,0 +1,16 @@
+{
+  "CANCEL_PHASE_2024_2026Q2_RESULT.json": "CANCEL_PHASE_2024_2026Q2_RESULT.json",
+  "RUN_SEAL.json": "RUN_SEAL.json",
+  "SHA256SUMS": "evidence/SHA256SUMS",
+  "period_summary.csv": "evaluation/period_summary.csv",
+  "label_alignment.csv": "evaluation/label_alignment.csv",
+  "redundancy.json": "evaluation/redundancy.json",
+  "business_result.json": "completion/business_result.json",
+  "canary_value_comparison.json": "completion/canary_value_comparison.json",
+  "label_result.json": "labels/label_result.json",
+  "cleanup.json": "completion/cleanup.json",
+  "scheduler_cleanup.json": "completion/scheduler_cleanup.json",
+  "evaluation_reuse.json": "completion/evaluation_reuse.json",
+  "NOTEBOOK_INDEX.json": "notebooks/NOTEBOOK_INDEX.json",
+  "2026-09-06-cancel-phase-2024-2026q2-evaluation.md": "report/2026-09-06-cancel-phase-2024-2026q2-evaluation.md"
+}

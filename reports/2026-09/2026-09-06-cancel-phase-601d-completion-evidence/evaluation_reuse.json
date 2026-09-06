@@ -1,0 +1,80 @@
+{
+  "evaluation_files": [
+    {
+      "path": "evaluation/correlation.csv",
+      "sha256": "2645ce87a36898ff5489b081194435b22a95137cb8f41ad2b3f14e8dd3525818"
+    },
+    {
+      "path": "evaluation/correlation.parquet",
+      "sha256": "f14ef0d7d4104bc542d26c6dd29515babdadaccb02fc7f40603ee49c3d0b7781"
+    },
+    {
+      "path": "evaluation/coverage.csv",
+      "sha256": "8b1cc94bb32890beab6ba8d21ad6b485db45a2da3ae965c483f0de40ee2f39e1"
+    },
+    {
+      "path": "evaluation/coverage.parquet",
+      "sha256": "1353553552e5c7ecaa7c9d6c1645d545d571a2a9817991eb5643f65c303155c2"
+    },
+    {
+      "path": "evaluation/daily_ic.csv",
+      "sha256": "b00cca90f9661a8293fb5d67663e121cf0902dcfeee7b4f417a652a90c68604a"
+    },
+    {
+      "path": "evaluation/daily_ic.parquet",
+      "sha256": "c6648d7e947f2b61711b2dc8c7aed4467f2039280fb0afbf9a282c3ac6563818"
+    },
+    {
+      "path": "evaluation/decile_spread.csv",
+      "sha256": "f697a174972d7ff9f77ca3878643fe59d22f0e9e6237261a1166c450f537c3ea"
+    },
+    {
+      "path": "evaluation/decile_spread.parquet",
+      "sha256": "6b3aa1bd04491066e88c07ef8f036139617b7b02767150da696b22038291673e"
+    },
+    {
+      "path": "evaluation/decile_spread_summary.csv",
+      "sha256": "394eb7855a51dbc53fb13f902adab8bbd2626dac913919ce7882eda8cba0c7e6"
+    },
+    {
+      "path": "evaluation/decile_spread_summary.parquet",
+      "sha256": "1d3c0fd32f69f72c97ea305271eae24dd57a322a36e1ac4904025539e5d75c53"
+    },
+    {
+      "path": "evaluation/evaluation_manifest.json",
+      "sha256": "eeae907033483cfd27fc046d73501d4a143299003eae5f82d5977d1b79f8b8b0"
+    },
+    {
+      "path": "evaluation/label_alignment.csv",
+      "sha256": "c3bad852a91e1ed88b9031f2711a97158693f72c3adc213161263d33cb5f77df"
+    },
+    {
+      "path": "evaluation/label_alignment.parquet",
+      "sha256": "d4ceb58add3ac60a44f890d7e8db189d529bbd3d97ac7f380ba6885b5ed8ddec"
+    },
+    {
+      "path": "evaluation/period_summary.csv",
+      "sha256": "73f38d8fe5b299651c826adb847b1287510234ee54f0fa05c5a65705616c4c15"
+    },
+    {
+      "path": "evaluation/period_summary.parquet",
+      "sha256": "bc9e6374c8790542f13bbb498eab716dbc60520bd1d71cd440a08c32db4e31d8"
+    },
+    {
+      "path": "evaluation/redundancy.json",
+      "sha256": "b956484d4080150e31f1c8333ae5bf638d01d68e8f07ea265b1d99491261c838"
+    },
+    {
+      "path": "evaluation/stability.csv",
+      "sha256": "ae35b4b03ed64c0f5e4282a725205bbeff56645935c3836149ff7071e509ffdb"
+    },
+    {
+      "path": "evaluation/stability.parquet",
+      "sha256": "f48982bba270c658d59bdfe44ae67d2b3abd82deccd2b3438bcec5f67875406c"
+    }
+  ],
+  "evaluation_revision": "9d2a97aeefaff710736a51ead5a01bf5d374f179",
+  "implementation_changed": false,
+  "input_days_verified": 601,
+  "status": "verified"
+}
