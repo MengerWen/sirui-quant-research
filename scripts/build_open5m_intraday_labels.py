@@ -123,9 +123,9 @@ def build_labels(panel_root, output_root, *, revision, only_date=None, loader=No
             def commit_day(record, tasks):
                 day = str(record.date)
                 selected = [t for t in tasks if t.consumer == name]
-                if record.status == "failed" or any(t.status != "done" for t in selected):
+                if record.status == "failed" or any(t.status not in {"done", "skipped_no_data"} for t in selected):
                     raise ValueError(f"failed label day: {day}")
-                payloads = {str(t.code): t.payload for t in selected}
+                payloads = {str(t.code): t.payload if t.status == "done" else {} for t in selected}
                 if set(payloads) != set(codes_by_date[day]):
                     raise ValueError(f"incomplete label payloads: {day}")
                 _, meta = finalize_intraday_label_day(output_root=output_root, date=day,
@@ -152,13 +152,19 @@ def build_labels(panel_root, output_root, *, revision, only_date=None, loader=No
                 telemetry_sink=lambda row: append_query_telemetry(row, output_root=hot), **kwargs)
             scheduler.register(name, IntradayLabelPriceConsumer(spec))
             manifest_path = output_root / "scheduler" / f"labels-{dates[0]}-{dates[-1]}.jsonl"
-            scheduler_run = scheduler.run(plans, manifest_path=manifest_path,
-                progress_hot_path=hot / "progress.jsonl",
-                progress_checkpoint_interval_seconds=300, on_day_complete=commit_day)
             import shutil
-            telemetry_dir = hot / "performance"
-            if telemetry_dir.exists():
-                shutil.copytree(telemetry_dir, output_root / "performance", dirs_exist_ok=True)
+            try:
+                scheduler_run = scheduler.run(plans, manifest_path=manifest_path,
+                    progress_hot_path=hot / "progress.jsonl",
+                    progress_checkpoint_interval_seconds=300, on_day_complete=commit_day)
+            finally:
+                telemetry_dir = hot / "performance"
+                if telemetry_dir.exists():
+                    shutil.copytree(telemetry_dir, output_root / "performance", dirs_exist_ok=True)
+                if (hot / "progress.jsonl").exists():
+                    saved = output_root / "scheduler" / f"progress-{time.time_ns()}.jsonl"
+                    saved.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(hot / "progress.jsonl", saved)
             if any(r.status == "failed" for r in scheduler_run.dates) or set(completed) != set(dates):
                 raise RuntimeError("label build incomplete; committed days remain resumable")
     result = dict(status="complete", dates=list(dates), label=LABEL,

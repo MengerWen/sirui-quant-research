@@ -43,7 +43,8 @@ class Scheduler:
             payload = self.consumer(SimpleNamespace(date=plan.date, code="000001", trade=trades(plan.date))).payload
             task = SimpleNamespace(consumer=self.name, code="000001", status="done", payload=payload)
             record = SimpleNamespace(date=plan.date, status="done", elapsed_seconds=0.1, compute_seconds=0.1)
-            on_day_complete(record, (task,))
+            empty = SimpleNamespace(consumer=self.name, code="000002", status="skipped_no_data", payload=None)
+            on_day_complete(record, (task, empty))
             records.append(record)
         return SimpleNamespace(dates=records)
 
@@ -54,15 +55,16 @@ def test_daily_commit_survives_later_failure_and_resume_skips_verified_day(tmp_p
     atomic_json(panel/"run_manifest.json", dict(dates=list(days), status="complete",
         benchmark=False, dates_hash="d"*64, revision="a"*40))
     for day in days:
-        atomic_json(panel/"days"/day/"manifest.json", {"identity":{"codes":["000001"]}})
+        atomic_json(panel/"days"/day/"manifest.json", {"identity":{"codes":["000001", "000002"]}})
     monkeypatch.setattr(module, "validate_dates", lambda dates, **kwargs: tuple(dates))
     spec = module.load_spec()
     with pytest.raises(RuntimeError, match="injected"):
         module.build_labels(panel, output, revision="b"*40, scheduler_factory=Scheduler)
     first = intraday_label_shard_path(output, spec.family_id, days[0])
     assert first.with_suffix(".complete.json").exists()
-    frame, _ = module.validate_label(first, day=days[0], codes=("000001",), spec=spec)
+    frame, _ = module.validate_label(first, day=days[0], codes=("000001", "000002"), spec=spec)
     assert frame[module.LABEL].iloc[0] == pytest.approx(0.25)
+    assert np.isnan(frame[module.LABEL].iloc[1])
     first_hash = module.file_hash(first)
     Scheduler.fail_second = False
     try:
