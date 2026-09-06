@@ -15,7 +15,7 @@ def fixture_run(root, monkeypatch, wall=59.0):
     scratch.mkdir(exist_ok=True)
     # Calendar source itself is tested by production inventory validation.
     original = result.validate_dates
-    monkeypatch.setattr(result, "validate_dates", lambda dates, benchmark=False: original(dates, benchmark=True) if benchmark else tuple(dates))
+    monkeypatch.setattr(result, "validate_dates", lambda dates, benchmark=False, full_history=False: original(dates, benchmark=True) if benchmark else tuple(dates))
     run = dict(status="complete", revision="a"*40, benchmark=True, dates=["2026-06-30"],
                dates_hash=digest(["2026-06-30"]), h1_dates=["2026-06-30"], h1_dates_hash=digest(["2026-06-30"]),
                registry_hash=cancel_phase_registry_hash(), config_hash="b"*64, total_business_wall_seconds=50,

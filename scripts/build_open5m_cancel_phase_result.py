@@ -65,6 +65,25 @@ def build_result(run_root, *, mode, revision):
         evaluation = json.loads((root / "evaluation/evaluation_manifest.json").read_text())
         if evaluation["status"] != "complete" or evaluation["dates"] != list(dates) or evaluation["revision"] != revision:
             raise ValueError("H1 evaluation identity mismatch")
+        if full_history:
+            completion_guard = json.loads((root / "completion/guard_manifest.json").read_text())
+            if (completion_guard.get("exit_code") != 0 or completion_guard.get("guard_error")
+                    or completion_guard.get("killed_by_guard")
+                    or completion_guard.get("watchdog", {}).get("triggered")
+                    or completion_guard.get("git_revision") != evaluation.get("evaluation_revision")):
+                raise ValueError("completion guard/revision mismatch")
+            for section in ("scope", "parent_slice"):
+                if any(completion_guard[section]["events_delta"].get(k, 0)
+                       for k in ("oom", "oom_kill", "oom_group_kill")):
+                    raise ValueError("completion OOM")
+            required_periods = {"2024-2026Q2", "2024", "2025", "2026H1"}
+            if not required_periods.issubset(evaluation.get("periods", [])):
+                raise ValueError("full-history summary periods missing")
+            alignment = pd.read_parquet(root / "evaluation/label_alignment.parquet")
+            if (len(alignment) != 601 or alignment["missing_keys"].sum()
+                    or alignment["duplicate_keys"].sum()
+                    or not alignment["factor_rows"].equals(alignment["label_rows"])):
+                raise ValueError("label alignment incomplete")
         for name in ("daily_ic", "period_summary", "coverage", "stability", "correlation", "decile_spread", "decile_spread_summary"):
             frame = pd.read_parquet(root / "evaluation" / f"{name}.parquet")
             if frame.empty or not (root / "evaluation" / f"{name}.csv").is_file():
@@ -89,8 +108,14 @@ def build_result(run_root, *, mode, revision):
                            "watchdog_timeout_seconds": 900, "memory_max": "100G", "queue_depth": run["workers"] * 2},
               "h1_requires_subsequent_explicit_approval": benchmark,
               "files": [{"path": str(p.relative_to(root)), "bytes": p.stat().st_size, "sha256": file_hash(p)}
-                        for p in sorted(root.rglob("*")) if p.is_file() and p.name not in ("launcher.log", "formal.log", "launcher.pid", "CANCEL_PHASE_BENCHMARK_RESULT.json", "CANCEL_PHASE_2026H1_RESULT.json") and "evidence" not in p.parts]}
-    name = "CANCEL_PHASE_BENCHMARK_RESULT.json" if benchmark else "CANCEL_PHASE_2026H1_RESULT.json"
+                        for p in sorted(root.rglob("*")) if p.is_file() and p.name not in ("launcher.log", "formal.log", "launcher.pid", "CANCEL_PHASE_BENCHMARK_RESULT.json", "CANCEL_PHASE_2026H1_RESULT.json", "CANCEL_PHASE_2024_2026Q2_RESULT.json") and "evidence" not in p.parts]}
+    if full_history:
+        result.update(schema_version="cancel-phase-full-history-result-v1",
+                      evaluation_revision=evaluation["evaluation_revision"],
+                      completion_resource_usage=completion_guard["resource_usage"],
+                      mode=mode, sealed=False, sync_to_wenjie="not_requested")
+    name = ("CANCEL_PHASE_BENCHMARK_RESULT.json" if benchmark else
+            "CANCEL_PHASE_2024_2026Q2_RESULT.json" if full_history else "CANCEL_PHASE_2026H1_RESULT.json")
     atomic_json(root / name, result)
     return result
 
@@ -98,7 +123,7 @@ def build_result(run_root, *, mode, revision):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--run-root", required=True)
-    p.add_argument("--mode", required=True, choices=["single_day_benchmark", "h1_evaluation"])
+    p.add_argument("--mode", required=True, choices=["single_day_benchmark", "h1_evaluation", "full_history_evaluation"])
     p.add_argument("--revision", required=True)
     a = p.parse_args()
     result = build_result(a.run_root, mode=a.mode, revision=a.revision)

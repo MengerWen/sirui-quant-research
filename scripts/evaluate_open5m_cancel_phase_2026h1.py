@@ -19,6 +19,31 @@ def factor_metadata():
                          for c in cancel_phase_columns()])
 
 
+def evaluation_periods(days):
+    days = tuple(sorted(days))
+    start, end = days[0], days[-1]
+    periods = []
+    if start < "2026-01-01":
+        periods.append(ComparisonPeriod("2024-2026Q2", start, end))
+        for year in range(int(start[:4]), int(end[:4]) + 1):
+            periods.append(ComparisonPeriod(str(year), max(start, f"{year}-01-01"),
+                                            min(end, f"{year}-12-31")))
+    periods.append(ComparisonPeriod("2026H1", "2026-01-05", "2026-06-30"))
+    for year in range(int(start[:4]), int(end[:4]) + 1):
+        for quarter in range(1, 5):
+            month = (quarter - 1) * 3 + 1
+            lo = f"{year}-{month:02}-01"
+            hi = f"{year}-{month+2:02}-{calendar.monthrange(year, month+2)[1]}"
+            if lo <= end and hi >= start:
+                periods.append(ComparisonPeriod(f"{year}Q{quarter}", max(start, lo), min(end, hi)))
+        for month in range(1, 13):
+            lo = f"{year}-{month:02}-01"
+            hi = f"{year}-{month:02}-{calendar.monthrange(year, month)[1]}"
+            if lo <= end and hi >= start:
+                periods.append(ComparisonPeriod(f"{year}-{month:02}", lo, hi))
+    return tuple(periods)
+
+
 def evaluate_frames(panels, labels):
     days = tuple(sorted(panels))
     if not days or set(days) != set(labels):
@@ -31,13 +56,11 @@ def evaluate_frames(panels, labels):
         label = labels[day]
         if label.duplicated(["date", "code"]).any() or set(label["date"]) != {day}:
             raise ValueError("invalid label stock-day identity")
+        if set(label["code"]) != set(panel["code"]):
+            raise ValueError("factor and label universes must match")
         parts.append(daily_cross_sectional_ics(panel, label, metadata, min_names=30, label_columns=(LABEL,)))
     daily = pd.concat(parts, ignore_index=True).sort_values(["date", "record_id"], kind="mergesort").reset_index(drop=True)
-    periods = [ComparisonPeriod("2026H1", "2026-01-05", "2026-06-30"),
-               ComparisonPeriod("2026Q1", "2026-01-05", "2026-03-31"),
-               ComparisonPeriod("2026Q2", "2026-04-01", "2026-06-30")]
-    periods += [ComparisonPeriod(f"2026-{m:02}", f"2026-{m:02}-01", f"2026-{m:02}-{calendar.monthrange(2026, m)[1]}") for m in range(1, 7)]
-    summary = summarise_daily_ics(daily, periods=tuple(periods), label_columns=(LABEL,))
+    summary = summarise_daily_ics(daily, periods=evaluation_periods(days), label_columns=(LABEL,))
     return daily, summary
 
 
@@ -79,26 +102,34 @@ def supplementary(panels, labels):
     )
 
 
-def evaluate_run(panel_root, label_root, output):
+def evaluate_run(panel_root, label_root, output, evaluation_revision=None):
+    from build_open5m_intraday_labels import load_spec, validate_label
     panel_root, label_root, output = map(Path, (panel_root, label_root, output))
     run = json.loads((panel_root / "run_manifest.json").read_text())
-    dates = validate_dates(run["dates"])
+    dates = validate_dates(run["dates"], full_history=len(run["dates"]) == 601)
     if run["status"] != "complete" or run["benchmark"]:
         raise ValueError("H1 evaluation requires a complete H1 factor run")
     if output.exists() and any(output.iterdir()):
         raise FileExistsError("evaluation root must be fresh")
-    panels, labels = {}, {}
+    panels, labels, alignment = {}, {}, []
+    spec = load_spec()
     for day in dates:
         shard = panel_root / "days" / day
         validate_day(shard)
         panels[day] = pd.read_parquet(shard / "factors.parquet")
-        labels[day] = pd.read_parquet(label_root / f"date={day}.parquet", columns=["date", "code", LABEL])
+        label_frame, label_manifest = validate_label(label_root / f"date={day}.parquet",
+            day=day, codes=tuple(panels[day]["code"]), spec=spec)
+        labels[day] = label_frame[["date", "code", LABEL]].copy()
         labels[day]["date"] = pd.to_datetime(labels[day]["date"]).dt.strftime("%Y-%m-%d")
         labels[day]["code"] = labels[day]["code"].astype(str).str.zfill(6)
+        alignment.append(dict(date=day, factor_rows=len(panels[day]), label_rows=len(labels[day]),
+            valid_labels=int(labels[day][LABEL].notna().sum()), missing_keys=0, duplicate_keys=0,
+            label_spec_hash=label_manifest["label_spec_hash"]))
     daily, summary = evaluate_frames(panels, labels)
     coverage, corr, spreads, spread_summary, redundancy = supplementary(panels, labels)
     output.mkdir(parents=True, exist_ok=True)
     tables = dict(daily_ic=daily, period_summary=summary, coverage=coverage,
+                  label_alignment=pd.DataFrame(alignment),
                   stability=summary[["period", "formal_column", "Rank_IC", "n_days"]].assign(direction=np.sign(summary["Rank_IC"])),
                   decile_spread=spreads, decile_spread_summary=spread_summary,
                   correlation=corr.rename_axis("formal_column").reset_index())
@@ -107,7 +138,10 @@ def evaluate_run(panel_root, label_root, output):
         frame.to_csv(output / f"{name}.csv", index=False)
     atomic_json(output / "redundancy.json", redundancy)
     atomic_json(output / "evaluation_manifest.json", {"status": "complete", "dates": list(dates),
-        "revision": run["revision"], "registry_hash": run["registry_hash"], "label": LABEL,
+        "revision": run["revision"], "evaluation_revision": evaluation_revision,
+        "registry_hash": run["registry_hash"], "label": LABEL,
+        "start": dates[0], "end": dates[-1], "day_count": len(dates),
+        "periods": sorted(summary["period"].unique().tolist()),
         "label_files": [{"date": d, "path": str(label_root / f"date={d}.parquet"),
                          "sha256": __import__("run_open5m_cancel_phase_panel").file_hash(label_root / f"date={d}.parquet")} for d in dates],
         "factor_count": 24, "min_names": 30, "std_ddof": 1, "annualized": False})
