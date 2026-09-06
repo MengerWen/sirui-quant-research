@@ -67,11 +67,33 @@ def build_result(run_root, *, mode, revision):
             raise ValueError("H1 evaluation identity mismatch")
         if full_history:
             completion_guard = json.loads((root / "completion/guard_manifest.json").read_text())
+            business = json.loads((root / "completion/business_result.json").read_text())
+            if (business.get("status") != "complete" or business.get("day_count") != len(dates)
+                    or business.get("evaluation_revision") != evaluation.get("evaluation_revision")):
+                raise ValueError("completion business identity mismatch")
             if (completion_guard.get("exit_code") != 0 or completion_guard.get("guard_error")
                     or completion_guard.get("killed_by_guard")
                     or completion_guard.get("watchdog", {}).get("triggered")
-                    or completion_guard.get("git_revision") != evaluation.get("evaluation_revision")):
+                    or completion_guard.get("git_revision") != business.get("report_revision")):
                 raise ValueError("completion guard/revision mismatch")
+            if business.get("evaluation_reused"):
+                producer_guard = json.loads((root / "completion/label_evaluation/guard_manifest.json").read_text())
+                if (producer_guard.get("git_revision") != evaluation["evaluation_revision"]
+                        or producer_guard.get("guard_error") or producer_guard.get("killed_by_guard")
+                        or producer_guard.get("watchdog", {}).get("triggered")):
+                    raise ValueError("evaluation producer evidence mismatch")
+                for section in ("scope", "parent_slice"):
+                    if any(producer_guard[section]["events_delta"].get(k, 0)
+                           for k in ("oom", "oom_kill", "oom_group_kill")):
+                        raise ValueError("evaluation producer OOM")
+                reuse = json.loads((root / "completion/evaluation_reuse.json").read_text())
+                if (reuse.get("status") != "verified" or reuse.get("input_days_verified") != len(dates)
+                        or reuse.get("evaluation_revision") != evaluation["evaluation_revision"]
+                        or reuse.get("implementation_changed") is not False):
+                    raise ValueError("evaluation reuse evidence incomplete")
+                for item in reuse["evaluation_files"]:
+                    if file_hash(root / item["path"]) != item["sha256"]:
+                        raise ValueError("reused evaluation file changed")
             for section in ("scope", "parent_slice"):
                 if any(completion_guard[section]["events_delta"].get(k, 0)
                        for k in ("oom", "oom_kill", "oom_group_kill")):
@@ -112,6 +134,10 @@ def build_result(run_root, *, mode, revision):
     if full_history:
         result.update(schema_version="cancel-phase-full-history-result-v1",
                       evaluation_revision=evaluation["evaluation_revision"],
+                      report_revision=business["report_revision"],
+                      stages_seconds=business["stages_seconds"],
+                      label_evaluation_resource_usage=(producer_guard["resource_usage"]
+                          if business.get("evaluation_reused") else completion_guard["resource_usage"]),
                       completion_resource_usage=completion_guard["resource_usage"],
                       mode=mode, sealed=False, sync_to_wenjie="not_requested")
     name = ("CANCEL_PHASE_BENCHMARK_RESULT.json" if benchmark else

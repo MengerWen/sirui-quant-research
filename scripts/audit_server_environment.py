@@ -17,6 +17,7 @@ from urllib.parse import unquote, urlparse
 
 
 REQUIRED_IMPORTS = {
+    "tabulate": "tabulate",
     "IPython": "ipython",
     "ipykernel": "ipykernel",
     "joblib": "joblib",
