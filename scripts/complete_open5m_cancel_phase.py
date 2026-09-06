@@ -39,4 +39,3 @@ if __name__ == "__main__":
     p.add_argument("--run-root", required=True)
     p.add_argument("--revision", required=True)
     complete(**vars(p.parse_args()))
-
