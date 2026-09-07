@@ -238,6 +238,7 @@ git ls-remote --exit-code origin refs/heads/main
 git status --short
 test -z "$(git status --porcelain=v1)"
 pgrep -af 'run_guarded.py|run_formal_panel|run_open5m_factor_bank_benchmark|run_open5m_selected_date_calibration' || true
+# End of remote script.
 '@
 $remotePreflight | ssh sirui-server bash -s
 if ($LASTEXITCODE -ne 0) { throw 'Server preflight failed; stop' }
@@ -260,12 +261,13 @@ free -h
 df -h /home/wenjie/hdd-store/outputs/sirui /home/wenjie/hdd-store/scratch/sirui
 findmnt -T /home/wenjie/hdd-store/scratch/sirui
 findmnt -T /tmp
+# End of remote script.
 '@
 $remoteDeploy.Replace('__EXPECTED_REVISION__', $expectedRevision) | ssh sirui-server bash -s
 if ($LASTEXITCODE -ne 0) { throw 'Exact revision deployment failed; stop' }
 ```
 
-禁止把包含Bash `$变量`、`$!`、`$(...)`的脚本放在PowerShell双引号。若使用Bash heredoc生成launcher，先确保远程输入的换行是LF；不要让PowerShell追加的CR使结束标记失效。
+禁止把包含Bash `$变量`、`$!`、`$(...)`的脚本放在PowerShell双引号。保留here-string末尾的注释行，使PowerShell管道可能追加的CR不附着在最后一条业务命令上。若使用Bash heredoc生成launcher，先确保远程输入的换行是LF，且结束标记后另有注释行；不要让CR使结束标记失效。
 
 ### 5.2 launcher与输出接口
 
