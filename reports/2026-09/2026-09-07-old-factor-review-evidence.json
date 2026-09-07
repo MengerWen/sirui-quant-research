@@ -1,0 +1,97 @@
+{
+  "run_root": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/calibration-nine-l1regime200-d4ab0ca-r01",
+  "bundle_sha256": "9f0119581be06c5fbb58c4df72989c55df7e9aafc6fffec0a4d0f585e41eb3e2",
+  "business_revision": "e18dbf8e76fb1bc04960dd715d263a452b387b88",
+  "scope": "L1_market_regime_selected_200_dates",
+  "date_count": 200,
+  "date_file_sha256": "1ec2a1bfb58b51d02d8b3a707dad761ff56c505201bd85d9abec5f7a0b0cbf39",
+  "acceptance": {
+    "bundle_sha256": "9f0119581be06c5fbb58c4df72989c55df7e9aafc6fffec0a4d0f585e41eb3e2",
+    "business_revision": "e18dbf8e76fb1bc04960dd715d263a452b387b88",
+    "calibration_scope": "L1_market_regime_selected_200_dates",
+    "completed_date_count": 200,
+    "failures": [],
+    "guard_exit_code": 0,
+    "guard_manifest": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/calibration-nine-l1regime200-d4ab0ca-r01/guard_manifest-optimized-e18dbf8.json",
+    "guard_report": "/home/wenjie/hdd-store/outputs/sirui/algobench/reports/guard/calibration-nine-l1regime200-e18dbf8-optimized_20260905T081721Z_c4aeedffda094629a0adfb7e10bb33e7.json",
+    "oom": 0,
+    "oom_kill": 0,
+    "parent_oom": 0,
+    "parent_oom_kill": 0,
+    "passed": true,
+    "schema_version": "open5m-structural-calibration-selected-date-acceptance-v1",
+    "scope_memory_peak_bytes": 56677683200,
+    "watchdog_triggered": false
+  },
+  "values": {
+    "f16_priority_scales": {
+      "c_priceprio": 4.328085122666891,
+      "c_queue": 0.57990683016125,
+      "q0": 0.0
+    },
+    "f31_bottleneck_threshold": {
+      "tau_hc": 0.6121891263695717,
+      "telemetry_quantiles": {
+        "p50": 0.3711119264430064,
+        "p90": 0.8092297262327272
+      }
+    },
+    "f40_matching_gates": {
+      "episode_event_gate": 350734,
+      "episode_wall_seconds": 40.92,
+      "merge_rounds": 2,
+      "price_upper_ticks": 93000,
+      "provisional_theta40_L": 1.4426950408889634,
+      "search_event_gate": 62638,
+      "search_wall_seconds": 3.09,
+      "theta40_L": 1.0
+    },
+    "lambda40": {
+      "lambda40": 3.736801981855939E-15,
+      "telemetry_quantiles": {
+        "p01": 3.89754818622972E-63,
+        "p10": 1.6197894194513655E-08
+      }
+    },
+    "lambda42": {
+      "lambda42": 0.009471987289188688,
+      "telemetry_quantiles": {
+        "p01": 5.697119970902444E-06,
+        "p10": 0.033414981227417276
+      }
+    },
+    "lambda_RV": {
+      "lambda_RV": 1280.2277179974044
+    },
+    "p03_depletion_scale": {
+      "theta_D_p03": 11500.0
+    }
+  },
+  "server_head": "567bbb037e5b83065419ce58936f11ef953f93fa",
+  "server_status": "",
+  "inspected_on": "2026-09-07",
+  "local_source_revision": "9a60d105e494284570428b5cbb97ccf24b76fdce",
+  "local_source_hashes": [
+    {
+      "path": "reports/2026-08/2026-08-28-旧因子修改idea.md",
+      "sha256": "f58a35e2446e5448384e44a05cc4f16df3ab3b03458a835a6dfd9898122cb04d"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_structural_calibration.py",
+      "sha256": "408545e690e73cc58b2a9741ac601a8f3c0ef054fae0460aa69e57a253128c13"
+    },
+    {
+      "path": "scripts/build_open5m_selected_date_calibration_result.py",
+      "sha256": "4f0fac285946553d439863d9344dfaa2680400454665c684ff507ccde0d6a7c3"
+    },
+    {
+      "path": "scripts/run_open5m_selected_date_calibration.py",
+      "sha256": "067cb65666986b9ee9472efb5c10315686664be01d4a1c16f9d7556fdfbcc9a2"
+    },
+    {
+      "path": "scripts/run_open5m_real_data_calibration.py",
+      "sha256": "b64b7454293c8d6d4f0500deee73feb29953aa6ee1be4a7dd0d210c06b4b9bc3"
+    }
+  ],
+  "evidence_limit": "Historical runner acceptance and source audit; not current idea-conformance acceptance or a new performance benchmark."
+}
