@@ -64,7 +64,7 @@ def validate_label(shard, *, day, codes, spec, source_identity=None):
 
 def build_labels(panel_root, output_root, *, revision, only_date=None, loader=None,
                  scheduler_factory=None, hot_root=None, extract_workers=2,
-                 compute_workers=12, parser_threads=2):
+                 compute_workers=12, parser_threads=2, preserve_workdir=False):
     ensure_reuse_paths()
     from snapshot.scheduler import DailyScheduler, SchedulerSettings
     from snapshot.query_plan import QueryPlan, append_query_telemetry
@@ -107,7 +107,10 @@ def build_labels(panel_root, output_root, *, revision, only_date=None, loader=No
                     elapsed_seconds=time.perf_counter()-started))
     publish()
     if pending:
-        with tempfile.TemporaryDirectory(prefix="sirui-intraday-", dir=hot_root) as temp:
+        from contextlib import nullcontext
+        temporary = (nullcontext(tempfile.mkdtemp(prefix="sirui-intraday-", dir=hot_root))
+                     if preserve_workdir else tempfile.TemporaryDirectory(prefix="sirui-intraday-", dir=hot_root))
+        with temporary as temp:
             hot = Path(temp)
             if os.name != "nt":
                 fs = subprocess.check_output(["findmnt", "-n", "-T", str(hot), "-o", "FSTYPE"], text=True).strip()

@@ -289,17 +289,20 @@ def _normalize_shanghai_timestamp_series(
     """Use the native datetime64 path before the mixed-object fallback."""
 
     if isinstance(values.dtype, pd.DatetimeTZDtype):
-        return (
+        normalized = (
             pd.to_datetime(values, errors="coerce")
             .dt.tz_convert("Asia/Shanghai")
             .dt.tz_localize(None)
         )
-    if pd.api.types.is_datetime64_dtype(values.dtype):
-        return pd.to_datetime(values, errors="coerce")
-    return pd.to_datetime(
-        values.map(_shanghai_wall_timestamp),
-        errors="coerce",
-    )
+    elif pd.api.types.is_datetime64_dtype(values.dtype):
+        normalized = pd.to_datetime(values, errors="coerce")
+    else:
+        normalized = pd.to_datetime(
+            values.map(_shanghai_wall_timestamp), errors="coerce",
+        )
+    # Label timestamp validity is independent of pandas' inferred time unit.
+    in_ns_range = normalized.between(pd.Timestamp.min, pd.Timestamp.max)
+    return normalized.where(in_ns_range).astype("datetime64[ns]")
 
 
 def _shanghai_wall_timestamp(value: object) -> pd.Timestamp:
