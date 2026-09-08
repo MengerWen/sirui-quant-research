@@ -23,3 +23,13 @@ F40 各依赖阶段分别使用独立进程池。完成日级任务后关闭该�
 本地 F40、支持复用和 selected-date 调度共 19 项回归通过。阶段生命周期测试确认跨日归约开始前 worker 已退出，四个依赖阶段各自建立进程池；已有 receipt 再次加载得到相同定标结果。归档字节、篡改拒绝、精确匹配与成本支持差分回归通过。CLI `--help` 已确认新增资源参数。
 
 数学合同和依赖身份未变，200 日日包、全部 episode/搜索门/成本支持以及 65 日完整匹配 receipt 可以在正式 resume 校验后复用，保留原来源。未完成匹配日重新计算，正式参数发布和最终验收仍未完成。不运行全时期完整因子计算。
+
+## R16 执行身份
+
+业务 revision 为 `6cbeb48adaf183658fe4a2eff564b2477f0ea83f`，部署时本地 HEAD、origin/main 和服务器 HEAD 一致。部署前 GitHub 认证通过，checkout clean，全部旧业务、guard、launcher 和准备进程均已退出；按 fetch、switch main、pull --ff-only 部署后确认精确 HEAD。
+
+RUN_ROOT：`/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16`。scratch：`/home/wenjie/hdd-store/scratch/sirui/frozen-parameters-200-6cbeb48-r16`。JIT：`/tmp/sirui-frozen-parameters-200-6cbeb48-r16/numba`。
+
+准备 PID 为 2077003，launcher PID 为 2083634。准备阶段复制 R15 结果并逐文件回验原封存哈希；launcher 等待成功标记，核验 `passed` 后进入正式 resume。等待上限 7200 秒，准备失败不会进入业务。准备日志和进度为 `prepare.log`、`prepare_progress.json`，复制证明为 `reuse_copy_validation.json`，正式运行使用 `launcher.log`、`formal.log`、`progress.json`、`guard_manifest.json`、`result.json`。
+
+心跳 `200` 已切换至 R16，继续每 30 分钟检查。当前正在准备结果数据，尚无 R16 正式业务验收结果；R14、R15 原始记录保留。
