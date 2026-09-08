@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Seal results only after launcher and guarded scopes have exited."""
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'因子/algobench/src'))
+from algobench.depth_match_run import atomic_json,read_json,file_hash,exact_checkout,utc_now
+from validate_open5m_depth_match_run import validate
+
+
+def load_guard(pointer):
+    text=Path(pointer).read_text(encoding='utf-8').strip()
+    path=Path(pointer) if text.startswith('{') else Path(text)
+    guard=read_json(path)
+    if not guard.get('end_ts') or guard.get('exit_code') is None:
+        raise ValueError('guard is not finalized')
+    return guard,path
+
+
+def guard_correct(guard):
+    return (guard.get('mode')=='systemd' and guard.get('exit_code')==0
+        and guard.get('memory_max')=='100G' and not guard.get('guard_error')
+        and not guard.get('killed_by_guard') and guard.get('scope_empty_after_cleanup') is not False
+        and not guard.get('watchdog',{}).get('triggered')
+        and all(guard.get('scope',{}).get('events_delta',{}).get(k,0)==0 for k in ('oom','oom_kill','high','max')))
+
+
+def seal(root,result):
+    root=Path(root)
+    if (root/'RUN_SEAL.json').exists(): raise FileExistsError('sealed run is immutable')
+    atomic_json(root/'DM_RESULT.json',result)
+    entries={}
+    for path in sorted(root.rglob('*')):
+        if path.is_symlink(): raise ValueError('symlink cannot be sealed')
+        if path.is_file() and path.relative_to(root).as_posix() not in ('evidence/SHA256SUMS','RUN_SEAL.json'):
+            entries[path.relative_to(root).as_posix()]=file_hash(path)
+    sums=root/'evidence/SHA256SUMS';sums.parent.mkdir(exist_ok=True)
+    sums.write_text(''.join(f'{h}  {name}\n' for name,h in entries.items()),encoding='utf-8',newline='\n')
+    if any(file_hash(root/name)!=h for name,h in entries.items()): raise ValueError('evidence changed during sealing')
+    atomic_json(root/'RUN_SEAL.json',dict(sealed_at=utc_now(),result_hash=file_hash(root/'DM_RESULT.json'),
+        inventory_hash=file_hash(sums),file_count=len(entries),status=result['status']))
+
+
+def finalize(args):
+    root=args.run_root
+    if (root/'RUN_SEAL.json').exists(): raise FileExistsError('sealed run')
+    exact_checkout(args.expected_revision)
+    import psutil
+    pid=int((root/'launcher.pid').read_text().strip())
+    if psutil.pid_exists(pid) and psutil.Process(pid).status()!=psutil.STATUS_ZOMBIE:
+        raise ValueError('launcher is still alive')
+    guards={};checks={};evidence={}
+    names=['guard_manifest.json'] if (root/'guard_manifest.json').exists() else [f'{s}_guard_manifest.json' for s in ('panel','labels','evaluation','report')]
+    for name in names:
+        guard,path=load_guard(root/name)
+        unit=guard.get('scope_unit')
+        if unit:
+            state=subprocess.run(['systemctl','--user','show',unit,'--property=ActiveState','--value'],capture_output=True,text=True)
+            if state.stdout.strip() not in ('inactive','failed','') or (state.returncode!=0 and 'not found' not in state.stderr.lower() and 'could not be found' not in state.stderr.lower()):
+                raise ValueError('guard scope is active')
+        else:
+            raise ValueError('guard scope identity is missing')
+        if guard.get('git_revision')!=args.expected_revision: raise ValueError('guard revision differs')
+        guards[name]=guard;checks[name]=guard_correct(guard)
+        evidence[name]=dict(source=str(path),sha256=file_hash(path))
+    atomic_json(root/'guard_finalized.json',dict(guards=guards,source_evidence=evidence))
+    error=None
+    try: validation=validate(root,args.expected_revision)
+    except Exception as exc:
+        validation={'status':'failed'};error=f'{type(exc).__name__}: {exc}'
+    gate=read_json(root/'PERFORMANCE_GATE.json') if (root/'PERFORMANCE_GATE.json').exists() else None
+    business=validation['status']=='complete'
+    correct=business and all(checks.values())
+    status=(gate['status'] if gate else 'accepted') if correct else ('correctness_failed' if business else 'business_failed')
+    contract=read_json(root/'launcher_contract.json')
+    hot=Path(contract['HOT_ROOT'])
+    orphan=[dict(path=str(p),bytes=p.stat().st_size) for p in hot.rglob('*') if p.is_file()]
+    atomic_json(root/'orphan_inventory.json',dict(scratch_root=str(hot),files=orphan,deleted=False))
+    cache_files={str(p.relative_to(hot)):file_hash(p) for p in (hot/'numba').rglob('*') if p.is_file()}
+    atomic_json(root/'cache_artifact_hashes.json',cache_files)
+    launcher_exit=int((root/'launcher_exit_code.txt').read_text().strip())
+    if launcher_exit!=0:
+        correct=False;status='business_failed'
+    result=dict(schema_version='depth-match-result-v1',revision=args.expected_revision,status=status,
+        business_complete=business,correctness_passed=correct,performance_passed=gate['performance_passed'] if gate else None,
+        approval_status='awaiting_human_approval' if gate and correct and gate['performance_passed'] else 'not_eligible' if gate else 'approved',
+        validation_error=error,guard_checks=checks,gate=gate,resource_usage={k:g['resource_usage'] for k,g in guards.items()},
+        launcher_exited=True,launcher_exit_code=launcher_exit,checkout_clean=True,checked_at=utc_now(),paths=contract,cross_account_sync='not_requested')
+    seal(root,result)
+    return result
+
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--run-root',type=Path,required=True)
+    p.add_argument('--expected-revision',required=True)
+    print(finalize(p.parse_args()))

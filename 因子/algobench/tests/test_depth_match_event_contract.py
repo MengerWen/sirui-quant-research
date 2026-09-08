@@ -90,3 +90,35 @@ def test_two_channels_do_not_invent_book_or_adjacent_order():
     assert len(p) == 2
     assert p.A.eq(-1).all()
     assert p.order_key.nunique() == 2
+
+
+def test_random_valid_events_match_known_book_and_execution_reference():
+    rng=np.random.default_rng(713)
+    rows=book();expected=[];seq=4;oid=4
+    depth=200
+    for i in range(80):
+        clock=pd.Timestamp(f'{DAY} 09:30')+pd.Timedelta(milliseconds=i*500)
+        q=depth
+        rows.append(event(seq,str(clock.time()),order_id=oid,side='B',ord_type='L',price_tick=101,qty=q))
+        rows.append(event(seq+1,str((clock+pd.Timedelta(milliseconds=1)).time()),'trade',bid_id=oid,
+                          ask_id=2 if i==0 else oid-1,price_tick=101,qty=q))
+        expected.append((q,depth,300,101,102,1))
+        depth=int(rng.choice([100,199,200,350,10000]))
+        rows.append(event(seq+2,str((clock+pd.Timedelta(milliseconds=2)).time()),order_id=oid+1,
+                          side='S',ord_type='L',price_tick=101,qty=depth))
+        seq+=3;oid+=2
+    p=project_depth_match_events(pd.DataFrame(rows))
+    observed=p.loc[p.side.eq(1),['Q','D1','D2','p1','p2','E']]
+    np.testing.assert_array_equal(observed.to_numpy(),np.array(expected))
+
+
+def test_factor_cutoff_invariance_includes_denominator_and_unknown_counts():
+    from algobench.depth_match_factors import aggregate_depth_match
+    rows=book()+[event(4,'09:34:59.950',order_id=4,side='B',ord_type='L',price_tick=101,qty=300),
+                 event(5,'09:34:59.960','trade',bid_id=4,ask_id=2,price_tick=101,qty=200)]
+    before=aggregate_depth_match(project_depth_match_events(pd.DataFrame(rows)))
+    after=aggregate_depth_match(project_depth_match_events(pd.DataFrame(rows+[
+        event(6,'09:35:00','cancel',order_id=4,qty=100),
+        event(7,'09:35:00.100',order_id=7,side='S',ord_type='L',price_tick=101,qty=100)])))
+    for left,right in zip(before,after):
+        pd.testing.assert_series_equal(pd.Series(left),pd.Series(right))

@@ -5,11 +5,29 @@ import numpy as np
 import pandas as pd
 
 from .depth_match_registry import NAMES, depth_match_columns
+from .event_prestate_accel import njit
 
 
 def _and(*conditions):
     a = np.stack(conditions)
     return np.where(np.any(a == 0, axis=0), 0., np.where(np.all(a == 1, axis=0), 1., np.nan))
+
+
+def _adjacent_scan(A,exact,ts,sides,channels,q):
+    previous=np.full(2,-1,np.int64);result=np.zeros(len(A),np.float64)
+    for i in range(len(A)):
+        side=0 if sides[i]==1 else 1;old=previous[side];repeat=0.
+        if old>=0:
+            if channels[old]!=channels[i] or A[old]<0:
+                repeat=np.nan
+            elif ts[i]<ts[old]:raise ValueError('order time reverses')
+            elif ts[i]-ts[old]<=1_000_000_000 and q[i]!=q[old]:repeat=exact[old]
+        result[i]=0. if exact[i]==0 or repeat==0 else exact[i]*repeat
+        if A[i]!=0:previous[side]=i
+    return result
+
+
+_adjacent=njit(cache=True,nogil=True)(_adjacent_scan) if njit else _adjacent_scan
 
 
 def score_depth_match(p: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
@@ -41,23 +59,10 @@ def score_depth_match(p: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
              (p.p1.to_numpy(np.int64) == p.lag_p1.to_numpy(np.int64))).astype(np.int8)
     fresh[~p.lag_observable.to_numpy(bool)] = -1
     s[:,6] = _and(exact,fresh)
-    previous = {}
     ts=p.submit_ns.to_numpy(np.int64); sides=p.side.to_numpy(np.int8)
     channels=p.channel_no.to_numpy(np.int64)
     # Equal timestamps use channel sequence. Uncertain candidates block adjacency.
-    for i in range(len(p)):
-        old=previous.get(int(sides[i]))
-        repeat=0.
-        if old is not None:
-            if channels[old] != channels[i] or A[old] < 0:
-                repeat=np.nan
-            elif ts[i] < ts[old]:
-                raise ValueError('order time reverses')
-            else:
-                repeat=_and(np.array([exact[old]]),np.array([int(ts[i]-ts[old] <= 1_000_000_000 and q[i] != q[old])]))[0]
-        s[i,7]=_and(np.array([exact[i]]),np.array([repeat]))[0]
-        if A[i] != 0:
-            previous[int(sides[i])]=i
+    s[:,7]=_adjacent(A,exact,ts,sides,channels,q)
     second = np.where((d2 > 0) & (p.p2.to_numpy(np.int64) > 0),1,-1)
     s[:,8]=_and(A,R2,second,(q == d+d2).astype(np.int8))
     s[:,9]=_and(A,(q>d).astype(np.int8),B1,E,excess)
