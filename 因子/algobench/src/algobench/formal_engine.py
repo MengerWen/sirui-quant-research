@@ -1700,7 +1700,6 @@ def _prepare_direct_pair_inputs(
         cancels=cancels,
         child_csr=csr,
     )
-    lifecycle.attrs["_prepared_pair_candidate_inputs"] = prepared
     return lifecycle, prepared
 
 
@@ -1801,6 +1800,7 @@ def build_shared_artifacts(
     identity: dict[str, str] = {}
     replay_result: FormalEventReplayResult | None = None
     pair_stock_context: object | None = None
+    direct_pair_inputs: PreparedPairCandidateInputs | None = None
 
     def resolved_quote_metadata() -> QuoteTickMetadata:
         value = quote_tick_metadata or resolve_quote_tick_metadata(
@@ -1844,12 +1844,13 @@ def build_shared_artifacts(
         return value
 
     def build_lifecycle(graph: ArtifactGraph) -> pd.DataFrame:
+        nonlocal direct_pair_inputs
         if prepared_pair_lifecycle is not None:
             graph.get(Artifact.PRESTATE)
             value = prepared_pair_lifecycle
         elif pair_direct_preparation:
             started = time.perf_counter()
-            value, _ = _prepare_direct_pair_inputs(
+            value, direct_pair_inputs = _prepare_direct_pair_inputs(
                 windows,
                 graph.get(Artifact.PRESTATE),
             )
@@ -1991,7 +1992,7 @@ def build_shared_artifacts(
             cancel_shard_count=pair_cancel_shard_count,
             cancel_shard_mode=pair_cancel_shard_mode,
             prepared_inputs=(
-                lifecycle.attrs.get("_prepared_pair_candidate_inputs")
+                direct_pair_inputs
                 if pair_direct_preparation
                 else None
             ),

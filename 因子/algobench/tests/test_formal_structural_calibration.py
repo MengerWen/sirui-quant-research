@@ -332,6 +332,25 @@ def test_ragged_window_pairs_split_one_large_interval() -> None:
     )
 
 
+@pytest.mark.parametrize("limit", [1, 7, 23, 250000])
+def test_ragged_batches_match_ordered_interval_oracle(limit):
+    rng = np.random.default_rng(20260908)
+    for size in [0, 1, 71]:
+        starts = rng.integers(-50, 200, size, dtype=np.int64)
+        stops = starts + rng.integers(0, 40, size, dtype=np.int64)
+        expected = [(i, j) for i, (a, b) in enumerate(zip(starts, stops)) for j in range(a, b)]
+        batches = list(_ragged_window_pairs(starts, stops, max_pairs=limit))
+        assert len(batches) == (len(expected) + limit - 1) // limit
+        for k, (episodes, orders) in enumerate(batches):
+            assert list(zip(episodes, orders)) == expected[k * limit:(k + 1) * limit]
+
+
+@pytest.mark.parametrize("starts,stops,limit", [([0], [1], 0), ([0], [-1], 5), ([0, 1], [1], 5), ([[0]], [[1]], 5)])
+def test_ragged_batches_reject_invalid_intervals(starts, stops, limit):
+    with pytest.raises(ValueError):
+        list(_ragged_window_pairs(starts, stops, max_pairs=limit))
+
+
 def test_f40_candidate_anchors_preserve_episode_order_across_sides() -> None:
     base = pd.Timestamp("2026-04-22 09:30:00")
     episodes = pd.DataFrame(

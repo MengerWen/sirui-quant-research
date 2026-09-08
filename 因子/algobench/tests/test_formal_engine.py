@@ -561,7 +561,13 @@ def test_prepared_pair_lifecycle_preserves_exact_candidates(monkeypatch):
         reused.pair_candidates.close(remove_owned_staging=True)
 
 
-def test_direct_pair_preparation_preserves_exact_candidates():
+def test_direct_pair_preparation_preserves_exact_candidates(monkeypatch):
+    from algobench.formal_engine import PreparedPairCandidateInputs
+
+    def reject_copy(self, memo):
+        raise AssertionError("prepared arrays must remain owned by the artifact graph")
+
+    monkeypatch.setattr(PreparedPairCandidateInputs, "__deepcopy__", reject_copy, raising=False)
     events = canonicalize_event_block(_synthetic_events())
     reference = build_shared_artifacts(
         events,

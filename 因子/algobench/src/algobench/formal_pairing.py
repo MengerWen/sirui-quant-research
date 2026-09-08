@@ -1466,6 +1466,8 @@ class _OrderGroup:
     canonical_positions: np.ndarray
     seq_sorted_positions: np.ndarray | None
     time_sorted_positions: np.ndarray
+    time_values: np.ndarray
+    seq_values: np.ndarray | None
     seq_order_is_canonical: bool
     time_order_is_canonical: bool
 
@@ -1489,7 +1491,7 @@ class _GroupedOrderIndex:
         if group is None:
             return np.empty(0, dtype=np.int64)
         time_positions = group.time_sorted_positions
-        time_values = orders.submit_ts_ns[time_positions]
+        time_values = group.time_values
         time_left = int(
             np.searchsorted(
                 time_values,
@@ -1511,7 +1513,7 @@ class _GroupedOrderIndex:
             seq_positions = group.seq_sorted_positions
             if seq_positions is None:
                 raise RuntimeError("event-bounded order group lacks a seq index")
-            seq_values = orders.submit_seq[seq_positions]
+            seq_values = group.seq_values
             seq_left = int(
                 np.searchsorted(
                     seq_values,
@@ -1597,10 +1599,17 @@ def _build_grouped_order_index(
         time_sorted_positions = positions[
             np.argsort(orders.submit_ts_ns[positions], kind="stable")
         ]
+        time_values = orders.submit_ts_ns[time_sorted_positions]
+        time_values.setflags(write=False)
+        seq_values = orders.submit_seq[seq_sorted_positions] if seq_sorted_positions is not None else None
+        if seq_values is not None:
+            seq_values.setflags(write=False)
         groups[key] = _OrderGroup(
             canonical_positions=positions,
             seq_sorted_positions=seq_sorted_positions,
             time_sorted_positions=time_sorted_positions,
+            time_values=time_values,
+            seq_values=seq_values,
             seq_order_is_canonical=(
                 seq_sorted_positions is None
                 or np.array_equal(seq_sorted_positions, positions)

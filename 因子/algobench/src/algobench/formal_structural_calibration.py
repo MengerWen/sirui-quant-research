@@ -677,18 +677,16 @@ def _ragged_window_pairs(
     if np.any(counts < 0):
         raise ValueError("window stop cannot precede its start")
     cumulative = np.cumsum(counts, dtype=np.int64)
+    preceding = np.r_[np.int64(0), cumulative[:-1]]
     total = int(cumulative[-1]) if len(cumulative) else 0
     for begin in range(0, total, max_pairs):
         end = min(begin + max_pairs, total)
-        flat_positions = np.arange(begin, end, dtype=np.int64)
-        episode_positions = np.searchsorted(
-            cumulative, flat_positions, side="right"
-        ).astype(np.int64, copy=False)
-        preceding = np.zeros(len(flat_positions), dtype=np.int64)
-        has_preceding = episode_positions > 0
-        preceding[has_preceding] = cumulative[episode_positions[has_preceding] - 1]
-        order_positions = (
-            starts[episode_positions] + flat_positions - preceding
+        first = int(np.searchsorted(cumulative, begin, side="right"))
+        last = int(np.searchsorted(cumulative, end - 1, side="right")) + 1
+        lengths = np.minimum(cumulative[first:last], end) - np.maximum(preceding[first:last], begin)
+        episode_positions = np.repeat(np.arange(first, last, dtype=np.int64), lengths)
+        order_positions = np.arange(begin, end, dtype=np.int64) + np.repeat(
+            starts[first:last] - preceding[first:last], lengths
         )
         yield episode_positions, order_positions
 
