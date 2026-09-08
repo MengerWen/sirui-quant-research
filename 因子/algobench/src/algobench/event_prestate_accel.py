@@ -1417,16 +1417,10 @@ def _materialize(
         ]
 
     def nullable_int(values: np.ndarray) -> pd.arrays.IntegerArray:
-        return pd.array(
-            [pd.NA if int(value) == _NA_INT else int(value) for value in values],
-            dtype="Int64",
-        )
+        return pd.arrays.IntegerArray(values.copy(), values == _NA_INT)
 
     def nullable_bool(values: np.ndarray) -> pd.arrays.BooleanArray:
-        return pd.array(
-            [pd.NA if int(value) < 0 else bool(value) for value in values],
-            dtype="boolean",
-        )
+        return pd.arrays.BooleanArray(values.astype(bool), values < 0)
 
     factories = {
         "date": lambda: [day] * row_count,

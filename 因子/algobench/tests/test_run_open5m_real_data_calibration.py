@@ -240,6 +240,47 @@ def test_scratch_orphans_are_reported_not_silently_accepted(tmp_path: Path) -> N
     assert inventory["orphan_files"] == ["orphan.bin"]
 
 
+def test_pack_validation_reuses_only_verified_content_and_checks_current_bindings(tmp_path, monkeypatch):
+    runner = _load()
+    identity = dict(business_revision="a" * 40, calculation_contract_hash="b" * 64,
+        config_hash="c" * 64, universe_hash="d" * 64, input_fingerprint="e" * 64,
+        statistics_schema_version=STATISTICS_SCHEMA_VERSION)
+    pack = runner.merge_worker_payloads([_payload("000001")], day="2026-04-22",
+        identity=identity, expected_stock_days=1, no_evidence_codes=())
+    paths = runner.commit_day_pack(pack, output_root=tmp_path / "out", scratch_root=tmp_path / "scratch")
+    receipt = json.loads(paths.receipt_path.read_text())
+    expected = {key: receipt[key] for key in runner.RESUME_IDENTITY_FIELDS}
+    read = runner._read_day_pack_arrow
+    reads = []
+    def counted(path, *, materialize):
+        reads.append(materialize)
+        return read(path, materialize=materialize)
+    monkeypatch.setattr(runner, "_read_day_pack_arrow", counted)
+    def load(**overrides):
+        return runner.load_reusable_day_pack(paths.pack_path, paths.receipt_path,
+            expected_identity={**expected, **overrides}, materialize=False)
+    first = load()
+    assert first is not None
+    first["universe_hash"] = "modified by caller"
+    receipt["input_receipt_sha256"] = "f" * 64
+    paths.receipt_path.write_text(json.dumps(receipt))
+    assert load()["universe_hash"] == expected["universe_hash"]
+    assert reads == [False]
+    assert load(universe_hash="bad") is None
+    receipt["universe_hash"] = "bad"
+    paths.receipt_path.write_text(json.dumps(receipt))
+    assert load() is None
+    receipt["universe_hash"] = expected["universe_hash"]
+    original = paths.pack_path.read_bytes()
+    paths.pack_path.write_bytes(original[:len(original) // 2])
+    paths.receipt_path.write_text(json.dumps(receipt))
+    assert load() is None
+    receipt["pack_sha256"] = runner._sha256_file(paths.pack_path)
+    paths.receipt_path.write_text(json.dumps(receipt))
+    assert load() is None
+    assert len(reads) == 2
+
+
 def test_completed_scheduler_checkpoint_is_removed_without_touching_other_files(
     tmp_path: Path,
 ) -> None:

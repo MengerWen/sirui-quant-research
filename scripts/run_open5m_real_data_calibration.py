@@ -413,6 +413,9 @@ def commit_day_pack(
     return paths
 
 
+_VERIFIED_DAY_PACK_METADATA: dict[str, str] = {}
+
+
 def load_reusable_day_pack(
     pack_path: Path,
     receipt_path: Path,
@@ -424,9 +427,22 @@ def load_reusable_day_pack(
         receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
         if receipt.get("schema_version") != RECEIPT_SCHEMA_VERSION:
             return None
-        if _sha256_file(pack_path) != receipt.get("pack_sha256"):
+        digest = _sha256_file(pack_path)
+        if digest != receipt.get("pack_sha256"):
             return None
-        pack = _read_day_pack_arrow(pack_path, materialize=materialize)
+        cached = None if materialize else _VERIFIED_DAY_PACK_METADATA.get(digest)
+        if cached is None:
+            pack = _read_day_pack_arrow(pack_path, materialize=materialize)
+            if _sha256_file(pack_path) != digest:
+                return None
+            if not materialize:
+                # Reuse semantics only after reading the actual bytes on every call.
+                # The process-local cache never certifies a path or an old receipt.
+                if len(_VERIFIED_DAY_PACK_METADATA) >= 8:
+                    _VERIFIED_DAY_PACK_METADATA.pop(next(iter(_VERIFIED_DAY_PACK_METADATA)))
+                _VERIFIED_DAY_PACK_METADATA[digest] = json.dumps(pack)
+        else:
+            pack = json.loads(cached)
         if any(receipt.get(key) != value for key, value in expected_identity.items()):
             return None
         if any(pack.get(key) != value for key, value in expected_identity.items()):
@@ -840,6 +856,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         progress_hot_path=hot_root / "progress.jsonl",
         progress_checkpoint_interval_seconds=30.0,
     )
+    scheduler_run_seconds = time.perf_counter() - scheduler_started
+    archive_started = time.perf_counter()
     cleanup_completed_scheduler_checkpoint(args.scratch_root)
     f40_archive = None
     if section.get("f40_staged_calibration"):
@@ -850,6 +868,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         raise RuntimeError("scheduler left hot progress files behind")
     hot_root.rmdir()
     scheduler_seconds = time.perf_counter() - scheduler_started
+    archive_seconds = time.perf_counter() - archive_started
     available, absent = partition_tasks(run.tasks, expected_codes_by_date={args.date: codes})
     payloads = [task.payload for task in available[args.date]]
     if any(not isinstance(payload, Mapping) for payload in payloads):
@@ -867,7 +886,11 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     pack["kernel_source"] = kernel_identity
     if reuse_root is not None:
         reuse_depth_day_supports(pack, reuse_root)
+    support_merge_seconds = time.perf_counter() - merge_started
+    publish_started = time.perf_counter()
     paths = commit_day_pack(pack, output_root=daily_output_root, scratch_root=args.scratch_root)
+    pack_publish_seconds = time.perf_counter() - publish_started
+    facts_validation_started = time.perf_counter()
     if section.get("f40_staged_calibration"):
         sources = [row["f40_source"] for row in payloads]
         if any(source is None for source in sources):
@@ -884,6 +907,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         source_receipt["f40_sources_sha256"] = _sha256_file(paths.pack_path.parent / "f40_sources.json")
         atomic_write_json(paths.receipt_path, source_receipt)
     merge_write_seconds = time.perf_counter() - merge_started
+    facts_validation_seconds = time.perf_counter() - facts_validation_started
+    pack_validation_started = time.perf_counter()
     receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
     if load_reusable_day_pack(
         paths.pack_path,
@@ -892,6 +917,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         materialize=False,
     ) is None:
         raise RuntimeError("day pack reread verification failed")
+    pack_validation_seconds = time.perf_counter() - pack_validation_started
     manifest = {
         "schema_version": "open5m-structural-calibration-daily-manifest-v2",
         "dates": [args.date],
@@ -941,6 +967,12 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         "no_evidence_stock_days": len(absent[args.date]),
         "rows": pack["rows"],
         "stage_telemetry": {
+            "scheduler_run_seconds": scheduler_run_seconds,
+            "facts_archive_and_scheduler_cleanup_seconds": archive_seconds,
+            "support_merge_seconds": support_merge_seconds,
+            "pack_publish_seconds": pack_publish_seconds,
+            "facts_manifest_and_validation_seconds": facts_validation_seconds,
+            "pack_validation_seconds": pack_validation_seconds,
             "setup_and_metadata_seconds": setup_seconds,
             "source_read_and_scheduler_seconds": scheduler_seconds,
             "replay_kernel_compile_seconds": replay_kernel_compile_seconds,
