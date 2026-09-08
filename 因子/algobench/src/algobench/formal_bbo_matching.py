@@ -74,6 +74,7 @@ class BboResponseCollector:
         positions = np.flatnonzero(valid)
         old = self.orders.iloc[locations[positions]]
         submit_seq, submit_ts, terminal_ts = _number(old, "submit_seq"), _ns(old["submit_ts"]), _ns(old["terminal_ts"])
+        terminal_seq = _number(old, "terminal_seq") if "terminal_seq" in old else np.full(len(old), np.nan)
         old_price = _number(old, "submit_price_tick")
         is_limit = old["ord_type"].astype(str).to_numpy() == "L"
         buy = np.asarray(a("side"))[positions] == "B"
@@ -97,6 +98,7 @@ class BboResponseCollector:
             eligible = (is_own == self.own) & is_limit[edge] & passive & (old_price[edge] > 0)
             eligible &= (submit_seq[edge] < self.seq[event]) & (self.seq[event] < action_seq[edge])
             eligible &= (submit_ts[edge] < self.ts[event]) & (self.ts[event] <= terminal_ts[edge])
+            eligible &= (~np.isfinite(terminal_seq[edge])) | (self.seq[event] <= terminal_seq[edge])
             eligible &= (submit_ts[edge] != np.iinfo(np.int64).min)
             edge, event = edge[eligible], event[eligible]
             sign = np.where(buy[edge], 1, -1)

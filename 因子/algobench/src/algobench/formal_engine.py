@@ -1666,6 +1666,16 @@ def _prepare_direct_pair_inputs(
         },
         columns=PAIR_LIFECYCLE_COLUMNS,
     )
+    terminal_positions = np.full(len(orders), len(child_seq), dtype=np.int64)
+    exhausted = cumulative_consumed >= orders.submit_qty[child_order_positions]
+    np.minimum.at(terminal_positions, child_order_positions[exhausted], np.flatnonzero(exhausted))
+    closed = terminal_positions < len(child_seq)
+    terminal_times = np.full(len(orders), (pd.Timestamp(orders.date) + pd.Timedelta(hours=windows.window_spec.evidence_end_exclusive.hour, minutes=windows.window_spec.evidence_end_exclusive.minute, seconds=windows.window_spec.evidence_end_exclusive.second)).to_datetime64().astype("datetime64[ns]"), dtype="datetime64[ns]")
+    terminal_sequences = np.full(len(orders), np.nan)
+    terminal_times[closed] = child_ts_ns[terminal_positions[closed]].astype("datetime64[ns]")
+    terminal_sequences[closed] = child_seq[terminal_positions[closed]]
+    lifecycle["terminal_ts"] = terminal_times
+    lifecycle["terminal_seq"] = terminal_sequences
     lifecycle["amount_reference_price_tick_pre"] = pd.array(
         lifecycle["amount_reference_price_tick_pre"], dtype="Int64"
     )
@@ -1893,6 +1903,11 @@ def build_shared_artifacts(
             sink for sink in pair_candidate_sinks if isinstance(sink, PairReducerSink)
         )
         if reduction_sinks:
+            if "terminal_ts" not in lifecycle and any(sink.plan.bbo_specs for sink in reduction_sinks):
+                full_lifecycle = build_formal_lifecycle(windows, event_prestate=event_prestate).set_index("order_id")
+                lifecycle = lifecycle.copy()
+                lifecycle["terminal_ts"] = lifecycle.order_id.map(full_lifecycle.terminal_ts)
+                lifecycle["terminal_seq"] = lifecycle.order_id.map(full_lifecycle.terminal_seq)
             impact_logics = {
                 "best_quote_response",
                 "depletion_or_large_trade_response",

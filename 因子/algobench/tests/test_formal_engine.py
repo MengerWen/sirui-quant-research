@@ -581,9 +581,14 @@ def test_direct_pair_preparation_preserves_exact_candidates():
     try:
         pd.testing.assert_frame_equal(
             reference.lifecycle.drop(columns=["trade_events", "cancel_events"]),
-            direct.lifecycle.drop(columns=["trade_events", "cancel_events"]),
+            direct.lifecycle.drop(columns=["trade_events", "cancel_events", "terminal_ts", "terminal_seq"]),
             check_exact=True,
         )
+        from algobench.formal_lifecycle import build_formal_lifecycle
+        from algobench.event_windows import split_event_windows
+        full = build_formal_lifecycle(split_event_windows(events))
+        pd.testing.assert_series_equal(pd.to_datetime(direct.lifecycle.terminal_ts).astype("datetime64[ns]"),
+            pd.to_datetime(full.terminal_ts).astype("datetime64[ns]"), check_exact=True)
         assert direct.lifecycle["trade_events"].isna().all()
         assert direct.lifecycle["cancel_events"].isna().all()
         pd.testing.assert_frame_equal(
@@ -626,7 +631,8 @@ def test_direct_pair_preparation_supports_structural_reducer():
     try:
         reduction = artifacts.pair_candidates._pair_reduction_result
         assert reduction is not None
-        assert len(reduction.local_best) == 1
+        assert len(reduction.local_best) == 2
+        assert len(reduction.bbo_results) == 2
         assert not next(iter(reduction.local_best.values())).empty
     finally:
         artifacts.pair_candidates.close(remove_owned_staging=True)
@@ -635,7 +641,7 @@ def test_direct_pair_preparation_supports_structural_reducer():
 def test_direct_pair_preparation_preserves_structural_supports():
     from dataclasses import replace
 
-    from algobench.formal_impacts import build_f42_bbo_impacts
+    from algobench.formal_impacts import build_market_impacts
     from algobench.formal_real_data_calibration import (
         _structural_pair_execution_plan,
         _structural_pair_reducer_sink,
@@ -671,7 +677,7 @@ def test_direct_pair_preparation_preserves_structural_supports():
         )
         artifacts = replace(
             artifacts,
-            market_impacts=build_f42_bbo_impacts(
+            market_impacts=build_market_impacts(
                 artifacts.event_prestate
             ),
         )
