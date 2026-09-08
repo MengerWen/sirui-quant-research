@@ -83,10 +83,16 @@ def standardize_events(
 
 def classify_phase(ts: pd.Series) -> pd.Series:
     values = pd.to_datetime(ts)
-    tod = values.dt.strftime("%H:%M:%S.%f")
+    # Match strftime's local wall clock and microsecond truncation, including
+    # the inclusive morning endpoint; nanoseconds below one microsecond stay
+    # in the same classification bucket.
+    tod = (
+        ((values.dt.hour.astype("float64") * 60 + values.dt.minute) * 60 + values.dt.second)
+        * 1_000_000 + values.dt.microsecond
+    )
     cont = (
-        ((tod >= "09:30:00.000000") & (tod <= "11:30:00.000000"))
-        | ((tod >= "13:00:00.000000") & (tod < "14:57:00.000000"))
+        ((tod >= 34_200_000_000) & (tod <= 41_400_000_000))
+        | ((tod >= 46_800_000_000) & (tod < 53_820_000_000))
     )
     return pd.Series(pd.NA, index=values.index, dtype="object").mask(cont, "cont")
 

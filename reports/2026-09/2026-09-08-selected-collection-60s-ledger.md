@@ -42,6 +42,7 @@ F40 跨日 episode 门、搜索门、成本尺度、一次精确匹配、链长�
 |---|---|---:|---|---|
 | r01 | d8ad6c1ffa83cdba7ef724e6177e873cb10d9c69 | 200.941299059 | 通过 | 未通过 |
 | r02 | 2736dbe0f40e334960ed3ff84b9d49daff069f73 | 131.994688910 | 通过 | 未通过 |
+| r03 | 4c1811a19619326e21bf3aae3a3fee5eb7258d90 | 122.808575274 | 通过 | 未通过 |
 
 r01 根目录：`/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/collect-2026-04-22-d8ad6c1-r01`。采集脚本内部为160.162123989秒，guard资源边界202.409060676秒，外层guard调用206.181459354秒；完整业务口径采用200.941299059秒。guard退出0，结果构建器因性能未通过退出2；无OOM，无残留进程，scratch无孤儿文件。guard峰值22,852,583,424字节，CPU累计1,561.718022秒，平均7.71565核；进程RSS不能替代该cgroup峰值。
 
@@ -56,3 +57,7 @@ r02根目录末段为`collect-2026-04-22-2736dbe-r02`。业务diff存于其`evid
 并行任务提交审阅：e5b18ae新增depth-match注册表/配置，未进入本次调用路径；eb7cf98为`build_event_prestate_with_depth_accelerated`新增默认值保持True的`include_future`选项，本次调用的是独立的`build_event_prestate_accelerated`；7e55702新增独立depth-match因子实现，未进入本次采集。保留这些提交，正式复测继续核对业务字段。
 
 性能门槛尚未验收。
+
+r03根目录末段为`collect-2026-04-22-4c1811a-r03`。17批13,987,883行支持值/权重与r01逐位一致，support descriptors相同，日包元数据及F40事实清单仅business_revision不同；证据见`evidence/business_difference.json`。guard退出0，峰值21,767,892,992字节，CPU累计1,467.096294秒，无OOM或残留进程。调度及事实归档98.029198815秒，归并写入10.223412532秒，子采集110.358220072秒，guard资源123.113382502秒，外层guard124.918909453秒。回放prestate累计311.620 worker秒、事件准备150.788秒、pair评分160.204秒；首批worker仍存在重复JIT开销。
+
+回放内核在POSIX采集业务启动时编译输入只读的通用数组签名，fork worker继承。编译发生在完整业务计时内，每轮仍使用空缓存，阶段计时单列该耗时。时段分类使用本地时钟的整数微秒值进行区间比较，保留上午端点包含规则和亚微秒截断规则，并验证随机时刻、端点、缺失时间和时区与原字符串定义一致。

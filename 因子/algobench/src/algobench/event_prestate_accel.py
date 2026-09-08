@@ -27,6 +27,32 @@ except ImportError:  # pragma: no cover - exercised by the no-Numba test env.
 NUMBA_EVENT_PRESTATE_AVAILABLE = njit is not None
 _NA_INT = np.iinfo(np.int64).min
 
+
+def prepare_event_prestate_kernel() -> None:
+    """Compile the input-only replay signature for inheritance by fork workers.
+
+    This belongs inside business startup. No event replay or support collection
+    is performed, and the normal optional-Numba fallback remains available.
+    """
+    if njit is None:
+        return
+    from numba import types
+
+    def array(dtype):
+        return types.Array(dtype, 1, "A", readonly=True)
+
+    _compiled_replay.compile(
+        (array(types.int8), array(types.boolean), array(types.boolean))
+        + (array(types.int64),) * 8
+        + (array(types.int8),) * 2
+        + (array(types.int64),) * 2
+        + (types.int64,) * 3
+        + (types.boolean,) * 2
+    )
+    # All replay inputs are read-only numerically; accept contiguous and
+    # strided views through this signature instead of specializing per worker.
+    _compiled_replay.disable_compile()
+
 # Scalar output matrix columns.
 (
     _BEST_BID,
