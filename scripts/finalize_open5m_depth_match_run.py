@@ -16,13 +16,18 @@ def compare_panels(previous,current):
     import pandas as pd
     from algobench.depth_match_registry import depth_match_columns
     previous,current=Path(previous),Path(current)
+    configs=[read_json(r/'config.json') for r in (previous,current)]
+    if {k:v for k,v in configs[0].items() if k!='runtime'}!={k:v for k,v in configs[1].items() if k!='runtime'}:
+        raise ValueError('comparison research configuration differs')
+    if any(c['runtime']['memory_max']!='100G' for c in configs):
+        raise ValueError('comparison memory contract differs')
     left=read_json(previous/'panel/run_manifest.json');right=read_json(current/'panel/run_manifest.json')
     if left['dates']!=right['dates']:raise ValueError('comparison dates differ')
     maximum=0.;hashes={};passed=True;counts_exact=True;ties_exact=True
     for day in left['dates']:
         roots=[r/'panel/days'/day for r in (previous,current)]
         identities=[read_json(r/'manifest.json')['identity'] for r in roots]
-        for key in ('codes','input_hash','registry_hash','config_hash','resource_hash'):
+        for key in ('codes','input_hash','registry_hash'):
             if identities[0][key]!=identities[1][key]:raise ValueError(f'comparison input contract differs: {key}')
         for name in ('factors.parquet','diagnostics.parquet'):
             a,b=[pd.read_parquet(r/name).sort_values(['date','code']).reset_index(drop=True) for r in roots]
@@ -39,7 +44,8 @@ def compare_panels(previous,current):
                     ties_exact &= bool(np.array_equal(pd.Series(x).rank().to_numpy(),pd.Series(y).rank().to_numpy(),equal_nan=True))
             for r in roots:hashes[str(r/name)]=file_hash(r/name)
     return dict(passed=passed and counts_exact and ties_exact,max_absolute_difference=maximum,
-        counts_exact=counts_exact,ties_exact=ties_exact,rtol=1e-12,atol=1e-14,input_file_hashes=hashes)
+        counts_exact=counts_exact,ties_exact=ties_exact,rtol=1e-12,atol=1e-14,input_file_hashes=hashes,
+        runtime_before=configs[0]['runtime'],runtime_after=configs[1]['runtime'])
 
 
 def load_guard(pointer):

@@ -275,8 +275,9 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
         lag_two_sided=(cp[:,0]>0)&(cp[:,3]>0)
         lag_ok = (lag >= 0) & known_book[clamped] & (~lag_two_sided | (cp[:,3]>cp[:,0]))
         lag_ok &= valid
+        key_prefix = f'{pd.Timestamp(frame.ts.iloc[0]).date()}:{frame.code.iloc[0]}:{channel}'
         result = pd.DataFrame(dict(
-            order_key=[f'{pd.Timestamp(frame.ts.iloc[0]).date()}:{frame.code.iloc[0]}:{channel}:{i}' for i in action_ids],
+            order_key=[f'{key_prefix}:{i}' for i in action_ids],
             channel_no=channel, seq=sequence, submit_ns=a.ts_ns[pos], side=side, Q=a.qty[pos],
             D1=D1, D2=D2, p1=p1, p2=p2, A=A, R2=R2, B1=B1, E=E[order_indices],
             excess_cancel=excess[order_indices], active_qty=active_qty[order_indices],

@@ -20,7 +20,7 @@ runtime:
   replay_batch_codes: 32
   prefetch_queue_batches: 2
   table_parallelism: 3
-  stream_query_shards_by_table: {order: 2, trade: 2, cancel: 1}
+  stream_query_shards_by_table: {order: 4, trade: 3, cancel: 1}
   parser_backend: pyarrow
   parser_threads_per_query: 1
   worker_internal_threads: 1

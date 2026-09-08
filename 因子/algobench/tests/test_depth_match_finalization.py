@@ -33,6 +33,7 @@ def test_complete_panel_comparison_checks_values_counts_and_ties(tmp_path):
     from algobench.depth_match_registry import depth_match_columns
     day='2026-04-01';roots=[tmp_path/'left',tmp_path/'right']
     for root in roots:
+        atomic_json(root/'config.json',{'parameters':{'grid':100},'runtime':{'memory_max':'100G','shards':2}})
         atomic_json(root/'panel/run_manifest.json',{'dates':[day]})
         directory=root/'panel/days'/day
         atomic_json(directory/'manifest.json',{'identity':dict(codes=['000001','000002'],input_hash='i',registry_hash='r',config_hash='c',resource_hash='p')})
@@ -40,6 +41,11 @@ def test_complete_panel_comparison_checks_values_counts_and_ties(tmp_path):
         p.to_parquet(directory/'factors.parquet',index=False)
         pd.DataFrame([dict(date=day,code=c,N=10,buy_orders=5,sell_orders=5) for c in ('000001','000002')]).to_parquet(directory/'diagnostics.parquet',index=False)
     assert compare_panels(*roots)['passed']
+    atomic_json(roots[1]/'config.json',{'parameters':{'grid':100},'runtime':{'memory_max':'100G','shards':4}})
+    assert compare_panels(*roots)['passed']
+    atomic_json(roots[1]/'config.json',{'parameters':{'grid':200},'runtime':{'memory_max':'100G','shards':4}})
+    with pytest.raises(ValueError,match='research configuration'):compare_panels(*roots)
+    atomic_json(roots[1]/'config.json',{'parameters':{'grid':100},'runtime':{'memory_max':'100G','shards':4}})
     p.loc[0,'dm01_exact_buy']=.2;p.to_parquet(roots[1]/'panel/days'/day/'factors.parquet',index=False)
     result=compare_panels(*roots)
     assert not result['passed']

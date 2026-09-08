@@ -21,6 +21,11 @@ from algobench.depth_match_registry import depth_match_columns, depth_match_cont
 from algobench.depth_match_run import atomic_json, file_hash, exact_checkout, require_approval, validate_dates, commit_day, validate_run, utc_now
 
 _KERNELS_READY=False
+QUERY_COLUMNS = {
+    'order': ('seq','channel_no','code','qty','price','data_time','side','order_id','ord_type'),
+    'trade': ('seq','channel_no','code','qty','price','data_time','bid_id','ask_id'),
+    'cancel': ('seq','channel_no','code','qty','data_time','order_id'),
+}
 
 
 def ensure_worker_kernels():
@@ -90,7 +95,6 @@ def run(args):
     from algobench.config import load_config
     from algobench.formal_reference import load_formal_dates, load_formal_universe
     from snapshot.query_plan import QueryPlan,iter_raw_day_by_code
-    from run_open5m_new_factor_prescreen import PRESCREEN_QUERY_COLUMNS
     exact_checkout(args.expected_revision)
     config=load_depth_match_config(args.config)
     if args.full_history:
@@ -120,7 +124,7 @@ def run(args):
             universe=load_formal_universe(reference,[day]); codes=tuple(sorted(universe.code.astype(str).unique()))
             if not codes or any(len(c)!=6 or c[0] not in '03' for c in codes): raise ValueError('invalid point-in-time XSHE universe')
             plan=QueryPlan.create(day,codes,tables=('order','trade','cancel'),data_time_upper_bound=f'{day} 09:35:00',
-                columns_by_table=PRESCREEN_QUERY_COLUMNS,table_parallelism=runtime['table_parallelism'],order_by_code_only=True,
+                columns_by_table=QUERY_COLUMNS,table_parallelism=runtime['table_parallelism'],order_by_code_only=True,
                 stream_query_shards_by_table=runtime['stream_query_shards_by_table'])
             identity=dict(date=day,codes=list(codes),revision=args.expected_revision,config_hash=config_hash,
                 registry_hash=depth_match_registry_hash(),resource_hash=stable_hash(runtime),universe_hash=stable_hash(codes),
