@@ -10,7 +10,7 @@ import pandas as pd
 import pytest
 
 from algobench.formal_f40_stages import write_f40_source, read_f40_source, collect_f40_stage, match_f40_candidates, score_f40_paths, archive_f40_sources, local_f40_sources
-from algobench.formal_structural_calibration import StructuralCalibrationParameters
+from algobench.formal_structural_calibration import StructuralCalibrationParameters, build_f40_candidates, best_positive_per_anchor
 
 
 def lifecycle_case():
@@ -101,3 +101,20 @@ def test_daily_archive_preserves_source_hash_and_rejects_modified_archive(tmp_pa
     with pytest.raises(ValueError, match="archive hash"):
         with local_f40_sources(tmp_path / "manifest.json", manifest):
             pass
+
+
+def test_reduced_cost_support_and_positive_matching_equal_complete_candidates():
+    rng = np.random.default_rng(728)
+    start = pd.Timestamp("2026-04-22 09:30")
+    episodes = pd.DataFrame({"episode_id": np.arange(50), "order_id": np.arange(50)+1000, "side": "B",
+        "end_ts": start+pd.to_timedelta(np.arange(50)*.05, unit="s"), "end_seq": np.arange(50)*5+1,
+        "price_tick": rng.integers(100, 105, 50)*100., "consumed_qty": rng.integers(1, 10, 50)*100.})
+    orders = pd.DataFrame({"order_id": np.arange(80), "ord_type": "L", "side": "B", "submit_ts": start+pd.to_timedelta(np.arange(80)*.05+.001, unit="s"),
+        "submit_seq": np.arange(80)*5+2, "submit_price_tick": rng.integers(100, 105, 80)*100., "submit_qty": rng.integers(1, 10, 80)*100.})
+    params = StructuralCalibrationParameters(f40_price_upper_ticks=2, f40_search_wall_seconds=1.)
+    full, _ = build_f40_candidates(episodes, orders, params, raw_units_per_tick=100.)
+    best, _ = build_f40_candidates(episodes, orders, params, raw_units_per_tick=100., best_only=True)
+    np.testing.assert_array_equal(best_positive_per_anchor(full, anchor="episode_id", value="W"), best_positive_per_anchor(best, anchor="episode_id", value="W"))
+    compact, _ = build_f40_candidates(episodes, orders, params, raw_units_per_tick=100., minimum_weight=.05)
+    assert compact.attrs["full_candidate_count"] == len(full) and len(compact) < len(full)
+    pd.testing.assert_frame_equal(match_f40_candidates(full, episodes, orders, penalty=.05), match_f40_candidates(compact, episodes, orders, penalty=.05))

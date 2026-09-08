@@ -765,9 +765,13 @@ def build_f40_candidates(
     parameters: StructuralCalibrationParameters,
     *,
     raw_units_per_tick: float = 1.0,
+    minimum_weight: float = 0.0,
+    best_only: bool = False,
 ) -> tuple[pd.DataFrame, Mapping[str, np.ndarray]]:
     if not math.isfinite(raw_units_per_tick) or raw_units_per_tick <= 0:
         raise ValueError("raw_units_per_tick must be positive and finite")
+    if not math.isfinite(minimum_weight) or minimum_weight < 0:
+        raise ValueError("minimum_weight must be nonnegative and finite")
     columns = (
         "episode_id",
         "episode_end_seq",
@@ -778,6 +782,7 @@ def build_f40_candidates(
     chunks: dict[str, list[np.ndarray]] = {column: [] for column in columns}
     independent_matching_slices: list[tuple[int, int]] = []
     candidate_count = 0
+    full_candidate_count = 0
     orders = lifecycle[
         lifecycle["ord_type"].astype(str).str.strip().str.upper().eq("L")
         & pd.to_numeric(lifecycle["submit_price_tick"], errors="coerce").gt(0.0)
@@ -924,6 +929,22 @@ def build_f40_candidates(
                 )
                 / 3.0
             )
+            full_candidate_count += len(weight)
+            if minimum_weight > 0:
+                retained = weight > minimum_weight
+                episode_positions, order_positions = episode_positions[retained], order_positions[retained]
+                submit_sequence, replacement_order_id = submit_sequence[retained], replacement_order_id[retained]
+                weight = weight[retained]
+            if not len(weight):
+                continue
+            if best_only:
+                boundaries = np.r_[0, np.flatnonzero(episode_positions[1:] != episode_positions[:-1])+1]
+                maxima = np.maximum.reduceat(weight, boundaries)
+                best = np.flatnonzero(weight == np.repeat(maxima, np.diff(np.r_[boundaries, len(weight)])))
+                _, first = np.unique(episode_positions[best], return_index=True)
+                selected = best[first]
+                episode_positions, order_positions = episode_positions[selected], order_positions[selected]
+                submit_sequence, replacement_order_id, weight = submit_sequence[selected], replacement_order_id[selected], weight[selected]
             chunks["episode_id"].append(episode_id[episode_positions])
             chunks["episode_end_seq"].append(episode_end_seq[episode_positions])
             chunks["replacement_order_id"].append(replacement_order_id.astype(np.int64))
@@ -940,7 +961,11 @@ def build_f40_candidates(
     }
     chunks.clear()
     candidate_frame = pd.DataFrame(candidate_arrays, columns=columns, copy=False)
+    if best_only and len(candidate_frame):
+        candidate_frame = candidate_frame.sort_values(["episode_id", "W", "replacement_submit_seq", "replacement_order_id"], ascending=[True, False, True, True], kind="stable").drop_duplicates("episode_id").reset_index(drop=True)
+        independent_matching_slices = []
     candidate_frame.attrs["unique_pairs"] = not orders["order_id"].duplicated().any()
+    candidate_frame.attrs["full_candidate_count"] = full_candidate_count
     candidate_frame.attrs["independent_matching_slices"] = tuple(
         independent_matching_slices
     )

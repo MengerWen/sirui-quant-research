@@ -105,10 +105,12 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
     return combined, receipt
 
 
-def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 16, progress_path: Path | None = None):
+def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 16, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None):
     root = output_root.resolve()
     progress = progress_path or root / "progress.json"
-    manifests = _load_sources(root, dates, revision)
+    source_root = (source_root or root).resolve()
+    source_revision = source_revision or revision
+    manifests = _load_sources(source_root, dates, source_revision)
     parameters = StructuralCalibrationParameters()
     rounds = []
     stages = []
@@ -143,6 +145,7 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
                 rounds.append({"round": len(rounds)+1, "theta40_L_input": theta_length, "theta40_L_output": quantiles["theta40_L"], "parameters": asdict(parameters), "daily_receipt_hashes": receipts})
                 theta_length = quantiles["theta40_L"]
     result = {"schema_version": STAGE_SCHEMA, "business_revision": revision, "dates": list(dates), "selected_dates_sha256": dates_sha256,
+              "source_root": str(source_root), "source_business_revision": source_revision,
               "parameters": asdict(parameters), "theta40_L": theta_length, "rounds": rounds, "stages": stages,
               "source_manifest_sha256_by_date": {day: file_sha256(path) for day, (path, _) in manifests.items()}}
     result["content_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()

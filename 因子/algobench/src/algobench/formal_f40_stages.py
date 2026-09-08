@@ -179,20 +179,21 @@ def score_f40_paths(matches: pd.DataFrame, episodes: pd.DataFrame, order_ids: np
         groups.setdefault(find(int(node)), []).append(i)
     evidence = []
     index = pd.Index(order_ids)
+    all_quality = matches.W.to_numpy(dtype=float)
     for positions in groups.values():
-        subset = matches.iloc[positions]
-        if not len(matching_path_lengths(subset, episodes)):
+        sources, targets = source[positions], target[positions]
+        nodes = np.unique(np.r_[sources, targets])
+        if len(positions) != len(nodes)-1 or len(np.unique(sources)) != len(positions) or len(np.unique(targets)) != len(positions):
             continue
-        quality = subset.W.to_numpy(dtype=float)
+        quality = all_quality[positions]
         value = float(np.exp(np.mean(np.log(quality))) * -np.expm1(-len(positions)/theta_length))
-        nodes = np.unique(np.r_[source[positions], target[positions]])
         offsets = index.get_indexer(nodes)
         if (offsets < 0).any():
             raise ValueError("F40 path references an absent lifecycle order")
         scores[offsets] = np.maximum(scores[offsets], value)
         path_id = int(nodes.min())
         for i in positions:
-            evidence.append({"path_id": path_id, "source_order_id": int(source[i]), "replacement_order_id": int(target[i]), "W": float(matches.iloc[i].W), "path_score": value})
+            evidence.append({"path_id": path_id, "source_order_id": int(source[i]), "replacement_order_id": int(target[i]), "W": float(all_quality[i]), "path_score": value})
     return scores, pd.DataFrame(evidence)
 
 
@@ -207,8 +208,9 @@ def collect_f40_stage(task):
         telemetry = {"episodes": len(episodes)}
     else:
         effective = replace(parameters, f40_search_wall_seconds=0.) if stage == "anchor" else parameters
-        candidates, anchors = build_f40_candidates(episodes, orders, effective, raw_units_per_tick=tick)
-        telemetry = {"episodes": len(episodes), "candidates": len(candidates)}
+        candidates, anchors = build_f40_candidates(episodes, orders, effective, raw_units_per_tick=tick,
+            best_only=stage == "cost", minimum_weight=parameters.lambda40 if stage == "match" else 0.)
+        telemetry = {"episodes": len(episodes), "candidates": candidates.attrs["full_candidate_count"], "retained_candidates": len(candidates)}
         if stage == "anchor":
             raw = {"search_wall_seconds": anchors["wall"], "search_event_gate": anchors["event"], "price_upper_ticks": anchors["price"]}
         elif stage == "cost":
