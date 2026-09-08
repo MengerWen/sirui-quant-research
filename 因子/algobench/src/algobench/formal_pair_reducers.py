@@ -27,6 +27,7 @@ from .formal_pairing import (
     filter_candidate_sequence,
     reduce_local_best,
     score_candidate_components,
+    resolve_pair_quantity_contract,
 )
 from .formal_response_engine import (
     ArrayLocalBestPairReducer,
@@ -167,6 +168,7 @@ class PairScoreSignature:
     w_p: float
     quantity_component: str = "best_of_cancelled_or_residual"
     include_price: bool = True
+    quantity_gate_fraction: float = -1.0
 
     @classmethod
     def from_parameters(
@@ -176,6 +178,7 @@ class PairScoreSignature:
         quantity_component: str = "best_of_cancelled_or_residual",
         include_price: bool = True,
     ) -> "PairScoreSignature":
+        quantity_component, quantity_gate = resolve_pair_quantity_contract(params, quantity_component)
         return cls(
             sequence=str(getattr(params, "sequence")),
             theta_wall_seconds=float(getattr(params, "theta_wall_seconds")),
@@ -194,6 +197,7 @@ class PairScoreSignature:
             w_p=float(getattr(params, "w_p")),
             quantity_component=str(quantity_component),
             include_price=bool(include_price),
+            quantity_gate_fraction=quantity_gate,
         )
 
     @property
@@ -210,6 +214,7 @@ class PairScoreSignature:
             self.w_p,
             self.quantity_component,
             self.include_price,
+            self.quantity_gate_fraction,
         )
 
 
@@ -265,10 +270,10 @@ class PairReductionPlan:
             if str(getattr(params, "matching", "match_na")) == "match_na":
                 continue
             transform_logic = base_logic in TRANSFORM_PAIR_LOGICS
-            if base_logic == "response_template":
+            if base_logic in {"response_template", "queue_priority_component"}:
                 common = PairScoreSignature.from_parameters(
                     params,
-                    quantity_component="residual",
+                    quantity_component="residual" if base_logic == "response_template" else "best_of_cancelled_or_residual",
                     include_price=False,
                 )
             else:
@@ -2669,6 +2674,7 @@ class PairReducerSink:
             w_p=signature.w_p,
             quantity_component=signature.quantity_component,
             include_price=signature.include_price,
+            quantity_gate_fraction=signature.quantity_gate_fraction,
         )
         self._record_dataframe_copy(scored)
         self._signature_metrics[signature]["score_seconds"] += (
@@ -2842,6 +2848,8 @@ class PairReducerSink:
         valid = np.isfinite(time_similarity) & np.isfinite(
             quantity_similarity
         )
+        if signature.quantity_gate_fraction >= 0:
+            valid &= quantity_distance <= math.log1p(signature.quantity_gate_fraction)
         if signature.include_price:
             valid &= np.isfinite(price_similarity)
         with np.errstate(invalid="ignore"):

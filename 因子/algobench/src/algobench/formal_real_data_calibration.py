@@ -78,7 +78,8 @@ def _structural_pair_reducer_sink(parameters: StructuralCalibrationParameters):
         include_price=True,
     )
     return PairReducerSink(
-        PairReductionPlan(signatures=(signature,)),
+        PairReductionPlan(signatures=(signature, replace(signature,
+            quantity_component="residual", include_price=False, quantity_gate_fraction=.1))),
         response_execution_mode="optimized",
     )
 

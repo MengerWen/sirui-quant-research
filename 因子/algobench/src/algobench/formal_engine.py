@@ -255,8 +255,14 @@ class ScoreParameters:
     matching: str = "match_na"
     calibration: str = "calib_na"
     registered_logic: str = ""
+    contract_version: int = 1
+    tau_hc: float | None = None
 
     def __post_init__(self) -> None:
+        if self.contract_version not in (1, 2):
+            raise ValueError("unsupported scorer contract version")
+        if self.tau_hc is not None and not 0 < float(self.tau_hc) < 1:
+            raise ValueError("tau_hc must lie in (0, 1)")
         positive = (
             "theta_wall_seconds",
             "theta_events",
@@ -429,6 +435,8 @@ class ScoreParameters:
                 registered_calibration or values.get("calibration") or "calib_na"
             ),
             registered_logic=str(registered_logic or values.get("logic") or ""),
+            contract_version=int(values.get("contract_version", 1)),
+            tau_hc=float(values["tau_hc"]) if values.get("tau_hc") is not None else None,
         )
 
 

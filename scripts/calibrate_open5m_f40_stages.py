@@ -3,8 +3,7 @@
 
 from __future__ import annotations
 
-from collections import deque
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
 from dataclasses import asdict, replace
 import hashlib
 import json
@@ -29,19 +28,22 @@ def _canonical(value):
 
 
 def _bounded_map(pool, tasks):
-    pending = deque()
+    pending = set()
     iterator = iter(tasks)
     for _ in range(32):
         try:
-            pending.append(pool.submit(collect_f40_stage, next(iterator)))
+            pending.add(pool.submit(collect_f40_stage, next(iterator)))
         except StopIteration:
             break
     while pending:
-        yield pending.popleft().result()
-        try:
-            pending.append(pool.submit(collect_f40_stage, next(iterator)))
-        except StopIteration:
-            pass
+        completed, pending = wait(pending, return_when=FIRST_COMPLETED)
+        for future in completed:
+            result = future.result()
+            try:
+                pending.add(pool.submit(collect_f40_stage, next(iterator)))
+            except StopIteration:
+                pass
+            yield result
 
 
 def _load_sources(root, dates, revision):
@@ -79,18 +81,23 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
     with local_f40_sources(source_path, source) as local_root:
         tasks = [(str(local_root / row["file"]), row, business_stage, asdict(parameters), theta_length) for row in source["sources"]]
         runs = {}
+        audits = {}
         counts = {}
         start = time.perf_counter()
         with (stage_root / "stock_audit.jsonl").open("w", encoding="utf-8") as audit:
             for completed, (_, code, supports, telemetry) in enumerate(_bounded_map(pool, tasks), start=1):
                 for name, support in supports.items():
-                    runs.setdefault(name, []).append(support)
+                    runs.setdefault(name, {})[code] = support
                 for key in ("episodes", "candidates", "matches", "simple_path_edges", "nonzero_orders"):
                     counts[key] = counts.get(key, 0) + int(telemetry.get(key, 0))
-                audit.write(json.dumps({"date": day, "code": code, **telemetry}, sort_keys=True) + "\n")
+                audits[code] = {"date": day, "code": code, **telemetry}
+                audit.write(json.dumps(audits[code], sort_keys=True) + "\n")
                 if completed % 16 == 0:
                     atomic_write_json(progress_path, {"phase": "f40_staged_calibration", "stage": stage, "date": day, "completed_stocks": completed, "total_stocks": len(tasks), "updated_unix": time.time()})
-    combined = {name: merge_equal_stock_days(values) for name, values in runs.items()}
+    with (stage_root / "stock_audit.jsonl").open("w", encoding="utf-8") as audit:
+        for code in sorted(audits):
+            audit.write(json.dumps(audits[code], sort_keys=True) + "\n")
+    combined = {name: merge_equal_stock_days([values[code] for code in sorted(values)]) for name, values in runs.items()}
     arrays = {}
     for name, run in combined.items():
         arrays[name+"_values"], arrays[name+"_weights"] = run.values, run.weights

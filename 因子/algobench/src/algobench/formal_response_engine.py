@@ -5564,7 +5564,7 @@ class ResponseBatchEvaluator:
             ).to_numpy(dtype=np.int64)
             cancel_timestamps = pd.to_datetime(
                 frame["cancel_ts"], errors="raise"
-            ).astype("int64").to_numpy(dtype=np.int64)
+            ).to_numpy(dtype="datetime64[ns]").astype(np.int64)
             replacement_ids = pd.to_numeric(
                 frame["replacement_order_id"], errors="raise"
             ).to_numpy(dtype=np.int64)
@@ -5573,7 +5573,7 @@ class ResponseBatchEvaluator:
             ).to_numpy(dtype=np.int64)
             replacement_timestamps = pd.to_datetime(
                 frame["replacement_submit_ts"], errors="raise"
-            ).astype("int64").to_numpy(dtype=np.int64)
+            ).to_numpy(dtype="datetime64[ns]").astype(np.int64)
             directed_changes = pd.to_numeric(
                 frame["directed_price_change_ticks"], errors="coerce"
             ).to_numpy(dtype=np.float64)
@@ -7349,7 +7349,7 @@ class CausalTriggerIndex:
             ].copy()
             selected["__shock_ns"] = pd.to_datetime(
                 selected["shock_ts"], errors="raise"
-            ).astype("int64")
+            ).to_numpy(dtype="datetime64[ns]").astype(np.int64)
             selected = selected.sort_values("__shock_ns", kind="mergesort")
             times = selected["__shock_ns"].to_numpy(dtype=np.int64, copy=True)
             mapping: dict[str, np.ndarray] = {}
@@ -7396,10 +7396,7 @@ class CausalTriggerIndex:
         relation_value = str(relation).strip().lower()
         if relation_value not in {"same", "opposite"}:
             raise ValueError("trigger relation must be same or opposite")
-        query_times = pd.to_datetime(action_timestamps, errors="coerce").astype("int64").to_numpy(
-            dtype=np.int64, copy=False
-        ) if isinstance(action_timestamps, pd.Series) else pd.to_datetime(action_timestamps, errors="coerce").astype("int64")
-        query_times = np.asarray(query_times, dtype=np.int64)
+        query_times = pd.to_datetime(action_timestamps, errors="coerce").to_numpy(dtype="datetime64[ns]").astype(np.int64)
         sides = pd.Series(action_sides, copy=False).astype("string").str.upper().to_numpy()
         if sides.shape != query_times.shape:
             raise ValueError("action timestamps and sides must share one shape")
@@ -7425,12 +7422,7 @@ class CausalTriggerIndex:
         *,
         max_latency_seconds: float,
     ) -> tuple[np.ndarray, np.ndarray]:
-        query_times = pd.to_datetime(action_timestamps, errors="coerce").astype("int64").to_numpy(
-            dtype=np.int64, copy=False
-        ) if isinstance(action_timestamps, pd.Series) else np.asarray(
-            pd.to_datetime(action_timestamps, errors="coerce").astype("int64"),
-            dtype=np.int64,
-        )
+        query_times = pd.to_datetime(action_timestamps, errors="coerce").to_numpy(dtype="datetime64[ns]").astype(np.int64)
         buy = self._strongest_for_side(
             query_times,
             side="B",

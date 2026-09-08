@@ -18,7 +18,7 @@ from .formal_aggregation import (
 )
 from .formal_contexts import ContextMatrixResult, WindowStateResult
 from .formal_consensus import FrozenConsensusCalibration
-from .formal_preregister_loader import CountProxyRegistry
+from .formal_preregister_loader import CountProxyRegistry, COUNT_PROXY_RAW_BANK_SCHEMA_VERSION
 from .cancel_phase_registry import render_cancel_phase_column
 
 MECHANISM_FAMILY_ALIASES: Mapping[str, tuple[str, ...]] = MappingProxyType(
@@ -211,10 +211,15 @@ def build_mechanism_evidence(
     *,
     scorer_observable: Mapping[str, object] | None = None,
     calibration: FrozenConsensusCalibration | None = None,
+    raw_member_contract: bool = False,
 ) -> MechanismEvidence:
     """Build either the frozen legacy maximum or Scheme-B consensus evidence."""
 
     ids = np.asarray(order_ids, dtype=np.int64)
+    if raw_member_contract:
+        if calibration is not None:
+            raise ValueError("raw member consensus does not accept a fitted calibration")
+        return _build_raw_member_evidence(ids, scorer_scores, scorer_observable)
     if calibration is not None:
         return _build_calibrated_mechanism_evidence(
             ids,
@@ -241,6 +246,40 @@ def build_mechanism_evidence(
         union=union,
         audit={"definition": "legacy_nested_max_v2"},
     )
+
+
+def _build_raw_member_evidence(ids, scorer_scores, scorer_observable):
+    from .formal_consensus import FORMAL_FAMILY_GROUPS, FORMAL_SCORER_MEMBER_ORDER
+    if len(FORMAL_SCORER_MEMBER_ORDER) != 63:
+        raise ValueError("raw consensus requires the frozen 63 members")
+    family_ids = ("L", "P", "C", "R")
+    values = np.zeros((len(ids), 4))
+    observed = np.zeros_like(values, dtype=bool)
+    winner_counts = {}
+    for column, family in enumerate(family_ids):
+        members = tuple(member for group in FORMAL_FAMILY_GROUPS[family] for member in group.members)
+        matrix, mask = [], []
+        for name in members:
+            raw = scorer_scores[name]
+            raw = raw.reindex(ids).to_numpy(dtype=float) if hasattr(raw, "reindex") else np.asarray(raw, dtype=float)
+            valid = np.isfinite(raw)
+            if scorer_observable is not None and name in scorer_observable:
+                given = scorer_observable[name]
+                valid &= given.reindex(ids).fillna(False).to_numpy(dtype=bool) if hasattr(given, "reindex") else np.asarray(given, dtype=bool)
+            if raw.shape != ids.shape or np.any(valid & ((raw < 0) | (raw > 1))):
+                raise ValueError(f"invalid raw member values: {name}")
+            matrix.append(np.where(valid, raw, 0.))
+            mask.append(valid)
+        matrix, mask = np.column_stack(matrix), np.column_stack(mask)
+        values[:, column] = matrix.max(axis=1)
+        observed[:, column] = mask.any(axis=1)
+        winners = matrix.argmax(axis=1)
+        positive = values[:, column] > 0
+        winner_counts.update({name: int(np.count_nonzero(positive & (winners == j))) for j, name in enumerate(members)})
+    return MechanismEvidence(order_ids=ids, family_ids=family_ids, family_values=values,
+        union=values.max(axis=1), observable=observed.any(axis=1), family_observable=observed,
+        audit={"definition": "raw_observable_nested_max_63_v1", "winner_counts": winner_counts,
+               "member_count": 63, "coverage": float(np.mean(observed.any(axis=1))) if len(ids) else 0.})
 
 
 def _build_calibrated_mechanism_evidence(
@@ -436,7 +475,8 @@ def build_formal_proxy_bank(
 
     if not isinstance(registry, CountProxyRegistry):
         raise TypeError("registry must be a CountProxyRegistry")
-    if registry.projections != ("total", "buy", "sell", "net", "absnet"):
+    raw_bank = registry.schema_version == COUNT_PROXY_RAW_BANK_SCHEMA_VERSION
+    if registry.projections != (("buy", "sell") if raw_bank else ("total", "buy", "sell", "net", "absnet")):
         raise ValueError("unsupported count proxy projection order")
     if not np.array_equal(aggregation_context.order_id, order_contexts.order_ids):
         raise ValueError("order context axis differs from aggregation context")
@@ -449,13 +489,17 @@ def build_formal_proxy_bank(
         scorer_scores,
         scorer_observable=scorer_observable,
         calibration=registry.consensus_calibration,
+        raw_member_contract=raw_bank,
     )
     if not np.array_equal(mechanisms.order_ids, aggregation_context.order_id):
         raise ValueError("mechanism evidence differs from the aggregation order axis")
     values: dict[str, float] = {}
 
     ax = mechanisms.union[:, None] * order_contexts.values
-    az = mechanisms.union[:, None] * window_states.values[None, :]
+    if raw_bank:
+        ax = np.where(order_contexts.coverage & mechanisms.observable[:, None], ax, 0.0)
+    # A window state is constant over orders; its directional mean factorizes.
+    az = mechanisms.union[:, None] if raw_bank else mechanisms.union[:, None] * window_states.values[None, :]
     joint_projection = reduce_count_directional_matrix(
         aggregation_context,
         np.column_stack((formal_matrix, ax, az)),
@@ -513,10 +557,15 @@ def build_formal_proxy_bank(
     else:
         consensus = (math.nan,) * len(registry.consensus_factor_ids)
     suffix = f"__den_all_orders__{registry.factor_window_token}"
-    for factor_id, value in zip(
-        registry.consensus_factor_ids, consensus, strict=True
-    ):
-        values[f"{factor_id}{suffix}"] = value
+    if raw_bank:
+        consensus_orders = np.column_stack((mechanisms.union, np.mean(mechanisms.family_values, axis=1), sorted_families[:, 1:3]))
+        consensus_projection = reduce_count_directional_matrix(aggregation_context, consensus_orders)
+        _append_projection_values(values,
+            tuple(f"{factor_id}__side_{side}{suffix}" for factor_id in registry.consensus_factor_ids for side in registry.projections),
+            consensus_projection, item_count=len(registry.consensus_factor_ids), projections=registry.projections)
+    else:
+        for factor_id, value in zip(registry.consensus_factor_ids, consensus, strict=True):
+            values[f"{factor_id}{suffix}"] = value
 
     context_projection = _slice_projection(
         joint_projection, base_stop, context_stop
@@ -542,17 +591,30 @@ def build_formal_proxy_bank(
         for factor_id in registry.window_state_factor_ids
         for projection in registry.projections
     )
-    _append_projection_values(
-        values,
-        state_ids,
-        state_projection,
-        item_count=len(window_states.ids),
-        projections=registry.projections,
-    )
+    if raw_bank:
+        for position, factor_id in enumerate(registry.window_state_factor_ids):
+            for side in registry.projections:
+                attention = float(getattr(state_projection, side)[0])
+                values[f"{factor_id}__side_{side}{suffix}"] = (
+                    attention * float(window_states.values[position])
+                    if window_states.coverage[position] else math.nan)
+    else:
+        _append_projection_values(values, state_ids, state_projection,
+            item_count=len(window_states.ids), projections=registry.projections)
 
     for purpose_id, numbered_id in zip(
         registry.purposes, registry.purpose_factor_ids, strict=True
     ):
+        if raw_bank:
+            for side in registry.projections:
+                key = f"{purpose_id}__side_{side}"
+                if key not in purpose_values:
+                    raise ValueError(f"purpose factor {key} is missing")
+                value = float(purpose_values[key])
+                if math.isinf(value) or (math.isfinite(value) and not -1.0 <= value <= 1.0):
+                    raise ValueError(f"purpose factor {key} is outside [-1, 1]")
+                values[f"{numbered_id}__side_{side}{suffix}"] = value
+            continue
         factor_id = f"{numbered_id}{suffix}"
         raw_value = purpose_values.get(
             purpose_id,

@@ -47,6 +47,8 @@ def pair_score_key(
     quantity_component: str,
     include_price: bool,
 ) -> tuple[object, ...]:
+    from .formal_pairing import resolve_pair_quantity_contract
+    quantity_component, gate = resolve_pair_quantity_contract(params, quantity_component)
     return (
         str(getattr(params, "sequence")),
         float(getattr(params, "theta_wall_seconds")),
@@ -65,6 +67,7 @@ def pair_score_key(
         float(getattr(params, "w_p")),
         str(quantity_component),
         bool(include_price),
+        gate,
     )
 
 

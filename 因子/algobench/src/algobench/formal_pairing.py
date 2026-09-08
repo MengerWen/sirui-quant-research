@@ -2003,6 +2003,18 @@ def filter_candidate_sequence(candidates: pd.DataFrame, sequence: str) -> pd.Dat
     return candidates.loc[candidates["sequence_mode"].isin(allowed)].copy()
 
 
+def resolve_pair_quantity_contract(params, requested):
+    """按目标 scorer 选择数量基准，独立于共享候选全集的宽门。"""
+    if getattr(params, "contract_version", 1) != 2:
+        return requested, -1.0
+    logic = getattr(params, "registered_logic", "")
+    if logic in {"soft_repost", "urgent_repost"}:
+        return "cancelled", .1
+    if logic in {"residual_size_repost", "same_level_refresh", "price_saving_repost", "aggressive_repost", "queueimp_same", "priceprio", "frontkeep", "priorityworse", "cancel_to_marketable", "best_quote_response_own_bbo", "best_quote_response_opposite_bbo"} or requested == "residual":
+        return "residual", .1
+    return requested, -1.0
+
+
 def score_candidate_components(
     candidates: pd.DataFrame,
     *,
@@ -2017,6 +2029,7 @@ def score_candidate_components(
     w_p: float = 1.0,
     quantity_component: str = "best_of_cancelled_or_residual",
     include_price: bool = True,
+    quantity_gate_fraction: float = -1.0,
 ) -> pd.DataFrame:
     """Apply calibrated kernels with vectorized NumPy operations."""
 
@@ -2145,6 +2158,8 @@ def score_candidate_components(
         price_similarity = np.full(len(result), np.nan, dtype=np.float64)
     edge_score = np.full(len(result), np.nan, dtype=np.float64)
     valid = np.isfinite(time_similarity) & np.isfinite(quantity_similarity)
+    if quantity_gate_fraction >= 0:
+        valid &= quantity_distance <= math.log1p(quantity_gate_fraction)
     if include_price:
         valid &= np.isfinite(price_similarity)
     with np.errstate(invalid="ignore"):
@@ -2176,6 +2191,7 @@ def iter_scored_pair_frames(
     w_p: float = 1.0,
     quantity_component: str = "best_of_cancelled_or_residual",
     include_price: bool = True,
+    quantity_gate_fraction: float = -1.0,
     columns: Sequence[str] | None = None,
     phase_sink: Callable[[str, float], None] | None = None,
 ) -> Iterator[pd.DataFrame]:
@@ -2222,6 +2238,7 @@ def iter_scored_pair_frames(
             w_p=w_p,
             quantity_component=quantity_component,
             include_price=include_price,
+            quantity_gate_fraction=quantity_gate_fraction,
         )
         if phase_sink is not None:
             phase_sink("pair_score", time.perf_counter() - score_started)

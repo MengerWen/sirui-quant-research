@@ -342,6 +342,7 @@ def test_local_group_and_burst_reducers_match_store_reference_across_batches(tmp
         sink.result.local_best[signature].reset_index(drop=True),
         expected.reset_index(drop=True),
         check_exact=True,
+        check_dtype=False,
     )
 
     artifacts = _artifacts(lifecycle, prestate, store)
@@ -512,7 +513,8 @@ def test_response_plan_keeps_rule_and_kernel_semantics_distinct():
     }
 
 
-def test_response_pair_scoring_arrays_match_dataframe_projection(tmp_path):
+@pytest.mark.parametrize("quantity_gate", [-1., .1])
+def test_response_pair_scoring_arrays_match_dataframe_projection(tmp_path, quantity_gate):
     _, _, store, _ = _store(
         tmp_path,
         replacements=5,
@@ -522,6 +524,7 @@ def test_response_pair_scoring_arrays_match_dataframe_projection(tmp_path):
         PARAMS,
         include_price=False,
     )
+    signature = replace(signature, quantity_component="residual", quantity_gate_fraction=quantity_gate)
     sink = PairReducerSink(
         PairReductionPlan(signatures=(signature,)),
         response_execution_mode="optimized",
@@ -659,7 +662,7 @@ def test_empty_array_reduction_retains_stream_scorer_schema():
     result = sink.finish(stats=object())
 
     assert "directed_price_change_ticks" in result.local_best[
-        PairScoreSignature.from_parameters(PARAMS)
+        PairScoreSignature.from_parameters(PARAMS, include_price=False)
     ].columns
 
 

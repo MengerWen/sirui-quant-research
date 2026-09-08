@@ -34,6 +34,35 @@ REGISTRY = REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_
 DAY = "2026-04-01"
 
 
+def test_directional_purposes_use_depletion_and_joint_coverage():
+    from algobench.formal_contexts import ORDER_CONTEXT_IDS_V2
+    from algobench.formal_window_states_v2 import WINDOW_STATE_IDS_V2
+    from algobench.formal_recovery import RecoveryPrimitives
+    from algobench.formal_consensus import FORMAL_SCORER_MEMBER_ORDER
+    from algobench.algorithm_purpose_factors import PURPOSE_DIRECTIONAL_IDS_V2
+    from dataclasses import replace
+    aggregation, _, old_scores, old_contexts, old_states, lifecycle, events, impacts = _fixture()
+    scores = {name: old_scores.get(name, np.zeros(4)) for name in FORMAL_SCORER_MEMBER_ORDER}
+    mechanisms = build_mechanism_evidence(aggregation.order_id, scores, raw_member_contract=True)
+    contexts = ContextMatrixResult(aggregation.order_id, ORDER_CONTEXT_IDS_V2, old_contexts.values.copy(), old_contexts.coverage.copy(), {})
+    states = WindowStateResult(WINDOW_STATE_IDS_V2, np.full(12, .6), np.ones(12, bool), {})
+    recovery = RecoveryPrimitives(aggregation.order_id, np.zeros(4, dtype=int), np.ones(4), np.full(4, 100.), np.full(4, 50.), np.ones(4, bool), np.zeros(4, bool))
+    kwargs = dict(aggregation_context=aggregation, mechanisms=mechanisms, scorer_scores=scores,
+        order_contexts=contexts, window_states=states, lifecycle=lifecycle, event_prestate=events,
+        market_impacts=impacts, raw_bank=True, theta_p03=100.)
+    result = build_algorithm_purpose_factors(**kwargs, recovery=recovery)
+    assert tuple(result.values) == PURPOSE_DIRECTIONAL_IDS_V2
+    assert result["p03_maker_depletion_refill__side_buy"] == pytest.approx(.7 * (1-np.exp(-1)) * .5 / 4)
+    assert result["p34_maker_minus_taker__side_buy"] == pytest.approx(1/3)
+    assert result["p36_directional_taker_net__side_buy"] == pytest.approx(.5)
+    assert result["p36_directional_taker_net__side_sell"] == pytest.approx(.5)
+    missing = replace(recovery, observed=np.array([True, True, True, False]))
+    result_missing = build_algorithm_purpose_factors(**kwargs, recovery=missing)
+    assert result_missing.telemetry["p35_joint_coverage"] == .75
+    assert np.isnan(result_missing["p35_refill_minus_withdrawal__side_buy"])
+    assert np.isnan(result_missing["p35_refill_minus_withdrawal__side_sell"])
+
+
 def _fixture(shock_time: str = "09:30:00.950"):
     registry = load_count_proxy_registry(REGISTRY)
     lifecycle = pd.DataFrame(

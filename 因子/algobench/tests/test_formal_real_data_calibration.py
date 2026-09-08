@@ -153,7 +153,10 @@ def test_structural_pair_reducer_uses_the_exact_f40_score_signature() -> None:
     sink = _structural_pair_reducer_sink(parameters)
 
     assert sink.response_execution_mode == "optimized"
-    assert len(sink.plan.signatures) == 1
+    assert len(sink.plan.signatures) == 2
+    priority = sink.plan.signatures[1]
+    assert priority.quantity_component == "residual"
+    assert priority.include_price is False and priority.quantity_gate_fraction == .1
     signature = sink.plan.signatures[0]
     assert signature.sequence == "both"
     assert signature.theta_wall_seconds == 2.0

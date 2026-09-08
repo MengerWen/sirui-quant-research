@@ -212,79 +212,9 @@ def f16_priority_raw_observations(
 
 
 def simple_path_bottlenecks(edges: pd.DataFrame) -> np.ndarray:
-    """Collect minimum edge quality only from causal directed simple paths."""
-
-    if edges.empty:
-        return np.empty(0, dtype=np.float64)
-    required = {
-        "cancel_order_id",
-        "cancel_seq",
-        "replacement_order_id",
-        "replacement_submit_seq",
-        "edge_score",
-    }
-    missing = required.difference(edges.columns)
-    if missing:
-        raise KeyError(f"path edges are missing columns: {sorted(missing)}")
-    work = edges.loc[:, sorted(required)].copy()
-    work["edge_score"] = pd.to_numeric(work["edge_score"], errors="coerce")
-    work = work[np.isfinite(work["edge_score"]) & work["edge_score"].between(0.0, 1.0)]
-    parent: dict[int, int] = {}
-
-    def find(value: int) -> int:
-        parent.setdefault(value, value)
-        while parent[value] != value:
-            parent[value] = parent[parent[value]]
-            value = parent[value]
-        return value
-
-    def union(left: int, right: int) -> None:
-        a, b = find(left), find(right)
-        if a != b:
-            parent[max(a, b)] = min(a, b)
-
-    for row in work.itertuples(index=False):
-        union(int(row.cancel_order_id), int(row.replacement_order_id))
-    groups: dict[int, list[object]] = {}
-    for row in work.itertuples(index=False):
-        groups.setdefault(find(int(row.cancel_order_id)), []).append(row)
-    result: list[float] = []
-    for rows in groups.values():
-        nodes = {int(row.cancel_order_id) for row in rows} | {
-            int(row.replacement_order_id) for row in rows
-        }
-        if len(rows) < 2 or len(rows) != len(nodes) - 1:
-            continue
-        incoming = {node: 0 for node in nodes}
-        outgoing = {node: 0 for node in nodes}
-        successor: dict[int, int] = {}
-        causal = True
-        for row in rows:
-            left, right = int(row.cancel_order_id), int(row.replacement_order_id)
-            outgoing[left] += 1
-            incoming[right] += 1
-            successor[left] = right
-            causal &= int(row.replacement_submit_seq) > int(row.cancel_seq)
-        roots = [node for node in nodes if incoming[node] == 0]
-        tails = [node for node in nodes if outgoing[node] == 0]
-        if (
-            not causal
-            or any(value > 1 for value in incoming.values())
-            or any(value > 1 for value in outgoing.values())
-            or len(roots) != 1
-            or len(tails) != 1
-        ):
-            continue
-        visited: set[int] = set()
-        node = roots[0]
-        while node not in visited:
-            visited.add(node)
-            if node not in successor:
-                break
-            node = successor[node]
-        if visited == nodes:
-            result.append(min(float(row.edge_score) for row in rows))
-    return positive_values(result)
+    """仅从完整可观察的因果简单路径收集正瓶颈值。"""
+    from .formal_simple_paths import simple_path_quality
+    return positive_values([row.minimum for row in simple_path_quality(edges) if row.valid])
 
 
 def build_f40_trade_episodes(
@@ -1416,7 +1346,7 @@ def p03_depletions(
     return positive_values(recovery.depletion[recovery.observed])
 
 
-def _scored_local_best_edges(replay: object, parameters: StructuralCalibrationParameters) -> pd.DataFrame:
+def _scored_local_best_edges(replay: object, parameters: StructuralCalibrationParameters, *, residual_no_price: bool = False) -> pd.DataFrame:
     source = getattr(replay, "pair_candidates", None)
     if source is None:
         return pd.DataFrame()
@@ -1425,7 +1355,13 @@ def _scored_local_best_edges(replay: object, parameters: StructuralCalibrationPa
     reduction = getattr(source, "_pair_reduction_result", None)
     local = getattr(reduction, "local_best", None)
     if isinstance(local, Mapping) and local:
-        return pd.concat(tuple(local.values()), ignore_index=True)
+        selected = [value for key, value in local.items()
+            if key.include_price == (not residual_no_price)
+            and key.quantity_component == ("residual" if residual_no_price else "best_of_cancelled_or_residual")
+            and key.quantity_gate_fraction == (.1 if residual_no_price else -1.)]
+        if len(selected) != 1:
+            raise ValueError("structural calibration requires exactly one compatible local-best stream")
+        return selected[0].copy(deep=False)
     from .formal_pairing import PairCandidateStore, iter_scored_pair_frames, reduce_local_best
 
     if not isinstance(source, PairCandidateStore):
@@ -1439,7 +1375,9 @@ def _scored_local_best_edges(replay: object, parameters: StructuralCalibrationPa
         theta_qty=parameters.theta_qty,
         theta_price_ticks=parameters.theta_price_ticks,
         p=parameters.p,
-        include_price=True,
+        include_price=not residual_no_price,
+        quantity_component="residual" if residual_no_price else "best_of_cancelled_or_residual",
+        quantity_gate_fraction=.1 if residual_no_price else -1.,
     ):
         best = reduce_local_best(best, batch)
     return pd.DataFrame() if best is None else best
@@ -1905,10 +1843,11 @@ def collect_structural_calibration_observations(
     order_prestate = getattr(replay, "order_prestate")
     mark = time.perf_counter()
     edges = _scored_local_best_edges(replay, parameters)
+    priority_edges = _scored_local_best_edges(replay, parameters, residual_no_price=True)
     phase["edge_reduction"] = time.perf_counter() - mark
     cancel_prestate = event_prestate[event_prestate["event_leg"].astype(str).eq("cancel")]
     mark = time.perf_counter()
-    queue, price, _ = f16_priority_raw_observations(edges, cancel_prestate, order_prestate)
+    queue, price, _ = f16_priority_raw_observations(priority_edges, cancel_prestate, order_prestate)
     phase["f16"] = time.perf_counter() - mark
     mark = time.perf_counter()
     episodes, episode_wall, episode_events = build_f40_trade_episodes(
@@ -1938,7 +1877,7 @@ def collect_structural_calibration_observations(
     bid_depth = positive_values(pd.to_numeric(rows["bid_depth_topn_pre"], errors="coerce"))
     ask_depth = positive_values(pd.to_numeric(rows["ask_depth_topn_pre"], errors="coerce"))
     mark = time.perf_counter()
-    f42 = _f42_best_responses(replay, edges, parameters)
+    f42 = _f42_best_responses(replay, priority_edges, parameters)
     phase["f42"] = time.perf_counter() - mark
     mark = time.perf_counter()
     depletion = p03_depletions(event_prestate, market_impacts=getattr(replay, "market_impacts", None), theta_wall=parameters.theta_wall_seconds, theta_events=parameters.theta_events)

@@ -50,6 +50,7 @@ from .formal_pairing import (
     match_candidate_edges,
     reduce_local_best,
     score_candidate_components,
+    resolve_pair_quantity_contract,
 )
 from .formal_primitives import (
     bbo_proximity,
@@ -277,90 +278,40 @@ def score_cancel_fraction(
     )
 
 
-def score_cancel_urgency(
-    artifacts: SharedArtifacts, params: ScoreParameters
-) -> pd.Series:
-    lifecycle = artifacts.lifecycle
-    cancel_fraction, valid_fraction = _fraction_values(
-        lifecycle["cancel_ratio"]
-    )
-    scores = np.full(len(lifecycle), np.nan, dtype=np.float64)
-    zero = valid_fraction & (cancel_fraction == 0.0)
-    scores[zero] = 0.0
-    active = valid_fraction & ~zero
-    kernels = _hybrid_kernel_values(
-        lifecycle["submit_ts"],
-        lifecycle["first_cancel_ts"],
-        lifecycle["submit_seq"],
-        lifecycle["first_cancel_seq"],
-        params,
-    )
-    scores[active] = cancel_fraction[active] * kernels[active]
-    return _lifecycle_score_series(artifacts, "cancel_urgency", scores)
+def _incremental_cancel_scores(artifacts, params, *, kind, label):
+    from .formal_cancel_primitives import build_cancel_primitives, score_cancel_primitives
+    workspace = current_scoring_workspace()
+    key = (id(artifacts), artifacts.date, artifacts.code)
+    primitives = (build_cancel_primitives(artifacts.lifecycle) if workspace is None else
+                  workspace.get_or_compute("cancel_event_primitives", key, lambda: build_cancel_primitives(artifacts.lifecycle)))
+    values = score_cancel_primitives(primitives, theta_wall=params.theta_wall_seconds,
+                                     theta_events=params.theta_events, p=params.p, kind=kind)
+    return _lifecycle_score_series(artifacts, label, values)
 
 
-def score_subhuman_latency_cancel(
-    artifacts: SharedArtifacts, params: ScoreParameters
-) -> pd.Series:
-    lifecycle = artifacts.lifecycle
-    cancel_fraction, valid_fraction = _fraction_values(
-        lifecycle["cancel_ratio"]
-    )
-    scores = np.full(len(lifecycle), np.nan, dtype=np.float64)
-    zero = valid_fraction & (cancel_fraction == 0.0)
-    scores[zero] = 0.0
-    active = valid_fraction & ~zero
-    kernels = _wall_kernel_values(
-        lifecycle["submit_ts"],
-        lifecycle["first_cancel_ts"],
-        theta=params.theta_wall_seconds,
-        p=params.p,
-    )
-    scores[active] = cancel_fraction[active] * kernels[active]
-    return _lifecycle_score_series(
-        artifacts,
-        "subhuman_latency_cancel",
-        scores,
-    )
+def score_cancel_urgency(artifacts: SharedArtifacts, params: ScoreParameters) -> pd.Series:
+    if params.contract_version == 1:
+        return _v1_score_cancel_urgency(artifacts, params)
+    return _incremental_cancel_scores(artifacts, params, kind="urgency", label="cancel_urgency")
 
 
-def score_fleeting_unfilled(
-    artifacts: SharedArtifacts, params: ScoreParameters
-) -> pd.Series:
-    lifecycle = artifacts.lifecycle
-    cancel_fraction, valid_cancel = _fraction_values(
-        lifecycle["cancel_ratio"]
-    )
-    fill_fraction, valid_fill = _fraction_values(
-        lifecycle["fill_ratio"]
-    )
-    valid = valid_cancel & valid_fill
-    scores = np.full(len(lifecycle), np.nan, dtype=np.float64)
-    zero = valid & (cancel_fraction == 0.0)
-    scores[zero] = 0.0
-    active = valid & ~zero
-    kernels = _hybrid_kernel_values(
-        lifecycle["submit_ts"],
-        lifecycle["first_cancel_ts"],
-        lifecycle["submit_seq"],
-        lifecycle["first_cancel_seq"],
-        params,
-    )
-    scores[active] = (
-        kernels[active]
-        * cancel_fraction[active]
-        * (1.0 - fill_fraction[active])
-    )
-    return _lifecycle_score_series(
-        artifacts,
-        "fleeting_unfilled",
-        scores,
-    )
+def score_subhuman_latency_cancel(artifacts: SharedArtifacts, params: ScoreParameters) -> pd.Series:
+    if params.contract_version == 1:
+        return _v1_score_subhuman_latency_cancel(artifacts, params)
+    return _incremental_cancel_scores(artifacts, params, kind="fast", label="subhuman_latency_cancel")
+
+
+def score_fleeting_unfilled(artifacts: SharedArtifacts, params: ScoreParameters) -> pd.Series:
+    if params.contract_version == 1:
+        return _v1_score_fleeting_unfilled(artifacts, params)
+    return _incremental_cancel_scores(artifacts, params, kind="fleeting", label="fleeting_unfilled")
 
 
 def score_near_touch_fleeting(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> pd.Series:
+    if params.contract_version == 1:
+        return _v1_score_near_touch_fleeting(artifacts, params)
     lifecycle = artifacts.lifecycle
     sides = lifecycle["side"].astype(str).to_numpy()
     kinds = lifecycle["ord_type"].astype(str).str.upper().to_numpy()
@@ -392,37 +343,18 @@ def score_near_touch_fleeting(
         & np.isfinite(effective)
         & (effective > 0.0)
     )
-    cancel_fraction, valid_cancel = _fraction_values(
-        lifecycle["cancel_ratio"]
-    )
-    fill_fraction, valid_fill = _fraction_values(
-        lifecycle["fill_ratio"]
-    )
-    valid = valid_distance & valid_cancel & valid_fill
     scores = np.full(len(lifecycle), np.nan, dtype=np.float64)
-    zero = valid & (cancel_fraction == 0.0)
-    scores[zero] = 0.0
-    active = valid & ~zero
-    kernels = _hybrid_kernel_values(
-        lifecycle["submit_ts"],
-        lifecycle["first_cancel_ts"],
-        lifecycle["submit_seq"],
-        lifecycle["first_cancel_seq"],
-        params,
-    )
     distances = np.full(len(lifecycle), np.nan, dtype=np.float64)
     distances[valid_distance] = raw_gaps_to_ticks(
         np.abs(effective[valid_distance] - best[valid_distance]),
         _raw_units_per_tick(artifacts),
     )
-    scores[active] = (
-        kernels[active]
-        * cancel_fraction[active]
-        * (1.0 - fill_fraction[active])
-        * np.exp(
-            -distances[active] / float(params.theta_bbo_ticks)
-        )
-    )
+    fleeting = score_fleeting_unfilled(artifacts, params).to_numpy(dtype=float)
+    marketable = _mapping_values_for_lifecycle(artifacts, _marketability_by_order(artifacts, params))
+    joint = valid_distance & np.isfinite(fleeting) & np.isfinite(marketable)
+    scores[joint] = fleeting[joint] * (1-marketable[joint]) * np.exp(-distances[joint]/params.theta_bbo_ticks)
+    market_orders = (kinds == "M") & np.isin(sides, ("B", "S")) & np.isfinite(fleeting)
+    scores[market_orders] = 0.
     return _lifecycle_score_series(
         artifacts,
         "near_touch_fleeting",
@@ -430,29 +362,10 @@ def score_near_touch_fleeting(
     )
 
 
-def score_partial_fill_exit(
-    artifacts: SharedArtifacts, params: ScoreParameters
-) -> pd.Series:
-    def score(row: object) -> float:
-        execution_fraction = _fraction(row.fill_ratio)
-        cancel_fraction = _fraction(row.cancel_ratio)
-        if math.isnan(execution_fraction) or math.isnan(cancel_fraction):
-            return math.nan
-        if not 0.0 < execution_fraction < 1.0 or cancel_fraction == 0.0:
-            return 0.0
-        cancel = _first_cancel_after_last_fill(row)
-        if cancel is None:
-            return 0.0
-        kernel = _hybrid_kernel(
-            row.last_trade_ts,
-            cancel.get("ts"),
-            row.last_trade_seq,
-            cancel.get("seq"),
-            params,
-        )
-        return cancel_fraction * kernel
-
-    return _row_scores(artifacts, "partial_fill_exit", score)
+def score_partial_fill_exit(artifacts: SharedArtifacts, params: ScoreParameters) -> pd.Series:
+    if params.contract_version == 1:
+        return _v1_score_partial_fill_exit(artifacts, params)
+    return _incremental_cancel_scores(artifacts, params, kind="post_fill", label="partial_fill_exit")
 
 
 def score_cancel_burst_membership(
@@ -1392,6 +1305,8 @@ def score_long_run_saturation(
     """Factor 30: mean edge quality times continuous chain-length saturation."""
 
     chain_artifact = _chain_artifact(artifacts, params)
+    if params.contract_version == 2:
+        return _simple_path_scorer_output(artifacts, params, chain_artifact, high_confidence=False)
     scores = {
         str(chain.chain_id): float(chain.edge_quality_mean)
         * sat(max(int(chain.node_count) - 1, 0), c=params.theta_chain_length)
@@ -1406,12 +1321,30 @@ def score_high_confidence_run(
     """Factor 31: chain length constrained by the edge-quality 20% quantile."""
 
     chain_artifact = _chain_artifact(artifacts, params)
+    if params.contract_version == 2:
+        return _simple_path_scorer_output(artifacts, params, chain_artifact, high_confidence=True)
     scores = {
         str(chain.chain_id): float(chain.edge_quality_q20)
         * sat(max(int(chain.node_count) - 1, 0), c=params.theta_chain_length)
         for chain in chain_artifact.chains.itertuples(index=False)
     }
     return _chain_output(artifacts, "high_confidence_run", chain_artifact, scores)
+
+
+def _simple_path_scorer_output(artifacts, params, chain_artifact, *, high_confidence):
+    from .formal_simple_paths import simple_path_quality, path_strength
+    if high_confidence and params.tau_hc is None:
+        raise ValueError("high-confidence paths require frozen tau_hc")
+    workspace = current_scoring_workspace()
+    compute = lambda: simple_path_quality(chain_artifact.edges)
+    quality = workspace.get_or_compute("simple_path_quality", (id(chain_artifact),), compute, phase="chain") if workspace else compute()
+    by_node = {node: row for row in quality for node in row.nodes}
+    scores = {}
+    for row in chain_artifact.chains.itertuples(index=False):
+        path = by_node.get(int(row.order_ids[0]))
+        scores[str(row.chain_id)] = path_strength(path, theta_length=params.theta_chain_length,
+            tau_hc=params.tau_hc if high_confidence else None) if path is not None else math.nan
+    return _chain_output(artifacts, "high_confidence_run" if high_confidence else "long_run_saturation", chain_artifact, scores)
 
 
 def score_repricing_run(
@@ -2513,6 +2446,7 @@ def _scored_pair_edges(
     include_price: bool,
     quantity_component: str = "best_of_cancelled_or_residual",
 ) -> pd.DataFrame:
+    quantity_component, quantity_gate = resolve_pair_quantity_contract(params, quantity_component)
     candidates = artifacts.pair_candidates
     if isinstance(candidates, PairCandidateStore):
         raise TypeError(
@@ -2537,6 +2471,7 @@ def _scored_pair_edges(
         w_p=params.w_p,
         quantity_component=quantity_component,
         include_price=include_price,
+        quantity_gate_fraction=quantity_gate,
     )
 
 
@@ -2547,6 +2482,7 @@ def _iter_scored_pair_edges(
     include_price: bool,
     quantity_component: str = "best_of_cancelled_or_residual",
 ):
+    quantity_component, quantity_gate = resolve_pair_quantity_contract(params, quantity_component)
     workspace = current_scoring_workspace()
     if workspace is not None:
         # A lookup records each scan without retaining the scored batches.
@@ -2577,6 +2513,7 @@ def _iter_scored_pair_edges(
             w_p=params.w_p,
             quantity_component=quantity_component,
             include_price=include_price,
+            quantity_gate_fraction=quantity_gate,
             phase_sink=(
                 workspace.add_phase if workspace is not None else None
             ),
@@ -7347,3 +7284,181 @@ def _optional_non_negative(value: object) -> float | None:
     if not math.isfinite(number) or number < 0:
         return None
     return number
+
+
+def _v1_score_cancel_urgency(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> pd.Series:
+    lifecycle = artifacts.lifecycle
+    cancel_fraction, valid_fraction = _fraction_values(
+        lifecycle["cancel_ratio"]
+    )
+    scores = np.full(len(lifecycle), np.nan, dtype=np.float64)
+    zero = valid_fraction & (cancel_fraction == 0.0)
+    scores[zero] = 0.0
+    active = valid_fraction & ~zero
+    kernels = _hybrid_kernel_values(
+        lifecycle["submit_ts"],
+        lifecycle["first_cancel_ts"],
+        lifecycle["submit_seq"],
+        lifecycle["first_cancel_seq"],
+        params,
+    )
+    scores[active] = cancel_fraction[active] * kernels[active]
+    return _lifecycle_score_series(artifacts, "cancel_urgency", scores)
+
+
+def _v1_score_subhuman_latency_cancel(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> pd.Series:
+    lifecycle = artifacts.lifecycle
+    cancel_fraction, valid_fraction = _fraction_values(
+        lifecycle["cancel_ratio"]
+    )
+    scores = np.full(len(lifecycle), np.nan, dtype=np.float64)
+    zero = valid_fraction & (cancel_fraction == 0.0)
+    scores[zero] = 0.0
+    active = valid_fraction & ~zero
+    kernels = _wall_kernel_values(
+        lifecycle["submit_ts"],
+        lifecycle["first_cancel_ts"],
+        theta=params.theta_wall_seconds,
+        p=params.p,
+    )
+    scores[active] = cancel_fraction[active] * kernels[active]
+    return _lifecycle_score_series(
+        artifacts,
+        "subhuman_latency_cancel",
+        scores,
+    )
+
+
+def _v1_score_fleeting_unfilled(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> pd.Series:
+    lifecycle = artifacts.lifecycle
+    cancel_fraction, valid_cancel = _fraction_values(
+        lifecycle["cancel_ratio"]
+    )
+    fill_fraction, valid_fill = _fraction_values(
+        lifecycle["fill_ratio"]
+    )
+    valid = valid_cancel & valid_fill
+    scores = np.full(len(lifecycle), np.nan, dtype=np.float64)
+    zero = valid & (cancel_fraction == 0.0)
+    scores[zero] = 0.0
+    active = valid & ~zero
+    kernels = _hybrid_kernel_values(
+        lifecycle["submit_ts"],
+        lifecycle["first_cancel_ts"],
+        lifecycle["submit_seq"],
+        lifecycle["first_cancel_seq"],
+        params,
+    )
+    scores[active] = (
+        kernels[active]
+        * cancel_fraction[active]
+        * (1.0 - fill_fraction[active])
+    )
+    return _lifecycle_score_series(
+        artifacts,
+        "fleeting_unfilled",
+        scores,
+    )
+
+
+def _v1_score_near_touch_fleeting(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> pd.Series:
+    lifecycle = artifacts.lifecycle
+    sides = lifecycle["side"].astype(str).to_numpy()
+    kinds = lifecycle["ord_type"].astype(str).str.upper().to_numpy()
+    submit_prices = pd.to_numeric(
+        lifecycle["submit_price_tick"],
+        errors="coerce",
+    ).to_numpy(dtype=np.float64, copy=False)
+    bids = _mapping_values_for_lifecycle(
+        artifacts,
+        _order_prestate_numeric_by_order(
+            artifacts,
+            "best_bid_tick_pre",
+        ),
+    )
+    asks = _mapping_values_for_lifecycle(
+        artifacts,
+        _order_prestate_numeric_by_order(
+            artifacts,
+            "best_ask_tick_pre",
+        ),
+    )
+    best = np.where(sides == "B", bids, asks)
+    effective = np.where(kinds == "U", best, submit_prices)
+    valid_distance = (
+        np.isin(sides, ("B", "S"))
+        & np.isin(kinds, ("L", "U"))
+        & np.isfinite(best)
+        & (best > 0.0)
+        & np.isfinite(effective)
+        & (effective > 0.0)
+    )
+    cancel_fraction, valid_cancel = _fraction_values(
+        lifecycle["cancel_ratio"]
+    )
+    fill_fraction, valid_fill = _fraction_values(
+        lifecycle["fill_ratio"]
+    )
+    valid = valid_distance & valid_cancel & valid_fill
+    scores = np.full(len(lifecycle), np.nan, dtype=np.float64)
+    zero = valid & (cancel_fraction == 0.0)
+    scores[zero] = 0.0
+    active = valid & ~zero
+    kernels = _hybrid_kernel_values(
+        lifecycle["submit_ts"],
+        lifecycle["first_cancel_ts"],
+        lifecycle["submit_seq"],
+        lifecycle["first_cancel_seq"],
+        params,
+    )
+    distances = np.full(len(lifecycle), np.nan, dtype=np.float64)
+    distances[valid_distance] = raw_gaps_to_ticks(
+        np.abs(effective[valid_distance] - best[valid_distance]),
+        _raw_units_per_tick(artifacts),
+    )
+    scores[active] = (
+        kernels[active]
+        * cancel_fraction[active]
+        * (1.0 - fill_fraction[active])
+        * np.exp(
+            -distances[active] / float(params.theta_bbo_ticks)
+        )
+    )
+    return _lifecycle_score_series(
+        artifacts,
+        "near_touch_fleeting",
+        scores,
+    )
+
+
+def _v1_score_partial_fill_exit(
+    artifacts: SharedArtifacts, params: ScoreParameters
+) -> pd.Series:
+    def score(row: object) -> float:
+        execution_fraction = _fraction(row.fill_ratio)
+        cancel_fraction = _fraction(row.cancel_ratio)
+        if math.isnan(execution_fraction) or math.isnan(cancel_fraction):
+            return math.nan
+        if not 0.0 < execution_fraction < 1.0 or cancel_fraction == 0.0:
+            return 0.0
+        cancel = _first_cancel_after_last_fill(row)
+        if cancel is None:
+            return 0.0
+        kernel = _hybrid_kernel(
+            row.last_trade_ts,
+            cancel.get("ts"),
+            row.last_trade_seq,
+            cancel.get("seq"),
+            params,
+        )
+        return cancel_fraction * kernel
+
+    return _row_scores(artifacts, "partial_fill_exit", score)

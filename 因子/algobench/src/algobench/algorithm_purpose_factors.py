@@ -58,6 +58,9 @@ PURPOSE_FACTOR_IDS = tuple(f"p{value:02d}_{name}" for value, name in (
     (36, "directional_taker_net"),
 ))
 
+PURPOSE_FACTOR_IDS_V2 = tuple(name for name in PURPOSE_FACTOR_IDS if name[:3] not in {"p05", "p19", "p20"})
+PURPOSE_DIRECTIONAL_IDS_V2 = tuple(f"{name}__side_{side}" for name in PURPOSE_FACTOR_IDS_V2 for side in ("buy", "sell"))
+
 
 @dataclass(frozen=True)
 class PurposeFactorResult:
@@ -66,8 +69,8 @@ class PurposeFactorResult:
 
     def __post_init__(self) -> None:
         values = dict(self.values)
-        if tuple(values) != PURPOSE_FACTOR_IDS:
-            raise ValueError("purpose factor values must follow the frozen 36-id order")
+        if tuple(values) not in (PURPOSE_FACTOR_IDS, PURPOSE_DIRECTIONAL_IDS_V2):
+            raise ValueError("purpose factor values must follow a registered purpose schema")
         for factor_id, value in values.items():
             if not math.isnan(float(value)) and not -1.0 <= float(value) <= 1.0:
                 raise ValueError(f"purpose factor {factor_id} exceeds [-1, 1]")
@@ -220,6 +223,9 @@ def build_algorithm_purpose_factors(
     retreat_action_timestamps: object | None = None,
     retreat_matched_edge_count: int | None = None,
     tick_size: float = 1.0,
+    raw_bank: bool = False,
+    recovery: object | None = None,
+    theta_p03: float | None = None,
 ) -> PurposeFactorResult:
     """Evaluate the frozen p01-p36 definitions on one shared stock-day."""
 
@@ -240,7 +246,7 @@ def build_algorithm_purpose_factors(
             else "none"
         )
         return PurposeFactorResult(
-            values={factor_id: math.nan for factor_id in PURPOSE_FACTOR_IDS},
+            values={factor_id: math.nan for factor_id in (PURPOSE_DIRECTIONAL_IDS_V2 if raw_bank else PURPOSE_FACTOR_IDS)},
             telemetry={
                 "denominator": 0.0,
                 "trigger_index_event_count": 0,
@@ -275,7 +281,7 @@ def build_algorithm_purpose_factors(
             score("f27_childseq_c"),
             score("f32_reprice_c"),
             score("f36_escalate_c"),
-            score("c03_volpart_c"),
+            *([] if raw_bank else [score("c03_volpart_c")]),
         ]
     )
     if retreat_scores is None:
@@ -296,7 +302,7 @@ def build_algorithm_purpose_factors(
     ]
     x01 = context("x01_spread_wide")
     x02 = context("x02_queue_crowded")
-    x05 = context("x05_book_oppose")
+    x05 = np.maximum(-context("x04_signed_book_imbalance"), 0.0) if raw_bank else context("x05_book_oppose")
     passive = context("x06_passive_neartouch")
     x07 = context("x07_stale_quote_250ms")
     x09 = context("x09_ofi8_align")
@@ -373,7 +379,7 @@ def build_algorithm_purpose_factors(
         ]
     ) * x07
     contributions["p08_queue_competition"] = np.maximum(
-        score("f16_queueimp_c"), score("f34_queueopt_c")
+        score("f16_queueimp_same_c" if raw_bank else "f16_queueimp_c"), score("f34_queueopt_c")
     ) * x02
     contributions["p09_taker_aggressive"] = union * aggressive
     contributions["p10_taker_depth_consuming"] = union * x16
@@ -405,6 +411,36 @@ def build_algorithm_purpose_factors(
     contributions["p31_algo_herding_contrarian"] = (
         union * directional_strength * (side_sign == -directional_side)
     )
+
+    if raw_bank:
+        if recovery is None or theta_p03 is None or not math.isfinite(theta_p03) or theta_p03 <= 0:
+            raise ValueError("raw purpose factors require shared recovery and frozen theta_p03")
+        recovery_positions = pd.Index(recovery.order_ids).get_indexer(order_ids)
+        present = recovery_positions >= 0
+        recovery_valid = np.zeros(len(order_ids), dtype=bool)
+        refill = np.zeros(len(order_ids))
+        positions = np.flatnonzero(present)
+        r = recovery_positions[present]
+        recovery_valid[positions] = recovery.observed[r]
+        positive = recovery.observed[r] & (recovery.depletion[r] > 0)
+        chosen, rc = positions[positive], r[positive]
+        refill[chosen] = recovery.shock_strength[rc] * (-np.expm1(-recovery.depletion[rc] / theta_p03)) * np.clip(recovery.added_depth[rc] / recovery.depletion[rc], 0.0, 1.0)
+        contributions["p03_maker_depletion_refill"] = refresh * passive * refill
+        passive_valid = order_contexts.coverage[:, order_contexts.ids.index("x06_passive_neartouch")]
+        aggressive_valid = order_contexts.coverage[:, order_contexts.ids.index("x15_aggressive")]
+        refresh_valid = np.isfinite(_raw_aligned(scorer_scores["f13_refresh_c"], order_ids)) | np.isfinite(_raw_aligned(scorer_scores["f40_iceberg_c"], order_ids))
+        cancel_valid = np.any(np.column_stack([np.isfinite(_raw_aligned(scorer_scores[name], order_ids)) for name in ("f03_curg_hybrid_c", "f04_fastcancel_1s_c", "f05_fleet_c", "f06_touchfleet_c", "f07_pfexit_c")]), axis=1)
+        retreat_valid = cancel_valid if retreat_scores is None else cancel_valid | np.isfinite(_raw_aligned(retreat_scores, order_ids))
+        # The shared event feed establishes shock visibility; absent evidence is not a zero shock.
+        shock_feed_known = not event_prestate.empty
+        if not market_impacts.empty:
+            strength_columns = [name for name in ("liquidity_shock_strength", "spread_widening_strength", "volatility_jump_strength", "retreat_imbalance_flip_strength") if name in market_impacts]
+            shock_feed_known &= bool(strength_columns) and np.isfinite(market_impacts[strength_columns].to_numpy(dtype=float)).all()
+        withdrawal_valid = mechanisms.observable & retreat_valid & action_ts.notna().to_numpy() & shock_feed_known
+        return _reduce_purposes_v2(aggregation_context, mechanisms, contributions, passive, aggressive,
+            passive_valid, aggressive_valid, recovery_valid & refresh_valid & passive_valid,
+            withdrawal_valid, window_states, {"trigger_index_event_count": trigger_index.event_count,
+            "retreat_source": retreat_source, "retreat_matched_edge_count": int(retreat_matched_edge_count or 0)})
 
     maker = np.maximum.reduce(
         [
@@ -472,6 +508,46 @@ def build_algorithm_purpose_factors(
     )
 
 
+def _raw_aligned(raw, order_ids):
+    return raw.reindex(order_ids).to_numpy(dtype=float) if isinstance(raw, pd.Series) else np.asarray(raw, dtype=float)
+
+
+def _reduce_purposes_v2(aggregation, mechanisms, contributions, passive, aggressive,
+        passive_valid, aggressive_valid, refill_valid, withdrawal_valid, states, telemetry):
+    """Reduce directional activities and contrasts against the same all-order axis."""
+    base, denominator = aggregation.count_base_mask, float(aggregation.window_count)
+    sides = {"buy": base & aggregation.buy_side_mask, "sell": base & aggregation.sell_side_mask}
+    result = {}
+    for name in PURPOSE_FACTOR_IDS_V2:
+        if name in contributions:
+            for side, mask in sides.items():
+                result[f"{name}__side_{side}"] = _mean_all(contributions[name], mask, denominator)
+    p01 = contributions["p01_maker_wide_spread"]
+    balance = min(float(p01[sides["buy"]].sum()), float(p01[sides["sell"]].sum())) / denominator
+    ill_positions = [next(i for i, name in enumerate(states.ids) if name.startswith(token)) for token in ("z10_", "z11_", "z12_")]
+    illiquidity = float(np.mean(states.values[ill_positions])) if np.all(states.coverage[ill_positions]) else math.nan
+    joint_maker = base & mechanisms.observable & passive_valid & aggressive_valid
+    joint_recovery = base & refill_valid & withdrawal_valid
+    joint_share = float(joint_recovery.sum() / denominator)
+    pressures = [float(contributions[name][base].sum()) for name in ("p13_taker_buy_pressure", "p14_taker_sell_pressure")]
+    def contrast(left, right):
+        return (left-right)/(left+right) if left+right > 0 else 0.0
+    for index, (side, mask) in enumerate(sides.items()):
+        result[f"p06_maker_balanced_sides__side_{side}"] = balance
+        attention = float(mechanisms.union[mask].sum() / denominator)
+        result[f"p32_high_algo_illiquid__side_{side}"] = attention * illiquidity
+        result[f"p33_low_algo_illiquid__side_{side}"] = float(np.sum(1.0-mechanisms.union[mask]) / denominator) * illiquidity
+        joint = mask & joint_maker
+        result[f"p34_maker_minus_taker__side_{side}"] = contrast(float(np.sum(mechanisms.union[joint]*passive[joint])), float(np.sum(mechanisms.union[joint]*aggressive[joint])))
+        joint = mask & joint_recovery
+        result[f"p35_refill_minus_withdrawal__side_{side}"] = contrast(float(contributions["p03_maker_depletion_refill"][joint].sum()), float(contributions["p29_algo_shock_withdrawal"][joint].sum())) if joint_share >= .8 else math.nan
+        result[f"p36_directional_taker_net__side_{side}"] = pressures[index] / sum(pressures) if sum(pressures) > 0 else 0.0
+    return PurposeFactorResult({name: result[name] for name in PURPOSE_DIRECTIONAL_IDS_V2},
+        {**telemetry, "schema_version": "open5m-purpose-directional-v2", "denominator": denominator,
+         "p35_joint_coverage": joint_share, "p35_minimum_coverage": .8,
+         "low_attention_semantics": "low_observable_algorithm_evidence"})
+
+
 def _retreat_action_timestamps(
     lifecycle: pd.DataFrame,
     submit_ts: pd.Series,
@@ -514,7 +590,7 @@ def _cancel_price_association(
         .reset_index(drop=True)
     )
     times = pd.to_datetime(events["ts"], errors="raise")
-    time_ns = times.astype("int64").to_numpy(dtype=np.int64)
+    time_ns = times.to_numpy(dtype="datetime64[ns]").astype(np.int64)
     micro = pd.to_numeric(events["microprice_tick_pre"], errors="coerce").to_numpy(
         dtype=np.float64
     )
@@ -529,7 +605,7 @@ def _cancel_price_association(
         errors="coerce",
     )
     observed = cancel_ts.notna().to_numpy()
-    cancel_ns = cancel_ts.astype("int64").to_numpy(dtype=np.int64)
+    cancel_ns = cancel_ts.to_numpy(dtype="datetime64[ns]").astype(np.int64)
     endpoint_ns = np.zeros_like(cancel_ns)
     endpoint_ns[observed] = cancel_ns[observed] + 250_000_000
     cutoff_ns = int(cutoff.value)

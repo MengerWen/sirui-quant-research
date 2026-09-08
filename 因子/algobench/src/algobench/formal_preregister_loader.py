@@ -29,6 +29,7 @@ from .formal_naming import render_formal_column_for_window
 STUDY_ACTIVE_STATUSES = frozenset({"preregistered", "running", "retained"})
 COUNT_PROXY_SCHEMA_VERSION = "open5m-count-proxy-registry-v2"
 COUNT_PROXY_REAL_DATA_SCHEMA_VERSION = "open5m-count-proxy-registry-v4"
+COUNT_PROXY_RAW_BANK_SCHEMA_VERSION = "open5m-count-proxy-registry-v5"
 COUNT_PROXY_PROJECTIONS = ("total", "buy", "sell", "net", "absnet")
 
 
@@ -182,6 +183,7 @@ class CountProxyRegistry:
     diagnostic_factor_ids: tuple[str, ...]
     manifest: tuple[Mapping[str, object], ...]
     registry_hash: str
+    schema_version: str = COUNT_PROXY_SCHEMA_VERSION
 
     @property
     def factor_ids(self) -> tuple[str, ...]:
@@ -228,11 +230,13 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
         COUNT_PROXY_SCHEMA_VERSION,
         "open5m-count-proxy-registry-v3",
         COUNT_PROXY_REAL_DATA_SCHEMA_VERSION,
+        COUNT_PROXY_RAW_BANK_SCHEMA_VERSION,
     }:
         raise ValueError(
             "count_proxy_registry.schema_version must be a supported v2/v3 contract"
         )
     identity = _required_mapping(raw, "identity")
+    raw_bank = schema_version == COUNT_PROXY_RAW_BANK_SCHEMA_VERSION
     aggregation_scope = _string_tuple(
         document.get("aggregation_scope"), "aggregation_scope"
     )
@@ -242,7 +246,7 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
     if denominator != "all_valid_deduplicated_new_orders":
         raise ValueError("count proxy denominator contract mismatch")
     projections = _string_tuple(raw.get("projections"), "projections")
-    if projections != COUNT_PROXY_PROJECTIONS:
+    if projections != (("buy", "sell") if raw_bank else COUNT_PROXY_PROJECTIONS):
         raise ValueError("count proxy projections must be total/buy/sell/net/absnet")
 
     source_records = _string_mapping(raw.get("source_records"), "source_records")
@@ -283,20 +287,20 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
         raw.get("contexts"), "contexts", start=58, layer="L3"
     )
     states, state_factor_ids = _numbered_definitions(
-        raw.get("window_states"), "window_states", start=86, layer="L4"
+        raw.get("window_states"), "window_states", start=86, layer="L4", contiguous=not raw_bank
     )
     purposes, purpose_factor_ids = _numbered_definitions(
-        raw.get("purposes"), "purposes", start=98, layer="L5"
+        raw.get("purposes"), "purposes", start=98, layer="L5", contiguous=not raw_bank
     )
     expected_scorers = (
-        FORMAL_SCORER_MEMBER_ORDER
-        if schema_version == COUNT_PROXY_REAL_DATA_SCHEMA_VERSION
+        (*FORMAL_SCORER_MEMBER_ORDER, "f02_cfrac_c", "f04_fastcancel_3s_c") if raw_bank else FORMAL_SCORER_MEMBER_ORDER
+        if schema_version in (COUNT_PROXY_REAL_DATA_SCHEMA_VERSION, COUNT_PROXY_RAW_BANK_SCHEMA_VERSION)
         else None
     )
     if (
         (expected_scorers is not None and scorers != expected_scorers)
         or (expected_scorers is None and len(scorers) != 50)
-        or len(diagnostics) != 5
+        or len(diagnostics) != (4 if raw_bank else 5)
     ):
         required = "the final 63-member order" if expected_scorers is not None else "50 formal"
         raise ValueError(
@@ -322,15 +326,15 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
                 "v4 source projections must be buy/sell for the 21 response templates "
                 "and all five directions for every other scorer"
             )
-    if len(contexts) != 28 or len(states) != 12 or len(purposes) != 36:
+    if len(contexts) != 28 or len(states) != 12 or len(purposes) != (33 if raw_bank else 36):
         raise ValueError("count proxy context/state/purpose inventory mismatch")
-    expected_consensus_count = 4 if schema_version == COUNT_PROXY_SCHEMA_VERSION else 5
+    expected_consensus_count = 4 if schema_version == COUNT_PROXY_SCHEMA_VERSION or raw_bank else 5
     if len(consensus) != expected_consensus_count:
         raise ValueError(
             f"count proxy consensus inventory must contain {expected_consensus_count} factors"
         )
     calibration_raw = raw.get("consensus_calibration")
-    if schema_version == COUNT_PROXY_SCHEMA_VERSION:
+    if schema_version == COUNT_PROXY_SCHEMA_VERSION or raw_bank:
         if calibration_raw is not None:
             raise ValueError("the v2 proxy registry cannot bind a Scheme-B calibration")
         consensus_calibration = None
@@ -464,6 +468,14 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
                 "denominator": denominator,
             }
         )
+    if raw_bank:
+        directional_manifest = []
+        for item in manifest:
+            if item["kind"] in ("continuous_consensus", "algorithm_purpose"):
+                directional_manifest.extend({**item, "factor_id": item["factor_id"].replace(suffix, f"__side_{side}{suffix}"), "projection": side} for side in projections)
+            else:
+                directional_manifest.append(item)
+        manifest = directional_manifest
     base_formal_count = len(manifest)
     cancel_phase_raw = document.get("cancel_phase_registry")
     if cancel_phase_raw is None:
@@ -592,6 +604,7 @@ def load_count_proxy_registry(path: str | Path) -> CountProxyRegistry:
         diagnostic_factor_ids=factor_ids[formal_count:],
         manifest=tuple(MappingProxyType(dict(item)) for item in manifest),
         registry_hash=digest,
+        schema_version=schema_version,
     )
 
 
