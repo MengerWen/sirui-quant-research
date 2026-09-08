@@ -1,0 +1,254 @@
+"""Causal order projection sharing the established numeric book replay."""
+from __future__ import annotations
+
+from datetime import time as clock_time
+import time
+
+import numpy as np
+import pandas as pd
+
+from .event_windows import CanonicalEventArrays, CanonicalEventBlock, split_event_windows
+from .event_prestate_accel import build_event_prestate_with_depth_accelerated, njit
+from .formal_evaluation_specs import FactorWindowSpec
+from .depth_match_registry import depth_match_registry_hash
+
+WINDOW = FactorWindowSpec('open5m', 'mkt_szse', 'win_0930_0935', clock_time(9, 30),
+                         clock_time(9, 35), 'same_day', depth_match_registry_hash())
+PRE_COLUMNS = ('seq', 'ts', 'event_pos', 'action_order_id', 'action_side', 'ord_type',
+               'price_tick', 'qty', 'best_bid_tick_pre', 'best_ask_tick_pre',
+               'bid_prices_topn_pre', 'ask_prices_topn_pre', 'bid_qty_topn_pre',
+               'ask_qty_topn_pre', 'pre_state_complete_pre')
+PROJECT_COLUMNS = ('order_key', 'channel_no', 'seq', 'submit_ns', 'side', 'Q', 'D1', 'D2',
+                   'p1', 'p2', 'A', 'R2', 'B1', 'E', 'excess_cancel', 'active_qty',
+                   'lag_D1', 'lag_p1', 'lag_observable', 'state_reason')
+
+
+def _execution_scan(kind, ts, qty, price, side, types, order_slot, bid_slot, ask_slot,
+                    target, initial_depth, initial_price, checkpoints, cutoff):
+    n = len(target)
+    remaining = np.zeros(n, np.int64)
+    submitted = np.full(n, -1, np.int64)
+    last_active_pos = np.full(n, -1, np.int64)
+    order_side = np.zeros(n, np.int8)
+    order_type = np.full(n, -1, np.int8)
+    limit_price = np.zeros(n, np.int64)
+    active_qty = np.zeros(n, np.int64)
+    best_qty = np.zeros(n, np.int64)
+    last_trade = np.full(n, -1, np.int64)
+    cancelled = np.zeros(n, np.int64)
+    cancel_end = np.full(n, -1, np.int64)
+    passive = np.zeros(n, np.bool_)
+    ended = np.zeros(n, np.bool_)
+    uncertain = np.zeros(n, np.bool_)
+    known_book = np.ones(len(kind), np.bool_)
+    complete = True
+    for i in range(len(kind)):
+        known_book[i] = complete
+        if kind[i] == 0:
+            s = order_slot[i]
+            if submitted[s] >= 0:
+                raise ValueError('duplicate order key conflict')
+            submitted[s] = i
+            last_active_pos[s] = i
+            remaining[s] = qty[i]
+            order_side[s] = side[i]
+            order_type[s] = types[i]
+            limit_price[s] = price[i]
+            if types[i] < 0 or (types[i] == 0 and price[i] <= 0):
+                complete = False
+        elif kind[i] == 1:
+            b, a = bid_slot[i], ask_slot[i]
+            if b < 0 or a < 0 or submitted[b] < 0 or submitted[a] < 0:
+                complete = False
+                for s in (b, a):
+                    if s >= 0:
+                        uncertain[s] = True
+                continue
+            if order_side[b] != 1 or order_side[a] != -1:
+                raise ValueError('trade side conservation failure')
+            candidate = b if submitted[b] > submitted[a] else a
+            role_known = last_active_pos[candidate] == i - 1 and not ended[candidate]
+            # Initial aggressor identity follows the verified contiguous event sequence.
+            r = target[candidate]
+            if role_known and r >= 0:
+                p = initial_price[r]
+                role_known = p > 0 and (order_type[candidate] == 1 or
+                    (order_type[candidate] == 0 and
+                     (limit_price[candidate] >= p if order_side[candidate] == 1 else limit_price[candidate] <= p)))
+            for s in (b, a):
+                if qty[i] > remaining[s]:
+                    raise ValueError('trade quantity conservation failure')
+                remaining[s] -= qty[i]
+                if s == candidate and role_known:
+                    active_qty[s] += qty[i]
+                    if target[s] >= 0 and price[i] == initial_price[target[s]]:
+                        best_qty[s] += qty[i]
+                    last_trade[s] = ts[i]
+                    last_active_pos[s] = i
+                elif s != candidate and role_known:
+                    passive[s] = True
+                    ended[s] = True
+                else:
+                    uncertain[s] = True
+                if remaining[s] == 0:
+                    ended[s] = True
+            if role_known and remaining[candidate] > 0 and order_type[candidate] == 0:
+                opponent = checkpoints[i, 3] if order_side[candidate] == 1 else checkpoints[i, 0]
+                # A limit residual is in the book when its price cannot reach any remaining opponent.
+                cannot_reach = opponent < 0 or (limit_price[candidate] < opponent
+                    if order_side[candidate] == 1 else limit_price[candidate] > opponent)
+                if cannot_reach:
+                    ended[candidate] = True
+        else:
+            s = order_slot[i]
+            if s < 0 or submitted[s] < 0:
+                complete = False
+                continue
+            if qty[i] > remaining[s]:
+                raise ValueError('cancel quantity conservation failure')
+            remaining[s] -= qty[i]
+            cancelled[s] += qty[i]
+            ended[s] = True
+            if remaining[s] == 0:
+                cancel_end[s] = ts[i]
+    E = np.full(n, -1, np.int8)
+    excess = np.full(n, -1, np.int8)
+    for s in range(n):
+        r = target[s]
+        if r < 0:
+            continue
+        d = initial_depth[r]
+        if not uncertain[s] and ended[s]:
+            E[s] = int(active_qty[s] == d and best_qty[s] == d and d > 0)
+        if passive[s] or E[s] == 0:
+            excess[s] = 0
+        elif E[s] == 1 and last_trade[s] >= 0:
+            if cancel_end[s] >= 0:
+                excess[s] = int(cancel_end[s] - last_trade[s] <= 100_000_000)
+            elif last_trade[s] + 100_000_000 < cutoff:
+                excess[s] = 0
+    return E, excess, active_qty, known_book
+
+
+_scan = njit(cache=True, nogil=True)(_execution_scan) if njit else _execution_scan
+
+
+def _canonical(frame: pd.DataFrame) -> CanonicalEventBlock:
+    frame = frame.copy().reset_index(drop=True)
+    ts = frame.ts.to_numpy(dtype='datetime64[ns]').astype(np.int64)
+    day = pd.Timestamp(frame.ts.iloc[0]).normalize()
+    start, end = (day + pd.Timedelta(hours=9, minutes=30)).value, (day + pd.Timedelta(hours=9, minutes=35)).value
+    evidence = ts >= start
+    frame['event_pos'] = np.arange(len(frame), dtype=np.int64)
+    frame['formal_view'] = np.where(evidence, 'evidence', 'context')
+    kinds = frame.etype.map({'order': 0, 'trade': 1, 'cancel': 2})
+    if kinds.isna().any():
+        raise ValueError('unknown event kind')
+    side = frame.side.map({'B': 1, 'S': -1}).fillna(0).to_numpy(np.int8)
+    types = frame.ord_type.map({'L': 0, 'M': 1, 'U': 2}).fillna(-1).to_numpy(np.int8)
+    if np.any((kinds.to_numpy() == 0) & (side == 0)):
+        raise ValueError('invalid new order side')
+    a = CanonicalEventArrays(kinds.to_numpy(np.int8), evidence, frame.seq.to_numpy(np.int64),
+        frame.event_pos.to_numpy(np.int64), ts, frame.qty.to_numpy(np.int64), frame.price_tick.to_numpy(np.int64),
+        frame.order_id.to_numpy(np.int64), frame.bid_id.to_numpy(np.int64), frame.ask_id.to_numpy(np.int64), side, types)
+    return CanonicalEventBlock(frame, np.flatnonzero(~evidence), np.flatnonzero(evidence),
+                               np.array([], dtype=np.int64), WINDOW, a)
+
+
+def project_depth_match_events(events: pd.DataFrame) -> pd.DataFrame:
+    """Project one stock-day; discard forbidden events before inspecting their payload."""
+    if events.empty:
+        return pd.DataFrame(columns=PROJECT_COLUMNS)
+    events = events.rename(columns={'evtype': 'etype', 'price_i': 'price_tick'}).copy()
+    stamps = pd.to_datetime(events.ts)
+    if isinstance(stamps.dtype, pd.DatetimeTZDtype):
+        stamps = stamps.dt.tz_convert('Asia/Shanghai').dt.tz_localize(None)
+    if stamps.isna().any() or stamps.dt.normalize().nunique() != 1:
+        raise ValueError('events must have one valid exchange date')
+    end = (stamps.iloc[0].normalize() + pd.Timedelta(hours=9, minutes=35)).value
+    events['ts'] = stamps
+    events = events.loc[stamps.to_numpy(dtype='datetime64[ns]').astype(np.int64) < end].copy()
+    if events.empty:
+        return pd.DataFrame(columns=PROJECT_COLUMNS)
+    if events.code.nunique() != 1:
+        raise ValueError('one stock required')
+    events = events.drop_duplicates().sort_values(['channel_no', 'seq'], kind='stable')
+    if events.duplicated(['channel_no', 'seq']).any():
+        raise ValueError('event sequence conflict')
+    orders = events.loc[events.etype.eq('order')]
+    if orders.duplicated(['channel_no', 'order_id']).any():
+        raise ValueError('duplicate order key conflict')
+    for col in ('qty', 'seq', 'channel_no', 'order_id', 'bid_id', 'ask_id', 'price_tick'):
+        values = pd.to_numeric(events[col], errors='raise')
+        if values.isna().any() or (values != values.astype(np.int64)).any():
+            raise ValueError(f'invalid integer {col}')
+        events[col] = values.astype(np.int64)
+    if (events.qty <= 0).any() or (orders.order_id <= 0).any():
+        raise ValueError('invalid quantity/order key')
+    parts = []
+    multiple_channels = events.channel_no.nunique() > 1
+    for channel, frame in events.groupby('channel_no', sort=False):
+        block = _canonical(frame)
+        a = block.event_arrays
+        if np.any(a.ts_ns[1:] < a.ts_ns[:-1]):
+            raise ValueError('event time reverses reliable sequence')
+        if not np.any(a.evidence & (a.kind == 0)):
+            continue
+        windows = split_event_windows(block)
+        replay = build_event_prestate_with_depth_accelerated(windows, top_n=2,
+            event_prestate_columns=PRE_COLUMNS, emitted_event_legs=('order',), include_future=False)
+        if replay is None:
+            raise ValueError('cannot establish legal numeric book')
+        pre, checkpoints = replay
+        ids = np.sort(a.order_id[a.kind == 0])
+        def slots(values):
+            indices = np.searchsorted(ids, values)
+            valid = (indices < len(ids)) & (ids[np.minimum(indices, len(ids)-1)] == values)
+            return np.where(valid, indices, -1).astype(np.int64)
+        targets = np.full(len(ids), -1, np.int64)
+        order_indices = slots(pre.action_order_id.to_numpy(np.int64))
+        targets[order_indices] = np.arange(len(pre))
+        pos = pre.event_pos.to_numpy(np.int64)
+        side = a.side[pos]
+        D1 = np.zeros(len(pre), np.int64); D2 = D1.copy(); p1 = D1.copy(); p2 = D1.copy()
+        for j, row in enumerate(pre.itertuples(index=False)):
+            ps = row.ask_prices_topn_pre if side[j] == 1 else row.bid_prices_topn_pre
+            qs = row.ask_qty_topn_pre if side[j] == 1 else row.bid_qty_topn_pre
+            if len(ps):
+                p1[j], D1[j] = ps[0], qs[0]
+            if len(ps) > 1:
+                p2[j], D2[j] = ps[1], qs[1]
+        E, excess, active_qty, known_book = _scan(a.kind, a.ts_ns, a.qty, a.price_tick, a.side,
+            a.ord_type, slots(a.order_id), slots(a.bid_id), slots(a.ask_id), targets, D1, p1,
+            checkpoints.values, end)
+        bid = pre.best_bid_tick_pre.to_numpy(np.float64, na_value=np.nan)
+        ask = pre.best_ask_tick_pre.to_numpy(np.float64, na_value=np.nan)
+        valid = known_book[pos] & np.isfinite(bid) & np.isfinite(ask) & (bid < ask) & (D1 > 0)
+        if multiple_channels:
+            valid[:] = False
+        types, prices = a.ord_type[pos], a.price_tick[pos]
+        A = np.full(len(pre), -1, np.int8)
+        limits = valid & (types == 0) & (prices > 0)
+        A[limits] = np.where(side[limits] == 1, prices[limits] >= p1[limits], prices[limits] <= p1[limits])
+        A[valid & (types == 1)] = 1
+        A[valid & (types == 2)] = 0
+        R2 = np.full(len(pre), -1, np.int8)
+        reach = limits & (p2 > 0) & (D2 > 0)
+        R2[reach] = np.where(side[reach] == 1, prices[reach] >= p2[reach], prices[reach] <= p2[reach])
+        B1 = np.where((A >= 0) & (R2 >= 0), ((A == 1) & (R2 == 0)).astype(np.int8), -1).astype(np.int8)
+        lag = np.searchsorted(a.ts_ns, a.ts_ns[pos] - 1_000_000_000, side='left') - 1
+        clamped = np.maximum(lag, 0)
+        cp = checkpoints.values[clamped]
+        lag_ok = (lag >= 0) & known_book[clamped] & (cp[:, 0] > 0) & (cp[:, 3] > cp[:, 0])
+        lag_ok &= valid
+        result = pd.DataFrame(dict(
+            order_key=[f'{pd.Timestamp(frame.ts.iloc[0]).date()}:{frame.code.iloc[0]}:{channel}:{i}' for i in pre.action_order_id],
+            channel_no=channel, seq=pre.seq.to_numpy(), submit_ns=a.ts_ns[pos], side=side, Q=a.qty[pos],
+            D1=D1, D2=D2, p1=p1, p2=p2, A=A, R2=R2, B1=B1, E=E[order_indices],
+            excess_cancel=excess[order_indices], active_qty=active_qty[order_indices],
+            lag_D1=np.where(side == 1, cp[:, 4], cp[:, 1]),
+            lag_p1=np.where(side == 1, cp[:, 3], cp[:, 0]), lag_observable=lag_ok,
+            state_reason=np.where(multiple_channels, 'cross_channel_order_unknown',
+                         np.where(~valid, 'book_unknown', np.where(types < 0, 'order_type_unknown', 'observed')))))
+        parts.append(result)
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=PROJECT_COLUMNS)

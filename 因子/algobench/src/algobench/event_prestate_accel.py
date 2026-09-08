@@ -215,6 +215,7 @@ def build_event_prestate_with_depth_accelerated(
     event_prestate_columns: tuple[str, ...],
     emitted_event_legs: tuple[str, ...] = ("order",),
     emit_execution_geometry: bool = False,
+    include_future: bool = True,
 ) -> tuple[pd.DataFrame, CompactDepthCheckpoints] | tuple[
     pd.DataFrame, CompactDepthCheckpoints, FusedExecutionGeometry
 ] | None:
@@ -227,8 +228,8 @@ def build_event_prestate_with_depth_accelerated(
         or block.frame.empty
     ):
         return None
-    events = block.frame
-    prepared = _prepare_inputs(windows, events, include_future=True)
+    events = block.frame if include_future else block.frame.iloc[block.replay_positions]
+    prepared = _prepare_inputs(windows, events, include_future=include_future)
     if prepared is None:
         return None
     (
@@ -255,7 +256,10 @@ def build_event_prestate_with_depth_accelerated(
         | (8 if "trade_ask" in legs else 0)
     )
     geometry_replay = np.zeros(len(kind), dtype=np.bool_)
-    geometry_replay[block.replay_positions] = True
+    if include_future:
+        geometry_replay[block.replay_positions] = True
+    else:
+        geometry_replay[:] = True
     output = _compiled_replay(
         kind,
         evidence,
