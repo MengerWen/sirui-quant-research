@@ -214,6 +214,10 @@ def build_event_prestate_accelerated(
             "same_depth_topn_pre",
             "opponent_depth_topn_pre",
             "book_imbalance_pre",
+            "bid_count_topn_pre",
+            "ask_count_topn_pre",
+            "bid_worst_price_topn_pre",
+            "ask_worst_price_topn_pre",
         }
     )
     output = _compiled_replay(
@@ -1422,6 +1426,13 @@ def _materialize(
     def nullable_bool(values: np.ndarray) -> pd.arrays.BooleanArray:
         return pd.arrays.BooleanArray(values.astype(bool), values < 0)
 
+    def worst_price(prices: np.ndarray, counts: np.ndarray, *, bid: bool) -> np.ndarray:
+        valid = np.arange(prices.shape[1])[None, :] < counts[:, None]
+        masked = np.where(valid, prices.astype(np.float64), np.inf if bid else -np.inf)
+        values = masked.min(axis=1) if bid else masked.max(axis=1)
+        values[counts == 0] = np.nan
+        return values
+
     factories = {
         "date": lambda: [day] * row_count,
         "code": lambda: [code] * row_count,
@@ -1460,6 +1471,10 @@ def _materialize(
             ask_top_qty[i, : ask_top_count[i]].tolist()
             for i in range(row_count)
         ],
+        "bid_count_topn_pre": lambda: bid_top_count,
+        "ask_count_topn_pre": lambda: ask_top_count,
+        "bid_worst_price_topn_pre": lambda: worst_price(bid_top_prices, bid_top_count, bid=True),
+        "ask_worst_price_topn_pre": lambda: worst_price(ask_top_prices, ask_top_count, bid=False),
         "bid_depth_topn_pre": lambda: scalar[:, _BID_TOP_QTY],
         "ask_depth_topn_pre": lambda: scalar[:, _ASK_TOP_QTY],
         "bid_depth_total_pre": lambda: scalar[:, _BID_TOTAL_QTY],

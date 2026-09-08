@@ -45,6 +45,26 @@ def test_compiled_event_prestate_is_frame_exact() -> None:
     assert expected.attrs == actual.attrs
 
 
+@pytest.mark.parametrize("top_n", [1, 2, 5, 7])
+def test_numeric_topn_boundary_projection_matches_books_and_python_replay(top_n):
+    from algobench.event_prestate import TOPN_BOUNDARY_COLUMNS
+    columns = ("event_pos", "event_leg", *TOPN_BOUNDARY_COLUMNS)
+    windows = _causal_windows()
+    full = build_event_prestate(windows, top_n=top_n, accelerated=False)
+    expected = build_event_prestate(windows, top_n=top_n, accelerated=False,
+        projected_columns=columns)
+    actual = build_event_prestate(windows, top_n=top_n, projected_columns=columns)
+    pd.testing.assert_frame_equal(expected, actual, check_exact=True)
+    for side in ("bid", "ask"):
+        for index, book in enumerate(full[f"{side}_prices_topn_pre"]):
+            assert actual.loc[index, f"{side}_count_topn_pre"] == len(book)
+            worst = actual.loc[index, f"{side}_worst_price_topn_pre"]
+            if book:
+                assert worst == float(min(book) if side == "bid" else max(book))
+            else:
+                assert np.isnan(worst)
+
+
 @pytest.mark.skipif(
     not acceleration_available(),
     reason="Numba event-prestate accelerator is not installed",
