@@ -723,6 +723,7 @@ class StructuralCalibrationConsumer:
     metadata_by_code: Mapping[str, StockMetadata]
     parameters: StructuralCalibrationParameters = StructuralCalibrationParameters()
     f40_source_root: Path | None = None
+    reuse_depth_supports: bool = False
 
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput, update_worker_progress
@@ -793,7 +794,7 @@ class StructuralCalibrationConsumer:
             str(item.code).zfill(6), StockMetadata("XSHE", "unknown", "global")
         )
         observations = collect_structural_calibration_observations(
-            events, artifacts, metadata, parameters=self.parameters
+            events, artifacts, metadata, parameters=self.parameters, staged_f40=self.f40_source_root is not None, reuse_depth=self.reuse_depth_supports
         )
         f40_source = None
         if self.f40_source_root is not None:

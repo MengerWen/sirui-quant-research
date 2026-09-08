@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""从已核验紧凑事实生成F40搜索门、成本和两轮路径尺度。"""
+"""从已核验紧凑事实按依赖顺序冻结F40参数。"""
 
 from __future__ import annotations
 
@@ -27,12 +27,12 @@ def _canonical(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
 
 
-def _bounded_map(pool, tasks):
+def _bounded_map(pool, tasks, worker=collect_f40_stage):
     pending = set()
     iterator = iter(tasks)
     for _ in range(32):
         try:
-            pending.add(pool.submit(collect_f40_stage, next(iterator)))
+            pending.add(pool.submit(worker, next(iterator)))
         except StopIteration:
             break
     while pending:
@@ -40,7 +40,7 @@ def _bounded_map(pool, tasks):
         for future in completed:
             result = future.result()
             try:
-                pending.add(pool.submit(collect_f40_stage, next(iterator)))
+                pending.add(pool.submit(worker, next(iterator)))
             except StopIteration:
                 pass
             yield result
@@ -65,11 +65,43 @@ def _load_sources(root, dates, revision):
     return manifests
 
 
+def _prepared_day(root, day, source_path, source, parameters, pool, progress_path):
+    from algobench.formal_f40_stages import prepare_f40_source, archive_f40_sources, PREPARED_SCHEMA
+    identity = {"schema": PREPARED_SCHEMA, "facts": source["sources"], "episode_wall_seconds": parameters.f40_episode_wall_seconds,
+        "episode_event_gap": parameters.f40_episode_event_gap, "universe_hash": source["universe_hash"]}
+    key = hashlib.sha256(_canonical(identity)).hexdigest()
+    cache = root / "f40_episode_cache" / f"date={day}" / key
+    manifest_path = cache / "manifest.json"
+    if manifest_path.is_file():
+        manifest = json.loads(manifest_path.read_text())
+        archive = cache / manifest["archive"]["file"]
+        if manifest.get("identity_sha256") == key and archive.is_file() and file_sha256(archive) == manifest["archive"]["sha256"]:
+            return manifest_path, manifest
+    cache.mkdir(parents=True, exist_ok=True)
+    with local_f40_sources(source_path, source) as local:
+        prepared = local / "prepared"
+        prepared.mkdir()
+        tasks = [(str(local / row["file"]), row, parameters, str(prepared / row["file"])) for row in source["sources"]]
+        rows = []
+        for row in _bounded_map(pool, tasks, prepare_f40_source):
+            rows.append(row)
+            if len(rows) % 16 == 0:
+                atomic_write_json(progress_path, {"phase": "f40_prepare_episodes", "date": day, "completed_stocks": len(rows), "total_stocks": len(tasks), "updated_unix": time.time()})
+        rows.sort(key=lambda row: row["code"])
+        archive = archive_f40_sources(prepared, cache / "episodes.tar", rows)
+    manifest = {"identity_sha256": key, "sources": rows, "archive": archive,
+        "source_business_revision": source["business_revision"], "universe_hash": source["universe_hash"]}
+    atomic_write_json(manifest_path, manifest)
+    return manifest_path, manifest
+
+
 def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path):
     stage_root = root / "f40_stages" / stage / f"date={day}"
     stage_root.mkdir(parents=True, exist_ok=True)
-    identity = {"schema_version": STAGE_SCHEMA, "stage": stage, "source_manifest_sha256": file_sha256(source_path),
-                "parameters": asdict(parameters), "theta40_L_input": theta_length}
+    dependencies = stage_parameters(stage, parameters)
+    facts = {key: source[key] for key in ("date", "universe_hash", "sources", "no_evidence_codes")}
+    identity = {"schema_version": STAGE_SCHEMA, "stage": stage, "facts_sha256": hashlib.sha256(_canonical(facts)).hexdigest(),
+                "parameters": dependencies}
     identity_sha = hashlib.sha256(_canonical(identity)).hexdigest()
     receipt_path, support_path = stage_root / "receipt.json", stage_root / "supports.npz"
     if receipt_path.exists() and support_path.exists() and (stage_root / "stock_audit.jsonl").exists():
@@ -77,9 +109,10 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
         if receipt.get("identity_sha256") == identity_sha and receipt.get("support_sha256") == file_sha256(support_path) and receipt.get("audit_sha256") == file_sha256(stage_root / "stock_audit.jsonl"):
             with np.load(support_path, allow_pickle=False) as arrays:
                 return {name: WeightedSupportRun(arrays[name+"_values"], arrays[name+"_weights"], receipt["eligible"][name]) for name in receipt["eligible"]}, receipt
-    business_stage = "match" if stage.startswith("match_") else "cost" if stage == "cost_2" else stage
-    with local_f40_sources(source_path, source) as local_root:
-        tasks = [(str(local_root / row["file"]), row, business_stage, asdict(parameters), theta_length) for row in source["sources"]]
+    business_stage = "match" if stage.startswith("match_") else stage
+    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path)
+    with local_f40_sources(input_path, inputs) as local_root:
+        tasks = [(str(local_root / row["file"]), row, business_stage, asdict(parameters), theta_length) for row in inputs["sources"]]
         runs = {}
         audits = {}
         counts = {}
@@ -112,20 +145,30 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
     return combined, receipt
 
 
-def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 16, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None):
+def stage_parameters(stage, parameters):
+    names = []
+    if stage != "episode":
+        names += ["f40_episode_wall_seconds", "f40_episode_event_gap"]
+    if stage in {"cost", "match_1"}:
+        names += ["f40_search_wall_seconds", "f40_search_event_gap", "f40_price_upper_ticks",
+                  "theta_wall_seconds", "theta_events", "theta_qty", "theta_price_ticks", "p"]
+    if stage == "match_1":
+        names += ["lambda40"]
+    return {name: getattr(parameters, name) for name in names}
+
+
+def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 16, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None):
     root = output_root.resolve()
     progress = progress_path or root / "progress.json"
     source_root = (source_root or root).resolve()
     source_revision = source_revision or revision
     manifests = _load_sources(source_root, dates, source_revision)
-    parameters = StructuralCalibrationParameters()
+    parameters = initial_parameters or StructuralCalibrationParameters()
     rounds = []
     stages = []
     theta_length = 1/math.log(2)
     with ProcessPoolExecutor(max_workers=workers) as pool:
-        for stage, probability in (("episode", .99), ("anchor", .999), ("cost", .05), ("match_1", .5), ("cost_2", .05), ("match_2", .5)):
-            # 第二轮重新构造候选和成本；阶段名保留独立证据目录。
-            source_stage = "cost" if stage == "cost_2" else stage
+        for stage, probability in (("episode", .99), ("anchor", .999), ("cost", .05), ("match_1", .5)):
             by_name = {}
             receipts = {}
             for day, (path, source) in manifests.items():
@@ -146,7 +189,7 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
             elif stage == "anchor":
                 parameters = replace(parameters, f40_search_wall_seconds=math.ceil(quantiles["search_wall_seconds"]*1e9)/1e9,
                     f40_search_event_gap=math.ceil(quantiles["search_event_gate"]), f40_price_upper_ticks=math.ceil(quantiles["price_upper_ticks"]))
-            elif source_stage == "cost":
+            elif stage == "cost":
                 parameters = replace(parameters, lambda40=quantiles["lambda40"])
             else:
                 rounds.append({"round": len(rounds)+1, "theta40_L_input": theta_length, "theta40_L_output": quantiles["theta40_L"], "parameters": asdict(parameters), "daily_receipt_hashes": receipts})

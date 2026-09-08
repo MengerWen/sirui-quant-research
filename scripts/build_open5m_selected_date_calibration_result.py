@@ -436,6 +436,29 @@ def build_selected_date_bundle(
     else:
         manifest, rows = validate_daily_manifest(root, expected_dates=expected_dates,
             expected_revision=expected_revision, expected_dates_sha256=expected_dates_sha256)
+    from algobench.formal_structural_calibration import F40_STAGED_SUPPORT_IDS
+    staged_path = root / "f40_stages.json"
+    staged = None
+    stage_hash = None
+    if staged_path.exists():
+        from algobench.formal_f40_stages import STAGE_SCHEMA
+        staged = _load_mapping(staged_path, "F40 staged calibration")
+        stage_hash = staged.pop("content_sha256", None)
+        if stage_hash != hashlib.sha256(canonical_bytes(staged)).hexdigest():
+            raise ValueError("F40 staged calibration content hash mismatch")
+        if staged.get("schema_version") != STAGE_SCHEMA or staged.get("business_revision") != expected_revision or staged.get("dates") != list(expected_dates) or staged.get("selected_dates_sha256") != expected_dates_sha256:
+            raise ValueError("F40 staged calibration identity mismatch")
+        rounds = staged.get("rounds", [])
+        if len(rounds) != 1 or rounds[0]["round"] != 1 or staged["theta40_L"] != rounds[0]["theta40_L_output"]:
+            raise ValueError("F40 requires one completed matching and path calibration")
+        if [row["stage"] for row in staged["stages"]] != ["episode", "anchor", "cost", "match_1"]:
+            raise ValueError("F40 dependency stages are incomplete")
+        for row in staged["stages"]:
+            if set(row["daily_receipt_hashes"]) != set(expected_dates) or not all(math.isfinite(v) and v > 0 for v in row["quantiles"].values()):
+                raise ValueError("F40 stage support or date coverage is incomplete")
+        for day in expected_dates:
+            if staged["source_manifest_sha256_by_date"][day] != sha256_file(root / "daily_supports" / f"date={day}" / "f40_sources.json"):
+                raise ValueError("F40 source binding differs from the staged result")
     quantile_probabilities = {
         "f16.queue_improvement_ratio": (0.5,),
         "f16.price_priority_ticks": (0.5,),
@@ -456,6 +479,9 @@ def build_selected_date_bundle(
     quality: dict[str, dict[str, object]] = {}
     nonempty_supports: set[str] = set()
     for support_id in SUPPORT_IDS:
+        if staged is not None and support_id in F40_STAGED_SUPPORT_IDS:
+            nonempty_supports.add(support_id)
+            continue
         run, coverage[support_id] = _global_support(rows, support_id)
         if run.eligible_observations == 0:
             raise ValueError(f"required selected-date support is empty: {support_id}")
@@ -489,33 +515,36 @@ def build_selected_date_bundle(
         },
         {"f31.bottleneck_quality": quality["f31.bottleneck_quality"]},
     )
-    gate_names = (
-        "f40.episode_gap_seconds",
-        "f40.episode_gap_events",
-        "f40.search_gap_seconds",
-        "f40.search_gap_events",
-        "f40.price_distance_ticks",
-        "f40.path_transitions",
-    )
-    groups["f40_matching_gates"] = _group_result(
-        "f40_matching_gates",
-        "positive_weighted_p99_p999_two_round_path_v1",
-        {
-            "episode_wall_seconds": q("f40.episode_gap_seconds", 0.99),
-            "episode_event_gate": int(math.ceil(q("f40.episode_gap_events", 0.99))),
-            "search_wall_seconds": q("f40.search_gap_seconds", 0.999),
-            "search_event_gate": int(math.ceil(q("f40.search_gap_events", 0.999))),
-            "price_upper_ticks": int(math.ceil(q("f40.price_distance_ticks", 0.999))),
-            "theta40_L": q("f40.path_transitions", 0.5),
-            "provisional_theta40_L": 1.0 / math.log(2.0),
-            "merge_rounds": 0,
-        },
-        {name: quality[name] for name in gate_names},
-    )
+    if staged is None:
+        gate_names = (
+            "f40.episode_gap_seconds",
+            "f40.episode_gap_events",
+            "f40.search_gap_seconds",
+            "f40.search_gap_events",
+            "f40.price_distance_ticks",
+            "f40.path_transitions",
+        )
+        groups["f40_matching_gates"] = _group_result(
+            "f40_matching_gates",
+            "positive_weighted_p99_p999_provisional_path_v1",
+            {
+                "episode_wall_seconds": q("f40.episode_gap_seconds", 0.99),
+                "episode_event_gate": int(math.ceil(q("f40.episode_gap_events", 0.99))),
+                "search_wall_seconds": q("f40.search_gap_seconds", 0.999),
+                "search_event_gate": int(math.ceil(q("f40.search_gap_events", 0.999))),
+                "price_upper_ticks": int(math.ceil(q("f40.price_distance_ticks", 0.999))),
+                "theta40_L": q("f40.path_transitions", 0.5),
+                "provisional_theta40_L": 1.0 / math.log(2.0),
+                "merge_rounds": 0,
+            },
+            {name: quality[name] for name in gate_names},
+        )
     for group_id, support_id, method_id, value_name in (
         ("lambda40", "lambda40.best_W", "candidate_episode_positive_weighted_p05_v1", "lambda40"),
         ("lambda42", "lambda42.best_R", "combined_own_opp_positive_weighted_p05_v1", "lambda42"),
     ):
+        if staged is not None and group_id == "lambda40":
+            continue
         groups[group_id] = _group_result(
             group_id,
             method_id,
@@ -627,35 +656,32 @@ def build_selected_date_bundle(
         {"theta_D_p03": q("p03.depletion", 0.5)},
         {"p03.depletion": quality["p03.depletion"]},
     )
-    if tuple(groups) != PARAMETER_GROUP_IDS:
-        raise AssertionError("selected-date builder did not emit the exact nine groups")
 
-    staged_path = root / "f40_stages.json"
-    stage_hash = None
-    if staged_path.exists():
-        from algobench.formal_f40_stages import STAGE_SCHEMA
-        staged = _load_mapping(staged_path, "F40 staged calibration")
-        stage_hash = staged.pop("content_sha256", None)
-        if stage_hash != hashlib.sha256(canonical_bytes(staged)).hexdigest():
-            raise ValueError("F40 staged calibration content hash mismatch")
-        if staged.get("schema_version") != STAGE_SCHEMA or staged.get("business_revision") != expected_revision or staged.get("dates") != list(expected_dates) or staged.get("selected_dates_sha256") != expected_dates_sha256:
-            raise ValueError("F40 staged calibration identity mismatch")
-        rounds = staged.get("rounds", [])
-        if len(rounds) != 2 or [row["round"] for row in rounds] != [1, 2] or rounds[1]["theta40_L_input"] != rounds[0]["theta40_L_output"] or staged["theta40_L"] != rounds[1]["theta40_L_output"]:
-            raise ValueError("F40 requires two actual ordered calibration rounds")
-        for day in expected_dates:
-            if staged["source_manifest_sha256_by_date"][day] != sha256_file(root / "daily_supports" / f"date={day}" / "f40_sources.json"):
-                raise ValueError("F40 source binding differs from the staged result")
+    if staged is not None:
         p = staged["parameters"]
-        groups["f40_matching_gates"]["values"].update(
-            episode_wall_seconds=p["f40_episode_wall_seconds"], episode_event_gate=p["f40_episode_event_gap"],
-            search_wall_seconds=p["f40_search_wall_seconds"], search_event_gate=p["f40_search_event_gap"],
-            price_upper_ticks=p["f40_price_upper_ticks"], theta40_L=staged["theta40_L"], merge_rounds=2)
+        groups["f40_matching_gates"] = _group_result(
+            "f40_matching_gates", "positive_weighted_p99_p999_single_match_path_v2",
+            {"episode_wall_seconds": p["f40_episode_wall_seconds"], "episode_event_gate": p["f40_episode_event_gap"],
+             "search_wall_seconds": p["f40_search_wall_seconds"], "search_event_gate": p["f40_search_event_gap"],
+             "price_upper_ticks": p["f40_price_upper_ticks"], "theta40_L": staged["theta40_L"], "merge_rounds": 1},
+            {"stages": staged["stages"], "rounds": staged["rounds"]})
         groups["f40_matching_gates"]["stage_evidence"] = str(staged_path)
-        groups["f40_matching_gates"]["sample_quality"] = {"rounds": rounds}
-        groups["lambda40"]["values"] = {"lambda40": p["lambda40"]}
-        groups["lambda40"]["sample_quality"] = {"stages": [s for s in staged["stages"] if s["stage"] in ("cost", "cost_2")]}
+        groups["lambda40"] = _group_result("lambda40", "candidate_episode_positive_weighted_p05_v1",
+            {"lambda40": p["lambda40"]}, {"stages": [row for row in staged["stages"] if row["stage"] == "cost"]})
+    groups = {name: groups[name] for name in PARAMETER_GROUP_IDS}
 
+    from algobench.formal_parameter_contracts import PARAMETER_CONTRACTS, PARAMETER_EXECUTION_CONTRACT
+    kernel_sources = []
+    reused_supports = {}
+    for row in rows:
+        with pa.memory_map(str(row["pack_path"]), "r") as source:
+            metadata = json.loads(pa_ipc.open_file(source).schema.metadata[b"day_pack_metadata"])
+        kernel_sources.append(metadata.get("kernel_source"))
+        if metadata.get("reused_supports"):
+            reused_supports[row["date"]] = metadata["reused_supports"]
+    if any(value != kernel_sources[0] for value in kernel_sources):
+        raise ValueError("calibration days used different kernel bundles")
+    kernel_source = kernel_sources[0]
     universe_hashes = {
         str(row["date"]): str(row["receipt"]["universe_hash"]) for row in rows
     }
@@ -667,7 +693,11 @@ def build_selected_date_bundle(
         "business_revision": expected_revision,
         "numerical_kernel_revision": expected_revision,
         "f40_staged_content_sha256": stage_hash,
-        "factor_bank_parameter_conformance": False,
+        "factor_bank_parameter_conformance": staged is not None and kernel_source is not None,
+        "parameter_contracts": PARAMETER_CONTRACTS,
+        "execution_contract": PARAMETER_EXECUTION_CONTRACT,
+        "kernel_source": kernel_source,
+        "reused_supports_by_date": reused_supports,
         "parameter_validation_scope": "structural_support_and_stage_contracts",
         "dates": list(expected_dates),
         "selected_date_count": len(expected_dates),

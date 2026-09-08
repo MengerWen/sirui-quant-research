@@ -1,0 +1,66 @@
+from dataclasses import asdict, replace
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+import run_open5m_real_data_calibration as runner
+from algobench.formal_structural_calibration import GROUPED_SUPPORT_IDS, F40_STAGED_SUPPORT_IDS, StructuralCalibrationParameters
+from algobench.formal_f40_stages import prepare_f40_source, collect_f40_stage
+from algobench.formal_structural_binding import SELECTED_DATES_SHA256
+from test_open5m_selected_date_calibration import _publish_day, _payload
+from test_formal_f40_stages import write_source
+
+
+def test_depth_reuse_preserves_exact_weights_and_rejects_changed_universe(tmp_path):
+    root = tmp_path / "accepted"
+    day = "2026-04-22"
+    entry = _publish_day(root, day, .4, "u")
+    manifest = root / "daily_supports/manifest.json"
+    manifest.write_text(json.dumps({"files": [entry]}))
+    (root / "calibration_bundle.json").write_text(json.dumps({"selected_dates_sha256": SELECTED_DATES_SHA256,
+        "numerical_kernel_revision": "f983496e0f60ae4045495ee386692ae54a0fae06", "daily_manifest_sha256": runner._sha256_file(manifest)}))
+    (root / "final_acceptance.json").write_text(json.dumps({"passed": True}))
+    old = runner._read_day_pack_arrow(Path(entry["path"]), materialize=True)
+    payload = _payload(day, "000001", .7)
+    payload["supports"] = {name: value for name, value in payload["supports"].items() if name not in (*GROUPED_SUPPORT_IDS, *F40_STAGED_SUPPORT_IDS)}
+    payload["grouped_supports"] = {}
+    new = runner.merge_worker_payloads([payload], day=day, identity={**{key: old[key] for key in runner.RESUME_IDENTITY_FIELDS}, "business_revision": "new"}, expected_stock_days=1, no_evidence_codes=[])
+    runner.reuse_depth_day_supports(new, root)
+    for name in GROUPED_SUPPORT_IDS:
+        np.testing.assert_array_equal(new["supports"][name].values, [.4])
+        np.testing.assert_array_equal(new["supports"][name].weights, [1.])
+    assert new["supports"]["lambda42.best_R"].values[0] == .7
+    assert not set(new["supports"]) & set(F40_STAGED_SUPPORT_IDS)
+    new["universe_hash"] = "changed"
+    with pytest.raises(ValueError, match="universe_hash"):
+        runner.reuse_depth_day_supports(new, root)
+
+
+def test_prepared_episode_support_equals_raw_and_avoids_fact_decode(tmp_path, monkeypatch):
+    import algobench.formal_f40_stages as module
+    raw_path, source = write_source(tmp_path)
+    params = StructuralCalibrationParameters(f40_episode_wall_seconds=.3, f40_search_wall_seconds=3.11)
+    prepared_path = tmp_path / "episodes.parquet"
+    receipt = prepare_f40_source((raw_path, source, params, prepared_path))
+    raw = collect_f40_stage((raw_path, source, "cost", asdict(params), 1.))
+    monkeypatch.setattr(module, "read_f40_source", lambda *a: pytest.fail("frozen episodes must not decode raw facts"))
+    prepared = collect_f40_stage((prepared_path, receipt, "cost", asdict(params), 100.))
+    np.testing.assert_array_equal(raw[2]["lambda40"].values, prepared[2]["lambda40"].values)
+    np.testing.assert_array_equal(raw[2]["lambda40"].weights, prepared[2]["lambda40"].weights)
+    with pytest.raises(ValueError, match="episode gates"):
+        collect_f40_stage((prepared_path, receipt, "cost", asdict(replace(params, f40_episode_wall_seconds=.4)), 1.))
+
+
+def test_f40_stage_dependency_identity_follows_actual_parameters():
+    from calibrate_open5m_f40_stages import stage_parameters
+    params = StructuralCalibrationParameters()
+    changed = replace(params, lambda40=.5)
+    assert stage_parameters("cost", params) == stage_parameters("cost", changed)
+    assert stage_parameters("match_1", params) != stage_parameters("match_1", changed)
+    changed = replace(params, theta_qty=.3, f40_search_wall_seconds=9.)
+    assert stage_parameters("anchor", params) == stage_parameters("anchor", changed)
+    assert stage_parameters("cost", params) != stage_parameters("cost", changed)

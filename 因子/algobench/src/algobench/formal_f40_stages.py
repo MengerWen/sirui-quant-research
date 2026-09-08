@@ -29,8 +29,9 @@ from .formal_calibration_quantiles import reduce_stock_day
 
 
 SOURCE_SCHEMA = "open5m-f40-compact-facts-v1"
-STAGE_SCHEMA = "open5m-f40-staged-two-round-v1"
+STAGE_SCHEMA = "open5m-f40-staged-single-match-v2"
 ORDER_COLUMNS = ("order_id", "ord_type", "side", "submit_price_tick", "submit_qty", "submit_ts", "submit_seq")
+PREPARED_SCHEMA = "open5m-f40-frozen-episodes-v1"
 
 
 def file_sha256(path: Path) -> str:
@@ -137,6 +138,30 @@ def read_f40_source(path: Path, expected: Mapping[str, object]):
     return orders, trades, float(identity["raw_units_per_tick"])
 
 
+def validate_f40_sources(manifest_path):
+    """Decode once at publication; later checks bind the verified file bytes."""
+    from .ml.artifacts import atomic_write_json
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    identity = {"schema_version": SOURCE_SCHEMA, "manifest_sha256": file_sha256(manifest_path)}
+    archive = manifest.get("archive")
+    if archive:
+        path = manifest_path.parent / archive["file"]
+        if path.stat().st_size != archive["bytes"] or file_sha256(path) != archive["sha256"]:
+            raise ValueError("F40 source archive hash mismatch")
+    else:
+        for row in manifest["sources"]:
+            path = manifest_path.parent / "f40_sources" / row["file"]
+            if path.stat().st_size != row["bytes"] or file_sha256(path) != row["sha256"]:
+                raise ValueError("F40 source file hash mismatch")
+    receipt_path = manifest_path.with_name("f40_source_validation.json")
+    if receipt_path.is_file() and json.loads(receipt_path.read_text()) == {**identity, "content_validated": True}:
+        return
+    with local_f40_sources(manifest_path, manifest) as local:
+        for row in manifest["sources"]:
+            read_f40_source(local / row["file"], row)
+    atomic_write_json(receipt_path, {**identity, "content_validated": True})
+
+
 def match_f40_candidates(candidates: pd.DataFrame, episodes: pd.DataFrame, orders: pd.DataFrame, *, penalty: float) -> pd.DataFrame:
     """按时间、序号、ID编码匹配两侧，原ID不承担破同分含义。"""
     if candidates.empty:
@@ -156,12 +181,49 @@ def match_f40_candidates(candidates: pd.DataFrame, episodes: pd.DataFrame, order
     return pairs.merge(candidates, on=["episode_id", "replacement_order_id"], validate="one_to_one").sort_values(["episode_end_seq", "replacement_submit_seq", "replacement_order_id"], kind="stable").reset_index(drop=True)
 
 
-def score_f40_paths(matches: pd.DataFrame, episodes: pd.DataFrame, order_ids: np.ndarray, *, theta_length: float):
-    if not math.isfinite(theta_length) or theta_length <= 0:
-        raise ValueError("F40 path scale must be positive")
-    scores = np.zeros(len(order_ids))
+def prepare_f40_source(task):
+    path, source, parameters, destination = task
+    orders, trades, tick = read_f40_source(Path(path), source)
+    episodes, _, _ = build_f40_trade_episodes(orders, passive_trades=trades,
+        episode_wall_seconds=parameters.f40_episode_wall_seconds, episode_event_gap=parameters.f40_episode_event_gap)
+    identity = {"schema_version": PREPARED_SCHEMA, "date": source["date"], "code": source["code"],
+        "raw_units_per_tick": tick, "source_sha256": source["sha256"],
+        "episode_wall_seconds": parameters.f40_episode_wall_seconds, "episode_event_gap": parameters.f40_episode_event_gap}
+    tables = []
+    for kind, frame in (("order", orders), ("episode", episodes)):
+        frame = frame.rename(columns=lambda name: kind + "_" + name).copy()
+        frame.attrs.clear()
+        frame["kind"] = kind
+        tables.append(pa.Table.from_pandas(frame, preserve_index=False))
+    table = pa.concat_tables(tables, promote_options="default").replace_schema_metadata({b"f40_prepared": json.dumps(identity, sort_keys=True).encode()})
+    output = Path(destination)
+    pq.write_table(table, output, compression="zstd")
+    return {**identity, "file": output.name, "bytes": output.stat().st_size, "sha256": file_sha256(output), "orders": len(orders), "episodes": len(episodes)}
+
+
+def read_f40_prepared_source(path, expected, parameters):
+    if path.stat().st_size != expected["bytes"] or file_sha256(path) != expected["sha256"]:
+        raise ValueError("F40 prepared source hash mismatch")
+    table = pq.ParquetFile(path).read()
+    identity = json.loads(table.schema.metadata[b"f40_prepared"])
+    if any(identity.get(key) != expected[key] for key in identity):
+        raise ValueError("F40 prepared source identity mismatch")
+    if identity["episode_wall_seconds"] != parameters.f40_episode_wall_seconds or identity["episode_event_gap"] != parameters.f40_episode_event_gap:
+        raise ValueError("F40 prepared episode gates differ")
+    frames = []
+    for kind, count in (("order", "orders"), ("episode", "episodes")):
+        columns = [name for name in table.column_names if name.startswith(kind + "_")]
+        frame = table.filter(pc.equal(table["kind"], kind)).select(columns).to_pandas().rename(columns=lambda name: name[len(kind)+1:]).reset_index(drop=True)
+        if len(frame) != expected[count]:
+            raise ValueError("F40 prepared source row count mismatch")
+        frames.append(frame)
+    return *frames, identity["raw_units_per_tick"]
+
+
+def f40_path_components(matches: pd.DataFrame, episodes: pd.DataFrame):
+    """Identify simple paths once, retaining scale-independent sufficient statistics."""
     if matches.empty:
-        return scores, pd.DataFrame(columns=["path_id", "source_order_id", "replacement_order_id", "W", "path_score"])
+        return []
     source_by_episode = episodes.set_index("episode_id").order_id
     source = source_by_episode.loc[matches.episode_id].to_numpy(dtype=np.int64)
     target = matches.replacement_order_id.to_numpy(dtype=np.int64)
@@ -177,8 +239,7 @@ def score_f40_paths(matches: pd.DataFrame, episodes: pd.DataFrame, order_ids: np
     groups = {}
     for i, node in enumerate(source):
         groups.setdefault(find(int(node)), []).append(i)
-    evidence = []
-    index = pd.Index(order_ids)
+    paths = []
     all_quality = matches.W.to_numpy(dtype=float)
     for positions in groups.values():
         sources, targets = source[positions], target[positions]
@@ -186,23 +247,38 @@ def score_f40_paths(matches: pd.DataFrame, episodes: pd.DataFrame, order_ids: np
         if len(positions) != len(nodes)-1 or len(np.unique(sources)) != len(positions) or len(np.unique(targets)) != len(positions):
             continue
         quality = all_quality[positions]
-        value = float(np.exp(np.mean(np.log(quality))) * -np.expm1(-len(positions)/theta_length))
+        paths.append((np.asarray(positions), nodes, sources, targets, float(np.exp(np.mean(np.log(quality))))))
+    return paths
+
+
+def score_f40_paths(matches: pd.DataFrame, episodes: pd.DataFrame, order_ids: np.ndarray, *, theta_length: float):
+    if not math.isfinite(theta_length) or theta_length <= 0:
+        raise ValueError("F40 path scale must be positive")
+    scores = np.zeros(len(order_ids))
+    evidence = []
+    index = pd.Index(order_ids)
+    all_quality = matches.W.to_numpy(dtype=float) if not matches.empty else np.empty(0)
+    for positions, nodes, sources, targets, quality in f40_path_components(matches, episodes):
+        value = float(quality * -np.expm1(-len(positions)/theta_length))
         offsets = index.get_indexer(nodes)
         if (offsets < 0).any():
             raise ValueError("F40 path references an absent lifecycle order")
         scores[offsets] = np.maximum(scores[offsets], value)
         path_id = int(nodes.min())
-        for i in positions:
-            evidence.append({"path_id": path_id, "source_order_id": int(source[i]), "replacement_order_id": int(target[i]), "W": float(all_quality[i]), "path_score": value})
-    return scores, pd.DataFrame(evidence)
+        for i, source, target in zip(positions, sources, targets):
+            evidence.append({"path_id": path_id, "source_order_id": int(source), "replacement_order_id": int(target), "W": float(all_quality[i]), "path_score": value})
+    return scores, pd.DataFrame(evidence, columns=["path_id", "source_order_id", "replacement_order_id", "W", "path_score"])
 
 
 def collect_f40_stage(task):
     path, receipt, stage, parameters_dict, theta_length = task
     parameters = StructuralCalibrationParameters(**parameters_dict)
-    orders, trades, tick = read_f40_source(Path(path), receipt)
-    episodes, wall, event = build_f40_trade_episodes(orders, passive_trades=trades,
-        episode_wall_seconds=parameters.f40_episode_wall_seconds, episode_event_gap=parameters.f40_episode_event_gap)
+    if receipt.get("schema_version") == PREPARED_SCHEMA:
+        orders, episodes, tick = read_f40_prepared_source(Path(path), receipt, parameters)
+    else:
+        orders, trades, tick = read_f40_source(Path(path), receipt)
+        episodes, wall, event = build_f40_trade_episodes(orders, passive_trades=trades,
+            episode_wall_seconds=parameters.f40_episode_wall_seconds, episode_event_gap=parameters.f40_episode_event_gap)
     if stage == "episode":
         raw = {"episode_wall_seconds": wall, "episode_event_gate": event}
         telemetry = {"episodes": len(episodes)}
@@ -217,10 +293,10 @@ def collect_f40_stage(task):
             raw = {"lambda40": best_positive_per_anchor(candidates, anchor="episode_id", value="W")}
         elif stage == "match":
             matches = match_f40_candidates(candidates, episodes, orders, penalty=parameters.lambda40)
-            lengths = matching_path_lengths(matches, episodes)
-            scores, evidence = score_f40_paths(matches, episodes, orders.order_id.to_numpy(dtype=np.int64), theta_length=theta_length)
+            paths = f40_path_components(matches, episodes)
+            lengths = np.asarray([len(path[0]) for path in paths], dtype=float)
             raw = {"theta40_L": lengths}
-            telemetry.update(matches=len(matches), simple_path_edges=len(evidence), nonzero_orders=int(np.count_nonzero(scores)), score_sum=float(scores.sum()), theta40_L_input=theta_length,
+            telemetry.update(matches=len(matches), simple_path_edges=sum(len(path[0]) for path in paths), nonzero_orders=sum(len(path[1]) for path in paths),
                              matching_sha256=hashlib.sha256(matches.to_json(orient="split", double_precision=15).encode()).hexdigest())
         else:
             raise ValueError(f"unknown F40 stage: {stage}")

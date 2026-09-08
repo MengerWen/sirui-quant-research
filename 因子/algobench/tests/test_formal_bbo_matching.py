@@ -114,3 +114,19 @@ def test_f42_plan_uses_global_response_collector_and_preserves_f45_plan():
     assert new.response_plan == old.response_plan
     assert new.bbo_specs[0].signature.include_price is False
     assert new.bbo_specs[0].signature.quantity_gate_fraction == .1
+
+
+def test_response_candidate_merge_is_invariant_to_batches_and_input_order():
+    batches = [_pairs(replacement_order_id=[2 + i % 2], edge_score=[.3 + .05 * (i % 7)],
+                      directed_price_change_ticks=[1. + i % 3]) for i in range(13)]
+    combined = ScoredPairArrays({name: np.concatenate([row.array(name) for row in batches]) for name in batches[0].columns})
+    reference = BboResponseCollector(_fixture(), PARAMS)
+    reference.consume(combined)
+    expected = reference.finish()
+    for sequence in (batches, batches[::-1]):
+        collector = BboResponseCollector(_fixture(), PARAMS)
+        for batch in sequence:
+            collector.consume(batch)
+        actual = collector.finish()
+        pd.testing.assert_frame_equal(actual.matches, expected.matches)
+        np.testing.assert_array_equal(actual.best_positive, expected.best_positive)

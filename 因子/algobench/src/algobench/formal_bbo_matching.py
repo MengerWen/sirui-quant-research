@@ -56,6 +56,7 @@ class BboResponseCollector:
         self.strength = -np.expm1(-np.abs(self.delta) / (self.ask - self.bid))
         self.best = np.zeros((2, len(self.ts)))
         self.edges = pd.DataFrame()
+        self._edge_runs = []
         self.positive_count = 0
         self.rejected_count = 0
         self.elapsed = 0.0
@@ -127,6 +128,8 @@ class BboResponseCollector:
                 continue
             keep = positive & (response > self.penalty)
             edge, event, response = edge[keep], event[keep], response[keep]
+            if not len(response):
+                continue
             src = positions[edge]
             pieces.append(pd.DataFrame({"event_id": event, "side": np.where(buy[edge], "B", "S"),
                 "episode_end_ts": self.ts[event], "episode_end_seq": self.seq[event],
@@ -134,8 +137,20 @@ class BboResponseCollector:
                 "cancel_order_id": old_id[src], "replacement_order_id": new_id[src],
                 "replacement_submit_ts": new_ts[edge], "replacement_submit_seq": new_seq[edge], "edge_score": response}))
         if pieces:
-            self.edges = self._compact(pd.concat([self.edges, *pieces], ignore_index=True))
+            self._append_edges(self._compact(pd.concat(pieces, ignore_index=True)))
         self.elapsed += time.perf_counter() - started
+
+    def _append_edges(self, run):
+        """Merge equal-generation runs so old edges are not sorted every batch."""
+        level = 0
+        while level < len(self._edge_runs) and self._edge_runs[level] is not None:
+            run = self._compact(pd.concat([self._edge_runs[level], run], ignore_index=True))
+            self._edge_runs[level] = None
+            level += 1
+        if level == len(self._edge_runs):
+            self._edge_runs.append(run)
+        else:
+            self._edge_runs[level] = run
 
     @staticmethod
     def _compact(frame):
@@ -144,6 +159,11 @@ class BboResponseCollector:
 
     def finish(self):
         started = time.perf_counter()
+        runs = [run for run in self._edge_runs if run is not None]
+        if runs:
+            self.edges = self._compact(pd.concat(runs, ignore_index=True))
+            self._edge_runs.clear()
+            del runs
         matches = []
         for _, frame in self.edges.groupby("side", sort=True) if not self.edges.empty else ():
             frame = frame.sort_values(["episode_end_ts", "episode_end_seq", "action_ts", "action_seq", "cancel_order_id", "replacement_order_id"], kind="stable").copy()
@@ -160,4 +180,4 @@ class BboResponseCollector:
             "response_seconds": self.elapsed, "matching_seconds": time.perf_counter() - started})
 
     def retained_bytes(self):
-        return self.best.nbytes + int(self.edges.memory_usage(index=True, deep=True).sum())
+        return self.best.nbytes + int(self.edges.memory_usage(index=True, deep=True).sum()) + sum(int(run.memory_usage(index=True, deep=True).sum()) for run in self._edge_runs if run is not None)

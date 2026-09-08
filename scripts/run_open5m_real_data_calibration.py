@@ -134,7 +134,7 @@ def validate_run_contract(
     policy = config.get("input_policy")
     if not isinstance(policy, Mapping) or policy.get("labels_and_returns") != "forbidden":
         raise ValueError("labels and returns must be forbidden")
-    if policy.get("prior_calibration_results") != "forbidden":
+    if policy.get("prior_calibration_results") not in {"forbidden", "validated_dependencies_only"}:
         raise ValueError("prior calibration results must be forbidden")
     section = config.get("structural_calibration")
     if not isinstance(section, Mapping):
@@ -520,14 +520,18 @@ def merge_worker_payloads(
     codes = [str(row["code"]).zfill(6) for row in ordered]
     if len(codes) != len(set(codes)):
         raise ValueError("worker payloads contain duplicate stock-days")
+    support_ids = tuple(name for name in SUPPORT_IDS if ordered and name in ordered[0]["supports"])
+    if any(set(row["supports"]) != set(support_ids) for row in ordered):
+        raise ValueError("worker support inventories differ")
     support_runs = {
         support_id: tuple(
             _decode_support(row["supports"][support_id]) for row in ordered
         )
-        for support_id in SUPPORT_IDS
+        for support_id in support_ids
     }
+    grouped_ids = tuple(name for name in GROUPED_SUPPORT_IDS if name in support_ids)
     grouped_runs: dict[str, dict[str, tuple[WeightedSupportRun, ...]]] = {}
-    for support_id in GROUPED_SUPPORT_IDS:
+    for support_id in grouped_ids:
         by_group: dict[str, list[WeightedSupportRun]] = {}
         for row in ordered:
             raw = row.get("grouped_supports", {}).get(support_id, {})
@@ -559,10 +563,10 @@ def merge_worker_payloads(
     }
     supports: dict[str, object] = {
         support_id: merged_by_key[("support", support_id, "")]
-        for support_id in SUPPORT_IDS
+        for support_id in support_ids
     }
     coverage: dict[str, object] = {}
-    for support_id in SUPPORT_IDS:
+    for support_id in support_ids:
         runs = support_runs[support_id]
         merged = supports[support_id]
         coverage[support_id] = {
@@ -578,10 +582,10 @@ def merge_worker_payloads(
             key: merged_by_key[("grouped", support_id, key)]
             for key in grouped_runs[support_id]
         }
-        for support_id in GROUPED_SUPPORT_IDS
+        for support_id in grouped_ids
     }
     stock_supports: dict[str, dict[str, WeightedSupportRun]] = {}
-    for support_id in GROUPED_SUPPORT_IDS:
+    for support_id in grouped_ids:
         stocks: dict[str, WeightedSupportRun] = {}
         for row in ordered:
             run = _decode_support(row["supports"][support_id])
@@ -604,7 +608,7 @@ def merge_worker_payloads(
                 grouped_keys = sorted(
                     {
                         str(key)
-                        for support_id in GROUPED_SUPPORT_IDS
+                        for support_id in grouped_ids
                         for key in row.get("grouped_supports", {})
                         .get(support_id, {})
                     }
@@ -656,6 +660,68 @@ def _metadata(universe) -> dict[str, StockMetadata]:
     return result
 
 
+def load_calibration_kernels(path):
+    from algobench.formal_structural_calibration import StructuralCalibrationParameters
+    from algobench.formal_structural_binding import validate_kernel_bundle
+    if path is None:
+        return StructuralCalibrationParameters(), None
+    path = Path(path).resolve()
+    scales = validate_kernel_bundle(json.loads(path.read_text(encoding="utf-8")))
+    names = ("theta_wall_seconds", "theta_events", "theta_qty", "theta_price_ticks")
+    return StructuralCalibrationParameters(**{name: scales[name] for name in names}), {"path": str(path), "sha256": _sha256_file(path)}
+
+
+def bind_calibration_dependencies(identity, kernel_path=None, reuse_root=None):
+    dependencies = {}
+    if kernel_path is not None:
+        dependencies["kernel_sha256"] = _sha256_file(Path(kernel_path))
+    if reuse_root is not None:
+        dependencies["depth_bundle_sha256"] = _sha256_file(Path(reuse_root) / "calibration_bundle.json")
+    if dependencies:
+        identity["calculation_contract_hash"] = _sha256_json({"collector": identity["calculation_contract_hash"], **dependencies})
+    return identity
+
+
+def reuse_depth_day_supports(pack, root):
+    """Reuse audited depth observations without replaying their collectors."""
+    from build_open5m_selected_date_calibration_result import _selected_runs
+    root = Path(root).resolve()
+    bundle_path = root / "calibration_bundle.json"
+    bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
+    acceptance = json.loads((root / "final_acceptance.json").read_text(encoding="utf-8"))
+    from algobench.formal_structural_binding import SELECTED_DATES_SHA256
+    if acceptance.get("passed") is not True or bundle.get("selected_dates_sha256") != SELECTED_DATES_SHA256:
+        raise ValueError("depth reuse requires the accepted authorized 200-date source")
+    if bundle.get("numerical_kernel_revision") != "f983496e0f60ae4045495ee386692ae54a0fae06":
+        raise ValueError("depth source observation implementation has not been audited")
+    manifest_path = root / "daily_supports/manifest.json"
+    if bundle["daily_manifest_sha256"] != _sha256_file(manifest_path):
+        raise ValueError("depth source manifest hash mismatch")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    entry = next(row for row in manifest["files"] if row["date"] == pack["date"])
+    source_path = root / "daily_supports" / f"date={pack['date']}" / "day_pack.arrow"
+    if _sha256_file(source_path) != entry["sha256"]:
+        raise ValueError("depth source pack hash mismatch")
+    for name in GROUPED_SUPPORT_IDS:
+        old, runs = _selected_runs(source_path, name, kinds=("support", "grouped", "stock"))
+        for key in ("date", "universe_hash", "stock_metadata", "stock_day_count", "evidence_stock_day_count", "rows"):
+            if old[key] != pack[key]:
+                raise ValueError(f"depth reuse input identity differs: {key}")
+        if sorted(old["no_evidence_codes"]) != sorted(pack["no_evidence_codes"]):
+            raise ValueError("depth reuse evidence coverage differs")
+        selected = [run for kind, _, run in runs if kind == "support"]
+        if len(selected) != 1 or selected[0].eligible_observations <= 0:
+            raise ValueError("depth source support is incomplete")
+        pack["supports"][name] = selected[0]
+        pack["grouped_supports"][name] = {group: run for kind, group, run in runs if kind == "grouped"}
+        pack["stock_supports"][name] = {group: run for kind, group, run in runs if kind == "stock"}
+        pack["coverage"][name] = old["coverage"][name]
+    pack["reused_supports"] = {"support_ids": list(GROUPED_SUPPORT_IDS), "source_revision": old["business_revision"],
+        "source_numerical_revision": bundle["numerical_kernel_revision"], "source_path": str(source_path),
+        "source_sha256": entry["sha256"], "bundle_sha256": _sha256_file(bundle_path),
+        "observation_contract": "causal_prestate_positive_depth_equal_stock_day_v1"}
+
+
 def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: float) -> None:
     from algobench.config import load_config
     from algobench.formal_evaluation_specs import load_formal_evaluation_specs
@@ -698,6 +764,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         "input_fingerprint": _sha256_json({"date": args.date, "codes": list(codes)}),
         "statistics_schema_version": STATISTICS_SCHEMA_VERSION,
     }
+    bind_calibration_dependencies(identity, getattr(args, "kernel_bundle", None), getattr(args, "reuse_depth_root", None))
     args.output_root.mkdir(parents=True, exist_ok=True)
     args.scratch_root.mkdir(parents=True, exist_ok=True)
     _write_progress(args.progress_path, phase="scheduler_start", stock_days=len(codes))
@@ -721,12 +788,18 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     spec_path = REPO_ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
     window_spec = load_formal_evaluation_specs(spec_path).factor_windows["open5m_v1"]
     metadata_by_code = _metadata(universe)
+    parameters, kernel_identity = load_calibration_kernels(getattr(args, "kernel_bundle", None))
+    reuse_root = getattr(args, "reuse_depth_root", None)
+    if section.get("frozen_kernel_required") and kernel_identity is None:
+        raise ValueError("selected-date calibration requires an explicit frozen kernel bundle")
     scheduler.register(
         "open5m_structural_calibration_v2",
         StructuralCalibrationConsumer(
             cfg=cfg,
             window_spec=window_spec,
             metadata_by_code=metadata_by_code,
+            parameters=parameters,
+            reuse_depth_supports=reuse_root is not None,
             f40_source_root=(hot_progress_root(args.output_root, args.scratch_root) / "f40_sources") if section.get("f40_staged_calibration") else None,
         ),
     )
@@ -773,6 +846,9 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         no_evidence_codes=absent[args.date],
         metadata_by_code=metadata_by_code,
     )
+    pack["kernel_source"] = kernel_identity
+    if reuse_root is not None:
+        reuse_depth_day_supports(pack, reuse_root)
     paths = commit_day_pack(pack, output_root=args.output_root, scratch_root=args.scratch_root)
     if section.get("f40_staged_calibration"):
         sources = [row["f40_source"] for row in payloads]
@@ -784,6 +860,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             "no_evidence_codes": sorted(absent[args.date]), "sources": sorted(sources, key=lambda row: row["code"]),
             "archive": f40_archive,
         })
+        from algobench.formal_f40_stages import validate_f40_sources
+        validate_f40_sources(paths.pack_path.parent / "f40_sources.json")
         source_receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
         source_receipt["f40_sources_sha256"] = _sha256_file(paths.pack_path.parent / "f40_sources.json")
         atomic_write_json(paths.receipt_path, source_receipt)
@@ -817,7 +895,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         "schema_version": "open5m-structural-calibration-correctness-v2",
         "passed": not empty and not scratch["orphan_files"],
         "checks": {
-            "exact_nine_collectors": True,
+            "collected_support_inventory": list(pack["supports"]),
+            "f40_source_capture": bool(section.get("f40_staged_calibration")),
             "all_stock_days_accounted": len(payloads) + len(absent[args.date]) == len(codes),
             "all_required_supports_nonempty": not empty,
             "day_pack_verified": True,
@@ -865,6 +944,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--kernel-bundle", type=Path)
+    parser.add_argument("--reuse-depth-root", type=Path)
     parser.add_argument("--date", required=True)
     parser.add_argument("--output-root", type=Path, required=True)
     parser.add_argument("--scratch-root", type=Path, required=True)

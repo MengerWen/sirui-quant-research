@@ -82,7 +82,7 @@ def test_branching_order_component_does_not_become_a_path():
     assert not scores.any() and evidence.empty
 
 
-def test_two_round_calibration_records_changed_scale_and_reuses_verified_stages(tmp_path):
+def test_single_matching_calibration_freezes_scale_and_reuses_verified_stages(tmp_path):
     scripts = Path(__file__).resolve().parents[3] / "scripts"
     sys.path.insert(0, str(scripts))
     from calibrate_open5m_f40_stages import calibrate_f40_stages
@@ -95,10 +95,9 @@ def test_two_round_calibration_records_changed_scale_and_reuses_verified_stages(
     manifest_path.write_text(json.dumps(manifest))
     (root / "receipt.json").write_text(json.dumps({"universe_hash": "u", "f40_sources_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest()}))
     result = calibrate_f40_stages(output_root=tmp_path, dates=[day], revision="rev", dates_sha256="dates", workers=1)
-    assert len(result["rounds"]) == 2
-    assert result["rounds"][0]["theta40_L_input"] == 1/np.log(2.)
-    assert result["rounds"][1]["theta40_L_input"] == result["rounds"][0]["theta40_L_output"]
-    assert result["rounds"][1]["theta40_L_input"] != result["rounds"][0]["theta40_L_input"]
+    assert len(result["rounds"]) == 1
+    assert result["theta40_L"] == result["rounds"][0]["theta40_L_output"]
+    assert [row["stage"] for row in result["stages"]] == ["episode", "anchor", "cost", "match_1"]
     again = calibrate_f40_stages(output_root=tmp_path, dates=[day], revision="rev", dates_sha256="dates", workers=1)
     assert again == result
 

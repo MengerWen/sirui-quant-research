@@ -86,9 +86,9 @@ guard等待heavy锁单列`lock_wait_s`，不属于计算性能；包括排队和
 1. 先建`reuse_decision.json`规则：逐支持集核对schema、公式、单位、日期/universe、输入收据和上游参数。给出reuse/remerge/recollect及理由，不能笼统作废200个日包。
 2. lambda_RV共用Task2网格/r/mask；构造相同Δμ不同spread、长缺失与完整32项反例，证明修正口径；禁止把旧lambda乘一个常数当修复。
 3. p03 collector与最终scorer共用`argmax(ShockStrength×K)`、tie、min-depth和资格mask，支持较近小冲击胜过远处大drop的fixture；正样本入样条件按Task1。
-4. F40实现阶段receipt：原始gap→episode→首合法后继anchor（不预受待估cap截断）→gates→W→lambda→匹配→路径尺度。执行规定两轮，并记录每轮的上游参数哈希、候选/匹配指纹和样本数。不得用同一supports二次merge充当重提取。
+4. F40实现阶段receipt：原始gap→episode→首合法后继anchor（不预受待估cap截断）→gates→W→lambda→匹配→路径尺度。只匹配一次，记录上游参数哈希、候选/匹配指纹和样本数；冻结链长尺度后复用路径评分。完整汇总只执行一次。
 5. f16、f31、lambda42逐项检查价格单位、local-best签名、暴露条件、路径和权重；f85/z12检查冻结层映射及两侧fallback。任何上游变化只使受影响支持失效。
-6. 跑`python -m pytest 因子/algobench/tests/test_formal_structural_calibration.py 因子/algobench/tests/test_formal_structural_calibration_lineage.py -q`；测试需证明缺第二轮receipt无法冻结、已验证无依赖支持可复用、变更r口径旧支持被拒绝。
+6. 跑`python -m pytest 因子/algobench/tests/test_formal_structural_calibration.py 因子/algobench/tests/test_formal_structural_calibration_lineage.py -q`；测试需证明缺依赖阶段receipt无法冻结、已验证无依赖支持可复用、变更r口径旧支持被拒绝。
 7. 本地commit/push后按第5节部署；只对确需重采且已经获准的200日运行guard任务。长批先经过代表日正确性检查。重采输出另建RUN_ROOT，不覆盖历史bundle；输出`parameter_conformance.json`后才能给Task4—8生产评分使用。
 
 ### Task 4：生命周期、配对与简单路径scorer

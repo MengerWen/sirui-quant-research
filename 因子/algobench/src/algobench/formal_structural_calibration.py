@@ -59,6 +59,7 @@ GROUPED_SUPPORT_IDS = (
     "z12.bid_top5_depth",
     "z12.ask_top5_depth",
 )
+F40_STAGED_SUPPORT_IDS = tuple(name for name in SUPPORT_IDS if name.startswith("f40.") or name == "lambda40.best_W")
 _DENSE_MATCHING_MAX_NODES = 256
 _DENSE_COMPONENT_MATCHING_MAX_NODES = 128
 _F40_CANDIDATE_PAIR_BATCH = 250_000
@@ -117,8 +118,8 @@ class StockDayCalibrationObservations:
         unknown = sorted(set(self.supports) - set(SUPPORT_IDS))
         if unknown:
             raise ValueError(f"unknown structural calibration supports: {unknown}")
-        if set(self.coverage) != set(SUPPORT_IDS):
-            raise ValueError("coverage must contain every structural support id")
+        if set(self.coverage) != set(self.supports):
+            raise ValueError("coverage must contain every collected structural support id")
 
 
 @dataclass(frozen=True)
@@ -1833,6 +1834,8 @@ def collect_structural_calibration_observations(
     metadata: StockMetadata,
     *,
     parameters: StructuralCalibrationParameters = StructuralCalibrationParameters(),
+    staged_f40: bool = False,
+    reuse_depth: bool = False,
 ) -> StockDayCalibrationObservations:
     """Collect and reduce all nine groups from one causal replay."""
 
@@ -1850,32 +1853,34 @@ def collect_structural_calibration_observations(
     queue, price, _ = f16_priority_raw_observations(priority_edges, cancel_prestate, order_prestate)
     phase["f16"] = time.perf_counter() - mark
     mark = time.perf_counter()
-    episodes, episode_wall, episode_events = build_f40_trade_episodes(
-        lifecycle,
-        episode_wall_seconds=parameters.f40_episode_wall_seconds,
-        episode_event_gap=parameters.f40_episode_event_gap,
-        canonical_events=getattr(replay, "canonical_events", None),
-    )
-    phase["f40_episodes"] = time.perf_counter() - mark
-    mark = time.perf_counter()
-    f40_candidates, anchors = build_f40_candidates(
-        episodes, lifecycle, parameters,
-        raw_units_per_tick=float(getattr(getattr(replay, "quote_tick_metadata", None), "raw_units_per_tick", 1.0)),
-    )
-    phase["f40_candidates"] = time.perf_counter() - mark
-    mark = time.perf_counter()
-    best_w = best_positive_per_anchor(f40_candidates, anchor="episode_id", value="W")
-    matches = _global_positive_matching_pairs(
-        f40_candidates,
-        left="episode_id",
-        right="replacement_order_id",
-        value="W",
-        penalty=parameters.lambda40,
-    )
-    phase["f40_matching"] = time.perf_counter() - mark
-    rows = _causal_event_rows(event_prestate)
-    bid_depth = positive_values(pd.to_numeric(rows["bid_depth_topn_pre"], errors="coerce"))
-    ask_depth = positive_values(pd.to_numeric(rows["ask_depth_topn_pre"], errors="coerce"))
+    if not staged_f40:
+        episodes, episode_wall, episode_events = build_f40_trade_episodes(
+            lifecycle,
+            episode_wall_seconds=parameters.f40_episode_wall_seconds,
+            episode_event_gap=parameters.f40_episode_event_gap,
+            canonical_events=getattr(replay, "canonical_events", None),
+        )
+        phase["f40_episodes"] = time.perf_counter() - mark
+        mark = time.perf_counter()
+        f40_candidates, anchors = build_f40_candidates(
+            episodes, lifecycle, parameters,
+            raw_units_per_tick=float(getattr(getattr(replay, "quote_tick_metadata", None), "raw_units_per_tick", 1.0)),
+        )
+        phase["f40_candidates"] = time.perf_counter() - mark
+        mark = time.perf_counter()
+        best_w = best_positive_per_anchor(f40_candidates, anchor="episode_id", value="W")
+        matches = _global_positive_matching_pairs(
+            f40_candidates,
+            left="episode_id",
+            right="replacement_order_id",
+            value="W",
+            penalty=parameters.lambda40,
+        )
+        phase["f40_matching"] = time.perf_counter() - mark
+    if not reuse_depth:
+        rows = _causal_event_rows(event_prestate)
+        bid_depth = positive_values(pd.to_numeric(rows["bid_depth_topn_pre"], errors="coerce"))
+        ask_depth = positive_values(pd.to_numeric(rows["ask_depth_topn_pre"], errors="coerce"))
     mark = time.perf_counter()
     reduction = getattr(getattr(replay, "pair_candidates", None), "_pair_reduction_result", None)
     if reduction is not None and reduction.bbo_results:
@@ -1907,23 +1912,29 @@ def collect_structural_calibration_observations(
         "f16.queue_improvement_ratio": positive_values(queue),
         "f16.price_priority_ticks": positive_values(price),
         "f31.bottleneck_quality": simple_path_bottlenecks(edges),
-        "f40.episode_gap_seconds": episode_wall,
-        "f40.episode_gap_events": episode_events,
-        "f40.search_gap_seconds": anchors["wall"],
-        "f40.search_gap_events": anchors["event"],
-        "f40.price_distance_ticks": anchors["price"],
-        "f40.path_transitions": matching_path_lengths(matches, episodes),
-        "lambda40.best_W": best_w,
         "lambda42.best_R": f42,
-        "f85.two_sided_best_depth": two_sided_best_depth(order_prestate),
         "lambda_RV.v32": complete_v32(
             event_prestate,
             raw_units_per_tick=float(getattr(getattr(replay, "quote_tick_metadata", None), "raw_units_per_tick", 1.0)),
         ),
-        "z12.bid_top5_depth": bid_depth,
-        "z12.ask_top5_depth": ask_depth,
         "p03.depletion": depletion,
     }
+    if not reuse_depth:
+        raw.update({
+            "f85.two_sided_best_depth": two_sided_best_depth(order_prestate),
+            "z12.bid_top5_depth": bid_depth,
+            "z12.ask_top5_depth": ask_depth,
+        })
+    if not staged_f40:
+        raw.update({
+            "f40.episode_gap_seconds": episode_wall,
+            "f40.episode_gap_events": episode_events,
+            "f40.search_gap_seconds": anchors["wall"],
+            "f40.search_gap_events": anchors["event"],
+            "f40.price_distance_ticks": anchors["price"],
+            "f40.path_transitions": matching_path_lengths(matches, episodes),
+            "lambda40.best_W": best_w,
+        })
     mark = time.perf_counter()
     supports = {name: reduce_stock_day(values) for name, values in raw.items()}
     phase["support_reduction"] = time.perf_counter() - mark

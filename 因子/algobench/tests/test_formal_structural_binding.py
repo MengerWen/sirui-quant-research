@@ -40,8 +40,8 @@ def test_benchmark_binding_is_explicit_and_resolves_unseen_stocks():
     values = resolve_stock_structural_scales(binding, "300999")
     assert values == {"depth_scale": 200., "bid_depth_scale": 100., "ask_depth_scale": 100., "lambda_rv": .1, "theta_p03": 100}
     changed = deepcopy(bundle)
-    changed["parameter_groups"]["f40_matching_gates"]["values"]["merge_rounds"] = 1
-    with pytest.raises(ValueError, match="two completed"):
+    changed["parameter_groups"]["f40_matching_gates"]["values"]["merge_rounds"] = 0
+    with pytest.raises(ValueError, match="completed matching"):
         validate_structural_binding(changed, benchmark_only=True)
 
 

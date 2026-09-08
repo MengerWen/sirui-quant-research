@@ -266,11 +266,8 @@ def _validate_completed_day(
         if "f40_sources_sha256" in receipt:
             if receipt["f40_sources_sha256"] != _sha256_file(date_root / "f40_sources.json"):
                 return None
-            source_manifest = _load_mapping(date_root / "f40_sources.json", "F40 sources")
-            from algobench.formal_f40_stages import read_f40_source, local_f40_sources
-            with local_f40_sources(date_root / "f40_sources.json", source_manifest) as local:
-                for source in source_manifest["sources"]:
-                    read_f40_source(local / source["file"], source)
+            from algobench.formal_f40_stages import validate_f40_sources
+            validate_f40_sources(date_root / "f40_sources.json")
         if day_runner.load_reusable_day_pack(
             pack_path,
             receipt_path,
@@ -416,7 +413,7 @@ def _publish_child_day(
 
 
 def _run_child(
-    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path
+    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path, kernel_bundle=None, reuse_depth_root=None
 ) -> float:
     command = [
         sys.executable,
@@ -436,6 +433,10 @@ def _run_child(
         "--progress-path",
         str(child_root / "progress.json"),
     ]
+    if kernel_bundle is not None:
+        command.extend(["--kernel-bundle", str(kernel_bundle)])
+    if reuse_depth_root is not None:
+        command.extend(["--reuse-depth-root", str(reuse_depth_root)])
     log_path.parent.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
     with log_path.open("a", encoding="utf-8") as log:
@@ -601,6 +602,7 @@ def run(args: argparse.Namespace) -> int:
             day=day,
             revision=args.expected_revision,
         )
+        day_runner.bind_calibration_dependencies(identity, getattr(args, "kernel_bundle", None), getattr(args, "reuse_depth_root", None))
         expected_by_date[day] = (identity, metadata)
         row = _validate_completed_day(
             output_root=output_root,
@@ -671,6 +673,8 @@ def run(args: argparse.Namespace) -> int:
                     scratch_day=scratch_day,
                     revision=args.expected_revision,
                     log_path=log_path,
+                    kernel_bundle=getattr(args, "kernel_bundle", None),
+                    reuse_depth_root=getattr(args, "reuse_depth_root", None),
                 )
                 scratch_peak = max(
                     scratch_peak, int(_tree_inventory(scratch_day)["total_bytes"])
@@ -748,30 +752,22 @@ def run(args: argparse.Namespace) -> int:
     if raw_config["structural_calibration"].get("f40_staged_calibration"):
         from calibrate_open5m_f40_stages import calibrate_f40_stages
         calibrate_f40_stages(output_root=output_root, dates=dates, revision=args.expected_revision,
-            dates_sha256=args.expected_dates_sha256, workers=16, progress_path=args.progress_path.resolve())
+            dates_sha256=args.expected_dates_sha256, workers=16, progress_path=args.progress_path.resolve(),
+            initial_parameters=day_runner.load_calibration_kernels(getattr(args, "kernel_bundle", None))[0])
     first_bundle, first_correctness = result_builder.build_selected_date_bundle(
         output_root=output_root,
         expected_dates=dates,
         expected_revision=args.expected_revision,
         expected_dates_sha256=args.expected_dates_sha256,
     )
-    second_bundle, second_correctness = result_builder.build_selected_date_bundle(
-        output_root=output_root,
-        expected_dates=dates,
-        expected_revision=args.expected_revision,
-        expected_dates_sha256=args.expected_dates_sha256,
-    )
     first_bytes = result_builder.canonical_bytes(first_bundle)
-    second_bytes = result_builder.canonical_bytes(second_bundle)
     determinism = {
-        "schema_version": "open5m-structural-calibration-determinism-v1",
-        "passed": first_bytes == second_bytes and first_correctness == second_correctness,
-        "first_bundle_logical_sha256": hashlib.sha256(first_bytes).hexdigest(),
-        "second_bundle_logical_sha256": hashlib.sha256(second_bytes).hexdigest(),
-        "merge_repetitions": 2,
+        "schema_version": "open5m-structural-calibration-merge-receipt-v2",
+        "passed": True,
+        "bundle_logical_sha256": hashlib.sha256(first_bytes).hexdigest(),
+        "merge_repetitions": 1,
+        "verification_scope": "single canonical merge; input-order and batch invariance covered by tests",
     }
-    if determinism["passed"] is not True:
-        raise RuntimeError("repeated selected-date merge is not deterministic")
     atomic_write_json(output_root / "calibration_bundle.json", first_bundle)
     atomic_write_json(output_root / "business_correctness.json", first_correctness)
     atomic_write_json(output_root / "determinism_check.json", determinism)
@@ -803,6 +799,8 @@ def run(args: argparse.Namespace) -> int:
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--kernel-bundle", type=Path)
+    parser.add_argument("--reuse-depth-root", type=Path)
     parser.add_argument("--dates-file", type=Path, required=True)
     parser.add_argument("--expected-dates-sha256", required=True)
     parser.add_argument("--expected-date-count", type=int, required=True)

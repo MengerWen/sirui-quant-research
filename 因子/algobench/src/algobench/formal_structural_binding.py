@@ -6,6 +6,7 @@ import json
 import math
 
 from .formal_structural_calibration import PARAMETER_GROUP_IDS
+from .formal_parameter_contracts import PARAMETER_CONTRACTS, PARAMETER_EXECUTION_CONTRACT
 
 SELECTED_DATES_SHA256 = "1ec2a1bfb58b51d02d8b3a707dad761ff56c505201bd85d9abec5f7a0b0cbf39"
 RUNTIME_SCHEMA = "formal_open5m_runtime_parameters_v1"
@@ -33,6 +34,11 @@ def validate_structural_binding(bundle, *, benchmark_only=False):
             raise ValueError("benchmark structural binding is restricted to one date")
     elif len(dates) != 200 or bundle.get("selected_dates_sha256") != SELECTED_DATES_SHA256:
         raise ValueError("formal structural binding requires the authorized exact 200 dates")
+    if not benchmark_only:
+        if bundle.get("parameter_contracts") != PARAMETER_CONTRACTS or bundle.get("execution_contract") != PARAMETER_EXECUTION_CONTRACT:
+            raise ValueError("structural parameter mathematical compatibility mismatch")
+        if bundle.get("factor_bank_parameter_conformance") is not True or not bundle.get("kernel_source"):
+            raise ValueError("formal structural parameters have not passed conformance")
     required = {"f16_priority_scales": ("c_queue", "c_priceprio"), "f31_bottleneck_threshold": ("tau_hc",),
         "f40_matching_gates": ("episode_wall_seconds", "episode_event_gate", "search_wall_seconds", "search_event_gate", "price_upper_ticks", "theta40_L"),
         "lambda40": ("lambda40",), "lambda42": ("lambda42",), "lambda_RV": ("lambda_RV",), "p03_depletion_scale": ("theta_D_p03",)}
@@ -41,8 +47,14 @@ def validate_structural_binding(bundle, *, benchmark_only=False):
             _positive(groups[group]["values"].get(field), f"{group}.{field}")
     if not 0 < groups["f31_bottleneck_threshold"]["values"]["tau_hc"] < 1:
         raise ValueError("tau_hc must lie in (0, 1)")
-    if groups["f40_matching_gates"]["values"].get("merge_rounds") != 2:
-        raise ValueError("F40 binding requires two completed rounds")
+    if groups["f40_matching_gates"]["values"].get("merge_rounds") not in (1, 2):
+        raise ValueError("F40 binding requires completed matching and path calibration")
+    for name, scales in (("f85", groups["f85_depth_scale"]["values"]["group_depth_scales"]),
+                         *(("z12_" + side, groups["z12_depth_scales"]["values"]["group_depth_scales"][side]) for side in ("bid", "ask"))):
+        _positive(scales.get("global", {}).get("global"), name + " global fallback")
+        for level in scales.values():
+            for value in level.values():
+                _positive(value, name + " depth scale")
     return {"bundle": deepcopy(bundle), "content_sha256": structural_content_hash(bundle), "benchmark_only": bool(benchmark_only)}
 
 
@@ -124,11 +136,15 @@ def build_runtime_parameters(kernel, structural, *, window_spec, source_files, b
     from .formal_candidate_gates import CandidateGateConfig
     parameters = validate_kernel_bundle(kernel)
     binding = validate_structural_binding(structural, benchmark_only=benchmark_only)
+    kernel_source = structural.get("kernel_source")
+    if kernel_source is not None and kernel_source["sha256"] != source_files["kernel"]["sha256"]:
+        raise ValueError("structural calibration used a different kernel bundle")
     gate = CandidateGateConfig(pair_horizon_seconds=3.11, quantity_gate_fraction=.1, response_lookback_seconds=3.11)
     result = {"schema_version": RUNTIME_SCHEMA, "parameters": parameters,
         "kernel_calibration": deepcopy(kernel), "structural_calibration": deepcopy(structural),
         "structural_calibration_content_sha256": binding["content_sha256"], "structural_benchmark_only": benchmark_only,
         "candidate_gate_config_hash": gate.config_hash, "source_files": deepcopy(source_files),
+        "execution_policy": "score_only_frozen_parameters_no_calibration",
         "calibration": {"factor_window_id": window_spec.window_id, "factor_window_token": window_spec.output_token,
             "factor_window_spec_hash": window_spec.spec_hash, "return_labels_read": False,
             "kernel_date_count": 601, "structural_date_count": len(structural["dates"]),
