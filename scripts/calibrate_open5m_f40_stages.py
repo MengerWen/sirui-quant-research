@@ -75,7 +75,7 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
     if manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text())
         archive = cache / manifest["archive"]["file"]
-        if manifest.get("identity_sha256") == key and archive.is_file() and file_sha256(archive) == manifest["archive"]["sha256"]:
+        if manifest.get("identity_sha256") == key and archive.is_file() and file_sha256(archive, release_cache=True) == manifest["archive"]["sha256"]:
             return manifest_path, manifest
     cache.mkdir(parents=True, exist_ok=True)
     with local_f40_sources(source_path, source) as local:

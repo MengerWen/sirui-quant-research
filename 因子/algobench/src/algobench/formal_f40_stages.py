@@ -34,7 +34,23 @@ ORDER_COLUMNS = ("order_id", "ord_type", "side", "submit_price_tick", "submit_qt
 PREPARED_SCHEMA = "open5m-f40-frozen-episodes-v1"
 
 
-def file_sha256(path: Path) -> str:
+@contextmanager
+def _archive_reader(path: Path):
+    """归档读完即释放页缓存，避免多日文件驻留累计触及任务内存上限。"""
+    with path.open("rb") as handle:
+        try:
+            yield handle
+        finally:
+            if hasattr(os, "posix_fadvise"):
+                # 刚写入的归档先同步，否则DONTNEED可能保留脏页。
+                os.fsync(handle.fileno())
+                os.posix_fadvise(handle.fileno(), 0, 0, os.POSIX_FADV_DONTNEED)
+
+
+def file_sha256(path: Path, *, release_cache: bool = False) -> str:
+    if release_cache:
+        with _archive_reader(path) as handle:
+            return hashlib.file_digest(handle, "sha256").hexdigest()
     with path.open("rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
@@ -58,7 +74,7 @@ def archive_f40_sources(source_root: Path, destination: Path, sources) -> dict[s
     import shutil
     pending = destination.with_suffix(".pending")
     shutil.copyfile(temporary, pending)
-    if file_sha256(pending) != expected_hash:
+    if file_sha256(pending, release_cache=True) != expected_hash:
         raise ValueError("persisted F40 source archive hash mismatch")
     pending.replace(destination)
     result = {"file": destination.name, "sha256": expected_hash, "bytes": destination.stat().st_size}
@@ -77,13 +93,13 @@ def local_f40_sources(manifest_path: Path, manifest):
         yield manifest_path.parent / "f40_sources"
         return
     path = manifest_path.parent / archive["file"]
-    if path.stat().st_size != archive["bytes"] or file_sha256(path) != archive["sha256"]:
+    if path.stat().st_size != archive["bytes"] or file_sha256(path, release_cache=True) != archive["sha256"]:
         raise ValueError("F40 source archive hash mismatch")
     with tempfile.TemporaryDirectory(prefix="sirui-f40-stage-", dir="/tmp" if os.name == "posix" else None) as local:
         root = Path(local)
         expected = {row["file"] for row in manifest["sources"]}
         found = set()
-        with tarfile.open(path, "r|") as bundle:
+        with _archive_reader(path) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
             for entry in bundle:
                 if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
                     raise ValueError("unexpected F40 archive entry")
@@ -158,7 +174,7 @@ def validate_f40_sources(manifest_path):
     archive = manifest.get("archive")
     if archive:
         path = manifest_path.parent / archive["file"]
-        if path.stat().st_size != archive["bytes"] or file_sha256(path) != archive["sha256"]:
+        if path.stat().st_size != archive["bytes"] or file_sha256(path, release_cache=True) != archive["sha256"]:
             raise ValueError("F40 source archive hash mismatch")
     else:
         for row in manifest["sources"]:
@@ -171,7 +187,7 @@ def validate_f40_sources(manifest_path):
     if archive:
         expected = {row["file"]: row for row in manifest["sources"]}
         found = set()
-        with tarfile.open(path, "r|") as bundle:
+        with _archive_reader(path) as handle, tarfile.open(fileobj=handle, mode="r|") as bundle:
             for entry in bundle:
                 if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
                     raise ValueError("unexpected F40 archive entry")

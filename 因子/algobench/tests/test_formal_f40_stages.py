@@ -136,6 +136,41 @@ def test_daily_archive_preserves_source_hash_and_rejects_modified_archive(tmp_pa
             pass
 
 
+def test_archive_reads_release_completed_file_cache_and_preserve_facts(tmp_path, monkeypatch):
+    import os
+    import algobench.formal_f40_stages as module
+    released = []
+    synced = set()
+    real_fsync = os.fsync
+
+    def sync(fd):
+        if os.name == "posix":
+            real_fsync(fd)
+        else:
+            os.fstat(fd)
+        synced.add(fd)
+
+    def advise(fd, offset, length, advice):
+        assert fd in synced
+        assert (offset, length, advice) == (0, 0, 4)
+        released.append(os.fstat(fd).st_size)
+
+    monkeypatch.setattr(module.os, "fsync", sync)
+    monkeypatch.setattr(module.os, "posix_fadvise", advise, raising=False)
+    monkeypatch.setattr(module.os, "POSIX_FADV_DONTNEED", 4, raising=False)
+    path, receipt = write_source(tmp_path / "local")
+    expected = path.read_bytes()
+    archive = archive_f40_sources(path.parent, tmp_path / "facts.tar", [receipt])
+    manifest = {"sources": [receipt], "archive": archive}
+    assert released
+    released.clear()
+    with local_f40_sources(tmp_path / "manifest.json", manifest) as local:
+        assert (local / receipt["file"]).read_bytes() == expected
+        assert len(released) == 2
+    assert released == [archive["bytes"], archive["bytes"]]
+    assert hashlib.sha256((tmp_path / "facts.tar").read_bytes()).hexdigest() == archive["sha256"]
+
+
 def test_reduced_cost_support_and_positive_matching_equal_complete_candidates():
     rng = np.random.default_rng(728)
     start = pd.Timestamp("2026-04-22 09:30")
