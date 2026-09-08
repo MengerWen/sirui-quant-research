@@ -522,7 +522,9 @@ def iter_table_by_code(
 
     stderr_drain = _StderrDrain(process.stderr)
     stderr_drain.start()
-    counting = _CountingRaw(process.stdout, started=started)
+    # Fill parser requests in the native buffer; pipe short reads otherwise
+    # re-enter Python for every small OS chunk across concurrent query streams.
+    counting = _CountingRaw(io.BufferedReader(process.stdout, buffer_size=1 << 20), started=started)
     completed = False
     try:
         process.stdin.write((sql + "\n").encode("utf-8"))

@@ -328,7 +328,8 @@ def test_stream_parser_handles_empty_result(backend: str) -> None:
     assert process.stdin.closed
 
 
-def test_pyarrow_stream_preserves_code_boundary_across_parser_blocks_and_nulls() -> None:
+@pytest.mark.parametrize('short_reads', [False, True])
+def test_pyarrow_stream_preserves_code_boundary_across_parser_blocks_and_nulls(short_reads) -> None:
     stdout = b"".join(
         [
             _tsv_row("order", "000001", seq=1),
@@ -337,6 +338,11 @@ def test_pyarrow_stream_preserves_code_boundary_across_parser_blocks_and_nulls()
         ]
     )
     process = _FakeProcess(stdout=stdout, stderr=b"diagnostic that must be drained")
+    if short_reads:
+        class ShortPipe(BytesIO):
+            def readinto(self, target):
+                return super().readinto(memoryview(target)[:7])
+        process.stdout = ShortPipe(stdout)
     metrics = StreamMetrics()
     spec = make_query_spec("2024-01-02", "order", ["000001", "000002"])
 
