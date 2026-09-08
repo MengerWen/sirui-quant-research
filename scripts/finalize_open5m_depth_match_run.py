@@ -84,6 +84,19 @@ def finalize(args):
     launcher_exit=int((root/'launcher_exit_code.txt').read_text().strip())
     if launcher_exit!=0:
         correct=False;status='business_failed'
+    if (hot/'progress/heartbeat.json').exists():
+        atomic_json(root/'progress_final.json',dict(terminal_status=status,observed_progress=read_json(hot/'progress/heartbeat.json')))
+    if contract.get('PREVIOUS_RUN'):
+        previous=Path(contract['PREVIOUS_RUN'])
+        if previous.resolve().parent!=root.resolve().parent:raise ValueError('comparison source outside project runs')
+        old=read_json(previous/'PERFORMANCE_GATE.json')
+        rounds=[old,gate]
+        if (previous/'PERFORMANCE_COMPARISON.json').exists():
+            rounds=read_json(previous/'PERFORMANCE_COMPARISON.json')['rounds']+[gate]
+        atomic_json(root/'PERFORMANCE_COMPARISON.json',dict(rounds=rounds,comparison='across revisions',
+            same_config=old['config_hash']==gate['config_hash'],same_resources=old['resource_hash']==gate['resource_hash'],
+            timing_baseline_eligible=[r['business_complete'] and r['correctness_passed'] for r in rounds],
+            source_result_hash=file_hash(previous/'DM_RESULT.json')))
     result=dict(schema_version='depth-match-result-v1',revision=args.expected_revision,status=status,
         business_complete=business,correctness_passed=correct,performance_passed=gate['performance_passed'] if gate else None,
         approval_status='awaiting_human_approval' if gate and correct and gate['performance_passed'] else 'not_eligible' if gate else 'approved',

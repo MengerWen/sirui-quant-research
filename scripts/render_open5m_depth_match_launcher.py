@@ -46,7 +46,7 @@ def render(args):
     bindings=dict(EXPECTED_REVISION=args.expected_revision,RUN_ROOT=str(args.run_root),
         SCRATCH_ROOT=str(args.scratch_root),HOT_ROOT=str(hot),CONFIG=str(args.config.resolve()),
         MODE='full-history' if args.full_history else 'single-day',GATE=str(args.gate or ''),
-        APPROVAL_RECORD=str(args.approval_record or ''))
+        APPROVAL_RECORD=str(args.approval_record or ''),PREVIOUS_RUN=str(args.previous_run or ''))
     text='#!/usr/bin/env bash\nset -Eeuo pipefail\n'+''.join(f'export {k}={shlex.quote(v)}\n' for k,v in bindings.items())
     text+='cd /home/wangly/src/sirui-quant-research\nexec bash scripts/run_open5m_depth_match_server_task.sh\n'
     (args.run_root/'launcher.sh').write_text(text,encoding='utf-8',newline='\n')
@@ -68,7 +68,7 @@ def parser():
     for name in ('config','run-root','scratch-root'):p.add_argument('--'+name,type=Path,required=True)
     p.add_argument('--expected-revision',required=True)
     p.add_argument('--full-history',action='store_true')
-    for name in ('hot-root','hot-path-approval','gate','approval-record'):p.add_argument('--'+name,type=Path)
+    for name in ('hot-root','hot-path-approval','gate','approval-record','previous-run'):p.add_argument('--'+name,type=Path)
     return p
 
 
