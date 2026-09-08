@@ -93,7 +93,13 @@ def test_full_raw_bank_runs_with_frozen_structural_binding(tmp_path):
     engine = FormalFactorEngine(catalog=PreregisterCatalog.from_document(doc, count_proxy_registry=registry),
         scorer_registry=build_formal_scorer_registry(), config=EngineConfig(phase="score", window_spec=window,
             pair_scoring_mode="stream", event_replay_mode="fused", response_execution_mode="optimized", pair_candidate_window_seconds=3.11, response_lookback_seconds=3.11))
-    result = engine.run_stock_day(_synthetic_events())
+    from algobench.historical_baselines import load_hist_baseline_bundle
+    from algobench.formal_panel import _engine_historical_baseline_kinds
+    assert _engine_historical_baseline_kinds(engine) == ()
+    baselines = load_hist_baseline_bundle(tmp_path, date="2024-01-02", code="000001",
+        window_spec=window, required_kinds=_engine_historical_baseline_kinds(engine))
+    assert baselines == {}
+    result = engine.run_stock_day(_synthetic_events(), historical_baselines=baselines)
     assert len(engine.formal_columns) == 288
     assert set(engine.formal_columns).issubset(result.row)
     assert result.telemetry

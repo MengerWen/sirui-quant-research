@@ -1706,6 +1706,8 @@ def load_hist_baseline_bundle(
 ) -> dict[str, pd.DataFrame]:
     """Load the current stock-day slice without treating missing kinds as zeros."""
 
+    if required_kinds is not None and len(required_kinds) == 0:
+        return {}
     day = pd.Timestamp(date).date().isoformat()
     stock = str(code).zfill(6)
     selected_kinds = (
