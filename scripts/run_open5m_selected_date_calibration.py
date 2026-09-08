@@ -683,7 +683,8 @@ def run(args: argparse.Namespace) -> int:
             )
             log_path = output_root / "daily_logs" / f"date={day}-attempt={attempt:02d}.log"
             try:
-                _run_child(
+                collection_started = time.perf_counter()
+                child_command_seconds = _run_child(
                     config_path=config_path,
                     day=day,
                     child_root=child_root,
@@ -714,6 +715,12 @@ def run(args: argparse.Namespace) -> int:
                     selected_dates_sha256=args.expected_dates_sha256,
                     rows_by_date=rows_by_date,
                 )
+                atomic_write_json(output_root / "daily_evidence" / f"date={day}" / "collection_timing.json", {
+                    "date": day, "attempt": attempt,
+                    "child_command_wall_seconds": child_command_seconds,
+                    "collection_and_publication_wall_seconds": time.perf_counter() - collection_started,
+                    "boundary": "before child launch through child exit, daily publication validation and manifest write",
+                })
                 break
             except Exception as exc:
                 _retry_record(
@@ -794,11 +801,14 @@ def run(args: argparse.Namespace) -> int:
         phase="merging",
         reused_dates=reused_dates,
     )
+    f40_started = time.perf_counter()
     if raw_config["structural_calibration"].get("f40_staged_calibration"):
         from calibrate_open5m_f40_stages import calibrate_f40_stages
         calibrate_f40_stages(output_root=output_root, dates=dates, revision=args.expected_revision,
             dates_sha256=args.expected_dates_sha256, workers=16, progress_path=args.progress_path.resolve(),
             initial_parameters=day_runner.load_calibration_kernels(getattr(args, "kernel_bundle", None))[0])
+    f40_seconds = time.perf_counter() - f40_started
+    merge_started = time.perf_counter()
     first_bundle, first_correctness = result_builder.build_selected_date_bundle(
         output_root=output_root,
         expected_dates=dates,
@@ -827,6 +837,8 @@ def run(args: argparse.Namespace) -> int:
         reused_dates=reused_dates,
     )
     summary["scratch_peak_bytes"] = scratch_peak
+    summary["f40_stages_wall_seconds"] = f40_seconds
+    summary["structural_merge_and_write_wall_seconds"] = time.perf_counter() - merge_started
     summary["final_bundle_sha256"] = _sha256_file(output_root / "calibration_bundle.json")
     atomic_write_json(output_root / "run_summary.json", summary)
     if summary["scratch_orphan_files"]:
@@ -883,9 +895,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         code = run(args)
         if args.kernel_bundle is not None and not collection_only:
+            runtime_started = time.perf_counter()
             from build_open5m_runtime_parameters import main as build_runtime
             build_runtime(["--kernel-bundle", str(args.kernel_bundle), "--structural-root", str(args.output_root),
                 "--output", str(args.output_root / "runtime_parameters.json")])
+            result["runtime_publication_wall_seconds"] = time.perf_counter() - runtime_started
         result.update(passed=code == 0, collection_only_date=args.collection_only_date)
         if not collection_only:
             result.update(structural_bundle=str(args.output_root / "calibration_bundle.json"),

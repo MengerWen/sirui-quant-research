@@ -211,9 +211,12 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
     parameters = initial_parameters or StructuralCalibrationParameters()
     rounds = []
     stages = []
+    stage_timings = {}
+    timing_path = root / "f40_stage_timings" / f"run-{time.monotonic_ns()}.json"
     theta_length = 1/math.log(2)
     with ProcessPoolExecutor(max_workers=workers) as pool:
         for stage, probability in (("episode", .99), ("anchor", .999), ("cost", .05), ("match_1", .5)):
+            stage_started = time.perf_counter()
             by_name = {}
             receipts = {}
             def run_day(day, inputs):
@@ -231,6 +234,9 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
                     raise ValueError(f"F40 {stage}/{name} has no positive observations")
                 quantiles[name] = right_continuous_quantiles([total], [probability])[probability]
             stages.append({"stage": stage, "input_parameters": asdict(parameters), "theta40_L_input": theta_length, "quantiles": quantiles, "daily_receipt_hashes": receipts})
+            stage_timings[stage] = time.perf_counter() - stage_started
+            atomic_write_json(timing_path, {"business_revision": revision, "stage_wall_seconds": stage_timings,
+                "boundary": "stage entry through all date tasks, cache preparation, reduction and quantiles"})
             if stage == "episode":
                 parameters = replace(parameters, f40_episode_wall_seconds=math.ceil(quantiles["episode_wall_seconds"]*1e9)/1e9, f40_episode_event_gap=math.ceil(quantiles["episode_event_gate"]))
             elif stage == "anchor":
