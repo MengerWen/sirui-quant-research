@@ -21,9 +21,10 @@ except ImportError:  # pragma: no cover - production environment has Numba
     njit = None
 
 from .formal_calibration_quantiles import WeightedSupportRun, reduce_stock_day
+from .formal_open5m_observation import build_open5m_grid, complete_rolling_energy
 
 
-STRUCTURAL_CALIBRATION_SCHEMA_VERSION = "open5m-structural-calibration-observations-v2"
+STRUCTURAL_CALIBRATION_SCHEMA_VERSION = "open5m-structural-calibration-observations-v3"
 PARAMETER_GROUP_IDS = (
     "f16_priority_scales",
     "f31_bottleneck_threshold",
@@ -765,7 +766,11 @@ def build_f40_candidates(
     episodes: pd.DataFrame,
     lifecycle: pd.DataFrame,
     parameters: StructuralCalibrationParameters,
+    *,
+    raw_units_per_tick: float = 1.0,
 ) -> tuple[pd.DataFrame, Mapping[str, np.ndarray]]:
+    if not math.isfinite(raw_units_per_tick) or raw_units_per_tick <= 0:
+        raise ValueError("raw_units_per_tick must be positive and finite")
     columns = (
         "episode_id",
         "episode_end_seq",
@@ -848,6 +853,25 @@ def build_f40_candidates(
             side_episodes["consumed_qty"], errors="coerce"
         ).to_numpy(dtype=np.float64, na_value=np.nan)
         side_episode_positions = side_episodes.index.to_numpy(dtype=np.int64)
+        # 首个合法后继用于估计搜索界，不能先被这个待估搜索界截断。
+        anchor_orders = starts.copy()
+        eligible = np.isfinite(consumed_qty) & (consumed_qty > 0) & np.isfinite(episode_price)
+        while True:
+            existing = np.flatnonzero(eligible & (anchor_orders < len(order_timestamp_ns)))
+            if not len(existing):
+                break
+            sequences_at_anchor = side_index["sequence"][anchor_orders[existing]]
+            bad = existing[(~np.isfinite(sequences_at_anchor)) | (sequences_at_anchor <= episode_end_seq[existing])]
+            if not len(bad):
+                break
+            anchor_orders[bad] += 1
+        existing = np.flatnonzero(eligible & (anchor_orders < len(order_timestamp_ns)))
+        if len(existing):
+            output_positions = side_episode_positions[existing]
+            found = anchor_orders[existing]
+            anchors["wall"][output_positions] = (order_timestamp_ns[found] - end_timestamp_ns[existing]) / 1e9
+            anchors["event"][output_positions] = side_index["sequence"][found] - episode_end_seq[existing]
+            anchors["price"][output_positions] = np.abs(side_index["price"][found] - episode_price[existing]) / raw_units_per_tick
         for episode_positions, order_positions in _ragged_window_pairs(starts, stops):
             submit_sequence = side_index["sequence"][order_positions]
             submit_price = side_index["price"][order_positions]
@@ -878,19 +902,7 @@ def build_f40_candidates(
                 - end_timestamp_ns[episode_positions]
             )
             wall = wall_nanoseconds / 1e9
-            wall_microseconds = wall_nanoseconds // 1_000
-            anchor_wall = (
-                (wall_microseconds // 1_000_000).astype(np.float64)
-                + (wall_microseconds % 1_000_000).astype(np.float64) / 1e6
-            )
-            price_gap = np.abs(submit_price - episode_price[episode_positions])
-            first = np.empty(len(episode_positions), dtype=bool)
-            first[0] = True
-            first[1:] = episode_positions[1:] != episode_positions[:-1]
-            anchor_positions = side_episode_positions[episode_positions[first]]
-            anchors["wall"][anchor_positions] = anchor_wall[first]
-            anchors["event"][anchor_positions] = event_gap[first]
-            anchors["price"][anchor_positions] = price_gap[first]
+            price_gap = np.abs(submit_price - episode_price[episode_positions]) / raw_units_per_tick
             keep = (
                 (event_gap <= parameters.f40_search_event_gap)
                 & (price_gap <= parameters.f40_price_upper_ticks)
@@ -1342,281 +1354,44 @@ def _causal_event_rows(
     )
 
 
-def complete_v32(event_prestate: pd.DataFrame) -> np.ndarray:
-    if event_prestate.empty:
-        return np.empty(0, dtype=np.float64)
-    rows = _causal_event_rows(event_prestate, sort_columns=("ts", "event_pos"))
-    timestamps = pd.DatetimeIndex(pd.to_datetime(rows["ts"], errors="coerce"))
-    values = pd.to_numeric(rows["microprice_tick_pre"], errors="coerce").to_numpy(dtype=np.float64)
-    valid = ~timestamps.isna() & np.isfinite(values)
-    if not np.any(valid):
-        return np.empty(0, dtype=np.float64)
-    series = pd.Series(values[valid], index=timestamps[valid]).sort_index()
-    series = series.groupby(level=0, sort=True).last()
-    start = series.index[0].ceil("1s")
-    end = series.index[-1].floor("1s")
-    if end <= start:
-        return np.empty(0, dtype=np.float64)
-    grid = series.reindex(series.index.union(pd.date_range(start, end, freq="1s"))).sort_index().ffill().reindex(pd.date_range(start, end, freq="1s"))
-    changes = grid.diff().to_numpy(dtype=np.float64)[1:]
-    if len(changes) < 32:
-        return np.empty(0, dtype=np.float64)
-    squares = changes * changes
-    prefix = np.concatenate(([0.0], np.cumsum(squares, dtype=np.float64)))
-    return positive_values((prefix[32:] - prefix[:-32]) / 32.0)
+def complete_v32(event_prestate: pd.DataFrame, *, raw_units_per_tick: float = 1.0) -> np.ndarray:
+    grid = build_open5m_grid(event_prestate, raw_units_per_tick=raw_units_per_tick)
+    return positive_values(complete_rolling_energy(grid.changes))
 
 
 def _p03_depletions_python(
     event_prestate: pd.DataFrame,
     *,
+    market_impacts: pd.DataFrame | None = None,
     max_latency_seconds: float = 3.11,
+    theta_wall: float = 1.9476383052001007,
+    theta_events: float = 24785.500802472394,
 ) -> np.ndarray:
-    if event_prestate.empty:
-        return np.empty(0, dtype=np.float64)
-    events = event_prestate.sort_values("event_pos", kind="mergesort").drop_duplicates("event_pos", keep="first").reset_index(drop=True)
-    ts = pd.to_datetime(events["ts"], errors="coerce")
-    seq = pd.to_numeric(events["seq"], errors="coerce").to_numpy(dtype=np.float64)
-    bid = pd.to_numeric(events["bid_depth_topn_pre"], errors="coerce").to_numpy(dtype=np.float64)
-    ask = pd.to_numeric(events["ask_depth_topn_pre"], errors="coerce").to_numpy(dtype=np.float64)
-    timestamps = ts.to_numpy(dtype="datetime64[ns]").astype(np.int64)
-    if np.any(np.diff(timestamps) < 0) or np.any(np.diff(seq[np.isfinite(seq)]) < 0):
-        raise ValueError("p03 requires causal event order")
-
-    def range_min_tree(depth: np.ndarray) -> tuple[np.ndarray, int]:
-        size = 1 << max(0, (len(depth) - 1).bit_length())
-        tree = np.full(size * 2, np.inf, dtype=np.float64)
-        tree[size : size + len(depth)] = np.where(np.isfinite(depth), depth, np.inf)
-        for start in range(size - 1, 0, -1):
-            tree[start] = min(tree[start * 2], tree[start * 2 + 1])
-        return tree, size
-
-    def range_min(tree: np.ndarray, size: int, left: int, right: int) -> float:
-        answer = np.inf
-        left += size
-        right += size
-        while left < right:
-            if left & 1:
-                answer = min(answer, tree[left])
-                left += 1
-            if right & 1:
-                right -= 1
-                answer = min(answer, tree[right])
-            left //= 2
-            right //= 2
-        return float(answer)
-
-    depths = {"B": bid, "S": ask}
-    drops = {
-        side: depth[:-1] - depth[1:]
-        for side, depth in depths.items()
-    }
-    queues: dict[str, deque[int]] = {"B": deque(), "S": deque()}
-    trees = {side: range_min_tree(depth) for side, depth in depths.items()}
-    result: list[float] = []
-    order_mask = events["event_leg"].astype(str).eq("order").to_numpy()
-    action_sides = events["action_side"].astype(str).to_numpy()
-    add_position = 0
-    for position in range(len(events)):
-        while add_position < position and timestamps[add_position] < timestamps[position]:
-            for side in ("B", "S"):
-                drop = drops[side][add_position]
-                if np.isfinite(drop) and drop > 0.0:
-                    queue = queues[side]
-                    while queue and drops[side][queue[-1]] < drop:
-                        queue.pop()
-                    queue.append(add_position)
-            add_position += 1
-        cutoff = timestamps[position] - int(max_latency_seconds * 1_000_000_000)
-        for queue in queues.values():
-            while queue and timestamps[queue[0]] < cutoff:
-                queue.popleft()
-        if not order_mask[position]:
-            continue
-        side = action_sides[position]
-        depth = depths.get(side)
-        if depth is None or position + 1 >= len(events) or not np.isfinite(depth[position + 1]):
-            continue
-        queue = queues[side]
-        while queue and seq[queue[0]] >= seq[position]:
-            queue.popleft()
-        if not queue:
-            continue
-        shock = queue[0]
-        tree, size = trees[side]
-        minimum = range_min(tree, size, shock + 1, position + 1)
-        depletion = float(depth[shock] - minimum)
-        added = max(float(depth[position + 1] - depth[position]), 0.0)
-        if depletion > 0.0 and added > 0.0:
-            result.append(depletion)
-    return positive_values(result)
-
-
-def _p03_depletions_kernel_impl(
-    timestamps: np.ndarray,
-    sequences: np.ndarray,
-    bid: np.ndarray,
-    ask: np.ndarray,
-    order_mask: np.ndarray,
-    side_codes: np.ndarray,
-    max_latency_ns: int,
-) -> np.ndarray:
-    count = len(timestamps)
-    output = np.empty(count, dtype=np.float64)
-    output_count = 0
-    tree_size = 1
-    while tree_size < count:
-        tree_size *= 2
-    trees = np.full((2, tree_size * 2), np.inf, dtype=np.float64)
-    depths = np.empty((2, count), dtype=np.float64)
-    depths[0] = bid
-    depths[1] = ask
-    for side_position in range(2):
-        for position in range(count):
-            value = depths[side_position, position]
-            if np.isfinite(value):
-                trees[side_position, tree_size + position] = value
-        for position in range(tree_size - 1, 0, -1):
-            trees[side_position, position] = min(
-                trees[side_position, position * 2],
-                trees[side_position, position * 2 + 1],
-            )
-
-    queues = np.empty((2, count), dtype=np.int64)
-    queue_heads = np.zeros(2, dtype=np.int64)
-    queue_stops = np.zeros(2, dtype=np.int64)
-    add_position = 0
-    for position in range(count):
-        while (
-            add_position < position
-            and timestamps[add_position] < timestamps[position]
-        ):
-            for side_position in range(2):
-                depth = depths[side_position]
-                drop = depth[add_position] - depth[add_position + 1]
-                if np.isfinite(drop) and drop > 0.0:
-                    while (
-                        queue_stops[side_position]
-                        > queue_heads[side_position]
-                        and depth[
-                            queues[
-                                side_position,
-                                queue_stops[side_position] - 1,
-                            ]
-                        ]
-                        - depth[
-                            queues[
-                                side_position,
-                                queue_stops[side_position] - 1,
-                            ]
-                            + 1
-                        ]
-                        < drop
-                    ):
-                        queue_stops[side_position] -= 1
-                    queues[
-                        side_position, queue_stops[side_position]
-                    ] = add_position
-                    queue_stops[side_position] += 1
-            add_position += 1
-
-        cutoff = timestamps[position] - max_latency_ns
-        for side_position in range(2):
-            while (
-                queue_heads[side_position] < queue_stops[side_position]
-                and timestamps[
-                    queues[side_position, queue_heads[side_position]]
-                ]
-                < cutoff
-            ):
-                queue_heads[side_position] += 1
-        if not order_mask[position]:
-            continue
-        if side_codes[position] != 1 and side_codes[position] != -1:
-            continue
-        side_position = 0 if side_codes[position] == 1 else 1
-        depth = depths[side_position]
-        if position + 1 >= count or not np.isfinite(depth[position + 1]):
-            continue
-        while (
-            queue_heads[side_position] < queue_stops[side_position]
-            and sequences[
-                queues[side_position, queue_heads[side_position]]
-            ]
-            >= sequences[position]
-        ):
-            queue_heads[side_position] += 1
-        if queue_heads[side_position] >= queue_stops[side_position]:
-            continue
-        shock = queues[side_position, queue_heads[side_position]]
-        left = shock + 1 + tree_size
-        right = position + 1 + tree_size
-        minimum = np.inf
-        while left < right:
-            if left & 1:
-                minimum = min(minimum, trees[side_position, left])
-                left += 1
-            if right & 1:
-                right -= 1
-                minimum = min(minimum, trees[side_position, right])
-            left //= 2
-            right //= 2
-        depletion = depth[shock] - minimum
-        added = max(depth[position + 1] - depth[position], 0.0)
-        if depletion > 0.0 and added > 0.0:
-            output[output_count] = depletion
-            output_count += 1
-    return output[:output_count]
-
-
-_p03_depletions_kernel = (
-    njit(cache=True, nogil=True)(_p03_depletions_kernel_impl)
-    if njit is not None
-    else _p03_depletions_kernel_impl
-)
+    return p03_depletions(event_prestate, market_impacts=market_impacts,
+                          max_latency_seconds=max_latency_seconds,
+                          theta_wall=theta_wall, theta_events=theta_events, reference=True)
 
 
 def p03_depletions(
     event_prestate: pd.DataFrame,
     *,
+    market_impacts: pd.DataFrame | None = None,
     max_latency_seconds: float = 3.11,
+    theta_wall: float = 1.9476383052001007,
+    theta_events: float = 24785.500802472394,
+    reference: bool = False,
 ) -> np.ndarray:
+    from .formal_recovery import build_recovery_primitives
     if event_prestate.empty:
-        return np.empty(0, dtype=np.float64)
-    events = _causal_event_rows(event_prestate)
-    timestamps = (
-        pd.to_datetime(events["ts"], errors="coerce")
-        .to_numpy(dtype="datetime64[ns]")
-        .astype(np.int64)
+        return np.empty(0, dtype=float)
+    if market_impacts is None:
+        from .formal_impacts import build_market_impacts
+        market_impacts = build_market_impacts(event_prestate)
+    recovery = build_recovery_primitives(
+        event_prestate, market_impacts, max_latency_seconds=max_latency_seconds,
+        theta_wall=theta_wall, theta_events=theta_events, reference=reference,
     )
-    sequences = pd.to_numeric(events["seq"], errors="coerce").to_numpy(
-        dtype=np.float64
-    )
-    if np.any(np.diff(timestamps) < 0) or np.any(
-        np.diff(sequences[np.isfinite(sequences)]) < 0
-    ):
-        raise ValueError("p03 requires causal event order")
-    side_codes = (
-        events["action_side"]
-        .astype(str)
-        .map({"B": 1, "S": -1})
-        .fillna(0)
-        .to_numpy(dtype=np.int8)
-    )
-    return positive_values(
-        _p03_depletions_kernel(
-            timestamps,
-            sequences,
-            pd.to_numeric(
-                events["bid_depth_topn_pre"], errors="coerce"
-            ).to_numpy(dtype=np.float64),
-            pd.to_numeric(
-                events["ask_depth_topn_pre"], errors="coerce"
-            ).to_numpy(dtype=np.float64),
-            events["event_leg"].astype(str).eq("order").to_numpy(),
-            side_codes,
-            int(max_latency_seconds * 1_000_000_000),
-        )
-    )
+    return positive_values(recovery.depletion[recovery.observed])
 
 
 def _scored_local_best_edges(replay: object, parameters: StructuralCalibrationParameters) -> pd.DataFrame:
@@ -2122,7 +1897,10 @@ def collect_structural_calibration_observations(
     )
     phase["f40_episodes"] = time.perf_counter() - mark
     mark = time.perf_counter()
-    f40_candidates, anchors = build_f40_candidates(episodes, lifecycle, parameters)
+    f40_candidates, anchors = build_f40_candidates(
+        episodes, lifecycle, parameters,
+        raw_units_per_tick=float(getattr(getattr(replay, "quote_tick_metadata", None), "raw_units_per_tick", 1.0)),
+    )
     phase["f40_candidates"] = time.perf_counter() - mark
     mark = time.perf_counter()
     best_w = best_positive_per_anchor(f40_candidates, anchor="episode_id", value="W")
@@ -2141,7 +1919,7 @@ def collect_structural_calibration_observations(
     f42 = _f42_best_responses(replay, edges, parameters)
     phase["f42"] = time.perf_counter() - mark
     mark = time.perf_counter()
-    depletion = p03_depletions(event_prestate)
+    depletion = p03_depletions(event_prestate, market_impacts=getattr(replay, "market_impacts", None), theta_wall=parameters.theta_wall_seconds, theta_events=parameters.theta_events)
     phase["p03"] = time.perf_counter() - mark
     raw: dict[str, np.ndarray] = {
         "f16.queue_improvement_ratio": positive_values(queue),
@@ -2156,7 +1934,10 @@ def collect_structural_calibration_observations(
         "lambda40.best_W": best_w,
         "lambda42.best_R": f42,
         "f85.two_sided_best_depth": two_sided_best_depth(order_prestate),
-        "lambda_RV.v32": complete_v32(event_prestate),
+        "lambda_RV.v32": complete_v32(
+            event_prestate,
+            raw_units_per_tick=float(getattr(getattr(replay, "quote_tick_metadata", None), "raw_units_per_tick", 1.0)),
+        ),
         "z12.bid_top5_depth": bid_depth,
         "z12.ask_top5_depth": ask_depth,
         "p03.depletion": depletion,

@@ -41,6 +41,12 @@ STRUCTURAL_EVENT_PRESTATE_COLUMNS = (
     "ask_depth_topn_pre",
     "spread_ticks_pre",
     "microprice_tick_pre",
+    "bid_prices_topn_pre",
+    "ask_prices_topn_pre",
+    "book_imbalance_pre",
+    "last_trade_direction_pre",
+    "recent_trade_count_pre",
+    "recent_trade_qty_pre",
     "qty_ahead_pre",
     "amount_reference_price_tick_pre",
     "amount_reference_reason_pre",
@@ -718,7 +724,7 @@ class StructuralCalibrationConsumer:
         from .data import build_event_stream_from_tables
         from .formal_artifact_graph import Artifact
         from .formal_engine import build_shared_artifacts
-        from .formal_impacts import build_f42_bbo_impacts
+        from .formal_impacts import build_market_impacts
         from .formal_panel import assert_szse_codes, assert_szse_extracted_frame
 
         started = time.perf_counter()
@@ -771,7 +777,7 @@ class StructuralCalibrationConsumer:
         )
         artifacts = replace(
             artifacts,
-            market_impacts=build_f42_bbo_impacts(
+            market_impacts=build_market_impacts(
                 artifacts.event_prestate
             ),
         )

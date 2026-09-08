@@ -924,7 +924,10 @@ def test_v32_uses_complete_fixed_one_second_windows() -> None:
     frame = pd.DataFrame(
         {"ts": timestamps, "event_pos": np.arange(34), "microprice_tick_pre": np.arange(34, dtype=float)}
     )
-    np.testing.assert_allclose(complete_v32(frame), [1.0, 1.0])
+    frame["best_bid_tick_pre"] = 100.0 + np.arange(34)
+    frame["best_ask_tick_pre"] = 101.0 + np.arange(34)
+    frame["best_bid_qty_pre"] = frame["best_ask_qty_pre"] = 100.0
+    np.testing.assert_allclose(complete_v32(frame), [1.0, 1.0, 31.0 / 32.0])
 
 
 def test_v32_uses_last_causal_state_when_timestamps_repeat() -> None:
@@ -939,10 +942,32 @@ def test_v32_uses_last_causal_state_when_timestamps_repeat() -> None:
             "microprice_tick_pre": values,
         }
     )
-    np.testing.assert_allclose(complete_v32(frame), [1.0, 1.0])
+    frame["best_bid_tick_pre"] = 100.0 + np.asarray(values)
+    frame["best_ask_tick_pre"] = 101.0 + np.asarray(values)
+    frame["best_bid_qty_pre"] = frame["best_ask_qty_pre"] = 100.0
+    np.testing.assert_allclose(complete_v32(frame), [1.0, 1.0, 31.0 / 32.0])
 
 
-def test_p03_only_keeps_depletion_with_later_visible_refill() -> None:
+def _recovery_fixture_shocks(frame: pd.DataFrame) -> pd.DataFrame:
+    frame["action_order_id"] = np.arange(len(frame)) + 100
+    frame["ord_type"] = "L"
+    frame["price_tick"] = 100.
+    frame["qty"] = 100.
+    frame["bid_prices_topn_pre"] = [[100., 99., 98., 97., 96.]] * len(frame)
+    frame["ask_prices_topn_pre"] = [[100., 101., 102., 103., 104.]] * len(frame)
+    return pd.concat([
+        pd.DataFrame({
+            "shock_event_pos": frame.event_pos.iloc[:-1].to_numpy(),
+            "shock_seq": frame.seq.iloc[:-1].to_numpy(),
+            "shock_ts": frame.ts.iloc[:-1].to_numpy(),
+            "response_side": side,
+            "liquidity_shock_strength": np.clip(-np.diff(frame[column]) / 100., 0, 1),
+        })
+        for side, column in (("B", "bid_depth_topn_pre"), ("S", "ask_depth_topn_pre"))
+    ], ignore_index=True)
+
+
+def test_p03_collects_observable_positive_depletion() -> None:
     frame = pd.DataFrame(
         {
             "event_pos": [0, 1, 2, 3],
@@ -962,7 +987,8 @@ def test_p03_only_keeps_depletion_with_later_visible_refill() -> None:
             "ask_depth_topn_pre": [100.0, 100.0, 100.0, 100.0],
         }
     )
-    np.testing.assert_allclose(p03_depletions(frame), [50.0])
+    shocks = _recovery_fixture_shocks(frame)
+    np.testing.assert_allclose(p03_depletions(frame, market_impacts=shocks), [50.0])
 
 
 def test_compiled_p03_matches_python_oracle_on_random_causal_events() -> None:
@@ -996,9 +1022,10 @@ def test_compiled_p03_matches_python_oracle_on_random_causal_events() -> None:
         if iteration % 2:
             frame.attrs["source_event_order_proven"] = True
 
+        shocks = _recovery_fixture_shocks(frame)
         np.testing.assert_array_equal(
-            p03_depletions(frame),
-            _p03_depletions_python(frame),
+            p03_depletions(frame, market_impacts=shocks),
+            _p03_depletions_python(frame, market_impacts=shocks),
         )
 
 
