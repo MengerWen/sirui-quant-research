@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from algobench.formal_f40_stages import write_f40_source, read_f40_source, collect_f40_stage, match_f40_candidates, score_f40_paths
+from algobench.formal_f40_stages import write_f40_source, read_f40_source, collect_f40_stage, match_f40_candidates, score_f40_paths, archive_f40_sources, local_f40_sources
 from algobench.formal_structural_calibration import StructuralCalibrationParameters
 
 
@@ -75,6 +75,7 @@ def test_two_round_calibration_records_changed_scale_and_reuses_verified_stages(
     root = tmp_path / "daily_supports" / f"date={day}"
     _, source = write_source(root / "f40_sources")
     manifest = {"date": day, "business_revision": "rev", "universe_hash": "u", "expected_stock_days": 1, "no_evidence_codes": [], "sources": [source]}
+    manifest["archive"] = archive_f40_sources(root / "f40_sources", root / "facts.tar", [source])
     manifest_path = root / "f40_sources.json"
     manifest_path.write_text(json.dumps(manifest))
     (root / "receipt.json").write_text(json.dumps({"universe_hash": "u", "f40_sources_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest()}))
@@ -85,3 +86,18 @@ def test_two_round_calibration_records_changed_scale_and_reuses_verified_stages(
     assert result["rounds"][1]["theta40_L_input"] != result["rounds"][0]["theta40_L_input"]
     again = calibrate_f40_stages(output_root=tmp_path, dates=[day], revision="rev", dates_sha256="dates", workers=1)
     assert again == result
+
+
+def test_daily_archive_preserves_source_hash_and_rejects_modified_archive(tmp_path):
+    path, receipt = write_source(tmp_path / "local")
+    archive = archive_f40_sources(path.parent, tmp_path / "facts.tar", [receipt])
+    assert not path.parent.exists()
+    manifest = {"sources": [receipt], "archive": archive}
+    with local_f40_sources(tmp_path / "manifest.json", manifest) as local:
+        orders, _, _ = read_f40_source(local / receipt["file"], receipt)
+        assert len(orders) == 4
+    with (tmp_path / "facts.tar").open("ab") as handle:
+        handle.write(b"broken")
+    with pytest.raises(ValueError, match="archive hash"):
+        with local_f40_sources(tmp_path / "manifest.json", manifest):
+            pass

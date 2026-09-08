@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 from dataclasses import asdict, replace
+from contextlib import contextmanager
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
 from typing import Mapping
+import tarfile
+import tempfile
 
 import numpy as np
 import pandas as pd
@@ -32,6 +36,63 @@ ORDER_COLUMNS = ("order_id", "ord_type", "side", "submit_price_tick", "submit_qt
 def file_sha256(path: Path) -> str:
     with path.open("rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def archive_f40_sources(source_root: Path, destination: Path, sources) -> dict[str, object]:
+    """将一次回放的已哈希事实按日顺序打包，远程存储只接收一个文件。"""
+    names = sorted(row["file"] for row in sources)
+    if len(names) != len(set(names)) or any(Path(name).name != name for name in names):
+        raise ValueError("F40 source names must be unique basenames")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    temporary = source_root.parent / "f40_sources.tar"
+    with tarfile.open(temporary, "w") as archive:
+        for name in names:
+            path = source_root / name
+            info = archive.gettarinfo(str(path), arcname=name)
+            info.uid = info.gid = info.mtime = 0
+            info.uname = info.gname = ""
+            with path.open("rb") as handle:
+                archive.addfile(info, handle)
+    expected_hash = file_sha256(temporary)
+    import shutil
+    pending = destination.with_suffix(".pending")
+    shutil.copyfile(temporary, pending)
+    if file_sha256(pending) != expected_hash:
+        raise ValueError("persisted F40 source archive hash mismatch")
+    pending.replace(destination)
+    result = {"file": destination.name, "sha256": expected_hash, "bytes": destination.stat().st_size}
+    # 只移除本次清单逐项列出的临时文件；意外文件使rmdir失败并保留现场。
+    for name in names:
+        (source_root / name).unlink()
+    source_root.rmdir()
+    temporary.unlink()
+    return result
+
+
+@contextmanager
+def local_f40_sources(manifest_path: Path, manifest):
+    archive = manifest.get("archive")
+    if archive is None:
+        yield manifest_path.parent / "f40_sources"
+        return
+    path = manifest_path.parent / archive["file"]
+    if path.stat().st_size != archive["bytes"] or file_sha256(path) != archive["sha256"]:
+        raise ValueError("F40 source archive hash mismatch")
+    with tempfile.TemporaryDirectory(prefix="sirui-f40-stage-", dir="/tmp" if os.name == "posix" else None) as local:
+        root = Path(local)
+        expected = {row["file"] for row in manifest["sources"]}
+        found = set()
+        with tarfile.open(path, "r|") as bundle:
+            for entry in bundle:
+                if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
+                    raise ValueError("unexpected F40 archive entry")
+                found.add(entry.name)
+                import shutil
+                with bundle.extractfile(entry) as source, (root / entry.name).open("wb") as output:
+                    shutil.copyfileobj(source, output)
+        if found != expected:
+            raise ValueError("F40 source archive is incomplete")
+        yield root
 
 
 def write_f40_source(path: Path, replay: object, *, date: str, code: str) -> dict[str, object]:

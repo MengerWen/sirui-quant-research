@@ -727,7 +727,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             cfg=cfg,
             window_spec=window_spec,
             metadata_by_code=metadata_by_code,
-            f40_source_root=(args.output_root / "daily_supports" / f"date={args.date}" / "f40_sources") if section.get("f40_staged_calibration") else None,
+            f40_source_root=(hot_progress_root(args.output_root, args.scratch_root) / "f40_sources") if section.get("f40_staged_calibration") else None,
         ),
     )
     plan = QueryPlan.create(
@@ -750,6 +750,11 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         progress_checkpoint_interval_seconds=30.0,
     )
     cleanup_completed_scheduler_checkpoint(args.scratch_root)
+    f40_archive = None
+    if section.get("f40_staged_calibration"):
+        from algobench.formal_f40_stages import archive_f40_sources
+        all_sources = [task.payload["f40_source"] for task in run.tasks if isinstance(task.payload, Mapping) and task.payload.get("f40_source") is not None]
+        f40_archive = archive_f40_sources(hot_root / "f40_sources", args.output_root / "daily_supports" / f"date={args.date}" / "f40_sources.tar", all_sources)
     if any(hot_root.iterdir()):
         raise RuntimeError("scheduler left hot progress files behind")
     hot_root.rmdir()
@@ -777,6 +782,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             "schema_version": "open5m-f40-daily-sources-v1", "business_revision": args.expected_revision,
             "date": args.date, "universe_hash": universe_hash, "expected_stock_days": len(codes),
             "no_evidence_codes": sorted(absent[args.date]), "sources": sorted(sources, key=lambda row: row["code"]),
+            "archive": f40_archive,
         })
         source_receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
         source_receipt["f40_sources_sha256"] = _sha256_file(paths.pack_path.parent / "f40_sources.json")

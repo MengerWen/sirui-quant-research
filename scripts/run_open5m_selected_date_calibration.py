@@ -267,9 +267,10 @@ def _validate_completed_day(
             if receipt["f40_sources_sha256"] != _sha256_file(date_root / "f40_sources.json"):
                 return None
             source_manifest = _load_mapping(date_root / "f40_sources.json", "F40 sources")
-            from algobench.formal_f40_stages import read_f40_source
-            for source in source_manifest["sources"]:
-                read_f40_source(date_root / "f40_sources" / source["file"], source)
+            from algobench.formal_f40_stages import read_f40_source, local_f40_sources
+            with local_f40_sources(date_root / "f40_sources.json", source_manifest) as local:
+                for source in source_manifest["sources"]:
+                    read_f40_source(local / source["file"], source)
         if day_runner.load_reusable_day_pack(
             pack_path,
             receipt_path,

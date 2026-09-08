@@ -18,7 +18,7 @@ import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "因子/algobench/src"))
-from algobench.formal_f40_stages import STAGE_SCHEMA, collect_f40_stage, file_sha256
+from algobench.formal_f40_stages import STAGE_SCHEMA, collect_f40_stage, file_sha256, local_f40_sources
 from algobench.formal_structural_calibration import StructuralCalibrationParameters
 from algobench.formal_calibration_quantiles import WeightedSupportRun, merge_equal_stock_days, merge_equal_dates, right_continuous_quantiles
 from algobench.ml.artifacts import atomic_write_json
@@ -76,19 +76,20 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
             with np.load(support_path, allow_pickle=False) as arrays:
                 return {name: WeightedSupportRun(arrays[name+"_values"], arrays[name+"_weights"], receipt["eligible"][name]) for name in receipt["eligible"]}, receipt
     business_stage = "match" if stage.startswith("match_") else "cost" if stage == "cost_2" else stage
-    tasks = [(str(source_path.parent / "f40_sources" / row["file"]), row, business_stage, asdict(parameters), theta_length) for row in source["sources"]]
-    runs = {}
-    counts = {}
-    start = time.perf_counter()
-    with (stage_root / "stock_audit.jsonl").open("w", encoding="utf-8") as audit:
-        for completed, (_, code, supports, telemetry) in enumerate(_bounded_map(pool, tasks), start=1):
-            for name, support in supports.items():
-                runs.setdefault(name, []).append(support)
-            for key in ("episodes", "candidates", "matches", "simple_path_edges", "nonzero_orders"):
-                counts[key] = counts.get(key, 0) + int(telemetry.get(key, 0))
-            audit.write(json.dumps({"date": day, "code": code, **telemetry}, sort_keys=True) + "\n")
-            if completed % 16 == 0:
-                atomic_write_json(progress_path, {"phase": "f40_staged_calibration", "stage": stage, "date": day, "completed_stocks": completed, "total_stocks": len(tasks), "updated_unix": time.time()})
+    with local_f40_sources(source_path, source) as local_root:
+        tasks = [(str(local_root / row["file"]), row, business_stage, asdict(parameters), theta_length) for row in source["sources"]]
+        runs = {}
+        counts = {}
+        start = time.perf_counter()
+        with (stage_root / "stock_audit.jsonl").open("w", encoding="utf-8") as audit:
+            for completed, (_, code, supports, telemetry) in enumerate(_bounded_map(pool, tasks), start=1):
+                for name, support in supports.items():
+                    runs.setdefault(name, []).append(support)
+                for key in ("episodes", "candidates", "matches", "simple_path_edges", "nonzero_orders"):
+                    counts[key] = counts.get(key, 0) + int(telemetry.get(key, 0))
+                audit.write(json.dumps({"date": day, "code": code, **telemetry}, sort_keys=True) + "\n")
+                if completed % 16 == 0:
+                    atomic_write_json(progress_path, {"phase": "f40_staged_calibration", "stage": stage, "date": day, "completed_stocks": completed, "total_stocks": len(tasks), "updated_unix": time.time()})
     combined = {name: merge_equal_stock_days(values) for name, values in runs.items()}
     arrays = {}
     for name, run in combined.items():
