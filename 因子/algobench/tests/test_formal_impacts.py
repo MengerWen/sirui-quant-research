@@ -345,3 +345,38 @@ def test_market_impact_rejects_non_unique_stock_day_identity():
 
     with pytest.raises(ValueError, match="one code and date"):
         build_market_impacts(prestate)
+
+
+@pytest.mark.parametrize("permuted", [False, True])
+def test_liquidity_projection_matches_full_flow_and_recovery_bitwise(permuted):
+    from algobench.formal_recovery import LIQUIDITY_SHOCK_COMPONENTS, build_recovery_primitives
+
+    prestate = _transition_prestate()
+    prestate["bid_prices_topn_pre"] = [[100, 99, 98, 97, 96]] * len(prestate)
+    prestate["ask_prices_topn_pre"] = [[104, 105, 106, 107, 108]] * len(prestate)
+    if permuted:
+        prestate = prestate.sample(frac=1, random_state=42)
+    full = build_market_impacts(prestate)
+    compact = build_market_impacts(prestate, liquidity_only=True)
+    expected = full.loc[:, LIQUIDITY_SHOCK_COMPONENTS].to_numpy().max(axis=1)
+    np.testing.assert_array_equal(compact.liquidity_shock_strength.to_numpy().view(np.uint64), expected.view(np.uint64))
+    pd.testing.assert_frame_equal(compact[["shock_event_pos", "response_side"]], full[["shock_event_pos", "response_side"]])
+    a = build_recovery_primitives(prestate, full)
+    b = build_recovery_primitives(prestate, compact)
+    for name in a.__dataclass_fields__:
+        np.testing.assert_array_equal(getattr(a, name), getattr(b, name))
+
+
+@pytest.mark.parametrize("invalid", ["code", "duplicate", "ts"])
+def test_liquidity_projection_keeps_input_validation(invalid):
+    frame = _transition_prestate()
+    if invalid == "code":
+        frame.loc[frame.index[-1], "code"] = "000002"
+    elif invalid == "duplicate":
+        frame = pd.concat([frame, frame.iloc[:1]], ignore_index=True)
+    else:
+        frame["ts"] = frame["ts"].astype(object)
+        frame.loc[frame.index[0], "ts"] = "invalid"
+    for projection in [False, True]:
+        with pytest.raises(ValueError):
+            build_market_impacts(frame, liquidity_only=projection)

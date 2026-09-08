@@ -76,6 +76,14 @@ class BboResponseInputs:
 
     def __init__(self, artifacts):
         self.orders = artifacts.lifecycle.set_index("order_id", drop=False)
+        self.order_projection = {
+            "submit_seq": _number(self.orders, "submit_seq"),
+            "submit_ts": _ns(self.orders["submit_ts"]),
+            "terminal_ts": _ns(self.orders["terminal_ts"]),
+            "terminal_seq": _number(self.orders, "terminal_seq") if "terminal_seq" in self.orders else np.full(len(self.orders), np.nan),
+            "old_price": _number(self.orders, "submit_price_tick"),
+            "is_limit": self.orders["ord_type"].astype(str).to_numpy() == "L",
+        }
         rows = artifacts.event_prestate.sort_values(["event_pos", "seq"], kind="stable").drop_duplicates(["channel_no", "seq"])
         before, after = rows.iloc[:-1], rows.iloc[1:]
         bid, ask = _number(before, "best_bid_tick_pre"), _number(before, "best_ask_tick_pre")
@@ -133,11 +141,11 @@ class BboResponseInputs:
         if not valid.any():
             return
         positions = np.flatnonzero(valid)
-        old = self.orders.iloc[locations[positions]]
-        submit_seq, submit_ts, terminal_ts = _number(old, "submit_seq"), _ns(old["submit_ts"]), _ns(old["terminal_ts"])
-        terminal_seq = _number(old, "terminal_seq") if "terminal_seq" in old else np.full(len(old), np.nan)
-        old_price = _number(old, "submit_price_tick")
-        is_limit = old["ord_type"].astype(str).to_numpy() == "L"
+        selected = locations[positions]
+        submit_seq, submit_ts, terminal_ts, terminal_seq, old_price, is_limit = (
+            self.order_projection[name][selected]
+            for name in ("submit_seq", "submit_ts", "terminal_ts", "terminal_seq", "old_price", "is_limit")
+        )
         buy = np.asarray(a("side"))[positions] == "B"
         cancel_ts, new_ts = _ns(a("cancel_ts"))[positions], _ns(a("replacement_submit_ts"))[positions]
         cancel_seq = np.asarray(a("cancel_seq"), dtype=np.int64)[positions]

@@ -104,6 +104,7 @@ def build_market_impacts(
     *,
     volatility_short_events: int = 4,
     volatility_normal_events: int = 32,
+    liquidity_only: bool = False,
 ) -> pd.DataFrame:
     """Flow consecutive causal pre-states into one shock row per response side.
 
@@ -218,6 +219,32 @@ def build_market_impacts(
     order_ids = pd.to_numeric(
         ordered["action_order_id"], errors="raise"
     ).to_numpy(dtype=np.int64, copy=False)
+    if liquidity_only:
+        # Recovery consumes the row-wise maximum of these four components.
+        # Validate all computed strengths before projecting the numeric flow.
+        queue_buy = np.where(queue_side == "B", queue_strength, 0.0)
+        queue_sell = np.where(queue_side == "S", queue_strength, 0.0)
+        for values in (
+            bid_up, bid_down, ask_up, ask_down, queue_buy, queue_sell,
+            buy_pressure, sell_pressure, narrowing, widening,
+            buy_flip, sell_flip, volatility_jump,
+        ):
+            if not np.isfinite(values).all():
+                raise ValueError("market-impact strengths must be finite")
+            if np.any(values < 0.0) or np.any(values > 1.0):
+                raise ValueError("market-impact strengths must be inside [0, 1]")
+        strengths = np.column_stack((
+            np.column_stack((queue_buy, queue_sell)).ravel(),
+            np.column_stack((buy_pressure, sell_pressure)).ravel(),
+            np.column_stack((bid_down, ask_up)).ravel(),
+            np.repeat(widening, 2),
+        )).max(axis=1)
+        pd.to_datetime(before["ts"], errors="raise")
+        return pd.DataFrame({
+            "shock_event_pos": np.repeat(pd.to_numeric(before["event_pos"], errors="raise").to_numpy(dtype=np.int64), 2),
+            "response_side": np.tile(np.asarray(["B", "S"], dtype=object), event_count),
+            "liquidity_shock_strength": strengths,
+        })
     group_starts = np.r_[
         0,
         np.flatnonzero(

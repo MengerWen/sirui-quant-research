@@ -749,6 +749,7 @@ class StructuralCalibrationConsumer:
             item.cancel,
             self.cfg,
         )
+        event_stream_seconds = time.perf_counter() - normalize_started
         pair_reducer = _structural_pair_reducer_sink(self.parameters)
         artifacts = build_shared_artifacts(
             events,
@@ -782,12 +783,14 @@ class StructuralCalibrationConsumer:
             pair_lifecycle_projection=True,
             pair_direct_preparation=True,
         )
+        impact_started = time.perf_counter()
         artifacts = replace(
             artifacts,
             market_impacts=build_market_impacts(
-                artifacts.event_prestate
+                artifacts.event_prestate, liquidity_only=True
             ),
         )
+        market_impacts_seconds = time.perf_counter() - impact_started
         normalize_replay_seconds = time.perf_counter() - normalize_started
         collect_started = time.perf_counter()
         metadata = self.metadata_by_code.get(
@@ -849,5 +852,7 @@ class StructuralCalibrationConsumer:
             collect_seconds=collect_seconds,
             collector_phase_seconds=dict(observations.telemetry.collector_seconds),
             artifact_phase_seconds=dict(artifacts.phase_seconds),
+            event_stream_seconds=event_stream_seconds,
+            market_impacts_seconds=market_impacts_seconds,
         )
         return ConsumerOutput(artifact_paths=(), payload=payload)
