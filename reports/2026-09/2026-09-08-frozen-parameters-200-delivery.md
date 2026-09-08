@@ -1,6 +1,6 @@
 # 2026-09-08 正式200日定标交付
 
-当前状态：已获人工批准，准备运行；尚未完成正式参数冻结和验收。
+当前状态：已获人工批准，正式任务正在运行；尚未完成正式参数冻结和验收。
 
 ## 人工授权与范围
 
@@ -18,7 +18,7 @@
 
 以此业务实现推进200日；后续仅补齐逐日子进程、发布、F40各完整依赖阶段、正式汇总与runtime发布的单调时钟遥测。阶段wall包含该阶段实际读取、缓存准备、归约和输出；并行日级累计时间单独统计，不与wall相加。
 
-计划复用2024-01-03、2024-01-08（封存R12）和2026-04-22（r07）。启动前重新验证依赖身份与输入universe，复制结果数据到新RUN_ROOT并逐文件比较SHA256，保留原receipt、来源revision和完整事实。按日期计入一次，通过后剩余197日；其余同日基准包保留作等价证据。
+已验证并复用2024-01-03、2024-01-08（封存R12）和2026-04-22（r07）。启动前重新验证依赖身份与输入universe，复制结果数据到新RUN_ROOT并逐文件比较SHA256，保留原receipt、来源revision和完整事实。按日期计入一次，实际补算197日；其余同日基准包保留作等价证据。
 
 固定授权清单SHA256：`1ec2a1bfb58b51d02d8b3a707dad761ff56c505201bd85d9abec5f7a0b0cbf39`。
 
@@ -28,8 +28,18 @@ F85/Z12来源的r29数值revision：`f983496e0f60ae4045495ee386692ae54a0fae06`�
 
 ## 执行和验收
 
+业务revision：`fea499443a86af51281226f5f8e1fc585c338690`。启动时本地HEAD、origin/main和服务器HEAD一致。r07代码身份差异仅含两个调度入口的计时，证据为RUN_ROOT内的`r07_code_identity.json`和`r07_timing_diff.patch`；80项采集与回放回归通过，另26项调度、F40及绑定回归通过。
+
+RUN_ROOT：`/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-fea4994-r14`。
+
+scratch：`/home/wenjie/hdd-store/scratch/sirui/frozen-parameters-200-fea4994-r14`。launcher PID为1833819。任务内JIT目录为`/tmp/sirui-frozen-parameters-200-fea4994-r14/numba`。
+
+人工授权保存在`approval.json`，三日复制及依赖核验保存在`reuse_validation.json`。正式progress、launcher/formal日志、guard、result及验收文件均写入RUN_ROOT。R13仅为未启动的准备目录，其状态明确记录为`not_launched`。
+
 新建正式RUN_ROOT和scratch，100G/heavy_task/watchdog600秒/check30秒/真实progress/CPU progress；16核配额及现有worker、parser、队列配置保持。正式任务使用启动时为空的独立NUMBA_CACHE_DIR，随后同一200日任务的子进程可以复用该任务内编译缓存；全部实际编译和缓存读取均在业务计时内。OS及数据库缓存不可控。
 
-所有源码修改、测试、commit和push在本地完成。部署前验证认证、checkout clean及上一轮进程退出，再fetch/switch main/pull --ff-only并检查精确revision。运行期间不部署，不修改正在使用的代码，不启动第二个重任务，不创建自动监控。
+所有源码修改、测试、commit和push在本地完成。部署前验证认证、checkout clean及上一轮进程退出，再fetch/switch main/pull --ff-only并检查精确revision。运行期间不部署，不修改正在使用的代码，不启动第二个重任务。
+
+用户后续明确要求每半小时监控一次，已创建当前任务的30分钟心跳，ID为`200`；任务完成后继续验收，交付完成后暂停心跳。服务器guard的watchdog仍按30秒检查，未修改。2026-09-08 18:37（北京时间）检查已发布12/200日，其中3日复用、9日新算，正在采集2024-02-26，重试数为0。该状态只是运行进度，不能替代最终验收。
 
 完成后核验200日覆盖、支持及权重、各阶段依赖、runtime注册规格和股票尺度回退、guard资源和进程退出、scratch及SHA256。只有正式验收通过后才更新formal-results的易读符号链接。当前没有新增未经批准的业务默认值。
