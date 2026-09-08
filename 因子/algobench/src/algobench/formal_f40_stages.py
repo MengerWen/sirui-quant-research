@@ -128,18 +128,26 @@ def read_f40_source(path: Path, expected: Mapping[str, object]):
     if path.stat().st_size != expected["bytes"] or file_sha256(path) != expected["sha256"]:
         raise ValueError(f"F40 compact source hash mismatch: {path}")
     table = pq.ParquetFile(path).read()
+    _validate_f40_table(table, expected)
     identity = json.loads(table.schema.metadata[b"f40_source"])
-    if identity.get("schema_version") != SOURCE_SCHEMA or any(identity.get(k) != expected[k] for k in ("date", "code", "raw_units_per_tick")):
-        raise ValueError("F40 compact source identity mismatch")
     frames = []
     for kind in ("order", "trade"):
         columns = [column for column in table.column_names if column.startswith(kind + "_")]
         rows = table.filter(pc.equal(table["kind"], kind)).select(columns).to_pandas().rename(columns=lambda name: name[len(kind)+1:]).reset_index(drop=True)
         frames.append(rows)
     orders, trades = frames
-    if len(orders) != expected["orders"] or len(trades) != expected["passive_trades"]:
-        raise ValueError("F40 compact source row count mismatch")
     return orders, trades, float(identity["raw_units_per_tick"])
+
+
+def _validate_f40_table(table, expected):
+    table.validate(full=True)
+    identity = json.loads(table.schema.metadata[b"f40_source"])
+    if identity.get("schema_version") != SOURCE_SCHEMA or any(identity.get(k) != expected[k] for k in ("date", "code", "raw_units_per_tick")):
+        raise ValueError("F40 compact source identity mismatch")
+    counts = {kind: pc.sum(pc.cast(pc.equal(table["kind"], kind), pa.int64())).as_py() or 0
+              for kind in ("order", "trade")}
+    if counts["order"] != expected["orders"] or counts["trade"] != expected["passive_trades"]:
+        raise ValueError("F40 compact source row count mismatch")
 
 
 def validate_f40_sources(manifest_path):
@@ -160,9 +168,25 @@ def validate_f40_sources(manifest_path):
     receipt_path = manifest_path.with_name("f40_source_validation.json")
     if receipt_path.is_file() and json.loads(receipt_path.read_text()) == {**identity, "content_validated": True}:
         return
-    with local_f40_sources(manifest_path, manifest) as local:
+    if archive:
+        expected = {row["file"]: row for row in manifest["sources"]}
+        found = set()
+        with tarfile.open(path, "r|") as bundle:
+            for entry in bundle:
+                if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
+                    raise ValueError("unexpected F40 archive entry")
+                found.add(entry.name)
+                row = expected[entry.name]
+                with bundle.extractfile(entry) as source:
+                    data = source.read()
+                if len(data) != row["bytes"] or hashlib.sha256(data).hexdigest() != row["sha256"]:
+                    raise ValueError("F40 compact source hash mismatch")
+                _validate_f40_table(pq.ParquetFile(pa.BufferReader(data)).read(), row)
+        if found != set(expected):
+            raise ValueError("F40 source archive is incomplete")
+    else:
         for row in manifest["sources"]:
-            read_f40_source(local / row["file"], row)
+            _validate_f40_table(pq.ParquetFile(manifest_path.parent / "f40_sources" / row["file"]).read(), row)
     atomic_write_json(receipt_path, {**identity, "content_validated": True})
 
 

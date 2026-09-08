@@ -56,6 +56,25 @@ def test_compact_source_roundtrip_and_tamper_rejection(tmp_path):
         read_f40_source(path, receipt)
 
 
+def test_daily_source_validation_decodes_counts_and_identity(tmp_path):
+    from algobench.formal_f40_stages import validate_f40_sources
+    path, source = write_source(tmp_path / "local")
+    archive = archive_f40_sources(path.parent, tmp_path / "facts.tar", [source])
+    manifest = {"sources": [source], "archive": archive}
+    target = tmp_path / "f40_sources.json"
+    target.write_text(json.dumps(manifest))
+    validate_f40_sources(target)
+    manifest["sources"][0]["orders"] += 1
+    target.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="row count"):
+        validate_f40_sources(target)
+    manifest["sources"][0]["orders"] -= 1
+    manifest["sources"][0]["code"] = "999999"
+    target.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="identity"):
+        validate_f40_sources(target)
+
+
 def test_anchor_pass_has_no_search_cap_dependency(tmp_path):
     path, receipt = write_source(tmp_path)
     params = asdict(StructuralCalibrationParameters(f40_episode_wall_seconds=.3, f40_search_wall_seconds=.01))

@@ -41,11 +41,18 @@ F40 跨日 episode 门、搜索门、成本尺度、一次精确匹配、链长�
 | 轮次 | 业务 revision | 完整业务秒数 | 业务 | 性能 |
 |---|---|---:|---|---|
 | r01 | d8ad6c1ffa83cdba7ef724e6177e873cb10d9c69 | 200.941299059 | 通过 | 未通过 |
+| r02 | 2736dbe0f40e334960ed3ff84b9d49daff069f73 | 131.994688910 | 通过 | 未通过 |
 
 r01 根目录：`/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/collect-2026-04-22-d8ad6c1-r01`。采集脚本内部为160.162123989秒，guard资源边界202.409060676秒，外层guard调用206.181459354秒；完整业务口径采用200.941299059秒。guard退出0，结果构建器因性能未通过退出2；无OOM，无残留进程，scratch无孤儿文件。guard峰值22,852,583,424字节，CPU累计1,561.718022秒，平均7.71565核；进程RSS不能替代该cgroup峰值。
 
 2,883有证据股票日、6无证据股票日，三表行数与固定合同一致。低开销阶段证据在`evidence/profile_summary.json`：采集及调度114.359091418秒，日归并写入37.894777270秒，规范化/回放累计1,256.800901585 worker秒，支持采集254.669393074 worker秒。最慢股票002361累计65.884秒，其中pair评分46.654秒。首批worker各有约13秒prestate初始化开销。worker时间及重叠阶段不相加充当wall。
 
 F42采集按旧单、方向、动作时间和序号归约响应幅度，保留相同暴露资格、浮点乘法顺序、逐事件最大值及候选计数。候选计数在有序幅度上按原乘法作二分，包含下溢与penalty相邻浮点边界。局部20,000配对×600事件诊断：逐组合1.694986秒、动作组归约0.024000秒，支持逐位相同，positive/rejected均6,000,000；该诊断不用于单日性能验收。
+
+r02根目录末段为`collect-2026-04-22-2736dbe-r02`。业务diff存于其`evidence/business_difference.json`：17个Arrow batch、13,987,883行支持值和权重逐位一致，support descriptors相同，pack元数据仅business_revision不同。2,883份F40事实清单仅业务revision不同，归档SHA256同为`3f7bba64c84fa637e848518c2a4ab4400a7f9b8239068d0cb0b85aebc3520425`。guard退出0，无OOM/残留，峰值21,390,233,600字节，CPU1,482.466043秒。子采集116.226470556秒，调度100.814103201秒，归并写入12.321510521秒；不同轮次存储/缓存波动使wall差额不能全部归因于F42改动。
+
+日包由采集子进程直接写到所属selected run的daily_supports目录，父进程完成输入receipt和最终日级校验；子目录仍保存临时运行摘要。F40校验按归档顺序读取逐文件内容，验证哈希、Arrow解码、身份和记录数，避免为校验构造pandas表及额外临时解包文件。该机制同时用于正式selected-date采集。
+
+并行任务提交审阅：e5b18ae新增depth-match注册表/配置，未进入本次调用路径；eb7cf98为`build_event_prestate_with_depth_accelerated`新增默认值保持True的`include_future`选项，本次调用的是独立的`build_event_prestate_accelerated`；7e55702新增独立depth-match因子实现，未进入本次采集。保留这些提交，正式复测继续核对业务字段。
 
 性能门槛尚未验收。

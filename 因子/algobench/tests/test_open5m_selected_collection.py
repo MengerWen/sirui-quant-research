@@ -125,3 +125,40 @@ def test_complete_process_time_gate(tmp_path, monkeypatch, wall, passed):
     assert result['performance_passed'] is passed
     rows['run_summary.json']['reused_dates']=[day]
     assert builder.build_result(tmp_path,tmp_path/'guard.json',revision)['passed'] is False
+
+
+def test_daily_publication_keeps_package_at_owning_run_path(tmp_path, monkeypatch):
+    module = runner()
+    spec = importlib.util.spec_from_file_location("day_publish_fixture", ROOT / "因子/algobench/tests/test_open5m_selected_date_calibration.py")
+    fixture = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fixture)
+    output = tmp_path / "out"
+    day = "2026-04-22"
+    row = fixture._publish_day(output, day, .4, "u")
+    receipt = json.loads(Path(row["receipt_path"]).read_text())
+    identity = {key: receipt[key] for key in module.day_runner.RESUME_IDENTITY_FIELDS}
+    identity["date"] = day
+    child = output / ".day_runs" / f"date={day}"
+    scratch = tmp_path / "scratch" / f"date={day}"
+    child.mkdir(parents=True)
+    scratch.mkdir(parents=True)
+    (scratch / "scheduler_manifest.jsonl").write_text('{}\n')
+    for name, data in {
+        "run_summary.json":dict(status="complete",business_exit_code=0,business_revision="a"*40,
+            rows=dict(order=1,trade=2,cancel=3,events=6),evidence_stock_days=1,no_evidence_stock_days=0),
+        "business_correctness.json":{"passed":True},
+        "scratch_inventory.json":{"orphan_files":[]},
+    }.items():
+        (child / name).write_text(json.dumps(data))
+    original_replace = module.os.replace
+    def replace_files_only(source, destination):
+        assert not Path(source).is_dir(), "published package must keep its directory"
+        return original_replace(source, destination)
+    monkeypatch.setattr(module.os, "replace", replace_files_only)
+    actual = module._publish_child_day(output_root=output,scratch_root=scratch.parent,
+        child_root=child,scratch_day=scratch,day=day,expected_identity=identity,
+        expected_metadata={"stock_days":1},selected_dates_sha256="d"*64,daily_output_root=output)
+    assert actual["sha256"] == row["sha256"]
+    assert Path(actual["path"]).exists()
+    assert (output / "daily_evidence" / f"date={day}" / "scheduler_manifest.jsonl").exists()
+    assert not child.exists() and not scratch.exists()

@@ -751,6 +751,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     from snapshot.scheduler import DailyScheduler, SchedulerSettings
 
     setup_started = time.perf_counter()
+    daily_output_root = getattr(args, "daily_output_root", None) or args.output_root
     cfg = load_config(args.config)
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
     dates = tuple(load_formal_dates(cfg, start_date=args.date, end_date=args.date))
@@ -839,7 +840,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     if section.get("f40_staged_calibration"):
         from algobench.formal_f40_stages import archive_f40_sources
         all_sources = [task.payload["f40_source"] for task in run.tasks if isinstance(task.payload, Mapping) and task.payload.get("f40_source") is not None]
-        f40_archive = archive_f40_sources(hot_root / "f40_sources", args.output_root / "daily_supports" / f"date={args.date}" / "f40_sources.tar", all_sources)
+        f40_archive = archive_f40_sources(hot_root / "f40_sources", daily_output_root / "daily_supports" / f"date={args.date}" / "f40_sources.tar", all_sources)
     if any(hot_root.iterdir()):
         raise RuntimeError("scheduler left hot progress files behind")
     hot_root.rmdir()
@@ -861,7 +862,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     pack["kernel_source"] = kernel_identity
     if reuse_root is not None:
         reuse_depth_day_supports(pack, reuse_root)
-    paths = commit_day_pack(pack, output_root=args.output_root, scratch_root=args.scratch_root)
+    paths = commit_day_pack(pack, output_root=daily_output_root, scratch_root=args.scratch_root)
     if section.get("f40_staged_calibration"):
         sources = [row["f40_source"] for row in payloads]
         if any(source is None for source in sources):
@@ -960,6 +961,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--reuse-depth-root", type=Path)
     parser.add_argument("--date", required=True)
     parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--daily-output-root", type=Path, help="Store the validated daily package in its owning selected run")
     parser.add_argument("--scratch-root", type=Path, required=True)
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--mode", choices=("single-day-benchmark",), required=True)
@@ -971,6 +973,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     started = time.perf_counter()
     args = parse_args(argv)
     args.output_root = args.output_root.resolve()
+    if args.daily_output_root is not None:
+        args.daily_output_root = args.daily_output_root.resolve()
+        if args.output_root.parent.name != ".day_runs" or args.daily_output_root != args.output_root.parent.parent:
+            raise ValueError("daily output root must own this selected-run child directory")
     args.scratch_root = args.scratch_root.resolve()
     args.config = args.config.resolve()
     args.progress_path = (

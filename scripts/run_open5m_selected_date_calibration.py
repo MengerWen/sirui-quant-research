@@ -330,11 +330,12 @@ def _publish_child_day(
     expected_identity: Mapping[str, object],
     expected_metadata: Mapping[str, object],
     selected_dates_sha256: str,
+    daily_output_root: Path | None = None,
 ) -> dict[str, object]:
     summary = _load_mapping(child_root / "run_summary.json", "child run summary")
     correctness = _load_mapping(child_root / "business_correctness.json", "child correctness")
     scratch = _load_mapping(child_root / "scratch_inventory.json", "child scratch inventory")
-    source_root = child_root / "daily_supports" / f"date={day}"
+    source_root = (daily_output_root or child_root) / "daily_supports" / f"date={day}"
     pack_path = source_root / "day_pack.arrow"
     receipt_path = source_root / "receipt.json"
     receipt = _load_mapping(receipt_path, "child day receipt")
@@ -397,10 +398,11 @@ def _publish_child_day(
     ) is None:
         raise ValueError(f"published child receipt failed final verification: {day}")
     final_root = output_root / "daily_supports" / f"date={day}"
-    if final_root.exists():
+    if final_root.exists() and final_root != source_root:
         raise FileExistsError(f"selected day target already exists: {final_root}")
     final_root.parent.mkdir(parents=True, exist_ok=True)
-    os.replace(source_root, final_root)
+    if source_root != final_root:
+        os.replace(source_root, final_root)
     evidence_root = output_root / "daily_evidence" / f"date={day}"
     evidence_root.mkdir(parents=True, exist_ok=False)
     for source in sorted(scratch_day.glob("scheduler*")):
@@ -412,7 +414,7 @@ def _publish_child_day(
 
 
 def _run_child(
-    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path, kernel_bundle=None, reuse_depth_root=None
+    *, config_path: Path, day: str, child_root: Path, scratch_day: Path, revision: str, log_path: Path, kernel_bundle=None, reuse_depth_root=None, daily_output_root=None
 ) -> float:
     command = [
         sys.executable,
@@ -436,6 +438,8 @@ def _run_child(
         command.extend(["--kernel-bundle", str(kernel_bundle)])
     if reuse_depth_root is not None:
         command.extend(["--reuse-depth-root", str(reuse_depth_root)])
+    if daily_output_root is not None:
+        command.extend(["--daily-output-root", str(daily_output_root)])
     log_path.parent.mkdir(parents=True, exist_ok=True)
     started = time.perf_counter()
     with log_path.open("a", encoding="utf-8") as log:
@@ -688,6 +692,7 @@ def run(args: argparse.Namespace) -> int:
                     log_path=log_path,
                     kernel_bundle=getattr(args, "kernel_bundle", None),
                     reuse_depth_root=getattr(args, "reuse_depth_root", None),
+                    daily_output_root=output_root,
                 )
                 scratch_peak = max(
                     scratch_peak, int(_tree_inventory(scratch_day)["total_bytes"])
@@ -701,6 +706,7 @@ def run(args: argparse.Namespace) -> int:
                     expected_identity=identity,
                     expected_metadata=metadata,
                     selected_dates_sha256=args.expected_dates_sha256,
+                    daily_output_root=output_root,
                 )
                 _write_manifest(
                     output_root=output_root,
