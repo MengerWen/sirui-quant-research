@@ -130,3 +130,48 @@ def test_response_candidate_merge_is_invariant_to_batches_and_input_order():
         actual = collector.finish()
         pd.testing.assert_frame_equal(actual.matches, expected.matches)
         np.testing.assert_array_equal(actual.best_positive, expected.best_positive)
+
+
+@pytest.mark.parametrize("logic", ["best_quote_response_own_bbo", "best_quote_response_opposite_bbo"])
+@pytest.mark.parametrize("theta", [2., .00001])
+def test_support_action_groups_match_exhaustive_responses_bitwise(logic, theta):
+    rng = np.random.default_rng(9231)
+    artifacts = _fixture()
+    rows = pd.concat([artifacts.event_prestate.iloc[:1]] * 41, ignore_index=True)
+    rows["event_pos"], rows["seq"] = np.arange(41), np.arange(20, 61)
+    rows["ts"] = [_ts(.8 + i * .001137) for i in range(41)]
+    rows["best_bid_tick_pre"] = 100 + np.cumsum(rng.integers(-1, 2, 41))
+    rows["best_ask_tick_pre"] = rows["best_bid_tick_pre"].max() + 6
+    artifacts.event_prestate = rows
+    artifacts.lifecycle["terminal_seq"] = [80., np.nan, 30.]
+    pieces = []
+    for i in range(113):
+        pieces.append(_pairs(cancel_order_id=[1 + i % 3], replacement_order_id=[200+i],
+            side=["B" if i % 5 else "S"], edge_score=[rng.uniform(.01, 1)],
+            directed_price_change_ticks=[rng.choice([-2., 0., .5, 2.])],
+            cancel_remaining_before=[100.], replacement_submit_qty=[rng.choice([20., 100., 130.])],
+            cancel_ts=[_ts(1. + (i % 3) * .01)], replacement_submit_ts=[_ts(1.2 if i % 2 else .9)],
+            cancel_seq=[90+i%3], replacement_submit_seq=[100 if i%2 else 70]))
+    arrays = ScoredPairArrays({name: np.concatenate([p.array(name) for p in pieces]) for name in pieces[0].columns})
+    for penalty in [0., .001, .3, 1.]:
+        params = replace(PARAMS, registered_logic=logic, theta_wall_seconds=theta, lambda42=penalty)
+        reference = BboResponseCollector(artifacts, params)
+        compact = BboResponseCollector(artifacts, params, support_only=True)
+        reference.consume(arrays)
+        for batch in (pieces[:57], pieces[57:]):
+            compact.consume(ScoredPairArrays({name: np.concatenate([p.array(name) for p in batch]) for name in pieces[0].columns}))
+        expected, actual = reference.finish(), compact.finish()
+        np.testing.assert_array_equal(actual.best_positive.view(np.uint64), expected.best_positive.view(np.uint64))
+        for name in ("positive_response_candidates", "penalty_rejected_candidates"):
+            assert actual.telemetry[name] == expected.telemetry[name]
+
+
+def test_response_count_binary_search_keeps_subnormal_and_penalty_boundaries():
+    from algobench.formal_bbo_matching import _product_counts
+    values = np.array([np.nextafter(0., 1.), 1e-300, .25, np.nextafter(.25, 1.), 1.])
+    for kernel in [0., np.nextafter(0., 1.), 1e-30, .5, 1.]:
+        response = kernel * values
+        for penalty in [0., .125, np.nextafter(.125, 0.), 1.]:
+            pos, rej = _product_counts(values, np.array([0, len(values)]), np.array([0]), np.array([kernel]), penalty)
+            assert pos == int((response > 0).sum())
+            assert rej == int(((response > 0) & (response <= penalty)).sum())

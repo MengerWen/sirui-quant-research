@@ -6,6 +6,11 @@ import time
 import numpy as np
 import pandas as pd
 
+try:
+    from numba import njit
+except ImportError:
+    njit = None
+
 from .formal_structural_calibration import _ragged_window_pairs, global_positive_matching
 
 
@@ -22,6 +27,48 @@ def _number(frame, name):
 
 def _ns(values):
     return pd.to_datetime(values, errors="coerce").to_numpy(dtype="datetime64[ns]").astype(np.int64)
+
+
+def _product_counts_impl(values, offsets, groups, kernels, penalty):
+    positive = rejected = 0
+    for i in range(len(groups)):
+        kernel = kernels[i]
+        if not np.isfinite(kernel) or kernel <= 0:
+            continue
+        start, stop = offsets[groups[i]], offsets[groups[i] + 1]
+        low, high = start, stop
+        while low < high:
+            mid = (low + high) // 2
+            if kernel * values[mid] <= 0.0:
+                low = mid + 1
+            else:
+                high = mid
+        first_positive = low
+        positive += stop - first_positive
+        low, high = first_positive, stop
+        while low < high:
+            mid = (low + high) // 2
+            if kernel * values[mid] <= penalty:
+                low = mid + 1
+            else:
+                high = mid
+        rejected += low - first_positive
+    return positive, rejected
+
+
+_product_counts = njit(cache=True)(_product_counts_impl) if njit else _product_counts_impl
+
+
+def _group_amplitudes(values, group, count):
+    positive = np.isfinite(values) & (values > 0)
+    group, values = group[positive], values[positive]
+    order = np.lexsort((values, group))
+    values, group = values[order], group[order]
+    offsets = np.r_[0, np.cumsum(np.bincount(group, minlength=count))].astype(np.int64)
+    maximum = np.zeros(count)
+    present = offsets[1:] > offsets[:-1]
+    maximum[present] = values[offsets[1:][present] - 1]
+    return values, offsets, maximum
 
 
 class BboResponseInputs:
@@ -47,11 +94,32 @@ class BboResponseInputs:
         self._cached_batch = None
         self._cached_profile = None
         self._cached_projection = None
+        self._cached_support = None
 
     def clear_batch(self):
         self._cached_batch = None
         self._cached_profile = None
         self._cached_projection = None
+        self._cached_support = None
+
+    def prepare_support(self, prepared):
+        if self._cached_support is not None:
+            return self._cached_support
+        positions = prepared["positions"]
+        old = prepared["old_id"][positions]
+        keys = (old, prepared["buy"], prepared["action_ts"], prepared["action_seq"])
+        order = np.lexsort(keys[::-1])
+        changed = np.ones(len(order), dtype=bool)
+        if len(order) > 1:
+            changed[1:] = np.logical_or.reduce([key[order[1:]] != key[order[:-1]] for key in keys])
+        representatives = order[changed]
+        group = np.empty(len(order), dtype=np.int64)
+        group[order] = np.cumsum(changed) - 1
+        score = prepared["scores"][positions]
+        amplitudes = tuple(_group_amplitudes(np.clip(score * prepared[name], 0, 1), group, len(representatives))
+            for name in ("aggressive", "retreat"))
+        self._cached_support = representatives, amplitudes
+        return self._cached_support
 
     def prepare_pairs(self, arrays, params):
         profile = (params.c_price, params.c_quantity_reduction)
@@ -95,6 +163,7 @@ class BboResponseInputs:
         stops = np.maximum(starts, stops)
         projection = {name: value for name, value in locals().items() if name in ('scores', 'old_id', 'new_id', 'positions', 'submit_seq', 'submit_ts', 'terminal_ts', 'terminal_seq', 'old_price', 'is_limit', 'buy', 'cancel_ts', 'new_ts', 'cancel_seq', 'new_seq', 'action_ts', 'action_seq', 'directed', 'aggressive', 'retreat', 'starts', 'stops')}
         self._cached_batch, self._cached_profile, self._cached_projection = arrays, profile, projection
+        self._cached_support = None
         return projection
 
 
@@ -130,6 +199,12 @@ class BboResponseCollector:
             return
         prepared = self.inputs.prepare_pairs(arrays, self.params)
         if prepared is None:
+            return
+        if self.support_only:
+            self._consume_support(prepared)
+            if self._owns_inputs:
+                self.inputs.clear_batch()
+            self.elapsed += time.perf_counter() - started
             return
         scores, old_id, new_id, positions, submit_seq, submit_ts, terminal_ts, terminal_seq, old_price, is_limit, buy, cancel_ts, new_ts, cancel_seq, new_seq, action_ts, action_seq, directed, aggressive, retreat, starts, stops = (prepared[name] for name in ('scores', 'old_id', 'new_id', 'positions', 'submit_seq', 'submit_ts', 'terminal_ts', 'terminal_seq', 'old_price', 'is_limit', 'buy', 'cancel_ts', 'new_ts', 'cancel_seq', 'new_seq', 'action_ts', 'action_seq', 'directed', 'aggressive', 'retreat', 'starts', 'stops'))
         pieces = []
@@ -171,6 +246,39 @@ class BboResponseCollector:
         if self._owns_inputs:
             self.inputs.clear_batch()
         self.elapsed += time.perf_counter() - started
+
+    def _consume_support(self, prepared):
+        # 同一旧单与动作锚具有相同的资格及时间核；仅响应幅度随新单变化。
+        # 核非负，逐事件最大值可先对幅度取最大值，乘法顺序保持不变。
+        representatives, amplitudes = self.inputs.prepare_support(prepared)
+        p = {name: prepared[name][representatives] for name in (
+            "submit_seq", "submit_ts", "terminal_ts", "terminal_seq", "old_price", "is_limit",
+            "buy", "action_ts", "action_seq", "starts", "stops")}
+        starts, stops = p["starts"], p["stops"].copy()
+        viable = p["is_limit"] & (p["old_price"] > 0) & (p["submit_ts"] != np.iinfo(np.int64).min)
+        viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
+        stops[~viable] = starts[~viable]
+        for edge, event in _ragged_window_pairs(starts, stops):
+            eligible = ((self.bid_changed[event] == p["buy"][edge]) == self.own)
+            eligible &= np.where(p["buy"][edge], p["old_price"][edge] < self.ask[event], p["old_price"][edge] > self.bid[event])
+            eligible &= (p["submit_seq"][edge] < self.seq[event]) & (self.seq[event] < p["action_seq"][edge])
+            eligible &= (p["submit_ts"][edge] < self.ts[event]) & (self.ts[event] <= p["terminal_ts"][edge])
+            eligible &= (~np.isfinite(p["terminal_seq"][edge])) | (self.seq[event] <= p["terminal_seq"][edge])
+            edge, event = edge[eligible], event[eligible]
+            chase = np.where(p["buy"][edge], 1, -1) * self.delta[event] > 0
+            wall = (p["action_ts"][edge] - self.ts[event]) / 1e9
+            gap = np.maximum(p["action_seq"][edge] - self.seq[event] - 1, 0)
+            kernel = np.exp(-.5 * (wall / self.params.theta_wall_seconds) ** self.params.p
+                            -.5 * (gap / self.params.theta_events) ** self.params.p)
+            weighted = self.strength[event] * kernel
+            response = weighted * np.where(chase, amplitudes[0][2][edge], amplitudes[1][2][edge])
+            positive = np.isfinite(response) & (response > 0)
+            np.maximum.at(self.best, ((~p["buy"][edge[positive]]).astype(int), event[positive]), response[positive])
+            for wanted, (values, offsets, _) in zip((True, False), amplitudes):
+                use = chase == wanted
+                positive_count, rejected_count = _product_counts(values, offsets, edge[use], weighted[use], self.penalty)
+                self.positive_count += int(positive_count)
+                self.rejected_count += int(rejected_count)
 
     def _append_edges(self, run):
         """Merge equal-generation runs so old edges are not sorted every batch."""
