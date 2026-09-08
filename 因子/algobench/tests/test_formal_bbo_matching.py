@@ -134,7 +134,8 @@ def test_response_candidate_merge_is_invariant_to_batches_and_input_order():
 
 @pytest.mark.parametrize("logic", ["best_quote_response_own_bbo", "best_quote_response_opposite_bbo"])
 @pytest.mark.parametrize("theta", [2., .00001])
-def test_support_action_groups_match_exhaustive_responses_bitwise(logic, theta):
+@pytest.mark.parametrize("axis", ["bid", "ask", "mixed"])
+def test_support_action_groups_match_exhaustive_responses_bitwise(logic, theta, axis):
     rng = np.random.default_rng(9231)
     artifacts = _fixture()
     rows = pd.concat([artifacts.event_prestate.iloc[:1]] * 41, ignore_index=True)
@@ -142,6 +143,13 @@ def test_support_action_groups_match_exhaustive_responses_bitwise(logic, theta):
     rows["ts"] = [_ts(.8 + i * .001137) for i in range(41)]
     rows["best_bid_tick_pre"] = 100 + np.cumsum(rng.integers(-1, 2, 41))
     rows["best_ask_tick_pre"] = rows["best_bid_tick_pre"].max() + 6
+    if axis == "ask":
+        rows["best_ask_tick_pre"] = rows["best_bid_tick_pre"].to_numpy() + 25
+        rows["best_bid_tick_pre"] = 90
+    elif axis == "mixed":
+        changes = rng.integers(-1, 2, 41)
+        rows["best_bid_tick_pre"] = 90 + np.cumsum(np.where(np.arange(41) % 2 == 0, changes, 0))
+        rows["best_ask_tick_pre"] = 120 + np.cumsum(np.where(np.arange(41) % 2 == 1, changes, 0))
     artifacts.event_prestate = rows
     artifacts.lifecycle["terminal_seq"] = [80., np.nan, 30.]
     pieces = []

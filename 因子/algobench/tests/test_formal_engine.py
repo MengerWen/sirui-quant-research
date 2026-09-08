@@ -659,6 +659,7 @@ def test_direct_pair_preparation_preserves_structural_supports():
     )
 
     parameters = StructuralCalibrationParameters()
+    from algobench.formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
     block = canonicalize_event_block(_synthetic_events())
 
     def collect(*, direct: bool):
@@ -680,6 +681,9 @@ def test_direct_pair_preparation_preserves_structural_supports():
             build_pair_stock_context_on_return=False,
             pair_lifecycle_projection=True,
             pair_direct_preparation=direct,
+            pair_candidate_projected_columns=PAIR_REDUCER_STREAM_COLUMNS if direct else None,
+            compute_pair_logical_fingerprint=False,
+            collect_pair_replacement_order_ids=False,
         )
         artifacts = replace(
             artifacts,

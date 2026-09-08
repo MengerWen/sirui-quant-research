@@ -96,6 +96,7 @@ class BboResponseInputs:
         self.seq_monotonic = bool(np.all(self.seq[1:] >= self.seq[:-1]))
         self.bid, self.ask = bid[single], ask[single]
         self.bid_changed = db[single] != 0
+        self.changed_axes = {flag: np.flatnonzero(self.bid_changed == flag) for flag in (False, True)}
         self.delta = np.where(self.bid_changed, db[single], da[single])
         self.strength = -np.expm1(-np.abs(self.delta) / (self.ask - self.bid))
         self.event_count = len(before)
@@ -173,6 +174,18 @@ class BboResponseInputs:
         self._cached_batch, self._cached_profile, self._cached_projection = arrays, profile, projection
         self._cached_support = None
         return projection
+
+    def support_windows(self, prepared, viable, *, own):
+        """Enumerate the exact BBO side sub-axis, retaining original event IDs."""
+        for buy in (True, False):
+            groups = np.flatnonzero(viable & (prepared["buy"] == buy))
+            axis = self.changed_axes[buy == own]
+            if not len(groups) or not len(axis):
+                continue
+            starts = np.searchsorted(axis, prepared["starts"][groups], side="left")
+            stops = np.searchsorted(axis, prepared["stops"][groups], side="left")
+            for group, event in _ragged_window_pairs(starts, stops):
+                yield groups[group], axis[event]
 
 
 class BboResponseCollector:
@@ -262,11 +275,9 @@ class BboResponseCollector:
         p = {name: prepared[name][representatives] for name in (
             "submit_seq", "submit_ts", "terminal_ts", "terminal_seq", "old_price", "is_limit",
             "buy", "action_ts", "action_seq", "starts", "stops")}
-        starts, stops = p["starts"], p["stops"].copy()
         viable = p["is_limit"] & (p["old_price"] > 0) & (p["submit_ts"] != np.iinfo(np.int64).min)
         viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
-        stops[~viable] = starts[~viable]
-        for edge, event in _ragged_window_pairs(starts, stops):
+        for edge, event in self.inputs.support_windows(p, viable, own=self.own):
             eligible = ((self.bid_changed[event] == p["buy"][edge]) == self.own)
             eligible &= np.where(p["buy"][edge], p["old_price"][edge] < self.ask[event], p["old_price"][edge] > self.bid[event])
             eligible &= (p["submit_seq"][edge] < self.seq[event]) & (self.seq[event] < p["action_seq"][edge])

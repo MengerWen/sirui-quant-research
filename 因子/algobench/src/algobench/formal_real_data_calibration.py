@@ -733,6 +733,7 @@ class StructuralCalibrationConsumer:
         from .formal_engine import build_shared_artifacts
         from .formal_impacts import build_market_impacts
         from .formal_panel import assert_szse_codes, assert_szse_extracted_frame
+        from .formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
 
         started = time.perf_counter()
         assert_szse_codes((item.code,), label="structural calibration scheduler task")
@@ -782,6 +783,7 @@ class StructuralCalibrationConsumer:
             build_pair_stock_context_on_return=False,
             pair_lifecycle_projection=True,
             pair_direct_preparation=True,
+            pair_candidate_projected_columns=PAIR_REDUCER_STREAM_COLUMNS,
         )
         impact_started = time.perf_counter()
         artifacts = replace(
