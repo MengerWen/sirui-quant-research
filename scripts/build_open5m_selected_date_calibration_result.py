@@ -410,14 +410,32 @@ def build_selected_date_bundle(
     expected_dates: Sequence[str],
     expected_revision: str,
     expected_dates_sha256: str,
+    benchmark_only: bool = False,
 ) -> tuple[dict[str, object], dict[str, object]]:
     root = output_root.resolve()
-    manifest, rows = validate_daily_manifest(
-        root,
-        expected_dates=expected_dates,
-        expected_revision=expected_revision,
-        expected_dates_sha256=expected_dates_sha256,
-    )
+    if benchmark_only:
+        if len(expected_dates) != 1 or expected_dates_sha256 != "single_day_benchmark_not_formal_200_date_calibration":
+            raise ValueError("benchmark bundle requires one explicitly non-formal date")
+        manifest = _load_mapping(root / "daily_supports/manifest.json", "benchmark manifest")
+        if manifest.get("dates") != list(expected_dates) or len(manifest.get("files", [])) != 1:
+            raise ValueError("benchmark date inventory mismatch")
+        row = manifest["files"][0]
+        pack_path, receipt_path = _inside(root, Path(row["path"])), _inside(root, Path(row["receipt_path"]))
+        receipt = _load_mapping(receipt_path, "benchmark receipt")
+        identity = {key: receipt[key] for key in day_runner.RESUME_IDENTITY_FIELDS}
+        if identity["business_revision"] != expected_revision or sha256_file(pack_path) != row["sha256"]:
+            raise ValueError("benchmark revision or pack hash mismatch")
+        if day_runner.load_reusable_day_pack(pack_path, receipt_path, expected_identity=identity, materialize=False) is None:
+            raise ValueError("benchmark pack verification failed")
+        summary_path = root / "run_summary.json"
+        summary = _load_mapping(summary_path, "benchmark summary")
+        if summary.get("business_revision") != expected_revision or _load_mapping(root / "business_correctness.json", "benchmark correctness").get("passed") is not True:
+            raise ValueError("benchmark source correctness failed")
+        rows = [{**row, "pack_path": pack_path, "receipt": receipt, "input_receipt": summary,
+            "input_receipt_sha256": sha256_file(summary_path)}]
+    else:
+        manifest, rows = validate_daily_manifest(root, expected_dates=expected_dates,
+            expected_revision=expected_revision, expected_dates_sha256=expected_dates_sha256)
     quantile_probabilities = {
         "f16.queue_improvement_ratio": (0.5,),
         "f16.price_priority_ticks": (0.5,),
@@ -644,12 +662,13 @@ def build_selected_date_bundle(
     bundle: dict[str, object] = {
         "schema_version": BUNDLE_SCHEMA_VERSION,
         "calibration_status": "complete",
-        "calibration_scope": "L1_market_regime_selected_200_dates",
+        "calibration_scope": "single_day_benchmark" if benchmark_only else "L1_market_regime_selected_200_dates",
         "source_period": ["2024-01-02", "2026-06-30"],
         "business_revision": expected_revision,
         "numerical_kernel_revision": expected_revision,
         "f40_staged_content_sha256": stage_hash,
-        "factor_bank_parameter_conformance": stage_hash is not None,
+        "factor_bank_parameter_conformance": False,
+        "parameter_validation_scope": "structural_support_and_stage_contracts",
         "dates": list(expected_dates),
         "selected_date_count": len(expected_dates),
         "selected_dates_sha256": expected_dates_sha256,

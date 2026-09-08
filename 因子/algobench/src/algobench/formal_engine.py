@@ -825,6 +825,12 @@ def load_frozen_gate_bundle(
     if not isinstance(document, Mapping):
         raise ValueError("frozen gate bundle must be a mapping")
     schema_version = str(document.get("schema_version", ""))
+    if schema_version == "formal_open5m_runtime_parameters_v1":
+        from .formal_structural_binding import validate_runtime_parameters
+        gate = validate_runtime_parameters(document, window_spec=window_spec)
+        return FrozenGateBundle(path=source, schema_version=schema_version,
+            bundle_sha256=document["bundle_content_sha256"], candidate_hash=document["kernel_calibration"]["input_manifest_hash"],
+            price_unit_semantics="normalized_quote_tick_v1", quote_metadata_hashes=(), gate=gate)
     if schema_version != "formal_kernel_params_intraday_fixed_policy_v1":
         raise ValueError(
             "evaluation requires formal_kernel_params_intraday_fixed_policy_v1"
@@ -3928,6 +3934,10 @@ def _validate_frozen_window(
 ) -> None:
     if not isinstance(document, Mapping):
         raise ValueError("frozen parameter document must be a mapping")
+    if document.get("schema_version") == "formal_open5m_runtime_parameters_v1":
+        from .formal_structural_binding import validate_runtime_parameters
+        validate_runtime_parameters(document, window_spec=window_spec)
+        return
     if document.get("schema_version") in {
         "formal_kernel_params_intraday_gate_v3",
         "formal_kernel_params_intraday_fixed_policy_v1",
@@ -4040,6 +4050,10 @@ def _merge_frozen_parameters(
     if not isinstance(frozen, Mapping):
         raise ValueError("frozen parameter root must be a mapping")
     schema_version = frozen.get("schema_version")
+    if schema_version == "formal_open5m_runtime_parameters_v1":
+        from .formal_structural_binding import validate_runtime_parameters
+        validate_runtime_parameters(frozen)
+        return _merge_intraday_gate_parameters(preregister, frozen)
     if schema_version in {
         "formal_kernel_params_intraday_gate_v3",
         "formal_kernel_params_intraday_fixed_policy_v1",

@@ -45,6 +45,31 @@ def test_benchmark_binding_is_explicit_and_resolves_unseen_stocks():
         validate_structural_binding(changed, benchmark_only=True)
 
 
+def test_runtime_file_binds_both_calibrations_and_execution_gate(tmp_path):
+    import json
+    import pandas as pd
+    from algobench.formal_structural_binding import build_runtime_parameters, validate_runtime_parameters, structural_content_hash, KERNEL_FIELDS, KERNEL_SCHEMA
+    from algobench.formal_engine import PreregisterCatalog, load_frozen_gate_bundle
+    from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+    window = load_formal_evaluation_specs(ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml").factor_windows["open5m_v1"]
+    kernel = {"schema_version": KERNEL_SCHEMA, "dates": [*pd.bdate_range("2024-01-02", periods=600).strftime("%Y-%m-%d"), "2026-06-30"],
+        "scales": {name: {"theta": 2.} for name in KERNEL_FIELDS}, "estimator": {"p": 1},
+        "candidate_policy": {"pair_candidate_window_nanoseconds": 3_110_000_000}, "input_manifest_hash": "a" * 64}
+    kernel["bundle_sha256"] = structural_content_hash(kernel)
+    document = build_runtime_parameters(kernel, _bundle(), window_spec=window, source_files={}, benchmark_only=True)
+    path = tmp_path / "runtime_parameters.json"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    gate = load_frozen_gate_bundle(path, window_spec=window).gate
+    assert gate.pair_horizon_seconds == gate.response_lookback_seconds == 3.11
+    catalog = PreregisterCatalog.from_path(ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml", frozen_parameters_path=path, window_spec=window)
+    assert catalog._document["open5m_structural_parameters"]["benchmark_only"] is True
+    altered = deepcopy(document)
+    altered["parameters"]["theta_wall_seconds"] = 3.
+    altered["bundle_content_sha256"] = structural_content_hash({k: v for k, v in altered.items() if k != "bundle_content_sha256"})
+    with pytest.raises(ValueError, match="scales differ"):
+        validate_runtime_parameters(altered, window_spec=window)
+
+
 def test_full_raw_bank_runs_with_frozen_structural_binding(tmp_path):
     from test_formal_engine import _synthetic_events
     from algobench.formal_engine import FormalFactorEngine, EngineConfig, PreregisterCatalog

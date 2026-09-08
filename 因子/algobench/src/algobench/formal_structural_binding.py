@@ -8,6 +8,9 @@ import math
 from .formal_structural_calibration import PARAMETER_GROUP_IDS
 
 SELECTED_DATES_SHA256 = "1ec2a1bfb58b51d02d8b3a707dad761ff56c505201bd85d9abec5f7a0b0cbf39"
+RUNTIME_SCHEMA = "formal_open5m_runtime_parameters_v1"
+KERNEL_SCHEMA = "formal_kernel_scales_open5m_2024_2026q2_v1"
+KERNEL_FIELDS = ("theta_wall_seconds", "theta_events", "theta_qty", "theta_price_ticks", "theta_bbo_ticks", "theta_marketability_ticks")
 
 
 def structural_content_hash(bundle):
@@ -100,3 +103,60 @@ def _positive(value, name):
     if isinstance(value, bool) or not isinstance(value, (float, int)) or not math.isfinite(value) or value <= 0:
         raise ValueError(f"{name} must be finite and positive")
     return float(value)
+
+
+def validate_kernel_bundle(bundle):
+    if bundle.get("schema_version") != KERNEL_SCHEMA:
+        raise ValueError("runtime requires the full-period Open5m kernel calibration")
+    if bundle.get("bundle_sha256") != structural_content_hash({k: v for k, v in bundle.items() if k != "bundle_sha256"}):
+        raise ValueError("kernel calibration content hash mismatch")
+    dates = bundle.get("dates", [])
+    if len(dates) != 601 or dates != sorted(set(dates)) or dates[0] != "2024-01-02" or dates[-1] != "2026-06-30":
+        raise ValueError("kernel calibration requires the complete 601-date inventory")
+    if set(bundle.get("scales", {})) != set(KERNEL_FIELDS) or bundle.get("estimator", {}).get("p") != 1:
+        raise ValueError("kernel scale inventory or exponent differs from the contract")
+    if bundle.get("candidate_policy", {}).get("pair_candidate_window_nanoseconds") != 3_110_000_000:
+        raise ValueError("kernel candidate horizon must be 3.11 seconds")
+    return {key: _positive(bundle["scales"][key]["theta"], key) for key in KERNEL_FIELDS}
+
+
+def build_runtime_parameters(kernel, structural, *, window_spec, source_files, benchmark_only=False):
+    from .formal_candidate_gates import CandidateGateConfig
+    parameters = validate_kernel_bundle(kernel)
+    binding = validate_structural_binding(structural, benchmark_only=benchmark_only)
+    gate = CandidateGateConfig(pair_horizon_seconds=3.11, quantity_gate_fraction=.1, response_lookback_seconds=3.11)
+    result = {"schema_version": RUNTIME_SCHEMA, "parameters": parameters,
+        "kernel_calibration": deepcopy(kernel), "structural_calibration": deepcopy(structural),
+        "structural_calibration_content_sha256": binding["content_sha256"], "structural_benchmark_only": benchmark_only,
+        "candidate_gate_config_hash": gate.config_hash, "source_files": deepcopy(source_files),
+        "calibration": {"factor_window_id": window_spec.window_id, "factor_window_token": window_spec.output_token,
+            "factor_window_spec_hash": window_spec.spec_hash, "return_labels_read": False,
+            "kernel_date_count": 601, "structural_date_count": len(structural["dates"]),
+            "evaluation_kind": "full_period_observational"}}
+    result["bundle_content_sha256"] = structural_content_hash(result)
+    return result
+
+
+def validate_runtime_parameters(document, *, window_spec=None):
+    from .formal_candidate_gates import CandidateGateConfig
+    if document.get("schema_version") != RUNTIME_SCHEMA:
+        raise ValueError("unsupported Open5m runtime parameter schema")
+    if document.get("bundle_content_sha256") != structural_content_hash({k: v for k, v in document.items() if k != "bundle_content_sha256"}):
+        raise ValueError("runtime parameter content hash mismatch")
+    parameters = validate_kernel_bundle(document["kernel_calibration"])
+    if parameters != document.get("parameters"):
+        raise ValueError("runtime scales differ from the frozen kernel calibration")
+    binding = validate_structural_binding(document["structural_calibration"], benchmark_only=document.get("structural_benchmark_only", False))
+    if binding["content_sha256"] != document.get("structural_calibration_content_sha256"):
+        raise ValueError("runtime structural content hash mismatch")
+    calibration = document["calibration"]
+    if calibration.get("return_labels_read") is not False or calibration.get("kernel_date_count") != 601 or calibration.get("structural_date_count") != len(binding["bundle"]["dates"]):
+        raise ValueError("runtime calibration scope mismatch")
+    if window_spec is not None:
+        expected = {"factor_window_id": window_spec.window_id, "factor_window_token": window_spec.output_token, "factor_window_spec_hash": window_spec.spec_hash}
+        if window_spec.window_id != "open5m_v1" or any(calibration.get(k) != v for k, v in expected.items()):
+            raise ValueError("runtime window identity mismatch")
+    gate = CandidateGateConfig(pair_horizon_seconds=3.11, quantity_gate_fraction=.1, response_lookback_seconds=3.11)
+    if document.get("candidate_gate_config_hash") != gate.config_hash:
+        raise ValueError("runtime candidate gate hash mismatch")
+    return gate

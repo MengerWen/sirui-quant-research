@@ -101,6 +101,24 @@ def _publish_day(root: Path, day: str, value: float, universe_hash: str) -> dict
     }
 
 
+def test_single_day_bundle_preserves_benchmark_scope(tmp_path):
+    builder = _load(BUILDER_PATH, "single_day_bundle_builder")
+    root = tmp_path / "output"
+    day = "2026-04-22"
+    row = _publish_day(root, day, .4, "e" * 64)
+    (root / "daily_supports/manifest.json").write_text(json.dumps({"dates": [day], "files": [row]}), encoding="utf-8")
+    summary = json.loads(Path(row["input_receipt_path"]).read_text(encoding="utf-8"))
+    summary["dates"] = [day]
+    (root / "run_summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    (root / "business_correctness.json").write_text(json.dumps({"passed": True}), encoding="utf-8")
+    bundle, acceptance = builder.build_selected_date_bundle(output_root=root, expected_dates=[day],
+        expected_revision="a" * 40, expected_dates_sha256="single_day_benchmark_not_formal_200_date_calibration", benchmark_only=True)
+    assert bundle["calibration_scope"] == "single_day_benchmark"
+    assert bundle["selected_date_count"] == 1
+    assert bundle["factor_bank_parameter_conformance"] is False
+    assert acceptance["passed"] is True
+
+
 def test_selected_date_file_requires_exact_hash_count_uniqueness_and_order(tmp_path: Path) -> None:
     selected = _load(SELECTED_RUNNER_PATH, "selected_runner_dates")
     path = tmp_path / "dates.txt"
