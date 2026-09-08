@@ -582,4 +582,4 @@ def test_registry_contains_all_prompt_scorers():
 
     assert expected.issubset(FORMAL_SCORER_LOGICS)
     assert tuple(registry) == FORMAL_SCORER_LOGICS
-    assert len(registry) == 53
+    assert len(registry) == 54

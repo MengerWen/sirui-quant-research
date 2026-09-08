@@ -241,3 +241,63 @@ def test_interleaved_dates_preserve_frozen_parameters_and_exact_supports(tmp_pat
             with np.load(tmp_path / "1/f40_stages" / stage / f"date={day}/supports.npz") as a, np.load(tmp_path / "2/f40_stages" / stage / f"date={day}/supports.npz") as b:
                 for name in a.files:
                     np.testing.assert_array_equal(a[name], b[name])
+
+
+@pytest.mark.parametrize("seed", range(6))
+@pytest.mark.parametrize("sparse", [False, True])
+def test_sidewise_source_matching_equals_complete_candidate_graph(seed, sparse, monkeypatch):
+    import algobench.formal_f40_stages as module
+    if sparse:
+        import algobench.formal_structural_calibration as structural
+        monkeypatch.setattr(structural, "_DENSE_MATCHING_MAX_NODES", 1)
+        monkeypatch.setattr(structural, "_DENSE_COMPONENT_MATCHING_MAX_NODES", 1)
+    rng = np.random.default_rng(seed)
+    start = pd.Timestamp("2026-04-22 09:30")
+    episodes = pd.DataFrame({"episode_id": np.arange(48), "order_id": np.arange(48)+1000,
+        "side": np.tile(["B", "S"], 24), "end_ts": start+pd.to_timedelta(np.arange(48)*.05, unit="s"),
+        "end_seq": np.arange(48)*5+1, "price_tick": rng.integers(100, 103, 48)*100.,
+        "consumed_qty": np.full(48, 100.)})
+    orders = pd.DataFrame({"order_id": np.arange(80)+2000, "ord_type": "L", "side": np.tile(["S", "B"], 40),
+        "submit_ts": start+pd.to_timedelta(np.arange(80)*.05+.001, unit="s"),
+        "submit_seq": np.arange(80)*5+2, "submit_price_tick": rng.integers(100, 103, 80)*100.,
+        "submit_qty": np.full(80, 100.)})
+    parameters = StructuralCalibrationParameters(f40_price_upper_ticks=3, f40_search_wall_seconds=2., lambda40=.001)
+    complete, _ = build_f40_candidates(episodes, orders, parameters, raw_units_per_tick=100., minimum_weight=parameters.lambda40)
+    expected = match_f40_candidates(complete, episodes, orders, penalty=parameters.lambda40)
+    original_builder = module.build_f40_candidates
+    visited = []
+
+    def one_side(episode_part, order_part, *args, **kwargs):
+        assert episode_part.side.nunique() == 1
+        assert order_part.side.nunique() == 1
+        visited.append(episode_part.side.iloc[0])
+        return original_builder(episode_part, order_part, *args, **kwargs)
+
+    monkeypatch.setattr(module, "build_f40_candidates", one_side)
+    actual, counts = module.match_f40_sources(episodes, orders, parameters, raw_units_per_tick=100.)
+    pd.testing.assert_frame_equal(actual, expected)
+    assert actual.to_json(orient="split", double_precision=15) == expected.to_json(orient="split", double_precision=15)
+    assert counts == {"candidates": complete.attrs["full_candidate_count"], "retained_candidates": len(complete)}
+    assert visited == ["B", "S"]
+
+
+def test_matching_node_encoding_shares_candidate_payload(tmp_path, monkeypatch):
+    import algobench.formal_f40_stages as module
+    start = pd.Timestamp("2026-04-22 09:30")
+    episodes = pd.DataFrame({"episode_id": [1, 2], "order_id": [10, 11], "end_ts": [start, start], "end_seq": [2, 3]})
+    orders = pd.DataFrame({"order_id": [900, 100], "submit_ts": [start+pd.Timedelta(seconds=1), start+pd.Timedelta(seconds=2)], "submit_seq": [4, 5]})
+    candidates = pd.DataFrame({"episode_id": [1, 1, 2, 2], "replacement_order_id": [900, 100, 900, 100],
+        "W": [.8, .8, .8, .8], "episode_end_seq": [2, 2, 3, 3], "replacement_submit_seq": [4, 5, 4, 5]})
+    candidates.attrs["unique_pairs"] = True
+    before = candidates.copy(deep=True)
+    solve = module._global_positive_matching_pairs
+
+    def shared(coded, **kwargs):
+        for name in ["W", "episode_end_seq", "replacement_submit_seq"]:
+            assert np.shares_memory(coded[name].to_numpy(), candidates[name].to_numpy())
+        return solve(coded, **kwargs)
+
+    monkeypatch.setattr(module, "_global_positive_matching_pairs", shared)
+    actual = module.match_f40_candidates(candidates, episodes, orders, penalty=.1)
+    assert list(zip(actual.episode_id, actual.replacement_order_id)) == [(1, 900), (2, 100)]
+    pd.testing.assert_frame_equal(candidates, before)

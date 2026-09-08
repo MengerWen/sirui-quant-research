@@ -212,17 +212,68 @@ def match_f40_candidates(candidates: pd.DataFrame, episodes: pd.DataFrame, order
         return candidates.copy()
     episode_axis = episodes.sort_values(["end_ts", "end_seq", "order_id", "episode_id"], kind="stable").episode_id.to_numpy(dtype=np.int64)
     order_axis = orders.sort_values(["submit_ts", "submit_seq", "order_id"], kind="stable").order_id.to_numpy(dtype=np.int64)
-    coded = candidates.copy()
-    coded["episode_id"] = pd.Index(episode_axis).get_indexer(candidates.episode_id)
-    coded["replacement_order_id"] = pd.Index(order_axis).get_indexer(candidates.replacement_order_id)
-    if (coded[["episode_id", "replacement_order_id"]].to_numpy() < 0).any():
+    left_codes = pd.Index(episode_axis).get_indexer(candidates.episode_id)
+    right_codes = pd.Index(order_axis).get_indexer(candidates.replacement_order_id)
+    if (left_codes < 0).any() or (right_codes < 0).any():
         raise ValueError("F40 candidate references an absent node")
+    payload = {name: candidates[name].to_numpy(copy=False) for name in candidates.columns}
+    payload.update(episode_id=left_codes, replacement_order_id=right_codes)
+    coded = pd.DataFrame(payload, copy=False)
+    coded.attrs = candidates.attrs.copy()
     pairs = _global_positive_matching_pairs(coded, left="episode_id", right="replacement_order_id", value="W", penalty=penalty)
     if pairs.empty:
         return candidates.iloc[:0].copy()
-    pairs["episode_id"] = episode_axis[pairs.episode_id.to_numpy(dtype=np.int64)]
-    pairs["replacement_order_id"] = order_axis[pairs.replacement_order_id.to_numpy(dtype=np.int64)]
-    return pairs.merge(candidates, on=["episode_id", "replacement_order_id"], validate="one_to_one").sort_values(["episode_end_seq", "replacement_submit_seq", "replacement_order_id"], kind="stable").reset_index(drop=True)
+    if candidates.attrs.get("unique_pairs"):
+        # 每个左节点最多匹配一个右节点，按块查找原边即可，避免全候选哈希连接。
+        right_by_left = np.full(len(episode_axis), -1, dtype=np.int64)
+        right_by_left[pairs.episode_id.to_numpy(dtype=np.int64)] = pairs.replacement_order_id.to_numpy(dtype=np.int64)
+        selected = []
+        for start in range(0, len(candidates), 1_000_000):
+            stop = min(start + 1_000_000, len(candidates))
+            positions = np.flatnonzero(right_by_left[left_codes[start:stop]] == right_codes[start:stop])
+            if len(positions):
+                selected.append(positions + start)
+        positions = np.concatenate(selected) if selected else np.empty(0, dtype=np.int64)
+        if len(positions) != len(pairs):
+            raise ValueError("F40 unique matching edges are incomplete or duplicated")
+        columns = ["episode_id", "replacement_order_id"] + [name for name in candidates.columns if name not in {"episode_id", "replacement_order_id"}]
+        matches = candidates.iloc[positions].loc[:, columns]
+        matches.attrs.clear()
+    else:
+        pairs["episode_id"] = episode_axis[pairs.episode_id.to_numpy(dtype=np.int64)]
+        pairs["replacement_order_id"] = order_axis[pairs.replacement_order_id.to_numpy(dtype=np.int64)]
+        matches = pairs.merge(candidates, on=["episode_id", "replacement_order_id"], validate="one_to_one")
+    return matches.sort_values(["episode_end_seq", "replacement_submit_seq", "replacement_order_id"], kind="stable").reset_index(drop=True)
+
+
+def match_f40_sources(episodes, orders, parameters, *, raw_units_per_tick):
+    """同侧候选构成独立二分图，逐侧完成精确匹配后只合并已选边。"""
+    parts = []
+    counts = {"candidates": 0, "retained_candidates": 0}
+    empty = None
+    if episodes.empty or not episodes.episode_id.is_unique or not orders.order_id.is_unique:
+        groups = [(episodes, orders)]
+    else:
+        order_sides = orders.side.astype(str)
+        groups = ((part, orders.loc[order_sides.eq(str(side))])
+                  for side, part in episodes.groupby(episodes.side.astype(str), sort=False))
+    for episode_part, order_part in groups:
+        candidates, _ = build_f40_candidates(episode_part, order_part, parameters,
+            raw_units_per_tick=raw_units_per_tick, minimum_weight=parameters.lambda40)
+        counts["candidates"] += candidates.attrs["full_candidate_count"]
+        counts["retained_candidates"] += len(candidates)
+        matches = match_f40_candidates(candidates, episode_part, order_part, penalty=parameters.lambda40)
+        del candidates
+        if len(matches):
+            parts.append(matches)
+        elif empty is None:
+            empty = matches
+    if not parts:
+        return empty, counts
+    matches = pd.concat(parts, ignore_index=True).sort_values(
+        ["episode_end_seq", "replacement_submit_seq", "replacement_order_id"], kind="stable").reset_index(drop=True)
+    return matches, counts
+
 
 
 def prepare_f40_source(task):
@@ -323,25 +374,26 @@ def collect_f40_stage(task):
         orders, trades, tick = read_f40_source(Path(path), receipt)
         episodes, wall, event = build_f40_trade_episodes(orders, passive_trades=trades,
             episode_wall_seconds=parameters.f40_episode_wall_seconds, episode_event_gap=parameters.f40_episode_event_gap)
-    if stage == "episode":
+    if stage == "match":
+        matches, counts = match_f40_sources(episodes, orders, parameters, raw_units_per_tick=tick)
+        paths = f40_path_components(matches, episodes)
+        raw = {"theta40_L": np.asarray([len(path[0]) for path in paths], dtype=float)}
+        telemetry = {"episodes": len(episodes), **counts, "matches": len(matches),
+            "simple_path_edges": sum(len(path[0]) for path in paths),
+            "nonzero_orders": sum(len(path[1]) for path in paths),
+            "matching_sha256": hashlib.sha256(matches.to_json(orient="split", double_precision=15).encode()).hexdigest()}
+    elif stage == "episode":
         raw = {"episode_wall_seconds": wall, "episode_event_gate": event}
         telemetry = {"episodes": len(episodes)}
     else:
         effective = replace(parameters, f40_search_wall_seconds=0.) if stage == "anchor" else parameters
         candidates, anchors = build_f40_candidates(episodes, orders, effective, raw_units_per_tick=tick,
-            best_only=stage == "cost", minimum_weight=parameters.lambda40 if stage == "match" else 0.)
+            best_only=stage == "cost")
         telemetry = {"episodes": len(episodes), "candidates": candidates.attrs["full_candidate_count"], "retained_candidates": len(candidates)}
         if stage == "anchor":
             raw = {"search_wall_seconds": anchors["wall"], "search_event_gate": anchors["event"], "price_upper_ticks": anchors["price"]}
         elif stage == "cost":
             raw = {"lambda40": best_positive_per_anchor(candidates, anchor="episode_id", value="W")}
-        elif stage == "match":
-            matches = match_f40_candidates(candidates, episodes, orders, penalty=parameters.lambda40)
-            paths = f40_path_components(matches, episodes)
-            lengths = np.asarray([len(path[0]) for path in paths], dtype=float)
-            raw = {"theta40_L": lengths}
-            telemetry.update(matches=len(matches), simple_path_edges=sum(len(path[0]) for path in paths), nonzero_orders=sum(len(path[1]) for path in paths),
-                             matching_sha256=hashlib.sha256(matches.to_json(orient="split", double_precision=15).encode()).hexdigest())
         else:
             raise ValueError(f"unknown F40 stage: {stage}")
     return receipt["date"], receipt["code"], {name: reduce_stock_day(values) for name, values in raw.items()}, telemetry
