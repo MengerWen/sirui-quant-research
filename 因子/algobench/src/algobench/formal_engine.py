@@ -3126,6 +3126,7 @@ class FormalFactorEngine:
                     raw_bank=self.raw_bank,
                     recovery=recovery,
                     theta_p03=scales.get("theta_p03"),
+                    scorer_observable=proxy_observable,
                 ),
                 phase="proxy_purpose",
             )

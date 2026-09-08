@@ -149,8 +149,9 @@ def build_recovery_primitives(event_prestate: pd.DataFrame, market_impacts: pd.D
     event_ids = pd.to_numeric(events.event_pos, errors="raise").to_numpy(dtype=np.int64)
     index = pd.Index(event_ids)
     strengths = np.zeros((2, len(events)))
-    flow_known = True
-    if not market_impacts.empty:
+    has_strength = "liquidity_shock_strength" in market_impacts or set(LIQUIDITY_SHOCK_COMPONENTS).issubset(market_impacts.columns)
+    flow_known = not market_impacts.empty and has_strength and {"shock_event_pos", "response_side"}.issubset(market_impacts.columns)
+    if flow_known:
         if "liquidity_shock_strength" in market_impacts:
             raw = pd.to_numeric(market_impacts.liquidity_shock_strength, errors="coerce").to_numpy(dtype=float)
         else:

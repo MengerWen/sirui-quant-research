@@ -61,6 +61,11 @@ def test_directional_purposes_use_depletion_and_joint_coverage():
     assert result_missing.telemetry["p35_joint_coverage"] == .75
     assert np.isnan(result_missing["p35_refill_minus_withdrawal__side_buy"])
     assert np.isnan(result_missing["p35_refill_minus_withdrawal__side_sell"])
+    masks = {name: np.ones(4, dtype=bool) for name in scores}
+    masks["f13_refresh_c"][-1] = masks["f40_iceberg_c"][-1] = False
+    masked = build_algorithm_purpose_factors(**kwargs, recovery=recovery, scorer_observable=masks)
+    assert masked.telemetry["p35_joint_coverage"] == .75
+    assert np.isnan(masked["p35_refill_minus_withdrawal__side_buy"])
 
 
 def _fixture(shock_time: str = "09:30:00.950"):

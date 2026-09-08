@@ -30,6 +30,21 @@ def write_source(root):
     return path, receipt
 
 
+def test_target_scorer_assigns_completed_path_time_to_all_members():
+    from algobench.formal_scorers import score_iceberg_like_replenishment, ScoreParameters
+    orders = lifecycle_case()
+    artifacts = SimpleNamespace(lifecycle=orders, canonical_events=None, pair_stock_context=None,
+        date="2026-04-22", code="000001",
+        quote_tick_metadata=SimpleNamespace(date="2026-04-22", code="000001", raw_units_per_tick=1),
+        structural_parameters={"bundle": {"parameter_groups": {
+            "f40_matching_gates": {"values": {"episode_wall_seconds": .3, "episode_event_gate": 10,
+                "search_wall_seconds": 3.11, "search_event_gate": 100, "price_upper_ticks": 4, "theta40_L": 1.}},
+            "lambda40": {"values": {"lambda40": .001}}}}})
+    result = score_iceberg_like_replenishment(artifacts, ScoreParameters(theta_wall_seconds=2., theta_events=100., contract_version=2))
+    assert (result.scores > 0).all()
+    assert result.horizon_anchors.eq(orders.submit_ts.max()).all()
+
+
 def test_compact_source_roundtrip_and_tamper_rejection(tmp_path):
     path, receipt = write_source(tmp_path)
     orders, trades, tick = read_f40_source(path, receipt)

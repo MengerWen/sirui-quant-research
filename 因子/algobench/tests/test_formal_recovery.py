@@ -44,6 +44,12 @@ def test_recovery_zero_addition_retains_observable_positive_depletion() -> None:
     assert result.observed[0] and result.depletion[0] == 40 and result.added_depth[0] == 0
 
 
+def test_recovery_missing_shock_feed_is_not_an_observed_zero() -> None:
+    frame, shocks = recovery_case()
+    assert not build_recovery_primitives(frame, pd.DataFrame()).observed.any()
+    assert not build_recovery_primitives(frame, shocks.drop(columns="liquidity_shock_strength")).observed.any()
+
+
 def test_recovery_missing_depth_and_unconfirmed_poststate_are_unobservable() -> None:
     frame, shocks = recovery_case()
     frame.loc[3, "bid_depth_topn_pre"] = np.nan

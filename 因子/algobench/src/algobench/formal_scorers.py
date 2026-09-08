@@ -1778,9 +1778,7 @@ def _score_f40_staged_paths(artifacts, params):
     lifecycle = artifacts.lifecycle.set_index("order_id").reindex(order_ids)
     anchors = pd.to_datetime(lifecycle.submit_ts).copy()
     if not evidence.empty:
-        submit_times = pd.to_datetime(matches.replacement_submit_ts).to_numpy(dtype="datetime64[ns]")
-        time_by_order = pd.Series(submit_times, index=matches.replacement_order_id)
-        evidence["anchor_ts"] = time_by_order.reindex(evidence.replacement_order_id).to_numpy()
+        evidence["anchor_ts"] = anchors.reindex(evidence.replacement_order_id).to_numpy()
         path_ends = evidence.groupby("path_id", sort=False).anchor_ts.max()
         for column in ("source_order_id", "replacement_order_id"):
             membership = evidence[["path_id", column]].drop_duplicates(column)

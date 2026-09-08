@@ -226,6 +226,7 @@ def build_algorithm_purpose_factors(
     raw_bank: bool = False,
     recovery: object | None = None,
     theta_p03: float | None = None,
+    scorer_observable: Mapping[str, object] | None = None,
 ) -> PurposeFactorResult:
     """Evaluate the frozen p01-p36 definitions on one shared stock-day."""
 
@@ -428,11 +429,17 @@ def build_algorithm_purpose_factors(
         contributions["p03_maker_depletion_refill"] = refresh * passive * refill
         passive_valid = order_contexts.coverage[:, order_contexts.ids.index("x06_passive_neartouch")]
         aggressive_valid = order_contexts.coverage[:, order_contexts.ids.index("x15_aggressive")]
-        refresh_valid = np.isfinite(_raw_aligned(scorer_scores["f13_refresh_c"], order_ids)) | np.isfinite(_raw_aligned(scorer_scores["f40_iceberg_c"], order_ids))
-        cancel_valid = np.any(np.column_stack([np.isfinite(_raw_aligned(scorer_scores[name], order_ids)) for name in ("f03_curg_hybrid_c", "f04_fastcancel_1s_c", "f05_fleet_c", "f06_touchfleet_c", "f07_pfexit_c")]), axis=1)
+        def score_known(name):
+            valid = np.isfinite(_raw_aligned(scorer_scores[name], order_ids))
+            if scorer_observable is not None:
+                mask = _raw_aligned(scorer_observable[name], order_ids)
+                valid &= np.isfinite(mask) & (mask != 0)
+            return valid
+        refresh_valid = score_known("f13_refresh_c") | score_known("f40_iceberg_c")
+        cancel_valid = np.any(np.column_stack([score_known(name) for name in ("f03_curg_hybrid_c", "f04_fastcancel_1s_c", "f05_fleet_c", "f06_touchfleet_c", "f07_pfexit_c")]), axis=1)
         retreat_valid = cancel_valid if retreat_scores is None else cancel_valid | np.isfinite(_raw_aligned(retreat_scores, order_ids))
         # The shared event feed establishes shock visibility; absent evidence is not a zero shock.
-        shock_feed_known = not event_prestate.empty
+        shock_feed_known = not event_prestate.empty and not market_impacts.empty
         if not market_impacts.empty:
             strength_columns = [name for name in ("liquidity_shock_strength", "spread_widening_strength", "volatility_jump_strength", "retreat_imbalance_flip_strength") if name in market_impacts]
             shock_feed_known &= bool(strength_columns) and np.isfinite(market_impacts[strength_columns].to_numpy(dtype=float)).all()
