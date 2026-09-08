@@ -104,3 +104,8 @@ def test_full_raw_bank_runs_with_frozen_structural_binding(tmp_path):
     assert set(engine.formal_columns).issubset(result.row)
     assert result.telemetry
     assert all(item.status == "computed" for item in result.telemetry), [(item.base_logic, item.status, item.reason) for item in result.telemetry if item.status != "computed"]
+    from algobench.formal_panel import _write_count_proxy_factor_blocks
+    manifest = _write_count_proxy_factor_blocks(root=tmp_path, day=str(result.row["date"].iloc[0]), engine=engine,
+        window_spec=window, panel=result.row, formal_columns=engine.formal_columns,
+        stock_telemetry=[result.proxy_bank_telemetry])
+    assert manifest.is_file()

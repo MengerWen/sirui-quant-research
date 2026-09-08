@@ -49,6 +49,7 @@ class BboResponseCollector:
         single = known & ((db != 0) ^ (da != 0))
         self.ts = _ns(before["ts"])[single]
         self.seq = _number(before, "seq")[single].astype(np.int64)
+        self.seq_monotonic = bool(np.all(self.seq[1:] >= self.seq[:-1]))
         self.bid, self.ask = bid[single], ask[single]
         self.bid_changed = db[single] != 0
         self.delta = np.where(self.bid_changed, db[single], da[single])
@@ -91,6 +92,15 @@ class BboResponseCollector:
             c_price=self.params.c_price, c_quantity_reduction=self.params.c_quantity_reduction)
         starts = np.searchsorted(self.ts, action_ts - 3_110_000_000, side="left")
         stops = np.searchsorted(self.ts, action_ts, side="right")
+        # A response can only explain an event during the old order's lifetime.
+        starts = np.maximum(starts, np.searchsorted(self.ts, submit_ts, side="right"))
+        stops = np.minimum(stops, np.searchsorted(self.ts, terminal_ts, side="right"))
+        if self.seq_monotonic:
+            starts = np.maximum(starts, np.searchsorted(self.seq, submit_seq, side="right"))
+            stops = np.minimum(stops, np.searchsorted(self.seq, action_seq, side="left"))
+            terminal_stop = np.searchsorted(self.seq, np.where(np.isfinite(terminal_seq), terminal_seq, np.inf), side="right")
+            stops = np.minimum(stops, terminal_stop)
+        stops = np.maximum(starts, stops)
         pieces = []
         for edge, event in _ragged_window_pairs(starts, stops):
             is_own = self.bid_changed[event] == buy[edge]

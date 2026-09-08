@@ -82,6 +82,29 @@ def test_replacement_is_unique_across_real_events():
     assert result.telemetry["matching_graph_edges"] == 2
 
 
+def test_lifetime_pruning_matches_exhaustive_event_cross_product(monkeypatch):
+    import algobench.formal_bbo_matching as module
+    artifacts = _fixture(old_submit=.9, terminal=1.05)
+    rows = artifacts.event_prestate.iloc[:1].copy()
+    artifacts.event_prestate = pd.concat([rows] * 21, ignore_index=True)
+    artifacts.event_prestate["event_pos"] = np.arange(21)
+    artifacts.event_prestate["seq"] = np.arange(20, 41)
+    artifacts.event_prestate["ts"] = [_ts(x / 10) for x in range(21)]
+    artifacts.event_prestate["best_bid_tick_pre"] = 100 + np.arange(21) % 2
+    pairs = _pairs(cancel_seq=[50], replacement_submit_seq=[51], cancel_ts=[_ts(2.5)], replacement_submit_ts=[_ts(2.51)])
+    fast = BboResponseCollector(artifacts, PARAMS)
+    fast.consume(pairs)
+    expected = fast.finish()
+    ragged = module._ragged_window_pairs
+    monkeypatch.setattr(module, "_ragged_window_pairs", lambda starts, stops: ragged(np.zeros_like(starts), np.full_like(stops, 20)))
+    exhaustive = BboResponseCollector(artifacts, PARAMS)
+    exhaustive.consume(pairs)
+    actual = exhaustive.finish()
+    assert len(expected.matches) == 1
+    pd.testing.assert_frame_equal(actual.matches, expected.matches)
+    np.testing.assert_array_equal(actual.best_positive, expected.best_positive)
+
+
 def test_f42_plan_uses_global_response_collector_and_preserves_f45_plan():
     f45 = replace(PARAMS, contract_version=1, registered_logic="spread_narrowing_response")
     old = PairReductionPlan.from_parameter_specs([("spread_change_response", f45)])

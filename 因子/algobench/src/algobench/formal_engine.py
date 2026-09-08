@@ -3171,14 +3171,14 @@ class FormalFactorEngine:
                 "pair_build_count": 1,
                 "chain_shared_count": 1,
                 "impact_build_count": 1,
-                "context_schema_hash": _mapping_hash(ORDER_CONTEXT_IDS),
+                "context_schema_hash": _mapping_hash(order_contexts.ids),
                 "cancel_phase_event_table_build_count": workspace.cache_counts[
                     "cancel_phase_event_table_cache_miss"
                 ],
                 "cancel_phase_bank_build_count": workspace.cache_counts[
                     "cancel_phase_bank_cache_miss"
                 ],
-                "window_state_schema_hash": _mapping_hash(WINDOW_STATE_IDS),
+                "window_state_schema_hash": _mapping_hash(window_states.ids),
                 "denominator_schema_hash": _mapping_hash(
                     {
                         "aggregation": "count",

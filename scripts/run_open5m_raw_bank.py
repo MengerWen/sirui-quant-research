@@ -23,6 +23,17 @@ from algobench.formal_structural_binding import validate_runtime_parameters
 from algobench.ml.artifacts import atomic_write_json
 
 
+def validate_factor_statuses(manifests):
+    for manifest in manifests:
+        counts = manifest.get("factor_status_counts", {})
+        missing = int(manifest.get("no_evidence_stock_count", 0))
+        if not counts or manifest.get("pending_calibration_count", 0):
+            raise ValueError("factor status evidence is missing or parameters are pending")
+        for factor, statuses in counts.items():
+            if statuses.get("skipped", 0) != missing or any(count for status, count in statuses.items() if status not in {"computed", "skipped"}):
+                raise ValueError(f"unexpected factor scorer status: {factor}: {statuses}")
+
+
 def run(args):
     started = time.perf_counter()
     revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
@@ -81,10 +92,7 @@ def run(args):
                 raise ValueError("factor panel contains an out-of-scope date")
             files.append({"path": str(path), "rows": len(frame), "columns": len(registry.factor_ids),
                 "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "finite_values": int(np.isfinite(values).sum())})
-        failures = {str(m.get("date")): m.get("factor_status_counts") for m in run_result.manifests
-            if any(count for counts in m.get("factor_status_counts", {}).values() for status, count in counts.items() if status != "computed")}
-        if failures:
-            raise ValueError(f"factor scorer failures: {failures}")
+        validate_factor_statuses(run_result.manifests)
         result.update(passed=True, output_files=files, processed_dates=list(run_result.processed_dates),
             reused_dates=list(run_result.skipped_dates), complete_manifest_path=str(outcome.complete_manifest_path),
             factor_manifests=run_result.manifests)
