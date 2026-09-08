@@ -78,8 +78,8 @@ def make_formal_column_name(spec: FormalColumnSpec) -> str:
         if prefix is not None and not value.startswith(prefix):
             raise ValueError(f"{dimension} must start with {prefix!r}")
         parts.append(value)
-    if spec.score_version != "score_v1":
-        raise ValueError("new formal products must use score_v1")
+    if spec.score_version not in {"score_v1", "score_v2"}:
+        raise ValueError("formal products require score_v1 or score_v2")
     if spec.decomposition == "decomp_na":
         raise ValueError("raw non-decomposed products must use decomp_raw, not decomp_na")
     return "__".join(parts)

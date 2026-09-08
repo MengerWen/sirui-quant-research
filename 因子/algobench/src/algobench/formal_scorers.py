@@ -961,6 +961,33 @@ def score_best_quote_response(
 ) -> ScorerOutput:
     """Factor 42 own/opponent BBO variants selected by registered logic."""
 
+    if params.contract_version == 2:
+        from .formal_pair_reducers import pair_transform_identity
+        reduction = getattr(artifacts.pair_candidates, "_pair_reduction_result", None)
+        identity = pair_transform_identity("best_quote_response", params)
+        result = None if reduction is None else reduction.bbo_results.get(identity)
+        if result is None:
+            from .formal_bbo_matching import BboResponseCollector
+            from .formal_response_engine import ScoredPairArrays
+            collector = BboResponseCollector(artifacts, params)
+            for frame in _iter_scored_pair_edges(artifacts, params, include_price=False, quantity_component="residual"):
+                collector.consume(ScoredPairArrays({column: frame[column].to_numpy() for column in frame}))
+            result = collector.finish()
+        workspace = current_scoring_workspace()
+        if workspace is not None:
+            workspace.store("bbo_matching_telemetry_v2", params.registered_logic, result.telemetry)
+        order_ids, _ = _order_axis(artifacts)
+        scores = pd.Series(0.0, index=pd.Index(order_ids, name="order_id"), name="best_quote_response")
+        anchors = pd.to_datetime(artifacts.lifecycle.set_index("order_id")["submit_ts"]).reindex(scores.index)
+        if not result.matches.empty:
+            edges = result.matches
+            for column in ("cancel_order_id", "replacement_order_id"):
+                best = edges.sort_values(["edge_score", "action_ts", "action_seq"], ascending=[False, True, True], kind="stable").drop_duplicates(column)
+                ids = best[column].to_numpy(dtype=np.int64)
+                scores.loc[ids] = np.maximum(scores.loc[ids].to_numpy(), best.edge_score.to_numpy())
+                anchors.loc[ids] = pd.to_datetime(np.maximum(best.action_ts.to_numpy(), best.replacement_submit_ts.to_numpy()))
+        return ScorerOutput(scores=scores, horizon_anchors=anchors)
+
     if params.registered_logic == "best_quote_response_own_bbo":
         rules = (
             ("own_bbo_aggressive_strength", "aggressive", "own_bbo_aggressive"),
@@ -1729,10 +1756,46 @@ def score_cost_improving_completed_cycle(
     )
 
 
+def _score_f40_staged_paths(artifacts, params):
+    from .formal_structural_calibration import StructuralCalibrationParameters, build_f40_trade_episodes, build_f40_candidates
+    from .formal_f40_stages import match_f40_candidates, score_f40_paths
+    if artifacts.structural_parameters is None:
+        raise ValueError("F40 target scorer requires frozen staged parameters")
+    groups = artifacts.structural_parameters["bundle"]["parameter_groups"]
+    gates = groups["f40_matching_gates"]["values"]
+    parameters = StructuralCalibrationParameters(theta_wall_seconds=params.theta_wall_seconds,
+        theta_events=params.theta_events, theta_qty=params.theta_qty, theta_price_ticks=params.theta_price, p=params.p,
+        f40_episode_wall_seconds=gates["episode_wall_seconds"], f40_episode_event_gap=gates["episode_event_gate"],
+        f40_search_wall_seconds=gates["search_wall_seconds"], f40_search_event_gap=gates["search_event_gate"],
+        f40_price_upper_ticks=gates["price_upper_ticks"], lambda40=groups["lambda40"]["values"]["lambda40"])
+    episodes, _, _ = build_f40_trade_episodes(artifacts.lifecycle, canonical_events=artifacts.canonical_events,
+        episode_wall_seconds=parameters.f40_episode_wall_seconds, episode_event_gap=parameters.f40_episode_event_gap)
+    candidates, _ = build_f40_candidates(episodes, artifacts.lifecycle, parameters,
+        raw_units_per_tick=_raw_units_per_tick(artifacts), minimum_weight=parameters.lambda40)
+    matches = match_f40_candidates(candidates, episodes, artifacts.lifecycle, penalty=parameters.lambda40)
+    order_ids, _ = _order_axis(artifacts)
+    scores, evidence = score_f40_paths(matches, episodes, order_ids, theta_length=gates["theta40_L"])
+    lifecycle = artifacts.lifecycle.set_index("order_id").reindex(order_ids)
+    anchors = pd.to_datetime(lifecycle.submit_ts).copy()
+    if not evidence.empty:
+        submit_times = pd.to_datetime(matches.replacement_submit_ts).to_numpy(dtype="datetime64[ns]")
+        time_by_order = pd.Series(submit_times, index=matches.replacement_order_id)
+        evidence["anchor_ts"] = time_by_order.reindex(evidence.replacement_order_id).to_numpy()
+        path_ends = evidence.groupby("path_id", sort=False).anchor_ts.max()
+        for column in ("source_order_id", "replacement_order_id"):
+            membership = evidence[["path_id", column]].drop_duplicates(column)
+            anchors.loc[membership[column]] = path_ends.reindex(membership.path_id).to_numpy()
+    return ScorerOutput(pd.Series(scores, index=pd.Index(order_ids, name="order_id"), name="iceberg_like_replenishment"),
+        anchors.rename("chain_end_ts"))
+
+
 def score_iceberg_like_replenishment(
     artifacts: SharedArtifacts, params: ScoreParameters
 ) -> ScorerOutput:
     """Factor 40 diagnostic: repeated post-trade same/near-price replenishment."""
+
+    if params.contract_version == 2:
+        return _score_f40_staged_paths(artifacts, params)
 
     lifecycle = artifacts.lifecycle.sort_values(
         ["side", "submit_seq"],

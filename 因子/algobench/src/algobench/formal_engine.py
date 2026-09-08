@@ -81,6 +81,7 @@ from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spe
 from .formal_naming import render_formal_column_for_window
 from .formal_preregister_loader import (
     CountProxyRegistry,
+    COUNT_PROXY_RAW_BANK_SCHEMA_VERSION,
     apply_study_exclusions,
     load_count_proxy_registry,
     load_preregister_document,
@@ -257,12 +258,14 @@ class ScoreParameters:
     registered_logic: str = ""
     contract_version: int = 1
     tau_hc: float | None = None
+    lambda42: float = 0.0
 
     def __post_init__(self) -> None:
         if self.contract_version not in (1, 2):
             raise ValueError("unsupported scorer contract version")
         if self.tau_hc is not None and not 0 < float(self.tau_hc) < 1:
             raise ValueError("tau_hc must lie in (0, 1)")
+        object.__setattr__(self, "lambda42", _non_negative(self.lambda42, "lambda42"))
         positive = (
             "theta_wall_seconds",
             "theta_events",
@@ -435,6 +438,7 @@ class ScoreParameters:
                 registered_calibration or values.get("calibration") or "calib_na"
             ),
             registered_logic=str(registered_logic or values.get("logic") or ""),
+            lambda42=_mapping_non_negative(values, "lambda42", default=0.0),
             contract_version=int(values.get("contract_version", 1)),
             tau_hc=float(values["tau_hc"]) if values.get("tau_hc") is not None else None,
         )
@@ -471,6 +475,7 @@ class SharedArtifacts:
         default_factory=lambda: MappingProxyType({})
     )
     canonical_events: pd.DataFrame = field(default_factory=pd.DataFrame)
+    structural_parameters: Mapping[str, object] | None = None
 
 
 @dataclass(frozen=True)
@@ -2127,6 +2132,10 @@ class FormalFactorEngine:
         if not self.specifications:
             raise ValueError("no preregistered specifications match the scorer registry")
         self.count_proxy_registry = self.catalog.count_proxy_registry
+        self.raw_bank = self.count_proxy_registry is not None and self.count_proxy_registry.schema_version == COUNT_PROXY_RAW_BANK_SCHEMA_VERSION
+        self.structural_parameters = self.catalog._document.get("open5m_structural_parameters")
+        if self.raw_bank and self.structural_parameters is None:
+            raise ValueError("raw factor bank requires the frozen nine-group structural binding")
         self._count_proxy_alias_by_specification = (
             _count_proxy_alias_by_specification(
                 self.catalog._document,
@@ -2486,6 +2495,10 @@ class FormalFactorEngine:
         phase_seconds["shared_artifact_build_total"] = (
             time.perf_counter() - shared_started
         )
+        if self.raw_bank:
+            if self.structural_parameters["benchmark_only"] and artifacts.date not in self.structural_parameters["bundle"]["dates"]:
+                raise ValueError("benchmark parameters cannot run outside their benchmark date")
+            artifacts = replace(artifacts, structural_parameters=self.structural_parameters)
         if artifacts.pair_candidates is not None:
             artifacts.pair_candidates._pair_scoring_mode = (
                 self.config.pair_scoring_mode
@@ -2957,6 +2970,18 @@ class FormalFactorEngine:
                 if artifacts.quote_tick_metadata is not None
                 else 1.0
             )
+            if self.raw_bank:
+                from .formal_structural_binding import resolve_stock_structural_scales
+                from .formal_window_states_v2 import build_window_states_v2
+                from .formal_recovery import build_recovery_primitives
+                scales = resolve_stock_structural_scales(self.structural_parameters, artifacts.code)
+                common_params = ScoreParameters.from_mapping(self.specifications[0].parameters)
+                context_options = {"depth_scale": scales["depth_scale"], "marketability_scale_ticks": common_params.theta_marketability_ticks, "book_decay_ticks": common_params.theta_bbo_ticks}
+                recovery = workspace.get_or_compute("recovery_primitives", (artifacts.date, artifacts.code),
+                    lambda: build_recovery_primitives(artifacts.event_prestate, artifacts.market_impacts,
+                        theta_wall=common_params.theta_wall_seconds, theta_events=common_params.theta_events), phase="proxy_context")
+            else:
+                context_options, scales, recovery = {}, {}, None
             order_contexts = workspace.get_or_compute(
                 "order_context_matrix",
                 (
@@ -2971,6 +2996,7 @@ class FormalFactorEngine:
                     market_impacts=artifacts.market_impacts,
                     diagnostic_scores=proxy_scores,
                     tick_size=tick_size,
+                    **context_options,
                 ),
                 phase="proxy_context",
             )
@@ -2984,7 +3010,8 @@ class FormalFactorEngine:
                     artifacts.code,
                     "window_states",
                 ),
-                lambda: build_window_state_vector(
+                lambda: build_window_states_v2(artifacts.event_prestate, lambda_rv=scales["lambda_rv"],
+                    bid_depth_scale=scales["bid_depth_scale"], ask_depth_scale=scales["ask_depth_scale"], raw_units_per_tick=tick_size) if self.raw_bank else build_window_state_vector(
                     artifacts.lifecycle,
                     artifacts.event_prestate,
                     order_contexts,
@@ -3049,6 +3076,7 @@ class FormalFactorEngine:
                 proxy_scores,
                 scorer_observable=proxy_observable,
                 calibration=self.count_proxy_registry.consensus_calibration,
+                raw_member_contract=self.raw_bank,
             )
             retreat_profile = self._count_proxy_retreat_profile(artifacts)
             purpose_result = workspace.get_or_compute(
@@ -3074,6 +3102,9 @@ class FormalFactorEngine:
                     ),
                     retreat_matched_edge_count=retreat_profile.matched_edge_count,
                     tick_size=tick_size,
+                    raw_bank=self.raw_bank,
+                    recovery=recovery,
+                    theta_p03=scales.get("theta_p03"),
                 ),
                 phase="proxy_purpose",
             )
@@ -3109,6 +3140,8 @@ class FormalFactorEngine:
                 "order_contexts": dict(order_contexts.telemetry),
                 "window_states": dict(window_states.telemetry),
                 "purposes": dict(purpose_result.telemetry),
+                "structural_parameter_content_sha256": self.structural_parameters["content_sha256"] if self.raw_bank else None,
+                "structural_parameters_benchmark_only": self.structural_parameters["benchmark_only"] if self.raw_bank else False,
                 "l2_read_count": 1,
                 "event_replay_count": 1,
                 "lifecycle_build_count": 1,
@@ -4134,6 +4167,12 @@ def _merge_intraday_gate_parameters(
         "calibration": dict(frozen.get("calibration", {})),
         "bundle_content_sha256": frozen.get("bundle_content_sha256"),
     }
+    if "structural_calibration" in frozen:
+        from .formal_structural_binding import validate_structural_binding, overlay_structural_scales
+        binding = validate_structural_binding(frozen["structural_calibration"], benchmark_only=frozen.get("structural_benchmark_only", False))
+        if binding["content_sha256"] != frozen.get("structural_calibration_content_sha256"):
+            raise ValueError("structural parameter content hash mismatch")
+        effective = overlay_structural_scales(effective, binding)
     return effective
 
 

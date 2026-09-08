@@ -41,3 +41,11 @@ SHA-256 用于文件完整性检查；业务正确性另由支持点逐元素对
 本结果尚不证明：修改后的九组参数已经完成正式 200 日定标、全部因子已接入最终参数、完整单日因子计算通过 300 秒门槛、601 日面板及收益评估已完成。上述任务仍需分别执行和验收。未作 200 日或 601 日耗时的机械外推。
 
 工程默认值及其身份见 `decisions/2026-09-08-old-factor-bank-execution-contract.md`。它们是实现者根据任务确定的默认值，不表述为逐项经人工批准。
+
+## F40 调度与整库接入验证
+
+同一日期、股票池及原始事实下，业务 revision `cff3e62000de4cb55fd65da9349a45f002c77242` 完成六阶段验证，总耗时 432.50 秒，较上述 1,174.44 秒减少 63.17%。两次匹配分别为 162.08 秒、166.36 秒。guard 退出码为 0，无 OOM 和 watchdog 终止，内存峰值 27,921,412,096 字节，平均有效 CPU 核数 5.398。全部 2,883 只股票的第二轮匹配哈希与分数和均与上述结果完全一致；episode、anchor、cost 支持点及权重与原始基线逐元素相等。
+
+此比较跨业务 revision，属于观察性比较。验收时服务器 HEAD 为该业务 revision，checkout clean；launcher 和重任务已退出，scratch 为空。结果及完整证据位于 `/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/repair-f40-20260422-cff3e62-r03`，scratch 位于 `/home/wenjie/hdd-store/scratch/sirui/repair-f40-20260422-cff3e62-r03`。文件清单与上述 r02 相同，均保留 `evidence/SHA256SUMS`；逻辑阶段哈希为 `5fc65557b89fc2455c5df78c012104fbd83bd38022827e5b93e966f15b48c35f`。
+
+目标因子库的本地合成数据验证覆盖 288 个输出列及全部 scorer。F42 单独验证存活被动暴露、单边 BBO、响应变换后筛选、共同 penalty、replacement 唯一性、定标支持与评分候选一致，以及 F45 执行计划不变。合成数据检查用于代码正确性，不替代真实数据定标和性能验收。

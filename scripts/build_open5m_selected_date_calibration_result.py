@@ -534,6 +534,8 @@ def build_selected_date_bundle(
         "positive_weighted_median_preregistered_fallback_v1",
         {
             "theta_D_f85_by_exchange_board_liquidity": f85_assignments,
+            "group_depth_scales": f85["group_scales"],
+            "stock_metadata": f85["metadata_by_stock"],
             "minimum_group_stock_days": MIN_GROUP_STOCK_DAYS,
         },
         {
@@ -585,6 +587,7 @@ def build_selected_date_bundle(
         "top5_positive_weighted_median_preregistered_fallback_v1",
         {
             "depth_scale_by_stock": z12_assignments,
+            "group_depth_scales": {"bid": z12_depth[Z12_SUPPORTS[0]]["group_scales"], "ask": z12_depth[Z12_SUPPORTS[1]]["group_scales"]},
             "minimum_stock_days": MIN_Z12_STOCK_DAYS,
             "minimum_group_stock_days": MIN_GROUP_STOCK_DAYS,
         },

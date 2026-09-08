@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, replace, field
 from collections import deque
 import math
 import time
@@ -1877,7 +1877,28 @@ def collect_structural_calibration_observations(
     bid_depth = positive_values(pd.to_numeric(rows["bid_depth_topn_pre"], errors="coerce"))
     ask_depth = positive_values(pd.to_numeric(rows["ask_depth_topn_pre"], errors="coerce"))
     mark = time.perf_counter()
-    f42 = _f42_best_responses(replay, priority_edges, parameters)
+    reduction = getattr(getattr(replay, "pair_candidates", None), "_pair_reduction_result", None)
+    if reduction is not None and reduction.bbo_results:
+        f42 = np.concatenate([result.best_positive for result in reduction.bbo_results.values()])
+    else:
+        if not isinstance(getattr(replay, "pair_candidates", None), pd.DataFrame):
+            raise ValueError("F42 calibration requires the complete response candidate stream")
+        from .formal_pairing import score_candidate_components
+        all_edges = score_candidate_components(replay.pair_candidates, theta_wall_seconds=parameters.theta_wall_seconds,
+            theta_events=parameters.theta_events, theta_qty=parameters.theta_qty, theta_price_ticks=parameters.theta_price_ticks,
+            p=parameters.p, include_price=False, quantity_component="residual", quantity_gate_fraction=.1)
+        from .formal_bbo_matching import BboResponseCollector
+        from .formal_engine import ScoreParameters
+        from .formal_response_engine import ScoredPairArrays
+        base = ScoreParameters(theta_wall_seconds=parameters.theta_wall_seconds, theta_events=parameters.theta_events,
+            theta_qty=parameters.theta_qty, theta_price=parameters.theta_price_ticks, c_price=parameters.theta_price_ticks,
+            p=parameters.p, contract_version=2)
+        supports = []
+        for logic in ("best_quote_response_own_bbo", "best_quote_response_opposite_bbo"):
+            collector = BboResponseCollector(replay, replace(base, registered_logic=logic), support_only=True)
+            collector.consume(ScoredPairArrays({name: all_edges[name].to_numpy() for name in all_edges}))
+            supports.append(collector.finish().best_positive)
+        f42 = np.concatenate(supports)
     phase["f42"] = time.perf_counter() - mark
     mark = time.perf_counter()
     depletion = p03_depletions(event_prestate, market_impacts=getattr(replay, "market_impacts", None), theta_wall=parameters.theta_wall_seconds, theta_events=parameters.theta_events)

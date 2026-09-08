@@ -77,11 +77,15 @@ def _structural_pair_reducer_sink(parameters: StructuralCalibrationParameters):
         quantity_component="best_of_cancelled_or_residual",
         include_price=True,
     )
-    return PairReducerSink(
-        PairReductionPlan(signatures=(signature, replace(signature,
-            quantity_component="residual", include_price=False, quantity_gate_fraction=.1))),
-        response_execution_mode="optimized",
-    )
+    from .formal_engine import ScoreParameters
+    params = ScoreParameters(theta_wall_seconds=parameters.theta_wall_seconds,
+        theta_events=parameters.theta_events, theta_qty=parameters.theta_qty,
+        theta_price=parameters.theta_price_ticks, c_price=parameters.theta_price_ticks,
+        p=parameters.p, contract_version=2, sequence="seq_both", matching="match_global1to1")
+    plan = PairReductionPlan.from_parameter_specs(("best_quote_response", replace(params, registered_logic=logic))
+        for logic in ("best_quote_response_own_bbo", "best_quote_response_opposite_bbo"))
+    return PairReducerSink(replace(plan, signatures=tuple(sorted({signature, *plan.signatures})), bbo_support_only=True),
+        response_execution_mode="optimized")
 
 
 def _structural_pair_execution_plan():

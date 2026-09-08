@@ -254,6 +254,8 @@ class PairReductionPlan:
     group_specs: tuple[GroupReductionSpec, ...] = ()
     burst_specs: tuple[BurstReductionSpec, ...] = ()
     transform_specs: tuple[TransformReductionSpec, ...] = ()
+    bbo_specs: tuple[TransformReductionSpec, ...] = ()
+    bbo_support_only: bool = False
     response_plan: ResponseReductionPlan = field(
         default_factory=ResponseReductionPlan
     )
@@ -266,8 +268,14 @@ class PairReductionPlan:
         groups: set[GroupReductionSpec] = set()
         bursts: set[BurstReductionSpec] = set()
         transforms: set[TransformReductionSpec] = set()
+        bbo_specs: set[TransformReductionSpec] = set()
         for base_logic, params in values:
             if str(getattr(params, "matching", "match_na")) == "match_na":
+                continue
+            if base_logic == "best_quote_response" and getattr(params, "contract_version", 1) == 2:
+                signature = PairScoreSignature.from_parameters(params, quantity_component="residual", include_price=False)
+                signatures.add(signature)
+                bbo_specs.add(TransformReductionSpec(pair_transform_identity(base_logic, params), base_logic, signature, params))
                 continue
             transform_logic = base_logic in TRANSFORM_PAIR_LOGICS
             if base_logic in {"response_template", "queue_priority_component"}:
@@ -370,6 +378,7 @@ class PairReductionPlan:
             group_specs=tuple(sorted(groups)),
             burst_specs=tuple(sorted(bursts)),
             transform_specs=ordered_transforms,
+            bbo_specs=tuple(sorted(bbo_specs)),
             response_plan=response_plan,
         )
 
@@ -381,6 +390,7 @@ class PairReductionPlan:
                 "pair_reduction_group_count": len(self.group_specs),
                 "pair_reduction_burst_count": len(self.burst_specs),
                 "pair_reduction_transform_count": len(self.transform_specs),
+                "bbo_global_matching_spec_count": len(self.bbo_specs),
                 **{
                     name: int(value)
                     for name, value in self.response_plan.manifest.items()
@@ -475,10 +485,12 @@ class PairReductionResult:
     transform_errors: Mapping[tuple[object, ...], Exception]
     telemetry_counts: Mapping[str, int]
     telemetry_details: Mapping[str, object] = field(default_factory=dict)
+    bbo_results: Mapping[tuple[object, ...], object] = field(default_factory=dict)
 
     def retained_bytes(self) -> int:
         frames = list(self.local_best.values())
         frames.extend(self.transformed_local_best.values())
+        frames.extend(result.matches for result in self.bbo_results.values())
         group_bytes = 0
         for groups in (*self.split_groups.values(), *self.merge_groups.values()):
             if isinstance(groups, _BoundedGroupView):
@@ -1872,6 +1884,7 @@ class PairReducerSink:
             }
             for spec in plan.transform_specs
         }
+        self._bbo_collectors = {}
         self.result: PairReductionResult | None = None
 
     def set_telemetry_enabled(self, enabled: bool) -> None:
@@ -1947,6 +1960,8 @@ class PairReducerSink:
             for reducer in self.groups.values():
                 reducer.bind_context(context)
 
+        from .formal_bbo_matching import BboResponseCollector
+        self._bbo_collectors = {spec: BboResponseCollector(artifacts, spec.params, support_only=self.plan.bbo_support_only) for spec in self.plan.bbo_specs}
         projection_started = time.perf_counter()
         projection_workspace = ScoringWorkspace()
         with projection_workspace.activate():
@@ -2092,6 +2107,8 @@ class PairReducerSink:
             self._signature_metrics[signature]["derive_seconds"] += (
                 time.perf_counter() - started
             )
+        for spec, collector in self._bbo_collectors.items():
+            collector.consume(scored_arrays_by_signature[spec.signature])
         frame_signatures: set[PairScoreSignature] = set()
         frame_signatures.update(
             signature
@@ -2437,6 +2454,7 @@ class PairReducerSink:
             transform_errors=MappingProxyType(
                 {spec.identity: exc for spec, exc in self._transform_errors.items()}
             ),
+            bbo_results=MappingProxyType({spec.identity: collector.finish() for spec, collector in self._bbo_collectors.items()}),
             telemetry_counts=self.plan.telemetry_counts,
             telemetry_details=MappingProxyType(self.telemetry_details()),
         )
@@ -2464,7 +2482,8 @@ class PairReducerSink:
 
     def retained_bytes(self) -> int:
         return (
-            sum(
+            sum(collector.retained_bytes() for collector in self._bbo_collectors.values())
+            + sum(
                 reducer.retained_bytes()
                 for reducer in (
                     *self.locals.values(),

@@ -2644,7 +2644,7 @@ records:
   formal_column: queue_priority_worse__mkt_szse__win_0930_0935__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set16__score_v2__count
   short_alias: f16_priorityworse_c
   logic: priorityworse
-- record_version: v2
+- record_version: v1
   plan_layer: layer5
   notebook: ''
   base_logic: response_template
@@ -2658,7 +2658,7 @@ records:
   calibration: calib_na
   decomposition: decomp_raw
   params_set_id: params_set42
-  score_version: score_v2
+  score_version: score_v1
   aggregation: count
   aggregation_family:
   - count
@@ -2671,13 +2671,13 @@ records:
   - market_impact
   status: preregistered
   status_reason: null
-  record_id: f42_bq_own_eventmatch_v2_count
+  record_id: f42_bq_own_eventmatch_v1_count
   base_factor_id: f42
-  specification_id: f42_bq_own_eventmatch_v2
-  formal_column: response_f42_bq_own_eventmatch__mkt_szse__win_0930_0935__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v2__count
+  specification_id: f42_bq_own_eventmatch_v1
+  formal_column: response_f42_bq_own_eventmatch__mkt_szse__win_0930_0935__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count
   short_alias: f42_bq_own_eventmatch_c
   logic: f42_bq_own_eventmatch
-- record_version: v2
+- record_version: v1
   plan_layer: layer5
   notebook: ''
   base_logic: response_template
@@ -2691,7 +2691,7 @@ records:
   calibration: calib_na
   decomposition: decomp_raw
   params_set_id: params_set42
-  score_version: score_v2
+  score_version: score_v1
   aggregation: count
   aggregation_family:
   - count
@@ -2704,13 +2704,13 @@ records:
   - market_impact
   status: preregistered
   status_reason: null
-  record_id: f42_bq_opp_eventmatch_v2_count
+  record_id: f42_bq_opp_eventmatch_v1_count
   base_factor_id: f42
-  specification_id: f42_bq_opp_eventmatch_v2
-  formal_column: response_f42_bq_opp_eventmatch__mkt_szse__win_0930_0935__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v2__count
+  specification_id: f42_bq_opp_eventmatch_v1
+  formal_column: response_f42_bq_opp_eventmatch__mkt_szse__win_0930_0935__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count
   short_alias: f42_bq_opp_eventmatch_c
   logic: f42_bq_opp_eventmatch
-- record_version: v2
+- record_version: v1
   plan_layer: layer5
   notebook: ''
   base_logic: response_template
@@ -2724,7 +2724,7 @@ records:
   calibration: calib_na
   decomposition: decomp_raw
   params_set_id: params_set42
-  score_version: score_v2
+  score_version: score_v1
   aggregation: count
   aggregation_family:
   - count
@@ -2737,13 +2737,13 @@ records:
   - market_impact
   status: preregistered
   status_reason: null
-  record_id: f42_bq_own_targetrepair_v2_count
+  record_id: f42_bq_own_targetrepair_v1_count
   base_factor_id: f42
-  specification_id: f42_bq_own_targetrepair_v2
-  formal_column: response_f42_bq_own_targetrepair__mkt_szse__win_0930_0935__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v2__count
+  specification_id: f42_bq_own_targetrepair_v1
+  formal_column: response_f42_bq_own_targetrepair__mkt_szse__win_0930_0935__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count
   short_alias: f42_bq_own_targetrepair_c
   logic: f42_bq_own_targetrepair
-- record_version: v2
+- record_version: v1
   plan_layer: layer5
   notebook: ''
   base_logic: response_template
@@ -2757,7 +2757,7 @@ records:
   calibration: calib_na
   decomposition: decomp_raw
   params_set_id: params_set42
-  score_version: score_v2
+  score_version: score_v1
   aggregation: count
   aggregation_family:
   - count
@@ -2770,10 +2770,10 @@ records:
   - market_impact
   status: preregistered
   status_reason: null
-  record_id: f42_bq_opp_targetrepair_v2_count
+  record_id: f42_bq_opp_targetrepair_v1_count
   base_factor_id: f42
-  specification_id: f42_bq_opp_targetrepair_v2
-  formal_column: response_f42_bq_opp_targetrepair__mkt_szse__win_0930_0935__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v2__count
+  specification_id: f42_bq_opp_targetrepair_v1
+  formal_column: response_f42_bq_opp_targetrepair__mkt_szse__win_0930_0935__clock_hybrid__scale_mid__seq_both__match_local_best__calib_na__decomp_raw__params_set42__score_v1__count
   short_alias: f42_bq_opp_targetrepair_c
   logic: f42_bq_opp_targetrepair
 - record_version: v1
@@ -3492,10 +3492,10 @@ count_proxy_registry:
     f41_reactive_c: f41_default_v1_count
     f42_bq_own_c: f42_own_bbo_v2_count
     f42_bq_opp_c: f42_opposite_bbo_v2_count
-    f42_bq_own_eventmatch_c: f42_bq_own_eventmatch_v2_count
-    f42_bq_opp_eventmatch_c: f42_bq_opp_eventmatch_v2_count
-    f42_bq_own_targetrepair_c: f42_bq_own_targetrepair_v2_count
-    f42_bq_opp_targetrepair_c: f42_bq_opp_targetrepair_v2_count
+    f42_bq_own_eventmatch_c: f42_bq_own_eventmatch_v1_count
+    f42_bq_opp_eventmatch_c: f42_bq_opp_eventmatch_v1_count
+    f42_bq_own_targetrepair_c: f42_bq_own_targetrepair_v1_count
+    f42_bq_opp_targetrepair_c: f42_bq_opp_targetrepair_v1_count
     f43_qdformal_c: f43_formal_v2_count
     f43_qdformal_eventmatch_c: f43_qdformal_eventmatch_v1_count
     f44_deplete_c: f44_default_v1_count
