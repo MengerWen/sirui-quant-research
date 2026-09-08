@@ -78,9 +78,10 @@ def main():
         (args.output_root / f"profile-{sort}.txt").write_text(stream.getvalue())
     from algobench.formal_f40_stages import archive_f40_sources
     archive_f40_sources(args.hot_root, args.output_root / "f40_sources.tar", [output.payload["f40_source"]])
-    if any(args.hot_root.iterdir()):
-        raise RuntimeError("diagnostic left hot sources")
-    args.hot_root.rmdir()
+    if args.hot_root.exists():
+        if any(args.hot_root.iterdir()):
+            raise RuntimeError("diagnostic left hot sources")
+        args.hot_root.rmdir()
     result = {"diagnostic_only": True, "performance_acceptance_eligible": False,
         "business_revision": revision, "date": args.date, "code": args.code,
         "authorized_dates_sha256": args.expected_dates_sha256,
