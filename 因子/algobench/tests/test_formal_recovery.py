@@ -64,6 +64,16 @@ def test_recovery_visible_addition_is_capped_by_actual_submitted_quantity() -> N
     assert build_recovery_primitives(frame, shocks).added_depth[0] == 5.
 
 
+def test_visible_depth_handles_book_width_side_market_orders_and_missing_prices():
+    from algobench.formal_recovery import _visible_submitted_depth
+    orders = pd.DataFrame({"ord_type": ["L", "L", "L", "L", "M", "U", "L"],
+        "qty": [10.] * 7, "price_tick": [95., 95., 105., 106., np.nan, 100., np.nan],
+        "bid_prices_topn_pre": [[100, 99, 98, 97, 96], [100, 99], [], [], [], [np.nan], [100]],
+        "ask_prices_topn_pre": [[], [], [102, 103, 104, 105, 106], [102, 103, 104, 105, 106], [], [], []]})
+    result = _visible_submitted_depth(orders, np.array([0, 0, 1, 1, 0, 0, 0]))
+    np.testing.assert_allclose(result, [0., 10., 10., 10., 0., np.nan, np.nan], equal_nan=True)
+
+
 def test_recovery_numba_matches_independent_reference_and_row_permutation() -> None:
     frame, shocks = recovery_case()
     fast = build_recovery_primitives(frame, shocks)

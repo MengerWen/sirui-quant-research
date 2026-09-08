@@ -19,6 +19,28 @@ LIQUIDITY_SHOCK_COMPONENTS = (
 )
 
 
+def _visible_submitted_depth(orders, sides):
+    """Batch equal-width Top-5 books while preserving missing-book masks."""
+    visible = np.full(len(orders), np.nan)
+    market = orders.ord_type.astype(str).str.upper().eq("M").to_numpy()
+    visible[market & (sides >= 0)] = 0.
+    qty = pd.to_numeric(orders.qty, errors="coerce").to_numpy(dtype=float)
+    price = pd.to_numeric(orders.get("amount_reference_price_tick_pre", orders.price_tick), errors="coerce").to_numpy(dtype=float)
+    for side, column in ((0, "bid_prices_topn_pre"), (1, "ask_prices_topn_pre")):
+        if column not in orders:
+            continue
+        books = orders[column].to_numpy()
+        widths = np.fromiter((len(book) if isinstance(book, (list, tuple, np.ndarray)) else -1 for book in books), dtype=np.int64, count=len(books))
+        valid = (sides == side) & ~market & np.isfinite(qty) & (qty >= 0) & np.isfinite(price) & (price > 0)
+        for width in np.unique(widths[valid & (widths > 0)]):
+            selected = np.flatnonzero(valid & (widths == width))
+            levels = np.stack(books[selected]).astype(float)
+            finite = np.isfinite(levels).all(axis=1)
+            inside = np.ones(len(selected), dtype=bool) if width < 5 else (price[selected] >= levels.min(axis=1) if side == 0 else price[selected] <= levels.max(axis=1))
+            visible[selected[finite]] = np.where(inside[finite], qty[selected[finite]], 0.)
+    return visible
+
+
 @dataclass(frozen=True)
 class RecoveryPrimitives:
     order_ids: np.ndarray
@@ -165,24 +187,7 @@ def build_recovery_primitives(event_prestate: pd.DataFrame, market_impacts: pd.D
     positions = np.flatnonzero(events.event_leg.astype(str).eq("order").to_numpy())
     orders = events.iloc[positions]
     sides = orders.action_side.astype(str).map({"B": 0, "S": 1}).fillna(-1).to_numpy(dtype=np.int64)
-    visible = np.full(len(positions), np.nan)
-    for out, (_, row) in enumerate(orders.iterrows()):
-        side = sides[out]
-        if side < 0:
-            continue
-        if str(row.get("ord_type", "")).upper() == "M":
-            visible[out] = 0.
-            continue
-        qty = pd.to_numeric(row.get("qty"), errors="coerce")
-        price = pd.to_numeric(row.get("amount_reference_price_tick_pre", row.get("price_tick")), errors="coerce")
-        levels = row.get("bid_prices_topn_pre" if side == 0 else "ask_prices_topn_pre")
-        if not isinstance(levels, (list, tuple, np.ndarray)) or not np.isfinite(qty) or qty < 0 or not np.isfinite(price) or price <= 0:
-            continue
-        levels = np.asarray(levels, dtype=float)
-        if not len(levels) or not np.isfinite(levels).all():
-            continue
-        in_top5 = len(levels) < 5 or (price >= np.min(levels) if side == 0 else price <= np.max(levels))
-        visible[out] = float(qty) if in_top5 else 0.
+    visible = _visible_submitted_depth(orders, sides)
     depths = np.stack([pd.to_numeric(events[name], errors="coerce").to_numpy(dtype=float, na_value=np.nan) for name in ("bid_depth_topn_pre", "ask_depth_topn_pre")])
     kernel = _reference if reference else _recovery_kernel
     winners, depletion, added, observed = kernel(times, seq, strengths, depths, positions, sides, visible, int(max_latency_seconds * 1e9), theta_wall, theta_events)

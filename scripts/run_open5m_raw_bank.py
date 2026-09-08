@@ -35,6 +35,8 @@ def run(args):
     window = specs.factor_windows["open5m_v1"]
     validate_runtime_parameters(runtime, window_spec=window)
     dates = [args.date] if args.date else runtime["kernel_calibration"]["dates"]
+    if args.diagnostic_stock and not args.date:
+        raise ValueError("stock profiling requires an explicit date")
     if runtime["structural_benchmark_only"] and dates != runtime["structural_calibration"]["dates"]:
         raise ValueError("benchmark parameters cannot be used on other dates")
     registry_path = ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml"
@@ -44,7 +46,8 @@ def run(args):
     gate = load_frozen_gate_bundle(args.runtime_parameters, window_spec=window)
     result = {"schema_version": "open5m-raw-bank-run-v1", "business_revision": revision,
         "dates": dates, "runtime_parameters": str(args.runtime_parameters.resolve()), "runtime_content_sha256": runtime["bundle_content_sha256"],
-        "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(), "full_factor_bank_benchmark": bool(args.date),
+        "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(), "full_factor_bank_benchmark": bool(args.date and not args.diagnostic_stock),
+        "diagnostic_stock": args.diagnostic_stock, "profile_instrumented": bool(args.diagnostic_stock),
         "benchmark_parameters": runtime["structural_benchmark_only"], "formal_column_count": len(registry.factor_ids),
         "labels_built": args.build_labels, "performance_limit_seconds": 300., "passed": False}
     args.output_root.mkdir(parents=True, exist_ok=True)
@@ -59,6 +62,9 @@ def run(args):
             candidate_gate_configs_by_window={window.window_id: gate.gate}, frozen_gate_bundle_hashes_by_window={window.window_id: gate.bundle_sha256},
             train_artifact_mode="sufficient", pair_scoring_mode="stream", event_replay_mode="fused",
             response_execution_mode="optimized", emit_stock_day_progress=True,
+            codes=[args.diagnostic_stock] if args.diagnostic_stock else None,
+            profile_code=args.diagnostic_stock or "", profile_date=args.date if args.diagnostic_stock else "",
+            profile_output=args.output_root / "stock_profile.pstats" if args.diagnostic_stock else None,
             derived_scratch_root=args.scratch_root, build_labels=args.build_labels, require_quote_tick_daily_validation=True)
         run_result = outcome.window_runs[window.window_id]
         if run_result.failed_dates or sorted((*run_result.processed_dates, *run_result.skipped_dates)) != dates:
@@ -87,7 +93,9 @@ def run(args):
         raise
     finally:
         result["wall_seconds"] = time.perf_counter() - started
-        result["single_day_300s_pass"] = bool(args.date and result["passed"] and result["wall_seconds"] <= 300.)
+        result["runner_body_300s_pass"] = bool(args.date and not args.diagnostic_stock and result["passed"] and result["wall_seconds"] <= 300.)
+        result["single_day_300s_pass"] = None
+        result["timing_scope"] = "runner body; process startup/import and guard resource evidence require post-exit acceptance"
         atomic_write_json(args.output_root / "result.json", result)
         atomic_write_json(args.output_root / "progress.json", {"phase": "complete" if result["passed"] else "failed", "wall_seconds": result["wall_seconds"]})
     return 0
@@ -101,6 +109,7 @@ def main(argv=None):
     parser.add_argument("--scratch-root", type=Path, required=True)
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--date")
+    parser.add_argument("--diagnostic-stock", help="Profile one stock; excluded from the full-day performance gate")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--build-labels", action="store_true")
     return run(parser.parse_args(argv))
