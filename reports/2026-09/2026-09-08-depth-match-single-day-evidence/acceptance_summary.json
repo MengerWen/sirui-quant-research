@@ -409,6 +409,7 @@
     "DM_RESULT.json",
     "PERFORMANCE_COMPARISON.json",
     "PERFORMANCE_GATE.json",
+    "approval/hot_path_approval.json",
     "cache_artifact_hashes.json",
     "cache_identity.json",
     "config.json",
