@@ -377,11 +377,14 @@ def _resolve_group_fallback(
         "exchange",
         "global",
     ):
+        if level == "exchange_board_liquidity" and str(metadata.get("liquidity", "global")) in {"", "global", "unknown"}:
+            continue
         key = keys[level]
         row = quality.get(level, {}).get(key)
-        if row is not None and int(row["eligible_stock_days"]) >= MIN_GROUP_STOCK_DAYS:
+        minimum = 1 if level == "global" else MIN_GROUP_STOCK_DAYS
+        if row is not None and int(row["eligible_stock_days"]) >= minimum:
             return level, key, float(scales[level][key])
-    raise ValueError("depth fallback reached global without fifty positive stock-days")
+    raise ValueError("depth fallback reached global without positive stock-days")
 
 
 def _group_result(
@@ -487,7 +490,7 @@ def build_selected_date_bundle(
             "price_upper_ticks": int(math.ceil(q("f40.price_distance_ticks", 0.999))),
             "theta40_L": q("f40.path_transitions", 0.5),
             "provisional_theta40_L": 1.0 / math.log(2.0),
-            "merge_rounds": 2,
+            "merge_rounds": 0,
         },
         {name: quality[name] for name in gate_names},
     )
@@ -541,7 +544,7 @@ def build_selected_date_bundle(
     )
     groups["lambda_RV"] = _group_result(
         "lambda_RV",
-        "complete_32s_positive_weighted_p10_v1",
+        "spread_normalized_contiguous_32s_positive_weighted_p10_v1",
         {"lambda_RV": q("lambda_RV.v32", 0.1)},
         {"lambda_RV.v32": quality["lambda_RV.v32"]},
     )
@@ -606,6 +609,32 @@ def build_selected_date_bundle(
     if tuple(groups) != PARAMETER_GROUP_IDS:
         raise AssertionError("selected-date builder did not emit the exact nine groups")
 
+    staged_path = root / "f40_stages.json"
+    stage_hash = None
+    if staged_path.exists():
+        from algobench.formal_f40_stages import STAGE_SCHEMA
+        staged = _load_mapping(staged_path, "F40 staged calibration")
+        stage_hash = staged.pop("content_sha256", None)
+        if stage_hash != hashlib.sha256(canonical_bytes(staged)).hexdigest():
+            raise ValueError("F40 staged calibration content hash mismatch")
+        if staged.get("schema_version") != STAGE_SCHEMA or staged.get("business_revision") != expected_revision or staged.get("dates") != list(expected_dates) or staged.get("selected_dates_sha256") != expected_dates_sha256:
+            raise ValueError("F40 staged calibration identity mismatch")
+        rounds = staged.get("rounds", [])
+        if len(rounds) != 2 or [row["round"] for row in rounds] != [1, 2] or rounds[1]["theta40_L_input"] != rounds[0]["theta40_L_output"] or staged["theta40_L"] != rounds[1]["theta40_L_output"]:
+            raise ValueError("F40 requires two actual ordered calibration rounds")
+        for day in expected_dates:
+            if staged["source_manifest_sha256_by_date"][day] != sha256_file(root / "daily_supports" / f"date={day}" / "f40_sources.json"):
+                raise ValueError("F40 source binding differs from the staged result")
+        p = staged["parameters"]
+        groups["f40_matching_gates"]["values"].update(
+            episode_wall_seconds=p["f40_episode_wall_seconds"], episode_event_gate=p["f40_episode_event_gap"],
+            search_wall_seconds=p["f40_search_wall_seconds"], search_event_gate=p["f40_search_event_gap"],
+            price_upper_ticks=p["f40_price_upper_ticks"], theta40_L=staged["theta40_L"], merge_rounds=2)
+        groups["f40_matching_gates"]["stage_evidence"] = str(staged_path)
+        groups["f40_matching_gates"]["sample_quality"] = {"rounds": rounds}
+        groups["lambda40"]["values"] = {"lambda40": p["lambda40"]}
+        groups["lambda40"]["sample_quality"] = {"stages": [s for s in staged["stages"] if s["stage"] in ("cost", "cost_2")]}
+
     universe_hashes = {
         str(row["date"]): str(row["receipt"]["universe_hash"]) for row in rows
     }
@@ -615,7 +644,9 @@ def build_selected_date_bundle(
         "calibration_scope": "L1_market_regime_selected_200_dates",
         "source_period": ["2024-01-02", "2026-06-30"],
         "business_revision": expected_revision,
-        "r29_numerical_kernel_revision": "f983496e0f60ae4045495ee386692ae54a0fae06",
+        "numerical_kernel_revision": expected_revision,
+        "f40_staged_content_sha256": stage_hash,
+        "factor_bank_parameter_conformance": stage_hash is not None,
         "dates": list(expected_dates),
         "selected_date_count": len(expected_dates),
         "selected_dates_sha256": expected_dates_sha256,

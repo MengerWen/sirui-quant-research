@@ -293,6 +293,7 @@ def build_f40_trade_episodes(
     episode_wall_seconds: float,
     episode_event_gap: int,
     canonical_events: pd.DataFrame | None = None,
+    passive_trades: pd.DataFrame | None = None,
 ) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
     columns = (
         "episode_id",
@@ -303,7 +304,9 @@ def build_f40_trade_episodes(
         "end_seq",
         "consumed_qty",
     )
-    if canonical_events is not None:
+    if passive_trades is not None:
+        frame = passive_trades
+    elif canonical_events is not None:
         frame = _f40_passive_trade_frame(lifecycle, canonical_events)
     else:
         frame = _f40_passive_trade_frame_from_lifecycle(lifecycle)
@@ -324,13 +327,7 @@ def build_f40_trade_episodes(
         & (price_array[1:] == price_array[:-1])
     )
     wall = np.zeros(len(frame), dtype=np.float64)
-    wall_microseconds = (
-        timestamp_array[1:] - timestamp_array[:-1]
-    ) // 1_000
-    wall[1:] = (
-        (wall_microseconds // 1_000_000).astype(np.float64)
-        + (wall_microseconds % 1_000_000).astype(np.float64) / 1e6
-    )
+    wall[1:] = (timestamp_array[1:] - timestamp_array[:-1]) / 1e9
     event_gap = np.zeros(len(frame), dtype=np.int64)
     event_gap[1:] = sequence_array[1:] - sequence_array[:-1]
     adjacent = same_group

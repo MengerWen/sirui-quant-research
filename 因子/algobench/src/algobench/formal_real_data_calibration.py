@@ -717,6 +717,7 @@ class StructuralCalibrationConsumer:
     window_spec: object
     metadata_by_code: Mapping[str, StockMetadata]
     parameters: StructuralCalibrationParameters = StructuralCalibrationParameters()
+    f40_source_root: Path | None = None
 
     def __call__(self, item):
         from snapshot.scheduler import ConsumerOutput, update_worker_progress
@@ -789,6 +790,11 @@ class StructuralCalibrationConsumer:
         observations = collect_structural_calibration_observations(
             events, artifacts, metadata, parameters=self.parameters
         )
+        f40_source = None
+        if self.f40_source_root is not None:
+            from .formal_f40_stages import write_f40_source
+            f40_source = write_f40_source(Path(self.f40_source_root) / f"{str(item.code).zfill(6)}.parquet",
+                artifacts, date=str(item.date), code=str(item.code).zfill(6))
         collect_seconds = time.perf_counter() - collect_started
         if artifacts.pair_candidates is not None:
             close = getattr(artifacts.pair_candidates, "close", None)
@@ -796,6 +802,7 @@ class StructuralCalibrationConsumer:
                 close(remove_owned_staging=True)
 
         payload = {
+            "f40_source": f40_source,
             "date": str(item.date),
             "code": str(item.code).zfill(6),
             "metadata": {

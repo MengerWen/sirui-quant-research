@@ -66,9 +66,24 @@ WINDOW_STATE_IDS = (
     "z12_average_opponent_thin",
 )
 
+ORDER_CONTEXT_IDS_V2 = tuple({
+    "x04_book_align": "x04_signed_book_imbalance",
+    "x05_book_oppose": "x05_absolute_book_imbalance",
+    "x25_same_book_frontloaded": "x25_common_book_frontloaded",
+    "x26_opponent_book_frontloaded": "x26_relative_book_frontloaded",
+    "x27_same_best_thickness": "x27_relative_best_depth",
+    "x28_opponent_best_thickness": "x28_absolute_best_depth",
+}.get(name, name) for name in ORDER_CONTEXT_IDS)
+SIGNED_ORDER_CONTEXT_IDS = frozenset({
+    "x04_signed_book_imbalance", "x26_relative_book_frontloaded", "x27_relative_best_depth",
+})
+
 SIGNED_WINDOW_STATE_IDS = frozenset(
     {
         "z01_return_skew_signed",
+        "z02_return_excess_kurtosis",
+        "z03_realized_semivariance_balance",
+        "z07_trade_direction_price_change_alignment",
         "z03_semivariance_asymmetry",
         "z07_price_trade_resonance_signed",
     }
@@ -94,8 +109,9 @@ class ContextMatrixResult:
             raise ValueError("context coverage must match context values")
         if not np.isfinite(values).all():
             raise ValueError("order contexts must be finite")
-        if np.any((values < 0.0) | (values > 1.0)):
-            raise ValueError("order contexts must be inside [0, 1]")
+        lower = np.array([-1.0 if name in SIGNED_ORDER_CONTEXT_IDS else 0.0 for name in self.ids])
+        if np.any((values < lower) | (values > 1.0)):
+            raise ValueError("order contexts are outside their signed or unsigned bounds")
         order_ids.setflags(write=False)
         values.setflags(write=False)
         coverage.setflags(write=False)
@@ -163,6 +179,9 @@ def build_order_context_matrix(
     market_impacts: pd.DataFrame | None = None,
     diagnostic_scores: Mapping[str, object] | None = None,
     tick_size: float = 1.0,
+    depth_scale: float | None = None,
+    marketability_scale_ticks: float = 1.0,
+    book_decay_ticks: float | None = None,
 ) -> ContextMatrixResult:
     """Build all 28 order contexts with one shared event-history scan."""
 
@@ -174,6 +193,14 @@ def build_order_context_matrix(
     if lifecycle["order_id"].duplicated().any():
         raise ValueError("lifecycle order_id must be unique")
     tick = _positive(tick_size, "tick_size")
+    marketability_scale = _positive(marketability_scale_ticks, "marketability_scale_ticks")
+    contract_v2 = depth_scale is not None
+    if contract_v2:
+        depth_scale = _positive(depth_scale, "depth_scale")
+        if book_decay_ticks is None:
+            raise ValueError("the v2 book shape requires the frozen BBO scale")
+        book_decay_ticks = _positive(book_decay_ticks, "book_decay_ticks")
+    output_ids = ORDER_CONTEXT_IDS_V2 if contract_v2 else ORDER_CONTEXT_IDS
     _validate_evidence_timestamps(lifecycle, "submit_ts", "lifecycle")
     _validate_evidence_timestamps(event_prestate, "ts", "event_prestate")
     if "ts" in order_prestate:
@@ -230,10 +257,19 @@ def build_order_context_matrix(
     imbalance = _numeric_column(prestates, "book_imbalance_pre")
     valid_book = np.isfinite(imbalance) & (side != 0.0)
     signed_book = side * np.clip(imbalance, -1.0, 1.0)
+    if contract_v2:
+        bid_depth = _numeric_column(prestates, "bid_depth_topn_pre")
+        ask_depth = _numeric_column(prestates, "ask_depth_topn_pre")
+        total_depth = bid_depth + ask_depth
+        valid_book = (side != 0) & np.isfinite(total_depth) & (bid_depth >= 0) & (ask_depth >= 0) & (total_depth > 0)
+        signed_book = np.divide(side * (bid_depth - ask_depth), total_depth, out=np.zeros(count), where=valid_book)
     values[:, column["x04_book_align"]] = np.where(valid_book, np.maximum(signed_book, 0.0), 0.0)
     values[:, column["x05_book_oppose"]] = np.where(valid_book, np.maximum(-signed_book, 0.0), 0.0)
     coverage[:, column["x04_book_align"]] = valid_book
     coverage[:, column["x05_book_oppose"]] = valid_book
+    if contract_v2:
+        values[:, column["x04_book_align"]] = np.where(valid_book, signed_book, 0.0)
+        values[:, column["x05_book_oppose"]] = np.where(valid_book, np.abs(signed_book), 0.0)
 
     best_bid = _numeric_column(prestates, "best_bid_tick_pre")
     best_ask = _numeric_column(prestates, "best_ask_tick_pre")
@@ -246,17 +282,21 @@ def build_order_context_matrix(
         opponent_best,
         same_best,
         tick,
+        marketability_scale,
     )
+    effective_price = np.where(ord_type == "U", same_best, price) if contract_v2 else price
     near_touch = (
-        np.isfinite(price)
+        np.isfinite(effective_price)
         & np.isfinite(same_best)
-        & (np.abs(price - same_best) <= tick + EPSILON)
+        & (np.abs(effective_price - same_best) <= tick + EPSILON)
         & np.isin(ord_type, ("L", "U"))
     )
     values[:, column["x06_passive_neartouch"]] = np.where(
         marketable_coverage & near_touch, 1.0 - marketable, 0.0
     )
     coverage[:, column["x06_passive_neartouch"]] = marketable_coverage & np.isfinite(same_best)
+    if contract_v2:
+        coverage[:, column["x06_passive_neartouch"]] |= (ord_type == "M") & (side != 0)
     values[:, column["x15_aggressive"]] = marketable
     coverage[:, column["x15_aggressive"]] = marketable_coverage
 
@@ -386,7 +426,7 @@ def build_order_context_matrix(
         (opp_prices, opp_qty, "x26_opponent_book_frontloaded"),
     ):
         target = column[context_id]
-        scores, observed = _frontloaded_vectors(prices, quantities, tick)
+        scores, observed = _frontloaded_vectors(prices, quantities, tick, decay_ticks=book_decay_ticks if contract_v2 else None)
         values[:, target] = scores
         coverage[:, target] = observed
 
@@ -403,7 +443,22 @@ def build_order_context_matrix(
     coverage[:, column["x27_same_best_thickness"]] = valid_best
     coverage[:, column["x28_opponent_best_thickness"]] = valid_best
 
-    np.clip(values, 0.0, 1.0, out=values)
+    if contract_v2:
+        own_at, opp_at = column["x25_same_book_frontloaded"], column["x26_opponent_book_frontloaded"]
+        joint = coverage[:, own_at] & coverage[:, opp_at] & (side != 0)
+        own, opp = values[:, own_at].copy(), values[:, opp_at].copy()
+        values[:, own_at] = np.where(joint, (own + opp) / 2, 0.0)
+        values[:, opp_at] = np.where(joint, own - opp, 0.0)
+        coverage[:, own_at] = coverage[:, opp_at] = joint
+        valid_best &= (same_best_qty >= 0) & (opponent_best_qty >= 0) & (side != 0)
+        values[:, column["x27_same_best_thickness"]] = np.divide(
+            same_best_qty - opponent_best_qty, best_sum, out=np.zeros(count), where=valid_best)
+        values[:, column["x28_opponent_best_thickness"]] = np.where(valid_best, -np.expm1(-best_sum / depth_scale), 0.0)
+        coverage[:, column["x27_same_best_thickness"]] = valid_best
+        coverage[:, column["x28_opponent_best_thickness"]] = valid_best
+
+    lower = np.array([-1.0 if name in SIGNED_ORDER_CONTEXT_IDS else 0.0 for name in output_ids])
+    np.clip(values, lower, 1.0, out=values)
     coverage_counts = coverage.sum(axis=0, dtype=np.int64)
     denominator = max(count, 1)
     telemetry = {
@@ -412,17 +467,17 @@ def build_order_context_matrix(
         "order_count": int(count),
         "coverage_by_context": {
             context_id: float(coverage_counts[position] / denominator)
-            for position, context_id in enumerate(ORDER_CONTEXT_IDS)
+            for position, context_id in enumerate(output_ids)
         },
         "missing_by_context": {
             context_id: int(count - coverage_counts[position])
-            for position, context_id in enumerate(ORDER_CONTEXT_IDS)
+            for position, context_id in enumerate(output_ids)
         },
         "post_cutoff_input_count": 0,
     }
     return ContextMatrixResult(
         order_ids=order_ids,
-        ids=ORDER_CONTEXT_IDS,
+        ids=output_ids,
         values=values,
         coverage=coverage,
         telemetry=telemetry,
@@ -838,10 +893,10 @@ def _rolling_abs_trade(prefix: np.ndarray, stops: np.ndarray, horizon: int) -> n
     return absolute_prefix[stops] - absolute_prefix[stops - horizon]
 
 
-def _frontloaded(levels: object, quantities: object, tick_size: float) -> tuple[float, bool]:
-    if not isinstance(levels, Sequence) or isinstance(levels, (str, bytes)):
+def _frontloaded(levels: object, quantities: object, tick_size: float, decay_ticks: float | None = None) -> tuple[float, bool]:
+    if not isinstance(levels, (Sequence, np.ndarray)) or isinstance(levels, (str, bytes)):
         return 0.0, False
-    if not isinstance(quantities, Sequence) or isinstance(quantities, (str, bytes)):
+    if not isinstance(quantities, (Sequence, np.ndarray)) or isinstance(quantities, (str, bytes)):
         return 0.0, False
     pairs = []
     for level, quantity in zip(levels, quantities):
@@ -859,6 +914,8 @@ def _frontloaded(levels: object, quantities: object, tick_size: float) -> tuple[
     best = pairs[0][0]
     distances = np.asarray([abs(level - best) / tick_size for level, _ in pairs])
     sizes = np.asarray([quantity for _, quantity in pairs])
+    if decay_ticks is not None:
+        return float(np.dot(sizes, np.exp(-distances / decay_ticks)) / sizes.sum()), True
     maximum = max(float(np.max(distances)), 1.0)
     score = 1.0 - float(np.sum(sizes * (distances / maximum))) / (
         float(np.sum(sizes)) + EPSILON
@@ -870,6 +927,8 @@ def _frontloaded_vectors(
     levels: np.ndarray,
     quantities: np.ndarray,
     tick_size: float,
+    *,
+    decay_ticks: float | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Vectorize the common fixed-depth list case with an exact fallback."""
 
@@ -882,9 +941,9 @@ def _frontloaded_vectors(
         zip(levels, quantities, strict=True)
     ):
         if (
-            isinstance(row_levels, Sequence)
+            isinstance(row_levels, (Sequence, np.ndarray))
             and not isinstance(row_levels, (str, bytes))
-            and isinstance(row_quantities, Sequence)
+            and isinstance(row_quantities, (Sequence, np.ndarray))
             and not isinstance(row_quantities, (str, bytes))
             and len(row_levels) == len(row_quantities)
             and len(row_levels) > 0
@@ -923,6 +982,8 @@ def _frontloaded_vectors(
         )
         totals = np.sum(weights, axis=1)
         batch_scores = 1.0 - weighted_distance / (totals + EPSILON)
+        if decay_ticks is not None:
+            batch_scores = np.divide(np.sum(weights * np.exp(-masked_distances / decay_ticks), axis=1), totals, out=np.zeros(len(positions)), where=totals > 0)
         scores[positions] = np.where(
             row_observed,
             np.clip(batch_scores, 0.0, 1.0),
@@ -931,7 +992,7 @@ def _frontloaded_vectors(
         observed[positions] = row_observed
     for position in fallback:
         scores[position], observed[position] = _frontloaded(
-            levels[position], quantities[position], tick_size
+            levels[position], quantities[position], tick_size, decay_ticks
         )
     return scores, observed
 
@@ -943,6 +1004,7 @@ def _marketability_vector(
     opponent_best: np.ndarray,
     same_best: np.ndarray,
     tick_size: float,
+    scale_ticks: float = 1.0,
 ) -> tuple[np.ndarray, np.ndarray]:
     result = np.zeros(len(side), dtype=np.float64)
     observed = (side != 0.0) & (ord_type == "M")
@@ -963,7 +1025,7 @@ def _marketability_vector(
         )
         with np.errstate(under="ignore"):
             result[valid] = np.maximum(
-                np.exp(-(gap[valid] / tick_size)),
+                np.exp(-(gap[valid] / (tick_size * scale_ticks))),
                 np.nextafter(np.float64(0.0), np.float64(1.0)),
             )
         observed |= valid

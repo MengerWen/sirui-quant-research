@@ -1,0 +1,139 @@
+"""按固定墙钟路径与事件盘口生成十二个正式L4状态。"""
+
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pandas as pd
+from scipy.stats import kurtosis
+
+from .formal_contexts import WindowStateResult
+from .formal_open5m_observation import (
+    MIN_MOMENT_CHANGES, MIN_PATH_COVERAGE, MOMENT_VARIANCE_FLOOR,
+    build_open5m_grid, causal_quote_rows, quote_microprice_spread,
+)
+
+
+WINDOW_STATE_IDS_V2 = (
+    "z02_return_excess_kurtosis", "z03_realized_semivariance_balance",
+    "z04_contiguous_path_efficiency", "z05_max_drawdown_strength",
+    "z05b_max_runup_strength", "z06_trade_price_concentration",
+    "z07_trade_direction_price_change_alignment", "z08_spread_normalized_realized_volatility",
+    "z09_detected_jump_path_share", "z10_trade_count_impact_illiquidity",
+    "z11_time_weighted_spread_wide", "z12_time_weighted_two_sided_depth_thinness",
+)
+
+
+def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bid_depth_scale: float, ask_depth_scale: float, raw_units_per_tick: float) -> WindowStateResult:
+    for name, value in (("lambda_rv", lambda_rv), ("bid_depth_scale", bid_depth_scale), ("ask_depth_scale", ask_depth_scale), ("raw_units_per_tick", raw_units_per_tick)):
+        if not math.isfinite(value) or value <= 0:
+            raise ValueError(f"{name} must be a frozen positive finite scale")
+    ids = WINDOW_STATE_IDS_V2
+    values, coverage = np.zeros(len(ids)), np.zeros(len(ids), dtype=bool)
+    positions = {name[:name.index("_")]: i for i, name in enumerate(ids)}
+    telemetry: dict[str, object] = {"observation_schema": "open5m_spread_normalized_observation_v1", "lambda_RV": lambda_rv, "bid_depth_scale": bid_depth_scale, "ask_depth_scale": ask_depth_scale}
+
+    def publish(token, value):
+        if math.isfinite(value):
+            values[positions[token]], coverage[positions[token]] = value, True
+
+    rows = causal_quote_rows(event_prestate)
+    grid = build_open5m_grid(rows, raw_units_per_tick=raw_units_per_tick)
+    if rows.empty or not len(grid.timestamps_ns):
+        return WindowStateResult(ids, values, coverage, telemetry)
+    times = pd.to_datetime(rows.ts).to_numpy(dtype="datetime64[ns]").astype(np.int64)
+    start, end = grid.timestamps_ns[0], grid.timestamps_ns[0] + 300_000_000_000
+    inside = (times >= start) & (times < end)
+    rows, times = rows.loc[inside].reset_index(drop=True), times[inside]
+    returns = grid.changes[grid.change_observed]
+    valid_count = len(returns)
+    path_ok = grid.coverage >= MIN_PATH_COVERAGE
+    telemetry.update(valid_changes=valid_count, path_coverage=grid.coverage)
+    if path_ok:
+        if valid_count >= MIN_MOMENT_CHANGES and np.var(returns, ddof=1) > MOMENT_VARIANCE_FLOOR:
+            excess = float(kurtosis(returns, fisher=True, bias=False))
+            publish("z02", excess / (1. + abs(excess)))
+        squares = returns ** 2
+        rv_plus, rv_minus = float(squares[returns > 0].sum()), float(squares[returns < 0].sum())
+        publish("z03", (rv_plus - rv_minus) / (rv_plus + rv_minus + valid_count * lambda_rv))
+        telemetry.update(rv_plus=rv_plus, rv_minus=rv_minus)
+        boundaries = np.diff(np.r_[False, grid.observed, False].astype(np.int8))
+        begins, ends = np.flatnonzero(boundaries == 1), np.flatnonzero(boundaries == -1)
+        displacement, variation, drawdown, runup = 0., 0., 0., 0.
+        lengths = []
+        for begin, stop in zip(begins, ends):
+            segment = grid.microprice[begin:stop]
+            if len(segment) < 2:
+                continue
+            lengths.append(len(segment) - 1)
+            displacement += abs(segment[-1] - segment[0])
+            variation += np.abs(np.diff(segment)).sum()
+            drawdown = max(drawdown, float(np.max(np.maximum.accumulate(segment) - segment)))
+            runup = max(runup, float(np.max(segment - np.minimum.accumulate(segment))))
+        publish("z04", displacement / variation if variation > 0 else 0.)
+        median_spread = float(np.median(grid.spread_price[grid.observed]))
+        publish("z05", drawdown / (median_spread + drawdown))
+        publish("z05b", runup / (median_spread + runup))
+        energy = math.sqrt(len(grid.changes) / valid_count * float(squares.sum()))
+        publish("z08", energy / (1. + energy))
+        telemetry.update(contiguous_segments=len(lengths), longest_segment_seconds=max(lengths, default=0))
+
+    windows = np.lib.stride_tricks.sliding_window_view(grid.changes, 36)
+    complete = np.isfinite(windows).all(axis=1)
+    telemetry["jump_window_coverage"] = float(np.mean(complete))
+    if np.count_nonzero(complete) >= 30 and np.mean(complete) >= MIN_PATH_COVERAGE:
+        observed = windows[complete]
+        baseline = np.mean(observed[:, :32] ** 2, axis=1)
+        short = np.mean(observed[:, 32:] ** 2, axis=1)
+        strength = np.clip((short - baseline) / (short + baseline + lambda_rv), 0, 1)
+        amplitude = np.abs(observed[:, -1])
+        publish("z09", float(np.dot(amplitude, strength) / amplitude.sum()) if amplitude.sum() > 0 else 0.)
+
+    def numeric(name):
+        if name not in rows:
+            return np.full(len(rows), np.nan)
+        return pd.to_numeric(rows[name], errors="coerce").to_numpy(dtype=float, na_value=np.nan)
+
+    trade_mask = rows.event_leg.astype(str).str.startswith("trade").to_numpy()
+    trade_prices = numeric("price_tick")[trade_mask]
+    finite_prices = trade_prices[np.isfinite(trade_prices) & (trade_prices > 0)]
+    if len(finite_prices):
+        _, counts = np.unique(finite_prices, return_counts=True)
+        probabilities = counts / counts.sum()
+        concentration = 1. if len(counts) == 1 else 1. + float(np.dot(probabilities, np.log(probabilities))) / math.log(len(counts))
+        publish("z06", min(max(concentration, 0.), 1.))
+    directions = numeric("trade_direction")
+    next_directions = np.r_[numeric("last_trade_direction_pre")[1:], np.nan]
+    directions = np.where(np.isin(directions, [-1., 1.]), directions, next_directions)[trade_mask]
+    adjacent = np.isfinite(trade_prices[1:]) & np.isfinite(trade_prices[:-1])
+    adjacent &= (trade_prices[1:] > 0) & (trade_prices[:-1] > 0) & np.isin(directions[1:], [-1., 1.])
+    if np.count_nonzero(adjacent) >= 10:
+        publish("z07", float(np.mean(directions[1:][adjacent] * np.sign(np.diff(trade_prices)[adjacent]))))
+    telemetry.update(trade_count=int(trade_mask.sum()), valid_trade_pairs=int(adjacent.sum()), same_price_pairs=int(np.count_nonzero(adjacent & (np.diff(trade_prices) == 0))))
+    micro, spread, quote_valid = quote_microprice_spread(rows)
+    observable_trade = trade_mask[:-1] & quote_valid[:-1] & quote_valid[1:]
+    valid_trades = int(np.count_nonzero(observable_trade))
+    trade_count = int(trade_mask.sum())
+    telemetry.update(observable_impact_trades=valid_trades, right_censored_trades=int(trade_mask[-1]) if len(trade_mask) else 0)
+    if valid_trades >= 10 and valid_trades / max(trade_count, 1) >= MIN_PATH_COVERAGE:
+        impact = np.abs(np.diff(micro))[observable_trade] / np.maximum(spread[:-1][observable_trade], raw_units_per_tick)
+        mean_impact = float(np.mean(impact))
+        publish("z10", mean_impact / (1. + mean_impact))
+    if len(times):
+        duration = np.minimum(np.diff(np.r_[times, end]), 1_000_000_000) / 1e9
+        span = float(duration[quote_valid].sum())
+        telemetry["spread_time_coverage"] = span / 300.
+        if span / 300. >= MIN_PATH_COVERAGE:
+            spreads_in_ticks = spread[quote_valid] / raw_units_per_tick
+            wide = np.maximum(spreads_in_ticks - 1., 0.) / np.maximum(spreads_in_ticks, 1.)
+            publish("z11", float(np.dot(wide, duration[quote_valid]) / span))
+        bid, ask = numeric("bid_depth_topn_pre"), numeric("ask_depth_topn_pre")
+        depth_valid = np.isfinite(bid) & np.isfinite(ask) & (bid >= 0) & (ask >= 0)
+        depth_span = float(duration[depth_valid].sum())
+        telemetry["depth_time_coverage"] = depth_span / 300.
+        if depth_span / 300. >= MIN_PATH_COVERAGE:
+            thin = .5 * (bid_depth_scale / (bid_depth_scale + bid[depth_valid]) + ask_depth_scale / (ask_depth_scale + ask[depth_valid]))
+            publish("z12", float(np.dot(thin, duration[depth_valid]) / depth_span))
+    telemetry["coverage_by_state"] = dict(zip(ids, coverage.tolist()))
+    return WindowStateResult(ids, values, coverage, telemetry)

@@ -138,7 +138,7 @@ def test_f40_episodes_use_consumed_qty_and_skip_unrelated_successor() -> None:
     assert best["replacement_order_id"] == 3
 
 
-def test_f40_episode_wall_samples_keep_timestamp_total_seconds_semantics() -> None:
+def test_f40_episode_wall_samples_preserve_nanosecond_precision() -> None:
     start = pd.Timestamp("2026-04-22 09:30:00")
     lifecycle = pd.DataFrame(
         {
@@ -150,7 +150,7 @@ def test_f40_episode_wall_samples_keep_timestamp_total_seconds_semantics() -> No
                 {"seq": 10, "ts": start, "qty": 1.0, "price_tick": 100.0},
                 {
                     "seq": 11,
-                    "ts": start + pd.Timedelta(microseconds=1_848_000),
+                    "ts": start + pd.Timedelta(nanoseconds=1_848_000_123),
                     "qty": 1.0,
                     "price_tick": 100.0,
                 },
@@ -164,7 +164,7 @@ def test_f40_episode_wall_samples_keep_timestamp_total_seconds_semantics() -> No
         episode_event_gap=10,
     )
 
-    assert wall[0] == pd.Timedelta(microseconds=1_848_000).total_seconds()
+    assert wall[0] == 1_848_000_123 / 1e9
 
 
 def test_f40_canonical_event_projection_matches_full_lifecycle() -> None:

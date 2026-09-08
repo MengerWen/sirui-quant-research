@@ -1,0 +1,87 @@
+from dataclasses import asdict
+import hashlib
+import json
+from pathlib import Path
+import sys
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from algobench.formal_f40_stages import write_f40_source, read_f40_source, collect_f40_stage, match_f40_candidates, score_f40_paths
+from algobench.formal_structural_calibration import StructuralCalibrationParameters
+
+
+def lifecycle_case():
+    start = pd.Timestamp("2026-04-22 09:30")
+    trades = []
+    for i, end in enumerate((.5, 1.5, 2.5)):
+        trades.append([{"seq": i*10+4+j, "ts": start+pd.Timedelta(seconds=end-.2+.2*j), "qty": 50., "price_tick": 100.+i} for j in range(2)])
+    return pd.DataFrame({"order_id": [900, 700, 500, 300], "side": "B", "ord_type": "L", "submit_seq": [1, 11, 21, 31],
+        "submit_ts": [start+pd.Timedelta(seconds=x) for x in (0., 1.2, 1.8, 3.)], "submit_price_tick": [100., 101., 102., 103.],
+        "submit_qty": 100., "trade_events": trades+[[]]})
+
+
+def write_source(root):
+    replay = SimpleNamespace(lifecycle=lifecycle_case(), canonical_events=None, quote_tick_metadata=SimpleNamespace(raw_units_per_tick=1.))
+    path = root / "000001.parquet"
+    receipt = write_f40_source(path, replay, date="2026-04-22", code="000001")
+    return path, receipt
+
+
+def test_compact_source_roundtrip_and_tamper_rejection(tmp_path):
+    path, receipt = write_source(tmp_path)
+    orders, trades, tick = read_f40_source(path, receipt)
+    assert len(orders) == 4 and len(trades) == 6 and tick == 1.
+    assert orders.order_id.tolist() == [900, 700, 500, 300]
+    with path.open("ab") as handle:
+        handle.write(b"broken")
+    with pytest.raises(ValueError, match="hash"):
+        read_f40_source(path, receipt)
+
+
+def test_anchor_pass_has_no_search_cap_dependency(tmp_path):
+    path, receipt = write_source(tmp_path)
+    params = asdict(StructuralCalibrationParameters(f40_episode_wall_seconds=.3, f40_search_wall_seconds=.01))
+    _, _, runs, telemetry = collect_f40_stage((path, receipt, "anchor", params, 1.))
+    np.testing.assert_allclose(runs["search_wall_seconds"].values, [.3, .5, .7])
+    assert telemetry["candidates"] == 0
+
+
+def test_matching_tie_uses_time_before_numeric_order_id():
+    start = pd.Timestamp("2026-04-22 09:30")
+    episodes = pd.DataFrame({"episode_id": [1, 2], "order_id": [10, 11], "end_ts": [start, start], "end_seq": [2, 3]})
+    orders = pd.DataFrame({"order_id": [900, 100], "submit_ts": [start+pd.Timedelta(seconds=1), start+pd.Timedelta(seconds=2)], "submit_seq": [4, 5]})
+    candidates = pd.DataFrame({"episode_id": [1, 1, 2, 2], "replacement_order_id": [900, 100, 900, 100], "W": .8, "episode_end_seq": [2, 2, 3, 3], "replacement_submit_seq": [4, 5, 4, 5]})
+    matched = match_f40_candidates(candidates, episodes, orders, penalty=.1)
+    assert list(zip(matched.episode_id, matched.replacement_order_id)) == [(1, 900), (2, 100)]
+    shuffled = match_f40_candidates(candidates.sample(frac=1, random_state=2), episodes.iloc[::-1], orders.iloc[::-1], penalty=.1)
+    pd.testing.assert_frame_equal(matched, shuffled)
+
+
+def test_branching_order_component_does_not_become_a_path():
+    episodes = pd.DataFrame({"episode_id": [1, 2], "order_id": [10, 10]})
+    matches = pd.DataFrame({"episode_id": [1, 2], "replacement_order_id": [20, 30], "W": [.9, .8]})
+    scores, evidence = score_f40_paths(matches, episodes, np.array([10, 20, 30]), theta_length=1.)
+    assert not scores.any() and evidence.empty
+
+
+def test_two_round_calibration_records_changed_scale_and_reuses_verified_stages(tmp_path):
+    scripts = Path(__file__).resolve().parents[3] / "scripts"
+    sys.path.insert(0, str(scripts))
+    from calibrate_open5m_f40_stages import calibrate_f40_stages
+    day = "2026-04-22"
+    root = tmp_path / "daily_supports" / f"date={day}"
+    _, source = write_source(root / "f40_sources")
+    manifest = {"date": day, "business_revision": "rev", "universe_hash": "u", "expected_stock_days": 1, "no_evidence_codes": [], "sources": [source]}
+    manifest_path = root / "f40_sources.json"
+    manifest_path.write_text(json.dumps(manifest))
+    (root / "receipt.json").write_text(json.dumps({"universe_hash": "u", "f40_sources_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest()}))
+    result = calibrate_f40_stages(output_root=tmp_path, dates=[day], revision="rev", dates_sha256="dates", workers=1)
+    assert len(result["rounds"]) == 2
+    assert result["rounds"][0]["theta40_L_input"] == 1/np.log(2.)
+    assert result["rounds"][1]["theta40_L_input"] == result["rounds"][0]["theta40_L_output"]
+    assert result["rounds"][1]["theta40_L_input"] != result["rounds"][0]["theta40_L_input"]
+    again = calibrate_f40_stages(output_root=tmp_path, dates=[day], revision="rev", dates_sha256="dates", workers=1)
+    assert again == result

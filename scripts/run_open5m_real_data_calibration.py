@@ -727,6 +727,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
             cfg=cfg,
             window_spec=window_spec,
             metadata_by_code=metadata_by_code,
+            f40_source_root=(args.output_root / "daily_supports" / f"date={args.date}" / "f40_sources") if section.get("f40_staged_calibration") else None,
         ),
     )
     plan = QueryPlan.create(
@@ -768,6 +769,18 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
         metadata_by_code=metadata_by_code,
     )
     paths = commit_day_pack(pack, output_root=args.output_root, scratch_root=args.scratch_root)
+    if section.get("f40_staged_calibration"):
+        sources = [row["f40_source"] for row in payloads]
+        if any(source is None for source in sources):
+            raise RuntimeError("F40 compact facts are missing for an evidence stock-day")
+        atomic_write_json(paths.pack_path.parent / "f40_sources.json", {
+            "schema_version": "open5m-f40-daily-sources-v1", "business_revision": args.expected_revision,
+            "date": args.date, "universe_hash": universe_hash, "expected_stock_days": len(codes),
+            "no_evidence_codes": sorted(absent[args.date]), "sources": sorted(sources, key=lambda row: row["code"]),
+        })
+        source_receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
+        source_receipt["f40_sources_sha256"] = _sha256_file(paths.pack_path.parent / "f40_sources.json")
+        atomic_write_json(paths.receipt_path, source_receipt)
     merge_write_seconds = time.perf_counter() - merge_started
     receipt = json.loads(paths.receipt_path.read_text(encoding="utf-8"))
     if load_reusable_day_pack(

@@ -263,6 +263,13 @@ def _validate_completed_day(
             return None
         if summary.get("status") != "complete" or summary.get("business_revision") != expected_identity["business_revision"]:
             return None
+        if "f40_sources_sha256" in receipt:
+            if receipt["f40_sources_sha256"] != _sha256_file(date_root / "f40_sources.json"):
+                return None
+            source_manifest = _load_mapping(date_root / "f40_sources.json", "F40 sources")
+            from algobench.formal_f40_stages import read_f40_source
+            for source in source_manifest["sources"]:
+                read_f40_source(date_root / "f40_sources" / source["file"], source)
         if day_runner.load_reusable_day_pack(
             pack_path,
             receipt_path,
@@ -572,7 +579,7 @@ def run(args: argparse.Namespace) -> int:
             "schema_version": "open5m-structural-calibration-selected-run-identity-v1",
             "mode": MODE,
             "business_revision": args.expected_revision,
-            "r29_numerical_kernel_revision": "f983496e0f60ae4045495ee386692ae54a0fae06",
+            "numerical_kernel_revision": args.expected_revision,
             "config_path": str(config_path),
             "config_sha256": _sha256_file(config_path),
             "selected_dates_path": str(dates_path),
@@ -737,6 +744,10 @@ def run(args: argparse.Namespace) -> int:
         phase="merging",
         reused_dates=reused_dates,
     )
+    if raw_config["structural_calibration"].get("f40_staged_calibration"):
+        from calibrate_open5m_f40_stages import calibrate_f40_stages
+        calibrate_f40_stages(output_root=output_root, dates=dates, revision=args.expected_revision,
+            dates_sha256=args.expected_dates_sha256, workers=16, progress_path=args.progress_path.resolve())
     first_bundle, first_correctness = result_builder.build_selected_date_bundle(
         output_root=output_root,
         expected_dates=dates,
