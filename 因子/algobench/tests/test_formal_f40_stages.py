@@ -275,7 +275,8 @@ def test_sidewise_source_matching_equals_complete_candidate_graph(seed, sparse, 
 
     monkeypatch.setattr(module, "build_f40_candidates", one_side)
     actual, counts = module.match_f40_sources(episodes, orders, parameters, raw_units_per_tick=100.)
-    pd.testing.assert_frame_equal(actual, expected)
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+    np.testing.assert_array_equal(actual.W.to_numpy().view(np.uint64), expected.W.to_numpy().view(np.uint64))
     assert actual.to_json(orient="split", double_precision=15) == expected.to_json(orient="split", double_precision=15)
     assert counts == {"candidates": complete.attrs["full_candidate_count"], "retained_candidates": len(complete)}
     assert visited == ["B", "S"]

@@ -27,3 +27,13 @@ R16 `evidence/hash_validation.txt` 的 4654 项全部通过。完整日包、200
 真实续算仍需验证内存预算和业务结果。2024-12-30 完成后，应对照 R16 已保存的逐股审计，逐项比较重叠股票的候选数、保留数、匹配数、链边数、非零订单数和 matching_sha256；新增 PID、wall 和进程累计 RSS 为运行元数据。此前无法正常完成的重票没有完整旧版结果，不能声称存在完整旧版实测对照。
 
 数学合同、实际参数依赖和输入身份未变，完整旧产物按正式 resume 校验复用，保留来源 revision。正式参数发布和最终验收仍未完成，不执行全时期完整因子计算。
+
+## R17 执行身份
+
+业务 revision 为 `43fb8581084683c596ba0a90160ee2c770c5488e`；部署时本地 HEAD、origin/main、服务器 HEAD 一致。认证和 clean 检查通过，旧进程均退出，按 fetch、switch main、pull --ff-only 完成精确部署。另有 13 项匹配字段精确比较及权重 uint64 逐位差分通过。
+
+RUN_ROOT：`/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-43fb858-r17`。scratch：`/home/wenjie/hdd-store/scratch/sirui/frozen-parameters-200-43fb858-r17`。JIT：`/tmp/sirui-frozen-parameters-200-43fb858-r17/numba`。
+
+准备进程 PID 为 2640456，launcher PID 为 2647725。结果复制按原封存 SHA256 逐文件核验，通过后才执行正式 resume。运行日志与证据均在 R17：`prepare.log`、`prepare_progress.json`、`reuse_copy_validation.json`、`launcher.log`、`formal.log`、`progress.json`、`guard_manifest.json`、`result.json`。
+
+R16 的 2024-12-30 部分逐股审计已单独复制到 `comparison_sources/r16-2024-12-30-stock_audit.jsonl`，来源哈希回验通过。完成该日后进行真实重叠股票差分。30 分钟心跳 `200` 已切换至 R17；当前仍在结果准备阶段，尚无 R17 正式业务验收结论。
