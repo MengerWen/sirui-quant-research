@@ -27,6 +27,18 @@ def _canonical(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
 
 
+def _collect_f40_stage_with_resources(task):
+    started = time.perf_counter()
+    day, code, supports, telemetry = collect_f40_stage(task)
+    peak = None
+    if sys.platform == "linux":
+        import resource
+        peak = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss) * 1024
+    telemetry = {**telemetry, "worker_pid": os.getpid(),
+        "worker_process_peak_rss_bytes": peak, "worker_wall_seconds": time.perf_counter() - started}
+    return day, code, supports, telemetry
+
+
 def _bounded_map(pool, tasks, worker=collect_f40_stage):
     pending = set()
     iterator = iter(tasks)
@@ -143,7 +155,7 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
         counts = {}
         start = time.perf_counter()
         with (stage_root / "stock_audit.jsonl").open("w", encoding="utf-8") as audit:
-            for completed, (_, code, supports, telemetry) in enumerate(_bounded_map(pool, tasks), start=1):
+            for completed, (_, code, supports, telemetry) in enumerate(_bounded_map(pool, tasks, _collect_f40_stage_with_resources), start=1):
                 for name, support in supports.items():
                     runs.setdefault(name, {})[code] = support
                 for key in ("episodes", "candidates", "matches", "simple_path_edges", "nonzero_orders"):
@@ -203,6 +215,8 @@ def _bounded_days(items, worker, concurrency):
 
 
 def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 16, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 3):
+    if workers < 1 or day_concurrency < 1:
+        raise ValueError("F40 workers and day concurrency must be positive")
     root = output_root.resolve()
     progress = progress_path or root / "progress.json"
     source_root = (source_root or root).resolve()
@@ -214,11 +228,12 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
     stage_timings = {}
     timing_path = root / "f40_stage_timings" / f"run-{time.monotonic_ns()}.json"
     theta_length = 1/math.log(2)
-    with ProcessPoolExecutor(max_workers=workers) as pool:
-        for stage, probability in (("episode", .99), ("anchor", .999), ("cost", .05), ("match_1", .5)):
-            stage_started = time.perf_counter()
-            by_name = {}
-            receipts = {}
+    for stage, probability in (("episode", .99), ("anchor", .999), ("cost", .05), ("match_1", .5)):
+        stage_started = time.perf_counter()
+        by_name = {}
+        receipts = {}
+        # 阶段结束即关闭worker，归约前释放其堆与数值库临时内存。
+        with ProcessPoolExecutor(max_workers=workers) as pool:
             def run_day(day, inputs):
                 path, source = inputs
                 return _day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
@@ -227,26 +242,31 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
                 for name, run in combined.items():
                     by_name.setdefault(name, {})[day] = run
                 receipts[day] = hashlib.sha256(_canonical(receipt)).hexdigest()
-            quantiles = {}
-            for name, runs in by_name.items():
-                total = merge_equal_dates([runs[day] for day in dates])
-                if total.eligible_observations <= 0:
-                    raise ValueError(f"F40 {stage}/{name} has no positive observations")
-                quantiles[name] = right_continuous_quantiles([total], [probability])[probability]
-            stages.append({"stage": stage, "input_parameters": asdict(parameters), "theta40_L_input": theta_length, "quantiles": quantiles, "daily_receipt_hashes": receipts})
-            stage_timings[stage] = time.perf_counter() - stage_started
-            atomic_write_json(timing_path, {"business_revision": revision, "stage_wall_seconds": stage_timings,
-                "boundary": "stage entry through all date tasks, cache preparation, reduction and quantiles"})
-            if stage == "episode":
-                parameters = replace(parameters, f40_episode_wall_seconds=math.ceil(quantiles["episode_wall_seconds"]*1e9)/1e9, f40_episode_event_gap=math.ceil(quantiles["episode_event_gate"]))
-            elif stage == "anchor":
-                parameters = replace(parameters, f40_search_wall_seconds=math.ceil(quantiles["search_wall_seconds"]*1e9)/1e9,
-                    f40_search_event_gap=math.ceil(quantiles["search_event_gate"]), f40_price_upper_ticks=math.ceil(quantiles["price_upper_ticks"]))
-            elif stage == "cost":
-                parameters = replace(parameters, lambda40=quantiles["lambda40"])
-            else:
-                rounds.append({"round": len(rounds)+1, "theta40_L_input": theta_length, "theta40_L_output": quantiles["theta40_L"], "parameters": asdict(parameters), "daily_receipt_hashes": receipts})
-                theta_length = quantiles["theta40_L"]
+        if not by_name:
+            raise ValueError(f"F40 {stage} has no support groups")
+        quantiles = {}
+        for name, runs in by_name.items():
+            total = merge_equal_dates([runs[day] for day in dates])
+            if total.eligible_observations <= 0:
+                raise ValueError(f"F40 {stage}/{name} has no positive observations")
+            quantiles[name] = right_continuous_quantiles([total], [probability])[probability]
+        # 下一阶段只依赖标量参数；不让循环局部变量继续持有上一阶段支持数组。
+        del total, runs, combined, by_name
+        stages.append({"stage": stage, "input_parameters": asdict(parameters), "theta40_L_input": theta_length, "quantiles": quantiles, "daily_receipt_hashes": receipts})
+        stage_timings[stage] = time.perf_counter() - stage_started
+        atomic_write_json(timing_path, {"business_revision": revision, "stage_wall_seconds": stage_timings,
+            "workers": workers, "day_concurrency": day_concurrency,
+            "boundary": "stage entry through all date tasks, pool shutdown, cache preparation, reduction and quantiles"})
+        if stage == "episode":
+            parameters = replace(parameters, f40_episode_wall_seconds=math.ceil(quantiles["episode_wall_seconds"]*1e9)/1e9, f40_episode_event_gap=math.ceil(quantiles["episode_event_gate"]))
+        elif stage == "anchor":
+            parameters = replace(parameters, f40_search_wall_seconds=math.ceil(quantiles["search_wall_seconds"]*1e9)/1e9,
+                f40_search_event_gap=math.ceil(quantiles["search_event_gate"]), f40_price_upper_ticks=math.ceil(quantiles["price_upper_ticks"]))
+        elif stage == "cost":
+            parameters = replace(parameters, lambda40=quantiles["lambda40"])
+        else:
+            rounds.append({"round": len(rounds)+1, "theta40_L_input": theta_length, "theta40_L_output": quantiles["theta40_L"], "parameters": asdict(parameters), "daily_receipt_hashes": receipts})
+            theta_length = quantiles["theta40_L"]
     result = {"schema_version": STAGE_SCHEMA, "business_revision": revision, "dates": list(dates), "selected_dates_sha256": dates_sha256,
               "source_root": str(source_root), "source_business_revisions_by_date": {day: source["business_revision"] for day, (_, source) in manifests.items()},
               "parameters": asdict(parameters), "theta40_L": theta_length, "rounds": rounds, "stages": stages,

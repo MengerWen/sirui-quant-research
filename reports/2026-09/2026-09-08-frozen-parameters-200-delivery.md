@@ -1,6 +1,6 @@
 # 2026-09-08 正式200日定标交付
 
-当前状态：200 日采集、episode 门和搜索门已完成；R14 在成本尺度阶段触及 100 GiB 上限，由 guard 停止，无 OOM。正在复用已完成产物续算，尚未完成正式参数冻结和验收。资源证据与归档缓存处理见 [续算记录](2026-09-09-f40-archive-cache-resume.md)。
+当前状态：200 日采集、episode 门、搜索门和成本尺度已完成，一次匹配已有 65 日完整 receipt。R15 在一次匹配阶段触及 100 GiB 上限，由 guard 停止，无 OOM。正在调整阶段内存释放和 F40 并发后续算，尚未完成正式参数冻结和验收。见 [阶段内存续算记录](2026-09-09-f40-stage-memory-resume.md)及 [归档缓存记录](2026-09-09-f40-archive-cache-resume.md)。
 
 当前续算目录为 `/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-bfc6aef-r15`，业务 revision 为 `bfc6aef10368350e78471dcd7d2412e0c9a7f068`，launcher PID 为 1531138。结果复制核验完成后自动进入正式 resume；心跳 ID `200` 已切换至 R15。下文 R14 路径及启动身份保留为来源记录。
 

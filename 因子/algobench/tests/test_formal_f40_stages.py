@@ -101,10 +101,31 @@ def test_branching_order_component_does_not_become_a_path():
     assert not scores.any() and evidence.empty
 
 
-def test_single_matching_calibration_freezes_scale_and_reuses_verified_stages(tmp_path):
+def test_single_matching_calibration_freezes_scale_and_reuses_verified_stages(tmp_path, monkeypatch):
     scripts = Path(__file__).resolve().parents[3] / "scripts"
     sys.path.insert(0, str(scripts))
+    import calibrate_open5m_f40_stages as stages_module
     from calibrate_open5m_f40_stages import calibrate_f40_stages
+    from contextlib import contextmanager
+    active = []
+    entries = []
+    executor = stages_module.ProcessPoolExecutor
+    merge = stages_module.merge_equal_dates
+
+    @contextmanager
+    def stage_pool(**kwargs):
+        entries.append(kwargs)
+        with executor(**kwargs) as pool:
+            active.append(pool)
+            yield pool
+        active.clear()
+
+    def merge_after_workers_exit(runs):
+        assert not active
+        return merge(runs)
+
+    monkeypatch.setattr(stages_module, "ProcessPoolExecutor", stage_pool)
+    monkeypatch.setattr(stages_module, "merge_equal_dates", merge_after_workers_exit)
     day = "2026-04-22"
     root = tmp_path / "daily_supports" / f"date={day}"
     _, source = write_source(root / "f40_sources")
@@ -117,8 +138,10 @@ def test_single_matching_calibration_freezes_scale_and_reuses_verified_stages(tm
     assert len(result["rounds"]) == 1
     assert result["theta40_L"] == result["rounds"][0]["theta40_L_output"]
     assert [row["stage"] for row in result["stages"]] == ["episode", "anchor", "cost", "match_1"]
+    assert len(entries) == 4
     again = calibrate_f40_stages(output_root=tmp_path, dates=[day], revision="rev", dates_sha256="dates", workers=1)
     assert again == result
+    assert len(entries) == 8
 
 
 def test_daily_archive_preserves_source_hash_and_rejects_modified_archive(tmp_path):
