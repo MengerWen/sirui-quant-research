@@ -1,0 +1,21 @@
+{
+  "local_filesystems": {
+    "/": {
+      "available_bytes": 337348972544
+    },
+    "/home/wenjie/src": {
+      "available_bytes": 337348972544
+    },
+    "/tmp": {
+      "available_bytes": 401157586944
+    }
+  },
+  "mount_processes": [
+    {
+      "pid": 5851,
+      "cache_options": []
+    }
+  ],
+  "journal_returncode": 0,
+  "error_categories": {}
+}

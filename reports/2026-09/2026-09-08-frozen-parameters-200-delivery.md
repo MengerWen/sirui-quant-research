@@ -2,6 +2,8 @@
 
 当前状态：200 日采集、episode 门、搜索门和成本尺度已完成，一次匹配已有 79 日完整 receipt。R16 在重票匹配时触及 100 GiB 上限，由 guard 停止，无 OOM。正在降低完整候选图的同时驻留内存后续算，尚未完成正式参数冻结和验收。见 [精确匹配内存记录](2026-09-09-f40-matching-memory-resume.md)、[阶段内存记录](2026-09-09-f40-stage-memory-resume.md)及 [归档缓存记录](2026-09-09-f40-archive-cache-resume.md)。
 
+2026-09-09 07:10 检查：R17 准备与 launcher 已退出，输出 S3FS 写入实测返回 I/O error，正式业务未启动。当前等待存储恢复后重新核验部分复制文件，详见 [存储故障记录](2026-09-09-r17-storage-incident.md)。
+
 当前续算目录为 `/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-43fb858-r17`，业务 revision 为 `43fb8581084683c596ba0a90160ee2c770c5488e`，launcher PID 为 2647725。结果复制核验完成后自动进入正式 resume；心跳 ID `200` 已切换至 R17。F40 使用 4 个 worker、单日并发 1，100 GiB 上限不变。下文 R14 路径及启动身份保留为来源记录。
 
 ## 人工授权与范围

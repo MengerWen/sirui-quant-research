@@ -1,0 +1,44 @@
+{
+  "checked_at": "2026-09-08T23:10:22.471461+00:00",
+  "uptime_seconds": 4717600.62,
+  "boot_id": "6e7a0a2d-6ca7-4900-a4e1-8ea83c429f98",
+  "mount": "/home/wenjie/hdd-store fuse.s3fs",
+  "files": {
+    "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-43fb858-r17/prepare_progress.json": {
+      "bytes": 125,
+      "mtime": 1788907653.773154,
+      "data": {
+        "files": 1100,
+        "total_files": 4631,
+        "bytes": 43196795405,
+        "total_bytes": 110766718583,
+        "elapsed_seconds": 654.9809550829232
+      }
+    },
+    "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-43fb858-r17/prepare.log": {
+      "bytes": 0,
+      "mtime": 1788906993.002019
+    },
+    "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-43fb858-r17/launcher.log": {
+      "bytes": 0,
+      "mtime": 1788907021.0459583
+    },
+    "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-43fb858-r17/launcher.sh": {
+      "bytes": 3563,
+      "mtime": 1788907020.5669422
+    },
+    "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/evidence/SHA256SUMS": {
+      "bytes": 1002993,
+      "mtime": 1788905034.02018
+    },
+    "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/guard_manifest.json": {
+      "bytes": 6208,
+      "mtime": 1788904682.384356
+    }
+  },
+  "write_probe": {
+    "passed": false,
+    "errno": 5,
+    "error": "Input/output error"
+  }
+}
