@@ -401,6 +401,11 @@ def _publish_child_day(
         raise FileExistsError(f"selected day target already exists: {final_root}")
     final_root.parent.mkdir(parents=True, exist_ok=True)
     os.replace(source_root, final_root)
+    evidence_root = output_root / "daily_evidence" / f"date={day}"
+    evidence_root.mkdir(parents=True, exist_ok=False)
+    for source in sorted(scratch_day.glob("scheduler*")):
+        if source.is_file():
+            shutil.copyfile(source, evidence_root / source.name)
     _safe_remove_tree(child_root, allowed_root=output_root)
     _safe_remove_tree(scratch_day, allowed_root=scratch_root)
     return _manifest_row(output_root, day)
@@ -553,6 +558,15 @@ def run(args: argparse.Namespace) -> int:
         expected_sha256=args.expected_dates_sha256,
         expected_count=args.expected_date_count,
     )
+    collection_date = getattr(args, "collection_only_date", None)
+    run_dates = collection_dates(dates, collection_date)
+    if collection_date is not None:
+        from algobench.formal_structural_binding import SELECTED_DATES_SHA256
+        if args.expected_dates_sha256 != SELECTED_DATES_SHA256:
+            raise ValueError("single-day collection requires the authorized date-list SHA-256")
+        for path in (output_root / "daily_supports", output_root / ".day_runs", scratch_root):
+            if path.exists() and any(path.iterdir()):
+                raise ValueError("single-day collection requires fresh output and scratch")
     raw_config = day_runner._load_raw_config(config_path)
     if getattr(args, "reuse_depth_root", None) is not None:
         day_runner.validate_depth_reuse_source(args.reuse_depth_root)
@@ -584,6 +598,8 @@ def run(args: argparse.Namespace) -> int:
             "selected_dates_path": str(dates_path),
             "selected_dates_sha256": args.expected_dates_sha256,
             "selected_dates": list(dates),
+            "collection_only_date": collection_date,
+            "execution_dates": list(run_dates),
             "formal_calendar_date_count_between_bounds": len(calendar),
             "resources": raw_config["structural_calibration"]["resource"],
         },
@@ -592,7 +608,7 @@ def run(args: argparse.Namespace) -> int:
     rows_by_date: dict[str, Mapping[str, object]] = {}
     expected_by_date: dict[str, tuple[dict[str, object], dict[str, object]]] = {}
     reused_dates: list[str] = []
-    for day in dates:
+    for day in run_dates:
         identity, metadata = _expected_day_identity(
             cfg=cfg,
             config_path=config_path,
@@ -635,7 +651,7 @@ def run(args: argparse.Namespace) -> int:
     )
 
     scratch_peak = 0
-    for position, day in enumerate(dates, start=1):
+    for position, day in enumerate(run_dates, start=1):
         if day in rows_by_date:
             continue
         identity, metadata = expected_by_date[day]
@@ -729,6 +745,32 @@ def run(args: argparse.Namespace) -> int:
             flush=True,
         )
 
+    if collection_date is not None:
+        row = _validate_completed_day(output_root=output_root, day=collection_date,
+            expected_identity=expected_by_date[collection_date][0],
+            selected_dates_sha256=args.expected_dates_sha256)
+        if row is None or reused_dates or set(rows_by_date) != {collection_date}:
+            raise RuntimeError("single-day collection publication validation failed")
+        summary = _summarize_run(output_root=output_root, scratch_root=scratch_root,
+            dates=run_dates, revision=args.expected_revision,
+            selected_dates_sha256=args.expected_dates_sha256,
+            wall_seconds=time.perf_counter() - started, reused_dates=())
+        summary.update(calibration_scope="selected_date_collection_only",
+            authorized_date_count=len(dates), scratch_peak_bytes=scratch_peak,
+            excluded_stages=["f40_cross_date_episode_gates", "f40_search_gates",
+                "f40_cost_scale", "f40_exact_matching", "f40_chain_length_scale",
+                "structural_parameter_merge", "runtime_parameter_publication"])
+        atomic_write_json(output_root / "run_summary.json", summary)
+        atomic_write_json(output_root / "business_correctness.json", {
+            "schema_version": "open5m-selected-collection-correctness-v1",
+            "passed": not summary["scratch_orphan_files"],
+            "date": collection_date, "published_day_verified": True,
+            "authorized_date_count": len(dates), "completed_date_count": 1})
+        if summary["scratch_orphan_files"]:
+            raise RuntimeError("single-day collection scratch contains orphan files")
+        _write_progress(path=args.progress_path.resolve(), dates=dates,
+            rows_by_date=rows_by_date, phase="collection_complete")
+        return 0
     if tuple(day for day in dates if day in rows_by_date) != tuple(dates):
         raise RuntimeError("selected-date run ended without all authorized dates")
     manifest = _write_manifest(
@@ -793,6 +835,14 @@ def run(args: argparse.Namespace) -> int:
     return 0
 
 
+def collection_dates(dates: Sequence[str], selected: str | None) -> tuple[str, ...]:
+    if selected is None:
+        return tuple(dates)
+    if len(dates) != 200 or selected not in dates:
+        raise ValueError("collection date must belong to the complete authorized 200-date list")
+    return (selected,)
+
+
 def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
@@ -806,26 +856,34 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--progress-path", type=Path, required=True)
     parser.add_argument("--max-day-attempts", type=int, default=2)
+    parser.add_argument("--collection-only-date", help="Collect one authorized date and stop before cross-date calibration")
     parser.add_argument("--mode", choices=(MODE,), required=True)
     args = parser.parse_args(argv)
     if args.max_day_attempts < 1:
         parser.error("--max-day-attempts must be positive")
+    if args.collection_only_date is not None:
+        from algobench.formal_structural_binding import SELECTED_DATES_SHA256
+        if args.expected_date_count != 200 or args.expected_dates_sha256 != SELECTED_DATES_SHA256:
+            parser.error("single-day collection requires the complete authorized 200-date SHA-256")
     return args
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = parse_args(argv)
     started = time.perf_counter()
-    result = {"schema_version": "open5m-frozen-parameter-delivery-v1", "business_revision": args.expected_revision,
+    collection_only = args.collection_only_date is not None
+    result = {"schema_version": "open5m-selected-collection-result-v1" if collection_only else "open5m-frozen-parameter-delivery-v1", "business_revision": args.expected_revision,
         "passed": False, "selected_date_count": args.expected_date_count}
     try:
         code = run(args)
-        if args.kernel_bundle is not None:
+        if args.kernel_bundle is not None and not collection_only:
             from build_open5m_runtime_parameters import main as build_runtime
             build_runtime(["--kernel-bundle", str(args.kernel_bundle), "--structural-root", str(args.output_root),
                 "--output", str(args.output_root / "runtime_parameters.json")])
-        result.update(passed=code == 0, structural_bundle=str(args.output_root / "calibration_bundle.json"),
-            runtime_parameters=str(args.output_root / "runtime_parameters.json"))
+        result.update(passed=code == 0, collection_only_date=args.collection_only_date)
+        if not collection_only:
+            result.update(structural_bundle=str(args.output_root / "calibration_bundle.json"),
+                runtime_parameters=str(args.output_root / "runtime_parameters.json"))
         return code
     except Exception as exc:
         result.update(error_type=type(exc).__name__, error=str(exc))

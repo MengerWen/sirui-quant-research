@@ -1,0 +1,127 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def runner():
+    spec = importlib.util.spec_from_file_location("collection_test_runner", ROOT / "scripts/run_open5m_selected_date_calibration.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def arguments(tmp_path):
+    return ["--config", str(ROOT / "因子/algobench/configs/formal_real_data_calibration_open5m_selected_200_v3.yaml"),
+        "--dates-file", str(ROOT / "因子/algobench/configs/open5m_calibration_dates_l1_regime_2024_2026q2_v1.txt"),
+        "--expected-dates-sha256", "1ec2a1bfb58b51d02d8b3a707dad761ff56c505201bd85d9abec5f7a0b0cbf39",
+        "--expected-date-count", "200", "--output-root", str(tmp_path / "out"),
+        "--scratch-root", str(tmp_path / "scratch"), "--expected-revision", "a" * 40,
+        "--progress-path", str(tmp_path / "out/progress.json"), "--mode", "selected-date-calibration",
+        "--collection-only-date", "2026-04-22"]
+
+
+def test_collection_uses_authorized_full_list(tmp_path):
+    module = runner()
+    args = module.parse_args(arguments(tmp_path))
+    dates = module.read_selected_dates(args.dates_file,
+        expected_sha256=args.expected_dates_sha256, expected_count=200)
+    assert len(dates) == 200
+    assert module.collection_dates(dates, args.collection_only_date) == ("2026-04-22",)
+    assert module.collection_dates(dates, None) == dates
+    with pytest.raises(ValueError, match="complete authorized"):
+        module.collection_dates(dates, "2026-04-23")
+    with pytest.raises(ValueError, match="complete authorized"):
+        module.collection_dates(("2026-04-22",), "2026-04-22")
+
+
+@pytest.mark.parametrize("flag,value", [("--expected-date-count", "1"), ("--expected-dates-sha256", "f" * 64)])
+def test_collection_cli_enforces_authorization(tmp_path, flag, value):
+    argv = arguments(tmp_path)
+    argv[argv.index(flag) + 1] = value
+    with pytest.raises(SystemExit):
+        runner().parse_args(argv)
+
+
+def test_collection_main_returns_collection_result_with_kernel(tmp_path, monkeypatch):
+    module = runner()
+    called = []
+    monkeypatch.setattr(module, "run", lambda args: called.append(args.collection_only_date) or 0)
+    assert module.main(arguments(tmp_path) + ["--kernel-bundle", "unused-kernel.json"]) == 0
+    assert called == ["2026-04-22"]
+    result = json.loads((tmp_path / "out/result.json").read_text())
+    assert result["schema_version"] == "open5m-selected-collection-result-v1"
+    assert "runtime_parameters" not in result
+    assert not (tmp_path / "out/runtime_parameters.json").exists()
+
+
+def test_collection_stops_after_daily_publication(tmp_path, monkeypatch):
+    module = runner()
+    args = module.parse_args(arguments(tmp_path))
+    seen = []
+    identity = {"business_revision": args.expected_revision}
+    metadata = {"stock_days": 1}
+    monkeypatch.setattr(module.day_runner, "_git_revision", lambda: args.expected_revision)
+    monkeypatch.setattr(module.day_runner, "load_calibration_kernels", lambda path: None)
+    monkeypatch.setattr(module.day_runner, "validate_run_contract", lambda **kw: None)
+    monkeypatch.setattr(module.day_runner, "bind_calibration_dependencies", lambda *a: None)
+    monkeypatch.setattr(module, "_load_context", lambda cfg, dates: (None, dates))
+    monkeypatch.setattr(module, "_expected_day_identity", lambda **kw: (identity, metadata))
+    monkeypatch.setattr(module, "_validate_completed_day", lambda **kw: {"bytes": 1} if seen else None)
+    monkeypatch.setattr(module, "_run_child", lambda **kw: seen.append(kw["day"]))
+    monkeypatch.setattr(module, "_publish_child_day", lambda **kw: {"bytes": 1, "universe_hash": "u"})
+    monkeypatch.setattr(module, "_summarize_run", lambda **kw: {"scratch_orphan_files": []})
+    def forbidden(**kw):
+        pytest.fail("cross-date merge must not run during collection")
+    monkeypatch.setattr(module.result_builder, "build_selected_date_bundle", forbidden)
+    assert module.run(args) == 0
+    assert seen == ["2026-04-22"]
+    progress = json.loads(args.progress_path.read_text())
+    assert progress["phase"] == "collection_complete"
+    assert progress["selected_date_count"] == 200
+    assert progress["completed_date_count"] == 1
+    with pytest.raises(ValueError, match="fresh output"):
+        module.run(args)
+
+
+@pytest.mark.parametrize("wall,passed", [(59.99, True), (60.0, True), (60.000001, False)])
+def test_complete_process_time_gate(tmp_path, monkeypatch, wall, passed):
+    module = runner()
+    spec = importlib.util.spec_from_file_location("collection_builder_test", ROOT / "scripts/build_open5m_selected_collection_result.py")
+    builder = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(builder)
+    args = module.parse_args(arguments(tmp_path))
+    revision = args.expected_revision
+    day = args.collection_only_date
+    identity = dict(business_revision=revision, collection_only_date=day,
+        execution_dates=[day], selected_dates_path=str(args.dates_file),
+        selected_dates_sha256=args.expected_dates_sha256)
+    receipt = dict(business_revision=revision,date=day,universe_hash="u",input_fingerprint="i",
+        calculation_contract_hash="c",config_hash="c",statistics_schema_version="s")
+    ns = round(wall * 1_000_000_000)
+    rows = {
+        "run_identity.json": identity,
+        "run_summary.json": dict(business_revision=revision,calibration_scope="selected_date_collection_only",
+            completed_dates=[day],reused_dates=[],excluded_stages=[],scratch_orphan_files=[]),
+        "business_correctness.json": {"passed":True},
+        "result.json": {"passed":True,"business_revision":revision},
+        "business_timing.json": dict(business_exit_code=0,live_computation_processes_at_end=[],
+            business_wall_seconds=ns/1e9,started_monotonic_ns=0,ended_monotonic_ns=ns),
+        "input_receipt.json":receipt,
+        "manifest.json":{"dates":[day],"selected_date_count":200},
+    }
+    monkeypatch.setattr(builder.selected,"_load_mapping",lambda path,label:rows[path.name])
+    monkeypatch.setattr(builder.selected,"_validate_completed_day",lambda **kw: {})
+    guard=dict(git_revision=revision,exit_code=0,termination_reason=None,memory_max="100G",lock_name="heavy_task",
+        watchdog=dict(enabled=True,triggered=False,timeout_seconds=600,check_interval_seconds=30))
+    monkeypatch.setattr(builder.selected.result_builder,"resolve_guard_report",lambda p:(p,guard))
+    result=builder.build_result(tmp_path,tmp_path/'guard.json',revision)
+    assert result['business_correctness_passed'] is True
+    assert result['performance_passed'] is passed
+    rows['run_summary.json']['reused_dates']=[day]
+    assert builder.build_result(tmp_path,tmp_path/'guard.json',revision)['passed'] is False
