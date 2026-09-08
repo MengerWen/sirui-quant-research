@@ -22,4 +22,16 @@ R14 封存时的 `evidence/hash_validation.txt` 共 4205 项，全部为 OK。�
 
 Windows 回归校验 POSIX 调用的时序和文件内容，不能证明服务器内核实际回收量。缓存驻留的实际改善必须以续算 cgroup 资源记录和最终 guard 结果确认。
 
+## 续算目录与状态
+
+R15：`/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-bfc6aef-r15`；scratch 为 `/home/wenjie/hdd-store/scratch/sirui/frozen-parameters-200-bfc6aef-r15`，JIT 为 `/tmp/sirui-frozen-parameters-200-bfc6aef-r15/numba`。
+
+部署业务 revision 为 `bfc6aef10368350e78471dcd7d2412e0c9a7f068`，部署时本地 HEAD、origin/main 和服务器 HEAD 一致。已确认 GitHub 认证、checkout clean、旧任务及其他 guard 退出。相对 R14 的源码变化仅为 F40 归档缓存处理，其他后续提交为报告和其他任务结果材料，不影响数值路径。
+
+launcher PID 为 1531138，准备进程 PID 为 1522142。准备阶段复制并核验 3975 个结果文件，共 104729377787 字节；2026-09-09 02:06 检查已复制约 11.77 GB。launcher 等待 `reuse_copy_validation.json` 成功后再运行正式入口，等待上限 7200 秒。此时业务尚未开始，不把复制进度计为新增采集。
+
+`prepare.sh`、`prepare.log`、`prepare_progress.json`、`reuse_copy_records.jsonl` 和 `reuse_copy_validation.json` 保存复制证据；launcher、业务日志、progress、guard、result 和最终验收均保存在 R15。R14 的原始封存清单保持，另用 `evidence/handoff_SHA256SUMS` 封存补充交接材料，6 项回验通过。
+
+30 分钟心跳 ID `200` 已切换至 R15，并识别结果准备、正式续算和最终验收三个状态。准备失败或业务失败时保留证据并处理，不重复启动任务。
+
 仍按用户授权的 200 日范围完成定标，60 秒前置门槛已由用户豁免。未增加业务默认值；不运行全时期完整因子计算。
