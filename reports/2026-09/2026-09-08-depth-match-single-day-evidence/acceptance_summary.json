@@ -1,0 +1,434 @@
+{
+  "run_root": "/home/wangly/hdd-store/outputs/sirui/published/open5m-depth-match/20260908T095616Z-single-day-i05-147ab55",
+  "checked_at": "2026-09-08T09:58:20.079841+00:00",
+  "remote_head": "147ab55c38939f3754ced42576c1b82c0b2d60f0",
+  "remote_branch": "main",
+  "remote_status": "",
+  "stocks": 2886,
+  "N": 13165606,
+  "buy_orders": 5964172,
+  "sell_orders": 7201434,
+  "zero_N_codes": [
+    "000959",
+    "002357",
+    "002686",
+    "002718",
+    "301309"
+  ],
+  "coverage": [
+    {
+      "column": "dm01_exact_buy",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2782,
+      "observable_orders": 5964172,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 120127.0
+    },
+    {
+      "column": "dm01_exact_sell",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2820,
+      "observable_orders": 7201434,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 123130.0
+    },
+    {
+      "column": "dm02_confirmed_buy",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2782,
+      "observable_orders": 5964172,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 120038.0
+    },
+    {
+      "column": "dm02_confirmed_sell",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2820,
+      "observable_orders": 7201434,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 123053.0
+    },
+    {
+      "column": "dm03_price_room_buy",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2293,
+      "observable_orders": 5963419,
+      "unknown_orders": 753,
+      "observable_rate": 0.9998737460958537,
+      "numerator_sum": 41989.0
+    },
+    {
+      "column": "dm03_price_room_sell",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2384,
+      "observable_orders": 7200831,
+      "unknown_orders": 603,
+      "observable_rate": 0.9999162666768868,
+      "numerator_sum": 41750.0
+    },
+    {
+      "column": "dm04_price_cap_buy",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2775,
+      "observable_orders": 5963419,
+      "unknown_orders": 753,
+      "observable_rate": 0.9998737460958537,
+      "numerator_sum": 77385.0
+    },
+    {
+      "column": "dm04_price_cap_sell",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2812,
+      "observable_orders": 7200831,
+      "unknown_orders": 603,
+      "observable_rate": 0.9999162666768868,
+      "numerator_sum": 80777.0
+    },
+    {
+      "column": "dm05_lot_floor_buy",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2785,
+      "observable_orders": 5964172,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 121268.0
+    },
+    {
+      "column": "dm05_lot_floor_sell",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2822,
+      "observable_orders": 7201434,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 124299.0
+    },
+    {
+      "column": "dm06_soft_under_buy",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2785,
+      "observable_orders": 5964172,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 120328.78289636683
+    },
+    {
+      "column": "dm06_soft_under_sell",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2824,
+      "observable_orders": 7201434,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 123329.64488434649
+    },
+    {
+      "column": "dm07_fresh_match_buy",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2667,
+      "observable_orders": 5964172,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 22999.0
+    },
+    {
+      "column": "dm07_fresh_match_sell",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2743,
+      "observable_orders": 7201434,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 25602.0
+    },
+    {
+      "column": "dm08_adaptive_repeat_buy",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 1943,
+      "observable_orders": 5964172,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 13158.0
+    },
+    {
+      "column": "dm08_adaptive_repeat_sell",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 1929,
+      "observable_orders": 7201434,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 13593.0
+    },
+    {
+      "column": "dm09_two_level_buy",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 1371,
+      "observable_orders": 5964062,
+      "unknown_orders": 110,
+      "observable_rate": 0.9999815565345869,
+      "numerator_sum": 6478.0
+    },
+    {
+      "column": "dm09_two_level_sell",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 1382,
+      "observable_orders": 7201338,
+      "unknown_orders": 96,
+      "observable_rate": 0.9999866693216934,
+      "numerator_sum": 6403.0
+    },
+    {
+      "column": "dm10_excess_cancel_buy",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 378,
+      "observable_orders": 5963942,
+      "unknown_orders": 230,
+      "observable_rate": 0.9999614363904998,
+      "numerator_sum": 476.0
+    },
+    {
+      "column": "dm10_excess_cancel_sell",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 256,
+      "observable_orders": 7201150,
+      "unknown_orders": 284,
+      "observable_rate": 0.9999605634100097,
+      "numerator_sum": 293.0
+    },
+    {
+      "column": "dm11_recent_buy",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2782,
+      "observable_orders": 5964172,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 30715.14693694318
+    },
+    {
+      "column": "dm11_recent_sell",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2820,
+      "observable_orders": 7201434,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 29984.153390766816
+    },
+    {
+      "column": "dm12_persistent_buy",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2683,
+      "observable_orders": 5964172,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 110316.12623430381
+    },
+    {
+      "column": "dm12_persistent_sell",
+      "finite_stocks": 2881,
+      "nonzero_stocks": 2722,
+      "observable_orders": 7201434,
+      "unknown_orders": 0,
+      "observable_rate": 1.0,
+      "numerator_sum": 112866.96142660778
+    }
+  ],
+  "unknown_reasons": {
+    "dm03_price_room_sell__reason__dependency_unknown": 603,
+    "dm04_price_cap_sell__reason__dependency_unknown": 603,
+    "dm09_two_level_sell__reason__dependency_unknown": 96,
+    "dm10_excess_cancel_buy__reason__remainder_cancel_unknown": 230,
+    "dm09_two_level_buy__reason__dependency_unknown": 110,
+    "dm10_excess_cancel_sell__reason__remainder_cancel_unknown": 284,
+    "dm03_price_room_buy__reason__dependency_unknown": 753,
+    "dm04_price_cap_buy__reason__dependency_unknown": 753
+  },
+  "rounds": [
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/open5m-depth-match/20260908T092114Z-single-day-i01-ed50592",
+      "revision": "ed5059296ed5536aecacd29af8fc2fac5d4b4cd0",
+      "status": "business_failed",
+      "wall": 29.71002872940153,
+      "business_complete": false,
+      "correctness_passed": false,
+      "resource_usage": {
+        "guard_manifest.json": {
+          "average_effective_cores": 4.1533910554216025,
+          "cpu_system_seconds": 6.544852,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 133.657387,
+          "cpu_user_seconds": 127.112535,
+          "io_read_bytes": 2207744,
+          "io_read_operations": 76181,
+          "io_write_bytes": 40297,
+          "io_write_operations": 480799,
+          "memory_current_end_bytes": 232824832,
+          "memory_peak_bytes": 4899446784,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 32.180304049514234
+        }
+      },
+      "seal": {
+        "file_count": 17,
+        "inventory_hash": "6ca714a7b0d48829734f22b0349696fb6cb090cbdc59699c0b99f6e94a8f80e8",
+        "result_hash": "6a1afd3d7c5eab55f5bc53da1ebda3a3d1e9c9b6f7d84f0ba21ddc4d932ba76b",
+        "sealed_at": "2026-09-08T09:22:31.068028+00:00",
+        "status": "business_failed"
+      }
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/open5m-depth-match/20260908T092856Z-single-day-i02-ca250fa",
+      "revision": "ca250fa300796788f19719751f9d902bd088c1d3",
+      "status": "performance_failed",
+      "wall": 44.86516509205103,
+      "business_complete": true,
+      "correctness_passed": true,
+      "resource_usage": {
+        "guard_manifest.json": {
+          "average_effective_cores": 9.403086312329894,
+          "cpu_system_seconds": 13.006594,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 444.556818,
+          "cpu_user_seconds": 431.550224,
+          "io_read_bytes": 0,
+          "io_read_operations": 201401,
+          "io_write_bytes": 5071054,
+          "io_write_operations": 1351615,
+          "memory_current_end_bytes": 234745856,
+          "memory_peak_bytes": 6764396544,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 47.27775575313717
+        }
+      },
+      "seal": {
+        "file_count": 25,
+        "inventory_hash": "990b8670dda64a2dc2f28f6eb1dbc7dcdf42b022815248cb46bd74eb7bb7c7b5",
+        "result_hash": "6f82eb348d7634720388abe61c3d71f0111d80be21f77879474112ae6ae65a3d",
+        "sealed_at": "2026-09-08T09:30:29.797849+00:00",
+        "status": "performance_failed"
+      }
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/open5m-depth-match/20260908T094032Z-single-day-i03-63948f2",
+      "revision": "63948f2220f79f4397242a3928c9926feac88c57",
+      "status": "performance_failed",
+      "wall": 45.11137722991407,
+      "business_complete": true,
+      "correctness_passed": true,
+      "resource_usage": {
+        "guard_manifest.json": {
+          "average_effective_cores": 5.901778030471538,
+          "cpu_system_seconds": 11.344864,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 281.468437,
+          "cpu_user_seconds": 270.123572,
+          "io_read_bytes": 0,
+          "io_read_operations": 280020,
+          "io_write_bytes": 8293534,
+          "io_write_operations": 1801992,
+          "memory_current_end_bytes": 235933696,
+          "memory_peak_bytes": 5112836096,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 47.692142189480364
+        }
+      },
+      "seal": {
+        "file_count": 25,
+        "inventory_hash": "3db09e2504a723da2275738b6528f16c6f568efd4f08117d48808bcd0f51fc0b",
+        "result_hash": "43e495675dd08ee350516266a42a11be0eebf8a0247f7be2d306177a7834b832",
+        "sealed_at": "2026-09-08T09:48:01.987338+00:00",
+        "status": "performance_failed"
+      }
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/open5m-depth-match/20260908T095227Z-single-day-i04-9ad04ab",
+      "revision": "9ad04ab0af0a737c22acaa712be6b31ec56394dd",
+      "status": "performance_failed",
+      "wall": 39.363652602769434,
+      "business_complete": true,
+      "correctness_passed": true,
+      "resource_usage": {
+        "guard_manifest.json": {
+          "average_effective_cores": 3.8801821571676745,
+          "cpu_system_seconds": 11.296049,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 165.613675,
+          "cpu_user_seconds": 154.317627,
+          "io_read_bytes": 0,
+          "io_read_operations": 278803,
+          "io_write_bytes": 8301486,
+          "io_write_operations": 1802240,
+          "memory_current_end_bytes": 233713664,
+          "memory_peak_bytes": 5110472704,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 42.68193303607404
+        }
+      },
+      "seal": {
+        "file_count": 25,
+        "inventory_hash": "ddb5a4534bb901851a94d4309655917998096975f908be7cbb8c75760cf863f9",
+        "result_hash": "38efce3a75b848888dcc151dbc71219f170ce264fbe28d577b89cb2db6aeded4",
+        "sealed_at": "2026-09-08T09:53:55.745955+00:00",
+        "status": "performance_failed"
+      }
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/open5m-depth-match/20260908T095616Z-single-day-i05-147ab55",
+      "revision": "147ab55c38939f3754ced42576c1b82c0b2d60f0",
+      "status": "awaiting_human_approval",
+      "wall": 27.162803734652698,
+      "business_complete": true,
+      "correctness_passed": true,
+      "resource_usage": {
+        "guard_manifest.json": {
+          "average_effective_cores": 4.707608032307629,
+          "cpu_system_seconds": 10.28469,
+          "cpu_throttled_seconds": 0.0,
+          "cpu_usage_seconds": 142.075614,
+          "cpu_user_seconds": 131.790925,
+          "io_read_bytes": 0,
+          "io_read_operations": 322833,
+          "io_write_bytes": 5532375,
+          "io_write_operations": 1322555,
+          "memory_current_end_bytes": 235958272,
+          "memory_peak_bytes": 7019532288,
+          "swap_peak_bytes": 0,
+          "wall_seconds": 30.180000761523843
+        }
+      },
+      "seal": {
+        "file_count": 25,
+        "inventory_hash": "b24065eaec418a77b088e26dd400c9a0857e2ee15b777f884820ee32e0eb8db2",
+        "result_hash": "90d12811f3ce5dd9f34d67735ed2244aca070dc1a5c2458c4c487b20dbae88b6",
+        "sealed_at": "2026-09-08T09:57:24.378678+00:00",
+        "status": "awaiting_human_approval"
+      }
+    }
+  ],
+  "local_copied_files_verified": [
+    "DM_RESULT.json",
+    "PERFORMANCE_COMPARISON.json",
+    "PERFORMANCE_GATE.json",
+    "cache_artifact_hashes.json",
+    "cache_identity.json",
+    "config.json",
+    "formal.log",
+    "guard_finalized.json",
+    "guard_manifest.json",
+    "launcher.log",
+    "launcher.pid",
+    "launcher.sh",
+    "launcher_contract.json",
+    "launcher_exit_code.txt",
+    "orphan_inventory.json",
+    "panel/days/2026-04-01/COMPLETE.json",
+    "panel/days/2026-04-01/diagnostics.parquet",
+    "panel/days/2026-04-01/factors.parquet",
+    "panel/days/2026-04-01/manifest.json",
+    "panel/days/2026-04-01/telemetry.json",
+    "panel/run_manifest.json",
+    "progress_final.json",
+    "registry.json",
+    "storage.txt"
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "approval_status": "awaiting_human_approval",
+  "business_complete": true,
+  "checked_at": "2026-09-08T09:57:23.967778+00:00",
+  "checkout_clean": true,
+  "correctness_passed": true,
+  "cross_account_sync": "not_requested",
+  "gate": {
+    "approval_status": "awaiting_human_approval",
+    "business_complete": true,
+    "config_hash": "ef5020fda92c7febfe055025662dadd8559cf0d5f40bfcfedb69525fb7dc952e",
+    "correctness_passed": true,
+    "created_at": "2026-09-08T09:56:51.254373+00:00",
+    "date": "2026-04-01",
+    "panel_command_wall_seconds": 27.162803734652698,
+    "panel_manifest_hash": "ee772a39b9d59fad5bda76888456c32c08a16e7ef07f4018e8bc173d8e88989a",
+    "performance_passed": true,
+    "registry_hash": "ea355191f1bfc677fab7191df8f01d3c2a9534c0acd414e6b988dd797144819d",
+    "resource_hash": "4b6ee57f99378561a5978e28e9dc306658891914396f0d66ba54d6042d49e019",
+    "revision": "147ab55c38939f3754ced42576c1b82c0b2d60f0",
+    "runner_exit_code": 0,
+    "runtime": {
+      "memory_max": "100G",
+      "parser_backend": "pyarrow",
+      "parser_threads_per_query": 1,
+      "prefetch_queue_batches": 2,
+      "replay_batch_codes": 32,
+      "replay_workers": 16,
+      "stream_query_shards_by_table": {
+        "cancel": 1,
+        "order": 4,
+        "trade": 3
+      },
+      "table_parallelism": 3,
+      "watchdog_check_interval_seconds": 30,
+      "watchdog_timeout_seconds": 900,
+      "worker_internal_threads": 1
+    },
+    "schema_version": "depth-match-performance-gate-v1",
+    "status": "awaiting_human_approval",
+    "validation_error": null,
+    "wall_seconds_limit": 30.0
+  },
+  "guard_checks": {
+    "guard_manifest.json": true
+  },
+  "launcher_exit_code": 0,
+  "launcher_exited": true,
+  "paths": {
+    "APPROVAL_RECORD": "",
+    "CONFIG": "/home/wangly/src/sirui-quant-research/因子/algobench/configs/open5m_depth_match_2024_2026q2_v1.yaml",
+    "EXPECTED_REVISION": "147ab55c38939f3754ced42576c1b82c0b2d60f0",
+    "GATE": "",
+    "HOT_ROOT": "/tmp/sirui-wangly/open5m-depth-match/20260908T095616Z-single-day-i05-147ab55",
+    "MODE": "single-day",
+    "PREVIOUS_RUN": "/home/wangly/hdd-store/outputs/sirui/published/open5m-depth-match/20260908T095227Z-single-day-i04-9ad04ab",
+    "RUN_ROOT": "/home/wangly/hdd-store/outputs/sirui/published/open5m-depth-match/20260908T095616Z-single-day-i05-147ab55",
+    "SCRATCH_ROOT": "/home/wangly/hdd-store/scratch/sirui/open5m-depth-match/20260908T095616Z-single-day-i05-147ab55"
+  },
+  "performance_passed": true,
+  "resource_usage": {
+    "guard_manifest.json": {
+      "average_effective_cores": 4.707608032307629,
+      "cpu_system_seconds": 10.28469,
+      "cpu_throttled_seconds": 0.0,
+      "cpu_usage_seconds": 142.075614,
+      "cpu_user_seconds": 131.790925,
+      "io_read_bytes": 0,
+      "io_read_operations": 322833,
+      "io_write_bytes": 5532375,
+      "io_write_operations": 1322555,
+      "memory_current_end_bytes": 235958272,
+      "memory_peak_bytes": 7019532288,
+      "swap_peak_bytes": 0,
+      "wall_seconds": 30.180000761523843
+    }
+  },
+  "revision": "147ab55c38939f3754ced42576c1b82c0b2d60f0",
+  "schema_version": "depth-match-result-v1",
+  "status": "awaiting_human_approval",
+  "validation_error": null
+}

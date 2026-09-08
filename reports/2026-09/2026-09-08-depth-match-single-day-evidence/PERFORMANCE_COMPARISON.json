@@ -1,0 +1,243 @@
+{
+  "comparison": "across revisions",
+  "numerical_comparison": {
+    "atol": 1e-14,
+    "counts_exact": true,
+    "input_file_hashes": {
+      "/home/wangly/hdd-store/outputs/sirui/published/open5m-depth-match/20260908T095227Z-single-day-i04-9ad04ab/panel/days/2026-04-01/diagnostics.parquet": "a34202c33e24cfba6c8eced8300ee161b65037cf80a954cd0857606fb20c324c",
+      "/home/wangly/hdd-store/outputs/sirui/published/open5m-depth-match/20260908T095227Z-single-day-i04-9ad04ab/panel/days/2026-04-01/factors.parquet": "2a433cc7584db21b526f0e833d31401f7c29acd6b347f50653cebaaa69f2cff3",
+      "/home/wangly/hdd-store/outputs/sirui/published/open5m-depth-match/20260908T095616Z-single-day-i05-147ab55/panel/days/2026-04-01/diagnostics.parquet": "a34202c33e24cfba6c8eced8300ee161b65037cf80a954cd0857606fb20c324c",
+      "/home/wangly/hdd-store/outputs/sirui/published/open5m-depth-match/20260908T095616Z-single-day-i05-147ab55/panel/days/2026-04-01/factors.parquet": "2a433cc7584db21b526f0e833d31401f7c29acd6b347f50653cebaaa69f2cff3"
+    },
+    "max_absolute_difference": 0.0,
+    "passed": true,
+    "rtol": 1e-12,
+    "runtime_after": {
+      "memory_max": "100G",
+      "parser_backend": "pyarrow",
+      "parser_threads_per_query": 1,
+      "prefetch_queue_batches": 2,
+      "replay_batch_codes": 32,
+      "replay_workers": 16,
+      "stream_query_shards_by_table": {
+        "cancel": 1,
+        "order": 4,
+        "trade": 3
+      },
+      "table_parallelism": 3,
+      "watchdog_check_interval_seconds": 30,
+      "watchdog_timeout_seconds": 900,
+      "worker_internal_threads": 1
+    },
+    "runtime_before": {
+      "memory_max": "100G",
+      "parser_backend": "pyarrow",
+      "parser_threads_per_query": 1,
+      "prefetch_queue_batches": 2,
+      "replay_batch_codes": 32,
+      "replay_workers": 16,
+      "stream_query_shards_by_table": {
+        "cancel": 1,
+        "order": 4,
+        "trade": 3
+      },
+      "table_parallelism": 3,
+      "watchdog_check_interval_seconds": 30,
+      "watchdog_timeout_seconds": 900,
+      "worker_internal_threads": 1
+    },
+    "ties_exact": true
+  },
+  "rounds": [
+    {
+      "approval_status": "not_eligible",
+      "business_complete": false,
+      "config_hash": "13038afaadbf229053e2c43782971bf8aba47a9efadaa337d47f113c685458f0",
+      "correctness_passed": false,
+      "created_at": "2026-09-08T09:21:51.735505+00:00",
+      "date": "2026-04-01",
+      "panel_command_wall_seconds": 29.71002872940153,
+      "panel_manifest_hash": null,
+      "performance_passed": false,
+      "registry_hash": "ea355191f1bfc677fab7191df8f01d3c2a9534c0acd414e6b988dd797144819d",
+      "resource_hash": "8e07811828ec3d223186306efc654d9c56391efb050e98c79cfd42f8692b9c6e",
+      "revision": "ed5059296ed5536aecacd29af8fc2fac5d4b4cd0",
+      "runner_exit_code": 1,
+      "runtime": {
+        "memory_max": "100G",
+        "parser_backend": "pyarrow",
+        "parser_threads_per_query": 1,
+        "prefetch_queue_batches": 2,
+        "replay_batch_codes": 32,
+        "replay_workers": 16,
+        "stream_query_shards_by_table": {
+          "cancel": 1,
+          "order": 2,
+          "trade": 2
+        },
+        "table_parallelism": 3,
+        "watchdog_check_interval_seconds": 30,
+        "watchdog_timeout_seconds": 900,
+        "worker_internal_threads": 1
+      },
+      "schema_version": "depth-match-performance-gate-v1",
+      "status": "business_failed",
+      "validation_error": null,
+      "wall_seconds_limit": 30.0
+    },
+    {
+      "approval_status": "not_eligible",
+      "business_complete": true,
+      "config_hash": "13038afaadbf229053e2c43782971bf8aba47a9efadaa337d47f113c685458f0",
+      "correctness_passed": true,
+      "created_at": "2026-09-08T09:29:48.559179+00:00",
+      "date": "2026-04-01",
+      "panel_command_wall_seconds": 44.86516509205103,
+      "panel_manifest_hash": "e5b56ea3427e5da6c91d206b858fe7e2bfedd88af28c28bbce48025d739b52c3",
+      "performance_passed": false,
+      "registry_hash": "ea355191f1bfc677fab7191df8f01d3c2a9534c0acd414e6b988dd797144819d",
+      "resource_hash": "8e07811828ec3d223186306efc654d9c56391efb050e98c79cfd42f8692b9c6e",
+      "revision": "ca250fa300796788f19719751f9d902bd088c1d3",
+      "runner_exit_code": 0,
+      "runtime": {
+        "memory_max": "100G",
+        "parser_backend": "pyarrow",
+        "parser_threads_per_query": 1,
+        "prefetch_queue_batches": 2,
+        "replay_batch_codes": 32,
+        "replay_workers": 16,
+        "stream_query_shards_by_table": {
+          "cancel": 1,
+          "order": 2,
+          "trade": 2
+        },
+        "table_parallelism": 3,
+        "watchdog_check_interval_seconds": 30,
+        "watchdog_timeout_seconds": 900,
+        "worker_internal_threads": 1
+      },
+      "schema_version": "depth-match-performance-gate-v1",
+      "status": "performance_failed",
+      "validation_error": null,
+      "wall_seconds_limit": 30.0
+    },
+    {
+      "approval_status": "not_eligible",
+      "business_complete": true,
+      "config_hash": "13038afaadbf229053e2c43782971bf8aba47a9efadaa337d47f113c685458f0",
+      "correctness_passed": true,
+      "created_at": "2026-09-08T09:41:24.577730+00:00",
+      "date": "2026-04-01",
+      "panel_command_wall_seconds": 45.11137722991407,
+      "panel_manifest_hash": "60b7da44a84b9dc39674aa6bce51b534d448139abd565266de057dc87b6ed8d1",
+      "performance_passed": false,
+      "registry_hash": "ea355191f1bfc677fab7191df8f01d3c2a9534c0acd414e6b988dd797144819d",
+      "resource_hash": "8e07811828ec3d223186306efc654d9c56391efb050e98c79cfd42f8692b9c6e",
+      "revision": "63948f2220f79f4397242a3928c9926feac88c57",
+      "runner_exit_code": 0,
+      "runtime": {
+        "memory_max": "100G",
+        "parser_backend": "pyarrow",
+        "parser_threads_per_query": 1,
+        "prefetch_queue_batches": 2,
+        "replay_batch_codes": 32,
+        "replay_workers": 16,
+        "stream_query_shards_by_table": {
+          "cancel": 1,
+          "order": 2,
+          "trade": 2
+        },
+        "table_parallelism": 3,
+        "watchdog_check_interval_seconds": 30,
+        "watchdog_timeout_seconds": 900,
+        "worker_internal_threads": 1
+      },
+      "schema_version": "depth-match-performance-gate-v1",
+      "status": "performance_failed",
+      "validation_error": null,
+      "wall_seconds_limit": 30.0
+    },
+    {
+      "approval_status": "not_eligible",
+      "business_complete": true,
+      "config_hash": "ef5020fda92c7febfe055025662dadd8559cf0d5f40bfcfedb69525fb7dc952e",
+      "correctness_passed": true,
+      "created_at": "2026-09-08T09:53:13.544920+00:00",
+      "date": "2026-04-01",
+      "panel_command_wall_seconds": 39.363652602769434,
+      "panel_manifest_hash": "1d2c3852e7a941b7ce20ec98bfb30bb0b562b24ace3ca22d3315c51b17c3cf26",
+      "performance_passed": false,
+      "registry_hash": "ea355191f1bfc677fab7191df8f01d3c2a9534c0acd414e6b988dd797144819d",
+      "resource_hash": "4b6ee57f99378561a5978e28e9dc306658891914396f0d66ba54d6042d49e019",
+      "revision": "9ad04ab0af0a737c22acaa712be6b31ec56394dd",
+      "runner_exit_code": 0,
+      "runtime": {
+        "memory_max": "100G",
+        "parser_backend": "pyarrow",
+        "parser_threads_per_query": 1,
+        "prefetch_queue_batches": 2,
+        "replay_batch_codes": 32,
+        "replay_workers": 16,
+        "stream_query_shards_by_table": {
+          "cancel": 1,
+          "order": 4,
+          "trade": 3
+        },
+        "table_parallelism": 3,
+        "watchdog_check_interval_seconds": 30,
+        "watchdog_timeout_seconds": 900,
+        "worker_internal_threads": 1
+      },
+      "schema_version": "depth-match-performance-gate-v1",
+      "status": "performance_failed",
+      "validation_error": null,
+      "wall_seconds_limit": 30.0
+    },
+    {
+      "approval_status": "awaiting_human_approval",
+      "business_complete": true,
+      "config_hash": "ef5020fda92c7febfe055025662dadd8559cf0d5f40bfcfedb69525fb7dc952e",
+      "correctness_passed": true,
+      "created_at": "2026-09-08T09:56:51.254373+00:00",
+      "date": "2026-04-01",
+      "panel_command_wall_seconds": 27.162803734652698,
+      "panel_manifest_hash": "ee772a39b9d59fad5bda76888456c32c08a16e7ef07f4018e8bc173d8e88989a",
+      "performance_passed": true,
+      "registry_hash": "ea355191f1bfc677fab7191df8f01d3c2a9534c0acd414e6b988dd797144819d",
+      "resource_hash": "4b6ee57f99378561a5978e28e9dc306658891914396f0d66ba54d6042d49e019",
+      "revision": "147ab55c38939f3754ced42576c1b82c0b2d60f0",
+      "runner_exit_code": 0,
+      "runtime": {
+        "memory_max": "100G",
+        "parser_backend": "pyarrow",
+        "parser_threads_per_query": 1,
+        "prefetch_queue_batches": 2,
+        "replay_batch_codes": 32,
+        "replay_workers": 16,
+        "stream_query_shards_by_table": {
+          "cancel": 1,
+          "order": 4,
+          "trade": 3
+        },
+        "table_parallelism": 3,
+        "watchdog_check_interval_seconds": 30,
+        "watchdog_timeout_seconds": 900,
+        "worker_internal_threads": 1
+      },
+      "schema_version": "depth-match-performance-gate-v1",
+      "status": "awaiting_human_approval",
+      "validation_error": null,
+      "wall_seconds_limit": 30.0
+    }
+  ],
+  "same_config": true,
+  "same_resources": true,
+  "source_result_hash": "38efce3a75b848888dcc151dbc71219f170ce264fbe28d577b89cb2db6aeded4",
+  "timing_baseline_eligible": [
+    false,
+    true,
+    true,
+    true,
+    true
+  ]
+}

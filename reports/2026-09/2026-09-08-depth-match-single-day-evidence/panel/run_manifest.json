@@ -1,0 +1,44 @@
+{
+  "benchmark": true,
+  "columns": [
+    "dm01_exact_buy",
+    "dm01_exact_sell",
+    "dm02_confirmed_buy",
+    "dm02_confirmed_sell",
+    "dm03_price_room_buy",
+    "dm03_price_room_sell",
+    "dm04_price_cap_buy",
+    "dm04_price_cap_sell",
+    "dm05_lot_floor_buy",
+    "dm05_lot_floor_sell",
+    "dm06_soft_under_buy",
+    "dm06_soft_under_sell",
+    "dm07_fresh_match_buy",
+    "dm07_fresh_match_sell",
+    "dm08_adaptive_repeat_buy",
+    "dm08_adaptive_repeat_sell",
+    "dm09_two_level_buy",
+    "dm09_two_level_sell",
+    "dm10_excess_cancel_buy",
+    "dm10_excess_cancel_sell",
+    "dm11_recent_buy",
+    "dm11_recent_sell",
+    "dm12_persistent_buy",
+    "dm12_persistent_sell"
+  ],
+  "completed_at": "2026-09-08T09:56:50.563895+00:00",
+  "config_hash": "ef5020fda92c7febfe055025662dadd8559cf0d5f40bfcfedb69525fb7dc952e",
+  "dates": [
+    "2026-04-01"
+  ],
+  "dates_hash": "1fa26bb5421cdddd3266961460148e04a399b6982447b42a75fb0c076277a127",
+  "day_manifests": {
+    "2026-04-01": "04ef6b45f6794a37fc3df128b840f3275751ee278da80d9cdf13cf8859052822"
+  },
+  "full_history": false,
+  "panel_internal_wall_seconds": 24.30640330724418,
+  "registry_hash": "ea355191f1bfc677fab7191df8f01d3c2a9534c0acd414e6b988dd797144819d",
+  "resource_hash": "4b6ee57f99378561a5978e28e9dc306658891914396f0d66ba54d6042d49e019",
+  "revision": "147ab55c38939f3754ced42576c1b82c0b2d60f0",
+  "status": "complete"
+}
