@@ -24,21 +24,10 @@ def _ns(values):
     return pd.to_datetime(values, errors="coerce").to_numpy(dtype="datetime64[ns]").astype(np.int64)
 
 
-class BboResponseCollector:
-    """Consume every eligible residual/no-price pair before local-best pruning.
+class BboResponseInputs:
+    """Common event axis and per-batch order projections for own/opp responses."""
 
-    Calibration retains one maximum per real event and response side. Scoring
-    retains event/replacement edges above the common frozen penalty; neither
-    mode retains the raw pair stream.
-    """
-
-    def __init__(self, artifacts, params, *, support_only=False):
-        self.params = params
-        self.support_only = support_only
-        self.own = params.registered_logic == "best_quote_response_own_bbo"
-        if params.registered_logic not in {"best_quote_response_own_bbo", "best_quote_response_opposite_bbo"}:
-            raise ValueError("unknown BBO response specification")
-        self.penalty = float(params.lambda42)
+    def __init__(self, artifacts):
         self.orders = artifacts.lifecycle.set_index("order_id", drop=False)
         rows = artifacts.event_prestate.sort_values(["event_pos", "seq"], kind="stable").drop_duplicates(["channel_no", "seq"])
         before, after = rows.iloc[:-1], rows.iloc[1:]
@@ -54,18 +43,20 @@ class BboResponseCollector:
         self.bid_changed = db[single] != 0
         self.delta = np.where(self.bid_changed, db[single], da[single])
         self.strength = -np.expm1(-np.abs(self.delta) / (self.ask - self.bid))
-        self.best = np.zeros((2, len(self.ts)))
-        self.edges = pd.DataFrame()
-        self._edge_runs = []
-        self.positive_count = 0
-        self.rejected_count = 0
-        self.elapsed = 0.0
         self.event_count = len(before)
+        self._cached_batch = None
+        self._cached_profile = None
+        self._cached_projection = None
 
-    def consume(self, arrays):
-        started = time.perf_counter()
-        if not len(self.ts) or arrays.num_rows == 0:
-            return
+    def clear_batch(self):
+        self._cached_batch = None
+        self._cached_profile = None
+        self._cached_projection = None
+
+    def prepare_pairs(self, arrays, params):
+        profile = (params.c_price, params.c_quantity_reduction)
+        if arrays is self._cached_batch and profile == self._cached_profile:
+            return self._cached_projection
         a = arrays.array
         scores = np.asarray(a("edge_score"), dtype=float)
         old_id, new_id = np.asarray(a("cancel_order_id"), dtype=np.int64), np.asarray(a("replacement_order_id"), dtype=np.int64)
@@ -85,12 +76,12 @@ class BboResponseCollector:
         new_seq = np.asarray(a("replacement_submit_seq"), dtype=np.int64)[positions]
         action_ts, action_seq = np.minimum(cancel_ts, new_ts), np.minimum(cancel_seq, new_seq)
         directed = np.asarray(a("directed_price_change_ticks"), dtype=float)[positions]
-        aggressive = -np.expm1(-np.maximum(directed, 0) / self.params.c_price)
+        aggressive = -np.expm1(-np.maximum(directed, 0) / params.c_price)
         from .formal_response_engine import response_retreat_profile_array
         retreat = response_retreat_profile_array(directed_price_change=directed,
             cancel_remaining_before=np.asarray(a("cancel_remaining_before"))[positions],
             replacement_submit_qty=np.asarray(a("replacement_submit_qty"))[positions],
-            c_price=self.params.c_price, c_quantity_reduction=self.params.c_quantity_reduction)
+            c_price=params.c_price, c_quantity_reduction=params.c_quantity_reduction)
         starts = np.searchsorted(self.ts, action_ts - 3_110_000_000, side="left")
         stops = np.searchsorted(self.ts, action_ts, side="right")
         # A response can only explain an event during the old order's lifetime.
@@ -102,6 +93,45 @@ class BboResponseCollector:
             terminal_stop = np.searchsorted(self.seq, np.where(np.isfinite(terminal_seq), terminal_seq, np.inf), side="right")
             stops = np.minimum(stops, terminal_stop)
         stops = np.maximum(starts, stops)
+        projection = {name: value for name, value in locals().items() if name in ('scores', 'old_id', 'new_id', 'positions', 'submit_seq', 'submit_ts', 'terminal_ts', 'terminal_seq', 'old_price', 'is_limit', 'buy', 'cancel_ts', 'new_ts', 'cancel_seq', 'new_seq', 'action_ts', 'action_seq', 'directed', 'aggressive', 'retreat', 'starts', 'stops')}
+        self._cached_batch, self._cached_profile, self._cached_projection = arrays, profile, projection
+        return projection
+
+
+class BboResponseCollector:
+    """Consume every eligible residual/no-price pair before local-best pruning.
+
+    Calibration retains one maximum per real event and response side. Scoring
+    retains event/replacement edges above the common frozen penalty; neither
+    mode retains the raw pair stream.
+    """
+
+    def __init__(self, artifacts, params, *, support_only=False, inputs=None):
+        self.params = params
+        self.support_only = support_only
+        self.own = params.registered_logic == "best_quote_response_own_bbo"
+        if params.registered_logic not in {"best_quote_response_own_bbo", "best_quote_response_opposite_bbo"}:
+            raise ValueError("unknown BBO response specification")
+        self.penalty = float(params.lambda42)
+        self.inputs = inputs if inputs is not None else BboResponseInputs(artifacts)
+        self._owns_inputs = inputs is None
+        for name in ("orders", "ts", "seq", "seq_monotonic", "bid", "ask", "bid_changed", "delta", "strength", "event_count"):
+            setattr(self, name, getattr(self.inputs, name))
+        self.best = np.zeros((2, len(self.ts)))
+        self.edges = pd.DataFrame()
+        self._edge_runs = []
+        self.positive_count = 0
+        self.rejected_count = 0
+        self.elapsed = 0.0
+
+    def consume(self, arrays):
+        started = time.perf_counter()
+        if not len(self.ts) or arrays.num_rows == 0:
+            return
+        prepared = self.inputs.prepare_pairs(arrays, self.params)
+        if prepared is None:
+            return
+        scores, old_id, new_id, positions, submit_seq, submit_ts, terminal_ts, terminal_seq, old_price, is_limit, buy, cancel_ts, new_ts, cancel_seq, new_seq, action_ts, action_seq, directed, aggressive, retreat, starts, stops = (prepared[name] for name in ('scores', 'old_id', 'new_id', 'positions', 'submit_seq', 'submit_ts', 'terminal_ts', 'terminal_seq', 'old_price', 'is_limit', 'buy', 'cancel_ts', 'new_ts', 'cancel_seq', 'new_seq', 'action_ts', 'action_seq', 'directed', 'aggressive', 'retreat', 'starts', 'stops'))
         pieces = []
         for edge, event in _ragged_window_pairs(starts, stops):
             is_own = self.bid_changed[event] == buy[edge]
@@ -138,6 +168,8 @@ class BboResponseCollector:
                 "replacement_submit_ts": new_ts[edge], "replacement_submit_seq": new_seq[edge], "edge_score": response}))
         if pieces:
             self._append_edges(self._compact(pd.concat(pieces, ignore_index=True)))
+        if self._owns_inputs:
+            self.inputs.clear_batch()
         self.elapsed += time.perf_counter() - started
 
     def _append_edges(self, run):

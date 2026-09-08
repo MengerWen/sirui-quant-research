@@ -11,7 +11,7 @@ from scipy.stats import kurtosis
 from .formal_contexts import WindowStateResult
 from .formal_open5m_observation import (
     MIN_MOMENT_CHANGES, MIN_PATH_COVERAGE, MOMENT_VARIANCE_FLOOR,
-    build_open5m_grid, causal_quote_rows, quote_microprice_spread,
+    grid_from_causal_quote_rows, causal_quote_rows, quote_microprice_spread,
 )
 
 
@@ -39,7 +39,7 @@ def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bi
             values[positions[token]], coverage[positions[token]] = value, True
 
     rows = causal_quote_rows(event_prestate)
-    grid = build_open5m_grid(rows, raw_units_per_tick=raw_units_per_tick)
+    grid = grid_from_causal_quote_rows(rows, raw_units_per_tick=raw_units_per_tick)
     if rows.empty or not len(grid.timestamps_ns):
         return WindowStateResult(ids, values, coverage, telemetry)
     times = pd.to_datetime(rows.ts).to_numpy(dtype="datetime64[ns]").astype(np.int64)

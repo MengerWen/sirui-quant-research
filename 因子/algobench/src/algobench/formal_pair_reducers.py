@@ -1885,6 +1885,7 @@ class PairReducerSink:
             for spec in plan.transform_specs
         }
         self._bbo_collectors = {}
+        self._bbo_inputs = None
         self.result: PairReductionResult | None = None
 
     def set_telemetry_enabled(self, enabled: bool) -> None:
@@ -1960,8 +1961,9 @@ class PairReducerSink:
             for reducer in self.groups.values():
                 reducer.bind_context(context)
 
-        from .formal_bbo_matching import BboResponseCollector
-        self._bbo_collectors = {spec: BboResponseCollector(artifacts, spec.params, support_only=self.plan.bbo_support_only) for spec in self.plan.bbo_specs}
+        from .formal_bbo_matching import BboResponseCollector, BboResponseInputs
+        self._bbo_inputs = BboResponseInputs(artifacts) if self.plan.bbo_specs else None
+        self._bbo_collectors = {spec: BboResponseCollector(artifacts, spec.params, support_only=self.plan.bbo_support_only, inputs=self._bbo_inputs) for spec in self.plan.bbo_specs}
         projection_started = time.perf_counter()
         projection_workspace = ScoringWorkspace()
         with projection_workspace.activate():
@@ -2109,6 +2111,8 @@ class PairReducerSink:
             )
         for spec, collector in self._bbo_collectors.items():
             collector.consume(scored_arrays_by_signature[spec.signature])
+        if self._bbo_inputs is not None:
+            self._bbo_inputs.clear_batch()
         frame_signatures: set[PairScoreSignature] = set()
         frame_signatures.update(
             signature

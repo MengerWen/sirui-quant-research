@@ -682,9 +682,7 @@ def bind_calibration_dependencies(identity, kernel_path=None, reuse_root=None):
     return identity
 
 
-def reuse_depth_day_supports(pack, root):
-    """Reuse audited depth observations without replaying their collectors."""
-    from build_open5m_selected_date_calibration_result import _selected_runs
+def validate_depth_reuse_source(root):
     root = Path(root).resolve()
     bundle_path = root / "calibration_bundle.json"
     bundle = json.loads(bundle_path.read_text(encoding="utf-8"))
@@ -692,8 +690,20 @@ def reuse_depth_day_supports(pack, root):
     from algobench.formal_structural_binding import SELECTED_DATES_SHA256
     if acceptance.get("passed") is not True or bundle.get("selected_dates_sha256") != SELECTED_DATES_SHA256:
         raise ValueError("depth reuse requires the accepted authorized 200-date source")
-    if bundle.get("numerical_kernel_revision") != "f983496e0f60ae4045495ee386692ae54a0fae06":
+    numerical_revision = bundle.get("numerical_kernel_revision", bundle.get("r29_numerical_kernel_revision"))
+    if numerical_revision != "f983496e0f60ae4045495ee386692ae54a0fae06":
         raise ValueError("depth source observation implementation has not been audited")
+    if acceptance.get("bundle_sha256") != _sha256_file(bundle_path):
+        raise ValueError("depth source accepted bundle hash mismatch")
+    return bundle, numerical_revision
+
+
+def reuse_depth_day_supports(pack, root):
+    """Reuse audited depth observations without replaying their collectors."""
+    from build_open5m_selected_date_calibration_result import _selected_runs
+    root = Path(root).resolve()
+    bundle_path = root / "calibration_bundle.json"
+    bundle, numerical_revision = validate_depth_reuse_source(root)
     manifest_path = root / "daily_supports/manifest.json"
     if bundle["daily_manifest_sha256"] != _sha256_file(manifest_path):
         raise ValueError("depth source manifest hash mismatch")
@@ -717,7 +727,7 @@ def reuse_depth_day_supports(pack, root):
         pack["stock_supports"][name] = {group: run for kind, group, run in runs if kind == "stock"}
         pack["coverage"][name] = old["coverage"][name]
     pack["reused_supports"] = {"support_ids": list(GROUPED_SUPPORT_IDS), "source_revision": old["business_revision"],
-        "source_numerical_revision": bundle["numerical_kernel_revision"], "source_path": str(source_path),
+        "source_numerical_revision": numerical_revision, "source_path": str(source_path),
         "source_sha256": entry["sha256"], "bundle_sha256": _sha256_file(bundle_path),
         "observation_contract": "causal_prestate_positive_depth_equal_stock_day_v1"}
 
@@ -790,6 +800,8 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     metadata_by_code = _metadata(universe)
     parameters, kernel_identity = load_calibration_kernels(getattr(args, "kernel_bundle", None))
     reuse_root = getattr(args, "reuse_depth_root", None)
+    if reuse_root is not None:
+        validate_depth_reuse_source(reuse_root)
     if section.get("frozen_kernel_required") and kernel_identity is None:
         raise ValueError("selected-date calibration requires an explicit frozen kernel bundle")
     scheduler.register(

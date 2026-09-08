@@ -59,9 +59,13 @@ def quote_microprice_spread(frame: pd.DataFrame) -> tuple[np.ndarray, np.ndarray
 
 
 def build_open5m_grid(frame: pd.DataFrame, *, raw_units_per_tick: float = 1.0) -> Open5mGrid:
+    return grid_from_causal_quote_rows(causal_quote_rows(frame), raw_units_per_tick=raw_units_per_tick)
+
+
+def grid_from_causal_quote_rows(rows: pd.DataFrame, *, raw_units_per_tick: float = 1.0) -> Open5mGrid:
+    """Build a grid from rows already normalized by causal_quote_rows."""
     if not np.isfinite(raw_units_per_tick) or raw_units_per_tick <= 0:
         raise ValueError("raw_units_per_tick must be positive and finite")
-    rows = causal_quote_rows(frame)
     timestamps = pd.DatetimeIndex(pd.to_datetime(rows.get("ts", pd.Series(dtype="datetime64[ns]")), errors="coerce"))
     present = ~timestamps.isna()
     if not np.any(present):

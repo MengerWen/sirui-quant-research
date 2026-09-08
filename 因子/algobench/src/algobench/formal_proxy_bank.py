@@ -500,9 +500,11 @@ def build_formal_proxy_bank(
         ax = np.where(order_contexts.coverage & mechanisms.observable[:, None], ax, 0.0)
     # A window state is constant over orders; its directional mean factorizes.
     az = mechanisms.union[:, None] if raw_bank else mechanisms.union[:, None] * window_states.values[None, :]
+    sorted_families = np.sort(mechanisms.family_values, axis=1)[:, ::-1]
+    consensus_orders = np.column_stack((mechanisms.union, np.mean(mechanisms.family_values, axis=1), sorted_families[:, 1:3])) if raw_bank else np.empty((len(formal_matrix), 0))
     joint_projection = reduce_count_directional_matrix(
         aggregation_context,
-        np.column_stack((formal_matrix, ax, az)),
+        np.column_stack((formal_matrix, ax, az, consensus_orders)),
         minimum=-1.0,
         maximum=1.0,
     )
@@ -536,30 +538,30 @@ def build_formal_proxy_bank(
 
     base_mask = aggregation_context.count_base_mask
     denominator = float(aggregation_context.window_count)
-    sorted_families = np.sort(mechanisms.family_values, axis=1)[:, ::-1]
     eligible = base_mask & mechanisms.observable
-    if denominator:
-        if registry.consensus_calibration is None:
-            consensus = (
-                float(np.sum(sorted_families[base_mask, 0]) / denominator),
-                float(np.sum(mechanisms.family_values[base_mask]) / (4.0 * denominator)),
-                float(np.sum(sorted_families[base_mask, 1]) / denominator),
-                float(np.sum(sorted_families[base_mask, 2]) / denominator),
-            )
+    if not raw_bank:
+        if denominator:
+            if registry.consensus_calibration is None:
+                consensus = (
+                    float(np.sum(sorted_families[base_mask, 0]) / denominator),
+                    float(np.sum(mechanisms.family_values[base_mask]) / (4.0 * denominator)),
+                    float(np.sum(sorted_families[base_mask, 1]) / denominator),
+                    float(np.sum(sorted_families[base_mask, 2]) / denominator),
+                )
+            else:
+                consensus = (
+                    float(np.sum(mechanisms.union[eligible]) / denominator),
+                    float(np.sum(mechanisms.active_family_count[eligible]) / (4.0 * denominator)),
+                    float(np.sum(sorted_families[eligible, 1]) / denominator),
+                    float(np.sum(sorted_families[eligible, 2]) / denominator),
+                    float(np.sum(mechanisms.effective_family_count[eligible]) / denominator),
+                )
         else:
-            consensus = (
-                float(np.sum(mechanisms.union[eligible]) / denominator),
-                float(np.sum(mechanisms.active_family_count[eligible]) / (4.0 * denominator)),
-                float(np.sum(sorted_families[eligible, 1]) / denominator),
-                float(np.sum(sorted_families[eligible, 2]) / denominator),
-                float(np.sum(mechanisms.effective_family_count[eligible]) / denominator),
-            )
-    else:
-        consensus = (math.nan,) * len(registry.consensus_factor_ids)
+            consensus = (math.nan,) * len(registry.consensus_factor_ids)
     suffix = f"__den_all_orders__{registry.factor_window_token}"
     if raw_bank:
-        consensus_orders = np.column_stack((mechanisms.union, np.mean(mechanisms.family_values, axis=1), sorted_families[:, 1:3]))
-        consensus_projection = reduce_count_directional_matrix(aggregation_context, consensus_orders)
+        consensus_start = context_stop + az.shape[1]
+        consensus_projection = _slice_projection(joint_projection, consensus_start, consensus_start + consensus_orders.shape[1])
         _append_projection_values(values,
             tuple(f"{factor_id}__side_{side}{suffix}" for factor_id in registry.consensus_factor_ids for side in registry.projections),
             consensus_projection, item_count=len(registry.consensus_factor_ids), projections=registry.projections)

@@ -368,9 +368,11 @@ def build_algorithm_purpose_factors(
     contributions: dict[str, np.ndarray] = {}
     contributions["p01_maker_wide_spread"] = union * passive * x01
     contributions["p02_maker_refresh"] = refresh * passive
-    contributions["p03_maker_depletion_refill"] = refresh * passive * liquidity_1000_submit
+    if not raw_bank:
+        contributions["p03_maker_depletion_refill"] = refresh * passive * liquidity_1000_submit
     contributions["p04_maker_against_book"] = union * passive * x05
-    contributions["p05_maker_against_ofi"] = union * passive * x10
+    if not raw_bank:
+        contributions["p05_maker_against_ofi"] = union * passive * x10
     contributions["p07_stale_quote_refresh"] = np.maximum.reduce(
         [
             score("f13_refresh_c"),
@@ -392,8 +394,10 @@ def build_algorithm_purpose_factors(
     contributions["p16_trend_execution_sell"] = child * x21 * sell
     contributions["p17_counterflow_buy_liquidity"] = union * passive * x10 * buy
     contributions["p18_counterflow_sell_liquidity"] = union * passive * x10 * sell
-    contributions["p19_flow_amplification"] = union * aggressive * x09
-    contributions["p20_flow_absorption"] = union * passive * x10
+    if not raw_bank:
+        contributions["p19_flow_amplification"] = union * aggressive * x09
+    if not raw_bank:
+        contributions["p20_flow_absorption"] = union * passive * x10
     lr = np.maximum(family_l, family_r) * retreat
     contributions["p21_withdraw_spread_widening"] = lr * spread_widening
     contributions["p22_withdraw_volatility_jump"] = lr * volatility_jump

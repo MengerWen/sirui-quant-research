@@ -22,8 +22,8 @@ def test_depth_reuse_preserves_exact_weights_and_rejects_changed_universe(tmp_pa
     manifest = root / "daily_supports/manifest.json"
     manifest.write_text(json.dumps({"files": [entry]}))
     (root / "calibration_bundle.json").write_text(json.dumps({"selected_dates_sha256": SELECTED_DATES_SHA256,
-        "numerical_kernel_revision": "f983496e0f60ae4045495ee386692ae54a0fae06", "daily_manifest_sha256": runner._sha256_file(manifest)}))
-    (root / "final_acceptance.json").write_text(json.dumps({"passed": True}))
+        "r29_numerical_kernel_revision": "f983496e0f60ae4045495ee386692ae54a0fae06", "daily_manifest_sha256": runner._sha256_file(manifest)}))
+    (root / "final_acceptance.json").write_text(json.dumps({"passed": True, "bundle_sha256": runner._sha256_file(root / "calibration_bundle.json")}))
     old = runner._read_day_pack_arrow(Path(entry["path"]), materialize=True)
     payload = _payload(day, "000001", .7)
     payload["supports"] = {name: value for name, value in payload["supports"].items() if name not in (*GROUPED_SUPPORT_IDS, *F40_STAGED_SUPPORT_IDS)}
