@@ -69,10 +69,6 @@ PRE_STATE_FEATURE_COLUMNS = (
 )
 
 EVENT_PRESTATE_COLUMNS = EVENT_IDENTITY_COLUMNS + PRE_STATE_FEATURE_COLUMNS
-TOPN_BOUNDARY_COLUMNS = tuple(
-    f"{side}_{field}_topn_pre"
-    for side in ("bid", "ask") for field in ("count", "worst_price")
-)
 PAIR_CANDIDATE_PRESTATE_COLUMNS = (
     "seq",
     "event_leg",
@@ -452,7 +448,7 @@ def build_event_prestate(
         if projected_columns is None
         else tuple(dict.fromkeys(str(value) for value in projected_columns))
     )
-    unknown_columns = sorted(set(columns) - set(EVENT_PRESTATE_COLUMNS + TOPN_BOUNDARY_COLUMNS))
+    unknown_columns = sorted(set(columns) - set(EVENT_PRESTATE_COLUMNS))
     if unknown_columns or not columns:
         raise ValueError(
             "event prestate projection contains invalid columns: "
@@ -1391,15 +1387,6 @@ def _project_event_prestate(
     ):
         return frame
     selected = frame.loc[frame["event_leg"].isin(legs)]
-    if set(columns).intersection(TOPN_BOUNDARY_COLUMNS):
-        selected = selected.copy()
-        for side in ("bid", "ask"):
-            books = selected[f"{side}_prices_topn_pre"].to_numpy()
-            selected[f"{side}_count_topn_pre"] = np.fromiter(
-                (len(book) for book in books), dtype=np.int64, count=len(books))
-            selected[f"{side}_worst_price_topn_pre"] = np.fromiter(
-                ((min(book) if side == "bid" else max(book)) if len(book) else np.nan
-                 for book in books), dtype=np.float64, count=len(books))
     result = selected.loc[:, list(columns)].reset_index(drop=True).copy()
     result.attrs.update(frame.attrs)
     return result

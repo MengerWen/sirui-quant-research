@@ -27,20 +27,11 @@ def _visible_submitted_depth(orders, sides):
     qty = pd.to_numeric(orders.qty, errors="coerce").to_numpy(dtype=float)
     price = pd.to_numeric(orders.get("amount_reference_price_tick_pre", orders.price_tick), errors="coerce").to_numpy(dtype=float)
     for side, column in ((0, "bid_prices_topn_pre"), (1, "ask_prices_topn_pre")):
-        prefix = "bid" if side == 0 else "ask"
-        boundary_columns = (f"{prefix}_count_topn_pre", f"{prefix}_worst_price_topn_pre")
-        valid = (sides == side) & ~market & np.isfinite(qty) & (qty >= 0) & np.isfinite(price) & (price > 0)
-        if set(boundary_columns).issubset(orders.columns):
-            widths = orders[boundary_columns[0]].to_numpy(dtype=np.int64)
-            worst = orders[boundary_columns[1]].to_numpy(dtype=np.float64)
-            selected = valid & (widths > 0) & np.isfinite(worst)
-            inside = (widths < 5) | (price >= worst if side == 0 else price <= worst)
-            visible[selected] = np.where(inside[selected], qty[selected], 0.)
-            continue
         if column not in orders:
             continue
         books = orders[column].to_numpy()
         widths = np.fromiter((len(book) if isinstance(book, (list, tuple, np.ndarray)) else -1 for book in books), dtype=np.int64, count=len(books))
+        valid = (sides == side) & ~market & np.isfinite(qty) & (qty >= 0) & np.isfinite(price) & (price > 0)
         for width in np.unique(widths[valid & (widths > 0)]):
             selected = np.flatnonzero(valid & (widths == width))
             levels = np.stack(books[selected]).astype(float)

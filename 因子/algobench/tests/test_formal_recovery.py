@@ -81,31 +81,3 @@ def test_recovery_numba_matches_independent_reference_and_row_permutation() -> N
     np.testing.assert_array_equal(fast.shock_event_positions, slow.shock_event_positions)
     np.testing.assert_array_equal(fast.observed, slow.observed)
     np.testing.assert_array_equal(fast.depletion, slow.depletion)
-
-
-def test_numeric_book_boundaries_preserve_visible_quantity_and_recovery():
-    from algobench.formal_recovery import _visible_submitted_depth
-    rng = np.random.default_rng(20260908)
-    n = 3000
-    orders = pd.DataFrame(dict(ord_type=rng.choice(["L", "M", "U"], n),
-        qty=rng.choice([0., 10., np.nan, -1.], n),
-        price_tick=rng.choice([95., 100., 106., np.nan, 0.], n)))
-    for side in ("bid", "ask"):
-        books = [rng.integers(90, 111, size=width).tolist() for width in rng.integers(0, 8, n)]
-        orders[f"{side}_prices_topn_pre"] = books
-    sides = rng.integers(-1, 2, n)
-    expected = _visible_submitted_depth(orders, sides)
-    def project(frame):
-        frame = frame.copy()
-        for side in ("bid", "ask"):
-            books = frame.pop(f"{side}_prices_topn_pre")
-            frame[f"{side}_count_topn_pre"] = [len(book) for book in books]
-            frame[f"{side}_worst_price_topn_pre"] = [
-                (min(book) if side == "bid" else max(book)) if len(book) else np.nan for book in books]
-        return frame
-    np.testing.assert_array_equal(_visible_submitted_depth(project(orders), sides), expected)
-    frame, shocks = recovery_case()
-    expected_recovery = build_recovery_primitives(frame, shocks)
-    actual_recovery = build_recovery_primitives(project(frame), shocks)
-    for name in expected_recovery.__dataclass_fields__:
-        np.testing.assert_array_equal(getattr(actual_recovery, name), getattr(expected_recovery, name))

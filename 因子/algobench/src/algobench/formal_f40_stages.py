@@ -83,7 +83,7 @@ def local_f40_sources(manifest_path: Path, manifest):
         root = Path(local)
         expected = {row["file"] for row in manifest["sources"]}
         found = set()
-        with tarfile.open(path, "r|", bufsize=1024 * 1024) as bundle:
+        with tarfile.open(path, "r|") as bundle:
             for entry in bundle:
                 if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
                     raise ValueError("unexpected F40 archive entry")
@@ -171,7 +171,7 @@ def validate_f40_sources(manifest_path):
     if archive:
         expected = {row["file"]: row for row in manifest["sources"]}
         found = set()
-        with tarfile.open(path, "r|", bufsize=1024 * 1024) as bundle:
+        with tarfile.open(path, "r|") as bundle:
             for entry in bundle:
                 if not entry.isfile() or entry.name not in expected or Path(entry.name).name != entry.name or entry.name in found:
                     raise ValueError("unexpected F40 archive entry")
