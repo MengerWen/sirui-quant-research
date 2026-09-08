@@ -797,10 +797,11 @@ class StructuralCalibrationConsumer:
             events, artifacts, metadata, parameters=self.parameters, staged_f40=self.f40_source_root is not None, reuse_depth=self.reuse_depth_supports
         )
         f40_source = None
+        gap_supports = {}
         if self.f40_source_root is not None:
             from .formal_f40_stages import write_f40_source
             f40_source = write_f40_source(Path(self.f40_source_root) / f"{str(item.code).zfill(6)}.parquet",
-                artifacts, date=str(item.date), code=str(item.code).zfill(6))
+                artifacts, date=str(item.date), code=str(item.code).zfill(6), gap_supports_out=gap_supports)
         collect_seconds = time.perf_counter() - collect_started
         if artifacts.pair_candidates is not None:
             close = getattr(artifacts.pair_candidates, "close", None)
@@ -816,7 +817,7 @@ class StructuralCalibrationConsumer:
                 "board": metadata.board,
                 "liquidity": metadata.liquidity,
             },
-            "supports": dict(observations.supports),
+            "supports": {**observations.supports, **gap_supports},
             "grouped_supports": {
                 name: dict(groups)
                 for name, groups in observations.grouped_supports.items()
@@ -842,7 +843,7 @@ class StructuralCalibrationConsumer:
             date=item.date,
             code=item.code,
             support_observations=sum(
-                run.eligible_observations for run in observations.supports.values()
+                run.eligible_observations for run in {**observations.supports, **gap_supports}.values()
             ),
             normalize_replay_seconds=normalize_replay_seconds,
             collect_seconds=collect_seconds,

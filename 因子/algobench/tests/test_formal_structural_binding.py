@@ -68,6 +68,16 @@ def test_runtime_file_binds_both_calibrations_and_execution_gate(tmp_path):
     altered["bundle_content_sha256"] = structural_content_hash({k: v for k, v in altered.items() if k != "bundle_content_sha256"})
     with pytest.raises(ValueError, match="scales differ"):
         validate_runtime_parameters(altered, window_spec=window)
+    import sys
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from build_open5m_runtime_parameters import main as build_runtime
+    kernel_path = tmp_path / "kernel.json"
+    kernel_path.write_text(json.dumps(kernel), encoding="utf-8")
+    (tmp_path / "benchmark_calibration_bundle.json").write_text(json.dumps(_bundle()), encoding="utf-8")
+    output = tmp_path / "ready_parameters.json"
+    assert build_runtime(["--kernel-bundle", str(kernel_path), "--structural-root", str(tmp_path), "--output", str(output), "--benchmark-only"]) == 0
+    assert output.is_file() and not output.with_name(output.name + ".pending").exists()
+    assert json.loads((tmp_path / "parameter_conformance.json").read_text())["passed"] is True
 
 
 def test_full_raw_bank_runs_with_frozen_structural_binding(tmp_path):

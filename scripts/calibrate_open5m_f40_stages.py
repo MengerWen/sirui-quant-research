@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, wait, FIRST_COMPLETED
 from dataclasses import asdict, replace
 import hashlib
 import json
@@ -55,7 +55,7 @@ def _load_sources(root, dates, revision):
         receipt = json.loads((day_root / "receipt.json").read_text(encoding="utf-8"))
         if receipt.get("f40_sources_sha256") != file_sha256(path):
             raise ValueError(f"F40 source manifest is not bound to day receipt: {day}")
-        if source["business_revision"] != revision or source["date"] != day or source["universe_hash"] != receipt["universe_hash"]:
+        if source["business_revision"] != receipt.get("business_revision", revision) or source["date"] != day or source["universe_hash"] != receipt["universe_hash"]:
             raise ValueError(f"F40 source date/revision/universe mismatch: {day}")
         codes = [row["code"] for row in source["sources"]]
         absent = source["no_evidence_codes"]
@@ -109,6 +109,31 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
         if receipt.get("identity_sha256") == identity_sha and receipt.get("support_sha256") == file_sha256(support_path) and receipt.get("audit_sha256") == file_sha256(stage_root / "stock_audit.jsonl"):
             with np.load(support_path, allow_pickle=False) as arrays:
                 return {name: WeightedSupportRun(arrays[name+"_values"], arrays[name+"_weights"], receipt["eligible"][name]) for name in receipt["eligible"]}, receipt
+    if stage == "episode" and (source_path.parent / "day_pack.arrow").is_file():
+        from build_open5m_selected_date_calibration_result import _selected_runs
+        pack_path = source_path.parent / "day_pack.arrow"
+        day_receipt = json.loads((source_path.parent / "receipt.json").read_text())
+        if file_sha256(pack_path) != day_receipt["pack_sha256"]:
+            raise ValueError("F40 raw-gap day pack hash mismatch")
+        combined = {}
+        started = time.perf_counter()
+        for name, support in (("episode_wall_seconds", "f40.episode_gap_seconds"), ("episode_event_gate", "f40.episode_gap_events")):
+            _, runs = _selected_runs(pack_path, support, kinds=("support",))
+            if len(runs) == 1:
+                combined[name] = runs[0][2]
+        if len(combined) == 2:
+            arrays = {key + suffix: getattr(run, attribute) for key, run in combined.items()
+                      for suffix, attribute in (("_values", "values"), ("_weights", "weights"))}
+            np.savez(support_path, **arrays)
+            audit_path = stage_root / "stock_audit.jsonl"
+            audit_path.write_text(json.dumps({"date": day, "source_day_pack_sha256": day_receipt["pack_sha256"],
+                "raw_gap_stock_weighting": "preserved_from_day_collection", "completed_stocks": len(source["sources"])}) + "\n")
+            receipt = {**identity, "identity_sha256": identity_sha, "support_sha256": file_sha256(support_path),
+                "audit_sha256": file_sha256(audit_path), "eligible": {name: run.eligible_observations for name, run in combined.items()},
+                "completed_stocks": len(source["sources"]), "counts": {}, "source_day_pack_sha256": day_receipt["pack_sha256"],
+                "wall_seconds": time.perf_counter() - started}
+            atomic_write_json(receipt_path, receipt)
+            return combined, receipt
     business_stage = "match" if stage.startswith("match_") else stage
     input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path)
     with local_f40_sources(input_path, inputs) as local_root:
@@ -157,7 +182,27 @@ def stage_parameters(stage, parameters):
     return {name: getattr(parameters, name) for name in names}
 
 
-def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 16, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None):
+def _bounded_days(items, worker, concurrency):
+    iterator = iter(items)
+    with ThreadPoolExecutor(max_workers=concurrency) as executor:
+        pending = {}
+        def submit_next():
+            try:
+                day, inputs = next(iterator)
+            except StopIteration:
+                return
+            pending[executor.submit(worker, day, inputs)] = day
+        for _ in range(concurrency):
+            submit_next()
+        while pending:
+            completed, _ = wait(pending, return_when=FIRST_COMPLETED)
+            for future in completed:
+                day = pending.pop(future)
+                yield day, future.result()
+                submit_next()
+
+
+def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 16, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 3):
     root = output_root.resolve()
     progress = progress_path or root / "progress.json"
     source_root = (source_root or root).resolve()
@@ -171,15 +216,17 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
         for stage, probability in (("episode", .99), ("anchor", .999), ("cost", .05), ("match_1", .5)):
             by_name = {}
             receipts = {}
-            for day, (path, source) in manifests.items():
-                combined, receipt = _day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
+            def run_day(day, inputs):
+                path, source = inputs
+                return _day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
                     parameters=parameters, theta_length=theta_length, pool=pool, progress_path=progress)
+            for day, (combined, receipt) in _bounded_days(manifests.items(), run_day, min(day_concurrency, len(dates))):
                 for name, run in combined.items():
-                    by_name.setdefault(name, []).append(run)
+                    by_name.setdefault(name, {})[day] = run
                 receipts[day] = hashlib.sha256(_canonical(receipt)).hexdigest()
             quantiles = {}
             for name, runs in by_name.items():
-                total = merge_equal_dates(runs)
+                total = merge_equal_dates([runs[day] for day in dates])
                 if total.eligible_observations <= 0:
                     raise ValueError(f"F40 {stage}/{name} has no positive observations")
                 quantiles[name] = right_continuous_quantiles([total], [probability])[probability]
@@ -195,7 +242,7 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
                 rounds.append({"round": len(rounds)+1, "theta40_L_input": theta_length, "theta40_L_output": quantiles["theta40_L"], "parameters": asdict(parameters), "daily_receipt_hashes": receipts})
                 theta_length = quantiles["theta40_L"]
     result = {"schema_version": STAGE_SCHEMA, "business_revision": revision, "dates": list(dates), "selected_dates_sha256": dates_sha256,
-              "source_root": str(source_root), "source_business_revision": source_revision,
+              "source_root": str(source_root), "source_business_revisions_by_date": {day: source["business_revision"] for day, (_, source) in manifests.items()},
               "parameters": asdict(parameters), "theta40_L": theta_length, "rounds": rounds, "stages": stages,
               "source_manifest_sha256_by_date": {day: file_sha256(path) for day, (path, _) in manifests.items()}}
     result["content_sha256"] = hashlib.sha256(_canonical(result)).hexdigest()

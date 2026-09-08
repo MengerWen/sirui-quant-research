@@ -130,15 +130,7 @@ def _expected_day_identity(
     codes = tuple(sorted(universe["code"].unique()))
     if not codes or universe.duplicated(["date", "code"]).any():
         raise ValueError(f"formal universe is empty or duplicated: {day}")
-    contract_hash = day_runner._sha256_json(
-        {
-            "schema_version": day_runner.RUN_SCHEMA_VERSION,
-            "parameter_groups": list(PARAMETER_GROUP_IDS),
-            "supports": list(SUPPORT_IDS),
-            "window": ["09:30:00", "09:35:00"],
-            "statistics_schema_version": STATISTICS_SCHEMA_VERSION,
-        }
-    )
+    contract_hash = day_runner.calibration_contract_hash()
     identity = {
         "business_revision": revision,
         "date": day,
@@ -251,6 +243,7 @@ def _validate_completed_day(
     receipt_path = date_root / "receipt.json"
     input_receipt_path = date_root / "input_receipt.json"
     day_summary_path = date_root / "day_summary.json"
+    compatible_identity = {key: value for key, value in expected_identity.items() if key != "business_revision"}
     try:
         receipt = _load_mapping(receipt_path, "day receipt")
         input_receipt = _load_mapping(input_receipt_path, "input receipt")
@@ -259,9 +252,9 @@ def _validate_completed_day(
             return None
         if receipt.get("input_receipt_sha256") != _sha256_file(input_receipt_path):
             return None
-        if any(input_receipt.get(key) != value for key, value in expected_identity.items()):
+        if any(input_receipt.get(key) != value for key, value in compatible_identity.items()):
             return None
-        if summary.get("status") != "complete" or summary.get("business_revision") != expected_identity["business_revision"]:
+        if summary.get("status") != "complete" or summary.get("business_revision") != receipt["business_revision"]:
             return None
         if "f40_sources_sha256" in receipt:
             if receipt["f40_sources_sha256"] != _sha256_file(date_root / "f40_sources.json"):
@@ -271,11 +264,12 @@ def _validate_completed_day(
         if day_runner.load_reusable_day_pack(
             pack_path,
             receipt_path,
-            expected_identity=expected_identity,
+            expected_identity=compatible_identity,
             materialize=False,
         ) is None:
             return None
-        return _manifest_row(output_root, day)
+        return {**_manifest_row(output_root, day), "source_business_revision": receipt["business_revision"],
+            "compatible_for_business_revision": expected_identity["business_revision"]}
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):
         return None
 
@@ -560,6 +554,9 @@ def run(args: argparse.Namespace) -> int:
         expected_count=args.expected_date_count,
     )
     raw_config = day_runner._load_raw_config(config_path)
+    if getattr(args, "reuse_depth_root", None) is not None:
+        day_runner.validate_depth_reuse_source(args.reuse_depth_root)
+    day_runner.load_calibration_kernels(getattr(args, "kernel_bundle", None))
     day_runner.validate_run_contract(
         start_date=dates[0],
         end_date=dates[0],
@@ -817,7 +814,25 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    return run(parse_args(argv))
+    args = parse_args(argv)
+    started = time.perf_counter()
+    result = {"schema_version": "open5m-frozen-parameter-delivery-v1", "business_revision": args.expected_revision,
+        "passed": False, "selected_date_count": args.expected_date_count}
+    try:
+        code = run(args)
+        if args.kernel_bundle is not None:
+            from build_open5m_runtime_parameters import main as build_runtime
+            build_runtime(["--kernel-bundle", str(args.kernel_bundle), "--structural-root", str(args.output_root),
+                "--output", str(args.output_root / "runtime_parameters.json")])
+        result.update(passed=code == 0, structural_bundle=str(args.output_root / "calibration_bundle.json"),
+            runtime_parameters=str(args.output_root / "runtime_parameters.json"))
+        return code
+    except Exception as exc:
+        result.update(error_type=type(exc).__name__, error=str(exc))
+        raise
+    finally:
+        result["wall_seconds"] = time.perf_counter() - started
+        atomic_write_json(args.output_root / "result.json", result)
 
 
 if __name__ == "__main__":

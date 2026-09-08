@@ -36,7 +36,7 @@ def reuse_benchmark_observations(args):
     pack = None
     support_values = {}
     for name in SUPPORT_IDS:
-        if name in F40_STAGED_SUPPORT_IDS or name in day_runner.GROUPED_SUPPORT_IDS:
+        if (name in F40_STAGED_SUPPORT_IDS and name not in {"f40.episode_gap_seconds", "f40.episode_gap_events"}) or name in day_runner.GROUPED_SUPPORT_IDS:
             continue
         metadata, rows = _selected_runs(path, name, kinds=("support",))
         if len(rows) != 1:
@@ -47,6 +47,7 @@ def reuse_benchmark_observations(args):
         observation_source={"path": str(path), "sha256": entry["sha256"], "business_revision": summary["business_revision"]})
     pack["coverage"] = {name: pack["coverage"][name] for name in support_values}
     pack["config_hash"] = day_runner._sha256_file(args.config)
+    pack["calculation_contract_hash"] = day_runner.calibration_contract_hash()
     day_runner.bind_calibration_dependencies(pack, args.kernel_bundle, args.reuse_depth_root)
     day_runner.reuse_depth_day_supports(pack, args.reuse_depth_root)
     root = args.output_root.resolve()

@@ -96,12 +96,16 @@ def local_f40_sources(manifest_path: Path, manifest):
         yield root
 
 
-def write_f40_source(path: Path, replay: object, *, date: str, code: str) -> dict[str, object]:
+def write_f40_source(path: Path, replay: object, *, date: str, code: str, gap_supports_out=None) -> dict[str, object]:
     lifecycle = replay.lifecycle
     canonical = getattr(replay, "canonical_events", None)
     trades = (_f40_passive_trade_frame(lifecycle, canonical) if canonical is not None
               else _f40_passive_trade_frame_from_lifecycle(lifecycle))
     orders = lifecycle.loc[lifecycle.ord_type.astype(str).eq("L"), list(ORDER_COLUMNS)].copy()
+    if gap_supports_out is not None:
+        _, wall, event = build_f40_trade_episodes(orders, passive_trades=trades,
+            episode_wall_seconds=0., episode_event_gap=0, emit_episodes=False)
+        gap_supports_out.update({"f40.episode_gap_seconds": reduce_stock_day(wall), "f40.episode_gap_events": reduce_stock_day(event)})
     orders.attrs.clear()
     trades.attrs.clear()
     orders = orders.rename(columns=lambda name: "order_" + name)

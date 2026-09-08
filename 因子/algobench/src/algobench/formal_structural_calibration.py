@@ -225,6 +225,7 @@ def build_f40_trade_episodes(
     episode_event_gap: int,
     canonical_events: pd.DataFrame | None = None,
     passive_trades: pd.DataFrame | None = None,
+    emit_episodes: bool = True,
 ) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
     columns = (
         "episode_id",
@@ -264,6 +265,8 @@ def build_f40_trade_episodes(
     adjacent = same_group
     wall_samples = positive_values(wall[adjacent])
     event_samples = positive_values(event_gap[adjacent].astype(np.float64))
+    if not emit_episodes:
+        return pd.DataFrame(columns=columns), wall_samples, event_samples
     continues = (
         adjacent
         & (wall >= 0.0)

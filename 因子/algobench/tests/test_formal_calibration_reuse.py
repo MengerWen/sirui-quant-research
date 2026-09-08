@@ -64,3 +64,20 @@ def test_f40_stage_dependency_identity_follows_actual_parameters():
     changed = replace(params, theta_qty=.3, f40_search_wall_seconds=9.)
     assert stage_parameters("anchor", params) == stage_parameters("anchor", changed)
     assert stage_parameters("cost", params) != stage_parameters("cost", changed)
+
+
+def test_compatible_resume_keeps_source_revision_and_rejects_changed_contract(tmp_path):
+    import run_open5m_selected_date_calibration as selected
+    root = tmp_path / "source"
+    day = "2026-04-22"
+    row = _publish_day(root, day, .4, "u")
+    receipt = json.loads(Path(row["receipt_path"]).read_text())
+    day_root = Path(row["receipt_path"]).parent
+    (day_root / "day_summary.json").write_text(json.dumps({"status": "complete", "business_revision": receipt["business_revision"]}))
+    expected = {key: receipt[key] for key in runner.RESUME_IDENTITY_FIELDS}
+    expected["business_revision"] = "new_execution_revision"
+    result = selected._validate_completed_day(output_root=root, day=day, expected_identity=expected, selected_dates_sha256=receipt["selected_dates_sha256"])
+    assert result["source_business_revision"] == receipt["business_revision"]
+    assert result["compatible_for_business_revision"] == "new_execution_revision"
+    expected["calculation_contract_hash"] = "different_mathematical_contract"
+    assert selected._validate_completed_day(output_root=root, day=day, expected_identity=expected, selected_dates_sha256=receipt["selected_dates_sha256"]) is None

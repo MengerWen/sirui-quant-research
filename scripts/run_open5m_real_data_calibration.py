@@ -682,6 +682,14 @@ def bind_calibration_dependencies(identity, kernel_path=None, reuse_root=None):
     return identity
 
 
+def calibration_contract_hash():
+    from algobench.formal_parameter_contracts import PARAMETER_CONTRACTS, PARAMETER_EXECUTION_CONTRACT
+    return _sha256_json({"schema_version": RUN_SCHEMA_VERSION, "parameter_groups": list(PARAMETER_GROUP_IDS),
+        "supports": list(SUPPORT_IDS), "window": ["09:30:00", "09:35:00"],
+        "statistics_schema_version": STATISTICS_SCHEMA_VERSION, "parameter_contracts": PARAMETER_CONTRACTS,
+        "execution_contract": PARAMETER_EXECUTION_CONTRACT})
+
+
 def validate_depth_reuse_source(root):
     root = Path(root).resolve()
     bundle_path = root / "calibration_bundle.json"
@@ -757,15 +765,7 @@ def _run(args: argparse.Namespace, raw_config: Mapping[str, object], started: fl
     universe_records = universe.sort_values(["date", "code"], kind="mergesort").to_dict("records")
     universe_hash = _sha256_json(universe_records)
     config_hash = hashlib.sha256(args.config.read_bytes()).hexdigest()
-    contract_hash = _sha256_json(
-        {
-            "schema_version": RUN_SCHEMA_VERSION,
-            "parameter_groups": list(PARAMETER_GROUP_IDS),
-            "supports": list(SUPPORT_IDS),
-            "window": ["09:30:00", "09:35:00"],
-            "statistics_schema_version": STATISTICS_SCHEMA_VERSION,
-        }
-    )
+    contract_hash = calibration_contract_hash()
     identity = {
         "business_revision": args.expected_revision,
         "calculation_contract_hash": contract_hash,

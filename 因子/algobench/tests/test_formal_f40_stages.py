@@ -132,3 +132,35 @@ def test_reduced_cost_support_and_positive_matching_equal_complete_candidates():
     compact, _ = build_f40_candidates(episodes, orders, params, raw_units_per_tick=100., minimum_weight=.05)
     assert compact.attrs["full_candidate_count"] == len(full) and len(compact) < len(full)
     pd.testing.assert_frame_equal(match_f40_candidates(full, episodes, orders, penalty=.05), match_f40_candidates(compact, episodes, orders, penalty=.05))
+
+
+def test_interleaved_dates_preserve_frozen_parameters_and_exact_supports(tmp_path):
+    from calibrate_open5m_f40_stages import calibrate_f40_stages
+    source = tmp_path / "source"
+    dates = ["2026-04-21", "2026-04-22"]
+    for day in dates:
+        root = source / "daily_supports" / f"date={day}"
+        orders = lifecycle_case()
+        shift = pd.Timestamp(day) - pd.Timestamp("2026-04-22")
+        orders["submit_ts"] += shift
+        for trades in orders.trade_events:
+            for trade in trades:
+                trade["ts"] += shift
+        replay = SimpleNamespace(lifecycle=orders, canonical_events=None, quote_tick_metadata=SimpleNamespace(raw_units_per_tick=1.))
+        receipt = write_f40_source(root / "f40_sources/000001.parquet", replay, date=day, code="000001")
+        manifest = {"date": day, "business_revision": "source", "universe_hash": "u", "expected_stock_days": 1, "no_evidence_codes": [], "sources": [receipt]}
+        path = root / "f40_sources.json"
+        path.write_text(json.dumps(manifest))
+        (root / "receipt.json").write_text(json.dumps({"business_revision": "source", "universe_hash": "u", "f40_sources_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}))
+    outputs = []
+    for concurrency in (1, 2):
+        root = tmp_path / str(concurrency)
+        outputs.append(calibrate_f40_stages(output_root=root, dates=dates, revision="run", dates_sha256="dates", workers=2,
+            source_root=source, source_revision="source", day_concurrency=concurrency))
+    assert outputs[0]["parameters"] == outputs[1]["parameters"]
+    assert outputs[0]["theta40_L"] == outputs[1]["theta40_L"]
+    for day in dates:
+        for stage in ("episode", "anchor", "cost", "match_1"):
+            with np.load(tmp_path / "1/f40_stages" / stage / f"date={day}/supports.npz") as a, np.load(tmp_path / "2/f40_stages" / stage / f"date={day}/supports.npz") as b:
+                for name in a.files:
+                    np.testing.assert_array_equal(a[name], b[name])

@@ -186,7 +186,7 @@ def validate_daily_manifest(
         identity = {
             field: receipt[field] for field in day_runner.RESUME_IDENTITY_FIELDS
         }
-        if identity["business_revision"] != expected_revision:
+        if identity["business_revision"] != expected_revision and (raw_row.get("source_business_revision") != identity["business_revision"] or raw_row.get("compatible_for_business_revision") != expected_revision):
             raise ValueError(f"day pack revision mismatch: {expected_date}")
         if receipt.get("selected_dates_sha256") != expected_dates_sha256:
             raise ValueError(f"day pack selected-date identity mismatch: {expected_date}")
@@ -704,6 +704,7 @@ def build_selected_date_bundle(
         "selected_dates_sha256": expected_dates_sha256,
         "date_set_hash": expected_dates_sha256,
         "daily_universe_hashes": universe_hashes,
+        "source_day_pack_revisions": {row["date"]: row["receipt"]["business_revision"] for row in rows},
         "parameter_groups": groups,
         "weighting_contract": "equal_event_then_stock_day_then_selected_date",
         "quantile_contract": "right_continuous_exact_generalized_inverse_ties_merged",
@@ -783,6 +784,18 @@ def build_post_guard_acceptance(
     failures: list[str] = []
     if correctness.get("passed") is not True:
         failures.append("business correctness failed")
+    runtime_path = root / "runtime_parameters.json"
+    conformance_path = root / "parameter_conformance.json"
+    if runtime_path.exists() or conformance_path.exists():
+        from algobench.formal_structural_binding import validate_runtime_parameters
+        try:
+            runtime = _load_mapping(runtime_path, "runtime parameters")
+            conformance = _load_mapping(conformance_path, "parameter conformance")
+            validate_runtime_parameters(runtime)
+            if conformance.get("passed") is not True or conformance.get("runtime_content_sha256") != runtime["bundle_content_sha256"]:
+                failures.append("runtime parameter conformance failed")
+        except (OSError, ValueError, KeyError):
+            failures.append("runtime parameter delivery is incomplete")
     if determinism.get("passed") is not True:
         failures.append("determinism check failed")
     if summary.get("business_revision") != expected_revision:

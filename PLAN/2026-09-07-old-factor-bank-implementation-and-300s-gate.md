@@ -152,7 +152,7 @@ guard等待heavy锁单列`lock_wait_s`，不属于计算性能；包括排队和
 2. 每阶段记录wall/CPU、输入输出数量、峰值RSS/cgroup、queue wait和worker长尾。记录Doris查询身份、输入行数与事件hash、并发/线程/CPU配额、缓存/JIT状态和I/O设备类型。
 3. 输出`BUSINESS_RESULT.json`、`FACTOR_BANK_RESULT.json`、`stage_metrics.parquet`、`universe_accounting.parquet`、`factor_manifest.json`、必要coverage/winner/edge表；所有路径纳入manifest。
 4. 比较器检查精确ID/mask/候选漏斗/列签名/输入身份；数值误差容限逐算子预注册。离散选择与阈值跨越不得以allclose通过；浮点近界必须exact fallback。
-5. performance与correctness独立布尔值，缺result/非终态/超时/缺universe不可通过。测试包含业务299秒但漏启动开销、resume快跑、仅轻股票完成、mask变化、缺第二轮参数receipt等拒绝情形。
+5. performance与correctness独立布尔值，缺result/非终态/超时/缺universe不可通过。测试包含业务299秒但漏启动开销、resume快跑、仅轻股票完成、mask变化、缺必要依赖阶段receipt等拒绝情形。
 6. 跑`python -m pytest 因子/algobench/tests/test_open5m_factor_bank_benchmark.py 因子/algobench/tests/test_open5m_factor_bank_result.py -q`，再`git diff --check`；通过后commit/push。
 
 ### Task 10：真实reference验证和完整单日基线

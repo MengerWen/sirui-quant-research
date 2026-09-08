@@ -33,9 +33,26 @@ def main(argv=None):
     window = specs.factor_windows["open5m_v1"]
     result = build_runtime_parameters(kernel, structural, window_spec=window, source_files=sources, benchmark_only=args.benchmark_only)
     validate_runtime_parameters(result, window_spec=window)
-    if args.output.exists():
-        raise FileExistsError(args.output)
-    atomic_write_json(args.output, result)
+    staging = args.output.with_name(args.output.name + ".pending")
+    if staging.exists():
+        raise FileExistsError(staging)
+    atomic_write_json(staging, result)
+    from algobench.formal_engine import PreregisterCatalog, ScoreParameters
+    from algobench.formal_structural_binding import validate_structural_binding, resolve_stock_structural_scales
+    catalog = PreregisterCatalog.from_path(ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml",
+        frozen_parameters_path=staging, window_spec=window)
+    for spec in catalog.specifications:
+        ScoreParameters.from_mapping(spec.parameters, registered_scale=spec.scale)
+    binding = validate_structural_binding(structural, benchmark_only=args.benchmark_only)
+    stocks = sorted(structural["parameter_groups"]["f85_depth_scale"]["values"]["stock_metadata"])
+    for code in (*stocks, "000000", "300000"):
+        resolve_stock_structural_scales(binding, code)
+    staging.replace(args.output)
+    atomic_write_json(args.output.with_name("parameter_conformance.json"), {
+        "passed": True, "runtime_content_sha256": result["bundle_content_sha256"],
+        "registered_specifications": len(catalog.specifications), "known_stock_scales_checked": len(stocks),
+        "unseen_stock_fallback_checked": True, "execution_policy": result["execution_policy"],
+        "benchmark_only": args.benchmark_only})
     print(json.dumps({"output": str(args.output.resolve()), "content_sha256": result["bundle_content_sha256"], "benchmark_only": args.benchmark_only}))
     return 0
 
