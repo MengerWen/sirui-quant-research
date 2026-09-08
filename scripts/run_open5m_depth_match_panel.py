@@ -6,6 +6,7 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor, FIRST_COMPLETED, wait
 from dataclasses import asdict
 import hashlib
+import json
 import multiprocessing
 import os
 from pathlib import Path
@@ -34,7 +35,10 @@ def compute_batch(batch):
         replayed=time.perf_counter()
         values,diagnostics=aggregate_depth_match(projected)
         if len(projected) and not (projected.A>=0).any():
-            raise ValueError(f'{raw.date}/{raw.code}: no legal observable submission book')
+            detail=dict(reasons=projected.state_reason.value_counts().to_dict(),
+                channels=events.channel_no.unique().tolist(),order_types=events.loc[events.evtype.eq('order'),'ord_type'].value_counts().to_dict(),
+                zero_opponent_orders=int(projected.D1.eq(0).sum()),orders=len(projected))
+            raise ValueError(f'{raw.date}/{raw.code}: no legal observable submission book; {json.dumps(detail,sort_keys=True)}')
         h=hashlib.sha256()
         for c in ('seq','channel_no','qty','price_i','order_id','bid_id','ask_id'):
             h.update(events[c].to_numpy(np.int64).tobytes())

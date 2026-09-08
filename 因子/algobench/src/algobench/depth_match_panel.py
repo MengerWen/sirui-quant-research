@@ -223,15 +223,17 @@ def project_depth_match_events(events: pd.DataFrame) -> pd.DataFrame:
             checkpoints.values, end)
         bid = pre.best_bid_tick_pre.to_numpy(np.float64, na_value=np.nan)
         ask = pre.best_ask_tick_pre.to_numpy(np.float64, na_value=np.nan)
-        valid = known_book[pos] & np.isfinite(bid) & np.isfinite(ask) & (bid < ask) & (D1 > 0)
+        two_sided = np.isfinite(bid) & np.isfinite(ask)
+        valid = known_book[pos] & (~two_sided | (bid < ask))
         if multiple_channels:
             valid[:] = False
         types, prices = a.ord_type[pos], a.price_tick[pos]
         A = np.full(len(pre), -1, np.int8)
-        limits = valid & (types == 0) & (prices > 0)
+        limits = valid & (types == 0) & (prices > 0) & (D1 > 0)
         A[limits] = np.where(side[limits] == 1, prices[limits] >= p1[limits], prices[limits] <= p1[limits])
-        A[valid & (types == 1)] = 1
+        A[valid & (types == 1) & (D1 > 0)] = 1
         A[valid & (types == 2)] = 0
+        A[valid & (D1 == 0) & ((types == 1) | ((types == 0) & (prices > 0)))] = 0
         R2 = np.full(len(pre), -1, np.int8)
         reach = limits & (p2 > 0) & (D2 > 0)
         R2[reach] = np.where(side[reach] == 1, prices[reach] >= p2[reach], prices[reach] <= p2[reach])
@@ -239,7 +241,8 @@ def project_depth_match_events(events: pd.DataFrame) -> pd.DataFrame:
         lag = np.searchsorted(a.ts_ns, a.ts_ns[pos] - 1_000_000_000, side='left') - 1
         clamped = np.maximum(lag, 0)
         cp = checkpoints.values[clamped]
-        lag_ok = (lag >= 0) & known_book[clamped] & (cp[:, 0] > 0) & (cp[:, 3] > cp[:, 0])
+        lag_two_sided=(cp[:,0]>0)&(cp[:,3]>0)
+        lag_ok = (lag >= 0) & known_book[clamped] & (~lag_two_sided | (cp[:,3]>cp[:,0]))
         lag_ok &= valid
         result = pd.DataFrame(dict(
             order_key=[f'{pd.Timestamp(frame.ts.iloc[0]).date()}:{frame.code.iloc[0]}:{channel}:{i}' for i in pre.action_order_id],
@@ -249,6 +252,7 @@ def project_depth_match_events(events: pd.DataFrame) -> pd.DataFrame:
             lag_D1=np.where(side == 1, cp[:, 4], cp[:, 1]),
             lag_p1=np.where(side == 1, cp[:, 3], cp[:, 0]), lag_observable=lag_ok,
             state_reason=np.where(multiple_channels, 'cross_channel_order_unknown',
-                         np.where(~valid, 'book_unknown', np.where(types < 0, 'order_type_unknown', 'observed')))))
+                         np.where(~valid, 'book_unknown', np.where(types < 0, 'order_type_unknown',
+                         np.where((types==0)&(prices<=0),'invalid_limit_price','observed'))))))
         parts.append(result)
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=PROJECT_COLUMNS)

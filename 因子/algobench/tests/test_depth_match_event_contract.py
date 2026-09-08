@@ -72,6 +72,18 @@ def test_market_type_does_not_invent_second_level_reach():
     assert (r.A, r.R2, r.B1) == (1, -1, -1)
 
 
+def test_one_sided_book_is_legal_and_empty_opponent_is_known_nonmarketable():
+    rows=[event(1,'09:29:58',order_id=1,side='B',ord_type='L',price_tick=99,qty=100),
+          event(2,'09:30:00',order_id=2,side='B',ord_type='L',price_tick=99,qty=100),
+          event(3,'09:30:00.010',order_id=3,side='S',ord_type='L',price_tick=99,qty=200),
+          event(4,'09:30:00.011','trade',bid_id=1,ask_id=3,price_tick=99,qty=100),
+          event(5,'09:30:00.012','trade',bid_id=2,ask_id=3,price_tick=99,qty=100)]
+    p=project_depth_match_events(pd.DataFrame(rows))
+    assert p.A.tolist()==[0,1]
+    assert p.D1.tolist()==[0,200]
+    assert p.E.iloc[-1]==1
+
+
 def test_order_keys_duplicates_and_conservation():
     rows = book() + [event(4, '09:30:00', order_id=4, side='B', ord_type='L', price_tick=101)]
     pd.testing.assert_frame_equal(project_depth_match_events(pd.DataFrame(rows)),
