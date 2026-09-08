@@ -20,18 +20,44 @@ for source in ('scripts','因子/algobench/src','因子/lowlat/src','lv2_snapsho
 from algobench.depth_match_registry import depth_match_columns, depth_match_contract, load_depth_match_config, stable_hash, depth_match_registry_hash
 from algobench.depth_match_run import atomic_json, file_hash, exact_checkout, require_approval, validate_dates, commit_day, validate_run, utc_now
 
+_KERNELS_READY=False
+
+
+def ensure_worker_kernels():
+    global _KERNELS_READY
+    if _KERNELS_READY:return 0.,0.
+    from algobench.depth_match_panel import prepare_depth_match_kernels
+    started=time.perf_counter();cpu=time.process_time()
+    cache=os.environ.get('NUMBA_CACHE_DIR')
+    if os.name=='posix' and cache:
+        import fcntl
+        root=Path(cache);root.mkdir(parents=True,exist_ok=True)
+        ready=root/'dm-signatures.ready'
+        with (root/'dm-compile.lock').open('a+b') as lock:
+            fcntl.flock(lock,fcntl.LOCK_EX)
+            if not ready.exists():
+                prepare_depth_match_kernels()
+                ready.write_text('input-only signatures; no market-data warmup\n')
+                _KERNELS_READY=True
+            fcntl.flock(lock,fcntl.LOCK_UN)
+        if not _KERNELS_READY:prepare_depth_match_kernels()
+    else:prepare_depth_match_kernels()
+    _KERNELS_READY=True
+    return time.perf_counter()-started,time.process_time()-cpu
+
 
 def compute_batch(batch):
     import numpy as np
     from snapshot.events import build_event_stream
     from algobench.depth_match_panel import project_depth_match_events
     from algobench.depth_match_factors import aggregate_depth_match
+    prepare_seconds,prepare_cpu=ensure_worker_kernels()
     results=[]
     for raw in batch:
         started=time.perf_counter(); cpu=time.process_time()
         events=build_event_stream(raw.order,raw.trade,raw.cancel)
         normalized=time.perf_counter()
-        projected=project_depth_match_events(events)
+        projected=project_depth_match_events(events,canonical_ordered=True)
         replayed=time.perf_counter()
         values,diagnostics=aggregate_depth_match(projected)
         if len(projected) and not (projected.A>=0).any():
@@ -48,7 +74,9 @@ def compute_batch(batch):
         metrics=dict(code=raw.code,event_rows=len(events),input_hash=h.hexdigest(),
             parse_normalize_seconds=normalized-started,sort_replay_seconds=replayed-normalized,
             score_reduce_hash_seconds=time.perf_counter()-replayed,wall_seconds=time.perf_counter()-started,
-            cpu_seconds=time.process_time()-cpu,worker_pid=os.getpid())
+            cpu_seconds=time.process_time()-cpu,worker_pid=os.getpid(),
+            kernel_prepare_seconds=prepare_seconds if not results else 0.,
+            kernel_prepare_cpu_seconds=prepare_cpu if not results else 0.)
         results.append((dict(date=raw.date,code=raw.code,**values),dict(date=raw.date,code=raw.code,**diagnostics),metrics))
     return results
 
@@ -129,6 +157,8 @@ def run(args):
                 extract_wall_seconds=extract_wall,query=telemetry,max_in_flight=max_queue,
                 stock_metrics=metrics,top_slow_stock_days=sorted(metrics,key=lambda r:r['wall_seconds'],reverse=True)[:20],
                 worker_cpu_seconds=sum(r['cpu_seconds'] for r in metrics),day_wall_before_write=time.perf_counter()-day_start)
+            measured['kernel_prepare_wait_seconds']=sum(r['kernel_prepare_seconds'] for r in metrics)
+            measured['kernel_prepare_cpu_seconds']=sum(r['kernel_prepare_cpu_seconds'] for r in metrics)
             commit_day(panel/'days'/day,identity,p,d,measured)
             day_manifests[day]=file_hash(panel/'days'/day/'manifest.json')
             print(f'date={day} completed={len(results)}/{len(codes)} wall={time.perf_counter()-day_start:.3f}s',flush=True)

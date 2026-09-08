@@ -139,6 +139,21 @@ class FusedExecutionGeometry:
     flags: np.ndarray
 
 
+@dataclass(frozen=True)
+class NumericOrderPrestate:
+    """Order-only top-depth arrays aligned to the shared replay's evidence rows."""
+
+    event_pos: np.ndarray
+    order_ids: np.ndarray
+    seq: np.ndarray
+    bid_prices: np.ndarray
+    ask_prices: np.ndarray
+    bid_qty: np.ndarray
+    ask_qty: np.ndarray
+    best_bid: np.ndarray
+    best_ask: np.ndarray
+
+
 def acceleration_available() -> bool:
     return bool(NUMBA_EVENT_PRESTATE_AVAILABLE)
 
@@ -242,6 +257,7 @@ def build_event_prestate_with_depth_accelerated(
     emitted_event_legs: tuple[str, ...] = ("order",),
     emit_execution_geometry: bool = False,
     include_future: bool = True,
+    numeric_order_prestate: bool = False,
 ) -> tuple[pd.DataFrame, CompactDepthCheckpoints] | tuple[
     pd.DataFrame, CompactDepthCheckpoints, FusedExecutionGeometry
 ] | None:
@@ -308,14 +324,26 @@ def build_event_prestate_with_depth_accelerated(
         True,
         bool(emit_execution_geometry),
     )
-    prestate = _materialize(
-        windows,
-        events,
-        output,
-        top_n=int(top_n),
-        trade_lookback_ms=int(trade_lookback_ms),
-        columns=event_prestate_columns,
-    )
+    if numeric_order_prestate:
+        if emitted_event_legs != ('order',):
+            raise ValueError('numeric order prestate requires order-only evidence')
+        selected = events.iloc[output[0]]
+        prestate = NumericOrderPrestate(
+            event_pos=selected.event_pos.to_numpy(np.int64),
+            order_ids=output[2], seq=selected.seq.to_numpy(np.int64),
+            bid_prices=output[8], ask_prices=output[10],
+            bid_qty=output[9], ask_qty=output[11],
+            best_bid=output[6][:, _BEST_BID], best_ask=output[6][:, _BEST_ASK],
+        )
+    else:
+        prestate = _materialize(
+            windows,
+            events,
+            output,
+            top_n=int(top_n),
+            trade_lookback_ms=int(trade_lookback_ms),
+            columns=event_prestate_columns,
+        )
     checkpoints = CompactDepthCheckpoints(
         ts_ns=ts_ns,
         seq=seq,

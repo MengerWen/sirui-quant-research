@@ -133,6 +133,20 @@ def _execution_scan(kind, ts, qty, price, side, types, order_slot, bid_slot, ask
 _scan = njit(cache=True, nogil=True)(_execution_scan) if njit else _execution_scan
 
 
+def prepare_depth_match_kernels():
+    """Compile input-only signatures without loading or processing market events."""
+    if njit is None:return
+    from numba import types
+    from .event_prestate_accel import prepare_event_prestate_kernel
+    from .depth_match_factors import _adjacent
+    prepare_event_prestate_kernel()
+    def array(dtype,ndim=1):return types.Array(dtype,ndim,'A',readonly=True)
+    b=array(types.int8);i=array(types.int64);f=array(types.float64)
+    _scan.compile((b,i,i,i,b,b,i,i,i,i,i,i,array(types.int64,2),types.int64))
+    _scan.disable_compile()
+    _adjacent.compile((b,f,i,b,i,i));_adjacent.disable_compile()
+
+
 def _canonical(frame: pd.DataFrame) -> CanonicalEventBlock:
     frame = frame.copy().reset_index(drop=True)
     ts = frame.ts.to_numpy(dtype='datetime64[ns]').astype(np.int64)
@@ -155,7 +169,7 @@ def _canonical(frame: pd.DataFrame) -> CanonicalEventBlock:
                                np.array([], dtype=np.int64), WINDOW, a)
 
 
-def project_depth_match_events(events: pd.DataFrame) -> pd.DataFrame:
+def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_ordered=False) -> pd.DataFrame:
     """Project one stock-day; discard forbidden events before inspecting their payload."""
     if events.empty:
         return pd.DataFrame(columns=PROJECT_COLUMNS)
@@ -172,7 +186,14 @@ def project_depth_match_events(events: pd.DataFrame) -> pd.DataFrame:
         return pd.DataFrame(columns=PROJECT_COLUMNS)
     if events.code.nunique() != 1:
         raise ValueError('one stock required')
-    events = events.drop_duplicates().sort_values(['channel_no', 'seq'], kind='stable')
+    if events.duplicated(['channel_no','seq']).any():
+        events=events.drop_duplicates()
+    if canonical_ordered:
+        channel_values=events.channel_no.to_numpy(np.int64);seq_values=events.seq.to_numpy(np.int64)
+        if np.any(channel_values[1:]<channel_values[:-1]) or np.any((channel_values[1:]==channel_values[:-1])&(seq_values[1:]<seq_values[:-1])):
+            raise ValueError('canonical input is not ordered')
+    else:
+        events=events.sort_values(['channel_no','seq'],kind='stable')
     if events.duplicated(['channel_no', 'seq']).any():
         raise ValueError('event sequence conflict')
     orders = events.loc[events.etype.eq('order')]
@@ -196,7 +217,8 @@ def project_depth_match_events(events: pd.DataFrame) -> pd.DataFrame:
             continue
         windows = split_event_windows(block)
         replay = build_event_prestate_with_depth_accelerated(windows, top_n=2,
-            event_prestate_columns=PRE_COLUMNS, emitted_event_legs=('order',), include_future=False)
+            event_prestate_columns=PRE_COLUMNS, emitted_event_legs=('order',), include_future=False,
+            numeric_order_prestate=compact)
         if replay is None:
             raise ValueError('cannot establish legal numeric book')
         pre, checkpoints = replay
@@ -205,36 +227,45 @@ def project_depth_match_events(events: pd.DataFrame) -> pd.DataFrame:
             indices = np.searchsorted(ids, values)
             valid = (indices < len(ids)) & (ids[np.minimum(indices, len(ids)-1)] == values)
             return np.where(valid, indices, -1).astype(np.int64)
+        action_ids=pre.order_ids if compact else pre.action_order_id.to_numpy(np.int64)
+        sequence=pre.seq if compact else pre.seq.to_numpy(np.int64)
+        pos = pre.event_pos if compact else pre.event_pos.to_numpy(np.int64)
+        n=len(pos)
         targets = np.full(len(ids), -1, np.int64)
-        order_indices = slots(pre.action_order_id.to_numpy(np.int64))
-        targets[order_indices] = np.arange(len(pre))
-        pos = pre.event_pos.to_numpy(np.int64)
+        order_indices = slots(action_ids)
+        targets[order_indices] = np.arange(n)
         side = a.side[pos]
-        D1 = np.zeros(len(pre), np.int64); D2 = D1.copy(); p1 = D1.copy(); p2 = D1.copy()
-        for j, row in enumerate(pre.itertuples(index=False)):
-            ps = row.ask_prices_topn_pre if side[j] == 1 else row.bid_prices_topn_pre
-            qs = row.ask_qty_topn_pre if side[j] == 1 else row.bid_qty_topn_pre
-            if len(ps):
-                p1[j], D1[j] = ps[0], qs[0]
-            if len(ps) > 1:
-                p2[j], D2[j] = ps[1], qs[1]
+        if compact:
+            p1=np.where(side==1,pre.ask_prices[:,0],pre.bid_prices[:,0])
+            p2=np.where(side==1,pre.ask_prices[:,1],pre.bid_prices[:,1])
+            D1=np.where(side==1,pre.ask_qty[:,0],pre.bid_qty[:,0])
+            D2=np.where(side==1,pre.ask_qty[:,1],pre.bid_qty[:,1])
+            bid=pre.best_bid;ask=pre.best_ask
+            two_sided=(bid!=np.iinfo(np.int64).min)&(ask!=np.iinfo(np.int64).min)
+        else:
+            D1=np.zeros(n,np.int64);D2=D1.copy();p1=D1.copy();p2=D1.copy()
+            for j,row in enumerate(pre.itertuples(index=False)):
+                ps=row.ask_prices_topn_pre if side[j]==1 else row.bid_prices_topn_pre
+                qs=row.ask_qty_topn_pre if side[j]==1 else row.bid_qty_topn_pre
+                if len(ps):p1[j],D1[j]=ps[0],qs[0]
+                if len(ps)>1:p2[j],D2[j]=ps[1],qs[1]
+            bid=pre.best_bid_tick_pre.to_numpy(np.float64,na_value=np.nan)
+            ask=pre.best_ask_tick_pre.to_numpy(np.float64,na_value=np.nan)
+            two_sided=np.isfinite(bid)&np.isfinite(ask)
         E, excess, active_qty, known_book = _scan(a.kind, a.ts_ns, a.qty, a.price_tick, a.side,
             a.ord_type, slots(a.order_id), slots(a.bid_id), slots(a.ask_id), targets, D1, p1,
             checkpoints.values, end)
-        bid = pre.best_bid_tick_pre.to_numpy(np.float64, na_value=np.nan)
-        ask = pre.best_ask_tick_pre.to_numpy(np.float64, na_value=np.nan)
-        two_sided = np.isfinite(bid) & np.isfinite(ask)
         valid = known_book[pos] & (~two_sided | (bid < ask))
         if multiple_channels:
             valid[:] = False
         types, prices = a.ord_type[pos], a.price_tick[pos]
-        A = np.full(len(pre), -1, np.int8)
+        A = np.full(n, -1, np.int8)
         limits = valid & (types == 0) & (prices > 0) & (D1 > 0)
         A[limits] = np.where(side[limits] == 1, prices[limits] >= p1[limits], prices[limits] <= p1[limits])
         A[valid & (types == 1) & (D1 > 0)] = 1
         A[valid & (types == 2)] = 0
         A[valid & (D1 == 0) & ((types == 1) | ((types == 0) & (prices > 0)))] = 0
-        R2 = np.full(len(pre), -1, np.int8)
+        R2 = np.full(n, -1, np.int8)
         reach = limits & (p2 > 0) & (D2 > 0)
         R2[reach] = np.where(side[reach] == 1, prices[reach] >= p2[reach], prices[reach] <= p2[reach])
         B1 = np.where((A >= 0) & (R2 >= 0), ((A == 1) & (R2 == 0)).astype(np.int8), -1).astype(np.int8)
@@ -245,8 +276,8 @@ def project_depth_match_events(events: pd.DataFrame) -> pd.DataFrame:
         lag_ok = (lag >= 0) & known_book[clamped] & (~lag_two_sided | (cp[:,3]>cp[:,0]))
         lag_ok &= valid
         result = pd.DataFrame(dict(
-            order_key=[f'{pd.Timestamp(frame.ts.iloc[0]).date()}:{frame.code.iloc[0]}:{channel}:{i}' for i in pre.action_order_id],
-            channel_no=channel, seq=pre.seq.to_numpy(), submit_ns=a.ts_ns[pos], side=side, Q=a.qty[pos],
+            order_key=[f'{pd.Timestamp(frame.ts.iloc[0]).date()}:{frame.code.iloc[0]}:{channel}:{i}' for i in action_ids],
+            channel_no=channel, seq=sequence, submit_ns=a.ts_ns[pos], side=side, Q=a.qty[pos],
             D1=D1, D2=D2, p1=p1, p2=p2, A=A, R2=R2, B1=B1, E=E[order_indices],
             excess_cancel=excess[order_indices], active_qty=active_qty[order_indices],
             lag_D1=np.where(side == 1, cp[:, 4], cp[:, 1]),

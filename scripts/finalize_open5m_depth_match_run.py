@@ -11,6 +11,37 @@ from algobench.depth_match_run import atomic_json,read_json,file_hash,exact_chec
 from validate_open5m_depth_match_run import validate
 
 
+def compare_panels(previous,current):
+    import numpy as np
+    import pandas as pd
+    from algobench.depth_match_registry import depth_match_columns
+    previous,current=Path(previous),Path(current)
+    left=read_json(previous/'panel/run_manifest.json');right=read_json(current/'panel/run_manifest.json')
+    if left['dates']!=right['dates']:raise ValueError('comparison dates differ')
+    maximum=0.;hashes={};passed=True;counts_exact=True;ties_exact=True
+    for day in left['dates']:
+        roots=[r/'panel/days'/day for r in (previous,current)]
+        identities=[read_json(r/'manifest.json')['identity'] for r in roots]
+        for key in ('codes','input_hash','registry_hash','config_hash','resource_hash'):
+            if identities[0][key]!=identities[1][key]:raise ValueError(f'comparison input contract differs: {key}')
+        for name in ('factors.parquet','diagnostics.parquet'):
+            a,b=[pd.read_parquet(r/name).sort_values(['date','code']).reset_index(drop=True) for r in roots]
+            if set(a.columns)!=set(b.columns) or not a[['date','code']].equals(b[['date','code']]):raise ValueError('comparison keys or columns differ')
+            for c in a.columns:
+                if c in ('date','code'):continue
+                x=a[c].to_numpy(float);y=b[c].to_numpy(float)
+                mask=np.isfinite(x)&np.isfinite(y)
+                if mask.any():maximum=max(maximum,float(np.max(np.abs(x[mask]-y[mask]))))
+                passed &= bool(np.array_equal(np.isnan(x),np.isnan(y)) and np.allclose(x,y,rtol=1e-12,atol=1e-14,equal_nan=True))
+                if name=='diagnostics.parquet' and ('__observable' in c and not c.endswith('_rate') or '__unknown' in c or '__reason__' in c or c in ('N','buy_orders','sell_orders')):
+                    counts_exact &= bool(np.array_equal(x,y,equal_nan=True))
+                if c in depth_match_columns():
+                    ties_exact &= bool(np.array_equal(pd.Series(x).rank().to_numpy(),pd.Series(y).rank().to_numpy(),equal_nan=True))
+            for r in roots:hashes[str(r/name)]=file_hash(r/name)
+    return dict(passed=passed and counts_exact and ties_exact,max_absolute_difference=maximum,
+        counts_exact=counts_exact,ties_exact=ties_exact,rtol=1e-12,atol=1e-14,input_file_hashes=hashes)
+
+
 def load_guard(pointer):
     text=Path(pointer).read_text(encoding='utf-8').strip()
     path=Path(pointer) if text.startswith('{') else Path(text)
@@ -93,10 +124,15 @@ def finalize(args):
         rounds=[old,gate]
         if (previous/'PERFORMANCE_COMPARISON.json').exists():
             rounds=read_json(previous/'PERFORMANCE_COMPARISON.json')['rounds']+[gate]
+        comparison=None
+        if old['business_complete'] and old['correctness_passed'] and business:
+            comparison=compare_panels(previous,root)
+            if not comparison['passed']:
+                correct=False;status='correctness_failed'
         atomic_json(root/'PERFORMANCE_COMPARISON.json',dict(rounds=rounds,comparison='across revisions',
             same_config=old['config_hash']==gate['config_hash'],same_resources=old['resource_hash']==gate['resource_hash'],
             timing_baseline_eligible=[r['business_complete'] and r['correctness_passed'] for r in rounds],
-            source_result_hash=file_hash(previous/'DM_RESULT.json')))
+            numerical_comparison=comparison,source_result_hash=file_hash(previous/'DM_RESULT.json')))
     result=dict(schema_version='depth-match-result-v1',revision=args.expected_revision,status=status,
         business_complete=business,correctness_passed=correct,performance_passed=gate['performance_passed'] if gate else None,
         approval_status='awaiting_human_approval' if gate and correct and gate['performance_passed'] else 'not_eligible' if gate else 'approved',

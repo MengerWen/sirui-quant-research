@@ -122,6 +122,8 @@ def test_random_valid_events_match_known_book_and_execution_reference():
     p=project_depth_match_events(pd.DataFrame(rows))
     observed=p.loc[p.side.eq(1),['Q','D1','D2','p1','p2','E']]
     np.testing.assert_array_equal(observed.to_numpy(),np.array(expected))
+    reference=project_depth_match_events(pd.DataFrame(rows),compact=False)
+    pd.testing.assert_frame_equal(p,reference)
 
 
 def test_factor_cutoff_invariance_includes_denominator_and_unknown_counts():
@@ -134,3 +136,16 @@ def test_factor_cutoff_invariance_includes_denominator_and_unknown_counts():
         event(7,'09:35:00.100',order_id=7,side='S',ord_type='L',price_tick=101,qty=100)])))
     for left,right in zip(before,after):
         pd.testing.assert_series_equal(pd.Series(left),pd.Series(right))
+
+
+def test_shared_input_only_compilation_preserves_numeric_projection():
+    from algobench.depth_match_panel import prepare_depth_match_kernels
+    from algobench.depth_match_factors import aggregate_depth_match
+    rows=pd.DataFrame(book()+[event(4,'09:30:00',order_id=4,side='B',ord_type='L',price_tick=101,qty=200),
+        event(5,'09:30:00.010','trade',bid_id=4,ask_id=2,price_tick=101,qty=200)])
+    expected=project_depth_match_events(rows,compact=False)
+    prepare_depth_match_kernels()
+    actual=project_depth_match_events(rows,canonical_ordered=True)
+    pd.testing.assert_frame_equal(actual,expected)
+    for a,b in zip(aggregate_depth_match(actual),aggregate_depth_match(expected)):
+        pd.testing.assert_series_equal(pd.Series(a),pd.Series(b))
