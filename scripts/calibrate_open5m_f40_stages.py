@@ -29,13 +29,19 @@ def _canonical(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
 
 
+def _initialize_f40_worker(matching_lock):
+    # forkserver 可跨阶段存活；worker 必须使用当前阶段的锁路径。
+    os.environ["SIRUI_F40_MATCH_LOCK"] = matching_lock
+
+
 @contextmanager
 def _matching_pool(workers):
     with tempfile.TemporaryDirectory(prefix="sirui-f40-memory-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
         previous = os.environ.get("SIRUI_F40_MATCH_LOCK")
         os.environ["SIRUI_F40_MATCH_LOCK"] = str(Path(local) / "matching.lock")
         try:
-            with ProcessPoolExecutor(max_workers=workers) as pool:
+            with ProcessPoolExecutor(max_workers=workers, initializer=_initialize_f40_worker,
+                    initargs=(os.environ["SIRUI_F40_MATCH_LOCK"],)) as pool:
                 yield pool
         finally:
             if previous is None:

@@ -1,11 +1,36 @@
 import hashlib
 import json
+import multiprocessing
+import os
+from functools import partial
 from pathlib import Path
 import sys
 
 import pytest
 
 from test_formal_f40_stages import write_source
+
+
+@pytest.mark.parametrize("start_method", ("spawn", "forkserver"))
+def test_each_stage_worker_receives_its_live_memory_lock(tmp_path, monkeypatch, start_method):
+    if start_method not in multiprocessing.get_all_start_methods():
+        pytest.skip("process start method is unavailable on this platform")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+    import calibrate_open5m_f40_stages as module
+    monkeypatch.setenv("SIRUI_F40_TEMP_ROOT", str(tmp_path))
+    monkeypatch.setenv("SIRUI_F40_MATCH_LOCK", "outside-stage")
+    monkeypatch.setattr(module, "ProcessPoolExecutor", partial(
+        module.ProcessPoolExecutor, mp_context=multiprocessing.get_context(start_method)))
+    observed = []
+    for _ in range(2):
+        with module._matching_pool(1) as pool:
+            lock = pool.submit(os.getenv, "SIRUI_F40_MATCH_LOCK").result(timeout=30)
+            assert lock == os.environ["SIRUI_F40_MATCH_LOCK"]
+            assert Path(lock).parent.is_dir()
+            observed.append(lock)
+        assert not Path(lock).parent.exists()
+        assert os.environ["SIRUI_F40_MATCH_LOCK"] == "outside-stage"
+    assert observed[0] != observed[1]
 
 
 def test_immutable_stage_reuse_preserves_source_and_rejects_tampering(tmp_path, monkeypatch):
