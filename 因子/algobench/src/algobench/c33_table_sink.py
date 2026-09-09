@@ -76,6 +76,15 @@ def pack_recurrence_gaps(rows, identifiers, *, time_unit_ns=1):
     return table.append_column('gap_ns', pa.ListArray.from_arrays(array_offsets, pa.array(ordered[:, 5] * time_unit_ns)))        .append_column('gap_count', pa.ListArray.from_arrays(array_offsets, pa.array(ordered[:, 6])))
 
 
+def pack_indexed_recurrence_gaps(keys, entries, identifiers, *, time_unit_ns=1):
+    from .c33_recurrence import group_gap_entries
+    rows, offsets, gaps, counts = group_gap_entries(len(keys), entries)
+    table = table_from_columns(identifiers(keys[rows]), len(rows))
+    offsets = pa.array(offsets, type=pa.int32())
+    return table.append_column('gap_ns', pa.ListArray.from_arrays(offsets, pa.array(gaps * time_unit_ns))) \
+        .append_column('gap_count', pa.ListArray.from_arrays(offsets, pa.array(counts)))
+
+
 from concurrent.futures import Future, ThreadPoolExecutor
 from threading import Condition, Lock, RLock, get_ident
 from time import monotonic
@@ -93,6 +102,7 @@ class _PartPublisher:
         self.pending_bytes = self.peak_bytes = 0
         self.error = None
         self.directories = {}
+        self.completed = dict(calls=0, wall_seconds=0., thread_cpu_seconds=0., rows=0, bytes=0)
 
     def _prepare_directory(self, path):
         with self.condition:
@@ -124,6 +134,11 @@ class _PartPublisher:
                 self._prepare_directory(path.parent)
                 path.write_bytes(memoryview(payload))
                 finished = stamp()
+                with self.condition:
+                    self.completed['calls'] += 1
+                    self.completed['wall_seconds'] += finished[0] - started[0]
+                    self.completed['thread_cpu_seconds'] += finished[1] - started[1]
+                    self.completed['bytes'] += size
                 return finished[0] - started[0], finished[1] - started[1]
             except BaseException as error:
                 with self.condition:
@@ -143,6 +158,10 @@ class _PartPublisher:
 
     def close(self):
         self.pool.shutdown(wait=True)
+
+    def snapshot(self):
+        with self.condition:
+            return dict(self.completed, pending_bytes=self.pending_bytes, peak_pending_bytes=self.peak_bytes)
 
 class _C33Shard:
     def __init__(self, root, shard_id, *, row_group_size=131072, part_bytes=64 * 1024**2, publisher=None):
@@ -257,14 +276,18 @@ class _C33Shard:
         self.receipts[name].extend(receipts)
         self.files[name].append((path, receipts))
 
-    def finish_table(self, name):
+    def flush_table(self, name):
         with self.lock:
             if name in self.schemas:
                 self._flush(name)
                 self._commit_part(name)
                 for future in self.publications.pop(name, []):
-                    wall, cpu = future.result()
-                    self.record_timing('sink.durable_write', wall, cpu)
+                    future.result()
+
+    def finish_table(self, name):
+        with self.lock:
+            if name in self.schemas:
+                self.flush_table(name)
                 self.closed.add(name)
 
     def _display(self, name, frame):
@@ -411,6 +434,8 @@ class C33TableSink:
                 total = result.setdefault(name, dict(calls=0, wall_seconds=0., thread_cpu_seconds=0., rows=0))
                 for key, value in zip(total, values):
                     total[key] += value
+        if self.publisher is not None:
+            result['sink.durable_write'] = self.publisher.snapshot()
         return result
 
     def __call__(self, name, frame):
@@ -440,6 +465,16 @@ class C33TableSink:
             shards = list(self.shards.values())
         for shard in shards:
             shard.finish_table(name)
+
+    def flush_tables(self, names):
+        """持久化阶段尾部，后续坐标仍可追加到同一逻辑表。"""
+        with self.lock:
+            shards = list(self.shards.values())
+        def flush(shard):
+            for name in names:
+                shard.flush_table(name)
+        with ThreadPoolExecutor(max_workers=self.workers) as pool:
+            list(pool.map(flush, shards))
 
     def close_and_verify(self):
         self.verification_completed = False

@@ -1,0 +1,64 @@
+Your branch is behind 'origin/main' by 2 commits, and can be fast-forwarded.
+  (use "git pull" to update your local branch)
+Updating b3c02e8a..c1942169
+Fast-forward
+ .../launch-r07.txt                                 |     9 +
+ .../linux-validation-r07.txt                       |    41 +
+ .../local-validation-paused.txt                    |    14 +
+ .../terminal-r06.json                              | 16592 +++++++++++++++++++
+ .../terminal-r07.json                              |   402 +
+ .../candidates.json                                |    19 +
+ .../output-16-after.json                           |    59 +
+ .../output-16-before.json                          |    52 +
+ .../output-16-synchronous.json                     |    52 +
+ .../output-before.json                             |    52 +
+ .../server-observations.json                       |    36 +
+ reports/2026-09/2026-09-09-c33-paused-handoff.md   |    49 +
+ ...09-09-c33-performance-audit-and-optimization.md |    97 +
+ scripts/benchmark_c33_candidates.py                |    62 +
+ scripts/benchmark_c33_output.py                    |    79 +
+ scripts/cleanup_c33_failed_run.py                  |    27 +-
+ scripts/prescreen_runtime.py                       |    33 +-
+ scripts/run_c33_prescreen.py                       |    35 +-
+ .../src/algobench/c33_continuous_accel.py"         |    22 +-
+ .../src/algobench/c33_continuous_stream.py"        |    68 +-
+ .../algobench/src/algobench/c33_day_state.py"      |    87 +
+ .../algobench/src/algobench/c33_quantity_accel.py" |     8 +-
+ .../algobench/src/algobench/c33_stream_metrics.py" |    30 +
+ .../algobench/src/algobench/c33_table_sink.py"     |   253 +-
+ .../algobench/src/algobench/c33_wave_accel.py"     |     6 +-
+ .../src/algobench/new_factor_prescreen_history.py" |    24 +-
+ .../algobench/src/algobench/prescreen_runtime.py"  |    30 +
+ .../algobench/tests/test_c33_continuous_accel.py"  |    45 +
+ .../algobench/tests/test_c33_day_state.py"         |    84 +
+ .../algobench/tests/test_c33_table_sink.py"        |   136 +-
+ 30 files changed, 18387 insertions(+), 116 deletions(-)
+ create mode 100644 reports/2026-09/2026-09-09-c33-execution-evidence/launch-r07.txt
+ create mode 100644 reports/2026-09/2026-09-09-c33-execution-evidence/linux-validation-r07.txt
+ create mode 100644 reports/2026-09/2026-09-09-c33-execution-evidence/local-validation-paused.txt
+ create mode 100644 reports/2026-09/2026-09-09-c33-execution-evidence/terminal-r06.json
+ create mode 100644 reports/2026-09/2026-09-09-c33-execution-evidence/terminal-r07.json
+ create mode 100644 reports/2026-09/2026-09-09-c33-optimization-evidence/candidates.json
+ create mode 100644 reports/2026-09/2026-09-09-c33-optimization-evidence/output-16-after.json
+ create mode 100644 reports/2026-09/2026-09-09-c33-optimization-evidence/output-16-before.json
+ create mode 100644 reports/2026-09/2026-09-09-c33-optimization-evidence/output-16-synchronous.json
+ create mode 100644 reports/2026-09/2026-09-09-c33-optimization-evidence/output-before.json
+ create mode 100644 reports/2026-09/2026-09-09-c33-optimization-evidence/server-observations.json
+ create mode 100644 reports/2026-09/2026-09-09-c33-paused-handoff.md
+ create mode 100644 reports/2026-09/2026-09-09-c33-performance-audit-and-optimization.md
+ create mode 100644 scripts/benchmark_c33_candidates.py
+ create mode 100644 scripts/benchmark_c33_output.py
+ create mode 100644 "\345\233\240\345\255\220/algobench/src/algobench/c33_day_state.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/src/algobench/c33_stream_metrics.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/src/algobench/prescreen_runtime.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/tests/test_c33_day_state.py"
+........................................................................ [ 40%]
+........................................................................ [ 80%]
+..................................                                       [100%]
+=============================== warnings summary ===============================
+tests/test_open5m_new_factor_prescreen_server_task.py::test_array_channel_block_matches_canonical_event_semantics
+  /home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py:29: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+178 passed, 2290 deselected, 1 warning in 92.20s (0:01:32)

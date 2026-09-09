@@ -48,7 +48,8 @@ def _finish(value):
 def continuous_relations_compiled(frame, config=None, progress=None, prepared=None, table_sink=None, workers=1):
     from .c33_recurrence import amount_coordinates, anchor_profile_columns, STATE_CHANGE_COLUMNS
     from concurrent.futures import ThreadPoolExecutor
-    from .c33_table_sink import pack_recurrence_gaps, frame_from_columns, table_from_columns
+    from .c33_table_sink import pack_indexed_recurrence_gaps, frame_from_columns, table_from_columns
+    from .c33_recurrence import expand_gap_entries
     from .c33_continuous_stream import continuous_stock_stream, continuous_totals, continuous_scale_layout
     from .c33_analysis import continuous_relations
     from .c33_quantity_accel import _state_bins
@@ -116,11 +117,12 @@ def continuous_relations_compiled(frame, config=None, progress=None, prepared=No
             else:
                 table_sink('pair_recurrence', table)
             if table_sink is None:
+                gaps = expand_gap_entries(keys, gaps)
                 data = relation_columns(gaps)
                 data.update(gap_ns=gaps[:, 5] * time_unit_ns, gap_count=gaps[:, 6])
                 gaps_out.append(pd.DataFrame(data, columns=schemas['continuous_gaps'].columns))
             else:
-                table_sink('recurrence_gaps', pack_recurrence_gaps(gaps, relation_columns, time_unit_ns=time_unit_ns))
+                table_sink('recurrence_gaps', pack_indexed_recurrence_gaps(keys, gaps, relation_columns, time_unit_ns=time_unit_ns))
 
         workers = max(1, min(int(workers), len(stocks)))
         def reduce_partition(partition):
@@ -161,6 +163,8 @@ def continuous_relations_compiled(frame, config=None, progress=None, prepared=No
                         changes_out.append(base + [state_names[s], bin_names[a], bin_names[b],
                             int(states[2, w, e, d, s, a, b]), int(states[3, w, e, d, s, a, b])])
         del participants, states
+        if table_sink is not None and hasattr(table_sink, 'flush_tables'):
+            table_sink.flush_tables(('pair_recurrence', 'recurrence_gaps'))
         progress(f'L_A_T_{coordinate}_complete')
     outputs = dict(scale_pair_distances=summaries, state_stratification=states_out,
         continuous_recurrence_states=tstates_out, continuous_recurrence_changes=changes_out, liquidity_response=distributions)

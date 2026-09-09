@@ -8,6 +8,35 @@ from algobench.c33_analysis import analyze_day
 from algobench.prescreen_runtime import sha256
 
 
+def test_indexed_gap_lists_preserve_relation_identity_and_interval_counts():
+    from algobench.c33_table_sink import pack_indexed_recurrence_gaps, pack_recurrence_gaps
+    rng = np.random.default_rng(910)
+    keys = np.column_stack((np.arange(21), rng.integers(0, 3, (21, 4))))
+    entries = np.column_stack((rng.integers(0, 20, 200), np.arange(200), rng.integers(1, 10, 200)))
+    def identifiers(rows):
+        return {f'key_{i}': rows[:, i] for i in range(5)}
+    expected = pack_recurrence_gaps(np.column_stack((keys[entries[:, 0]], entries[:, 1:])), identifiers, time_unit_ns=10_000_000)
+    actual = pack_indexed_recurrence_gaps(keys, entries, identifiers, time_unit_ns=10_000_000)
+    assert value_digest(actual.sort_by('key_0')) == value_digest(expected.sort_by('key_0'))
+    empty = pack_indexed_recurrence_gaps(keys[:0], entries[:0], identifiers)
+    assert len(empty) == 0 and empty.schema.field('gap_ns').type == pa.list_(pa.int64())
+
+
+def test_stage_flush_persists_tail_and_allows_next_coordinate(tmp_path):
+    sink = C33TableSink(tmp_path, publication_workers=2)
+    frame = pd.DataFrame({'value': [1, 2, 3]})
+    sink('support', frame)
+    sink.flush_tables(('support',))
+    pd.testing.assert_frame_equal(pd.read_parquet(tmp_path / 'support.parquet'), frame)
+    assert all(not shard.buffers and not shard.writers for shard in sink.shards.values())
+    metrics = sink.timing_snapshot()['sink.durable_write']
+    assert metrics['calls'] == 1 and metrics['bytes'] > 0 and metrics['pending_bytes'] == 0
+    sink('support', frame)
+    receipt = sink.close_and_verify()
+    assert receipt['support']['rows'] == 6
+    assert sink.timing_snapshot()['sink.durable_write']['calls'] == 2
+
+
 def test_async_publication_releases_producer_and_waits_before_verification(tmp_path, monkeypatch):
     from threading import Event
     started, release = Event(), Event()

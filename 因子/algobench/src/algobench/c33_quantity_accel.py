@@ -172,7 +172,8 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
     workers = max(1, min(int(workers), len(stock_labels)))
     counts = lag_counts = minutes = incidence = degree = states = None
     relation_parts, gap_parts = [], []
-    from .c33_table_sink import pack_recurrence_gaps, frame_from_columns, table_from_columns
+    from .c33_table_sink import pack_recurrence_gaps, pack_indexed_recurrence_gaps, frame_from_columns, table_from_columns
+    from .c33_recurrence import expand_gap_entries
     bit_counts = np.array([i.bit_count() for i in range(32)], dtype=np.int64)
     def identifiers(block):
         def labels(values, indices):
@@ -182,6 +183,7 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
             side_relation=labels(('BB', 'SS', 'BS'), block[:, 3]),
             stock_a=labels(stock_labels, block[:, 1]), stock_b=labels(stock_labels, block[:, 2]), qty=quantities[block[:, 0]])
     def consume(block, gaps, profiles):
+        indexed_gaps = engine == 'windows'
         data = identifiers(block)
         data.update(pair_count=block[:, 5], occurrence_count=block[:, 6], minute_count=bit_counts[block[:, 10]],
             max_occurrence_pairs=block[:, 9], mean_gap_ns=np.divide(block[:, 11], block[:, 12],
@@ -191,13 +193,16 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
                     max_occurrence_scale=quantities[block[:, 0]].astype(float), **anchor_profile_columns(profiles))
         relation = table_from_columns(data, len(block)) if table_sink is not None else frame_from_columns(data, len(block))
         if table_sink is None:
+            if indexed_gaps:
+                gaps = expand_gap_entries(block[:, :5], gaps)
             data = identifiers(gaps)
             data.update(gap_ns=gaps[:, 5] * time_unit_ns, gap_count=gaps[:, 6])
             relation_parts.append(relation)
             gap_parts.append(pd.DataFrame(data))
         else:
             table_sink('pair_recurrence', relation)
-            table_sink('recurrence_gaps', pack_recurrence_gaps(gaps, identifiers, time_unit_ns=time_unit_ns))
+            table_sink('recurrence_gaps', pack_indexed_recurrence_gaps(block[:, :5], gaps, identifiers, time_unit_ns=time_unit_ns)
+                       if indexed_gaps else pack_recurrence_gaps(gaps, identifiers, time_unit_ns=time_unit_ns))
     if engine == 'windows':
         from .c33_quantity_windows import quantity_totals, quantity_window_stream
         def reduce_partition(part):
@@ -284,4 +289,6 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
     if table_sink is None:
         result['pair_recurrence'] = pd.concat(relation_parts, ignore_index=True)
         result['recurrence_gaps'] = pd.concat(gap_parts, ignore_index=True)
+    elif hasattr(table_sink, 'flush_tables'):
+        table_sink.flush_tables(('pair_recurrence', 'recurrence_gaps'))
     return result

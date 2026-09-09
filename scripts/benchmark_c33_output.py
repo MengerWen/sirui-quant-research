@@ -18,6 +18,31 @@ import pyarrow as pa
 from algobench.c33_table_sink import C33TableSink, frame_from_columns
 
 
+def benchmark_gap_layout(rows, gaps_per_relation=32):
+    from algobench.c33_table_sink import pack_indexed_recurrence_gaps, pack_recurrence_gaps, value_digest
+    from algobench.c33_recurrence import expand_gap_entries
+    rng = np.random.default_rng(910)
+    keys = np.column_stack((np.arange(rows), rng.integers(0, 3, (rows, 4))))
+    entries = np.column_stack((np.repeat(np.arange(rows), gaps_per_relation),
+        rng.integers(1, 30000, rows * gaps_per_relation), rng.integers(1, 20, rows * gaps_per_relation)))
+    def identifiers(block):
+        return {f'key_{i}': block[:, i] for i in range(5)}
+    pack_indexed_recurrence_gaps(keys[:0], entries[:0], identifiers)
+    observations, digests = [], []
+    for indexed in (False, True):
+        started = time.perf_counter()
+        if indexed:
+            table = pack_indexed_recurrence_gaps(keys, entries, identifiers, time_unit_ns=10_000_000)
+        else:
+            table = pack_recurrence_gaps(expand_gap_entries(keys, entries), identifiers, time_unit_ns=10_000_000)
+        observations.append(dict(indexed=indexed, wall_seconds=time.perf_counter() - started,
+            intermediate_bytes=entries.nbytes if indexed else len(entries) * 7 * 8))
+        digests.append(value_digest(table))
+        del table
+    assert digests[0] == digests[1]
+    return dict(relations=rows, histogram_entries=len(entries), observations=observations, exact_values_equal=True)
+
+
 def benchmark(*, rows=262144, workers=4, root=None, publication_workers=0):
     options = dict(workers=workers, part_bytes=4 * 1024**2)
     if publication_workers:
@@ -69,9 +94,13 @@ if __name__ == '__main__':
     parser.add_argument('--publication-workers', type=int, default=0)
     parser.add_argument('--output-json', type=Path)
     parser.add_argument('--temporary-root', type=Path)
+    parser.add_argument('--gap-layout', action='store_true')
     args = parser.parse_args()
-    with tempfile.TemporaryDirectory(prefix='c33-output-probe-', dir=args.temporary_root) as root:
-        result = benchmark(rows=args.rows, workers=args.workers, root=root, publication_workers=args.publication_workers)
+    if args.gap_layout:
+        result = benchmark_gap_layout(args.rows)
+    else:
+        with tempfile.TemporaryDirectory(prefix='c33-output-probe-', dir=args.temporary_root) as root:
+            result = benchmark(rows=args.rows, workers=args.workers, root=root, publication_workers=args.publication_workers)
     payload = json.dumps(result, indent=2)
     if args.output_json:
         args.output_json.parent.mkdir(parents=True, exist_ok=True)

@@ -43,6 +43,7 @@ def quantity_window_stream(times, stocks, quantities, sides, order, bins, amount
     recurrence = np.empty((3, 3, 8 + 2 * ns), dtype=np.int64)
     profiles = np.empty((3, 3, 6), dtype=np.float64)
     pair_counts = np.empty(3, dtype=np.int64)
+    relation_positions = np.empty((3, 3), dtype=np.int64)
     gaps = dict()
     for qgroup in range(len(quantity_groups) - 1):
         for ga in range(quantity_groups[qgroup], quantity_groups[qgroup + 1]):
@@ -144,13 +145,14 @@ def quantity_window_stream(times, stocks, quantities, sides, order, bins, amount
                         if v[0]:
                             incidence[stock_a, d, w] += v[0]
                             incidence[stock_b, d, w] += v[0]
+                            relation_positions[d, w] = len(relation_rows)
                             relation_rows.append((quantity, stock_a, stock_b, d, w,
                                 v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]))
                             p = profiles[d, w]
                             amount_rows.append((p[0], p[1], p[2], p[3], p[4], p[5]))
                 for key, number in gaps.items():
-                    gap_rows.append((quantity, stock_a, stock_b, key[0], key[1], key[2], number))
-                if len(relation_rows) >= buffer_rows or len(gap_rows) >= buffer_rows:
+                    gap_rows.append((relation_positions[key[0], key[1]], key[2], number))
+                if len(relation_rows) >= buffer_rows or len(gap_rows) >= 16 * buffer_rows:
                     yield _pack_rows(relation_rows, gap_rows, amount_rows)
                     relation_rows.clear()
                     gap_rows.clear()
@@ -161,7 +163,7 @@ def quantity_window_stream(times, stocks, quantities, sides, order, bins, amount
 @njit(cache=True, nogil=True)
 def _pack_rows(relation_rows, gap_rows, amount_rows):
     r = np.empty((len(relation_rows), 13), dtype=np.int64)
-    g = np.empty((len(gap_rows), 7), dtype=np.int64)
+    g = np.empty((len(gap_rows), 3), dtype=np.int64)
     profiles = np.empty((len(relation_rows), 6), dtype=np.float64)
     for row in range(len(relation_rows)):
         for col in range(13):
@@ -169,7 +171,7 @@ def _pack_rows(relation_rows, gap_rows, amount_rows):
         for col in range(6):
             profiles[row, col] = amount_rows[row][col]
     for row in range(len(gap_rows)):
-        for col in range(7):
+        for col in range(3):
             g[row, col] = gap_rows[row][col]
     return r, g, profiles
 

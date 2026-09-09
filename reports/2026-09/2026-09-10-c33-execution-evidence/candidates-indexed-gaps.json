@@ -1,0 +1,19 @@
+{
+  "orders": 12000,
+  "index_preparation_seconds": 0.0006061999956727959,
+  "observations": [
+    {
+      "indexed": false,
+      "native_seconds": 0.16020259999640984,
+      "including_index_seconds": 0.16020259999640984
+    },
+    {
+      "indexed": true,
+      "native_seconds": 0.05979499999375548,
+      "including_index_seconds": 0.06040119998942828
+    }
+  ],
+  "bitwise_equal": true,
+  "cumulative_pairs": 624486,
+  "participant_bitmap_bytes": 54000
+}

@@ -257,6 +257,8 @@ def business(args):
                 'l2_raw_disk_cache': False, 'labels_accessed': False, 'scratch': str(scratch),
                 'full_history_authorized': False, 'initialization': 'fresh process, no task business cache'}
     manifest.update(worker_model='forkserver', input_prefetch_stock_capacity=2 * args.workers,
+                    publication_workers=min(8, args.workers), publication_pending_bytes=1024**3,
+                    parquet_part_bytes=256 * 1024**2, flush_relation_tables_between_coordinates=True,
                     compilation_overlap='single-threaded forkserver compiles replay while parent streams inputs inside business timing')
     write_json(root / 'run_manifest.json', manifest)
     stage('accepted_universe', started, len(codes))
@@ -348,7 +350,8 @@ def business(args):
         write_json(root / 'progress.json', snapshot)
         write_json(root / 'performance/table-progress.json', snapshot)
     with C33TableSink(root / 'tables', on_progress=table_progress, workers=args.workers,
-                      publication_workers=min(4, args.workers)) as sink:
+                      publication_workers=min(8, args.workers), max_pending_bytes=1024**3,
+                      part_bytes=256 * 1024**2) as sink:
         tables = analyze_day(frame, config, progress=module_progress, workers=args.workers, validated_input=True, table_sink=sink,
             reference_sink=lambda result: write_json(root / 'quality/real-reference.json', result))
         basic_quality = tables.pop('quality')

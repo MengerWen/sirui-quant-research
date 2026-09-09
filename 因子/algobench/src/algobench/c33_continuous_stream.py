@@ -56,8 +56,10 @@ def continuous_stock_stream(times, stocks, qty, sides, x, bins, amounts, is_amou
     counts, distances, participants, states = totals
     tolerances = (100, 250, 500, 1000)
     current = np.empty((3, 4, 3, 20 + 2 * bins.shape[1]), dtype=np.float64)
+    relation_keys, relation_values, gap_rows = [], [], []
+    relation_positions = np.empty((3, 4, 3), dtype=np.int64)
+    gaps = dict()
     for stock_a in range(partition, len(stock_starts) - 1, partitions):
-        relations, gaps = dict(), dict()
         seq_a = stock_order[stock_starts[stock_a]:stock_starts[stock_a + 1]]
         if not len(seq_a):
             continue
@@ -72,6 +74,7 @@ def continuous_stock_stream(times, stocks, qty, sides, x, bins, amounts, is_amou
                         or (bv[-1] < av[0] and not within_scale(bv[-1], av[0], 1000))):
                     continue
             current.fill(0)
+            gaps.clear()
             for column in (10, 12, 14, 17):
                 current[:, :, :, column] = np.inf
             for column in (11, 13, 15, 18):
@@ -118,30 +121,35 @@ def continuous_stock_stream(times, stocks, qty, sides, x, bins, amounts, is_amou
                     distance = max(x[i], x[j]) / min(x[i], x[j]) - 1
                     distance_bin = 0 if distance <= .01 else 1 if distance <= .025 else 2 if distance <= .05 else 3 if distance <= .1 else 4
                     minute = times[i] // (60_000_000_000 // time_unit_ns)
+                    c = counts[first_window, first_tolerance, direction]
+                    c[0] += 1
+                    c[1] += int(qty[i] == qty[j])
+                    c[2 + lag_bin] += 1
+                    c[6 + minute] += 1
+                    c[15 + distance_bin] += 1
+                    participants[first_window, first_tolerance, direction, i // 8] |= np.uint8(1 << (i % 8))
+                    participants[first_window, first_tolerance, direction, j // 8] |= np.uint8(1 << (j % 8))
+                    if is_amount:
+                        c[11] += int(qty[i] == 100 or qty[j] == 100)
+                        if qty[i] % 100 == 0 and qty[j] % 100 == 0:
+                            c[12] += 1
+                            pa, pb = x[i] / qty[i], x[j] / qty[j]
+                            c[13] += int(max(x[i], x[j]) < min(x[i] + 100 * pa, x[j] + 100 * pb))
+                            c[14] += int(max(x[i] - 50 * pa, x[j] - 50 * pb) < min(x[i] + 50 * pa, x[j] + 50 * pb))
+                    for s in range(bins.shape[1]):
+                        states[0, first_window, first_tolerance, direction, s, bins[a, s], bins[b, s]] += 1
+                    quantity_ratio = float(qty[a]) / float(qty[b])
+                    scale_mean = (x[i] + x[j]) / 2
                     for w in range(first_window, 3):
                         delta = (20_000_000 // time_unit_ns) if w == 0 else (100_000_000 // time_unit_ns) if w == 1 else (1_000_000_000 // time_unit_ns)
                         for e in range(first_tolerance, 4):
-                            counts[w, e, direction, 0] += 1
-                            counts[w, e, direction, 1] += int(qty[i] == qty[j])
-                            counts[w, e, direction, 2 + lag_bin] += 1
-                            counts[w, e, direction, 6 + minute] += 1
-                            counts[w, e, direction, 15 + distance_bin] += 1
                             distances[w, e, direction] += distance
-                            participants[w, e, direction, i // 8] |= np.uint8(1 << (i % 8))
-                            participants[w, e, direction, j // 8] |= np.uint8(1 << (j % 8))
-                            if is_amount:
-                                counts[w, e, direction, 11] += int(qty[i] == 100 or qty[j] == 100)
-                                if qty[i] % 100 == 0 and qty[j] % 100 == 0:
-                                    counts[w, e, direction, 12] += 1
-                                    pa, pb = x[i] / qty[i], x[j] / qty[j]
-                                    counts[w, e, direction, 13] += int(max(x[i], x[j]) < min(x[i] + 100 * pa, x[j] + 100 * pb))
-                                    counts[w, e, direction, 14] += int(max(x[i] - 50 * pa, x[j] - 50 * pb) < min(x[i] + 50 * pa, x[j] + 50 * pb))
                             value = current[w, e, direction]
                             if value[1] == 0 or times[i] - value[2] > delta:
                                 _finish(value)
                                 if value[1]:
                                     gap = times[i] - np.int64(value[2])
-                                    gap_key = (stocks[a], stocks[b], direction, w, e, gap)
+                                    gap_key = (w, e, direction, gap)
                                     if gap_key in gaps:
                                         gaps[gap_key] += 1
                                     else:
@@ -163,40 +171,54 @@ def continuous_stock_stream(times, stocks, qty, sides, x, bins, amounts, is_amou
                             value[3] += 1
                             value[4] = max(value[4], value[3])
                             value[5] = np.int64(value[5]) | (1 << minute)
-                            value[8] += float(qty[a]) / float(qty[b])
-                            value[9] += (x[i] + x[j]) / 2
-                            for s in range(bins.shape[1]):
-                                states[0, w, e, direction, s, bins[a, s], bins[b, s]] += 1
+                            value[8] += quantity_ratio
+                            value[9] += scale_mean
             for w in range(3):
                 for e in range(4):
                     for direction in range(3):
                         value = current[w, e, direction]
                         if value[0]:
                             _finish(value)
-                            relations[(stock_a, stock_b, direction, w, e)] = value[:20].copy()
-            if len(gaps) >= 65536 or len(relations) >= 65536:
-                yield _pack_continuous(relations, gaps)
-                relations.clear()
-                gaps.clear()
-        yield _pack_continuous(relations, gaps)
+                            relation_positions[w, e, direction] = len(relation_keys)
+                            relation_keys.append((stock_a, stock_b, direction, w, e))
+                            relation_values.append(value[:20].copy())
+            for key, number in gaps.items():
+                gap_rows.append((relation_positions[key[0], key[1], key[2]], key[3], number))
+            if len(gap_rows) >= 16 * 65536 or len(relation_keys) >= 65536:
+                yield _pack_continuous(relation_keys, relation_values, gap_rows)
+                relation_keys.clear()
+                relation_values.clear()
+                gap_rows.clear()
+    accumulate_continuous_count_bins(counts, participants, states)
+    yield _pack_continuous(relation_keys, relation_values, gap_rows)
 
 
 @njit(cache=True, nogil=True)
-def _pack_continuous(relations, gaps):
-    keys = np.empty((len(relations), 5), dtype=np.int64)
-    values = np.empty((len(relations), 20), dtype=np.float64)
-    for row, item in enumerate(relations.items()):
-        key, value = item
-        _finish(value)
+def accumulate_continuous_count_bins(counts, participants, states):
+    """整数与参与位图先记最小命中格，再沿两个容差轴累计。"""
+    for w in range(1, 3):
+        counts[w] += counts[w - 1]
+        participants[w] |= participants[w - 1]
+        states[0, w] += states[0, w - 1]
+    for e in range(1, 4):
+        counts[:, e] += counts[:, e - 1]
+        participants[:, e] |= participants[:, e - 1]
+        states[0, :, e] += states[0, :, e - 1]
+
+
+@njit(cache=True, nogil=True)
+def _pack_continuous(relation_keys, relation_values, gaps):
+    keys = np.empty((len(relation_keys), 5), dtype=np.int64)
+    values = np.empty((len(relation_keys), 20), dtype=np.float64)
+    for row in range(len(relation_keys)):
+        key, value = relation_keys[row], relation_values[row]
         for col in range(5):
             keys[row, col] = key[col]
         values[row] = value
-    gap_rows = np.empty((len(gaps), 7), dtype=np.int64)
-    for row, item in enumerate(gaps.items()):
-        key, value = item
-        for col in range(6):
-            gap_rows[row, col] = key[col]
-        gap_rows[row, 6] = value
+    gap_rows = np.empty((len(gaps), 3), dtype=np.int64)
+    for row in range(len(gaps)):
+        for col in range(3):
+            gap_rows[row, col] = gaps[row][col]
     return keys, values, gap_rows
 
 
