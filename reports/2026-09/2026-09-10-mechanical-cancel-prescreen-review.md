@@ -16,7 +16,7 @@
 | 单日股票池 SHA-256 | `59fe0bf5dc09ff3df29bc4645789fec2e4a199ec22034cf214a7809074702d9a` |
 | L2 内容 SHA-256 | `22598e5b82dc04cab3b591091e1fdce467931d68e382505ac3f23db7802d7499` |
 
-服务器收尾核验为 exact revision、clean。本任务代码已 commit/push；审核文档另行提交，最终本地 HEAD 见 `local_delivery.json`，不自动前移服务器业务 checkout。原有 1,919 个未提交文件逐文件哈希相同，无丢失；原有无关改动保持原样。
+服务器收尾核验为 exact revision、clean。本任务代码已 commit/push；审核文档另行提交，最终本地 HEAD 见 `local_delivery.json`，不自动前移服务器业务 checkout。初始快照包含 1,919 个未提交文件；本任务的目标计划更新了验收状态，其余 1,918 个文件逐文件哈希相同，无丢失。封存包保留先前快照核验，最终本地交接状态以 `local_delivery.json` 为准。
 
 ## 2. 正确性与覆盖
 
