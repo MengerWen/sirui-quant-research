@@ -160,6 +160,21 @@ def test_all_invalid_input_retains_stock_and_quality_counts():
     assert quality['invalid_qty'] == sum(len(v) for v in raw)
 
 
+def test_failed_run_cleanup_selects_disposable_shards_and_preserves_valid_reference(tmp_path):
+    cleanup = module('cleanup_c33_failed_run')
+    tables = tmp_path / 'tables'
+    shard = tables / 'pair_recurrence.parquet' / 'part-00000.parquet'
+    shard.parent.mkdir(parents=True)
+    pd.DataFrame({'pair_count': [10]}).to_parquet(shard, index=False)
+    reference = tables / 'quantity_count_reference.parquet'
+    pd.DataFrame({'qty': [100]}).to_parquet(reference, index=False)
+    broken = tables / 'unfinished.parquet'
+    broken.write_bytes(b'PAR1truncated')
+    selected = {p for p, _ in cleanup.disposable_tables(tmp_path)}
+    assert selected == {shard, broken}
+    assert reference.exists() and shard.exists()
+
+
 @pytest.mark.skipif(sys.platform == 'win32', reason='forkserver is a Linux execution path')
 def test_forkserver_preload_shares_compiled_replay_and_preserves_input_results(tmp_path):
     import inspect

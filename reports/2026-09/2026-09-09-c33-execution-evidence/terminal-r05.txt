@@ -1,0 +1,282 @@
+2026-09-09T14:16:41Z
+{
+  "business_revision": "68b3ddbfc09d61faac986b4acd7582debecc7b58",
+  "date": "2026-04-01",
+  "business_wall_seconds": 1446.748838365078,
+  "business_exit_code": -15,
+  "complete_business_run": false,
+  "contract_hash": "1e4a252942d193c037440ad4c16548413ad457166d97aeb845d34daf5c40b14d",
+  "universe_hash": "37b73fd73f8b0d1aa2deea18c6bdabf53fdaa7d8a68488cb1957e15f71207ea0",
+  "correctness_passed": false,
+  "performance_passed": false,
+  "awaiting_human_approval": false,
+  "full_history_authorized": false,
+  "sealed": false
+}
+{
+  "argv": [
+    "python",
+    "scripts/run_c33_prescreen.py",
+    "--date",
+    "2026-04-01",
+    "--expected-revision",
+    "68b3ddbfc09d61faac986b4acd7582debecc7b58",
+    "--output-root",
+    "/home/wangly/hdd-store/outputs/sirui/published/c33-cross-stock-prescreen/c33-20260909-r05-135042",
+    "--scratch-root",
+    "/home/wangly/hdd-store/scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r05-135042",
+    "--workers",
+    "16"
+  ],
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": null,
+  "end_ts": "2026-09-09T14:14:55.477782Z",
+  "exit_code": 241,
+  "git_revision": "68b3ddbfc09d61faac986b4acd7582debecc7b58",
+  "guard_error": null,
+  "hostname": "dataserver-2",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "c33-20260909-r05-135042",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1007.slice",
+    "peak_bytes": 30447308800
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=34009609542\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=33769538737",
+    "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=34009257116\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=33769186339"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "alternative": "root_cgroup_upper_bound",
+      "source": "cgroup_v2_root_cpu.stat",
+      "status": "observed_upper_bound"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 4.311413634226254,
+    "cpu_system_seconds": 87.830032,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 6244.985128,
+    "cpu_user_seconds": 6157.155097,
+    "io_read_bytes": 0,
+    "io_read_operations": 816408,
+    "io_write_bytes": 19201347753,
+    "io_write_operations": 2987260,
+    "memory_current_end_bytes": 9753272320,
+    "memory_peak_bytes": 30328926208,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 1448.4773806957528
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 30328926208,
+  "scope_unit": "guard-c33-20260909-r05-135042-c8dfc00a.scope",
+  "sentinel_exit_code": 241,
+  "start_ts": "2026-09-09T13:50:44.515358Z",
+  "termination_reason": "command_nonzero_exit",
+  "watchdog": {
+    "check_interval_seconds": 30.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 149525276,
+      "marks": 36,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 6244754522
+    },
+    "enabled": true,
+    "idle_seconds": 1.2384838536381721,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-09-09T14:14:54.224163Z",
+    "paths": [
+      "/home/wangly/hdd-store/outputs/sirui/published/c33-cross-stock-prescreen/c33-20260909-r05-135042/progress.json"
+    ],
+    "termination_reason": null,
+    "timeout_seconds": 300.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}
+    PID     ELAPSED STAT
+{
+  "utc": "2026-09-09T14:14:57.790708+00:00",
+  "run_root": "/home/wangly/hdd-store/outputs/sirui/published/c33-cross-stock-prescreen/c33-20260909-r05-135042",
+  "complete": true,
+  "deleted": [
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r05-135042/numba-cache/algobench_bd263632b86aada720bf7b2ad1e4ad7d8739e7dc/c33_quantity_windows._pack_rows-162.py314.1.nbc",
+      "bytes": 65107,
+      "sha256": "5a669c2d3c6d3c8300a19c3c37e033d2cd35bd47d9fc0fd5031af068db555d0d",
+      "reason": "nonreusable JIT cache from failed fresh-process run"
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r05-135042/numba-cache/algobench_bd263632b86aada720bf7b2ad1e4ad7d8739e7dc/c33_quantity_windows._pack_rows-162.py314.nbi",
+      "bytes": 1767,
+      "sha256": "5dded4d83e5b6e1e8b0a2a0e3dc8327cc1833e1e795f287d2ae8de6d3d3bd191",
+      "reason": "nonreusable JIT cache from failed fresh-process run"
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r05-135042/numba-cache/algobench_bd263632b86aada720bf7b2ad1e4ad7d8739e7dc/c33_quantity_windows.quantity_window_stream-31.py314.1.nbc",
+      "bytes": 444357,
+      "sha256": "e016e878596bbc48a1c2acdb281925476a92f4ffccf5ab03d0ddb8019c6d0ffc",
+      "reason": "nonreusable JIT cache from failed fresh-process run"
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r05-135042/numba-cache/algobench_bd263632b86aada720bf7b2ad1e4ad7d8739e7dc/c33_quantity_windows.quantity_window_stream-31.py314.nbi",
+      "bytes": 2537,
+      "sha256": "d870e47cf1a32665c4b0266260ccc11b6f9f8b29392f02a1c151892085c34087",
+      "reason": "nonreusable JIT cache from failed fresh-process run"
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r05-135042/numba-cache/algobench_bd263632b86aada720bf7b2ad1e4ad7d8739e7dc/cross_stock_prescreen._pair_count_kernel_impl-376.py314.1.nbc",
+      "bytes": 77789,
+      "sha256": "c50f7dce1b6db3f74c66618fa924d34f7d6b551c2063d071e70fff9327ae6ea7",
+      "reason": "nonreusable JIT cache from failed fresh-process run"
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r05-135042/numba-cache/algobench_bd263632b86aada720bf7b2ad1e4ad7d8739e7dc/cross_stock_prescreen._pair_count_kernel_impl-376.py314.nbi",
+      "bytes": 1663,
+      "sha256": "dd1ef10301c3495eed438c1019345b068566b0c9a8ecf4c9ec1e2d1a75c778cd",
+      "reason": "nonreusable JIT cache from failed fresh-process run"
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r05-135042/numba-cache/algobench_bd263632b86aada720bf7b2ad1e4ad7d8739e7dc/event_prestate_accel._compiled_replay_impl-744.py314.1.nbc",
+      "bytes": 783004,
+      "sha256": "47313215025c17b902b16cacbed6db4515ae9d847fe39c95ae780d3343a9b321",
+      "reason": "nonreusable JIT cache from failed fresh-process run"
+    },
+    {
+      "path": "/home/wangly/hdd-store/scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r05-135042/numba-cache/algobench_bd263632b86aada720bf7b2ad1e4ad7d8739e7dc/event_prestate_accel._compiled_replay_impl-744.py314.nbi",
+      "bytes": 1827,
+      "sha256": "eebd56f0d9f7c6d5effdcb61b03ce259651e02fc59e1d52bef9312c8bae9ac37",
+      "reason": "nonreusable JIT cache from failed fresh-process run"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/c33-cross-stock-prescreen/c33-20260909-r05-135042/tables/pair_recurrence.parquet",
+      "bytes": 2122740258,
+      "sha256": "b8b3ad70ef9e21c500d8375a0379ccf1a0f009272e2a8117d131d2d33d8e5e19",
+      "reason": "incomplete Parquet file without valid terminal metadata"
+    },
+    {
+      "path": "/home/wangly/hdd-store/outputs/sirui/published/c33-cross-stock-prescreen/c33-20260909-r05-135042/tables/recurrence_gaps.parquet",
+      "bytes": 7477632130,
+      "sha256": "da212f4006eec9e48216064a98e801228b470134af9bb1909552642c49b224ac",
+      "reason": "incomplete Parquet file without valid terminal metadata"
+    }
+  ],
+  "logical_bytes": 9601750439
+}

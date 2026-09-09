@@ -71,7 +71,7 @@ class _C33Shard:
     def __init__(self, root, shard_id, *, row_group_size=131072):
         self.root, self.row_group_size = Path(root), row_group_size
         self.shard_id = shard_id
-        self.writers, self.schemas, self.receipts = {}, {}, defaultdict(list)
+        self.schemas, self.receipts, self.files = {}, defaultdict(list), defaultdict(list)
         self.empty_frames = {}
         self.lock, self.closed = RLock(), set()
         self.pending_tables = defaultdict(list)
@@ -79,10 +79,10 @@ class _C33Shard:
         self.rows = defaultdict(int)
         self.display_parts = defaultdict(list)
 
-    def _path(self, name):
+    def _path(self, name, part):
         directory = self.root / f'{name}.parquet'
         directory.mkdir(parents=True, exist_ok=True)
-        return directory / f'part-{self.shard_id:05d}.parquet'
+        return directory / f'part-{self.shard_id:05d}-{part:06d}.parquet'
 
     def __call__(self, name, frame):
         with self.lock:
@@ -101,10 +101,8 @@ class _C33Shard:
                 self.empty_frames[name] = frame
             return
         table = frame if isinstance(frame, pa.Table) else pa.Table.from_pandas(frame, preserve_index=False)
-        if name not in self.writers:
+        if name not in self.schemas:
             self.schemas[name] = table.schema
-            self.writers[name] = pq.ParquetWriter(self._path(name), table.schema,
-                compression='zstd', compression_level=1, use_dictionary=True)
         elif table.schema != self.schemas[name]:
             table = table.cast(self.schemas[name])
         self.pending_tables[name].append(table)
@@ -120,18 +118,25 @@ class _C33Shard:
         if not self.pending_tables[name]:
             return
         table = pa.concat_tables(self.pending_tables[name])
+        output = pa.BufferOutputStream()
+        writer = pq.ParquetWriter(output, self.schemas[name], compression='zstd', compression_level=1, use_dictionary=True)
+        path = self._path(name, len(self.files[name]))
+        receipts = []
         for start in range(0, len(table), self.row_group_size):
             batch = table.slice(start, self.row_group_size)
-            self.receipts[name].append({'rows': len(batch), 'value_sha256': value_digest(batch)})
-            self.writers[name].write_table(batch, row_group_size=self.row_group_size)
+            receipts.append({'part': path.name, 'rows': len(batch), 'value_sha256': value_digest(batch)})
+            writer.write_table(batch, row_group_size=self.row_group_size)
+        writer.close()
+        path.write_bytes(memoryview(output.getvalue()))
+        self.receipts[name].extend(receipts)
+        self.files[name].append((path, receipts))
         self.pending_tables[name].clear()
         self.pending_rows[name] = self.pending_bytes[name] = 0
 
     def finish_table(self, name):
         with self.lock:
-            if name in self.writers:
+            if name in self.schemas:
                 self._flush(name)
-                self.writers.pop(name).close()
                 self.closed.add(name)
 
     def _display(self, name, frame):
@@ -163,19 +168,23 @@ class _C33Shard:
             if name in empty_names and name not in self.schemas:
                 table = frame if isinstance(frame, pa.Table) else pa.Table.from_pandas(frame, preserve_index=False)
                 self.schemas[name] = table.schema
-                self.writers[name] = pq.ParquetWriter(self._path(name), table.schema)
+                path = self._path(name, 0)
+                with pq.ParquetWriter(path, table.schema):
+                    pass
+                self.files[name].append((path, []))
                 self.receipts[name] = []
                 self._display(name, frame)
-        for name in list(self.writers):
+        for name in self.schemas:
             self.finish_table(name)
-        for name, receipts in self.receipts.items():
-            source = pq.ParquetFile(self._path(name))
-            if source.num_row_groups != len(receipts):
-                raise ValueError(f'row-group count mismatch: {name}')
-            for group, receipt in enumerate(receipts):
-                table = source.read_row_group(group)
-                if len(table) != receipt['rows'] or value_digest(table) != receipt['value_sha256']:
-                    raise ValueError(f'canonical value readback mismatch: {name}/{group}')
+        for name, files in self.files.items():
+            for path, receipts in files:
+                source = pq.ParquetFile(path)
+                if source.num_row_groups != len(receipts):
+                    raise ValueError(f'row-group count mismatch: {name}/{path.name}')
+                for group, receipt in enumerate(receipts):
+                    table = source.read_row_group(group)
+                    if len(table) != receipt['rows'] or value_digest(table) != receipt['value_sha256']:
+                        raise ValueError(f'canonical value readback mismatch: {name}/{path.name}/{group}')
         return {name: {'rows': self.rows[name], 'row_groups': self.receipts[name],
             'schema': str(schema)} for name, schema in self.schemas.items()}
 
@@ -258,8 +267,7 @@ class C33TableSink:
                 for name, receipt in receipts.items():
                     combined = result.setdefault(name, {'rows': 0, 'row_groups': [], 'schema': receipt['schema']})
                     combined['rows'] += receipt['rows']
-                    combined['row_groups'].extend(dict(group, part=f'part-{shard.shard_id:05d}.parquet')
-                                                  for group in receipt['row_groups'])
+                    combined['row_groups'].extend(receipt['row_groups'])
         self.closed.update(result)
         return result
 

@@ -93,3 +93,13 @@ def test_concurrent_shards_preserve_nested_nulls_and_one_typed_empty_dataset(tmp
     actual = pq.read_table(tmp_path / 'nested.parquet').sort_by('id').to_pydict()
     assert actual == {'id': list(range(12)), 'gaps': sum(([[slot, None], [], None] for slot in range(4)), [])}
     assert pq.read_table(tmp_path / 'empty.parquet').schema.field('gaps').type == pa.list_(pa.int64())
+
+
+def test_rotated_parts_are_readable_before_the_producer_finishes(tmp_path):
+    sink = C33TableSink(tmp_path, row_group_size=3)
+    sink('support', pd.DataFrame({'value': [1, 2, 3]}))
+    pd.testing.assert_frame_equal(pd.read_parquet(tmp_path / 'support.parquet'), pd.DataFrame({'value': [1, 2, 3]}))
+    sink('support', pd.DataFrame({'value': [4, 5, 6]}))
+    receipts = sink.close_and_verify()
+    assert len({row['part'] for row in receipts['support']['row_groups']}) == 2
+    assert pd.read_parquet(tmp_path / 'support.parquet').value.tolist() == [1, 2, 3, 4, 5, 6]

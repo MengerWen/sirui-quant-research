@@ -11,6 +11,25 @@ from run_c33_prescreen import sha256, write_json
 from seal_c33_run import inspect_scope
 
 
+def disposable_tables(root):
+    table_root = (Path(root) / 'tables').resolve()
+    detail_tables = {'pair_recurrence.parquet', 'recurrence_gaps.parquet', 'wave_aggregates.parquet', 'repeated_scale_ratios.parquet'}
+    selected = []
+    for p in table_root.rglob('*.parquet'):
+        if p.is_symlink() or not p.resolve().is_relative_to(table_root):
+            raise ValueError('unexpected table link')
+        if not p.is_file():
+            continue
+        if p.relative_to(table_root).parts[0] in detail_tables:
+            selected.append((p, 'derived detail from failed run; excluded from resume; counts and terminal evidence retained'))
+            continue
+        try:
+            pq.read_metadata(p)
+        except pa.ArrowInvalid:
+            selected.append((p, 'incomplete Parquet file without valid terminal metadata'))
+    return selected
+
+
 def cleanup(root):
     root = Path(root).resolve()
     output_base = Path('/home/wangly/hdd-store/outputs/sirui/published/c33-cross-stock-prescreen').resolve()
@@ -34,15 +53,7 @@ def cleanup(root):
             relative = p.relative_to(scratch)
             if relative.parts[0] == 'numba-cache' and p.suffix in ('.nbi', '.nbc'):
                 selected.append((p, 'nonreusable JIT cache from failed fresh-process run'))
-    for p in (root / 'tables').rglob('*.parquet'):
-        if p.is_symlink() or not p.resolve().is_relative_to(root / 'tables'):
-            raise ValueError('unexpected table link')
-        if not p.is_file():
-            continue
-        try:
-            pq.read_metadata(p)
-        except pa.ArrowInvalid:
-            selected.append((p, 'incomplete Parquet file without valid terminal metadata'))
+    selected.extend(disposable_tables(root))
     record = {'utc': datetime.now(timezone.utc).isoformat(), 'run_root': str(root), 'complete': False,
         'deleted': [{'path': str(p), 'bytes': p.stat().st_size, 'sha256': sha256(p), 'reason': why} for p, why in selected]}
     record['logical_bytes'] = sum(item['bytes'] for item in record['deleted'])
