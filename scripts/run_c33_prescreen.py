@@ -224,7 +224,7 @@ def business(args):
     root, scratch = args.output_root.resolve(), args.scratch_root.resolve()
     for directory in (root, scratch):
         directory.mkdir(parents=True, exist_ok=True)
-    if any(scratch.iterdir()):
+    if any(p.name != 'numba-cache' for p in scratch.iterdir()):
         raise FileExistsError('single-day benchmark requires fresh scratch')
     for name in ('quality', 'tables', 'report', 'performance', 'evidence'):
         (root / name).mkdir(exist_ok=False)
@@ -356,8 +356,14 @@ def main():
     allowed = {'launcher.sh', 'launcher.log', 'launcher.pid', 'guard_manifest.json', 'formal.log'}
     if any(p.name not in allowed for p in root.iterdir()):
         raise FileExistsError('fresh output root required')
+    scratch = args.scratch_root.resolve()
+    scratch.mkdir(parents=True, exist_ok=True)
+    if any(scratch.iterdir()):
+        raise FileExistsError('fresh single-day scratch required')
+    environment = os.environ.copy()
+    environment['NUMBA_CACHE_DIR'] = str(scratch / 'numba-cache')
     started = time.monotonic()
-    completed = subprocess.run([sys.executable, str(Path(__file__).resolve()), *sys.argv[1:], '--business'], check=False)
+    completed = subprocess.run([sys.executable, str(Path(__file__).resolve()), *sys.argv[1:], '--business'], check=False, env=environment)
     elapsed = time.monotonic() - started
     business_path = root / 'business_result.json'
     payload = json.loads(business_path.read_text(encoding='utf-8')) if business_path.is_file() else {}

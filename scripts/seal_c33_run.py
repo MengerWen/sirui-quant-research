@@ -66,10 +66,14 @@ def seal(root):
         if sha256(root / name) != digest:
             raise ValueError(f'business hash mismatch: {name}')
     scratch = Path(manifest['scratch'])
-    inventory = [str(p.relative_to(scratch)) for p in scratch.rglob('*') if p.is_file()]
-    if inventory:
-        raise ValueError(f'unregistered scratch files: {inventory}')
-    write_json(root / 'scratch_inventory.json', {'root': str(scratch), 'retained': [], 'unknown_orphans': []})
+    inventory = [p for p in scratch.rglob('*') if p.is_file()]
+    unknown = [str(p.relative_to(scratch)) for p in inventory
+               if p.relative_to(scratch).parts[0] != 'numba-cache' or p.suffix not in ('.nbi', '.nbc')]
+    if unknown:
+        raise ValueError(f'unregistered scratch files: {unknown}')
+    write_json(root / 'scratch_inventory.json', {'root': str(scratch),
+        'retained': [{'path': str(p.relative_to(scratch)), 'kind': 'run-local JIT compilation cache', 'sha256': sha256(p)} for p in inventory],
+        'unknown_orphans': []})
     result.update(sealed=True, awaiting_human_approval=True, full_history_authorized=False)
     write_json(root / 'RESULT.json', result)
     files = [p for p in root.rglob('*') if p.is_file() and p.name not in ('SHA256SUMS', 'SEALED.json')]
