@@ -74,13 +74,20 @@ def compare_business_tables(current,previous):
         'support_diagnostics':['direction','descriptor','block_seconds','support_layer','factor_group'],
         'evaluation_labels':['date','code']}
     result={}
+    def read_sorted(path,sort):
+        table=pq.read_table(path)
+        for i,field in enumerate(table.schema):
+            if pa.types.is_dictionary(field.type):table=table.set_column(i,field.name,table.column(i).cast(field.type.value_type))
+        return table.sort_by([(k,'ascending') for k in sort])
     for name,sort in keys.items():
-        a=pq.read_table(current/(name+'.parquet')).sort_by([(k,'ascending') for k in sort])
-        b=pq.read_table(previous/(name+'.parquet')).sort_by([(k,'ascending') for k in sort])
+        a=read_sorted(current/(name+'.parquet'),sort)
+        b=read_sorted(previous/(name+'.parquet'),sort)
         if a.num_rows!=b.num_rows or set(a.column_names)!=set(b.column_names):raise ValueError('comparison inventory differs: '+name)
         maximum=0.
         for column in a.column_names:
             x,y=a[column].combine_chunks(),b[column].combine_chunks()
+            if pa.types.is_dictionary(x.type):x=x.cast(x.type.value_type)
+            if pa.types.is_dictionary(y.type):y=y.cast(y.type.value_type)
             if not x.is_null().equals(y.is_null()):raise ValueError(f'comparison missing mask: {name}/{column}')
             if pa.types.is_list(x.type) or pa.types.is_large_list(x.type):
                 if not x.offsets.equals(y.offsets):raise ValueError('comparison list boundaries differ')

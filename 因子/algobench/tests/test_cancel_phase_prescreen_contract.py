@@ -109,6 +109,16 @@ def test_complete_daily_artifact_writer_keeps_full_workload(tmp_path):
     assert len(u)==3*3*3*len(descriptor_names())
     assert set(d.direction)=={'total','buy','sell'}
     assert set(pd.read_parquet(tmp_path/'day/peak_statistics.parquet').submit_window)=={'full','early','late','last10s'}
+    from run_cancel_phase_prescreen import render_daily_evidence
+    reference=tmp_path/'reference';reference.mkdir()
+    render_daily_evidence(results,f,u,reference)
+    keys=['direction','descriptor','block_seconds','support_layer','factor_group']
+    a=pd.read_parquet(tmp_path/'day/support_diagnostics.parquet')
+    b=pd.read_parquet(reference/'support_diagnostics.parquet')
+    for frame in (a,b):
+        for key in ('direction','descriptor','support_layer'):frame[key]=frame[key].astype(str)
+    a=a.sort_values(keys).reset_index(drop=True);b=b.sort_values(keys).reset_index(drop=True)
+    pd.testing.assert_frame_equal(a[b.columns],b,check_dtype=False,check_categorical=False)
 
 
 def test_outer_timer_records_failed_child_as_failed_business(tmp_path):
@@ -305,3 +315,31 @@ def test_publication_waits_for_complete_persistent_files(tmp_path):
     assert (destination/'metadata.json').read_text()=='{"complete":true}'
     assert hashlib.sha256((destination/'part.parquet').read_bytes()).hexdigest()==WRITTEN_HASHES[str(stage/'part.parquet')]
     pd.testing.assert_frame_equal(pd.read_parquet(destination/'part.parquet'),frame)
+
+
+def test_columnar_uncertainty_keeps_all_values_and_null_masks():
+    rng=np.random.default_rng(73);n=len(descriptor_names());points=rng.normal(size=(11,n));draws=rng.normal(size=(11,128,n))
+    draws[0,:80,0]=np.nan;draws[1,:,1]=np.nan;draws[2]=1
+    expected=summarize_uncertainty(points,draws,estimable=[True]*10+[False])
+    actual=summarize_uncertainty(points,draws,estimable=[True]*10+[False],as_arrow=True).to_pandas()
+    for column in ('descriptor','status','rank_status'):
+        actual[column]=actual[column].astype(object);expected[column]=expected[column].astype(object)
+    pd.testing.assert_frame_equal(actual,expected,check_dtype=False)
+    assert np.isfinite(draws[10]).all()
+
+
+def test_feature_major_shared_panel_preserves_stock_and_feature_axes(tmp_path):
+    from test_cancel_phase_panel import events,DAY
+    from algobench.cancel_phase_prescreen_output import sample_values,sample_panel,sample_mapping
+    path=tmp_path/'feature-major.npy'
+    m=np.lib.format.open_memmap(path,mode='w+',dtype=float,shape=(3,3,len(descriptor_names()),2,128));m._mmap.close()
+    a=compute_stock(events(),DAY,'000001');b=compute_stock(events(),DAY,'000001',str(path),0)
+    second=events();second['code']='000002'
+    c=compute_stock(second,DAY,'000002',str(path),1)
+    try:
+        for seconds in (5,10,20):
+            for direction in ('total','buy','sell'):
+                np.testing.assert_array_equal(sample_values(a,seconds,direction),sample_values(b,seconds,direction))
+                panel=sample_panel([b,c],seconds,direction,2,9)
+                np.testing.assert_array_equal(panel,np.stack([sample_values(r,seconds,direction)[:,2:9] for r in [b,c]]))
+    finally:sample_mapping(str(path))._mmap.close();sample_mapping.cache_clear()

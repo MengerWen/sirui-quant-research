@@ -181,9 +181,10 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
     import pandas as pd
     from algobench.cancel_phase_prescreen import descriptor_names,anchor_statistics,shape_statistics,DIRECTIONS
     from evaluate_cancel_phase_prescreen import evaluate_day,summarize_uncertainty
-    from algobench.cancel_phase_prescreen_output import sample_values,write_blocks,peak_frame,persist_parquet
+    from algobench.cancel_phase_prescreen_output import sample_values,sample_panel,write_blocks,peak_frame,persist_parquet
     from concurrent.futures import ThreadPoolExecutor,ProcessPoolExecutor
     import multiprocessing
+    import pyarrow as pa
     output.mkdir(parents=True,exist_ok=False)
     stage_start=time.perf_counter()
     def mark(name):
@@ -196,15 +197,30 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
     def reduce_uncertainty(task):
         direction,seconds,lo,hi=task
         points=np.stack([r['point'][direction][lo:hi] for r in results])
-        values=np.stack([sample_values(r,seconds,direction)[:,lo:hi] for r in results])
+        values=sample_panel(results,seconds,direction,lo,hi)
         support=[r['support'][seconds,direction] for r in results]
-        table=summarize_uncertainty(points,values,estimable=[s['estimable'] for s in support],names=names[lo:hi])
-        indices=table.pop('stock_index').to_numpy()
-        table['code']=codes[indices];table['date']=day;table['direction']=direction;table['block_seconds']=seconds
-        table['active_blocks']=np.array([s['active_blocks'] for s in support])[indices]
-        table['cancel_blocks']=np.array([s['cancel_blocks'] for s in support])[indices]
-        table['singleton_strata_count']=np.array([len(s['singleton_blocks']) for s in support])[indices]
-        return table
+        table=summarize_uncertainty(points,values,estimable=[s['estimable'] for s in support],names=names[lo:hi],as_arrow=True)
+        indices=table['stock_index'].to_numpy();table=table.drop(['stock_index']);n=len(table)
+        def dictionary(values,keys):return pa.DictionaryArray.from_arrays(pa.array(values),pa.array(keys))
+        table=table.append_column('code',dictionary(indices,codes))
+        for key,value in [('date',day),('direction',direction)]:table=table.append_column(key,dictionary(np.zeros(n,np.int8),[value]))
+        table=table.append_column('block_seconds',pa.array(np.full(n,seconds,np.int64)))
+        for key,array in [('active_blocks',[v['active_blocks'] for v in support]),('cancel_blocks',[v['cancel_blocks'] for v in support]),
+                          ('singleton_strata_count',[len(v['singleton_blocks']) for v in support])]:
+            table=table.append_column(key,pa.array(np.asarray(array,dtype=np.int64)[indices]))
+        ranks=table['point_rank'].to_numpy();group=np.where(np.isfinite(ranks),np.minimum(4,np.floor(np.nan_to_num(ranks)*5))+1,-1)
+        counts=np.array([r['histograms'][direction].sum() for r in results])
+        layers=np.where(counts<20,0,np.where(counts<100,1,2))
+        compact=pd.DataFrame(dict(descriptor_index=np.repeat(np.arange(hi-lo),len(results)),support_index=layers[indices],
+            factor_group=group,standard_error=table['standard_error'].to_numpy(),
+            migration_probability=table['migration_probability'].to_numpy(),active_blocks=table['active_blocks'].to_numpy()))
+        summary=compact.groupby(['descriptor_index','support_index','factor_group'],sort=True,dropna=False).agg(
+            stocks=('standard_error','size'),estimated=('standard_error','count'),mean_se=('standard_error','mean'),
+            mean_migration=('migration_probability','mean'),mean_active_blocks=('active_blocks','mean')).reset_index()
+        summary['descriptor']=np.asarray(names[lo:hi])[summary.pop('descriptor_index').to_numpy()]
+        summary['support_layer']=np.asarray(['n<20','20<=n<100','n>=100'])[summary.pop('support_index').to_numpy()]
+        summary['direction']=direction;summary['block_seconds']=seconds
+        return table,summary
     tasks=[(direction,seconds,lo,min(lo+53,len(names))) for direction in DIRECTIONS for seconds in c['block_seconds'] for lo in range(0,len(names),53)]
     def timed(function,*args,**kwargs):
         started=time.perf_counter();value=function(*args,**kwargs)
@@ -244,11 +260,12 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
         persist_parquet(factor_frame,output/'factor_diagnostics.parquet')
         persist_parquet(market_frame,output/'market_states.parquet')
         mark('point_and_market_tables')
-        uncertainty=[collect(future,f'uncertainty_task_{i}') for i,future in enumerate(uncertainty_futures)]
-        uncertainty=pd.concat(uncertainty,ignore_index=True)
+        reduced=[collect(future,f'uncertainty_task_{i}') for i,future in enumerate(uncertainty_futures)]
+        uncertainty=pa.concat_tables([v[0] for v in reduced])
+        support_summary=pd.concat([v[1] for v in reduced],ignore_index=True)
         uncertainty_write=pool.submit(timed,persist_parquet,uncertainty,output/'uncertainty.parquet')
         render_start=time.perf_counter()
-        render_daily_evidence(results,factor_frame,uncertainty,output)
+        render_daily_evidence(results,factor_frame,None,output,support_summary=support_summary)
         if stage_sink is not None:stage_sink('plots_correlations_support',time.perf_counter()-render_start)
         collect(uncertainty_write,'uncertainty_write')
         if post_future is not None:collect(post_future,'baseline_and_references')
@@ -261,7 +278,7 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
     return factor_frame,market_frame,return_diag
 
 
-def render_daily_evidence(results,factors,uncertainty,output):
+def render_daily_evidence(results,factors,uncertainty,output,*,support_summary=None):
     import numpy as np
     import pandas as pd
     from algobench.cancel_phase_prescreen import DIRECTIONS,descriptor_names
@@ -292,6 +309,9 @@ def render_daily_evidence(results,factors,uncertainty,output):
             x=50+(age-1)*120
             lines.append(f'<text x="{x}" y="{320+panel*330}">{age}s</text>')
     lines.append('</svg>');(output/'peak_shapes.svg').write_text('\n'.join(lines),encoding='utf-8')
+    if support_summary is not None:
+        persist_parquet(support_summary,output/'support_diagnostics.parquet')
+        return
     merged=uncertainty.merge(factors[['date','code','direction','support_layer']],on=['date','code','direction'],validate='many_to_one')
     merged['factor_group']=np.where(merged.point_rank.notna(),np.minimum(4,np.floor(merged.point_rank.fillna(-1)*5))+1,-1)
     summary=merged.groupby(['direction','descriptor','block_seconds','support_layer','factor_group'],observed=True,dropna=False).agg(
@@ -369,17 +389,19 @@ def stream_source_to_local(day,codes,root,queue):
     except BaseException:queue.put(('error',traceback.format_exc()))
 
 
+def prepare_evaluation_import():
+    import importlib
+    started=time.perf_counter()
+    for name in ('evaluate_cancel_phase_prescreen','build_open5m_intraday_labels'):importlib.import_module(name)
+    return time.perf_counter()-started
+
+
 def business_day(args,c,identity):
     import numpy as np
     import pandas as pd
     from concurrent.futures import ProcessPoolExecutor,ThreadPoolExecutor,wait,FIRST_COMPLETED
-    from queue import Queue,Full
-    from threading import Event
     import multiprocessing
     from algobench.cancel_phase_prescreen import descriptor_names
-    from run_open5m_cancel_phase_panel import iter_source
-    from build_open5m_intraday_labels import validate_label,load_spec
-    from contextlib import closing
     import psutil
     import pyarrow as pa
     pa.set_cpu_count(1);pa.set_io_thread_count(1)
@@ -390,13 +412,15 @@ def business_day(args,c,identity):
         if Path(k).name in ('factors.parquet','diagnostics.parquet'):_AUDITED_TABLES[k]=content
     if identity['contract_hash']!=c['contract_hash'] or identity['date']!=args.date: raise ValueError('input audit scope mismatch')
     if int(os.environ.get('SIRUI_CPU_QUOTA','0'))<c['cpu_budget']: raise ValueError('CPU quota below frozen budget')
+    import_pool=ThreadPoolExecutor(max_workers=1)
+    evaluation_import=import_pool.submit(prepare_evaluation_import)
     codes=identity['codes'];code_indices={code:i for i,code in enumerate(codes)}
     seen=set();pending={};results=[];telemetry={};last_progress=0.
     start=time.perf_counter()
     args.progress_hot_path.parent.mkdir(parents=True,exist_ok=True)
     sample_store=str(args.progress_hot_path.parent/'bootstrap.npy')
     if Path(sample_store).exists():raise FileExistsError('fresh shared bootstrap workspace required')
-    np.lib.format.open_memmap(sample_store,mode='w+',dtype=np.float64,shape=(len(codes),3,3,128,len(descriptor_names())))
+    np.lib.format.open_memmap(sample_store,mode='w+',dtype=np.float64,shape=(3,3,len(descriptor_names()),len(codes),128))
     def progress(stage):
         write_json(args.progress_hot_path,dict(stage=stage,date=args.date,completed_stocks=len(results),total_stocks=len(codes),monotonic=time.monotonic()))
     progress('source_and_compute')
@@ -448,7 +472,10 @@ def business_day(args,c,identity):
     if telemetry['input_identity']!=identity['input_identity']: raise ValueError('real L2 source identity differs from sealed baseline')
     results.sort(key=lambda r:r['code'])
     if [r['code'] for r in results]!=codes: raise ValueError('incomplete stock pool')
+    import_wait=time.perf_counter();evaluation_import_seconds=evaluation_import.result();import_pool.shutdown(wait=True)
+    evaluation_import_wait_seconds=time.perf_counter()-import_wait
     progress('labels_and_daily_diagnostics');started=time.perf_counter()
+    from build_open5m_intraday_labels import validate_label,load_spec
     labels,lm=validate_label(identity['label_path'],day=args.date,codes=codes,spec=load_spec())
     day_root=args.output/('day='+args.date)
     staging=args.progress_hot_path.parent/('day='+args.date)
@@ -469,7 +496,7 @@ def business_day(args,c,identity):
     correct=post_results['correct'];selected=post_results['selected']
     publication_wall=time.perf_counter()-started
     profile=dict(date=args.date,contract_hash=c['contract_hash'],source_and_compute_wall_seconds=compute_wall,
-        daily_stage_seconds=daily_stages,
+        daily_stage_seconds=daily_stages,evaluation_import_seconds=evaluation_import_seconds,evaluation_import_wait_seconds=evaluation_import_wait_seconds,
         diagnostics_validation_and_write_wall_seconds=publication_wall,source=telemetry,
         clean_order_projection_stocks=sum(r['clean_order_projection'] for r in results),
         shared_startup=next((r['startup_profile'] for r in results if r['startup_profile']),{}),
@@ -496,7 +523,8 @@ def business_day(args,c,identity):
     write_json(root/'run_manifest.json',dict(business_complete=True,revision=args.expected_revision,contract=c,input_identity=identity,
         status_counts={s:sum(r['status']==s for r in results) for s in sorted({r['status'] for r in results})},
         numba_cache=os.environ.get('NUMBA_CACHE_DIR'),cache_state='fresh business process; OS/database cache not flushed; existing Numba cache disclosed by launcher',
-        shared_sample_workspace=sample_store,shared_sample_shape=[len(codes),3,3,128,len(descriptor_names())],
+        shared_sample_workspace=sample_store,shared_sample_shape=[3,3,len(descriptor_names()),len(codes),128],
+        shared_sample_axes=['block_seconds','direction','descriptor','stock','replicate'],
         shared_sample_status='owned temporary workspace; persisted block statistics permit deterministic reconstruction',
         source_prefetch_capacity=c['queue'],source_transport='owned local Arrow IPC files; removed after worker completion',
         publication_staging=str(staging),publication_workers=2,worker_start_method=context.get_start_method(),daily_reduction_threads=12,

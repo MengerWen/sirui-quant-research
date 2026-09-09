@@ -56,13 +56,17 @@ def sample_mapping(path):
 
 def sample_values(result,seconds,direction):
     if 'samples' in result:return result['samples'][seconds,direction]
-    return sample_mapping(result['sample_store'])[result['sample_index'],(5,10,20).index(seconds),DIRECTIONS.index(direction)]
+    mapped=sample_mapping(result['sample_store']);b=(5,10,20).index(seconds);d=DIRECTIONS.index(direction)
+    if mapped.shape[-1]==128:return mapped[b,d,:,result['sample_index'],:].T
+    return mapped[result['sample_index'],b,d]
 
 
 def compact_result(result,path,index):
     mapped=sample_mapping(path)
     for (seconds,direction),values in result.pop('samples').items():
-        mapped[index,(5,10,20).index(seconds),DIRECTIONS.index(direction)]=values
+        b=(5,10,20).index(seconds);d=DIRECTIONS.index(direction)
+        if mapped.shape[-1]==128:mapped[b,d,:,index,:]=values.T
+        else:mapped[index,b,d]=values
     result.update(sample_store=path,sample_index=index)
     for b in result['blocks'].values():
         h=b.pop('hist').reshape(-1,900)
@@ -71,6 +75,17 @@ def compact_result(result,path,index):
         b['hist_count']=h[row,column]
         b['hist_offsets']=np.r_[0,np.cumsum(np.count_nonzero(h,axis=1))]
     return result
+
+
+def sample_panel(results,seconds,direction,lo,hi):
+    first=results[0]
+    if 'sample_store' in first:
+        mapped=sample_mapping(first['sample_store'])
+        if mapped.shape[-1]==128:
+            if any(r['sample_store']!=first['sample_store'] or r['sample_index']!=i for i,r in enumerate(results)):
+                raise ValueError('shared panel order mismatch')
+            return mapped[(5,10,20).index(seconds),DIRECTIONS.index(direction),lo:hi].transpose(1,2,0)
+    return np.stack([sample_values(r,seconds,direction)[:,lo:hi] for r in results])
 
 
 def sparse_block_side(b,side):
@@ -85,7 +100,12 @@ def sparse_block_side(b,side):
 
 def persist_parquet(frame,path):
     """同样的 Parquet 编码一次写入 FUSE，持久关闭仍在业务计时内。"""
-    write_payload(path,frame.to_parquet(index=False))
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    if isinstance(frame,pa.Table):
+        buffer=pa.BufferOutputStream();pq.write_table(frame,buffer,compression='snappy')
+        write_payload(path,buffer.getvalue())
+    else:write_payload(path,frame.to_parquet(index=False))
 
 
 def write_payload(path,payload):

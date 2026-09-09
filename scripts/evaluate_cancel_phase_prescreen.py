@@ -144,17 +144,17 @@ def pairwise_spearman(frame,minimum=30):
     return pd.DataFrame(result,index=frame.columns,columns=frame.columns)
 
 
-def summarize_uncertainty(points, draws, *, estimable,names=None):
+def summarize_uncertainty(points, draws, *, estimable,names=None,as_arrow=False):
     """同一描述符的所有复制均有效的股票组成共同名次样本。"""
     draws=np.asarray(draws,float)
     nstocks,repeats,nfeatures=draws.shape
     feature_draws=np.ascontiguousarray(draws.transpose(2,0,1))
-    feature_draws[:,~np.asarray(estimable,bool)]=np.nan
+    estimable=np.asarray(estimable,bool)
     rows=[]
     names=descriptor_names() if names is None else names
     if len(names)!=nfeatures:raise ValueError('uncertainty descriptor inventory mismatch')
     for j,name in enumerate(names):
-        x=feature_draws[j]; point=points[:,j]
+        x=feature_draws[j].copy();x[~estimable]=np.nan;point=points[:,j]
         common=np.isfinite(point)&np.isfinite(x).all(axis=1)
         ranks=np.full_like(x,np.nan)
         baseline=np.full(nstocks,np.nan)
@@ -172,15 +172,28 @@ def summarize_uncertainty(points, draws, *, estimable,names=None):
         item=dict(stock_index=np.arange(nstocks),descriptor=name,valid_repeats=valid_count,
             rank_common_count=int(common.sum()),standard_error=errors,interval_low=bounds[0],interval_high=bounds[1],
             rank_low=rbounds[0],rank_high=rbounds[1],point_rank=baseline,
-            status=np.where(enough,'estimated','insufficient_sampling_support'),
-            rank_status=np.where(common,'common_sample','not_in_common_sample'))
+            status=(~enough).astype(np.int8) if as_arrow else np.where(enough,'estimated','insufficient_sampling_support'),
+            rank_status=(~common).astype(np.int8) if as_arrow else np.where(common,'common_sample','not_in_common_sample'))
         bins=np.minimum(4,np.floor(np.nan_to_num(ranks,nan=-1)*5)).astype(int)
         for group in range(5):
             item[f'group_{group+1}_probability']=np.where(common,(bins==group).mean(axis=1),np.nan)
         base_bins=np.minimum(4,np.floor(np.nan_to_num(baseline,nan=-1)*5)).astype(int)
         item['migration_probability']=np.where(common,(bins!=base_bins[:,None]).mean(axis=1),np.nan)
-        rows.append(pd.DataFrame(item))
-    return pd.concat(rows,ignore_index=True)
+        rows.append(item)
+    if as_arrow:
+        import pyarrow as pa
+        columns={}
+        for key in rows[0]:
+            if key=='descriptor':
+                columns[key]=pa.DictionaryArray.from_arrays(pa.array(np.repeat(np.arange(nfeatures,dtype=np.int32),nstocks)),pa.array(names))
+            else:
+                values=np.concatenate([np.full(nstocks,r[key]) if np.isscalar(r[key]) else r[key] for r in rows])
+                if key in ('status','rank_status'):
+                    labels=['estimated','insufficient_sampling_support'] if key=='status' else ['common_sample','not_in_common_sample']
+                    columns[key]=pa.DictionaryArray.from_arrays(pa.array(values),pa.array(labels))
+                else:columns[key]=pa.array(values,from_pandas=True)
+        return pa.table(columns)
+    return pd.concat([pd.DataFrame(item) for item in rows],ignore_index=True)
 
 
 def row_quantiles(values,quantiles=(.025,.975)):
