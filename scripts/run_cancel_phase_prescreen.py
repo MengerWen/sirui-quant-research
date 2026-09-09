@@ -443,6 +443,7 @@ def business_day_with_resources(args,c,identity,resources):
     def progress(stage):
         write_json(args.progress_hot_path,dict(stage=stage,date=args.date,completed_stocks=len(results),total_stocks=len(codes),monotonic=time.monotonic()))
     progress('source_and_compute')
+    source_native_threads=psutil.Process().num_threads()
     if os.name=='posix':
         multiprocessing.set_forkserver_preload(['algobench.cancel_phase_prescreen_startup'])
         context=multiprocessing.get_context('fork' if single_threaded_process() else 'forkserver')
@@ -451,13 +452,14 @@ def business_day_with_resources(args,c,identity,resources):
     source_root=args.progress_hot_path.parent/'source'
     loader=context.Process(target=stream_source_to_local,args=(args.date,codes,str(source_root),prefetched))
     loader_start=time.perf_counter();loader.start()
-    pipeline_stages=dict(loader_start_seconds=time.perf_counter()-loader_start,source_start_method=context.get_start_method())
+    pipeline_stages=dict(loader_start_seconds=time.perf_counter()-loader_start,source_start_method=context.get_start_method(),native_threads_before_source=source_native_threads)
     try:
         prepare_start=time.perf_counter()
         if context.get_start_method()=='fork':
             import algobench.cancel_phase_prescreen_startup
             if not single_threaded_process():context=multiprocessing.get_context('forkserver')
         pipeline_stages['shared_runtime_preparation_seconds']=time.perf_counter()-prepare_start
+        pipeline_stages['native_threads_before_workers']=psutil.Process().num_threads()
         pool=resources.enter_context(ProcessPoolExecutor(max_workers=c['workers'],mp_context=context))
         ready_start=time.perf_counter();pool.submit(worker_ready).result()
         pipeline_stages['worker_pool_start_seconds']=time.perf_counter()-ready_start
@@ -537,34 +539,39 @@ def business_day_with_resources(args,c,identity,resources):
         parent_rss_bytes=psutil.Process().memory_info().rss,reference_codes=selected,
         sections=['query_parse','normalization_shared_state','age_peak_statistics','bootstrap','parallel_tail','representation_IPC','IO_progress','validation_summary','resources'])
     finalization_started=time.perf_counter()
-    write_json(root/'correctness.json',{**correct,'independent_reference_passed':False,'independent_reference_status':'pending'},atomic=False)
+    final_pool=resources.enter_context(ThreadPoolExecutor(max_workers=2));final_writes=[]
+    final_writes.append(final_pool.submit(write_json,root/'correctness.json',{**correct,'independent_reference_passed':False,'independent_reference_status':'pending'},atomic=False))
     label_valid=int(labels[c['label']].notna().sum())
     summary=(f'# {args.date} 机械撤单单日预检\n\n股票 {len(codes)} 只，因子 72 列，有效标签 {label_valid} 只。\n\n'
         '结果包括固定锚点、年龄结构、提交时段、三种块长各 128 次重采样、因果盘口状态和条件收益表。'
         '抽样区间描述股票内的条件测量误差；共同市场时钟冲击未被完整覆盖。单日结果不支持跨年稳定性判断。\n\n'
         '当前等待独立参考、guard 终态及 30 秒验收。全历史未经人工批准。\n')
-    args.output.mkdir(exist_ok=True);(args.output/'summary.md').write_text(summary,encoding='utf-8')
+    args.output.mkdir(exist_ok=True);final_writes.append(final_pool.submit((args.output/'summary.md').write_text,summary,encoding='utf-8'))
     from algobench.cancel_phase_prescreen_output import WRITTEN_HASHES
     hash_started=time.perf_counter()
     components={str(p.relative_to(staging)):(WRITTEN_HASHES[str(p)] if str(p) in WRITTEN_HASHES else file_hash(p)) for p in staging.rglob('*') if p.is_file()}
     profile['completion_inventory_seconds']=time.perf_counter()-hash_started
-    write_json(day_root/'completion.json',dict(status='complete',date=args.date,codes=codes,contract_hash=c['contract_hash'],files=components,
-        factor_rows=len(factors),market_rows=len(markets),return_diagnostic_rows=len(diagnostics),history_authorized=args.mode=='history'),atomic=False)
+    final_writes.append(final_pool.submit(write_json,day_root/'completion.json',dict(status='complete',date=args.date,codes=codes,contract_hash=c['contract_hash'],files=components,
+        factor_rows=len(factors),market_rows=len(markets),return_diagnostic_rows=len(diagnostics),history_authorized=args.mode=='history'),atomic=False))
     progress('business_complete')
-    write_json(root/'run_manifest.json',dict(business_complete=True,revision=args.expected_revision,contract=c,input_identity=identity,
+    final_writes.append(final_pool.submit(write_json,root/'run_manifest.json',dict(business_complete=True,revision=args.expected_revision,contract=c,input_identity=identity,
         status_counts={s:sum(r['status']==s for r in results) for s in sorted({r['status'] for r in results})},
         numba_cache=os.environ.get('NUMBA_CACHE_DIR'),cache_state='fresh business process; OS/database cache not flushed; existing Numba cache disclosed by launcher',
+        arrow_jemalloc_conf=os.environ.get('JE_ARROW_MALLOC_CONF'),arrow_memory_pool=pa.default_memory_pool().backend_name,
         shared_sample_workspace=sample_store,shared_sample_shape=[3,3,len(descriptor_names()),len(codes),128],
         shared_sample_axes=['block_seconds','direction','descriptor','stock','replicate'],
         shared_sample_status='owned temporary workspace; persisted block statistics permit deterministic reconstruction',
         source_prefetch_capacity=c['queue'],source_transport='owned local Arrow IPC files; removed after worker completion',
         publication_staging=str(staging),publication_workers=2,worker_start_method=context.get_start_method(),daily_reduction_threads=11,daily_encoding_threads=1,
-        progress_hot_path=str(args.progress_hot_path),scratch=str(args.scratch),reference_codes=selected,history_authorized=args.mode=='history'),atomic=False)
+        progress_hot_path=str(args.progress_hot_path),scratch=str(args.scratch),reference_codes=selected,history_authorized=args.mode=='history'),atomic=False))
+    for future in final_writes:future.result()
+    final_pool.shutdown(wait=True)
     profile['finalization_before_profile_seconds']=time.perf_counter()-finalization_started
     write_json(root/'profile.json',profile,atomic=False)
 
 
 def main():
+    os.environ.setdefault('JE_ARROW_MALLOC_CONF','background_thread:false')
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--mode',choices=['day','history'],default='day');p.add_argument('--date',default='2026-06-30')
     p.add_argument('--config',type=Path,default=ROOT/'PLAN/factor_preregister_mechanical_cancel_prescreen_v1.yaml')

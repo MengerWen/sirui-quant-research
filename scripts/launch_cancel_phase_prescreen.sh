@@ -43,6 +43,7 @@ set -euo pipefail
 cd /home/wangly/src/sirui-quant-research
 source scripts/server-env.sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
+export JE_ARROW_MALLOC_CONF=background_thread:false
 export SIRUI_GUARD_RUNTIME_ROOT="$hot/guard-runtime" NUMBA_CACHE_DIR="$numba_cache" TMPDIR="$hot/tmp"
 mkdir -p "$hot/tmp"
 test "\$(git rev-parse HEAD)" = "$revision"
