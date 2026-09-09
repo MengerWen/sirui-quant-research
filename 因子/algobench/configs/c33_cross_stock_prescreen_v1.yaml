@@ -1,0 +1,34 @@
+schema_version: c33-complete-prescreen-v1
+modules: [Q, T, L, A, W, R]
+benchmark_date: '2026-04-01'
+historical_start: '2024-01-01'
+historical_end: '2026-06-30'
+expected_trading_days: 601
+window: {start_inclusive: '09:30:00', end_exclusive: '09:35:00'}
+analysis_mode: actual_only
+interpretation: descriptive_only
+time_tolerances_ms: [20, 100, 1000]
+scale_tolerances_bps: [100, 250, 500, 1000]
+state_lags_ms: [0, 20, 100]
+trade_windows_ms: [1000, 10000]
+volatility_windows_s: [10, 60]
+wave_offsets: [zero, half_window]
+resources:
+  cpu_budget: 16
+  worker_internal_threads: 1
+  memory_max: 100G
+  watchdog_timeout_seconds: 300
+performance:
+  full_business_process_seconds: 30.0
+  fresh_process: true
+  business_cache_allowed: false
+workflow:
+  full_history_authorized: false
+  stop_after_first_complete_correct_performance_pass: true
+defaults_requiring_review:
+  - descriptive_scale_tolerances
+  - volatility_windows
+  - shifted_wave_grids
+  - prior_ratio_arithmetic_mean
+  - logarithmic_state_display_bins
+  - watchdog_timeout_seconds

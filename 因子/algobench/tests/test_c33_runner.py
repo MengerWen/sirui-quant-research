@@ -1,0 +1,131 @@
+from datetime import time
+import importlib.util
+import copy
+from pathlib import Path
+import sys
+
+import pandas as pd
+import pytest
+
+from algobench.formal_evaluation_specs import FactorWindowSpec
+
+ROOT = Path(__file__).resolve().parents[3]
+
+
+def module(name):
+    if str(ROOT / 'scripts') not in sys.path:
+        sys.path.insert(0, str(ROOT / 'scripts'))
+    spec = importlib.util.spec_from_file_location(name, ROOT / 'scripts' / f'{name}.py')
+    result = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(result)
+    return result
+
+
+def stock_inputs():
+    common = dict(channel_no=1, code='000001')
+    orders = pd.DataFrame([
+        dict(common, seq=1, data_time='2026-04-01 09:29:59', qty=100, price=10., side='B', order_id=1, ord_type='L'),
+        dict(common, seq=2, data_time='2026-04-01 09:29:59.100', qty=200, price=10.01, side='S', order_id=2, ord_type='L'),
+        dict(common, seq=3, data_time='2026-04-01 09:30:00', qty=100, price=10.01, side='B', order_id=3, ord_type='L'),
+    ])
+    orders['data_time'] = pd.to_datetime(orders.data_time, format='mixed')
+    trades = pd.DataFrame([dict(common, seq=4, data_time=pd.Timestamp('2026-04-01 09:30:00'), qty=100,
+                                price=10.01, bid_id=3, ask_id=2)])
+    cancels = pd.DataFrame([dict(common, seq=5, data_time=pd.Timestamp('2026-04-01 09:30:00.100'), qty=100, order_id=2)])
+    window = FactorWindowSpec('c33', 'XSHE', 'open5m', time(9, 30), time(9, 35), 'same_day', 'test')
+    return (orders, trades, cancels), window
+
+
+def test_stock_worker_replays_context_once_and_emits_original_submissions():
+    run = module('run_c33_prescreen')
+    (orders, trades, cancels), window = stock_inputs()
+    frame, grid, quality = run.build_stock((orders, trades, cancels), '2026-04-01', window)
+    assert len(frame) == 1
+    assert frame.qty.iloc[0] == 100
+    assert frame.q_depth_opponent_best_0ms.iloc[0] == .5
+    assert quality['replay_count'] == 1
+    assert quality['raw_trades'] == 1
+    assert grid.loc[grid.window_ms.eq(1000) & grid.second.eq(1), 'prior_volume'].max() == 100
+
+
+def test_unknown_submission_is_counted_and_invalidates_later_book():
+    run = module('run_c33_prescreen')
+    (orders, trades, cancels), window = stock_inputs()
+    orders.loc[2, 'side'] = '?'
+    frame, _, quality = run.build_stock((orders, trades, cancels), '2026-04-01', window)
+    assert len(frame) == 1 and frame.side.iloc[0] == '?'
+    assert quality['unknown_side'] == 1
+
+
+def test_invalid_quantity_is_reported_without_integer_rounding():
+    run = module('run_c33_prescreen')
+    (orders, trades, cancels), window = stock_inputs()
+    orders['qty'] = orders.qty.astype(float)
+    orders.loc[2, 'qty'] = 100.5
+    frame, _, quality = run.build_stock((orders, trades, cancels), '2026-04-01', window)
+    assert len(frame) == 0
+    assert quality['invalid_qty'] == 1
+
+
+def test_worker_never_reads_labels_or_writes_raw_event_cache(monkeypatch):
+    run = module('run_c33_prescreen')
+    raw, window = stock_inputs()
+    def forbidden(*args, **kwargs):
+        raise AssertionError('raw L2 worker must not perform file I/O')
+    monkeypatch.setattr(pd, 'read_parquet', forbidden)
+    monkeypatch.setattr(pd.DataFrame, 'to_parquet', forbidden)
+    frame, _, _ = run.build_stock(raw, '2026-04-01', window)
+    assert len(frame) == 1
+
+
+def test_html_updater_requires_seal_and_preserves_unrelated_regions():
+    update = module('update_c33_report')
+    source = '''<article class="evidence"><h3>C3.3</h3></article><aside id="other">untouched</aside>
+<section class="slide" data-label="C3.3"><h2>old</h2></section>
+<article class="route-card">C3.3</article><script>lineChart('c33-daily',[],{});keepOtherChart();</script>'''
+    visual = {'date': '2026-04-01', 'full_history_executed': False,
+              'modules': {m: {'table': f'tables/{m}.parquet', 'rows': 2} for m in 'Q T L A W R'.split()}}
+    with pytest.raises(ValueError, match='sealed'):
+        update.render_update(source, visual, {})
+    result = dict(complete_business_run=True, correctness_passed=True, performance_passed=True,
+                  sealed=True, business_wall_seconds=30.)
+    text = update.render_update(source, visual, result)
+    assert '<aside id="other">untouched</aside>' in text
+    assert 'keepOtherChart();' in text
+    assert '601 TRADING DAYS' not in text
+    assert 'SINGLE DAY' in text
+    result['business_wall_seconds'] = 30.0004
+    with pytest.raises(ValueError):
+        update.render_update(source, visual, result)
+
+
+@pytest.mark.parametrize('failure', ['none', 'business_failed', 'wrong_revision', 'live_scope', 'oom', 'timeout', 'over_30_seconds'])
+def test_acceptance_rejects_unverified_terminal_states(failure):
+    seal = module('seal_c33_run')
+    result = dict(business_revision='a' * 40, complete_business_run=True,
+                  correctness_passed=True, performance_passed=True, business_wall_seconds=30.)
+    business = dict(revision='a' * 40, complete_business_run=True, correctness_passed=True,
+                    modules=list('QTLAWR'), contract_hash='contract')
+    manifest = dict(revision='a' * 40, contract_hash='contract')
+    guard = dict(git_revision='a' * 40, end_ts='2026-09-09', exit_code=0, killed_by_guard=False,
+                 memory_max='100G', lock_name='heavy_task', scope_empty_after_cleanup=True,
+                 scope_memory_peak_bytes=1024, watchdog={'triggered': False},
+                 scope={'events_delta': {'oom': 0, 'oom_kill': 0}},
+                 parent_slice={'high': 120 * 1024**3, 'events_delta': {'oom': 0, 'oom_kill': 0}})
+    if failure == 'business_failed':
+        business['correctness_passed'] = False
+    elif failure == 'wrong_revision':
+        guard['git_revision'] = 'b' * 40
+    elif failure == 'live_scope':
+        guard['scope_empty_after_cleanup'] = False
+    elif failure == 'oom':
+        guard['scope']['events_delta']['oom_kill'] = 1
+    elif failure == 'timeout':
+        guard['watchdog']['triggered'] = True
+    elif failure == 'over_30_seconds':
+        result['business_wall_seconds'] = 30.0004
+    if failure == 'none':
+        seal.validate_terminal(result, business, guard, manifest)
+    else:
+        with pytest.raises(ValueError):
+            seal.validate_terminal(result, business, guard, manifest)

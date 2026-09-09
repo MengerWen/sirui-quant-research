@@ -1,0 +1,377 @@
+#!/usr/bin/env python3
+"""Fresh-process C3.3 business timing and complete daily artifact production."""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
+from dataclasses import asdict
+from datetime import datetime, timezone
+import hashlib
+import json
+import multiprocessing
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+
+REPO = Path(__file__).resolve().parents[1]
+for source in ('scripts', '因子/algobench/src', '因子/lowlat/src', 'lv2_snapshot_workspace/src'):
+    sys.path.insert(0, str(REPO / source))
+
+
+def write_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_suffix(path.suffix + '.tmp')
+    temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
+    os.replace(temporary, path)
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1 << 20), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def revision():
+    return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip()
+
+
+def build_stock(raw_frames, day, window_spec, verify_reference=False):
+    import numpy as np
+    import pandas as pd
+    from algobench.c33_contract import validate_orders
+    from algobench.c33_state import attach_c33_state
+    from algobench.event_prestate_accel import build_event_prestate_with_depth_accelerated, CompactDepthCheckpoints
+    from algobench.event_windows import split_event_windows
+    from run_open5m_new_factor_prescreen import _canonical_prescreen_channel_block
+    from snapshot.events import build_event_stream
+    started, cpu = time.monotonic(), time.process_time()
+    normalized_inputs = []
+    invalid_events, first_invalid, first_invalid_time = 0, {}, {}
+    for raw in raw_frames:
+        data = raw.copy()
+        quantities = pd.to_numeric(data.qty, errors='coerce')
+        valid = quantities.notna() & np.isfinite(quantities) & quantities.gt(0) & quantities.lt(2**63) & quantities.eq(np.floor(quantities))
+        invalid_events += int((~valid).sum())
+        for row in data.loc[~valid, ['channel_no', 'seq', 'data_time']].itertuples(index=False):
+            key = int(row.channel_no)
+            if key not in first_invalid or int(row.seq) < first_invalid[key]:
+                first_invalid[key] = int(row.seq)
+                first_invalid_time[key] = pd.Timestamp(row.data_time).value
+        data = data.loc[valid].copy()
+        if 'price' in data:
+            data['price'] = pd.to_numeric(data.price, errors='coerce').fillna(0)
+        normalized_inputs.append(data)
+    events = build_event_stream(*normalized_inputs)
+    if events.empty:
+        return pd.DataFrame(), pd.DataFrame(), {'date': day, 'empty_stock': True}
+    if events.duplicated(['code', 'channel_no', 'seq']).any():
+        raise ValueError('duplicate raw event identity')
+    if events.ts.ge(pd.Timestamp(day + ' 09:35')).any():
+        raise ValueError('query included forbidden future L2 events')
+    parts, grids = [], []
+    quality = {'date': day, 'code': str(events.code.iloc[0]), 'raw_events': len(events),
+               'raw_trades': int(events.evtype.eq('trade').sum()), 'empty_stock': False,
+               'invalid_qty': invalid_events, 'unknown_side': 0, 'unknown_order_type': 0, 'replay_count': 0,
+               'reference_events_checked': 0}
+    for _, channel in events.groupby('channel_no', sort=False):
+        channel = channel.reset_index(drop=True)
+        original_orders = channel.loc[channel.evtype.eq('order'), ['seq', 'side', 'ord_type']].copy()
+        unknown_side = channel.evtype.eq('order') & ~channel.side.isin(['B', 'S'])
+        unknown_type = channel.evtype.eq('order') & ~channel.ord_type.isin(['L', 'M', 'U'])
+        quality['unknown_side'] += int(unknown_side.sum())
+        quality['unknown_order_type'] += int(unknown_type.sum())
+        invalid_seq = first_invalid.get(int(channel.channel_no.iloc[0]))
+        if (unknown_side | unknown_type).any():
+            first_unknown = int(channel.loc[unknown_side | unknown_type, 'seq'].min())
+            invalid_seq = min(invalid_seq, first_unknown) if invalid_seq is not None else first_unknown
+            # Unresolved events invalidate subsequent book state; the replay carrier
+            # does not grant their placeholder side/type any research eligibility.
+            channel.loc[unknown_side, 'side'] = 'B'
+            channel.loc[unknown_side | unknown_type, 'ord_type'] = 'M'
+        block = _canonical_prescreen_channel_block(channel, window_spec=window_spec)
+        windows = split_event_windows(block)
+        frame = block.frame.loc[block.frame.etype.eq('order') & block.frame.formal_view.eq('evidence')].copy()
+        frame['date'] = day
+        original = original_orders.set_index('seq')
+        frame['side'] = frame.seq.map(original.side)
+        frame['ord_type'] = frame.seq.map(original.ord_type)
+        frame, q = validate_orders(frame)
+        quality['invalid_qty'] += q['invalid_qty']
+        replay = build_event_prestate_with_depth_accelerated(windows, top_n=5,
+            event_prestate_columns=('seq',), include_future=False, checkpoint_top_n=5)
+        if replay is None:
+            # A channel without a usable order/price cannot establish a book.
+            if not len(frame) or not channel.loc[channel.evtype.eq('order'), 'price_i'].gt(0).any():
+                checkpoints = CompactDepthCheckpoints(channel.ts.to_numpy(dtype='datetime64[ns]').astype(np.int64),
+                    channel.seq.to_numpy(np.int64), np.full((len(channel), 8), -1, dtype=np.int64))
+                replay = (None, checkpoints)
+            else:
+                raise ValueError('input does not satisfy the verified shared replay contract')
+        quality['replay_count'] += 1
+        _, checkpoints = replay
+        if verify_reference:
+            from snapshot.orderbook import OrderBook
+            book = OrderBook(strict=False)
+            for k, event in enumerate(block.frame.head(200).itertuples(index=False)):
+                if event.etype == 'order':
+                    book.apply_order(event.order_id, event.side, event.price_tick, event.qty, event.ord_type)
+                elif event.etype == 'trade':
+                    book.apply_trade(event.bid_id, event.ask_id, event.qty)
+                else:
+                    book.apply_cancel(event.order_id, event.qty)
+                expected = [sum(book.depth('B', 5)[1]), sum(book.depth('S', 5)[1])]
+                if not np.array_equal(checkpoints.values[k, 6:8], expected):
+                    raise ValueError('real prefix five-level state differs from independent order book')
+                quality['reference_events_checked'] += 1
+        if invalid_seq is not None:
+            checkpoints.values[checkpoints.seq >= invalid_seq] = -1
+            channel_key = int(channel.channel_no.iloc[0])
+            if channel_key in first_invalid and first_invalid[channel_key] not in checkpoints.seq:
+                invalid_key = first_invalid[channel_key]
+                position = np.searchsorted(checkpoints.seq, invalid_key)
+                checkpoints = CompactDepthCheckpoints(
+                    np.insert(checkpoints.ts_ns, position, first_invalid_time[channel_key]),
+                    np.insert(checkpoints.seq, position, invalid_key),
+                    np.insert(checkpoints.values, position, np.full(8, -1, dtype=np.int64), axis=0))
+        state, frequency = attach_c33_state(frame, checkpoints,
+            block.frame.loc[block.frame.etype.eq('trade')], day=day)
+        frequency['code'] = str(channel.code.iloc[0])
+        parts.append(state)
+        grids.append(frequency)
+    result = pd.concat(parts, ignore_index=True)
+    quality['order_count'] = len(result)
+    quality['distinct_timestamps'] = int(result.ts.nunique())
+    quality['repeated_timestamp_orders'] = int(result.ts.duplicated(keep=False).sum())
+    times = np.sort(result.ts.to_numpy(dtype='datetime64[ns]').astype(np.int64))
+    gaps = np.diff(times)
+    positive = gaps[gaps > 0]
+    quality['timestamp_gcd_ns'] = int(np.gcd.reduce(positive)) if len(positive) else None
+    quality['minimum_timestamp_gap_ns'] = int(positive.min()) if len(positive) else None
+    quality['worker_wall_seconds'] = time.monotonic() - started
+    quality['worker_cpu_seconds'] = time.process_time() - cpu
+    return result, pd.concat(grids, ignore_index=True), quality
+
+
+def _render(root, tables, config, day):
+    import html
+    modules = {'Q': 'qty_pairs_exact', 'T': 'pair_recurrence', 'L': 'liquidity_response',
+               'A': 'scale_pair_distances', 'W': 'repeated_scale_ratios', 'R': 'state_stratification'}
+    data = {'schema': config.schema_version, 'date': day, 'contract_hash': config.fingerprint,
+            'scope': 'single_day_complete_prescreen', 'full_history_executed': False, 'modules': {}}
+    sections = []
+    for module, name in modules.items():
+        table = tables[name]
+        selected = table.loc[table.mechanism.eq(module)] if 'mechanism' in table and module in ('A', 'L') else table
+        numeric = selected.select_dtypes(include='number')
+        summary = {'table': f'tables/{name}.parquet', 'rows': len(selected),
+                   'column_sums': {key: float(numeric[key].sum()) for key in numeric if key in ('pair_count', 'order_count')}}
+        if module == 'Q':
+            view = selected.groupby(['time_tolerance_ms', 'side_relation'], as_index=False).agg(pair_count=('pair_count', 'sum'))
+            hundred = selected.loc[selected.qty.eq(100)].groupby(['time_tolerance_ms', 'side_relation'], as_index=False).agg(hundred_share_pairs=('pair_count', 'sum'))
+            view = view.merge(hundred, how='left').fillna(0)
+        elif module == 'T':
+            view = selected.groupby(['mechanism', 'scale_definition', 'scale_tolerance_bps', 'time_tolerance_ms', 'side_relation', 'occurrence_count'], as_index=False).agg(relation_count=('pair_count', 'size'), pair_count=('pair_count', 'sum'))
+        elif module == 'W':
+            view = selected.groupby(['time_tolerance_ms', 'grid_offset_ms', 'scale_definition'], as_index=False).agg(
+                observations=('observation_count', 'sum'), validated_observations=('prior_count', 'sum'),
+                mean_relation_change=('relative_change_from_prior', 'mean'))
+        elif module == 'R':
+            view = selected
+        else:
+            view = selected
+        summary['display_columns'] = list(view.columns)
+        summary['display_records'] = json.loads(view.to_json(orient='records'))
+        supporting = {'Q': ['quantity_inventory', 'order_pair_degree'],
+                      'T': ['recurrence_gaps', 'recurrence_state_stratification'],
+                      'L': ['order_frequency', 'state_coverage'],
+                      'A': ['amount_support'], 'W': ['wave_sets', 'wave_aggregates'],
+                      'R': ['wave_state_stratification', 'recurrence_state_stratification', 'state_coverage']}[module]
+        summary['supporting_tables'] = [f'tables/{name}.parquet' for name in supporting]
+        data['modules'][module] = summary
+        sections.append(f'<section data-c33-module="{module}"><h2>{module}</h2><p>{html.escape(name)}：{len(selected)} 行。</p>'
+                        + view.to_html(index=False, border=0) + '<p>补充结果：' + html.escape('、'.join(summary['supporting_tables']))
+                        + '</p><p>统计单位和容差分别保留；跨容差行不可加总为去重后的 pair 数。</p></section>')
+    write_json(root / 'report/c33-visual-data.json', data)
+    (root / 'report/c33-prescreen.html').write_text('<!doctype html><html lang="zh-CN"><meta charset="utf-8">'
+        '<title>C3.3 单日完整预检</title><style>body{font:16px system-ui;margin:40px;color:#17202a}'
+        'section{overflow:auto;margin:32px 0}table{border-collapse:collapse;font-size:12px}td,th{padding:6px;border:1px solid #ddd}</style>'
+        f'<h1>C3.3 · {day}</h1><p>六模块单日业务结果；性能与封存状态以 RESULT.json 为准。全历史尚未执行。</p>'
+        + ''.join(sections) + '</html>', encoding='utf-8')
+    return data
+
+
+def business(args):
+    import numpy as np
+    import pandas as pd
+    import psutil
+    from algobench.c33_analysis import analyze_day, validate_reductions, verify_actual_subset
+    from algobench.c33_contract import load_c33_config
+    from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+    from run_open5m_new_factor_prescreen import _load_day_universe, build_prescreen_query_plan
+    from snapshot.query_plan import iter_raw_day_by_code
+    config_path = REPO / '因子/algobench/configs/c33_cross_stock_prescreen_v1.yaml'
+    config = load_c33_config(config_path)
+    if args.date != config.benchmark_date:
+        raise ValueError('benchmark date must remain 2026-04-01; history requires reviewed authorization')
+    if revision() != args.expected_revision:
+        raise RuntimeError('business revision differs from expected revision')
+    if subprocess.check_output(['git', 'status', '--porcelain=v1'], cwd=REPO, text=True).strip():
+        raise RuntimeError('server checkout must be clean')
+    root, scratch = args.output_root.resolve(), args.scratch_root.resolve()
+    for directory in (root, scratch):
+        directory.mkdir(parents=True, exist_ok=True)
+    if any(scratch.iterdir()):
+        raise FileExistsError('single-day benchmark requires fresh scratch')
+    for name in ('quality', 'tables', 'report', 'performance', 'evidence'):
+        (root / name).mkdir(exist_ok=False)
+    metrics = []
+    def stage(name, started, rows=0):
+        process = psutil.Process()
+        io = process.io_counters()
+        metrics.append({'stage': name, 'wall_seconds': time.monotonic() - started,
+                        'process_cpu_seconds': time.process_time(), 'rss_bytes': process.memory_info().rss,
+                        'read_bytes': io.read_bytes, 'write_bytes': io.write_bytes, 'output_rows': rows})
+        write_json(root / 'progress.json', {'stage': name, 'utc': datetime.now(timezone.utc).isoformat(), 'rows': rows})
+    started = time.monotonic()
+    codes = _load_day_universe(args.date)
+    specs = load_formal_evaluation_specs(REPO / '因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml')
+    universe_hash = hashlib.sha256('\n'.join(codes).encode()).hexdigest()
+    manifest = {'schema': config.schema_version, 'config': asdict(config), 'contract_hash': config.fingerprint,
+                'config_file_sha256': sha256(config_path),
+                'revision': args.expected_revision, 'date': args.date, 'universe_count': len(codes),
+                'universe_hash': universe_hash, 'cpu_budget': args.workers, 'worker_internal_threads': 1,
+                'l2_raw_disk_cache': False, 'labels_accessed': False, 'scratch': str(scratch),
+                'full_history_authorized': False, 'initialization': 'fresh process, no task business cache'}
+    write_json(root / 'run_manifest.json', manifest)
+    stage('accepted_universe', started, len(codes))
+    plan = build_prescreen_query_plan(day=args.date, codes=codes, table_parallelism=3,
+                                      stream_query_shards_by_table={'order': 2, 'trade': 2})
+    telemetry, parts, grids, quality = [], [], [], []
+    started = time.monotonic()
+    with ProcessPoolExecutor(max_workers=args.workers, mp_context=multiprocessing.get_context('fork')) as pool:
+        pending = set()
+        def collect(completed):
+            for future in completed:
+                frame, frequency, q = future.result()
+                parts.append(frame)
+                grids.append(frequency)
+                quality.append(q)
+        for stock_index, raw in enumerate(iter_raw_day_by_code(plan, backend='pandas', arrow_threads=1, telemetry_sink=telemetry.append)):
+            pending.add(pool.submit(build_stock, (raw.order, raw.trade, raw.cancel), args.date,
+                                    specs.factor_windows['open5m_v1'], stock_index == 0))
+            if len(pending) >= 2 * args.workers:
+                completed, pending = wait(pending, return_when=FIRST_COMPLETED)
+                collect(completed)
+        collect(pending)
+    frame = pd.concat(parts, ignore_index=True)
+    del parts
+    query_counts = {item.table: item.query_count for item in telemetry}
+    if query_counts != {'order': 2, 'trade': 2, 'cancel': 1}:
+        raise ValueError(f'query inventory mismatch: {query_counts}')
+    if any(item.query_pushdown_fallback or item.discarded_rows for item in telemetry):
+        raise ValueError('query time pushdown did not retain the frozen input boundary')
+    if frame.empty:
+        raise ValueError('benchmark day has no valid orders')
+    if not sum(q.get('reference_events_checked', 0) for q in quality):
+        raise ValueError('real prefix state reference was not verified')
+    actual = set(frame.code.astype(str))
+    if not actual.issubset(set(codes)):
+        raise ValueError('query produced codes outside accepted universe')
+    for code in sorted(set(codes) - {q.get('code') for q in quality}):
+        quality.append({'date': args.date, 'code': code, 'empty_stock': True, 'order_count': 0})
+    stage('query_normalize_shared_state', started, len(frame))
+    started = time.monotonic()
+    write_json(root / 'quality/real-reference.json', verify_actual_subset(frame, config))
+    stage('independent_real_subset_reference', started)
+    started = time.monotonic()
+    last_module_time = [started]
+    def module_progress(name):
+        stage(name, last_module_time[0])
+        last_module_time[0] = time.monotonic()
+        print(name, flush=True)
+    tables = analyze_day(frame, config, progress=module_progress)
+    basic_quality = tables.pop('quality')
+    tables['quality_daily'] = pd.DataFrame(quality)
+    tables['order_frequency'] = pd.concat(grids, ignore_index=True)
+    del grids
+    stage('six_modules', started, sum(len(t) for t in tables.values()))
+    started = time.monotonic()
+    units = {'qty': 'shares', 'qty_sum': 'shares', 'amount_yuan': 'CNY', 'amount_limit': 'CNY',
+             'amount_mid': 'CNY', 'gap_ns': 'nanoseconds', 'mean_gap_ns': 'nanoseconds',
+             'time_tolerance_ms': 'milliseconds', 'scale_tolerance_bps': 'basis points',
+             'history_s': 'seconds', 'second': 'seconds since 09:30', 'minute': 'minutes since 09:30'}
+    write_json(root / 'quality/table_contracts.json', {name: {'date': args.date,
+        'contract_hash': config.fingerprint, 'columns': {column: {'dtype': str(table[column].dtype),
+            'unit': units.get(column, 'count' if column.endswith(('_count', '_pairs', '_orders')) else 'label_or_dimensionless')}
+            for column in table.columns}, 'coverage': 'accepted universe; invalid state coordinates are reported separately'}
+        for name, table in tables.items()})
+    for name, table in tables.items():
+        table.to_parquet(root / f'tables/{name}.parquet', index=False)
+    write_json(root / 'quality/input.json', basic_quality)
+    write_json(root / 'quality/query.json', [asdict(t) if hasattr(t, '__dataclass_fields__') else str(t) for t in telemetry])
+    _render(root, tables, config, args.date)
+    reread = {name: pd.read_parquet(root / f'tables/{name}.parquet') for name in tables}
+    for name in tables:
+        pd.testing.assert_frame_equal(tables[name], reread[name], check_dtype=False, check_exact=True)
+    validate_reductions(reread)
+    stage('write_render_readback', started, sum(len(t) for t in tables.values()))
+    tables['performance_daily'] = pd.DataFrame(metrics)
+    tables['performance_daily'].to_parquet(root / 'tables/performance_daily.parquet', index=False)
+    pd.DataFrame(metrics).to_parquet(root / 'performance/stage_metrics.parquet', index=False)
+    write_json(root / 'performance/run_summary.json', {'stages': metrics,
+        'worker_cpu_seconds': sum(q.get('worker_cpu_seconds', 0) for q in quality),
+        'worker_wall_seconds': sum(q.get('worker_wall_seconds', 0) for q in quality),
+        'timing_boundary': 'business child startup to successful child exit measured by parent'})
+    write_json(root / 'business_result.json', {'complete_business_run': True, 'correctness_passed': True,
+        'modules': list(config.modules), 'revision': args.expected_revision, 'contract_hash': config.fingerprint,
+        'date': args.date, 'universe_hash': universe_hash, 'tables': {name: len(t) for name, t in tables.items()}})
+    evidence_files = sorted(p for name in ('tables', 'quality', 'report', 'performance') for p in (root / name).rglob('*') if p.is_file())
+    evidence_files += [root / 'run_manifest.json', root / 'business_result.json']
+    hashes = {str(p.relative_to(root)): sha256(p) for p in evidence_files}
+    write_json(root / 'evidence/business-sha256.json', hashes)
+    if any(sha256(root / name) != value for name, value in hashes.items()):
+        raise ValueError('business hash readback failed')
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--date', default='2026-04-01')
+    parser.add_argument('--expected-revision', required=True)
+    parser.add_argument('--output-root', type=Path, required=True)
+    parser.add_argument('--scratch-root', type=Path, required=True)
+    parser.add_argument('--workers', type=int, default=16)
+    parser.add_argument('--business', action='store_true')
+    args = parser.parse_args()
+    if args.workers < 1 or args.workers > 16:
+        parser.error('worker budget must be between 1 and 16')
+    if args.business:
+        business(args)
+        return 0
+    root = args.output_root.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    allowed = {'launcher.sh', 'launcher.log', 'launcher.pid', 'guard_manifest.json', 'formal.log'}
+    if any(p.name not in allowed for p in root.iterdir()):
+        raise FileExistsError('fresh output root required')
+    started = time.monotonic()
+    completed = subprocess.run([sys.executable, str(Path(__file__).resolve()), *sys.argv[1:], '--business'], check=False)
+    elapsed = time.monotonic() - started
+    business_path = root / 'business_result.json'
+    payload = json.loads(business_path.read_text(encoding='utf-8')) if business_path.is_file() else {}
+    success = (completed.returncode == 0 and payload.get('complete_business_run') is True
+               and payload.get('correctness_passed') is True and payload.get('revision') == args.expected_revision)
+    status = {'business_revision': args.expected_revision, 'date': args.date, 'business_wall_seconds': elapsed,
+              'business_exit_code': completed.returncode, 'complete_business_run': success,
+              'contract_hash': payload.get('contract_hash'), 'universe_hash': payload.get('universe_hash'),
+              'correctness_passed': success, 'performance_passed': success and elapsed <= 30.,
+              'awaiting_human_approval': False, 'full_history_authorized': False, 'sealed': False}
+    write_json(root / 'RESULT.json', status)
+    print(json.dumps(status), flush=True)
+    return 0 if success else (completed.returncode or 1)
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
