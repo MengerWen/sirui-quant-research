@@ -12,6 +12,8 @@ import os
 from pathlib import Path
 import sys
 import time
+import tempfile
+from contextlib import contextmanager
 
 import numpy as np
 
@@ -27,8 +29,24 @@ def _canonical(value):
     return json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
 
 
+@contextmanager
+def _matching_pool(workers):
+    with tempfile.TemporaryDirectory(prefix="sirui-f40-memory-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
+        previous = os.environ.get("SIRUI_F40_MATCH_LOCK")
+        os.environ["SIRUI_F40_MATCH_LOCK"] = str(Path(local) / "matching.lock")
+        try:
+            with ProcessPoolExecutor(max_workers=workers) as pool:
+                yield pool
+        finally:
+            if previous is None:
+                os.environ.pop("SIRUI_F40_MATCH_LOCK", None)
+            else:
+                os.environ["SIRUI_F40_MATCH_LOCK"] = previous
+
+
 def _collect_f40_stage_with_resources(task):
     started = time.perf_counter()
+    os.environ["SIRUI_F40_CURRENT_STOCK"] = f"{task[1]['date']}/{task[1]['code']}"
     day, code, supports, telemetry = collect_f40_stage(task)
     peak = None
     if sys.platform == "linux":
@@ -77,13 +95,22 @@ def _load_sources(root, dates, revision):
     return manifests
 
 
-def _prepared_day(root, day, source_path, source, parameters, pool, progress_path):
+def _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=None):
     from algobench.formal_f40_stages import prepare_f40_source, archive_f40_sources, PREPARED_SCHEMA
     identity = {"schema": PREPARED_SCHEMA, "facts": source["sources"], "episode_wall_seconds": parameters.f40_episode_wall_seconds,
         "episode_event_gap": parameters.f40_episode_event_gap, "universe_hash": source["universe_hash"]}
     key = hashlib.sha256(_canonical(identity)).hexdigest()
     cache = root / "f40_episode_cache" / f"date={day}" / key
     manifest_path = cache / "manifest.json"
+    if not manifest_path.is_file() and reuse_root is not None:
+        prior = reuse_root / "f40_episode_cache" / f"date={day}" / key / "manifest.json"
+        if prior.is_file():
+            manifest = json.loads(prior.read_text())
+            archive = prior.parent / manifest["archive"]["file"]
+            if manifest.get("identity_sha256") != key or not archive.is_file() or file_sha256(archive, release_cache=True) != manifest["archive"]["sha256"]:
+                raise ValueError(f"immutable F40 episode cache failed validation: {day}")
+            atomic_write_json(root / "f40_reuse" / f"episodes-{day}.json", {"manifest": str(prior), "manifest_sha256": file_sha256(prior), "archive_sha256": manifest["archive"]["sha256"]})
+            return prior, manifest
     if manifest_path.is_file():
         manifest = json.loads(manifest_path.read_text())
         archive = cache / manifest["archive"]["file"]
@@ -107,7 +134,7 @@ def _prepared_day(root, day, source_path, source, parameters, pool, progress_pat
     return manifest_path, manifest
 
 
-def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path):
+def _day_stage(*, root, day, source_path, source, stage, parameters, theta_length, pool, progress_path, reuse_root=None):
     stage_root = root / "f40_stages" / stage / f"date={day}"
     stage_root.mkdir(parents=True, exist_ok=True)
     dependencies = stage_parameters(stage, parameters)
@@ -116,6 +143,17 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
                 "parameters": dependencies}
     identity_sha = hashlib.sha256(_canonical(identity)).hexdigest()
     receipt_path, support_path = stage_root / "receipt.json", stage_root / "supports.npz"
+    if not receipt_path.exists() and reuse_root is not None:
+        prior = reuse_root / "f40_stages" / stage / f"date={day}"
+        prior_receipt, prior_support, prior_audit = prior / "receipt.json", prior / "supports.npz", prior / "stock_audit.jsonl"
+        if prior_receipt.is_file():
+            receipt = json.loads(prior_receipt.read_text())
+            if receipt.get("identity_sha256") != identity_sha or receipt.get("support_sha256") != file_sha256(prior_support) or receipt.get("audit_sha256") != file_sha256(prior_audit):
+                raise ValueError(f"immutable F40 stage failed validation: {stage}/{day}")
+            atomic_write_json(root / "f40_reuse" / f"{stage}-{day}.json", {"receipt": str(prior_receipt), "receipt_sha256": file_sha256(prior_receipt),
+                "support_sha256": receipt["support_sha256"], "audit_sha256": receipt["audit_sha256"]})
+            with np.load(prior_support, allow_pickle=False) as arrays:
+                return {name: WeightedSupportRun(arrays[name+"_values"], arrays[name+"_weights"], receipt["eligible"][name]) for name in receipt["eligible"]}, receipt
     if receipt_path.exists() and support_path.exists() and (stage_root / "stock_audit.jsonl").exists():
         receipt = json.loads(receipt_path.read_text())
         if receipt.get("identity_sha256") == identity_sha and receipt.get("support_sha256") == file_sha256(support_path) and receipt.get("audit_sha256") == file_sha256(stage_root / "stock_audit.jsonl"):
@@ -147,7 +185,7 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
             atomic_write_json(receipt_path, receipt)
             return combined, receipt
     business_stage = "match" if stage.startswith("match_") else stage
-    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path)
+    input_path, inputs = (source_path, source) if stage == "episode" else _prepared_day(root, day, source_path, source, parameters, pool, progress_path, reuse_root=reuse_root)
     with local_f40_sources(input_path, inputs) as local_root:
         tasks = [(str(local_root / row["file"]), row, business_stage, asdict(parameters), theta_length) for row in inputs["sources"]]
         runs = {}
@@ -214,10 +252,14 @@ def _bounded_days(items, worker, concurrency):
                 submit_next()
 
 
-def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 16, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 3):
+def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 16, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 3, reuse_root: Path | None = None):
     if workers < 1 or day_concurrency < 1:
         raise ValueError("F40 workers and day concurrency must be positive")
     root = output_root.resolve()
+    if reuse_root is not None:
+        reuse_root = reuse_root.resolve()
+        if root == reuse_root or reuse_root in root.parents:
+            raise ValueError("F40 output must be outside its immutable source")
     progress = progress_path or root / "progress.json"
     source_root = (source_root or root).resolve()
     source_revision = source_revision or revision
@@ -233,11 +275,11 @@ def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha25
         by_name = {}
         receipts = {}
         # 阶段结束即关闭worker，归约前释放其堆与数值库临时内存。
-        with ProcessPoolExecutor(max_workers=workers) as pool:
+        with _matching_pool(workers) as pool:
             def run_day(day, inputs):
                 path, source = inputs
                 return _day_stage(root=root, day=day, source_path=path, source=source, stage=stage,
-                    parameters=parameters, theta_length=theta_length, pool=pool, progress_path=progress)
+                    parameters=parameters, theta_length=theta_length, pool=pool, progress_path=progress, reuse_root=reuse_root)
             for day, (combined, receipt) in _bounded_days(manifests.items(), run_day, min(day_concurrency, len(dates))):
                 for name, run in combined.items():
                     by_name.setdefault(name, {})[day] = run

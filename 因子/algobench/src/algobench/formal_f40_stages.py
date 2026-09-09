@@ -166,7 +166,7 @@ def _validate_f40_table(table, expected):
         raise ValueError("F40 compact source row count mismatch")
 
 
-def validate_f40_sources(manifest_path):
+def validate_f40_sources(manifest_path, *, read_only=False):
     """Decode once at publication; later checks bind the verified file bytes."""
     from .ml.artifacts import atomic_write_json
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -203,7 +203,8 @@ def validate_f40_sources(manifest_path):
     else:
         for row in manifest["sources"]:
             _validate_f40_table(pq.ParquetFile(manifest_path.parent / "f40_sources" / row["file"]).read(), row)
-    atomic_write_json(receipt_path, {**identity, "content_validated": True})
+    if not read_only:
+        atomic_write_json(receipt_path, {**identity, "content_validated": True})
 
 
 def match_f40_candidates(candidates: pd.DataFrame, episodes: pd.DataFrame, orders: pd.DataFrame, *, penalty: float) -> pd.DataFrame:
@@ -258,7 +259,7 @@ def match_f40_sources(episodes, orders, parameters, *, raw_units_per_tick):
         groups = ((part, orders.loc[order_sides.eq(str(side))])
                   for side, part in episodes.groupby(episodes.side.astype(str), sort=False))
     for episode_part, order_part in groups:
-        if max(len(episode_part), len(order_part)) > 256 and episode_part.episode_id.is_unique and order_part.order_id.is_unique:
+        if parameters.lambda40 > 0 and max(len(episode_part), len(order_part)) > 256 and episode_part.episode_id.is_unique and order_part.order_id.is_unique:
             from .formal_f40_streaming import match_streamed_f40
             matches, part_counts = match_streamed_f40(episode_part, order_part, parameters,
                 raw_units_per_tick=raw_units_per_tick, builder=build_f40_candidates)

@@ -6,6 +6,7 @@ import json
 import os
 import time
 from pathlib import Path
+from contextlib import contextmanager
 from scipy import sparse, optimize
 
 from .formal_structural_calibration import njit
@@ -17,9 +18,25 @@ def _observe(phase, **details):
         return
     import resource
     row = {"phase": phase, "time": time.time(), "pid": os.getpid(),
+        "stock": os.environ.get("SIRUI_F40_CURRENT_STOCK"),
         "peak_rss_bytes": int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)*1024, **details}
     with (Path(destination) / f"matching-{os.getpid()}.jsonl").open("a") as handle:
         handle.write(json.dumps(row, sort_keys=True)+"\n")
+
+
+@contextmanager
+def _memory_slot(edges):
+    path = os.environ.get("SIRUI_F40_MATCH_LOCK")
+    if not path or edges < 5_000_000 or os.name != "posix":
+        yield
+        return
+    import fcntl
+    with open(path, "a") as handle:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(handle, fcntl.LOCK_UN)
 
 
 def _compile(function):
@@ -55,11 +72,16 @@ def _roots(parent):
 
 
 @_compile
-def _fill_edges(rows, columns, values, row_map, column_map, cursors, indices, weights):
+def _fill_edges(rows, columns, values, row_map, column_map, cursors, ends, indices, weights):
     for i in range(len(rows)):
         row = row_map[rows[i]]
+        column = column_map[columns[i]]
+        if row < 0 or column < 0:
+            raise ValueError("F40 replay introduced a new node")
         position = cursors[row]
-        indices[position] = column_map[columns[i]]
+        if position >= ends[row]:
+            raise ValueError("F40 replay exceeds counted row capacity")
+        indices[position] = column
         weights[position] = values[i]
         cursors[row] += 1
 
@@ -132,56 +154,73 @@ def match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, buil
     if not edge_count:
         empty.attrs.clear()
         return empty, telemetry
-    active_left, active_right = np.flatnonzero(counts), np.flatnonzero(seen)
-    parent = _roots(parent)
-    left_components = parent[active_left]
-    right_components = parent[left_count+active_right]
-    left_map = np.full(left_count, -1, dtype=np.int64)
-    right_map = np.full(right_count, -1, dtype=np.int64)
-    left_map[active_left] = np.arange(len(active_left))
-    right_map[active_right] = np.arange(len(active_right))
-    dtype = np.int32 if max(edge_count, left_count+right_count) <= np.iinfo(np.int32).max else np.int64
-    indptr = np.empty(len(active_left)+1, dtype=dtype)
-    indptr[0] = 0
-    np.cumsum(counts[active_left], out=indptr[1:])
-    indices = np.empty(edge_count, dtype=dtype)
-    weights = np.empty(edge_count, dtype=np.float64)
-    cursors = indptr[:-1].copy()
+    if max(np.count_nonzero(counts), np.count_nonzero(seen)) <= structural._DENSE_MATCHING_MAX_NODES:
+        from .formal_f40_stages import match_f40_candidates
+        candidates, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
+            minimum_weight=parameters.lambda40)
+        return match_f40_candidates(candidates, episodes, orders, penalty=parameters.lambda40), telemetry
+    with _memory_slot(edge_count):
+        active_left, active_right = np.flatnonzero(counts), np.flatnonzero(seen)
+        parent = _roots(parent)
+        active_left = active_left[np.argsort(parent[active_left], kind="stable")]
+        active_right = active_right[np.argsort(parent[left_count+active_right], kind="stable")]
+        left_components = parent[active_left]
+        right_components = parent[left_count+active_right]
+        left_map = np.full(left_count, -1, dtype=np.int64)
+        right_map = np.full(right_count, -1, dtype=np.int64)
+        left_map[active_left] = np.arange(len(active_left))
+        right_map[active_right] = np.arange(len(active_right))
+        dtype = np.int32 if max(edge_count, left_count+right_count) <= np.iinfo(np.int32).max else np.int64
+        indptr = np.empty(len(active_left)+1, dtype=dtype)
+        indptr[0] = 0
+        np.cumsum(counts[active_left], out=indptr[1:])
+        indices = np.empty(edge_count, dtype=dtype)
+        weights = np.empty(edge_count, dtype=np.float64)
+        cursors = indptr[:-1].copy()
 
-    def fill(batch):
-        rows, columns = endpoints(batch)
-        _fill_edges(rows, columns, batch["W"], left_map, right_map, cursors, indices, weights)
+        def fill(batch):
+            rows, columns = endpoints(batch)
+            _fill_edges(rows, columns, batch["W"], left_map, right_map, cursors, indptr[1:], indices, weights)
 
-    replay, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
-        minimum_weight=parameters.lambda40, candidate_sink=fill)
-    if replay.attrs["streamed_candidate_count"] != edge_count or replay.attrs["full_candidate_count"] != telemetry["candidates"] or not np.array_equal(cursors, indptr[1:]):
-        raise ValueError("F40 candidate replay differs from counting pass")
-    graph = sparse.csr_matrix((weights, indices, indptr), shape=(len(active_left), len(active_right)), copy=False)
-    graph.sort_indices()
-    if not graph.has_canonical_format:
-        raise ValueError("F40 streaming requires unique candidate pairs")
-    if edge_count >= 1000000:
-        _observe("csr_ready", edges=edge_count, csr_bytes=graph.data.nbytes+graph.indices.nbytes+graph.indptr.nbytes)
-    selected_rows, selected_columns, selected_weights = [], [], []
-    components = np.unique(left_components)
-    for component in components:
-        rows = np.flatnonzero(left_components == component)
-        columns = np.flatnonzero(right_components == component)
-        part = graph if len(components) == 1 else graph[rows][:, columns]
-        threshold = structural._DENSE_MATCHING_MAX_NODES if len(components) == 1 else structural._DENSE_COMPONENT_MATCHING_MAX_NODES
-        matched_rows, matched_columns = _solve_component(part, parameters.lambda40, max(part.shape) <= threshold)
-        actual = matched_columns < len(columns)
-        matched_rows, matched_columns = matched_rows[actual], matched_columns[actual]
-        selected_rows.append(active_left[rows[matched_rows]])
-        selected_columns.append(active_right[columns[matched_columns]])
-        selected_weights.append(np.asarray(part[matched_rows, matched_columns]).reshape(-1))
-        del part
-    rows, columns = np.concatenate(selected_rows), np.concatenate(selected_columns)
-    if edge_count >= 1000000:
-        _observe("solved", edges=edge_count, components=len(components), matches=len(rows))
-    result = pd.DataFrame({"episode_id": left_ids.to_numpy(dtype=np.int64)[rows],
-        "replacement_order_id": right_ids.to_numpy(dtype=np.int64)[columns],
-        "episode_end_seq": episode_axis.end_seq.to_numpy(dtype=np.int64)[rows],
-        "replacement_submit_seq": order_axis.submit_seq.to_numpy(dtype=np.int64)[columns],
-        "W": np.concatenate(selected_weights)})
-    return result.sort_values(["episode_end_seq", "replacement_submit_seq", "replacement_order_id"], kind="stable").reset_index(drop=True), telemetry
+        replay, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
+            minimum_weight=parameters.lambda40, candidate_sink=fill)
+        if replay.attrs["streamed_candidate_count"] != edge_count or replay.attrs["full_candidate_count"] != telemetry["candidates"] or not np.array_equal(cursors, indptr[1:]):
+            raise ValueError("F40 candidate replay differs from counting pass")
+        graph = sparse.csr_matrix((weights, indices, indptr), shape=(len(active_left), len(active_right)), copy=False)
+        graph.sort_indices()
+        if not graph.has_canonical_format:
+            raise ValueError("F40 streaming requires unique candidate pairs")
+        if edge_count >= 1000000:
+            _observe("csr_ready", edges=edge_count, csr_bytes=graph.data.nbytes+graph.indices.nbytes+graph.indptr.nbytes)
+        selected_rows, selected_columns, selected_weights = [], [], []
+        components, row_starts, row_counts = np.unique(left_components, return_index=True, return_counts=True)
+        right_labels, column_starts, column_counts = np.unique(right_components, return_index=True, return_counts=True)
+        if not np.array_equal(components, right_labels):
+            raise ValueError("F40 component endpoints are incomplete")
+        for row_start, row_count, column_start, column_count in zip(row_starts, row_counts, column_starts, column_counts, strict=True):
+            rows = np.arange(row_start, row_start + row_count)
+            columns = np.arange(column_start, column_start + column_count)
+            if len(components) == 1:
+                part = graph
+            else:
+                # 分量内保留原节点顺序，连续边段共享权重，只平移局部列编码。
+                start, stop = graph.indptr[rows[0]], graph.indptr[rows[-1]+1]
+                part = sparse.csr_matrix((graph.data[start:stop], graph.indices[start:stop]-columns[0],
+                    graph.indptr[rows[0]:rows[-1]+2]-start), shape=(len(rows), len(columns)), copy=False)
+            threshold = structural._DENSE_MATCHING_MAX_NODES if len(components) == 1 else structural._DENSE_COMPONENT_MATCHING_MAX_NODES
+            matched_rows, matched_columns = _solve_component(part, parameters.lambda40, max(part.shape) <= threshold)
+            actual = matched_columns < len(columns)
+            matched_rows, matched_columns = matched_rows[actual], matched_columns[actual]
+            selected_rows.append(active_left[rows[matched_rows]])
+            selected_columns.append(active_right[columns[matched_columns]])
+            selected_weights.append(np.asarray(part[matched_rows, matched_columns]).reshape(-1))
+            del part
+        rows, columns = np.concatenate(selected_rows), np.concatenate(selected_columns)
+        if edge_count >= 1000000:
+            _observe("solved", edges=edge_count, components=len(components), matches=len(rows))
+        result = pd.DataFrame({"episode_id": left_ids.to_numpy(dtype=np.int64)[rows],
+            "replacement_order_id": right_ids.to_numpy(dtype=np.int64)[columns],
+            "episode_end_seq": episode_axis.end_seq.to_numpy(dtype=np.int64)[rows],
+            "replacement_submit_seq": order_axis.submit_seq.to_numpy(dtype=np.int64)[columns],
+            "W": np.concatenate(selected_weights)})
+        return result.sort_values(["episode_end_seq", "replacement_submit_seq", "replacement_order_id"], kind="stable").reset_index(drop=True), telemetry

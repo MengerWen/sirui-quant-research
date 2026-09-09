@@ -64,3 +64,23 @@ def test_streaming_disconnected_components_and_empty_positive_graph():
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
     empty, counts = stages.match_f40_sources(episodes, orders, replace(params, lambda40=1.), raw_units_per_tick=1.)
     assert empty.empty and counts["retained_candidates"] == 0
+
+
+@pytest.mark.parametrize("penalty", [0., .001])
+def test_source_matching_preserves_small_active_graph_in_large_node_axes(penalty):
+    episodes, orders, params = graph_case(300, tied=True)
+    episodes.loc[10:, "consumed_qty"] = 0.
+    orders.loc[10:, "submit_qty"] = 0.
+    params = replace(params, lambda40=penalty)
+    complete, _ = build_f40_candidates(episodes, orders, params, minimum_weight=params.lambda40)
+    expected = stages.match_f40_candidates(complete, episodes, orders, penalty=params.lambda40)
+    actual, _ = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+
+
+def test_streaming_fill_rejects_inconsistent_replay_capacity():
+    from algobench.formal_f40_streaming import _fill_edges
+    indices, values = np.empty(1, dtype=np.int32), np.empty(1)
+    with pytest.raises(ValueError, match="exceeds counted row capacity"):
+        _fill_edges(np.array([0, 0]), np.array([0, 0]), np.array([.5, .5]), np.array([0]),
+            np.array([0]), np.array([0]), np.array([1]), indices, values)

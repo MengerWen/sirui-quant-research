@@ -299,8 +299,8 @@ def _write_day_pack_arrow(pack: Mapping[str, object], path: Path) -> None:
 
 
 def _sha256_file(path: Path) -> str:
-    with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
+    from algobench.formal_f40_stages import file_sha256
+    return file_sha256(path, release_cache=path.stat().st_size >= 8 * 1024**2)
 
 
 def _read_day_pack_arrow(path: Path, *, materialize: bool) -> dict[str, object]:

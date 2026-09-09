@@ -64,8 +64,8 @@ def canonical_bytes(value: object) -> bytes:
 
 
 def sha256_file(path: Path) -> str:
-    with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
+    from algobench.formal_f40_stages import file_sha256
+    return file_sha256(path, release_cache=path.stat().st_size >= 8 * 1024**2)
 
 
 def _load_mapping(path: Path, label: str) -> dict[str, object]:
@@ -86,7 +86,13 @@ def _inside(root: Path, path: Path) -> Path:
     return resolved
 
 
-def _selected_runs(
+def _selected_runs(path: Path, support_id: str, *, kinds: Iterable[str]):
+    from algobench.formal_f40_stages import _archive_reader
+    with _archive_reader(path):
+        return _selected_runs_mapped(path, support_id, kinds=kinds)
+
+
+def _selected_runs_mapped(
     path: Path,
     support_id: str,
     *,
@@ -167,10 +173,15 @@ def validate_daily_manifest(
         if expected_date in seen:
             raise ValueError("daily manifest contains a duplicate date")
         seen.add(expected_date)
-        pack_path = _inside(root, Path(str(raw_row.get("path", ""))))
-        receipt_path = _inside(root, Path(str(raw_row.get("receipt_path", ""))))
+        artifact_root = root
+        if raw_row.get("immutable_source_root"):
+            if raw_row["immutable_source_root"] != manifest.get("immutable_source_root"):
+                raise ValueError("immutable daily source differs from the manifest")
+            artifact_root = Path(raw_row["immutable_source_root"]).resolve() / "daily_supports" / f"date={expected_date}"
+        pack_path = _inside(artifact_root, Path(str(raw_row.get("path", ""))))
+        receipt_path = _inside(artifact_root, Path(str(raw_row.get("receipt_path", ""))))
         input_receipt_path = _inside(
-            root, Path(str(raw_row.get("input_receipt_path", "")))
+            artifact_root, Path(str(raw_row.get("input_receipt_path", "")))
         )
         for path in (pack_path, receipt_path, input_receipt_path):
             if not path.is_file():
@@ -456,8 +467,9 @@ def build_selected_date_bundle(
         for row in staged["stages"]:
             if set(row["daily_receipt_hashes"]) != set(expected_dates) or not all(math.isfinite(v) and v > 0 for v in row["quantiles"].values()):
                 raise ValueError("F40 stage support or date coverage is incomplete")
+        sources_by_date = {row["date"]: Path(row.get("receipt_path_resolved", row["receipt_path"])).parent for row in rows}
         for day in expected_dates:
-            if staged["source_manifest_sha256_by_date"][day] != sha256_file(root / "daily_supports" / f"date={day}" / "f40_sources.json"):
+            if staged["source_manifest_sha256_by_date"][day] != sha256_file(sources_by_date[day] / "f40_sources.json"):
                 raise ValueError("F40 source binding differs from the staged result")
     quantile_probabilities = {
         "f16.queue_improvement_ratio": (0.5,),

@@ -55,8 +55,8 @@ MODE = "selected-date-calibration"
 
 
 def _sha256_file(path: Path) -> str:
-    with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
+    from algobench.formal_f40_stages import file_sha256
+    return file_sha256(path, release_cache=path.stat().st_size >= 8 * 1024**2)
 
 
 def _canonical_bytes(value: object) -> bytes:
@@ -237,6 +237,7 @@ def _validate_completed_day(
     day: str,
     expected_identity: Mapping[str, object],
     selected_dates_sha256: str,
+    read_only: bool = False,
 ) -> dict[str, object] | None:
     date_root = output_root / "daily_supports" / f"date={day}"
     pack_path = date_root / "day_pack.arrow"
@@ -260,7 +261,10 @@ def _validate_completed_day(
             if receipt["f40_sources_sha256"] != _sha256_file(date_root / "f40_sources.json"):
                 return None
             from algobench.formal_f40_stages import validate_f40_sources
-            validate_f40_sources(date_root / "f40_sources.json")
+            if read_only:
+                validate_f40_sources(date_root / "f40_sources.json", read_only=True)
+            else:
+                validate_f40_sources(date_root / "f40_sources.json")
         if day_runner.load_reusable_day_pack(
             pack_path,
             receipt_path,
@@ -290,6 +294,11 @@ def _write_manifest(
             day: rows_by_date[day]["universe_hash"] for day in completed
         },
     }
+    immutable_roots = {str(row["immutable_source_root"]) for row in rows_by_date.values() if row.get("immutable_source_root")}
+    if immutable_roots:
+        if len(immutable_roots) != 1:
+            raise ValueError("selected-date reuse requires one immutable source")
+        manifest["immutable_source_root"] = immutable_roots.pop()
     atomic_write_json(output_root / "daily_supports" / "manifest.json", manifest)
     return manifest
 
@@ -484,10 +493,11 @@ def _summarize_run(
     selected_dates_sha256: str,
     wall_seconds: float,
     reused_dates: Sequence[str],
+    daily_source_root: Path | None = None,
 ) -> dict[str, object]:
     summaries = [
         _load_mapping(
-            output_root / "daily_supports" / f"date={day}" / "day_summary.json",
+            (daily_source_root or output_root) / "daily_supports" / f"date={day}" / "day_summary.json",
             "day summary",
         )
         for day in dates
@@ -531,7 +541,7 @@ def _summarize_run(
         "peak_parent_rss_bytes": _peak_rss_bytes(),
         "peak_day_rss_bytes": max(int(row["peak_rss_bytes"]) for row in summaries),
         "published_pack_bytes": sum(
-            (output_root / "daily_supports" / f"date={day}" / "day_pack.arrow").stat().st_size
+            ((daily_source_root or output_root) / "daily_supports" / f"date={day}" / "day_pack.arrow").stat().st_size
             for day in dates
         ),
         "scratch_inventory": inventory,
@@ -548,6 +558,11 @@ def _summarize_run(
 def run(args: argparse.Namespace) -> int:
     started = time.perf_counter()
     output_root = args.output_root.resolve()
+    immutable_source = getattr(args, "reuse_completed_root", None)
+    if immutable_source is not None:
+        immutable_source = immutable_source.resolve()
+        if output_root == immutable_source or immutable_source in output_root.parents:
+            raise ValueError("output must be outside the immutable completed source")
     scratch_root = args.scratch_root.resolve()
     config_path = args.config.resolve()
     dates_path = args.dates_file.resolve()
@@ -563,6 +578,8 @@ def run(args: argparse.Namespace) -> int:
         expected_count=args.expected_date_count,
     )
     collection_date = getattr(args, "collection_only_date", None)
+    if collection_date is not None and immutable_source is not None:
+        raise ValueError("collection benchmark cannot reuse completed dates")
     run_dates = collection_dates(dates, collection_date)
     if collection_date is not None:
         from algobench.formal_structural_binding import SELECTED_DATES_SHA256
@@ -604,6 +621,7 @@ def run(args: argparse.Namespace) -> int:
             "selected_dates": list(dates),
             "collection_only_date": collection_date,
             "execution_dates": list(run_dates),
+            "immutable_source_root": str(immutable_source) if immutable_source is not None else None,
             "formal_calendar_date_count_between_bounds": len(calendar),
             "resources": raw_config["structural_calibration"]["resource"],
         },
@@ -622,11 +640,16 @@ def run(args: argparse.Namespace) -> int:
         day_runner.bind_calibration_dependencies(identity, getattr(args, "kernel_bundle", None), getattr(args, "reuse_depth_root", None))
         expected_by_date[day] = (identity, metadata)
         row = _validate_completed_day(
-            output_root=output_root,
+            output_root=immutable_source or output_root,
             day=day,
             expected_identity=identity,
             selected_dates_sha256=args.expected_dates_sha256,
+            **({"read_only": True} if immutable_source is not None else {}),
         )
+        if immutable_source is not None:
+            if row is None:
+                raise ValueError(f"immutable completed day failed validation: {day}")
+            row["immutable_source_root"] = str(immutable_source)
         if row is not None:
             rows_by_date[day] = row
             reused_dates.append(day)
@@ -807,7 +830,8 @@ def run(args: argparse.Namespace) -> int:
         calibrate_f40_stages(output_root=output_root, dates=dates, revision=args.expected_revision,
             dates_sha256=args.expected_dates_sha256, workers=getattr(args, "f40_workers", 16),
             day_concurrency=getattr(args, "f40_day_concurrency", 3), progress_path=args.progress_path.resolve(),
-            initial_parameters=day_runner.load_calibration_kernels(getattr(args, "kernel_bundle", None))[0])
+            initial_parameters=day_runner.load_calibration_kernels(getattr(args, "kernel_bundle", None))[0],
+            source_root=immutable_source, reuse_root=immutable_source)
     f40_seconds = time.perf_counter() - f40_started
     merge_started = time.perf_counter()
     first_bundle, first_correctness = result_builder.build_selected_date_bundle(
@@ -836,6 +860,7 @@ def run(args: argparse.Namespace) -> int:
         selected_dates_sha256=args.expected_dates_sha256,
         wall_seconds=wall_seconds,
         reused_dates=reused_dates,
+        daily_source_root=immutable_source,
     )
     summary["scratch_peak_bytes"] = scratch_peak
     summary["f40_stages_wall_seconds"] = f40_seconds
@@ -867,6 +892,7 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--kernel-bundle", type=Path)
     parser.add_argument("--reuse-depth-root", type=Path)
+    parser.add_argument("--reuse-completed-root", type=Path, help="Read complete day packs and compatible F40 stages from an immutable source")
     parser.add_argument("--dates-file", type=Path, required=True)
     parser.add_argument("--expected-dates-sha256", required=True)
     parser.add_argument("--expected-date-count", type=int, required=True)
