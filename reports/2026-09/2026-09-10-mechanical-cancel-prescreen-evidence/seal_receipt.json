@@ -1,0 +1,25 @@
+{
+  "publish": {
+    "directory_count": 6,
+    "file_count": 48,
+    "manifest_sha256": "77911c0d5dc93ca95156e3802b54248b278290836db06d5e96a22007956ad5b9",
+    "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-ade15bc9-r15-20260909T195759Z",
+    "status": "published",
+    "total_bytes": 140864120
+  },
+  "verify": {
+    "directory_count": 6,
+    "file_count": 48,
+    "git_revision": "ade15bc9221f340ab3aaa7df1eed0b64892b334a",
+    "manifest_sha256": "77911c0d5dc93ca95156e3802b54248b278290836db06d5e96a22007956ad5b9",
+    "producer": "wangly",
+    "producer_host": "dataserver-2",
+    "run_id": "day-20260630-ade15bc9-r15-20260909T195759Z",
+    "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-ade15bc9-r15-20260909T195759Z",
+    "status": "verified",
+    "total_bytes": 140864120
+  },
+  "formal_link": "/home/wangly/hdd-store/outputs/sirui/formal-results/day-20260630-ade15bc9-r15-20260909T195759Z",
+  "history_authorized": false,
+  "sync_to_wenjie": "not_requested"
+}

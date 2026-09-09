@@ -1,0 +1,301 @@
+{
+  "accepted_run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-ade15bc9-r15-20260909T195759Z",
+  "business_revision": "ade15bc9221f340ab3aaa7df1eed0b64892b334a",
+  "contract_hash": "d022b28474b95de933bd94cafe61dccf6d550a54323a890fa177ed956c79b172",
+  "correctness_passed": true,
+  "performance_passed": true,
+  "full_day_wall_seconds": 25.736931365914643,
+  "history_authorized": false,
+  "iterations": [
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-b9acce81-r01-20260909T174746Z",
+      "revision": "b9acce81a88f9a6a93aa16ac35e28de7e42fe45e",
+      "seconds": 222.9094635117799,
+      "correctness_passed": true,
+      "performance_passed": false,
+      "status": "PERFORMANCE_FAILED",
+      "source_and_compute_seconds": 49.555494983680546,
+      "daily_seconds": 167.73909578099847
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-b0f69a12-r02-20260909T181209Z",
+      "revision": "b0f69a1278d19af9cc61c295776e52d093429a6d",
+      "seconds": 70.03176420554519,
+      "correctness_passed": true,
+      "performance_passed": false,
+      "status": "PERFORMANCE_FAILED",
+      "source_and_compute_seconds": 33.23261262662709,
+      "daily_seconds": 31.12971491739154
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-eb2ec0fb-r03-20260909T182330Z",
+      "revision": "eb2ec0fb26014b0a06f201f9fad6e3a618ad22b9",
+      "seconds": 59.98615016974509,
+      "correctness_passed": false,
+      "performance_passed": false,
+      "status": "BUSINESS_EXITED_PENDING_VERIFICATION",
+      "source_and_compute_seconds": 31.497898120433092,
+      "daily_seconds": 22.93526464793831
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-67b182d0-r04-20260909T183248Z",
+      "revision": "67b182d070e61d6060ff10781b87586c0dceb931",
+      "seconds": 59.13524186052382,
+      "correctness_passed": true,
+      "performance_passed": false,
+      "status": "PERFORMANCE_FAILED",
+      "source_and_compute_seconds": 29.049520468339324,
+      "daily_seconds": 24.798893629573286
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-a3e1aa35-r05-20260909T183935Z",
+      "revision": "a3e1aa35bdbad9f94c2b2fe11eeabe6e78c841f4",
+      "seconds": 41.773853205144405,
+      "correctness_passed": true,
+      "performance_passed": false,
+      "status": "PERFORMANCE_FAILED",
+      "source_and_compute_seconds": 20.168776675127447,
+      "daily_seconds": 15.549474908970296
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-42f41c4f-r06-20260909T184904Z",
+      "revision": "42f41c4f613083447fa01daa0d910faad396275e",
+      "seconds": 51.849848695099354,
+      "correctness_passed": true,
+      "performance_passed": false,
+      "status": "PERFORMANCE_FAILED",
+      "source_and_compute_seconds": 28.74037999752909,
+      "daily_seconds": 18.214894635602832
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-8e1b11eb-r07-20260909T185709Z",
+      "revision": "8e1b11eb55cf58a0d370b0ab984fc3ecc04e43d5",
+      "seconds": 48.54583244677633,
+      "correctness_passed": true,
+      "performance_passed": false,
+      "status": "PERFORMANCE_FAILED",
+      "source_and_compute_seconds": 20.447232380509377,
+      "daily_seconds": 24.277903298847377
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-5af762f1-r08-20260909T190522Z",
+      "revision": "5af762f17d92ee46ae53bbed6f1e654e8f4a9771",
+      "seconds": 40.8927758699283,
+      "correctness_passed": true,
+      "performance_passed": false,
+      "status": "PERFORMANCE_FAILED",
+      "source_and_compute_seconds": 18.94653967116028,
+      "daily_seconds": 18.483321061357856
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-2409a8a0-r09-20260909T192450Z",
+      "revision": "2409a8a0270bbf14495e8a7bd12239e7d26348a2",
+      "seconds": 34.71968880016357,
+      "correctness_passed": true,
+      "performance_passed": false,
+      "status": "PERFORMANCE_FAILED",
+      "source_and_compute_seconds": 20.14503895211965,
+      "daily_seconds": 10.810727535746992
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-085fc8b0-r10-20260909T193033Z",
+      "revision": "085fc8b0a071db1f5bf8d0e252c4b8ac2996a0c9",
+      "seconds": 35.94187709223479,
+      "correctness_passed": true,
+      "performance_passed": false,
+      "status": "PERFORMANCE_FAILED",
+      "source_and_compute_seconds": 23.123949539847672,
+      "daily_seconds": 9.044086268171668
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-65ecd273-r11-20260909T193833Z",
+      "revision": "65ecd2735ca3a95fe75cddceb616e4c21fe0ba6f",
+      "seconds": 42.081259784288704,
+      "correctness_passed": true,
+      "performance_passed": false,
+      "status": "PERFORMANCE_FAILED",
+      "source_and_compute_seconds": 29.70378574822098,
+      "daily_seconds": 8.822437422350049
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-92c5df91-r12-20260909T194350Z",
+      "revision": "92c5df91b9c888967aa28736a35cfcb20b937892",
+      "seconds": 35.37209831736982,
+      "correctness_passed": true,
+      "performance_passed": false,
+      "status": "PERFORMANCE_FAILED",
+      "source_and_compute_seconds": 18.957904393784702,
+      "daily_seconds": 10.979139572940767
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-cfa69099-r13-20260909T194841Z",
+      "revision": "cfa69099e08d9715db2098cc3eac16391684fe19",
+      "seconds": 48.16017332021147,
+      "correctness_passed": true,
+      "performance_passed": false,
+      "status": "PERFORMANCE_FAILED",
+      "source_and_compute_seconds": 23.9635013602674,
+      "daily_seconds": 13.324184652417898
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-ade15bc9-r14-20260909T195449Z",
+      "revision": "ade15bc9221f340ab3aaa7df1eed0b64892b334a",
+      "seconds": 55.333069558255374,
+      "correctness_passed": true,
+      "performance_passed": false,
+      "status": "PERFORMANCE_FAILED",
+      "source_and_compute_seconds": 29.154885900206864,
+      "daily_seconds": 13.076361493207514
+    },
+    {
+      "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-ade15bc9-r15-20260909T195759Z",
+      "revision": "ade15bc9221f340ab3aaa7df1eed0b64892b334a",
+      "seconds": 25.736931365914643,
+      "correctness_passed": true,
+      "performance_passed": true,
+      "status": "REVIEW_READY",
+      "source_and_compute_seconds": 14.741910067386925,
+      "daily_seconds": 8.894673011265695
+    }
+  ],
+  "correctness": {
+    "baseline_directions": {
+      "total": {
+        "stocks": 2894,
+        "factors": 24,
+        "counts_exact": true,
+        "nan_masks_equal": true,
+        "max_error_by_family": {
+          "cph01_cancel_phase_kernel_energy": 2.220446049250313e-16,
+          "cph02_cancel_phase_cross_cycle_coherence": 4.163336342344337e-16,
+          "cph03_cancel_phase_cross_fitted_total_variation": 1.1102230246251565e-16,
+          "cph04_cancel_phase_kernel_attention_energy": 1.3877787807814457e-17,
+          "cph05_cancel_phase_cross_order_kernel_energy": 2.220446049250313e-16,
+          "cph06_cancel_phase_sharp_kernel_energy": 1.6653345369377348e-16,
+          "cph07_cancel_phase_cross_order_sharp_kernel_energy": 1.6653345369377348e-16
+        }
+      },
+      "buy": {
+        "stocks": 2894,
+        "factors": 24,
+        "counts_exact": true,
+        "nan_masks_equal": true,
+        "max_error_by_family": {
+          "cph01_cancel_phase_kernel_energy": 2.220446049250313e-16,
+          "cph02_cancel_phase_cross_cycle_coherence": 1.1102230246251565e-15,
+          "cph03_cancel_phase_cross_fitted_total_variation": 1.1102230246251565e-16,
+          "cph04_cancel_phase_kernel_attention_energy": 2.7755575615628914e-17,
+          "cph05_cancel_phase_cross_order_kernel_energy": 2.220446049250313e-16,
+          "cph06_cancel_phase_sharp_kernel_energy": 1.3010426069826053e-16,
+          "cph07_cancel_phase_cross_order_sharp_kernel_energy": 1.6653345369377348e-16
+        }
+      },
+      "sell": {
+        "stocks": 2894,
+        "factors": 24,
+        "counts_exact": true,
+        "nan_masks_equal": true,
+        "max_error_by_family": {
+          "cph01_cancel_phase_kernel_energy": 2.220446049250313e-16,
+          "cph02_cancel_phase_cross_cycle_coherence": 4.440892098500626e-16,
+          "cph03_cancel_phase_cross_fitted_total_variation": 1.1102230246251565e-16,
+          "cph04_cancel_phase_kernel_attention_energy": 1.3877787807814457e-17,
+          "cph05_cancel_phase_cross_order_kernel_energy": 2.220446049250313e-16,
+          "cph06_cancel_phase_sharp_kernel_energy": 1.8041124150158794e-16,
+          "cph07_cancel_phase_cross_order_sharp_kernel_energy": 2.220446049250313e-16
+        }
+      }
+    },
+    "direction_conservation": true,
+    "cka_cke_identity": true,
+    "passed": true,
+    "independent_reference_passed": true,
+    "references": [
+      {
+        "code": "000725",
+        "replicate_indices": [
+          0,
+          63,
+          127
+        ],
+        "bootstrap_comparisons": 27,
+        "max_absolute_error": 1.3877787807814457e-17,
+        "explicit_book_events": 200
+      },
+      {
+        "code": "002306",
+        "replicate_indices": [
+          0,
+          63,
+          127
+        ],
+        "bootstrap_comparisons": 27,
+        "max_absolute_error": 5.551115123125783e-16,
+        "explicit_book_events": 200
+      }
+    ],
+    "block_histograms_conserved": true,
+    "full_uncertainty_inventory": true,
+    "rv_reference": true,
+    "return_decomposition": true,
+    "independent_reference_wall_seconds": 31.690143630839884
+  },
+  "terminal_review": {
+    "checked_at_utc": "2026-09-09T20:01:40.023001+00:00",
+    "guard_exit_code": 0,
+    "sentinel_exit_code": 0,
+    "scope_active_state": "inactive",
+    "active_run_processes": [],
+    "launcher_pid": 39130,
+    "launcher_status": "absent",
+    "server_head": "ade15bc9221f340ab3aaa7df1eed0b64892b334a",
+    "server_clean": true,
+    "memory_max": "100G",
+    "parent_memory_high_bytes": 128849018880,
+    "swap_max": "0",
+    "events_delta": {
+      "scope": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "parent_slice": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      }
+    },
+    "scratch_empty": true,
+    "source_spool_empty": true,
+    "hot_root": "/tmp/sirui-mechanical-cancel-day-20260630-ade15bc9-r15-20260909T195759Z-2KJQomZR",
+    "numba_cache_identity_note": "launcher files_before counts only top-level files; zero does not mean an empty recursive cache",
+    "history_started": false,
+    "sync_to_wenjie": "not_requested"
+  },
+  "local_tests": [
+    {
+      "command": "python -m pytest test_cancel_phase_prescreen.py test_cancel_phase_prescreen_contract.py test_cancel_phase_factors.py test_cancel_phase_panel.py test_cancel_phase_directions.py test_run_open5m_cancel_phase_panel.py -q",
+      "full_paths_prefix": "因子/algobench/tests/",
+      "passed": 115,
+      "seconds": 18.08,
+      "revision": "cfa69099e08d9715db2098cc3eac16391684fe19"
+    },
+    {
+      "command": "python -m pytest 因子/algobench/tests/test_cancel_phase_prescreen_contract.py -q -k 'parquet_stream or complete_daily_artifact_writer or outer_timer'",
+      "passed": 4,
+      "seconds": 11.59,
+      "revision": "ade15bc9221f340ab3aaa7df1eed0b64892b334a"
+    }
+  ],
+  "unrelated_files_checked": 1919,
+  "unrelated_files_changed": 0,
+  "unrelated_files_missing": 0
+}

@@ -1,6 +1,8 @@
 # 机械性撤单补充预检计划：测量、估计误差与条件收益关系
 
-**日期：2026-09-09。状态：计划已编写，尚未实施或运行。**
+**日期：2026-09-09。状态：2026-09-10 已完成实现及单日验收；完整单日 25.736931 秒，正确性与性能通过，已停在全历史人工审核门槛。**
+
+审核材料：[单日验收与全历史配置](../reports/2026-09/2026-09-10-mechanical-cancel-prescreen-review.md)。全历史尚未批准、未运行。
 
 **目标：**解释股票日层面的机械性撤单信息，确定固定锚点、年龄结构、时段变化、估计误差和方向条件中，哪些值得进入下一步因子构造。
 
@@ -10,7 +12,7 @@
 
 **技术栈：**Python 3.14.4、仓库已有 NumPy/Arrow/Parquet 与必要的 Numba 内核、只读 Doris/MySQL 接口、`scripts/run_guarded.py`。依赖以仓库环境合同为准。
 
-本文中的新脚本、新配置和新测试是待实现接口，不表示已经存在。执行时按任务逐项落实，性能修改按完整轮次组织。
+本文所列日级脚本、配置和测试已经实现；全历史入口与汇总接口已通过本地测试，真实 601 日计算和历史结论仍需人工批准后执行。
 
 ## 1. 研究边界与已有证据
 
@@ -338,7 +340,7 @@ GitHub 认证失败或 checkout 不 clean 时立即停止。环境审计或依�
 
 在持久化 scratch root 下建立本次任务目录。启动前用 `findmnt -T`、可用空间和权限核验热路径：持久化 hdd-store 名字不等于本地盘。高频进度、Numba cache 和可恢复 spool 使用经核验的账户可写本地目录，例如 `/tmp/sirui-mechanical-cancel-<RUN_ID>`；记录该路径与持久化 scratch 的对应关系，不改变固定 output/scratch 根配置。watchdog 监视真实 `progress_hot_path`，主进程低频写持久化快照，完成时归档终态。
 
-launcher 保存在 `<RUN_ROOT>/launcher.sh`，不能只放 `/tmp`。待实现业务命令示例：
+launcher 保存在 `<RUN_ROOT>/launcher.sh`，不能只放 `/tmp`。单日业务命令示例（实际归档 launcher 另含输入审计、guard manifest 指针和进程外计时）：
 
 ```bash
 python scripts/run_guarded.py \
