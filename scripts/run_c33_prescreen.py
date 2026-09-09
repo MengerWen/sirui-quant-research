@@ -303,6 +303,7 @@ def business(args):
     input_future.result()
     input_pool.shutdown()
     del prefetched, input_future, raw, item
+    parts.sort(key=lambda part: str(part.code.iloc[0]) if len(part) else '')
     frame = pd.concat(parts, ignore_index=True)
     del parts
     query_counts = {item.table: item.query_count for item in telemetry}
@@ -342,7 +343,7 @@ def business(args):
         snapshot = {'stage': 'native_table_write', 'utc': datetime.now(timezone.utc).isoformat(), 'table_rows': rows}
         write_json(root / 'progress.json', snapshot)
         write_json(root / 'performance/table-progress.json', snapshot)
-    sink = C33TableSink(root / 'tables', on_progress=table_progress)
+    sink = C33TableSink(root / 'tables', on_progress=table_progress, workers=args.workers)
     tables = analyze_day(frame, config, progress=module_progress, workers=args.workers, validated_input=True, table_sink=sink)
     basic_quality = tables.pop('quality')
     sink('quality_daily', pd.DataFrame(quality))

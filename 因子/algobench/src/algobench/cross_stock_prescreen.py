@@ -246,6 +246,45 @@ def prepare_pair_layout(
     )
 
 
+def _group_order_degrees_impl(times, sides, order, offsets, thresholds, degree, sign):
+    for group in range(len(offsets) - 1):
+        begin, end = offsets[group], offsets[group + 1]
+        for window in range(len(thresholds)):
+            left, right, buys, sells = begin, begin, 0, 0
+            delta = thresholds[window]
+            for position in range(begin, end):
+                i = order[position]
+                while right < end and times[order[right]] <= times[i] + delta:
+                    side = sides[order[right]]
+                    buys += int(side == 1)
+                    sells += int(side == -1)
+                    right += 1
+                while left < right and times[order[left]] < times[i] - delta:
+                    side = sides[order[left]]
+                    buys -= int(side == 1)
+                    sells -= int(side == -1)
+                    left += 1
+                if sides[i] == 1:
+                    degree[window, 0, i] += sign * (buys - 1)
+                    degree[window, 2, i] += sign * sells
+                elif sides[i] == -1:
+                    degree[window, 1, i] += sign * (sells - 1)
+                    degree[window, 2, i] += sign * buys
+
+
+_group_order_degrees = njit(cache=True, nogil=True)(_group_order_degrees_impl) if njit else _group_order_degrees_impl
+
+
+def quantity_order_degrees(times, sides, groups, thresholds):
+    """All-partner degree minus same-stock degree over the common pair groups."""
+    if len(times) >= 2**31:
+        raise ValueError('exact order degrees exceed int32 storage')
+    degree = np.zeros((len(thresholds), 3, len(times)), dtype=np.int32)
+    _group_order_degrees(times, sides, groups.quantity_order, groups.quantity_offsets, thresholds, degree, 1)
+    _group_order_degrees(times, sides, groups.stock_order, groups.stock_offsets, thresholds, degree, -1)
+    return degree
+
+
 def _neighbor_kernel_impl(
     codes: np.ndarray,
     group_offsets: np.ndarray,

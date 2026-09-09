@@ -70,3 +70,26 @@ def test_nested_interval_values_have_stable_readback_and_detect_changed_counts(t
     assert value_digest(pq.read_table(tmp_path / 'nested.parquet')) == value_digest(frame)
     changed = frame.set_column(2, 'gap_count', pa.array([[2, None], [], None], type=pa.list_(pa.int64())))
     assert value_digest(changed) != value_digest(frame)
+
+
+def test_concurrent_shards_preserve_nested_nulls_and_one_typed_empty_dataset(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
+    barrier = Barrier(4)
+    sink = C33TableSink(tmp_path, row_group_size=2, workers=4)
+    def producer(slot):
+        barrier.wait()
+        frame = pa.table({'id': [slot * 3, slot * 3 + 1, slot * 3 + 2],
+            'gaps': pa.array([[slot, None], [], None], type=pa.list_(pa.int64()))})
+        sink('nested', frame)
+        sink('empty', frame.slice(0, 0))
+        sink('nested', frame.slice(0, 0))
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        list(pool.map(producer, range(4)))
+    receipts = sink.close_and_verify()
+    assert receipts['nested']['rows'] == 12
+    assert len(list((tmp_path / 'nested.parquet').glob('*.parquet'))) == 4
+    assert len(list((tmp_path / 'empty.parquet').glob('*.parquet'))) == 1
+    actual = pq.read_table(tmp_path / 'nested.parquet').sort_by('id').to_pydict()
+    assert actual == {'id': list(range(12)), 'gaps': sum(([[slot, None], [], None] for slot in range(4)), [])}
+    assert pq.read_table(tmp_path / 'empty.parquet').schema.field('gaps').type == pa.list_(pa.int64())

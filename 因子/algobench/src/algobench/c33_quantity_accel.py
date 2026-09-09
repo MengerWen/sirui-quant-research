@@ -152,10 +152,9 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
             len(quantities), len(stock_labels), len(bin_labels))
     kernel = _quantity_partition
     if engine == 'windows':
-        from .c33_quantity_windows import quantity_window_layout, quantity_window_partition
+        from .c33_quantity_windows import quantity_window_layout
         layout, starts, quantity_groups, masks = quantity_window_layout(times, stocks, qty_ids, sides, groups=prepared.pair_groups, time_unit_ns=time_unit_ns)
         args = (*args[:4], layout, *args[5:], starts, quantity_groups, masks)
-        kernel = quantity_window_partition
     elif engine != 'pairs':
         raise ValueError('unknown exact quantity reduction engine')
     workers = max(1, min(int(workers), len(stock_labels)))
@@ -213,6 +212,14 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
                     for total, part in zip((counts, lag_counts, minutes, incidence, degree, states), result):
                         total += part
             del completed, future, result
+    if engine == 'windows':
+        from .cross_stock_prescreen import quantity_order_degrees
+        from .c33_quantity_states import quantity_pair_states
+        degree = quantity_order_degrees(times, sides, prepared.pair_groups,
+            np.asarray((20_000_000, 100_000_000, 1_000_000_000)) // time_unit_ns)
+        states[0] = quantity_pair_states(times, stocks, sides, bins, prepared.pair_groups,
+            np.asarray((20_000_000, 100_000_000, 1_000_000_000)) // time_unit_ns,
+            len(stock_labels), len(bin_labels), workers=workers)
     qrows, erows, lrows, mrows, hrows, srows, trows = [], [], [], [], [], [], []
     inventory = np.bincount(qty_ids, minlength=len(quantities))
     for w, delta in enumerate((20, 100, 1000)):

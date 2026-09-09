@@ -34,9 +34,11 @@ def cleanup(root):
             relative = p.relative_to(scratch)
             if relative.parts[0] == 'numba-cache' and p.suffix in ('.nbi', '.nbc'):
                 selected.append((p, 'nonreusable JIT cache from failed fresh-process run'))
-    for p in (root / 'tables').glob('*.parquet'):
+    for p in (root / 'tables').rglob('*.parquet'):
         if p.is_symlink() or not p.resolve().is_relative_to(root / 'tables'):
             raise ValueError('unexpected table link')
+        if not p.is_file():
+            continue
         try:
             pq.read_metadata(p)
         except pa.ArrowInvalid:

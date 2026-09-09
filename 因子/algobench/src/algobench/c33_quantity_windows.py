@@ -60,9 +60,7 @@ def quantity_window_stream(times, stocks, quantities, sides, order, bins, quanti
                              order[starts[gb, 0]:starts[gb, 1]], order[starts[gb, 1]:starts[gb, 2]]]
                 seen = np.zeros(4, dtype=np.int64)
                 left = np.zeros((4, 3), dtype=np.int64)
-                right = np.zeros((4, 3), dtype=np.int64)
                 zero_left = np.zeros(4, dtype=np.int64)
-                histogram = np.zeros((4, 3, ns, bin_count), dtype=np.int64)
                 recurrence = np.zeros((3, 3, 8), dtype=np.int64)
                 gaps = dict()
                 while True:
@@ -86,14 +84,7 @@ def quantity_window_stream(times, stocks, quantities, sides, order, bins, quanti
                         pair_counts = np.zeros(3, dtype=np.int64)
                         for w in range(3):
                             while left[target, w] < seen[target] and times[seq[left[target, w]]] < times[i] - deltas[w]:
-                                old = seq[left[target, w]]
-                                for state in range(ns):
-                                    histogram[target, w, state, bins[old, state]] -= 1
                                 left[target, w] += 1
-                            right[target, w] = max(right[target, w], seen[target])
-                            while right[target, w] < len(seq) and times[seq[right[target, w]]] <= times[i] + deltas[w]:
-                                right[target, w] += 1
-                            degree[w, direction, i] += right[target, w] - left[target, w]
                             pairs = seen[target] - left[target, w]
                             pair_counts[w] = pairs
                             if pairs == 0:
@@ -122,15 +113,6 @@ def quantity_window_stream(times, stocks, quantities, sides, order, bins, quanti
                             value[3] += pairs
                             value[4] = max(value[4], value[3])
                             value[5] |= 1 << minute
-                            for state in range(ns):
-                                own = bins[i, state]
-                                for value_bin in range(bin_count):
-                                    number = histogram[target, w, state, value_bin]
-                                    if number:
-                                        if selected < 2:
-                                            states[0, w, direction, state, own, value_bin] += number
-                                        else:
-                                            states[0, w, direction, state, value_bin, own] += number
                         for w in range(3):
                             lags[quantity, direction, w, 0] += zero
                             lags[quantity, direction, w, 1] += pair_counts[0] - zero
@@ -138,9 +120,6 @@ def quantity_window_stream(times, stocks, quantities, sides, order, bins, quanti
                                 lags[quantity, direction, w, 2] += pair_counts[1] - pair_counts[0]
                             if w == 2:
                                 lags[quantity, direction, w, 3] += pair_counts[2] - pair_counts[1]
-                    for w in range(3):
-                        for state in range(ns):
-                            histogram[selected, w, state, bins[i, state]] += 1
                     seen[selected] += 1
                 for d in range(3):
                     for w in range(3):
@@ -177,11 +156,5 @@ def quantity_totals(n, quantity_count, stock_count, state_count, bin_count):
         np.zeros((quantity_count, 3, 3, 4), dtype=np.int64),
         np.zeros((quantity_count, 3, 3, 5), dtype=np.int64),
         np.zeros((stock_count, 3, 3), dtype=np.int64),
-        np.zeros((3, 3, n), dtype=np.int32),
+        np.zeros((3, 3, 0), dtype=np.int32),
         np.zeros((2, 3, 3, state_count, bin_count, bin_count), dtype=np.int64))
-
-
-def quantity_window_partition(*args):
-    totals = quantity_totals(len(args[0]), args[6], args[7], args[5].shape[1], args[8])
-    blocks = list(quantity_window_stream(*args, totals))
-    return (*totals, np.concatenate([b[0] for b in blocks]), np.concatenate([b[1] for b in blocks]))

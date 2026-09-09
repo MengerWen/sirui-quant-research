@@ -62,22 +62,27 @@ def pack_recurrence_gaps(rows, identifiers, *, time_unit_ns=1):
     return table.append_column('gap_ns', pa.ListArray.from_arrays(array_offsets, pa.array(ordered[:, 5] * time_unit_ns)))        .append_column('gap_count', pa.ListArray.from_arrays(array_offsets, pa.array(ordered[:, 6])))
 
 
-from threading import RLock
+from concurrent.futures import ThreadPoolExecutor
+from threading import Lock, RLock, get_ident
 from time import monotonic
 
 
-class C33TableSink:
-    def __init__(self, root, *, row_group_size=131072, on_progress=None):
+class _C33Shard:
+    def __init__(self, root, shard_id, *, row_group_size=131072):
         self.root, self.row_group_size = Path(root), row_group_size
-        self.root.mkdir(parents=True, exist_ok=True)
+        self.shard_id = shard_id
         self.writers, self.schemas, self.receipts = {}, {}, defaultdict(list)
         self.empty_frames = {}
-        self.on_progress, self.last_progress = on_progress, monotonic()
         self.lock, self.closed = RLock(), set()
         self.pending_tables = defaultdict(list)
         self.pending_rows, self.pending_bytes = defaultdict(int), defaultdict(int)
         self.rows = defaultdict(int)
         self.display_parts = defaultdict(list)
+
+    def _path(self, name):
+        directory = self.root / f'{name}.parquet'
+        directory.mkdir(parents=True, exist_ok=True)
+        return directory / f'part-{self.shard_id:05d}.parquet'
 
     def __call__(self, name, frame):
         with self.lock:
@@ -98,7 +103,7 @@ class C33TableSink:
         table = frame if isinstance(frame, pa.Table) else pa.Table.from_pandas(frame, preserve_index=False)
         if name not in self.writers:
             self.schemas[name] = table.schema
-            self.writers[name] = pq.ParquetWriter(self.root / f'{name}.parquet', table.schema,
+            self.writers[name] = pq.ParquetWriter(self._path(name), table.schema,
                 compression='zstd', compression_level=1, use_dictionary=True)
         elif table.schema != self.schemas[name]:
             table = table.cast(self.schemas[name])
@@ -110,9 +115,6 @@ class C33TableSink:
         self.rows[name] += len(frame)
         self._display(name, frame)
         self.compact_displays()
-        if self.on_progress is not None and monotonic() - self.last_progress >= 10:
-            self.on_progress(dict(self.rows))
-            self.last_progress = monotonic()
 
     def _flush(self, name):
         if not self.pending_tables[name]:
@@ -156,18 +158,18 @@ class C33TableSink:
                 keys = [name for name in frame if name not in measures]
                 self.display_parts[module] = [frame.groupby(keys, as_index=False, observed=True).sum(numeric_only=True)]
 
-    def close_and_verify(self):
+    def close_and_verify(self, empty_names=()):
         for name, frame in self.empty_frames.items():
-            if name not in self.schemas:
+            if name in empty_names and name not in self.schemas:
                 table = frame if isinstance(frame, pa.Table) else pa.Table.from_pandas(frame, preserve_index=False)
                 self.schemas[name] = table.schema
-                self.writers[name] = pq.ParquetWriter(self.root / f'{name}.parquet', table.schema)
+                self.writers[name] = pq.ParquetWriter(self._path(name), table.schema)
                 self.receipts[name] = []
                 self._display(name, frame)
         for name in list(self.writers):
             self.finish_table(name)
         for name, receipts in self.receipts.items():
-            source = pq.ParquetFile(self.root / f'{name}.parquet')
+            source = pq.ParquetFile(self._path(name))
             if source.num_row_groups != len(receipts):
                 raise ValueError(f'row-group count mismatch: {name}')
             for group, receipt in enumerate(receipts):
@@ -191,3 +193,79 @@ class C33TableSink:
                 frame = frame.drop(columns=['relation_change_sum', 'relation_change_count'])
             result[module] = frame
         return result
+
+
+class C33TableSink:
+    """Give each native producer its own bounded writer and verify every shard."""
+
+    def __init__(self, root, *, row_group_size=131072, on_progress=None, workers=16):
+        self.root, self.row_group_size = Path(root), row_group_size
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.on_progress, self.last_progress = on_progress, monotonic()
+        self.workers = max(1, int(workers))
+        self.lock, self.closed = RLock(), set()
+        self.progress_lock = Lock()
+        self.shards = {}
+        self.rows = defaultdict(int)
+
+    @property
+    def schemas(self):
+        return {name: schema for shard in self.shards.values() for name, schema in shard.schemas.items()}
+
+    def __call__(self, name, frame):
+        with self.lock:
+            if name in self.closed:
+                raise ValueError(f'cannot append to finalized table: {name}')
+            thread = get_ident()
+            if thread not in self.shards:
+                self.shards[thread] = _C33Shard(self.root, len(self.shards), row_group_size=self.row_group_size)
+            shard = self.shards[thread]
+        shard(name, frame)
+        snapshot = None
+        with self.lock:
+            self.rows[name] += len(frame)
+            if self.on_progress is not None and monotonic() - self.last_progress >= 10:
+                snapshot = dict(self.rows)
+                self.last_progress = monotonic()
+        if snapshot is not None and self.progress_lock.acquire(blocking=False):
+            try:
+                self.on_progress(snapshot)
+            finally:
+                self.progress_lock.release()
+
+    def finish_table(self, name):
+        with self.lock:
+            self.closed.add(name)
+            shards = list(self.shards.values())
+        for shard in shards:
+            shard.finish_table(name)
+
+    def close_and_verify(self):
+        shards = list(self.shards.values())
+        nonempty = {name for shard in shards for name in shard.schemas}
+        empty_owners = {}
+        for index, shard in enumerate(shards):
+            for name, frame in shard.empty_frames.items():
+                if name not in nonempty and (name not in empty_owners or isinstance(frame, pa.Table)):
+                    empty_owners[name] = index
+        def finalize(item):
+            index, shard = item
+            empty_names = {name for name, owner in empty_owners.items() if owner == index}
+            return shard, shard.close_and_verify(empty_names)
+        result = {}
+        with ThreadPoolExecutor(max_workers=self.workers) as pool:
+            for shard, receipts in pool.map(finalize, enumerate(shards)):
+                for name, receipt in receipts.items():
+                    combined = result.setdefault(name, {'rows': 0, 'row_groups': [], 'schema': receipt['schema']})
+                    combined['rows'] += receipt['rows']
+                    combined['row_groups'].extend(dict(group, part=f'part-{shard.shard_id:05d}.parquet')
+                                                  for group in receipt['row_groups'])
+        self.closed.update(result)
+        return result
+
+    def display_tables(self):
+        combined = _C33Shard(self.root, -1)
+        for shard in self.shards.values():
+            for module, parts in shard.display_parts.items():
+                combined.display_parts[module].extend(parts)
+        return combined.display_tables()
