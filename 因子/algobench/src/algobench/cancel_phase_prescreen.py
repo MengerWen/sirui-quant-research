@@ -13,6 +13,7 @@ DIRECTIONS = ('total', 'buy', 'sell')
 ANCHORS_MS = tuple(range(1000, 10000, 500))
 HALFWIDTHS_MS = (20, 50)
 STRATA_MS = ((0, 145000), (145000, 290000), (290000, 300000))
+FACTOR_SPECS=expand_cancel_phase_specs()
 
 
 def ratio(a, b):
@@ -147,7 +148,7 @@ def bank_from_histograms(hist, total_orders, order_square, order_power):
                 return np.fft.irfft(spectrum, n=kernel.bins, axis=-1) - 1 / kernel.bins
             ra, rb = smooth(spa), smooth(spb)
             values[('cph03', period, name)] = .25 * (np.sum(np.sign(ra) * rb, axis=1) + np.sum(np.sign(rb) * ra, axis=1))
-    result = np.column_stack([values[(s.family_id[:5], s.period_ms, s.kernel)] for s in expand_cancel_phase_specs()])
+    result = np.column_stack([values[(s.family_id[:5], s.period_ms, s.kernel)] for s in FACTOR_SPECS])
     result[n == 0] = np.nan
     return result
 
@@ -167,6 +168,12 @@ def anchor_geometry():
     return np.asarray(center), np.asarray(background), metadata
 
 
+@lru_cache(maxsize=1)
+def anchor_widths():
+    metadata=anchor_geometry()[2]
+    return np.asarray([m['center_width_ms'] for m in metadata]),np.asarray([m['background_width_ms'] for m in metadata])
+
+
 def anchor_statistics(hist):
     hist = np.atleast_2d(hist)
     cm, bm, metadata = anchor_geometry()
@@ -179,7 +186,7 @@ def anchor_statistics(hist):
     c=integral(anchors-half,anchors+half)
     b=integral(anchors-100,anchors-50)+integral(anchors+50,anchors+100)
     c=c.astype(float);b=b.astype(float)
-    wc, wb = cm.sum(axis=1) * 10, bm.sum(axis=1) * 10
+    wc,wb=anchor_widths()
     excess = c - b * wc / wb
     height=1000*(c/wc-b/wb)
     height[hist.sum(axis=1)==0]=np.nan
@@ -215,6 +222,7 @@ def shape_statistics(hist):
     return result
 
 
+@lru_cache(maxsize=1)
 def descriptor_names():
     names = list(cancel_phase_columns())
     names += [f'anchor_{a}_half_{h}_area' for a in ANCHORS_MS for h in HALFWIDTHS_MS]
@@ -236,8 +244,7 @@ def time_descriptors(block_hist, layout, weights):
     results=[]
     stats,meta=anchor_statistics(block_hist)
     totals=block_hist.sum(axis=1)
-    wc=np.asarray([m['center_width_ms'] for m in meta])
-    wb=np.asarray([m['background_width_ms'] for m in meta])
+    wc,wb=anchor_widths()
     areas=[]
     for layer in (0,1):
         mask=layout[:,2]==layer
@@ -293,9 +300,10 @@ def measure_orders(orders, *, code, repeats=128, seed=20260909):
                 time_comparison[(direction,name)]=dict(histogram=th,eligible_orders=int(count[mask].sum()),cancel_events=int(th.sum()))
                 append_batch(('time',direction,name),th,count[mask].sum(),square[mask].sum(),
                              {p:v[mask].sum(axis=0) for p,v in power.items()})
-    values=descriptors(np.concatenate([b[1] for b in batches]),np.concatenate([b[2] for b in batches]),
-                       np.concatenate([b[3] for b in batches]),
-                       {p:np.concatenate([b[4][p] for b in batches]) for p in (500,1000)})
+    # 小批量控制并发 worker 的活跃数组规模；样本顺序保持不变。
+    values=np.concatenate([descriptors(np.concatenate([b[1] for b in part]),np.concatenate([b[2] for b in part]),
+        np.concatenate([b[3] for b in part]),{p:np.concatenate([b[4][p] for b in part]) for p in (500,1000)})
+        for start in range(0,len(batches),3) for part in (batches[start:start+3],)])
     offset=0
     for key,h,_,_,_ in batches:
         v=values[offset:offset+len(h)].copy();offset+=len(h)

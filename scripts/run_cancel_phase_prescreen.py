@@ -118,6 +118,14 @@ def compute_stock(frame,day,code,sample_store=None,sample_index=None):
     from algobench.cancel_phase_prescreen import orders_from_lifecycle,measure_orders,clean_order_arrays
     from algobench.cancel_phase_prescreen_market import market_states,attach_numeric_events
     start=time.perf_counter();cpu=time.process_time();stages={}
+    import pyarrow as pa
+    if isinstance(frame,pa.Table):
+        for name in ('code','etype','side','ord_type'):
+            column=frame.column(name)
+            if pa.types.is_dictionary(column.type):frame=frame.set_column(frame.schema.get_field_index(name),name,column.cast(pa.string()))
+        frame=frame.to_pandas(use_threads=False)
+    stages['source_frame_decode']=time.perf_counter()-start
+    normalized_start=time.perf_counter()
     if len(frame):
         ts=frame.ts if frame.ts.dtype==np.dtype('datetime64[ns]') else pd.to_datetime(frame.ts).astype('datetime64[ns]')
         if ts.isna().any() or not (ts.ge(pd.Timestamp(day)) & ts.lt(pd.Timestamp(day)+pd.Timedelta(days=1))).all() or not frame.code.eq(code).all(): raise ValueError('stock/day identity mismatch')
@@ -131,7 +139,7 @@ def compute_stock(frame,day,code,sample_store=None,sample_index=None):
     else:duplicate=canonical.frame.duplicated(['channel_no','seq']).any()
     if duplicate:raise ValueError('duplicate source event sequence')
     windows=split_event_windows(canonical)
-    t=time.perf_counter();stages['normalize']=t-start
+    t=time.perf_counter();stages['normalize']=t-normalized_start
     orders=clean_order_arrays(canonical,day=day)
     clean_projection=orders is not None
     if orders is None:
@@ -184,18 +192,18 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
     names=descriptor_names();factors=[];markets=[];blocks=[];peaks=[];uncertainty=[]
     codes=np.array([r['code'] for r in results]);day=results[0]['date']
     def reduce_uncertainty(task):
-        direction,seconds=task
-        points=np.stack([r['point'][direction] for r in results])
-        values=np.stack([sample_values(r,seconds,direction) for r in results])
+        direction,seconds,lo,hi=task
+        points=np.stack([r['point'][direction][lo:hi] for r in results])
+        values=np.stack([sample_values(r,seconds,direction)[:,lo:hi] for r in results])
         support=[r['support'][seconds,direction] for r in results]
-        table=summarize_uncertainty(points,values,estimable=[s['estimable'] for s in support])
+        table=summarize_uncertainty(points,values,estimable=[s['estimable'] for s in support],names=names[lo:hi])
         indices=table.pop('stock_index').to_numpy()
         table['code']=codes[indices];table['date']=day;table['direction']=direction;table['block_seconds']=seconds
         table['active_blocks']=np.array([s['active_blocks'] for s in support])[indices]
         table['cancel_blocks']=np.array([s['cancel_blocks'] for s in support])[indices]
         table['singleton_strata_count']=np.array([len(s['singleton_blocks']) for s in support])[indices]
         return table
-    tasks=[(direction,seconds) for direction in DIRECTIONS for seconds in c['block_seconds']]
+    tasks=[(direction,seconds,lo,min(lo+53,len(names))) for direction in DIRECTIONS for seconds in c['block_seconds'] for lo in range(0,len(names),53)]
     def timed(function,*args,**kwargs):
         started=time.perf_counter();value=function(*args,**kwargs)
         return value,time.perf_counter()-started
@@ -205,7 +213,7 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
         return value
     def peaks_to_disk():persist_parquet(peak_frame(results),output/'peak_statistics.parquet')
     context=multiprocessing.get_context('forkserver' if os.name=='posix' else 'spawn')
-    with ThreadPoolExecutor(max_workers=12) as pool,ProcessPoolExecutor(max_workers=1,mp_context=context) as return_pool:
+    with ThreadPoolExecutor(max_workers=14) as pool,ProcessPoolExecutor(max_workers=1,mp_context=context) as return_pool:
         uncertainty_futures=[pool.submit(timed,reduce_uncertainty,task) for task in tasks]
         blocks_future=pool.submit(timed,write_blocks,results,output/'age_block_statistics.parquet')
         peaks_future=pool.submit(timed,peaks_to_disk)
@@ -379,7 +387,7 @@ def business_day(args,c,identity):
             except Full:pass
     def load_input():
         try:
-            with closing(iter_source(args.date,codes,telemetry)) as source:
+            with closing(iter_source(args.date,codes,telemetry,arrow_transport=True)) as source:
                 for item in source:
                     if stopped.is_set():break
                     offer(item)
@@ -462,7 +470,7 @@ def business_day(args,c,identity):
         numba_cache=os.environ.get('NUMBA_CACHE_DIR'),cache_state='fresh business process; OS/database cache not flushed; existing Numba cache disclosed by launcher',
         shared_sample_workspace=sample_store,shared_sample_shape=[len(codes),3,3,128,len(descriptor_names())],
         shared_sample_status='owned temporary workspace; persisted block statistics permit deterministic reconstruction',
-        source_prefetch_capacity=c['queue'],worker_start_method=context.get_start_method(),daily_reduction_threads=12,
+        source_prefetch_capacity=c['queue'],worker_start_method=context.get_start_method(),daily_reduction_threads=14,
         progress_hot_path=str(args.progress_hot_path),scratch=str(args.scratch),reference_codes=selected,history_authorized=args.mode=='history'),atomic=False)
     profile['finalization_before_profile_seconds']=time.perf_counter()-finalization_started
     write_json(root/'profile.json',profile,atomic=False)

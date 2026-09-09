@@ -251,3 +251,24 @@ def test_historical_model_training_is_invariant_to_evaluation_period_changes():
         np.testing.assert_array_equal(x['coefficients'],y['coefficients'])
         assert x['training_end']<x['evaluation_start']
     assert set(daily.model)==set(c['history_models'])
+
+
+def test_arrow_dictionary_transport_preserves_full_stock_result():
+    import pyarrow as pa
+    import pyarrow.compute as pc
+    from test_cancel_phase_panel import events,DAY
+    raw=events();table=pa.Table.from_pandas(raw,preserve_index=False)
+    for name in ('code','etype','side','ord_type'):
+        table=table.set_column(table.schema.get_field_index(name),name,pc.dictionary_encode(table[name]))
+    a=compute_stock(raw,DAY,'000001');b=compute_stock(table,DAY,'000001')
+    for direction in ('total','buy','sell'):
+        np.testing.assert_array_equal(a['point'][direction],b['point'][direction])
+    np.testing.assert_array_equal(a['quote_mid'],b['quote_mid'])
+
+
+def test_uncertainty_feature_shards_preserve_common_rank_sample():
+    rng=np.random.default_rng(9);n=len(descriptor_names())
+    points=rng.normal(size=(12,n));draws=rng.normal(size=(12,8,n));draws[0,0,0]=np.nan
+    expected=summarize_uncertainty(points,draws,estimable=np.ones(12,bool))
+    actual=pd.concat([summarize_uncertainty(points[:,lo:hi],draws[:,:,lo:hi],estimable=np.ones(12,bool),names=descriptor_names()[lo:hi]) for lo,hi in ((0,53),(53,n))],ignore_index=True)
+    pd.testing.assert_frame_equal(actual,expected)

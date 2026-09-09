@@ -200,7 +200,7 @@ class HashingSource(io.RawIOBase):
         return count
 
 
-def iter_source_frames(stream, timings, *, block_size=8 * 1024 * 1024):
+def iter_source_frames(stream, timings, *, block_size=8 * 1024 * 1024,arrow_transport=False):
     """Emit complete ordered stocks, retaining only the trailing partial stock."""
     import pyarrow as pa
     import pyarrow.csv as pc
@@ -216,7 +216,14 @@ def iter_source_frames(stream, timings, *, block_size=8 * 1024 * 1024):
     code, parts = None, []
     def convert(items):
         started = time.perf_counter()
-        result = pa.concat_tables(items).to_pandas(use_threads=False)
+        table=pa.concat_tables(items)
+        if arrow_transport:
+            import pyarrow.compute as compute
+            for name in ('code','etype','side','ord_type'):
+                column=table.column(name)
+                table=table.set_column(table.schema.get_field_index(name),name,compute.dictionary_encode(column))
+            result=table
+        else:result=table.to_pandas(use_threads=False)
         timings["source_frame_conversion_seconds"] += time.perf_counter() - started
         return result
     with reader:
@@ -246,7 +253,7 @@ def iter_source_frames(stream, timings, *, block_size=8 * 1024 * 1024):
             yield code, convert(parts)
 
 
-def iter_source(day, codes, summary):
+def iter_source(day, codes, summary,*,arrow_transport=False):
     sql = build_source_sql(day, codes)
     login, database = os.environ.get("SIRUI_DB_LOGIN_PATH", ""), os.environ.get("SIRUI_DB_NAME", "")
     if not re.fullmatch(r"[\w-]+", login) or not re.fullmatch(r"[\w-]+", database):
@@ -259,7 +266,7 @@ def iter_source(day, codes, summary):
         stream = HashingSource(process.stdout)
         rows = 0
         try:
-            for code, frame in iter_source_frames(stream, summary):
+            for code, frame in iter_source_frames(stream, summary,arrow_transport=arrow_transport):
                 rows += len(frame)
                 yield code, frame
             if process.wait(timeout=840):

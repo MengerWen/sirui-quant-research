@@ -144,14 +144,16 @@ def pairwise_spearman(frame,minimum=30):
     return pd.DataFrame(result,index=frame.columns,columns=frame.columns)
 
 
-def summarize_uncertainty(points, draws, *, estimable):
+def summarize_uncertainty(points, draws, *, estimable,names=None):
     """同一描述符的所有复制均有效的股票组成共同名次样本。"""
     draws=np.asarray(draws,float)
     nstocks,repeats,nfeatures=draws.shape
     feature_draws=np.ascontiguousarray(draws.transpose(2,0,1))
     feature_draws[:,~np.asarray(estimable,bool)]=np.nan
     rows=[]
-    for j,name in enumerate(descriptor_names()):
+    names=descriptor_names() if names is None else names
+    if len(names)!=nfeatures:raise ValueError('uncertainty descriptor inventory mismatch')
+    for j,name in enumerate(names):
         x=feature_draws[j]; point=points[:,j]
         common=np.isfinite(point)&np.isfinite(x).all(axis=1)
         ranks=np.full_like(x,np.nan)
@@ -184,8 +186,14 @@ def summarize_uncertainty(points, draws, *, estimable):
 def row_quantiles(values,quantiles=(.025,.975)):
     """与 NumPy linear nanquantile 相同的排序和插值，避免逐行 Python 调用。"""
     values=np.asarray(values,float)
-    ordered=np.sort(values,axis=1)
     count=np.isfinite(values).sum(axis=1)
+    complete=count==values.shape[1]
+    ordered=np.empty_like(values)
+    if complete.any():
+        positions=(values.shape[1]-1)*np.asarray(quantiles)
+        kth=np.unique(np.r_[np.floor(positions),np.ceil(positions)]).astype(int)
+        ordered[complete]=np.partition(values[complete],kth,axis=1)
+    if (~complete).any():ordered[~complete]=np.sort(values[~complete],axis=1)
     position=np.maximum(count-1,0)[None,:]*np.asarray(quantiles)[:,None]
     lo=np.floor(position).astype(np.int64);hi=np.ceil(position).astype(np.int64)
     index=np.arange(len(values))[None,:]

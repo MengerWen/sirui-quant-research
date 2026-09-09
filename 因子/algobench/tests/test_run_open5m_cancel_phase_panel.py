@@ -51,7 +51,8 @@ def test_arrow_parser_preserves_mysql_integer_strings_and_nulls():
 
 
 @pytest.mark.parametrize("block_size",[256,512,4096])
-def test_streamed_stock_boundaries_and_input_hash_are_exact(block_size):
+@pytest.mark.parametrize("arrow_transport",[False,True])
+def test_streamed_stock_boundaries_and_input_hash_are_exact(block_size,arrow_transport):
     import io
     import hashlib
     header="code\tchannel_no\tseq\tts\tqty\tetype\tside\tprice_tick\torder_id\tbid_id\task_id\tord_type\n"
@@ -59,7 +60,10 @@ def test_streamed_stock_boundaries_and_input_hash_are_exact(block_size):
     raw=(header+"".join(lines)).encode()
     stream=runner.HashingSource(io.BytesIO(raw))
     metrics={}
-    groups=list(runner.iter_source_frames(stream,metrics,block_size=block_size))
+    groups=list(runner.iter_source_frames(stream,metrics,block_size=block_size,arrow_transport=arrow_transport))
+    if arrow_transport:
+        import pyarrow as pa
+        groups=[(code,table.cast(pa.schema([(field.name,pa.string() if pa.types.is_dictionary(field.type) else field.type) for field in table.schema])).to_pandas()) for code,table in groups]
     assert [code for code,_ in groups]==["000001","000002","300001"]
     expected=runner.parse_source(raw)
     expected["ts"]=pd.to_datetime(expected["ts"]).astype("datetime64[ns]")
