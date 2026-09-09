@@ -349,3 +349,34 @@ def orders_from_lifecycle(lifecycle, events, *, day):
     keep = (lag >= 1_000_000_000) & (lag < 10_000_000_000)
     return Orders(((submit[valid] - start) // 1_000_000).astype(np.int64),
         selected.side.eq('S').to_numpy(np.int64), (lag[keep] // 1_000_000).astype(np.int64), pos[keep].astype(np.int64))
+
+
+def clean_order_arrays(canonical,*,day):
+    """与正式干净整数账本相同的证明；无法证明时交回通用生命周期。"""
+    import pandas as pd
+    a=canonical.event_arrays
+    if a is None or not len(a.kind) or any(c.startswith('vendor_') for c in canonical.frame):return None
+    if len(np.unique(a.seq))!=len(a.seq):raise ValueError('duplicate source sequence')
+    pos=np.flatnonzero(a.kind==0);ids=a.order_id[pos]
+    if not len(ids) or np.any(ids<=0) or len(np.unique(ids))!=len(ids):return None
+    if np.any(a.qty<=0) or a.qty.max()>np.iinfo(np.int64).max//(2*len(a.kind)):return None
+    trade=np.flatnonzero(a.kind==1);cancel=np.flatnonzero(a.kind==2)
+    child=np.concatenate((trade,trade,cancel));references=np.concatenate((a.bid_id[trade],a.ask_id[trade],a.order_id[cancel]))
+    ordered=np.argsort(ids,kind='stable');keys=ids[ordered]
+    found=np.searchsorted(keys,references)
+    if np.any(found>=len(ids)) or not np.array_equal(keys[found],references):return None
+    owner=ordered[found]
+    if np.any(a.seq[pos[owner]]>=a.seq[child]):return None
+    totals=np.zeros(len(ids),np.int64);np.add.at(totals,owner,a.qty[child])
+    if np.any(totals>a.qty[pos]):return None
+    target=np.asarray(list(set(ids[a.evidence[pos]].tolist())),np.int64)
+    chosen=ordered[np.searchsorted(keys,target)]
+    inverse=np.full(len(ids),-1,np.int64);inverse[chosen]=np.arange(len(chosen))
+    co=owner[-len(cancel):] if len(cancel) else np.empty(0,np.int64)
+    event_order=inverse[co];start=pd.Timestamp(day+' 09:30:00').value
+    observed=(event_order>=0)&a.evidence[cancel]
+    event_order=event_order[observed];lag=a.ts_ns[cancel[observed]]-a.ts_ns[pos[chosen[event_order]]]
+    if np.any(lag<0) or np.any(lag%10_000_000):raise ValueError('invalid lifecycle lag or 10ms grid')
+    keep=(lag>=1_000_000_000)&(lag<10_000_000_000)
+    return Orders(((a.ts_ns[pos[chosen]]-start)//1_000_000).astype(np.int64),
+                  (a.side[pos[chosen]]==-1).astype(np.int64),(lag[keep]//1_000_000).astype(np.int64),event_order[keep])

@@ -201,3 +201,22 @@ def test_point_scores_keep_single_row_rounding_for_rank_ties():
         reference=descriptors(h,np.array([b['count'][sides].sum()]),np.array([b['self_count'][sides].sum()]),
             {p:v[sides].sum(axis=0).sum(axis=0)[None,:] for p,v in b['self_power'].items()})[0]
         np.testing.assert_array_equal(r['point'][direction][:-6],reference[:-6])
+
+
+def test_direct_order_projection_matches_formal_ledger_and_defers_anomalies():
+    from test_cancel_phase_panel import events,DAY
+    from algobench.cancel_phase_panel import canonicalize_phase_events
+    from algobench.event_windows import split_event_windows
+    from algobench.formal_lifecycle import build_cancel_phase_lifecycle
+    from algobench.cancel_phase_prescreen_market import attach_numeric_events
+    from algobench.cancel_phase_prescreen import clean_order_arrays,orders_from_lifecycle
+    raw=events();canonical=attach_numeric_events(canonicalize_phase_events(raw,day=DAY))
+    expected=orders_from_lifecycle(build_cancel_phase_lifecycle(split_event_windows(canonical)),canonical.frame,day=DAY)
+    actual=clean_order_arrays(canonical,day=DAY)
+    assert actual is not None
+    for field in ('submit_ms','side','lag_ms','event_order'):
+        np.testing.assert_array_equal(getattr(actual,field),getattr(expected,field))
+    for field,value in [('qty',10**9),('order_id',987654321)]:
+        bad=raw.copy();bad.loc[bad.etype.eq('cancel'),field]=value
+        c=attach_numeric_events(canonicalize_phase_events(bad,day=DAY))
+        assert clean_order_arrays(c,day=DAY) is None

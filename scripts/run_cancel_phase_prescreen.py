@@ -107,7 +107,7 @@ def compute_stock(frame,day,code,sample_store=None,sample_index=None):
     from algobench.cancel_phase_panel import canonicalize_phase_events
     from algobench.event_windows import split_event_windows
     from algobench.formal_lifecycle import build_cancel_phase_lifecycle
-    from algobench.cancel_phase_prescreen import orders_from_lifecycle,measure_orders
+    from algobench.cancel_phase_prescreen import orders_from_lifecycle,measure_orders,clean_order_arrays
     from algobench.cancel_phase_prescreen_market import market_states,attach_numeric_events
     start=time.perf_counter();cpu=time.process_time();stages={}
     if len(frame):
@@ -119,8 +119,11 @@ def compute_stock(frame,day,code,sample_store=None,sample_index=None):
     if canonical.frame.duplicated(['channel_no','seq']).any(): raise ValueError('duplicate source event sequence')
     windows=split_event_windows(canonical)
     t=time.perf_counter();stages['normalize']=t-start
-    lifecycle=build_cancel_phase_lifecycle(windows)
-    orders=orders_from_lifecycle(lifecycle,canonical.frame,day=day)
+    orders=clean_order_arrays(canonical,day=day)
+    clean_projection=orders is not None
+    if orders is None:
+        lifecycle=build_cancel_phase_lifecycle(windows)
+        orders=orders_from_lifecycle(lifecycle,canonical.frame,day=day)
     stages['lifecycle_and_order_index']=time.perf_counter()-t;t=time.perf_counter()
     market,mid,mask,market_reference=market_states(canonical,windows,day=day)
     stages['causal_market']=time.perf_counter()-t;t=time.perf_counter()
@@ -128,6 +131,7 @@ def compute_stock(frame,day,code,sample_store=None,sample_index=None):
     stages['measure_and_bootstrap']=time.perf_counter()-t
     startup=sys.modules.get('algobench.cancel_phase_prescreen_startup')
     result['startup_profile']=getattr(startup,'startup_profile',{})
+    result['clean_order_projection']=clean_projection
     result.update(date=day,code=code,market=market,quote_mid=mid,quote_valid=mask,
         reference_orders=orders,
         market_reference=market_reference,
@@ -149,7 +153,7 @@ def compute_return_diagnostics(factors,markets,labels,minimum):
     return result,time.perf_counter()-started
 
 
-def materialize_day(results,labels,output,c,stage_sink=None):
+def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=None):
     import numpy as np
     import pandas as pd
     from algobench.cancel_phase_prescreen import descriptor_names,anchor_statistics,shape_statistics,DIRECTIONS
@@ -213,22 +217,23 @@ def materialize_day(results,labels,output,c,stage_sink=None):
             persist_parquet(labels,output/'evaluation_labels.parquet')
             return table
         return_future=pool.submit(timed,return_tables)
+        post_future=pool.submit(timed,post_materialize,factor_frame) if post_materialize is not None else None
         persist_parquet(factor_frame,output/'factor_diagnostics.parquet')
         persist_parquet(market_frame,output/'market_states.parquet')
         mark('point_and_market_tables')
         uncertainty=[collect(future,f'uncertainty_task_{i}') for i,future in enumerate(uncertainty_futures)]
         uncertainty=pd.concat(uncertainty,ignore_index=True)
-        write_start=time.perf_counter()
-        persist_parquet(uncertainty,output/'uncertainty.parquet')
-        if stage_sink is not None:stage_sink('uncertainty_write',time.perf_counter()-write_start)
+        uncertainty_write=pool.submit(timed,persist_parquet,uncertainty,output/'uncertainty.parquet')
+        render_start=time.perf_counter()
+        render_daily_evidence(results,factor_frame,uncertainty,output)
+        if stage_sink is not None:stage_sink('plots_correlations_support',time.perf_counter()-render_start)
+        collect(uncertainty_write,'uncertainty_write')
+        if post_future is not None:collect(post_future,'baseline_and_references')
         collect(blocks_future,'block_statistics_table');collect(peaks_future,'peak_statistics_table')
         return_diag=collect(return_future,'return_diagnostics_and_write')
     write_json(output/'model_protocol.json',dict(models=c['history_models'],train_test_splits=c['model_date_splits'],
         shape_knots=c['model_shape_knots'],single_day_status='interface_verified_without_fitting',
         interpretation='historical diagnostic; not untouched out-of-sample evidence'))
-    stage_start=time.perf_counter()
-    render_daily_evidence(results,factor_frame,uncertainty,output)
-    mark('plots_correlations_support')
     return factor_frame,market_frame,return_diag
 
 
@@ -405,13 +410,17 @@ def business_day(args,c,identity):
     daily_stages={}
     def daily_stage(name,seconds):
         daily_stages[name]=seconds;progress(name)
-    factors,markets,diagnostics=materialize_day(results,labels,day_root,c,stage_sink=daily_stage)
-    correct=compare_baseline(factors,c,args.date)
-    selected=save_references(results,day_root)
+    post_results={}
+    def finish_business_checks(factors):
+        post_results['correct']=compare_baseline(factors,c,args.date)
+        post_results['selected']=save_references(results,day_root)
+    factors,markets,diagnostics=materialize_day(results,labels,day_root,c,stage_sink=daily_stage,post_materialize=finish_business_checks)
+    correct=post_results['correct'];selected=post_results['selected']
     publication_wall=time.perf_counter()-started
     profile=dict(date=args.date,contract_hash=c['contract_hash'],source_and_compute_wall_seconds=compute_wall,
         daily_stage_seconds=daily_stages,
         diagnostics_validation_and_write_wall_seconds=publication_wall,source=telemetry,
+        clean_order_projection_stocks=sum(r['clean_order_projection'] for r in results),
         shared_startup=next((r['startup_profile'] for r in results if r['startup_profile']),{}),
         worker_cpu_seconds=sum(r['worker_cpu'] for r in results),worker_wall_seconds_sum=sum(r['worker_wall'] for r in results),
         worker_stage_seconds={name:sum(r['stages'][name] for r in results) for name in results[0]['stages']},
