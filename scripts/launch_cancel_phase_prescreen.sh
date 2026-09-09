@@ -24,6 +24,11 @@ numba_cache="/tmp/sirui-mechanical-cancel-numba-py314"
 mkdir -p "$numba_cache"
 test "$(stat -c %u "$numba_cache")" = "$(id -u)"
 chmod 700 "$numba_cache"
+python_cache="/tmp/sirui-mechanical-pycache-py314"
+mkdir -p "$python_cache"
+test "$(stat -c %u "$python_cache")" = "$(id -u)"
+chmod 700 "$python_cache"
+printf '{"path":"%s","files_before":%s,"validation":"CPython source timestamp, size, interpreter magic and full source path","business_results_reused":false}\n' "$python_cache" "$(find "$python_cache" -type f | wc -l)" > "$root/python_bytecode_cache_identity.json"
 printf '{"path":"%s","revision":"%s","files_before":%s,"business_results_reused":false,"validation":"Numba source identity, compiler and Python version"}\n' "$numba_cache" "$revision" "$(find "$numba_cache" -maxdepth 1 -type f | wc -l)" > "$root/numba_cache_identity.json"
 findmnt -T "$hot" > "$root/hot_filesystem.txt"
 findmnt -T "$root" > "$root/output_filesystem.txt"
@@ -44,6 +49,7 @@ cd /home/wangly/src/sirui-quant-research
 source scripts/server-env.sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 export JE_ARROW_MALLOC_CONF=background_thread:false
+export PYTHONPYCACHEPREFIX="$python_cache"
 export SIRUI_GUARD_RUNTIME_ROOT="$hot/guard-runtime" NUMBA_CACHE_DIR="$numba_cache" TMPDIR="$hot/tmp"
 mkdir -p "$hot/tmp"
 test "\$(git rev-parse HEAD)" = "$revision"

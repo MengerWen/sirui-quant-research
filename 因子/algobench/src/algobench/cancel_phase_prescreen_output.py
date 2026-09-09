@@ -61,7 +61,7 @@ def publish_closed_file(path):
 class ParquetSink(io.RawIOBase):
     """单次编码同时写本轮热目录和持久目录；SHA-256 覆盖完整文件字节。"""
     def __init__(self,paths):
-        self.files=[open(path,'wb',buffering=8*1024*1024) for path in paths]
+        self.files=[open(path,'wb',buffering=(8 if i==0 else 32)*1024*1024) for i,path in enumerate(paths)]
         self.digest=hashlib.sha256();self.position=0
     def writable(self):return True
     def tell(self):return self.position
@@ -88,17 +88,27 @@ def start_parquet_stream(chunks,path,pool):
         paths.append(target)
     def write():
         started=time.perf_counter()
+        waiting=encoding=closing=0.
         with ParquetSink(paths) as sink:
             writer=None
             try:
-                for table in chunks:
+                iterator=iter(chunks)
+                while True:
+                    stamp=time.perf_counter()
+                    try:table=next(iterator)
+                    except StopIteration:break
+                    waiting+=time.perf_counter()-stamp;stamp=time.perf_counter()
                     if writer is None:writer=pq.ParquetWriter(sink,table.schema,compression='snappy')
                     writer.write_table(table)
+                    encoding+=time.perf_counter()-stamp
                 if writer is None:raise ValueError('empty Parquet stream')
             finally:
+                stamp=time.perf_counter()
                 if writer is not None:writer.close()
+                sink.flush();closing=time.perf_counter()-stamp
         WRITTEN_HASHES[str(path)]=sink.digest.hexdigest()
         return dict(path=str(relative),bytes=sink.position,seconds=time.perf_counter()-started,
+                    waiting_seconds=waiting,encoding_and_buffered_write_seconds=encoding,close_seconds=closing,
                     mode='buffered streaming; includes waiting for complete reduction chunks')
     future=pool.submit(write)
     if _PUBLICATION is not None:_PUBLICATION.pending[path.resolve()]=future

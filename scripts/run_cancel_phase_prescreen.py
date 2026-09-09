@@ -558,6 +558,7 @@ def business_day_with_resources(args,c,identity,resources):
         status_counts={s:sum(r['status']==s for r in results) for s in sorted({r['status'] for r in results})},
         numba_cache=os.environ.get('NUMBA_CACHE_DIR'),cache_state='fresh business process; OS/database cache not flushed; existing Numba cache disclosed by launcher',
         arrow_jemalloc_conf=os.environ.get('JE_ARROW_MALLOC_CONF'),arrow_memory_pool=pa.default_memory_pool().backend_name,
+        python_bytecode_cache=sys.pycache_prefix,
         shared_sample_workspace=sample_store,shared_sample_shape=[3,3,len(descriptor_names()),len(codes),128],
         shared_sample_axes=['block_seconds','direction','descriptor','stock','replicate'],
         shared_sample_status='owned temporary workspace; persisted block statistics permit deterministic reconstruction',
