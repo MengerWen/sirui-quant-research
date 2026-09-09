@@ -223,4 +223,5 @@ def match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, buil
             "episode_end_seq": episode_axis.end_seq.to_numpy(dtype=np.int64)[rows],
             "replacement_submit_seq": order_axis.submit_seq.to_numpy(dtype=np.int64)[columns],
             "W": np.concatenate(selected_weights)})
+        del graph, weights, indices
         return result.sort_values(["episode_end_seq", "replacement_submit_seq", "replacement_order_id"], kind="stable").reset_index(drop=True), telemetry

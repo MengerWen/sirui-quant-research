@@ -426,7 +426,9 @@ def load_reusable_day_pack(
             return None
         if _sha256_file(pack_path) != receipt.get("pack_sha256"):
             return None
-        pack = _read_day_pack_arrow(pack_path, materialize=materialize)
+        from algobench.formal_f40_stages import _archive_reader
+        with _archive_reader(pack_path):
+            pack = _read_day_pack_arrow(pack_path, materialize=materialize)
         if any(receipt.get(key) != value for key, value in expected_identity.items()):
             return None
         if any(pack.get(key) != value for key, value in expected_identity.items()):
