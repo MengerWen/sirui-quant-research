@@ -122,3 +122,55 @@ def test_outer_timer_records_failed_child_as_failed_business(tmp_path):
     status=json.loads((tmp_path/'PRESCREEN_RESULT.json').read_text(encoding='utf-8'))
     assert timing['full_day_wall_seconds']>0 and timing['exit_code']!=0
     assert not status['business_complete'] and not status['review_ready'] and not status['history_authorized']
+
+
+def test_batch_quantiles_match_numpy_with_variable_missing_counts():
+    from evaluate_cancel_phase_prescreen import row_quantiles
+    import warnings
+    rng=np.random.default_rng(314)
+    values=rng.normal(size=(80,128));values[rng.uniform(size=values.shape)<.35]=np.nan
+    values[0]=np.nan;values[1]=2;values[2,1:]=np.nan
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore',RuntimeWarning)
+        expected=np.nanquantile(values,[.025,.975],axis=1)
+    np.testing.assert_allclose(row_quantiles(values),expected,atol=1e-15,rtol=1e-15,equal_nan=True)
+
+
+def test_batch_shapes_match_explicit_bin_search():
+    from algobench.cancel_phase_prescreen_output import batch_shapes
+    from algobench.cancel_phase_prescreen import shape_statistics
+    rng=np.random.default_rng(5);hist=rng.poisson(1,size=(23,900))
+    hist[0]=0;hist[0,0]=4;hist[1]=0
+    batch=batch_shapes(hist)
+    for i,h in enumerate(hist):
+        reference=shape_statistics(h)
+        for field in ('peak_position_ms','peak_offset_ms','peak_width_ms'):
+            np.testing.assert_allclose(batch[field][i],[r[field] for r in reference],equal_nan=True)
+        assert batch['shape_status'][i].tolist()==[r['shape_status'] for r in reference]
+
+
+def test_shared_samples_and_sparse_blocks_preserve_full_arrays(tmp_path):
+    from test_cancel_phase_panel import events,DAY
+    from algobench.cancel_phase_prescreen_output import sample_values,sample_mapping,sparse_block_side
+    path=tmp_path/'bootstrap.npy'
+    mapped=np.lib.format.open_memmap(path,mode='w+',dtype=float,shape=(1,3,3,128,len(descriptor_names())))
+    mapped._mmap.close()
+    a=compute_stock(events(),DAY,'000001');b=compute_stock(events(),DAY,'000001',str(path),0)
+    try:
+        for seconds in (5,10,20):
+            for direction in ('total','buy','sell'):
+                np.testing.assert_array_equal(sample_values(a,seconds,direction),sample_values(b,seconds,direction))
+            for side in (0,1):
+                off,idx,count=sparse_block_side(b['blocks'][seconds],side)
+                reconstructed=np.zeros_like(a['blocks'][seconds]['hist'][side])
+                for i in range(len(off)-1):reconstructed[i,idx[off[i]:off[i+1]]]=count[off[i]:off[i+1]]
+                np.testing.assert_array_equal(reconstructed,a['blocks'][seconds]['hist'][side])
+    finally:
+        sample_mapping(str(path))._mmap.close();sample_mapping.cache_clear()
+
+
+def test_prepared_replay_accepts_stock_input_arrays():
+    from algobench import cancel_phase_prescreen_startup
+    from test_cancel_phase_panel import events,DAY
+    result=compute_stock(events(),DAY,'000001')
+    assert result['raw_events']==7 and result['status']=='observed'

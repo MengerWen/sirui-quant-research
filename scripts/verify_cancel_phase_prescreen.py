@@ -59,6 +59,44 @@ def check_guard(g):
         if state not in ('inactive','failed'):raise ValueError('guard scope still active')
 
 
+def compare_business_tables(current,previous):
+    import pyarrow as pa
+    import pyarrow.compute as pc
+    import pyarrow.parquet as pq
+    keys={
+        'factor_diagnostics':['date','code','direction'],
+        'market_states':['date','code'],
+        'age_block_statistics':['date','code','direction','block_seconds','block_index'],
+        'peak_statistics':['date','code','direction','submit_window','anchor_ms','halfwidth_ms'],
+        'uncertainty':['date','code','direction','block_seconds','descriptor'],
+        'return_diagnostics':['date','direction','descriptor','analysis','target','stratum','stratum_group','peak_group'],
+        'descriptor_correlations':['direction','descriptor','reference'],
+        'support_diagnostics':['direction','descriptor','block_seconds','support_layer','factor_group'],
+        'evaluation_labels':['date','code']}
+    result={}
+    for name,sort in keys.items():
+        a=pq.read_table(current/(name+'.parquet')).sort_by([(k,'ascending') for k in sort])
+        b=pq.read_table(previous/(name+'.parquet')).sort_by([(k,'ascending') for k in sort])
+        if a.num_rows!=b.num_rows or set(a.column_names)!=set(b.column_names):raise ValueError('comparison inventory differs: '+name)
+        maximum=0.
+        for column in a.column_names:
+            x,y=a[column].combine_chunks(),b[column].combine_chunks()
+            if not x.is_null().equals(y.is_null()):raise ValueError(f'comparison missing mask: {name}/{column}')
+            if pa.types.is_list(x.type) or pa.types.is_large_list(x.type):
+                if not x.offsets.equals(y.offsets):raise ValueError('comparison list boundaries differ')
+                x,y=pc.list_flatten(x),pc.list_flatten(y)
+            if pa.types.is_floating(x.type):
+                xv,yv=x.to_numpy(zero_copy_only=False),y.to_numpy(zero_copy_only=False)
+                np.testing.assert_allclose(xv,yv,atol=1e-12,rtol=1e-12,equal_nan=True,err_msg=f'{name}/{column}')
+                finite=np.isfinite(xv)&np.isfinite(yv)
+                if finite.any():maximum=max(maximum,float(abs(xv[finite]-yv[finite]).max()))
+            elif pa.types.is_string(x.type) or pa.types.is_large_string(x.type):
+                if not x.cast(pa.large_string()).equals(y.cast(pa.large_string())):raise ValueError(f'comparison strings differ: {name}/{column}')
+            elif not x.equals(y):raise ValueError(f'comparison values differ: {name}/{column}')
+        result[name]=dict(rows=a.num_rows,columns=a.num_columns,max_absolute_error=maximum)
+    return result
+
+
 def verify_run(root,*,comparison=None):
     started=time.monotonic();root=Path(root)
     if (root/'RUN_SEAL.json').exists(): raise ValueError('sealed run cannot be changed')
@@ -115,6 +153,15 @@ def verify_run(root,*,comparison=None):
     revision=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     clean=not subprocess.check_output(['git','status','--porcelain=v1'],cwd=ROOT,text=True).strip()
     if revision!=manifest['revision'] or not clean:raise ValueError('verification checkout differs from business revision')
+    comparison_record=None
+    if comparison:
+        previous=read_json(Path(comparison)/'PRESCREEN_RESULT.json')
+        if previous['contract_hash']!=c['contract_hash']:raise ValueError('cannot compare different workload contracts')
+        all_tables=compare_business_tables(day_root,Path(comparison)/'output'/('day='+day))
+        comparison_record=dict(comparison_type='equivalent_business_revision_comparison',
+            before_revision=previous['business_revision'],after_revision=manifest['revision'],contract_hash=c['contract_hash'],
+            before_seconds=previous['full_day_wall_seconds'],after_seconds=timing['full_day_wall_seconds'],
+            all_factor_values_equal=True,all_business_tables=all_tables,input_identity=manifest['input_identity']['input_identity'])
     correct.update(independent_reference_passed=True,references=references,block_histograms_conserved=True,
         full_uncertainty_inventory=True,rv_reference=True,return_decomposition=True,
         independent_reference_wall_seconds=time.monotonic()-started,passed=True)
@@ -130,15 +177,7 @@ def verify_run(root,*,comparison=None):
         defaults_human_approved=False,unapproved_defaults=c,sealed=False,sync_to_wenjie='not_requested')
     write_json(root/'PRESCREEN_RESULT.json',result)
     (root/'STATUS').write_text('REVIEW_READY\n' if passed else 'PERFORMANCE_FAILED\n')
-    if comparison:
-        previous=read_json(Path(comparison)/'PRESCREEN_RESULT.json')
-        if previous['contract_hash']!=c['contract_hash']:raise ValueError('cannot compare different workload contracts')
-        before=pd.read_parquet(Path(comparison)/'output'/('day='+day)/'factor_diagnostics.parquet')
-        pd.testing.assert_frame_equal(factors,before,check_exact=False,atol=1e-12,rtol=1e-12)
-        write_json(root/'iteration_comparison.json',dict(comparison_type='equivalent_business_revision_comparison',
-            before_revision=previous['business_revision'],after_revision=manifest['revision'],contract_hash=c['contract_hash'],
-            before_seconds=previous['full_day_wall_seconds'],after_seconds=elapsed,all_factor_values_equal=True,
-            input_identity=manifest['input_identity']['input_identity']))
+    if comparison_record is not None:write_json(root/'iteration_comparison.json',comparison_record)
     return result
 
 

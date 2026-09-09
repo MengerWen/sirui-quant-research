@@ -20,6 +20,11 @@ test ! -e "$root"
 test ! -e "$scratch"
 mkdir -p "$root" "$scratch"
 hot=$(mktemp -d "/tmp/sirui-mechanical-cancel-$run_id-XXXXXXXX")
+numba_cache="/tmp/sirui-mechanical-cancel-numba-$revision"
+mkdir -p "$numba_cache"
+test "$(stat -c %u "$numba_cache")" = "$(id -u)"
+chmod 700 "$numba_cache"
+printf '{"path":"%s","revision":"%s","files_before":%s,"business_results_reused":false}\n' "$numba_cache" "$revision" "$(find "$numba_cache" -maxdepth 1 -type f | wc -l)" > "$root/numba_cache_identity.json"
 findmnt -T "$hot" > "$root/hot_filesystem.txt"
 findmnt -T "$root" > "$root/output_filesystem.txt"
 df -h "$hot" "$root" > "$root/free_space.txt"
@@ -38,8 +43,8 @@ set -euo pipefail
 cd /home/wangly/src/sirui-quant-research
 source scripts/server-env.sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
-export SIRUI_GUARD_RUNTIME_ROOT="$hot/guard-runtime" NUMBA_CACHE_DIR="$hot/numba-cache" TMPDIR="$hot/tmp"
-mkdir -p "$hot/tmp" "$hot/numba-cache"
+export SIRUI_GUARD_RUNTIME_ROOT="$hot/guard-runtime" NUMBA_CACHE_DIR="$numba_cache" TMPDIR="$hot/tmp"
+mkdir -p "$hot/tmp"
 test "\$(git rev-parse HEAD)" = "$revision"
 test -z "\$(git status --porcelain=v1)"
 launcher_start=\$(date +%s%N)

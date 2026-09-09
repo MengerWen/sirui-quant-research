@@ -167,7 +167,14 @@ def anchor_geometry():
 def anchor_statistics(hist):
     hist = np.atleast_2d(hist)
     cm, bm, metadata = anchor_geometry()
-    c, b = hist @ cm.T, hist @ bm.T
+    prefix=np.pad(np.cumsum(hist,axis=1),((0,0),(1,0)))
+    anchors=np.repeat(np.asarray(ANCHORS_MS),2)
+    half=np.tile(HALFWIDTHS_MS,len(ANCHORS_MS))
+    def integral(lo,hi):
+        return prefix[:,np.clip((hi-1000)//10,0,900)]-prefix[:,np.clip((lo-1000)//10,0,900)]
+    c=integral(anchors-half,anchors+half)
+    b=integral(anchors-100,anchors-50)+integral(anchors+50,anchors+100)
+    c=c.astype(float);b=b.astype(float)
     wc, wb = cm.sum(axis=1) * 10, bm.sum(axis=1) * 10
     excess = c - b * wc / wb
     height=1000*(c/wc-b/wb)
@@ -223,15 +230,19 @@ def descriptors(hist, norders, squares, powers):
 
 def time_descriptors(block_hist, layout, weights):
     results=[]
-    _,_,meta=anchor_geometry()
+    stats,meta=anchor_statistics(block_hist)
+    totals=block_hist.sum(axis=1)
+    wc=np.asarray([m['center_width_ms'] for m in meta])
+    wb=np.asarray([m['background_width_ms'] for m in meta])
+    areas=[]
+    for layer in (0,1):
+        mask=layout[:,2]==layer
+        center=weights[:,mask]@stats['center_count'][mask]
+        background=weights[:,mask]@stats['background_count'][mask]
+        areas.append(ratio(center-background*wc/wb,(weights[:,mask]@totals[mask])[:,None]))
     for kind in ('integer','half_integer'):
         selected=[i for i,m in enumerate(meta) if m['kind']==kind and not m['boundary']]
-        levels=[]
-        for layer in (0,1):
-            mask=layout[:,2]==layer
-            hist=weights[:,mask]@block_hist[mask]
-            stats,_=anchor_statistics(hist)
-            levels.append(stats['excess_area'][:,selected].mean(axis=1))
+        levels=[a[:,selected].mean(axis=1) for a in areas]
         results.extend((levels[0],levels[1],levels[1]-levels[0]))
     return np.column_stack(results)
 
@@ -241,6 +252,10 @@ def measure_orders(orders, *, code, repeats=128, seed=20260909):
     for seconds in (5, 10, 20):
         block = compact_blocks(orders, seconds)
         weights, singleton = draw_weights(code, seconds, repeats=repeats, seed=seed)
+        # IEEE float64 对该范围内的非负整数加权计数精确，矩阵运算可使用 BLAS。
+        if len(orders.event_order)*len(weights[0])>=2**53 or len(orders.submit_ms)*len(weights[0])>=2**26:
+            raise ValueError('weighted count exceeds exact numeric representation')
+        weights=weights.astype(np.float64)
         blocks[seconds] = block
         for direction in DIRECTIONS:
             selected = [0, 1] if direction == 'total' else [0 if direction == 'buy' else 1]
@@ -248,7 +263,7 @@ def measure_orders(orders, *, code, repeats=128, seed=20260909):
             count = block['count'][selected].sum(axis=0)
             square = block['self_count'][selected].sum(axis=0)
             power = {p: v[selected].sum(axis=0) for p, v in block['self_power'].items()}
-            boot_h = weights @ h
+            boot_h = weights @ h.astype(np.float64)
             samples[(seconds, direction)] = descriptors(boot_h, weights @ count,
                 weights @ square, {p: weights @ v for p, v in power.items()})
             samples[(seconds,direction)][:,-6:]=time_descriptors(h,block['layout'],weights)

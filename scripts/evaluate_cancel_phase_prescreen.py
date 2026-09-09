@@ -77,10 +77,12 @@ def evaluate_day(factors, markets, labels, *, minimum=30):
     merged=factors.merge(markets,on=['date','code'],validate='many_to_one').merge(labels[list(required)],on=['date','code'],validate='many_to_one')
     result=[]
     for direction, frame in merged.groupby('direction',sort=False):
+        day=frame.date.iloc[0]
         r=frame[LABEL].to_numpy(float); yvalid=np.isfinite(r)
         center=float(r[yvalid].mean()) if yvalid.any() else np.nan
         frame=frame.assign(log_orders=np.log1p(frame.eligible_orders))
         controls=frame[list(CONTROLS)].to_numpy(float)
+        designs={}
         strata={'all':np.zeros(len(frame),int),'rv_tercile':groups(frame.rv,3),
                 'activity_tercile':groups(frame.eligible_orders,3),
                 'price_direction':np.where(np.isfinite(frame.price_direction),frame.price_direction+1,-1).astype(int),
@@ -88,16 +90,19 @@ def evaluate_day(factors, markets, labels, *, minimum=30):
         for name in descriptor_names():
             s=frame[name].to_numpy(float)
             common=np.isfinite(s)&yvalid&np.isfinite(controls).all(axis=1)
-            q,keep=rank_design(controls[common]) if common.sum()>=minimum else (None,[])
+            key=common.tobytes()
+            if key not in designs:designs[key]=rank_design(controls[common]) if common.sum()>=minimum else (None,[])
+            q,keep=designs[key]
+            paired=np.isfinite(s)&yvalid
+            paired_rank=rankdata(s[paired])
             for target,y in (('return',r),('absolute_return',abs(r)),('demeaned_absolute_return',abs(r-center))):
-                paired=np.isfinite(s)&np.isfinite(y)
                 raw=corr(s[paired],y[paired]) if paired.sum()>=minimum else np.nan
-                spearman=corr(rankdata(s[paired]),rankdata(y[paired])) if paired.sum()>=minimum else np.nan
+                spearman=corr(paired_rank,rankdata(y[paired])) if paired.sum()>=minimum else np.nan
                 same,partial=np.nan,np.nan
                 if q is not None:
                     sr,yr=rankdata(s[common]),rankdata(y[common])
                     same=corr(sr,yr); partial=corr(sr-q@(q.T@sr),yr-q@(q.T@yr))
-                result.append(dict(date=frame.date.iloc[0],direction=direction,descriptor=name,
+                result.append(dict(date=day,direction=direction,descriptor=name,
                     analysis='correlation',target=target,stratum='all',stratum_group=-1,peak_group=-1,
                     universe_count=len(frame),count=int(paired.sum()),common_count=int(common.sum()),
                     common_sample_loss=int(paired.sum()-common.sum()),pearson=raw,spearman=spearman,
@@ -111,7 +116,7 @@ def evaluate_day(factors, markets, labels, *, minimum=30):
                     for group in range(5):
                         take=(bins==group)&yvalid
                         stats=decomposition(r[take],minimum)
-                        result.append(dict(date=frame.date.iloc[0],direction=direction,descriptor=name,
+                        result.append(dict(date=day,direction=direction,descriptor=name,
                             analysis='conditional_groups',target='return',stratum=stratum,stratum_group=level,
                             peak_group=group+1,universe_count=int(in_level.sum()),
                             factor_valid_count=int(np.count_nonzero(in_level&np.isfinite(s))),
@@ -133,13 +138,12 @@ def summarize_uncertainty(points, draws, *, estimable):
         if common.any():
             ranks[common]=(rankdata(x[common],axis=0,method='average')-.5)/common.sum()
             baseline[common]=(rankdata(point[common])-.5)/common.sum()
-        import warnings
-        with warnings.catch_warnings():
-            warnings.simplefilter('ignore', RuntimeWarning)
-            bounds=np.nanquantile(x,[.025,.975],axis=1)
-            rbounds=np.nanquantile(ranks,[.025,.975],axis=1)
-            errors=np.nanstd(x,axis=1,ddof=1)
+        bounds=row_quantiles(x)
+        rbounds=row_quantiles(ranks)
         valid_count=np.isfinite(x).sum(axis=1)
+        means=np.divide(np.nansum(x,axis=1),valid_count,out=np.full(nstocks,np.nan),where=valid_count>0)
+        squared=np.nansum((x-means[:,None])**2,axis=1)
+        errors=np.sqrt(np.divide(squared,valid_count-1,out=np.full(nstocks,np.nan),where=valid_count>1))
         enough=valid_count>=2
         errors[~enough]=np.nan; bounds[:,~enough]=np.nan
         item=dict(stock_index=np.arange(nstocks),descriptor=name,valid_repeats=valid_count,
@@ -154,6 +158,22 @@ def summarize_uncertainty(points, draws, *, estimable):
         item['migration_probability']=np.where(common,(bins!=base_bins[:,None]).mean(axis=1),np.nan)
         rows.append(pd.DataFrame(item))
     return pd.concat(rows,ignore_index=True)
+
+
+def row_quantiles(values,quantiles=(.025,.975)):
+    """与 NumPy linear nanquantile 相同的排序和插值，避免逐行 Python 调用。"""
+    values=np.asarray(values,float)
+    ordered=np.sort(values,axis=1)
+    count=np.isfinite(values).sum(axis=1)
+    position=np.maximum(count-1,0)[None,:]*np.asarray(quantiles)[:,None]
+    lo=np.floor(position).astype(np.int64);hi=np.ceil(position).astype(np.int64)
+    index=np.arange(len(values))[None,:]
+    lower,upper=ordered[index,lo],ordered[index,hi]
+    weight=position-lo
+    # NumPy 在高权重侧从上端插值，保持末位舍入行为。
+    result=np.where(weight>=.5,upper-(upper-lower)*(1-weight),lower+(upper-lower)*weight)
+    result[:,count==0]=np.nan
+    return result
 
 
 
