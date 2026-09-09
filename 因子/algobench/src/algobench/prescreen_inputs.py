@@ -180,4 +180,3 @@ def _canonical_prescreen_channel_block(
         window_spec=window_spec,
         event_arrays=event_arrays,
     )
-
