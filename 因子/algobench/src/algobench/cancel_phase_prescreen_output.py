@@ -3,6 +3,7 @@ from functools import lru_cache
 from pathlib import Path
 import hashlib
 import shutil
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 WRITTEN_HASHES={}
@@ -25,13 +26,16 @@ class Publication:
         if path in self.pending:return
         destination=self.destination/relative
         destination.parent.mkdir(parents=True,exist_ok=True)
-        self.pending[path]=self.pool.submit(shutil.copyfile,path,destination)
+        def copy():
+            started=time.perf_counter();shutil.copyfile(path,destination)
+            return dict(path=str(relative),bytes=path.stat().st_size,seconds=time.perf_counter()-started)
+        self.pending[path]=self.pool.submit(copy)
 
     def finish(self):
         try:
             for path in self.staging.rglob('*'):
                 if path.is_file():self.submit(path)
-            for future in self.pending.values():future.result()
+            return [future.result() for future in self.pending.values()]
         finally:self.pool.shutdown(wait=True)
 
 
@@ -45,8 +49,12 @@ def start_publication(staging,destination):
 def end_publication():
     global _PUBLICATION
     if _PUBLICATION is not None:
-        try:_PUBLICATION.finish()
+        try:return _PUBLICATION.finish()
         finally:_PUBLICATION=None
+
+
+def publish_closed_file(path):
+    if _PUBLICATION is not None:_PUBLICATION.submit(path)
 
 
 @lru_cache(maxsize=2)

@@ -221,7 +221,7 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
         summary['support_layer']=np.asarray(['n<20','20<=n<100','n>=100'])[summary.pop('support_index').to_numpy()]
         summary['direction']=direction;summary['block_seconds']=seconds
         return table,summary
-    tasks=[(direction,seconds,lo,min(lo+53,len(names))) for direction in DIRECTIONS for seconds in c['block_seconds'] for lo in range(0,len(names),53)]
+    tasks=[(direction,seconds,lo,min(lo+16,len(names))) for direction in DIRECTIONS for seconds in c['block_seconds'] for lo in range(0,len(names),16)]
     def timed(function,*args,**kwargs):
         started=time.perf_counter();value=function(*args,**kwargs)
         return value,time.perf_counter()-started
@@ -232,7 +232,6 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
     def peaks_to_disk():persist_parquet(peak_frame(results),output/'peak_statistics.parquet')
     context=multiprocessing.get_context('forkserver' if os.name=='posix' else 'spawn')
     with ThreadPoolExecutor(max_workers=12) as pool,ProcessPoolExecutor(max_workers=1,mp_context=context) as return_pool:
-        uncertainty_futures=[pool.submit(timed,reduce_uncertainty,task) for task in tasks]
         blocks_future=pool.submit(timed,write_blocks,results,output/'age_block_statistics.parquet')
         peaks_future=pool.submit(timed,peaks_to_disk)
         for r in results:
@@ -250,13 +249,15 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
                     'last10s_order_fraction':r['time_comparison'][direction,'last10s']['eligible_orders']/norders if norders else np.nan})
         factor_frame=pd.DataFrame(factors);market_frame=pd.DataFrame(markets)
         return_calculation=return_pool.submit(compute_return_diagnostics,factor_frame.drop(columns=['age_histogram']),market_frame.drop(columns=['quote_mid_grid','quote_valid_grid']),labels,c['minimum_cell_count'])
+        post_future=pool.submit(timed,post_materialize,factor_frame) if post_materialize is not None else None
+        render_future=pool.submit(timed,render_daily_evidence,results,factor_frame,None,output)
+        uncertainty_futures=[pool.submit(timed,reduce_uncertainty,task) for task in tasks]
         def return_tables():
             table,compute_seconds=return_calculation.result()
             persist_parquet(table,output/'return_diagnostics.parquet')
             persist_parquet(labels,output/'evaluation_labels.parquet')
             return table
         return_future=pool.submit(timed,return_tables)
-        post_future=pool.submit(timed,post_materialize,factor_frame) if post_materialize is not None else None
         persist_parquet(factor_frame,output/'factor_diagnostics.parquet')
         persist_parquet(market_frame,output/'market_states.parquet')
         mark('point_and_market_tables')
@@ -264,9 +265,8 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
         uncertainty=pa.concat_tables([v[0] for v in reduced])
         support_summary=pd.concat([v[1] for v in reduced],ignore_index=True)
         uncertainty_write=pool.submit(timed,persist_parquet,uncertainty,output/'uncertainty.parquet')
-        render_start=time.perf_counter()
-        render_daily_evidence(results,factor_frame,None,output,support_summary=support_summary)
-        if stage_sink is not None:stage_sink('plots_correlations_support',time.perf_counter()-render_start)
+        persist_parquet(support_summary,output/'support_diagnostics.parquet')
+        collect(render_future,'plots_correlations')
         collect(uncertainty_write,'uncertainty_write')
         if post_future is not None:collect(post_future,'baseline_and_references')
         collect(blocks_future,'block_statistics_table');collect(peaks_future,'peak_statistics_table')
@@ -309,9 +309,12 @@ def render_daily_evidence(results,factors,uncertainty,output,*,support_summary=N
             x=50+(age-1)*120
             lines.append(f'<text x="{x}" y="{320+panel*330}">{age}s</text>')
     lines.append('</svg>');(output/'peak_shapes.svg').write_text('\n'.join(lines),encoding='utf-8')
+    from algobench.cancel_phase_prescreen_output import publish_closed_file
+    publish_closed_file(output/'peak_shapes.svg')
     if support_summary is not None:
         persist_parquet(support_summary,output/'support_diagnostics.parquet')
         return
+    if uncertainty is None:return
     merged=uncertainty.merge(factors[['date','code','direction','support_layer']],on=['date','code','direction'],validate='many_to_one')
     merged['factor_group']=np.where(merged.point_rank.notna(),np.minimum(4,np.floor(merged.point_rank.fillna(-1)*5))+1,-1)
     summary=merged.groupby(['direction','descriptor','block_seconds','support_layer','factor_group'],observed=True,dropna=False).agg(
@@ -356,7 +359,7 @@ def compare_baseline(factors,c,day):
 
 def save_references(results,output):
     import numpy as np
-    from algobench.cancel_phase_prescreen_output import sample_values
+    from algobench.cancel_phase_prescreen_output import sample_values,publish_closed_file,persist_parquet
     counts=np.array([r['histograms']['total'].sum() for r in results])
     positive=np.flatnonzero(counts>0)
     selected={int(np.argmax([r['raw_events'] for r in results])),int(np.argmax(counts))}
@@ -367,7 +370,8 @@ def save_references(results,output):
         arrays={name:getattr(orders,name) for name in ('submit_ms','side','lag_ms','event_order')}
         arrays.update({f'draws_{seconds}_{direction}':sample_values(r,seconds,direction) for seconds in (5,10,20) for direction in ('total','buy','sell')})
         np.savez_compressed(root/(r['code']+'.npz'),**arrays)
-        r['market_reference'].to_parquet(root/(r['code']+'-book.parquet'),index=False)
+        publish_closed_file(root/(r['code']+'.npz'))
+        persist_parquet(r['market_reference'],root/(r['code']+'-book.parquet'))
     return [results[i]['code'] for i in sorted(selected)]
 
 
@@ -491,12 +495,12 @@ def business_day(args,c,identity):
     try:
         factors,markets,diagnostics=materialize_day(results,labels,staging,c,stage_sink=daily_stage,post_materialize=finish_business_checks)
     finally:
-        publish_wait=time.perf_counter();end_publication()
+        publish_wait=time.perf_counter();publication_files=end_publication()
         daily_stages['persistent_publication_wait']=time.perf_counter()-publish_wait
     correct=post_results['correct'];selected=post_results['selected']
     publication_wall=time.perf_counter()-started
     profile=dict(date=args.date,contract_hash=c['contract_hash'],source_and_compute_wall_seconds=compute_wall,
-        daily_stage_seconds=daily_stages,evaluation_import_seconds=evaluation_import_seconds,evaluation_import_wait_seconds=evaluation_import_wait_seconds,
+        daily_stage_seconds=daily_stages,publication_files=publication_files,evaluation_import_seconds=evaluation_import_seconds,evaluation_import_wait_seconds=evaluation_import_wait_seconds,
         diagnostics_validation_and_write_wall_seconds=publication_wall,source=telemetry,
         clean_order_projection_stocks=sum(r['clean_order_projection'] for r in results),
         shared_startup=next((r['startup_profile'] for r in results if r['startup_profile']),{}),

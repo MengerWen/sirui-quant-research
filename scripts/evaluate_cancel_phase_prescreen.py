@@ -200,13 +200,7 @@ def row_quantiles(values,quantiles=(.025,.975)):
     """与 NumPy linear nanquantile 相同的排序和插值，避免逐行 Python 调用。"""
     values=np.asarray(values,float)
     count=np.isfinite(values).sum(axis=1)
-    complete=count==values.shape[1]
-    ordered=np.empty_like(values)
-    if complete.any():
-        positions=(values.shape[1]-1)*np.asarray(quantiles)
-        kth=np.unique(np.r_[np.floor(positions),np.ceil(positions)]).astype(int)
-        ordered[complete]=np.partition(values[complete],kth,axis=1)
-    if (~complete).any():ordered[~complete]=np.sort(values[~complete],axis=1)
+    ordered=np.sort(values,axis=1)
     position=np.maximum(count-1,0)[None,:]*np.asarray(quantiles)[:,None]
     lo=np.floor(position).astype(np.int64);hi=np.ceil(position).astype(np.int64)
     index=np.arange(len(values))[None,:]
