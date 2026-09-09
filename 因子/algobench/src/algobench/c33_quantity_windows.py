@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 from numba import njit
+from .c33_recurrence import record_anchor_amounts
 
 
 def quantity_window_layout(times, stocks, quantities, sides, *, groups=None, time_unit_ns=1):
@@ -29,12 +30,20 @@ def quantity_window_layout(times, stocks, quantities, sides, *, groups=None, tim
 
 
 @njit(cache=True, nogil=True)
-def quantity_window_stream(times, stocks, quantities, sides, order, bins, quantity_count,
+def quantity_window_stream(times, stocks, quantities, sides, order, bins, amounts, quantity_count,
                               stock_count, bin_count, starts, quantity_groups, masks, partition, partitions, totals, buffer_rows=65536, time_unit_ns=1):
     n, ns = len(times), bins.shape[1]
     counts, lags, minutes, incidence, degree, states = totals
     relation_rows, gap_rows = [], []
+    amount_rows = []
     deltas = (20_000_000 // time_unit_ns, 100_000_000 // time_unit_ns, 1_000_000_000 // time_unit_ns)
+    begins, ends, seen = [np.empty(4, dtype=np.int64) for _ in range(3)]
+    left = np.empty((4, 3), dtype=np.int64)
+    zero_left = np.empty(4, dtype=np.int64)
+    recurrence = np.empty((3, 3, 8 + 2 * ns), dtype=np.int64)
+    profiles = np.empty((3, 3, 6), dtype=np.float64)
+    pair_counts = np.empty(3, dtype=np.int64)
+    gaps = dict()
     for qgroup in range(len(quantity_groups) - 1):
         for ga in range(quantity_groups[qgroup], quantity_groups[qgroup + 1]):
             first_a = order[starts[ga, 0]]
@@ -56,18 +65,22 @@ def quantity_window_stream(times, stocks, quantities, sides, order, bins, quanti
                 if not possible:
                     continue
                 stock_b = stocks[order[starts[gb, 0]]]
-                sequences = [order[starts[ga, 0]:starts[ga, 1]], order[starts[ga, 1]:starts[ga, 2]],
-                             order[starts[gb, 0]:starts[gb, 1]], order[starts[gb, 1]:starts[gb, 2]]]
-                seen = np.zeros(4, dtype=np.int64)
-                left = np.zeros((4, 3), dtype=np.int64)
-                zero_left = np.zeros(4, dtype=np.int64)
-                recurrence = np.zeros((3, 3, 8), dtype=np.int64)
-                gaps = dict()
+                for source in range(4):
+                    group, side = (ga if source < 2 else gb), source % 2
+                    begins[source], ends[source] = starts[group, side], starts[group, side + 1]
+                    seen[source] = zero_left[source] = begins[source]
+                    for w in range(3):
+                        left[source, w] = begins[source]
+                recurrence.fill(0)
+                profiles.fill(0)
+                profiles[:, :, 0] = profiles[:, :, 3] = np.inf
+                profiles[:, :, 1] = profiles[:, :, 4] = -np.inf
+                gaps.clear()
                 while True:
                     selected, i = -1, -1
                     for source in range(4):
-                        if seen[source] < len(sequences[source]):
-                            candidate = sequences[source][seen[source]]
+                        if seen[source] < ends[source]:
+                            candidate = order[seen[source]]
                             if i < 0 or times[candidate] < times[i] or (times[candidate] == times[i] and candidate < i):
                                 selected, i = source, candidate
                     if selected < 0:
@@ -76,14 +89,12 @@ def quantity_window_stream(times, stocks, quantities, sides, order, bins, quanti
                     minute = times[i] // (60_000_000_000 // time_unit_ns)
                     for other_side in range(2):
                         target = other_stock + other_side
-                        seq = sequences[target]
                         direction = other_side if selected % 2 == other_side else 2
-                        while zero_left[target] < seen[target] and times[seq[zero_left[target]]] < times[i]:
+                        while zero_left[target] < seen[target] and times[order[zero_left[target]]] < times[i]:
                             zero_left[target] += 1
                         zero = seen[target] - zero_left[target]
-                        pair_counts = np.zeros(3, dtype=np.int64)
                         for w in range(3):
-                            while left[target, w] < seen[target] and times[seq[left[target, w]]] < times[i] - deltas[w]:
+                            while left[target, w] < seen[target] and times[order[left[target, w]]] < times[i] - deltas[w]:
                                 left[target, w] += 1
                             pairs = seen[target] - left[target, w]
                             pair_counts[w] = pairs
@@ -105,10 +116,16 @@ def quantity_window_stream(times, stocks, quantities, sides, order, bins, quanti
                                 value[1] += 1
                                 value[2] = times[i]
                                 value[3] = 0
-                                first = seq[left[target, w]]
+                                first = order[left[target, w]]
                                 a, b = (i, first) if selected < 2 else (first, i)
                                 for state in range(ns):
                                     states[1, w, direction, state, bins[a, state], bins[b, state]] += 1
+                                    if value[1] > 1:
+                                        states[3, w, direction, state, bins[a, state], bins[b, state]] += 1
+                                        states[2, w, direction, state, bins[a, state], bins[b, state]] += int(
+                                            value[8 + 2 * state] != bins[a, state] or value[9 + 2 * state] != bins[b, state])
+                                    value[8 + 2 * state], value[9 + 2 * state] = bins[a, state], bins[b, state]
+                                record_anchor_amounts(profiles[direction, w], amounts, a, b)
                             value[0] += pairs
                             value[3] += pairs
                             value[4] = max(value[4], value[3])
@@ -129,26 +146,32 @@ def quantity_window_stream(times, stocks, quantities, sides, order, bins, quanti
                             incidence[stock_b, d, w] += v[0]
                             relation_rows.append((quantity, stock_a, stock_b, d, w,
                                 v[0], v[1], v[2], v[3], v[4], v[5], v[6], v[7]))
+                            p = profiles[d, w]
+                            amount_rows.append((p[0], p[1], p[2], p[3], p[4], p[5]))
                 for key, number in gaps.items():
                     gap_rows.append((quantity, stock_a, stock_b, key[0], key[1], key[2], number))
                 if len(relation_rows) >= buffer_rows or len(gap_rows) >= buffer_rows:
-                    yield _pack_rows(relation_rows, gap_rows)
+                    yield _pack_rows(relation_rows, gap_rows, amount_rows)
                     relation_rows.clear()
                     gap_rows.clear()
-    yield _pack_rows(relation_rows, gap_rows)
+                    amount_rows.clear()
+    yield _pack_rows(relation_rows, gap_rows, amount_rows)
 
 
 @njit(cache=True, nogil=True)
-def _pack_rows(relation_rows, gap_rows):
+def _pack_rows(relation_rows, gap_rows, amount_rows):
     r = np.empty((len(relation_rows), 13), dtype=np.int64)
     g = np.empty((len(gap_rows), 7), dtype=np.int64)
+    profiles = np.empty((len(relation_rows), 6), dtype=np.float64)
     for row in range(len(relation_rows)):
         for col in range(13):
             r[row, col] = relation_rows[row][col]
+        for col in range(6):
+            profiles[row, col] = amount_rows[row][col]
     for row in range(len(gap_rows)):
         for col in range(7):
             g[row, col] = gap_rows[row][col]
-    return r, g
+    return r, g, profiles
 
 
 def quantity_totals(n, quantity_count, stock_count, state_count, bin_count):
@@ -157,4 +180,4 @@ def quantity_totals(n, quantity_count, stock_count, state_count, bin_count):
         np.zeros((quantity_count, 3, 3, 5), dtype=np.int64),
         np.zeros((stock_count, 3, 3), dtype=np.int64),
         np.zeros((3, 3, 0), dtype=np.int32),
-        np.zeros((2, 3, 3, state_count, bin_count, bin_count), dtype=np.int64))
+        np.zeros((4, 3, 3, state_count, bin_count, bin_count), dtype=np.int64))

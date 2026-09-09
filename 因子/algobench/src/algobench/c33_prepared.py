@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import cached_property
 import numpy as np
 import pandas as pd
 from .c33_contract import validate_orders
@@ -27,6 +28,11 @@ class PreparedC33:
     bins: np.ndarray
     pair_groups: PairGroups
     time_unit_ns: int
+
+    @cached_property
+    def amounts(self):
+        from .c33_recurrence import amount_coordinates
+        return amount_coordinates(self.frame)
 
 
 def prepare_c33(orders, *, validated=False):

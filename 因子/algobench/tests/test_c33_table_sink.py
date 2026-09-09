@@ -96,7 +96,7 @@ def test_concurrent_shards_preserve_nested_nulls_and_one_typed_empty_dataset(tmp
 
 
 def test_rotated_parts_are_readable_before_the_producer_finishes(tmp_path):
-    sink = C33TableSink(tmp_path, row_group_size=3)
+    sink = C33TableSink(tmp_path, row_group_size=3, part_bytes=1)
     sink('support', pd.DataFrame({'value': [1, 2, 3]}))
     pd.testing.assert_frame_equal(pd.read_parquet(tmp_path / 'support.parquet'), pd.DataFrame({'value': [1, 2, 3]}))
     sink('support', pd.DataFrame({'value': [4, 5, 6]}))

@@ -66,12 +66,16 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Lock, RLock, get_ident
 from time import monotonic
 
+T_MEASURES = ('relation_count', 'pair_count', 'amount_limit_profiled_relations', 'amount_limit_changed_relations',
+              'amount_mid_profiled_relations', 'amount_mid_changed_relations')
 
 class _C33Shard:
-    def __init__(self, root, shard_id, *, row_group_size=131072):
+    def __init__(self, root, shard_id, *, row_group_size=131072, part_bytes=64 * 1024**2):
         self.root, self.row_group_size = Path(root), row_group_size
         self.shard_id = shard_id
+        self.part_bytes = part_bytes
         self.schemas, self.receipts, self.files = {}, defaultdict(list), defaultdict(list)
+        self.buffers, self.writers, self.part_receipts, self.directories = {}, {}, defaultdict(list), {}
         self.empty_frames = {}
         self.lock, self.closed = RLock(), set()
         self.pending_tables = defaultdict(list)
@@ -80,8 +84,10 @@ class _C33Shard:
         self.display_parts = defaultdict(list)
 
     def _path(self, name, part):
-        directory = self.root / f'{name}.parquet'
-        directory.mkdir(parents=True, exist_ok=True)
+        if name not in self.directories:
+            self.directories[name] = self.root / f'{name}.parquet'
+            self.directories[name].mkdir(parents=True, exist_ok=True)
+        directory = self.directories[name]
         return directory / f'part-{self.shard_id:05d}-{part:06d}.parquet'
 
     def __call__(self, name, frame):
@@ -118,39 +124,56 @@ class _C33Shard:
         if not self.pending_tables[name]:
             return
         table = pa.concat_tables(self.pending_tables[name])
-        output = pa.BufferOutputStream()
-        writer = pq.ParquetWriter(output, self.schemas[name], compression='zstd', compression_level=1, use_dictionary=True)
-        path = self._path(name, len(self.files[name]))
-        receipts = []
+        if name not in self.writers:
+            self.buffers[name] = pa.BufferOutputStream()
+            self.writers[name] = pq.ParquetWriter(self.buffers[name], self.schemas[name], compression='zstd', compression_level=1, use_dictionary=True)
+        output, writer, receipts = self.buffers[name], self.writers[name], self.part_receipts[name]
         for start in range(0, len(table), self.row_group_size):
             batch = table.slice(start, self.row_group_size)
-            receipts.append({'part': path.name, 'rows': len(batch), 'value_sha256': value_digest(batch)})
+            receipts.append({'rows': len(batch), 'value_sha256': value_digest(batch)})
             writer.write_table(batch, row_group_size=self.row_group_size)
-        writer.close()
-        path.write_bytes(memoryview(output.getvalue()))
-        self.receipts[name].extend(receipts)
-        self.files[name].append((path, receipts))
         self.pending_tables[name].clear()
         self.pending_rows[name] = self.pending_bytes[name] = 0
+        if output.tell() >= self.part_bytes:
+            self._commit_part(name)
+
+    def _commit_part(self, name):
+        if name not in self.writers:
+            return
+        self.writers.pop(name).close()
+        path = self._path(name, len(self.files[name]))
+        path.write_bytes(memoryview(self.buffers.pop(name).getvalue()))
+        receipts = [dict(row, part=path.name) for row in self.part_receipts.pop(name)]
+        self.receipts[name].extend(receipts)
+        self.files[name].append((path, receipts))
 
     def finish_table(self, name):
         with self.lock:
             if name in self.schemas:
                 self._flush(name)
+                self._commit_part(name)
                 self.closed.add(name)
 
     def _display(self, name, frame):
         if name == 'pair_recurrence':
             keys = ['mechanism', 'scale_definition', 'scale_tolerance_bps', 'time_tolerance_ms', 'side_relation', 'occurrence_count']
+            frame = frame.copy(deep=False)
+            for coordinate in ('amount_limit', 'amount_mid'):
+                count = f'valid_anchor_{coordinate}_count'
+                profiled = frame[count].ge(2) if count in frame else pd.Series(False, index=frame.index)
+                frame[f'{coordinate}_profiled_relations'] = profiled
+                frame[f'{coordinate}_changed_relations'] = profiled & frame[f'min_anchor_{coordinate}_ratio'].ne(
+                    frame[f'max_anchor_{coordinate}_ratio']) if count in frame else False
             self.display_parts['T'].append(frame.groupby(keys, as_index=False, observed=True).agg(
-                relation_count=('pair_count', 'size'), pair_count=('pair_count', 'sum')))
+                relation_count=('pair_count', 'size'), pair_count=('pair_count', 'sum'),
+                **{column: (column, 'sum') for column in T_MEASURES[2:]}))
         elif name == 'repeated_scale_ratios':
             keys = ['time_tolerance_ms', 'grid_offset_ms', 'scale_definition']
             self.display_parts['W'].append(frame.groupby(keys, as_index=False, observed=True).agg(
                 observations=('observation_count', 'sum'), validated_observations=('prior_count', 'sum'),
                 relation_change_sum=('relative_change_from_prior', 'sum'), relation_change_count=('relative_change_from_prior', 'count')))
-        elif name in ('qty_pairs_exact', 'liquidity_response', 'scale_pair_distances', 'state_stratification'):
-            module = dict(qty_pairs_exact='Q', liquidity_response='L', scale_pair_distances='A', state_stratification='R')[name]
+        elif name in ('qty_pairs_exact', 'liquidity_response', 'scale_pair_distances', 'state_stratification', 'recurrence_state_changes'):
+            module = dict(qty_pairs_exact='Q', liquidity_response='L', scale_pair_distances='A', state_stratification='R', recurrence_state_changes='R')[name]
             self.display_parts[module].append(frame.copy(deep=False))
 
     def compact_displays(self):
@@ -158,7 +181,7 @@ class _C33Shard:
             parts = self.display_parts[module]
             if len(parts) > 32:
                 frame = pd.concat(parts, ignore_index=True)
-                measures = ('relation_count', 'pair_count') if module == 'T' else (
+                measures = T_MEASURES if module == 'T' else (
                     'observations', 'validated_observations', 'relation_change_sum', 'relation_change_count')
                 keys = [name for name in frame if name not in measures]
                 self.display_parts[module] = [frame.groupby(keys, as_index=False, observed=True).sum(numeric_only=True)]
@@ -193,7 +216,7 @@ class _C33Shard:
         for module, parts in self.display_parts.items():
             frame = pd.concat(parts, ignore_index=True)
             if module == 'T':
-                keys = [name for name in frame if name not in ('relation_count', 'pair_count')]
+                keys = [name for name in frame if name not in T_MEASURES]
                 frame = frame.groupby(keys, as_index=False, observed=True).sum(numeric_only=True)
             elif module == 'W':
                 keys = ['time_tolerance_ms', 'grid_offset_ms', 'scale_definition']
@@ -207,11 +230,12 @@ class _C33Shard:
 class C33TableSink:
     """Give each native producer its own bounded writer and verify every shard."""
 
-    def __init__(self, root, *, row_group_size=131072, on_progress=None, workers=16):
+    def __init__(self, root, *, row_group_size=131072, on_progress=None, workers=16, part_bytes=64 * 1024**2):
         self.root, self.row_group_size = Path(root), row_group_size
         self.root.mkdir(parents=True, exist_ok=True)
         self.on_progress, self.last_progress = on_progress, monotonic()
         self.workers = max(1, int(workers))
+        self.part_bytes = max(1, int(part_bytes))
         self.lock, self.closed = RLock(), set()
         self.progress_lock = Lock()
         self.shards = {}
@@ -227,7 +251,7 @@ class C33TableSink:
                 raise ValueError(f'cannot append to finalized table: {name}')
             thread = get_ident()
             if thread not in self.shards:
-                self.shards[thread] = _C33Shard(self.root, len(self.shards), row_group_size=self.row_group_size)
+                self.shards[thread] = _C33Shard(self.root, len(self.shards), row_group_size=self.row_group_size, part_bytes=self.part_bytes)
             shard = self.shards[thread]
         shard(name, frame)
         snapshot = None

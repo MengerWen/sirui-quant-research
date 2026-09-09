@@ -157,7 +157,8 @@ class RecurrenceAccumulator:
     """Sufficient statistics for one relation, in nondecreasing later-hit time."""
     __slots__ = ('delta', 'anchor', 'last_time', 'pairs', 'occurrences', 'mass',
                  'maximum_mass', 'minute_mask', 'gaps', 'state_counts', 'ratio_sum',
-                 'scale_sum', 'minimum_ratio', 'maximum_ratio', 'minimum_scale', 'maximum_scale')
+                 'scale_sum', 'minimum_ratio', 'maximum_ratio', 'minimum_scale', 'maximum_scale',
+                 'last_states', 'state_changes', 'state_comparisons', 'anchor_amount_profile')
 
     def __init__(self, delta):
         self.delta = delta
@@ -167,6 +168,8 @@ class RecurrenceAccumulator:
         self.ratio_sum = self.scale_sum = 0.
         self.minimum_ratio = self.minimum_scale = np.inf
         self.maximum_ratio = self.maximum_scale = -np.inf
+        self.last_states, self.state_changes, self.state_comparisons = {}, Counter(), Counter()
+        self.anchor_amount_profile = [np.inf, -np.inf, 0, np.inf, -np.inf, 0]
 
     def _finish_occurrence(self):
         if self.mass:
@@ -176,11 +179,23 @@ class RecurrenceAccumulator:
             self.minimum_scale = min(self.minimum_scale, self.scale_sum / self.mass)
             self.maximum_scale = max(self.maximum_scale, self.scale_sum / self.mass)
 
-    def add(self, later, *, ratio=1., scale=1., states=()):
+    def add(self, later, *, ratio=1., scale=1., states=(), amounts=()):
         if later < self.last_time:
             raise ValueError('recurrence hits must be ordered by later timestamp')
         if not self.occurrences or later - self.anchor > self.delta:
             self._finish_occurrence()
+            for state, left, right in states:
+                if state in self.last_states:
+                    key = (state, left, right)
+                    self.state_comparisons[key] += 1
+                    self.state_changes[key] += int(self.last_states[state] != (left, right))
+                self.last_states[state] = (left, right)
+            for coordinate, (a, b) in enumerate(amounts):
+                if np.isfinite(a) and np.isfinite(b) and a > 0 and b > 0:
+                    start, value = coordinate * 3, a / b
+                    self.anchor_amount_profile[start] = min(self.anchor_amount_profile[start], value)
+                    self.anchor_amount_profile[start + 1] = max(self.anchor_amount_profile[start + 1], value)
+                    self.anchor_amount_profile[start + 2] += 1
             if self.occurrences:
                 self.gaps[later - self.anchor] += 1
             self.anchor = later
@@ -199,6 +214,10 @@ class RecurrenceAccumulator:
         n = sum(self.gaps.values())
         return [self.pairs, self.occurrences, self.minute_mask.bit_count(), self.maximum_mass,
                 sum(gap * count for gap, count in self.gaps.items()) / n if n else np.nan]
+
+    def anchor_summary(self):
+        values = self.anchor_amount_profile
+        return [value if i % 3 == 2 or values[i // 3 * 3 + 2] else np.nan for i, value in enumerate(values)]
 
 
 def wave_membership(elapsed_ns, width_ms, offset_ms):
@@ -241,8 +260,11 @@ def _frame(rows, columns):
 
 
 def summarize_quantity_pairs(orders, config=None):
+    from .c33_recurrence import amount_coordinates, ANCHOR_AMOUNT_COLUMNS, STATE_CHANGE_COLUMNS
     config = config or C33Config()
     frame, quality = validate_orders(orders)
+    amounts = amount_coordinates(frame)
+    changes = []
     inventory = frame.groupby('qty').size().rename('order_count').reset_index()
     side = frame.side.to_numpy()
     qty = frame.qty.to_numpy(np.int64)
@@ -283,6 +305,7 @@ def summarize_quantity_pairs(orders, config=None):
                 if relation_key not in relations:
                     relations[relation_key] = RecurrenceAccumulator(delta * 1_000_000)
                 relations[relation_key].add(later, scale=float(qty[i]),
+                    amounts=zip(amounts[left], amounts[right]),
                     states=tuple((name, labels[left], labels[right]) for name, labels in state_values.items()))
                 for state, labels in state_values.items():
                     left, right = (i, j) if stock[i] < stock[j] else (j, i)
@@ -315,7 +338,10 @@ def summarize_quantity_pairs(orders, config=None):
                 grows.append([day, 'Q', 'qty', 0, delta, direction, sa, sb, q, interval, n])
             for (state, left, right), n in relation.state_counts.items():
                 tstates.append([day, 'Q', 'qty', 0, delta, direction, state, left, right, n])
-            rrows.append([day, 'Q', 'qty', 0, delta, direction, sa, sb, q, *relation.summary()])
+            for key, n in relation.state_comparisons.items():
+                changes.append([day, 'Q', 'qty', 0, delta, direction, *key, relation.state_changes[key], n])
+            rrows.append([day, 'Q', 'qty', 0, delta, direction, sa, sb, q, *relation.summary(),
+                          1., 1., float(q), float(q), *relation.anchor_summary()])
         for (direction, state, left, right), n in state_counts.items():
             srows.append([day, 'Q', 'qty', 0, delta, direction, state, left, right, n])
     return {
@@ -327,8 +353,11 @@ def summarize_quantity_pairs(orders, config=None):
         'pair_minutes': _frame(mrows, PAIR_KEYS + ['qty', 'minute', 'pair_count']),
         'order_pair_degree': _frame(hrows, ['date', 'time_tolerance_ms', 'side_relation', 'degree', 'order_count']),
         'pair_recurrence': _frame(rrows, PAIR_KEYS + ['stock_a', 'stock_b', 'qty', 'pair_count',
-                                  'occurrence_count', 'minute_count', 'max_occurrence_pairs', 'mean_gap_ns']),
+                                  'occurrence_count', 'minute_count', 'max_occurrence_pairs', 'mean_gap_ns',
+                                  'min_occurrence_qty_ratio', 'max_occurrence_qty_ratio', 'min_occurrence_scale', 'max_occurrence_scale',
+                                  *ANCHOR_AMOUNT_COLUMNS]),
         'quantity_state_stratification': _frame(srows, PAIR_KEYS + ['state', 'left_bin', 'right_bin', 'pair_count']),
         'recurrence_gaps': _frame(grows, PAIR_KEYS + ['stock_a', 'stock_b', 'qty', 'gap_ns', 'gap_count']),
         'quantity_recurrence_states': _frame(tstates, PAIR_KEYS + ['state', 'left_bin', 'right_bin', 'occurrence_count']),
+        'quantity_recurrence_changes': _frame(changes, PAIR_KEYS + STATE_CHANGE_COLUMNS),
     }

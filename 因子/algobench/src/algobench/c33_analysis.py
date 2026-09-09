@@ -63,6 +63,7 @@ def state_labels(frame):
 
 
 def continuous_relations(frame, config=None):
+    from .c33_recurrence import amount_coordinates, ANCHOR_AMOUNT_COLUMNS, STATE_CHANGE_COLUMNS
     config = config or C33Config()
     day = str(frame.date.iloc[0])[:10] if len(frame) else config.benchmark_date
     start = pd.Timestamp(day + ' 09:30').value
@@ -70,6 +71,7 @@ def continuous_relations(frame, config=None):
     stocks = frame.code.astype(str).to_numpy()
     side = frame.side.to_numpy()
     qty = frame.qty.to_numpy(np.int64)
+    amounts, changes = amount_coordinates(frame), []
     coordinates = [name for name in frame if name.startswith(('q_volume_', 'q_depth_', 'amount_'))]
     states = state_labels(frame)
     summary, recurrence, state_rows, distributions, gaps, tstates = [], [], [], [], [], []
@@ -118,6 +120,7 @@ def continuous_relations(frame, config=None):
                         if key not in relations:
                             relations[key] = RecurrenceAccumulator(delta * 1_000_000)
                         relations[key].add(later,
+                            amounts=zip(amounts[left], amounts[right]),
                             ratio=float(qty[left]) / float(qty[right]), scale=(x[i] + x[j]) / 2,
                             states=tuple((state, labels[left], labels[right]) for state, labels in states.items()))
                         for state, labels in states.items():
@@ -138,8 +141,11 @@ def continuous_relations(frame, config=None):
                     for (state, left, right), n in relation.state_counts.items():
                         tstates.append([day, mechanism, coordinate, tolerance, delta, direction, state, left, right, n])
                     base = relation.summary()
+                    for key, n in relation.state_comparisons.items():
+                        changes.append([day, mechanism, coordinate, tolerance, delta, direction, *key, relation.state_changes[key], n])
                     recurrence.append([day, mechanism, coordinate, tolerance, delta, direction, sa, sb, -1, *base,
-                                       relation.minimum_ratio, relation.maximum_ratio, relation.minimum_scale, relation.maximum_scale])
+                                       relation.minimum_ratio, relation.maximum_ratio, relation.minimum_scale, relation.maximum_scale,
+                                       *relation.anchor_summary()])
                 for (direction, state, left, right), n in strata.items():
                     state_rows.append([day, mechanism, coordinate, tolerance, delta, direction, state, left, right, n])
     return {
@@ -150,12 +156,13 @@ def continuous_relations(frame, config=None):
                 *[f'distance_bin_{k}' for k in range(5)]]),
         'continuous_recurrence': pd.DataFrame(recurrence, columns=PAIR_KEYS + ['stock_a', 'stock_b', 'qty',
                 'pair_count', 'occurrence_count', 'minute_count', 'max_occurrence_pairs', 'mean_gap_ns',
-                'min_occurrence_qty_ratio', 'max_occurrence_qty_ratio', 'min_occurrence_scale', 'max_occurrence_scale']),
+                'min_occurrence_qty_ratio', 'max_occurrence_qty_ratio', 'min_occurrence_scale', 'max_occurrence_scale', *ANCHOR_AMOUNT_COLUMNS]),
         'state_stratification': pd.DataFrame(state_rows, columns=PAIR_KEYS + ['state', 'left_bin', 'right_bin', 'pair_count']),
         'liquidity_response': pd.DataFrame(distributions, columns=['date', 'mechanism', 'scale_definition',
                                                                                'side', 'value_bin', 'order_count']),
         'continuous_gaps': pd.DataFrame(gaps, columns=PAIR_KEYS + ['stock_a', 'stock_b', 'qty', 'gap_ns', 'gap_count']),
         'continuous_recurrence_states': pd.DataFrame(tstates, columns=PAIR_KEYS + ['state', 'left_bin', 'right_bin', 'occurrence_count']),
+        'continuous_recurrence_changes': pd.DataFrame(changes, columns=PAIR_KEYS + STATE_CHANGE_COLUMNS),
     }
 
 
@@ -256,13 +263,16 @@ def amount_and_state_inventory(frame):
     }
 
 
-def analyze_day(frame, config=None, progress=None, workers=1, validated_input=False, table_sink=None):
+def analyze_day(frame, config=None, progress=None, workers=1, validated_input=False, table_sink=None, reference_sink=None):
     config = config or C33Config()
     progress = progress or (lambda name: None)
     from .c33_prepared import prepare_c33
     prepared = prepare_c33(frame, validated=validated_input)
     frame = prepared.frame
     progress('shared_numeric_layout_complete')
+    if reference_sink is not None:
+        reference_sink(verify_actual_subset(frame, config, prepared=prepared))
+        progress('independent_real_subset_reference_complete')
     quantities, reference = quantity_count_reference(frame, prepared=prepared)
     reference_parts = []
     for direction, counts in reference.items():
@@ -296,6 +306,7 @@ def analyze_day(frame, config=None, progress=None, workers=1, validated_input=Fa
     result['recurrence_gaps'] = pd.concat([result['recurrence_gaps'], result.pop('continuous_gaps')], ignore_index=True)
     result['state_stratification'] = pd.concat([result['state_stratification'], result.pop('quantity_state_stratification')], ignore_index=True)
     result['recurrence_state_stratification'] = pd.concat([result.pop('quantity_recurrence_states'), result.pop('continuous_recurrence_states')], ignore_index=True)
+    result['recurrence_state_changes'] = pd.concat([result.pop('quantity_recurrence_changes'), result.pop('continuous_recurrence_changes')], ignore_index=True)
     from .c33_wave_accel import wave_relations_compiled
     result.update(wave_relations_compiled(frame, config, progress=progress))
     progress('W_wave_complete')
@@ -312,6 +323,8 @@ def _analyze_to_sink(frame, config, prepared, quantity_tables, progress, sink, w
     keep = {'qty_pairs_exact', 'stock_pair_incidence', 'pair_lag_bins', 'pair_minutes', 'scale_pair_distances'}
     aliases = {'quantity_state_stratification': 'state_stratification',
                'quantity_recurrence_states': 'recurrence_state_stratification',
+               'quantity_recurrence_changes': 'recurrence_state_changes',
+               'continuous_recurrence_changes': 'recurrence_state_changes',
                'continuous_recurrence': 'pair_recurrence', 'continuous_gaps': 'recurrence_gaps',
                'continuous_recurrence_states': 'recurrence_state_stratification'}
     def emit(tables):
@@ -351,16 +364,25 @@ def validate_reductions(tables):
             raise ValueError('continuous lag conservation failed')
 
 
-def verify_actual_subset(frame, config=None):
+def verify_actual_subset(frame, config=None, prepared=None):
     """Independent enumeration of a bounded real-data engineering sample."""
     config = config or C33Config()
-    pieces = []
-    for _, stock in frame.groupby('code', sort=True):
-        stock = stock.sort_values(['ts', 'seq'])
-        pieces.append(stock.iloc[np.unique([0, len(stock) // 2, len(stock) - 1])])
-        if len(pieces) == 16:
-            break
-    sample = pd.concat(pieces, ignore_index=True)
+    if prepared is None:
+        pieces = []
+        for _, stock in frame.groupby('code', sort=True):
+            stock = stock.sort_values(['ts', 'seq'])
+            pieces.append(stock.iloc[np.unique([0, len(stock) // 2, len(stock) - 1])])
+            if len(pieces) == 16:
+                break
+        sample = pd.concat(pieces, ignore_index=True)
+    else:
+        order = prepared.pair_groups.stock_time_order
+        boundaries = np.searchsorted(prepared.stocks[order], np.arange(min(16, len(prepared.stock_labels)) + 1))
+        indices = []
+        for start, end in zip(boundaries[:-1], boundaries[1:]):
+            if end > start:
+                indices.extend(order[np.unique([start, (start + end) // 2, end - 1])])
+        sample = frame.iloc[indices].reset_index(drop=True)
     times = sample.ts.to_numpy(dtype='datetime64[ns]').astype(np.int64)
     stocks = sample.code.to_numpy()
     names = ['qty'] + [name for name in sample if name.startswith(('amount_', 'q_volume_', 'q_depth_'))]
@@ -385,5 +407,46 @@ def verify_actual_subset(frame, config=None):
                     raise ValueError(f'real subset relation mismatch: {name}/{delta}/{tolerance}')
                 checked.append({'coordinate': name, 'time_tolerance_ms': delta,
                                 'scale_tolerance_bps': tolerance, 'pair_count': len(actual)})
+    native_checks = []
+    if prepared is not None:
+        from .c33_prepared import prepare_c33
+        from .c33_quantity_accel import summarize_quantity_pairs_compiled
+        from .c33_continuous_accel import continuous_relations_compiled
+        from .c33_wave_accel import wave_relations_compiled
+        sample_prepared = prepare_c33(sample, validated=True)
+        expected = summarize_quantity_pairs(sample, config)
+        actual = summarize_quantity_pairs_compiled(sample, prepared=sample_prepared, engine='windows')
+        if expected.pop('quality') != actual.pop('quality'):
+            raise ValueError('real subset native quantity quality mismatch')
+        native_checks.extend(_compare_reference_tables(expected, actual))
+        native_checks.extend(_compare_reference_tables(continuous_relations(sample, config),
+            continuous_relations_compiled(sample, config, prepared=sample_prepared)))
+        native_checks.extend(_compare_reference_tables(wave_relations(sample, config),
+            wave_relations_compiled(sample, config, prepared=sample_prepared)))
     return {'scope': 'engineering reference only; full daily workload is unchanged',
-            'orders': len(sample), 'stocks': len(pieces), 'correctness_passed': True, 'comparisons': checked}
+            'orders': len(sample), 'stocks': int(sample.code.nunique()), 'correctness_passed': True,
+            'comparisons': checked, 'native_table_comparisons': native_checks}
+
+
+def _compare_reference_tables(expected, actual):
+    if set(expected) != set(actual):
+        raise ValueError('real subset native table inventory mismatch')
+    checks = []
+    for name, reference in expected.items():
+        frames = []
+        for value in (reference, actual[name]):
+            value = value.astype({column: object for column in value.select_dtypes('category')})
+            if name.endswith(('recurrence_states', 'recurrence_changes')) and len(value):
+                measures = [column for column in value if column.endswith('occurrence_count')]
+                keys = [column for column in value if column not in measures]
+                value = value.groupby(keys, as_index=False, dropna=False)[measures].sum()
+            keys = [column for column in value if not pd.api.types.is_float_dtype(value[column])]
+            frames.append(value.sort_values(keys).reset_index(drop=True))
+        left, right = frames
+        floating = [column for column in reference if pd.api.types.is_float_dtype(reference[column])]
+        exact = [column for column in reference if column not in floating]
+        pd.testing.assert_frame_equal(left[exact], right[exact], check_dtype=False, check_exact=True, obj=name)
+        pd.testing.assert_frame_equal(left[floating], right[floating], check_dtype=False, check_exact=False,
+                                      rtol=1e-13, atol=1e-12, obj=name)
+        checks.append({'table': name, 'rows': len(left), 'correctness_passed': True})
+    return checks

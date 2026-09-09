@@ -11,7 +11,8 @@ def canonical(frame):
     if frame.empty:
         return frame.reset_index(drop=True)
     measures = {'pair_count', 'participating_orders', 'stock_count', 'composition_share', 'order_count',
-                'occurrence_count', 'minute_count', 'max_occurrence_pairs', 'mean_gap_ns', 'gap_count'}
+                'occurrence_count', 'minute_count', 'max_occurrence_pairs', 'mean_gap_ns', 'gap_count',
+                'changed_occurrence_count', 'comparable_occurrence_count'}
     keys = [name for name in frame if name not in measures]
     result = frame.groupby(keys, dropna=False, sort=True, as_index=False).sum(numeric_only=True)
     return result.loc[:, frame.columns].reset_index(drop=True)
@@ -29,6 +30,8 @@ def test_native_partition_reduction_matches_all_reference_tables(workers, engine
         'qty': rng.choice([100, 137, 200], size), 'side': rng.choice(['B', 'S', '?'], size),
         'spread_0ms': rng.choice([1., 10., np.nan], size), 'depth_0ms': rng.choice([100., 10000.], size),
         'volume_1000ms': rng.choice([0., 200.], size), 'rv_10s': np.nan, 'rv_60s': 0.})
+    frame['amount_limit'] = rng.choice([1000., 2000., np.nan], size)
+    frame['amount_mid'] = rng.choice([1500., 2500., 3000.], size)
     expected = summarize_quantity_pairs(frame)
     actual = summarize_quantity_pairs_compiled(frame, workers=workers, engine=engine)
     assert actual['quality'] == expected['quality']

@@ -45,6 +45,7 @@ def _finish(value):
 
 
 def continuous_relations_compiled(frame, config=None, progress=None, prepared=None, table_sink=None, workers=1):
+    from .c33_recurrence import amount_coordinates, anchor_profile_columns, STATE_CHANGE_COLUMNS
     from concurrent.futures import ThreadPoolExecutor
     from .c33_table_sink import pack_recurrence_gaps, frame_from_columns
     from .c33_continuous_stream import continuous_stock_stream, continuous_totals
@@ -70,6 +71,7 @@ def continuous_relations_compiled(frame, config=None, progress=None, prepared=No
         qty, sides = prepared.qty, prepared.sides
         state_names, bin_names, bins = prepared.state_names, prepared.bin_names, prepared.bins
     summaries, states_out, tstates_out, distributions, recurrences, gaps_out = [], [], [], [], [], []
+    amounts, changes_out = amount_coordinates(frame) if prepared is None else prepared.amounts, []
     time_order = np.argsort(times, kind='stable') if prepared is None else prepared.time_order
     time_unit_ns = 1 if prepared is None else prepared.time_unit_ns
     stock_time_order = time_order[np.argsort(stock_ids[time_order], kind='stable')] if prepared is None else prepared.pair_groups.stock_time_order
@@ -87,7 +89,6 @@ def continuous_relations_compiled(frame, config=None, progress=None, prepared=No
                 'missing' if value == -32768 else 'zero_or_negative' if value == -32767 else f'10^{value}', int(count)]
                 for value, count in zip(values, counts))
         eligible = np.isfinite(x) & (x > 0) & (sides != 0)
-        order = time_order[eligible[time_order]]
         stock_order = stock_time_order[eligible[stock_time_order]]
         stock_starts = np.searchsorted(stock_ids[stock_order], np.arange(len(stocks) + 1))
         def consume(keys, values, gaps):
@@ -105,6 +106,7 @@ def continuous_relations_compiled(frame, config=None, progress=None, prepared=No
                 mean_gap_ns=np.divide(values[:, 6], values[:, 7], out=np.full(len(values), np.nan), where=values[:, 7] > 0) * time_unit_ns,
                 min_occurrence_qty_ratio=values[:, 10], max_occurrence_qty_ratio=values[:, 11],
                 min_occurrence_scale=values[:, 12], max_occurrence_scale=values[:, 13])
+            data.update(anchor_profile_columns(values[:, 14:20]))
             table = frame_from_columns(data, len(keys), categorical=table_sink is not None)[schemas['continuous_recurrence'].columns]
             if table_sink is None:
                 recurrences.append(table)
@@ -120,12 +122,12 @@ def continuous_relations_compiled(frame, config=None, progress=None, prepared=No
         workers = max(1, min(int(workers), len(stocks)))
         def reduce_partition(partition):
             totals = continuous_totals(len(times), bins.shape[1], len(bin_names))
-            for keys, values, gap_rows in continuous_stock_stream(times, stock_ids, qty, sides, x, bins,
+            for keys, values, gap_rows in continuous_stock_stream(times, stock_ids, qty, sides, x, bins, amounts,
                     mechanism == 'A', stock_order, stock_starts, partition, workers, totals, time_unit_ns):
                 consume(keys, values, gap_rows)
             return totals
         empty = continuous_totals(0, bins.shape[1], len(bin_names))
-        list(continuous_stock_stream(times[:0], stock_ids[:0], qty[:0], sides[:0], x[:0], bins[:0],
+        list(continuous_stock_stream(times[:0], stock_ids[:0], qty[:0], sides[:0], x[:0], bins[:0], amounts[:0],
             mechanism == 'A', stock_order[:0], stock_starts[:0], 0, 1, empty, time_unit_ns))
         counts = distances = participants = states = None
         with ThreadPoolExecutor(max_workers=workers) as pool:
@@ -149,10 +151,13 @@ def continuous_relations_compiled(frame, config=None, progress=None, prepared=No
                     for kind, target in ((0, states_out), (1, tstates_out)):
                         for s, a, b in np.argwhere(states[kind, w, e, d] > 0):
                             target.append(base + [state_names[s], bin_names[a], bin_names[b], int(states[kind, w, e, d, s, a, b])])
+                    for s, a, b in np.argwhere(states[3, w, e, d] > 0):
+                        changes_out.append(base + [state_names[s], bin_names[a], bin_names[b],
+                            int(states[2, w, e, d, s, a, b]), int(states[3, w, e, d, s, a, b])])
         del participants, states
         progress(f'L_A_T_{coordinate}_complete')
     outputs = dict(scale_pair_distances=summaries, state_stratification=states_out,
-        continuous_recurrence_states=tstates_out, liquidity_response=distributions)
+        continuous_recurrence_states=tstates_out, continuous_recurrence_changes=changes_out, liquidity_response=distributions)
     result = {name: pd.DataFrame(rows, columns=schemas[name].columns) for name, rows in outputs.items()}
     result['continuous_recurrence'] = pd.concat(recurrences, ignore_index=True) if recurrences else schemas['continuous_recurrence']
     result['continuous_gaps'] = pd.concat(gaps_out, ignore_index=True) if gaps_out else schemas['continuous_gaps']

@@ -7,10 +7,11 @@ import pandas as pd
 from numba import njit
 
 from .c33_contract import PAIR_KEYS, Q_COLUMNS, validate_orders
+from .c33_recurrence import record_anchor_amounts, anchor_profile_columns, STATE_CHANGE_COLUMNS
 
 
 @njit(cache=True, nogil=True)
-def _quantity_partition(times, stocks, quantities, sides, order, state_bins,
+def _quantity_partition(times, stocks, quantities, sides, order, state_bins, amounts,
                         quantity_count, stock_count, bin_count, partition, partitions, time_unit_ns=1):
     size = len(times)
     counts = np.zeros((quantity_count, 3, 3), dtype=np.int64)
@@ -18,8 +19,9 @@ def _quantity_partition(times, stocks, quantities, sides, order, state_bins,
     minute_counts = np.zeros((quantity_count, 3, 3, 5), dtype=np.int64)
     incidence = np.zeros((stock_count, 3, 3), dtype=np.int64)
     degree = np.zeros((3, 3, size), dtype=np.int32)
-    state_counts = np.zeros((2, 3, 3, state_bins.shape[1], bin_count, bin_count), dtype=np.int64)
+    state_counts = np.zeros((4, 3, 3, state_bins.shape[1], bin_count, bin_count), dtype=np.int64)
     relations = dict()
+    profiles = dict()
     gaps = dict()
     owned = order[stocks[order] % partitions == partition]
     owned_left, owned_right = 0, 0
@@ -66,7 +68,8 @@ def _quantity_partition(times, stocks, quantities, sides, order, state_bins,
                 degree[window, direction, j] += 1
                 key = (quantity, stocks[a], stocks[b], direction, window)
                 if key not in relations:
-                    relations[key] = np.zeros(8, dtype=np.int64)
+                    relations[key] = np.zeros(8 + 2 * state_bins.shape[1], dtype=np.int64)
+                    profiles[key] = np.array([np.inf, -np.inf, 0., np.inf, -np.inf, 0.])
                 value = relations[key]
                 delta = (20_000_000 // time_unit_ns) if window == 0 else (100_000_000 // time_unit_ns) if window == 1 else (1_000_000_000 // time_unit_ns)
                 if value[1] == 0 or times[i] - value[2] > delta:
@@ -84,6 +87,12 @@ def _quantity_partition(times, stocks, quantities, sides, order, state_bins,
                     value[3] = 0
                     for state in range(state_bins.shape[1]):
                         state_counts[1, window, direction, state, state_bins[a, state], state_bins[b, state]] += 1
+                        if value[1] > 1:
+                            state_counts[3, window, direction, state, state_bins[a, state], state_bins[b, state]] += 1
+                            state_counts[2, window, direction, state, state_bins[a, state], state_bins[b, state]] += int(
+                                value[8 + 2 * state] != state_bins[a, state] or value[9 + 2 * state] != state_bins[b, state])
+                        value[8 + 2 * state], value[9 + 2 * state] = state_bins[a, state], state_bins[b, state]
+                    record_anchor_amounts(profiles[key], amounts, a, b)
                 value[0] += 1
                 value[3] += 1
                 value[4] = max(value[4], value[3])
@@ -91,18 +100,20 @@ def _quantity_partition(times, stocks, quantities, sides, order, state_bins,
                 for state in range(state_bins.shape[1]):
                     state_counts[0, window, direction, state, state_bins[a, state], state_bins[b, state]] += 1
     relation_rows = np.empty((len(relations), 13), dtype=np.int64)
+    amount_rows = np.empty((len(relations), 6), dtype=np.float64)
     for row, item in enumerate(relations.items()):
         key, value = item
         for column in range(5):
             relation_rows[row, column] = key[column]
-        relation_rows[row, 5:] = value
+        relation_rows[row, 5:] = value[:8]
+        amount_rows[row] = profiles[key]
     gap_rows = np.empty((len(gaps), 7), dtype=np.int64)
     for row, item in enumerate(gaps.items()):
         key, value = item
         for column in range(6):
             gap_rows[row, column] = key[column]
         gap_rows[row, 6] = value
-    return counts, lag_counts, minute_counts, incidence, degree, state_counts, relation_rows, gap_rows
+    return counts, lag_counts, minute_counts, incidence, degree, state_counts, relation_rows, gap_rows, amount_rows
 
 
 def _state_bins(frame, *, include_history=False):
@@ -148,7 +159,7 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
     time_unit_ns = prepared.time_unit_ns
     state_names = [name for name in prepared.state_names if not name.startswith('history_')]
     bin_labels, bins = prepared.bin_names, np.ascontiguousarray(prepared.bins[:, :len(state_names)])
-    args = (times, stocks.astype(np.int64), qty_ids.astype(np.int64), sides, order, bins,
+    args = (times, stocks, qty_ids, sides, order, bins, prepared.amounts,
             len(quantities), len(stock_labels), len(bin_labels))
     kernel = _quantity_partition
     if engine == 'windows':
@@ -169,11 +180,14 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
             time_tolerance_ms=np.asarray((20, 100, 1000))[block[:, 4]],
             side_relation=labels(('BB', 'SS', 'BS'), block[:, 3]),
             stock_a=labels(stock_labels, block[:, 1]), stock_b=labels(stock_labels, block[:, 2]), qty=quantities[block[:, 0]])
-    def consume(block, gaps):
+    def consume(block, gaps, profiles):
         data = identifiers(block)
         data.update(pair_count=block[:, 5], occurrence_count=block[:, 6], minute_count=bit_counts[block[:, 10]],
             max_occurrence_pairs=block[:, 9], mean_gap_ns=np.divide(block[:, 11], block[:, 12],
             out=np.full(len(block), np.nan), where=block[:, 12] > 0) * time_unit_ns)
+        data.update(min_occurrence_qty_ratio=1., max_occurrence_qty_ratio=1.,
+                    min_occurrence_scale=quantities[block[:, 0]].astype(float),
+                    max_occurrence_scale=quantities[block[:, 0]].astype(float), **anchor_profile_columns(profiles))
         relation = frame_from_columns(data, len(block), categorical=table_sink is not None)
         if table_sink is None:
             data = identifiers(gaps)
@@ -187,8 +201,8 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
         from .c33_quantity_windows import quantity_totals, quantity_window_stream
         def reduce_partition(part):
             totals = quantity_totals(len(times), len(quantities), len(stock_labels), bins.shape[1], len(bin_labels))
-            for relation, gap in quantity_window_stream(*args, part, workers, totals, buffer_rows, time_unit_ns):
-                consume(relation, gap)
+            for relation, gap, profiles in quantity_window_stream(*args, part, workers, totals, buffer_rows, time_unit_ns):
+                consume(relation, gap, profiles)
             return totals
         empty = [a[:0] if isinstance(a, np.ndarray) else a for a in args]
         totals = quantity_totals(0, len(quantities), len(stock_labels), bins.shape[1], len(bin_labels))
@@ -198,7 +212,7 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
         kernel(*[a[:0] if isinstance(a, np.ndarray) else a for a in args], 0, 1, time_unit_ns)
         def reduce_partition(part):
             result = kernel(*args, part, workers, time_unit_ns)
-            consume(result[6], result[7])
+            consume(result[6], result[7], result[8])
             return result[:6]
     with ThreadPoolExecutor(max_workers=workers) as pool:
         pending = {pool.submit(reduce_partition, part) for part in range(workers)}
@@ -221,6 +235,7 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
             np.asarray((20_000_000, 100_000_000, 1_000_000_000)) // time_unit_ns,
             len(stock_labels), len(bin_labels), workers=workers)
     qrows, erows, lrows, mrows, hrows, srows, trows = [], [], [], [], [], [], []
+    changes = []
     inventory = np.bincount(qty_ids, minlength=len(quantities))
     for w, delta in enumerate((20, 100, 1000)):
         for d, direction in enumerate(('BB', 'SS', 'BS')):
@@ -251,6 +266,9 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
             for kind, output in ((0, srows), (1, trows)):
                 for state, a, b in np.argwhere(states[kind, w, d] > 0):
                     output.append(base + [state_names[state], bin_labels[a], bin_labels[b], int(states[kind, w, d, state, a, b])])
+            for state, a, b in np.argwhere(states[3, w, d] > 0):
+                changes.append(base + [state_names[state], bin_labels[a], bin_labels[b],
+                    int(states[2, w, d, state, a, b]), int(states[3, w, d, state, a, b])])
     result = {'quality': quality,
         'quantity_inventory': pd.DataFrame({'qty': quantities, 'order_count': inventory}),
         'qty_pairs_exact': pd.DataFrame(qrows, columns=Q_COLUMNS),
@@ -259,7 +277,8 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
         'pair_minutes': pd.DataFrame(mrows, columns=PAIR_KEYS + ['qty', 'minute', 'pair_count']),
         'order_pair_degree': pd.DataFrame(hrows, columns=['date', 'time_tolerance_ms', 'side_relation', 'degree', 'order_count']),
         'quantity_state_stratification': pd.DataFrame(srows, columns=PAIR_KEYS + ['state', 'left_bin', 'right_bin', 'pair_count']),
-        'quantity_recurrence_states': pd.DataFrame(trows, columns=PAIR_KEYS + ['state', 'left_bin', 'right_bin', 'occurrence_count'])}
+        'quantity_recurrence_states': pd.DataFrame(trows, columns=PAIR_KEYS + ['state', 'left_bin', 'right_bin', 'occurrence_count']),
+        'quantity_recurrence_changes': pd.DataFrame(changes, columns=PAIR_KEYS + STATE_CHANGE_COLUMNS)}
     if table_sink is None:
         result['pair_recurrence'] = pd.concat(relation_parts, ignore_index=True)
         result['recurrence_gaps'] = pd.concat(gap_parts, ignore_index=True)

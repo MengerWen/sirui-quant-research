@@ -29,7 +29,10 @@ def test_all_continuous_reductions_match_enumeration():
     expected, actual = continuous_relations(frame), continuous_relations_compiled(frame)
     for name in expected:
         a, b = actual[name], expected[name]
-        if 'states' in name:
+        if name.endswith('changes'):
+            measures = ['changed_occurrence_count', 'comparable_occurrence_count']
+            b = b.groupby([col for col in b if col not in measures], as_index=False, dropna=False)[measures].sum()
+        elif 'states' in name:
             keys = [col for col in b if col != 'occurrence_count']
             b = b.groupby(keys, as_index=False, dropna=False).occurrence_count.sum()
         keys = [col for col in b if col not in ('mean_relative_distance', 'mean_gap_ns',

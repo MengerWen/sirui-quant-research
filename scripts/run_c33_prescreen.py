@@ -161,6 +161,10 @@ def _render(root, tables, config, day, table_sink=None):
                'A': 'scale_pair_distances', 'W': 'repeated_scale_ratios', 'R': 'state_stratification'}
     data = {'schema': config.schema_version, 'date': day, 'contract_hash': config.fingerprint,
             'scope': 'single_day_complete_prescreen', 'full_history_executed': False, 'modules': {}}
+    data['recurrence_profile_definition'] = {
+        'anchor_amount_ratio': 'stock_a / stock_b amount of the first qualifying pair at each non-extending anchor; limit and prior-midpoint amounts are separate',
+        'state_change': 'compare the first-pair state-bin relation with the preceding anchor of the same relation; missing bins remain explicit',
+        'amount_coverage': 'valid anchor counts exclude missing or nonpositive endpoint amounts'}
     sections = []
     displays = table_sink.display_tables() if table_sink is not None else None
     for module, name in modules.items():
@@ -187,13 +191,14 @@ def _render(root, tables, config, day, table_sink=None):
         summary['display_columns'] = list(view.columns)
         summary['display_records'] = json.loads(view.to_json(orient='records'))
         supporting = {'Q': ['quantity_inventory', 'order_pair_degree'],
-                      'T': ['recurrence_gaps', 'recurrence_state_stratification'],
+                      'T': ['recurrence_gaps', 'recurrence_state_stratification', 'recurrence_state_changes'],
                       'L': ['order_frequency', 'state_coverage'],
                       'A': ['amount_support'], 'W': ['wave_sets', 'wave_aggregates'],
-                      'R': ['wave_state_stratification', 'recurrence_state_stratification', 'state_coverage']}[module]
+                      'R': ['wave_state_stratification', 'recurrence_state_stratification', 'recurrence_state_changes', 'state_coverage']}[module]
         summary['supporting_tables'] = [f'tables/{name}.parquet' for name in supporting]
         data['modules'][module] = summary
         sections.append(f'<section data-c33-module="{module}"><h2>{module}</h2><p>{html.escape(name)}：{row_count} 行。</p>'
+                        + ('<p>金额比例取每次非延伸锚点的首个命中 pair，按 stock_a / stock_b 计算，限价金额与前态中间价金额分开；缺失金额单列有效次数。状态变化与同一关系的前一次锚点比较，缺失状态保留独立分箱。</p>' if module == 'T' else '')
                         + view.to_html(index=False, border=0) + '<p>补充结果：' + html.escape('、'.join(summary['supporting_tables']))
                         + '</p><p>统计单位和容差分别保留；跨容差行不可加总为去重后的 pair 数。</p></section>')
     write_json(root / 'report/c33-visual-data.json', data)
@@ -209,7 +214,7 @@ def business(args):
     import numpy as np
     import pandas as pd
     import psutil
-    from algobench.c33_analysis import analyze_day, validate_reductions, verify_actual_subset
+    from algobench.c33_analysis import analyze_day, validate_reductions
     from algobench.c33_contract import load_c33_config
     from algobench.formal_evaluation_specs import load_formal_evaluation_specs
     from algobench.c33_table_sink import C33TableSink
@@ -331,9 +336,6 @@ def business(args):
     if not expected_coordinates.issubset(frame.columns):
         raise ValueError('incomplete thirteen-coordinate liquidity and amount scope')
     started = time.monotonic()
-    write_json(root / 'quality/real-reference.json', verify_actual_subset(frame, config))
-    stage('independent_real_subset_reference', started)
-    started = time.monotonic()
     last_module_time = [started]
     def module_progress(name):
         stage(name, last_module_time[0])
@@ -344,7 +346,8 @@ def business(args):
         write_json(root / 'progress.json', snapshot)
         write_json(root / 'performance/table-progress.json', snapshot)
     sink = C33TableSink(root / 'tables', on_progress=table_progress, workers=args.workers)
-    tables = analyze_day(frame, config, progress=module_progress, workers=args.workers, validated_input=True, table_sink=sink)
+    tables = analyze_day(frame, config, progress=module_progress, workers=args.workers, validated_input=True, table_sink=sink,
+        reference_sink=lambda result: write_json(root / 'quality/real-reference.json', result))
     basic_quality = tables.pop('quality')
     sink('quality_daily', pd.DataFrame(quality))
     sink('order_frequency', pd.concat(grids, ignore_index=True))
