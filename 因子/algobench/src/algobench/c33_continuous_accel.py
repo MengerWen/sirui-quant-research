@@ -162,7 +162,7 @@ def _continuous(times, stocks, qty, sides, x, order, bins, bin_count, is_amount,
     return counts, distances, participants, states, keys, values, gap_rows
 
 
-def continuous_relations_compiled(frame, config=None, progress=None):
+def continuous_relations_compiled(frame, config=None, progress=None, prepared=None, table_sink=None):
     from .c33_analysis import continuous_relations
     from .c33_quantity_accel import _state_bins
     config = config or C33Config()
@@ -173,13 +173,19 @@ def continuous_relations_compiled(frame, config=None, progress=None):
     if len(frame) >= 2**26:
         raise ValueError('exact float64 integer recurrence range exceeded')
     day = str(frame.date.iloc[0])[:10]
-    times = frame.ts.to_numpy(dtype='datetime64[ns]').astype(np.int64) - pd.Timestamp(day + ' 09:30').value
-    stocks, stock_ids = np.unique(frame.code.astype(str).to_numpy(), return_inverse=True)
-    qty = frame.qty.to_numpy(np.int64)
-    sides = np.where(frame.side.eq('B'), 1, np.where(frame.side.eq('S'), -1, 0)).astype(np.int64)
-    state_names, bin_names, bins = _state_bins(frame, include_history=True)
+    if prepared is None:
+        times = frame.ts.to_numpy(dtype='datetime64[ns]').astype(np.int64) - pd.Timestamp(day + ' 09:30').value
+        stock_ids, stock_labels = pd.factorize(frame.code, sort=True)
+        stocks = np.asarray(stock_labels.astype(str))
+        qty = frame.qty.to_numpy(np.int64)
+        sides = np.where(frame.side.eq('B'), 1, np.where(frame.side.eq('S'), -1, 0)).astype(np.int64)
+        state_names, bin_names, bins = _state_bins(frame, include_history=True)
+    else:
+        times, stocks, stock_ids = prepared.times, prepared.stock_labels, prepared.stocks
+        qty, sides = prepared.qty, prepared.sides
+        state_names, bin_names, bins = prepared.state_names, prepared.bin_names, prepared.bins
     summaries, states_out, tstates_out, distributions, recurrences, gaps_out = [], [], [], [], [], []
-    time_order = np.argsort(times, kind='stable')
+    time_order = np.argsort(times, kind='stable') if prepared is None else prepared.time_order
     for coordinate in [name for name in frame if name.startswith(('q_volume_', 'q_depth_', 'amount_'))]:
         mechanism = 'A' if coordinate.startswith('amount_') else 'L'
         x = frame[coordinate].to_numpy(float)
@@ -227,10 +233,19 @@ def continuous_relations_compiled(frame, config=None, progress=None):
             mean_gap_ns=np.divide(values[:, 6], values[:, 7], out=np.full(len(values), np.nan), where=values[:, 7] > 0),
             min_occurrence_qty_ratio=values[:, 10], max_occurrence_qty_ratio=values[:, 11],
             min_occurrence_scale=values[:, 12], max_occurrence_scale=values[:, 13])
-        recurrences.append(pd.DataFrame(data, columns=schemas['continuous_recurrence'].columns))
+        table = pd.DataFrame(data, columns=schemas['continuous_recurrence'].columns)
+        if table_sink is None:
+            recurrences.append(table)
+        else:
+            table_sink('pair_recurrence', table)
         data = relation_columns(gaps)
         data.update(gap_ns=gaps[:, 5], gap_count=gaps[:, 6])
-        gaps_out.append(pd.DataFrame(data, columns=schemas['continuous_gaps'].columns))
+        table = pd.DataFrame(data, columns=schemas['continuous_gaps'].columns)
+        if table_sink is None:
+            gaps_out.append(table)
+        else:
+            table_sink('recurrence_gaps', table)
+        del table, data, keys, values, gaps, participants, states
         progress(f'L_A_T_{coordinate}_complete')
     outputs = dict(scale_pair_distances=summaries, state_stratification=states_out,
         continuous_recurrence_states=tstates_out, liquidity_response=distributions)

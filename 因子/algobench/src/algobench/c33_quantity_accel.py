@@ -120,36 +120,50 @@ def _state_bins(frame, *, include_history=False):
         positive = finite & (values > 0)
         raw[finite & ~positive, column] = -32767
         raw[positive, column] = np.floor(np.log10(values[positive])).astype(np.int16)
-    labels, inverse = np.unique(raw, return_inverse=True)
+    encoded = raw.view(np.uint16)
+    counts = np.bincount(encoded.ravel(), minlength=65536)
+    labels = np.flatnonzero(counts).astype(np.uint16).view(np.int16)
+    labels.sort()
+    lookup = np.zeros(65536, dtype=np.int16)
+    lookup[labels.view(np.uint16)] = np.arange(len(labels), dtype=np.int16)
     special = {-32768: 'missing', -32767: 'zero_or_negative', -32766: 'complete', -32765: 'incomplete'}
     text = [special.get(int(v), f'10^{v}') for v in labels]
-    return names, text, inverse.reshape(raw.shape).astype(np.int64)
+    return names, text, lookup[encoded]
 
 
-def summarize_quantity_pairs_compiled(orders, *, workers=1):
-    frame, quality = validate_orders(orders)
+def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prepared=None):
+    if prepared is None:
+        from .c33_prepared import prepare_c33
+        prepared = prepare_c33(orders)
+    frame, quality = prepared.frame, prepared.quality
     if frame.empty:
         from .c33_contract import summarize_quantity_pairs
         return summarize_quantity_pairs(frame)
     if len(frame) >= 2**31:
         raise ValueError('per-order degree exceeds the supported exact int32 range')
-    quantities, qty_ids = np.unique(frame.qty.to_numpy(np.int64), return_inverse=True)
-    stock_labels, stocks = np.unique(frame.code.astype(str).to_numpy(), return_inverse=True)
-    sides = np.where(frame.side.eq('B'), 1, np.where(frame.side.eq('S'), -1, 0)).astype(np.int64)
-    day = str(frame.date.iloc[0])[:10]
-    start = pd.Timestamp(day + ' 09:30').value
-    times = frame.ts.to_numpy(dtype='datetime64[ns]').astype(np.int64) - start
-    order = np.lexsort((np.arange(len(frame)), times, qty_ids))
-    state_names, bin_labels, bins = _state_bins(frame)
+    quantities, qty_ids = prepared.quantity_values, prepared.quantity_ids
+    stock_labels, stocks, sides = prepared.stock_labels, prepared.stocks, prepared.sides
+    day, times = prepared.day, prepared.times
+    order = prepared.time_order[np.argsort(qty_ids[prepared.time_order], kind='stable')]
+    state_names = [name for name in prepared.state_names if not name.startswith('history_')]
+    bin_labels, bins = prepared.bin_names, np.ascontiguousarray(prepared.bins[:, :len(state_names)])
     args = (times, stocks.astype(np.int64), qty_ids.astype(np.int64), sides, order, bins,
             len(quantities), len(stock_labels), len(bin_labels))
+    kernel = _quantity_partition
+    if engine == 'windows':
+        from .c33_quantity_windows import quantity_window_layout, quantity_window_partition
+        layout, starts, quantity_groups, masks = quantity_window_layout(times, stocks, qty_ids, sides)
+        args = (*args[:4], layout, *args[5:], starts, quantity_groups, masks)
+        kernel = quantity_window_partition
+    elif engine != 'pairs':
+        raise ValueError('unknown exact quantity reduction engine')
     workers = max(1, min(int(workers), len(stock_labels)))
     counts = lag_counts = minutes = incidence = degree = states = None
     relation_parts, gap_parts = [], []
     # Compile one specialization before threads enter the native loop.
-    _quantity_partition(*[a[:0] if isinstance(a, np.ndarray) else a for a in args], 0, 1)
+    kernel(*[a[:0] if isinstance(a, np.ndarray) else a for a in args], 0, 1)
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        pending = {pool.submit(_quantity_partition, *args, part, workers) for part in range(workers)}
+        pending = {pool.submit(kernel, *args, part, workers) for part in range(workers)}
         while pending:
             completed, pending = wait(pending, return_when=FIRST_COMPLETED)
             for future in completed:

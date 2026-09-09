@@ -25,13 +25,21 @@ source scripts/server-env.sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
 test "\$(git rev-parse HEAD)" = "$expected_revision"
 test -z "\$(git status --porcelain=v1)"
-exec python scripts/run_guarded.py --name "$run_id" --memory-max 100G \\
+set +e
+python scripts/run_guarded.py --name "$run_id" --memory-max 100G \\
   --manifest-out "$root/guard_manifest.json" --log "$root/formal.log" \\
   --lock-name heavy_task --watchdog-timeout 300 --watchdog-check-interval 30 \\
   --watchdog-path "$root/progress.json" --watchdog-cpu-progress \\
   -- python scripts/run_c33_prescreen.py --date 2026-04-01 \\
   --expected-revision "$expected_revision" --output-root "$root" \\
   --scratch-root "$scratch" --workers 16
+guard_exit=\$?
+set -e
+python scripts/reconcile_c33_failure.py --run-root "$root"
+if (( guard_exit != 0 )); then
+  python scripts/cleanup_c33_failed_run.py --run-root "$root"
+fi
+exit \$guard_exit
 EOF
 nohup bash "$root/launcher.sh" > "$root/launcher.log" 2>&1 < /dev/null &
 pid=$!

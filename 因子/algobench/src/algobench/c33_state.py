@@ -23,6 +23,10 @@ def causal_checkpoint_indices(ts_ns, seq, query_ns, query_seq=None):
 
 
 def prior_trade_volume(trade_ns, trade_seq, trade_qty, query_ns, query_seq, window_ms):
+    return prior_trade_volumes(trade_ns, trade_seq, trade_qty, query_ns, query_seq, (window_ms,))[window_ms]
+
+
+def prior_trade_volumes(trade_ns, trade_seq, trade_qty, query_ns, query_seq, windows_ms):
     times = np.asarray(trade_ns, dtype=np.int64)
     amounts = np.asarray(trade_qty, dtype=np.int64)
     if np.any(amounts < 0) or (len(amounts) and int(amounts.max()) * len(amounts) > np.iinfo(np.int64).max
@@ -30,8 +34,8 @@ def prior_trade_volume(trade_ns, trade_seq, trade_qty, query_ns, query_seq, wind
         raise ValueError('invalid trade quantity or integer volume overflow')
     prefix = np.r_[np.int64(0), np.cumsum(amounts)]
     right = causal_checkpoint_indices(times, trade_seq, query_ns, query_seq) + 1
-    left = np.searchsorted(times, np.asarray(query_ns) - window_ms * 1_000_000, side='left')
-    return prefix[right] - prefix[left]
+    return {window: prefix[right] - prefix[np.searchsorted(times, np.asarray(query_ns) - window * 1_000_000, side='left')]
+            for window in windows_ms}
 
 
 def _sample(values, source):
@@ -86,8 +90,9 @@ def attach_c33_state(orders, checkpoints, trade_events, *, day, config=None):
             frame[f'q_depth_{label}_{lag}ms'] = coordinate
         if lag == 0:
             frame['amount_mid'] = np.where(quoted, qty * ((bid + ask) / 20000.), np.nan)
+    recent_volumes = prior_trade_volumes(trade_ns, trade_seq, trade_qty, query, seq, config.trade_windows_ms)
     for window in config.trade_windows_ms:
-        volume = prior_trade_volume(trade_ns, trade_seq, trade_qty, query, seq, window)
+        volume = recent_volumes[window]
         history = np.minimum(np.maximum(query - history_start, 0), window * 1_000_000) / 1e9
         frame[f'volume_{window}ms'] = volume
         frame[f'history_{window}ms'] = history
@@ -119,7 +124,8 @@ def attach_c33_state(orders, checkpoints, trade_events, *, day, config=None):
             selected = frame.side.eq(direction).to_numpy()
             buckets = ((query[selected] - start) // 1_000_000_000).astype(int)
             counts = np.bincount(buckets, minlength=300)
-            quantities = np.bincount(buckets, weights=qty[selected], minlength=300)
+            quantities = np.zeros(300, dtype=np.int64)
+            np.add.at(quantities, buckets, frame.qty.to_numpy(np.int64)[selected])
             for k in range(300):
                 grid_rows.append((day, str(frame.code.iloc[0]) if len(frame) else '', direction,
                                   k, window, int(volumes[k]), min(max(0, (int(grid[k]) - history_start) / 1e9), window / 1000),

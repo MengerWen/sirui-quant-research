@@ -1,5 +1,6 @@
 from datetime import time
 import importlib.util
+import json
 import copy
 from pathlib import Path
 import sys
@@ -129,3 +130,20 @@ def test_acceptance_rejects_unverified_terminal_states(failure):
     else:
         with pytest.raises(ValueError):
             seal.validate_terminal(result, business, guard, manifest)
+
+
+def test_guard_failure_receipt_does_not_invent_business_timing(tmp_path):
+    reconcile = module('reconcile_c33_failure')
+    guard = tmp_path / 'canonical-guard.json'
+    guard.write_text(json.dumps(dict(git_revision='a' * 40, end_ts='2026-09-09', exit_code=137,
+        termination_reason='memory_max_guard_cleanup', resource_usage={'wall_seconds': 123.})))
+    (tmp_path / 'guard_manifest.json').write_text(str(guard))
+    (tmp_path / 'run_manifest.json').write_text(json.dumps(dict(date='2026-04-01', contract_hash='c', universe_hash='u')))
+    reconcile.reconcile(tmp_path)
+    result = json.loads((tmp_path / 'RESULT.json').read_text())
+    assert result['business_wall_seconds'] is None
+    assert result['guard_wall_seconds'] == 123.
+    assert result['complete_business_run'] is result['correctness_passed'] is result['sealed'] is False
+    before = (tmp_path / 'RESULT.json').read_bytes()
+    reconcile.reconcile(tmp_path)
+    assert (tmp_path / 'RESULT.json').read_bytes() == before

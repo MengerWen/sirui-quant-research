@@ -223,7 +223,7 @@ def quantity_count_reference(frame):
     quantities = np.sort(frame.qty.unique()).astype(np.int64)
     matrices = {}
     for direction in ('BB', 'SS', 'ALL'):
-        selected = frame.loc[frame.side.isin(['B', 'S']) if direction == 'ALL' else frame.side.eq(direction[0])]
+        selected = frame.loc[frame.side.isin(['B', 'S']) if direction == 'ALL' else frame.side.eq(direction[0]), ['qty', 'ts', 'code']]
         q = selected.qty.to_numpy(np.int64)
         t = selected.ts.to_numpy(dtype='datetime64[ns]').astype(np.int64)
         stock = pd.factorize(selected.code, sort=True)[0].astype(np.int64)

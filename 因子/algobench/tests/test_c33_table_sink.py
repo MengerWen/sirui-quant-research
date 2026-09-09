@@ -1,0 +1,46 @@
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+from algobench.c33_table_sink import C33TableSink, value_digest
+from algobench.c33_analysis import analyze_day
+
+
+def test_bounded_append_readback_preserves_values_and_null_positions(tmp_path):
+    frame = pd.DataFrame({'text': ['a', None, '', '长文本', 'b'], 'integer': pd.array([1, None, 0, -1, 2], dtype='Int64'),
+                          'float': [np.nan, 0., -0., 1.25, np.inf], 'boolean': pd.array([True, None, False, True, False], dtype='boolean')})
+    sink = C33TableSink(tmp_path, row_group_size=2)
+    sink('support', frame.iloc[:0])
+    sink('support', frame.iloc[:3])
+    sink('support', frame.iloc[3:])
+    receipt = sink.close_and_verify()
+    assert receipt['support']['rows'] == 5
+    assert len(receipt['support']['row_groups']) == 3
+    pd.testing.assert_frame_equal(pd.read_parquet(tmp_path / 'support.parquet'), frame)
+    changed = frame.copy()
+    changed.loc[0, 'float'] = 0.
+    assert value_digest(pa.Table.from_pandas(frame, preserve_index=False)) != value_digest(pa.Table.from_pandas(changed, preserve_index=False))
+
+
+def test_streaming_six_modules_match_materialized_tables(tmp_path):
+    rows = []
+    for t in (0, 20, 100, 101, 1000, 2000):
+        for code, side, qty in [('000001', 'B', 100), ('000002', 'S', 100), ('000003', 'B', 200)]:
+            rows.append(dict(date='2026-04-01', code=code, channel_no=1, order_id=len(rows), seq=len(rows),
+                ts=pd.Timestamp('2026-04-01 09:30') + pd.Timedelta(t, unit='ms'), qty=qty, side=side,
+                amount_limit=1000., amount_mid=1000., q_volume_1000ms=.1, q_depth_opponent_best_0ms=.2,
+                spread_0ms=1., depth_0ms=10000., volume_1000ms=1000., rv_10s=np.nan, rv_60s=np.nan))
+    frame = pd.DataFrame(rows)
+    expected = analyze_day(frame)
+    sink = C33TableSink(tmp_path, row_group_size=7)
+    actual = analyze_day(frame, table_sink=sink)
+    receipt = sink.close_and_verify()
+    assert actual['quality'] == expected.pop('quality')
+    assert set(receipt) == set(expected)
+    for name, table in expected.items():
+        saved = pd.read_parquet(tmp_path / f'{name}.parquet')
+        columns = list(table.columns)
+        a, b = [v.sort_values(columns).reset_index(drop=True) for v in (saved, table)]
+        pd.testing.assert_frame_equal(a, b, check_dtype=False, check_exact=True, obj=name)
+    assert set(sink.display_tables()) == set('QTLAWR')

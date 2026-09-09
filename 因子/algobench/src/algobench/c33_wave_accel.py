@@ -56,7 +56,7 @@ def _wave_reduce(waves, stocks, sides, scales, partial, bins, bin_count):
     return keys, values, states
 
 
-def wave_relations_compiled(frame, config=None, progress=None):
+def wave_relations_compiled(frame, config=None, progress=None, table_sink=None):
     from .c33_analysis import wave_relations
     from .c33_quantity_accel import _state_bins
     config = config or C33Config()
@@ -86,7 +86,12 @@ def wave_relations_compiled(frame, config=None, progress=None):
             partial = (waves * delta + offset < 0) | ((waves + 1) * delta + offset > 300000)
             grouped['date'], grouped['time_tolerance_ms'], grouped['grid_offset_ms'] = day, delta, offset
             grouped['partial_wave'] = partial
-            aggregate_parts.append(grouped.loc[:, schemas['wave_aggregates'].columns])
+            aggregate = grouped.loc[:, schemas['wave_aggregates'].columns]
+            if table_sink is None:
+                aggregate_parts.append(aggregate)
+            else:
+                table_sink('wave_aggregates', aggregate)
+            del aggregate
             stock_names, stocks = np.unique(grouped.code.astype(str).to_numpy(), return_inverse=True)
             sides = np.where(grouped.side.eq('B'), 1, -1).astype(np.int64)
             names = ('spread', 'depth', 'volume', 'rv10', 'rv60')
@@ -100,7 +105,7 @@ def wave_relations_compiled(frame, config=None, progress=None):
                 direction = np.where(keys[:, 2] == keys[:, 3], np.where(keys[:, 2] == 1, 'BB', 'SS'), 'BS')
                 def mean(total, n):
                     return np.divide(total, n, out=np.full(len(total), np.nan), where=n > 0)
-                relation_parts.append(pd.DataFrame(dict(date=day, time_tolerance_ms=delta, grid_offset_ms=offset,
+                relation = pd.DataFrame(dict(date=day, time_tolerance_ms=delta, grid_offset_ms=offset,
                     wave=v[:, 5].astype(np.int64), partial_wave=v[:, 7] > 0,
                     stock_a=stock_names[keys[:, 0]], stock_b=stock_names[keys[:, 1]], side_relation=direction,
                     side_a=np.where(keys[:, 2] == 1, 'B', 'S'), side_b=np.where(keys[:, 3] == 1, 'B', 'S'),
@@ -109,7 +114,12 @@ def wave_relations_compiled(frame, config=None, progress=None):
                     last_wave=v[:, 6].astype(np.int64), observation_count=v[:, 0].astype(np.int64),
                     valid_ratio_count=v[:, 1].astype(np.int64), partial_wave_count=v[:, 7].astype(np.int64),
                     minimum_ratio=np.where(v[:, 1] > 0, v[:, 9], np.nan),
-                    maximum_ratio=np.where(v[:, 1] > 0, v[:, 10], np.nan)), columns=schemas['repeated_scale_ratios'].columns))
+                    maximum_ratio=np.where(v[:, 1] > 0, v[:, 10], np.nan)), columns=schemas['repeated_scale_ratios'].columns)
+                if table_sink is None:
+                    relation_parts.append(relation)
+                else:
+                    table_sink('repeated_scale_ratios', relation)
+                del relation
             for direction, state, left, right in np.argwhere(state_counts > 0):
                 states_out.append([day, delta, offset, ('BB', 'SS', 'BS')[direction], names[state],
                     bin_names[left], bin_names[right], int(state_counts[direction, state, left, right])])
@@ -121,7 +131,7 @@ def wave_relations_compiled(frame, config=None, progress=None):
                 prior_sets[stock_set] = prior_sets.get(stock_set, 0) + 1
                 previous = stock_set
             progress(f'W_{delta}ms_offset_{offset:g}_complete')
-    return dict(repeated_scale_ratios=pd.concat(relation_parts, ignore_index=True),
-        wave_aggregates=pd.concat(aggregate_parts, ignore_index=True),
+    return dict(repeated_scale_ratios=pd.concat(relation_parts, ignore_index=True) if relation_parts else schemas['repeated_scale_ratios'],
+        wave_aggregates=pd.concat(aggregate_parts, ignore_index=True) if aggregate_parts else schemas['wave_aggregates'],
         wave_sets=pd.DataFrame(sets, columns=schemas['wave_sets'].columns),
         wave_state_stratification=pd.DataFrame(states_out, columns=schemas['wave_state_stratification'].columns))

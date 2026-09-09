@@ -235,7 +235,7 @@ def amount_and_state_inventory(frame):
     rows, quality = [], []
     day = str(frame.date.iloc[0])[:10] if len(frame) else '2026-04-01'
     for scale in ('amount_limit', 'amount_mid'):
-        data = frame.loc[np.isfinite(frame[scale]) & frame[scale].gt(0)].copy()
+        data = frame.loc[np.isfinite(frame[scale]) & frame[scale].gt(0), ['code', 'qty', 'side', scale]].copy()
         data['amount_yuan'] = data[scale]
         data['price_yuan'] = data[scale] / data.qty
         data['qty_is_100'] = data.qty.eq(100)
@@ -256,22 +256,39 @@ def amount_and_state_inventory(frame):
     }
 
 
-def analyze_day(frame, config=None, progress=None, workers=1):
+def analyze_day(frame, config=None, progress=None, workers=1, validated_input=False, table_sink=None):
     config = config or C33Config()
     progress = progress or (lambda name: None)
+    from .c33_prepared import prepare_c33
+    prepared = prepare_c33(frame, validated=validated_input)
+    frame = prepared.frame
+    progress('shared_numeric_layout_complete')
+    quantities, reference = quantity_count_reference(frame)
+    reference_parts = []
+    for direction, counts in reference.items():
+        for k, delta in enumerate(config.time_tolerances_ms):
+            reference_parts.append(pd.DataFrame(dict(qty=quantities, side_relation=direction,
+                time_tolerance_ms=delta, pair_count=counts[:, k],
+                order_count=np.bincount(prepared.quantity_ids, minlength=len(quantities)))))
+    reference_table = pd.concat(reference_parts, ignore_index=True)
+    if table_sink is not None:
+        table_sink('quantity_count_reference', reference_table)
+    progress('independent_quantity_reference_complete')
     progress('Q_T_quantity_start')
     from .c33_quantity_accel import summarize_quantity_pairs_compiled
-    result = summarize_quantity_pairs_compiled(frame, workers=workers)
+    result = summarize_quantity_pairs_compiled(frame, workers=workers, prepared=prepared, engine='windows')
     progress('Q_T_quantity_complete')
-    quantities, reference = quantity_count_reference(frame)
     for direction, counts in reference.items():
         for k, delta in enumerate(config.time_tolerances_ms):
             actual = result['qty_pairs_exact']
             actual = actual.loc[actual.side_relation.eq(direction) & actual.time_tolerance_ms.eq(delta)].set_index('qty').reindex(quantities)
             if not np.array_equal(actual.pair_count.to_numpy(), counts[:, k]):
                 raise ValueError('Q disagrees with the independent shared sliding-window kernel')
+    if table_sink is not None:
+        return _analyze_to_sink(frame, config, prepared, result, progress, table_sink)
+    result['quantity_count_reference'] = reference_table
     from .c33_continuous_accel import continuous_relations_compiled
-    result.update(continuous_relations_compiled(frame, config, progress=progress))
+    result.update(continuous_relations_compiled(frame, config, progress=progress, prepared=prepared))
     progress('L_A_T_continuous_complete')
     result['pair_recurrence'] = pd.concat([result['pair_recurrence'], result.pop('continuous_recurrence')], ignore_index=True)
     result['recurrence_gaps'] = pd.concat([result['recurrence_gaps'], result.pop('continuous_gaps')], ignore_index=True)
@@ -284,6 +301,33 @@ def analyze_day(frame, config=None, progress=None, workers=1):
     progress('R_state_inventory_complete')
     validate_reductions(result)
     return result
+
+
+def _analyze_to_sink(frame, config, prepared, quantity_tables, progress, sink):
+    from .c33_continuous_accel import continuous_relations_compiled
+    from .c33_wave_accel import wave_relations_compiled
+    core = {'quality': quantity_tables.pop('quality')}
+    keep = {'qty_pairs_exact', 'stock_pair_incidence', 'pair_lag_bins', 'pair_minutes', 'scale_pair_distances'}
+    aliases = {'quantity_state_stratification': 'state_stratification',
+               'quantity_recurrence_states': 'recurrence_state_stratification',
+               'continuous_recurrence': 'pair_recurrence', 'continuous_gaps': 'recurrence_gaps',
+               'continuous_recurrence_states': 'recurrence_state_stratification'}
+    def emit(tables):
+        for source in list(tables):
+            table = tables.pop(source)
+            name = aliases.get(source, source)
+            sink(name, table)
+            if name in keep:
+                core[name] = table
+    emit(quantity_tables)
+    emit(continuous_relations_compiled(frame, config, progress=progress, prepared=prepared, table_sink=sink))
+    progress('L_A_T_continuous_complete')
+    emit(wave_relations_compiled(frame, config, progress=progress, table_sink=sink))
+    progress('W_wave_complete')
+    emit(amount_and_state_inventory(frame))
+    progress('R_state_inventory_complete')
+    validate_reductions(core)
+    return core
 
 
 def validate_reductions(tables):

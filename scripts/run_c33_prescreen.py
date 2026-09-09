@@ -3,17 +3,20 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, wait, FIRST_COMPLETED
 from dataclasses import asdict
 from datetime import datetime, timezone
 import hashlib
 import json
 import multiprocessing
 import os
+from queue import Queue
 from pathlib import Path
 import subprocess
 import sys
 import time
+
+MODULE_ENTRY = time.monotonic()
 
 REPO = Path(__file__).resolve().parents[1]
 for source in ('scripts', '因子/algobench/src', '因子/lowlat/src', 'lv2_snapshot_workspace/src'):
@@ -46,7 +49,7 @@ def build_stock(raw_frames, day, window_spec, verify_reference=False):
     from algobench.c33_state import attach_c33_state
     from algobench.event_prestate_accel import build_event_prestate_with_depth_accelerated, CompactDepthCheckpoints
     from algobench.event_windows import split_event_windows
-    from run_open5m_new_factor_prescreen import _canonical_prescreen_channel_block
+    from algobench.prescreen_inputs import _canonical_prescreen_channel_block
     from snapshot.events import build_event_stream
     started, cpu = time.monotonic(), time.process_time()
     normalized_inputs = []
@@ -159,27 +162,29 @@ def build_stock(raw_frames, day, window_spec, verify_reference=False):
     return result, pd.concat(grids, ignore_index=True), quality
 
 
-def _render(root, tables, config, day):
+def _render(root, tables, config, day, table_sink=None):
     import html
     modules = {'Q': 'qty_pairs_exact', 'T': 'pair_recurrence', 'L': 'liquidity_response',
                'A': 'scale_pair_distances', 'W': 'repeated_scale_ratios', 'R': 'state_stratification'}
     data = {'schema': config.schema_version, 'date': day, 'contract_hash': config.fingerprint,
             'scope': 'single_day_complete_prescreen', 'full_history_executed': False, 'modules': {}}
     sections = []
+    displays = table_sink.display_tables() if table_sink is not None else None
     for module, name in modules.items():
-        table = tables[name]
+        table = tables[name] if displays is None else displays[module]
         selected = table.loc[table.mechanism.eq(module)] if 'mechanism' in table and module in ('A', 'L') else table
         numeric = selected.select_dtypes(include='number')
-        summary = {'table': f'tables/{name}.parquet', 'rows': len(selected),
+        row_count = len(selected) if displays is None or module in ('A', 'L') else table_sink.rows[name]
+        summary = {'table': f'tables/{name}.parquet', 'rows': row_count,
                    'column_sums': {key: float(numeric[key].sum()) for key in numeric if key in ('pair_count', 'order_count')}}
         if module == 'Q':
             view = selected.groupby(['time_tolerance_ms', 'side_relation'], as_index=False).agg(pair_count=('pair_count', 'sum'))
             hundred = selected.loc[selected.qty.eq(100)].groupby(['time_tolerance_ms', 'side_relation'], as_index=False).agg(hundred_share_pairs=('pair_count', 'sum'))
             view = view.merge(hundred, how='left').fillna(0)
         elif module == 'T':
-            view = selected.groupby(['mechanism', 'scale_definition', 'scale_tolerance_bps', 'time_tolerance_ms', 'side_relation', 'occurrence_count'], as_index=False).agg(relation_count=('pair_count', 'size'), pair_count=('pair_count', 'sum'))
+            view = selected if displays is not None else selected.groupby(['mechanism', 'scale_definition', 'scale_tolerance_bps', 'time_tolerance_ms', 'side_relation', 'occurrence_count'], as_index=False).agg(relation_count=('pair_count', 'size'), pair_count=('pair_count', 'sum'))
         elif module == 'W':
-            view = selected.groupby(['time_tolerance_ms', 'grid_offset_ms', 'scale_definition'], as_index=False).agg(
+            view = selected if displays is not None else selected.groupby(['time_tolerance_ms', 'grid_offset_ms', 'scale_definition'], as_index=False).agg(
                 observations=('observation_count', 'sum'), validated_observations=('prior_count', 'sum'),
                 mean_relation_change=('relative_change_from_prior', 'mean'))
         elif module == 'R':
@@ -195,7 +200,7 @@ def _render(root, tables, config, day):
                       'R': ['wave_state_stratification', 'recurrence_state_stratification', 'state_coverage']}[module]
         summary['supporting_tables'] = [f'tables/{name}.parquet' for name in supporting]
         data['modules'][module] = summary
-        sections.append(f'<section data-c33-module="{module}"><h2>{module}</h2><p>{html.escape(name)}：{len(selected)} 行。</p>'
+        sections.append(f'<section data-c33-module="{module}"><h2>{module}</h2><p>{html.escape(name)}：{row_count} 行。</p>'
                         + view.to_html(index=False, border=0) + '<p>补充结果：' + html.escape('、'.join(summary['supporting_tables']))
                         + '</p><p>统计单位和容差分别保留；跨容差行不可加总为去重后的 pair 数。</p></section>')
     write_json(root / 'report/c33-visual-data.json', data)
@@ -215,7 +220,8 @@ def business(args):
     from algobench.c33_contract import load_c33_config
     from algobench.formal_evaluation_specs import load_formal_evaluation_specs
     from algobench.event_prestate_accel import prepare_event_prestate_kernel
-    from run_open5m_new_factor_prescreen import _load_day_universe, build_prescreen_query_plan
+    from algobench.c33_table_sink import C33TableSink
+    from algobench.prescreen_inputs import _load_day_universe, build_prescreen_query_plan
     from snapshot.query_plan import iter_raw_day_by_code
     config_path = REPO / '因子/algobench/configs/c33_cross_stock_prescreen_v1.yaml'
     config = load_c33_config(config_path)
@@ -237,10 +243,12 @@ def business(args):
         process = psutil.Process()
         io = process.io_counters()
         metrics.append({'stage': name, 'wall_seconds': time.monotonic() - started,
+                        'completed_at_utc': datetime.now(timezone.utc).isoformat(),
                         'process_cpu_seconds': time.process_time(), 'rss_bytes': process.memory_info().rss,
                         'read_bytes': io.read_bytes, 'write_bytes': io.write_bytes, 'output_rows': rows})
         write_json(root / 'performance/stages.json', metrics)
         write_json(root / 'progress.json', {'stage': name, 'utc': datetime.now(timezone.utc).isoformat(), 'rows': rows})
+    stage('startup_and_contract_checks', MODULE_ENTRY)
     started = time.monotonic()
     codes = _load_day_universe(args.date)
     specs = load_formal_evaluation_specs(REPO / '因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml')
@@ -251,30 +259,56 @@ def business(args):
                 'universe_hash': universe_hash, 'cpu_budget': args.workers, 'worker_internal_threads': 1,
                 'l2_raw_disk_cache': False, 'labels_accessed': False, 'scratch': str(scratch),
                 'full_history_authorized': False, 'initialization': 'fresh process, no task business cache'}
+    manifest.update(process_start_method='spawn', input_prefetch_stock_capacity=len(codes),
+                    compilation_overlap='input-only compilation overlaps database streaming inside business timing')
     write_json(root / 'run_manifest.json', manifest)
     stage('accepted_universe', started, len(codes))
     plan = build_prescreen_query_plan(day=args.date, codes=codes, table_parallelism=3,
                                       stream_query_shards_by_table={'order': 2, 'trade': 2})
-    started = time.monotonic()
-    prepare_event_prestate_kernel()
-    stage('shared_replay_compile', started)
     telemetry, parts, grids, quality = [], [], [], []
     started = time.monotonic()
-    with ProcessPoolExecutor(max_workers=args.workers, mp_context=multiprocessing.get_context('fork')) as pool:
+    prefetched = Queue(maxsize=len(codes) + 2)
+    def load_input():
+        try:
+            for index, raw in enumerate(iter_raw_day_by_code(plan, backend='pandas', arrow_threads=1, telemetry_sink=telemetry.append)):
+                if index >= len(codes):
+                    raise ValueError('input produced more stock tasks than the accepted universe')
+                prefetched.put((index, raw))
+        except BaseException as error:
+            prefetched.put(error)
+        finally:
+            prefetched.put(None)
+    input_pool = ThreadPoolExecutor(max_workers=1)
+    input_future = input_pool.submit(load_input)
+    compile_started = time.monotonic()
+    prepare_event_prestate_kernel()
+    stage('shared_replay_compile', compile_started)
+    with ProcessPoolExecutor(max_workers=args.workers, mp_context=multiprocessing.get_context('spawn'),
+                             initializer=prepare_event_prestate_kernel) as pool:
         pending = set()
+        raw = None
         def collect(completed):
             for future in completed:
                 frame, frequency, q = future.result()
                 parts.append(frame)
                 grids.append(frequency)
                 quality.append(q)
-        for stock_index, raw in enumerate(iter_raw_day_by_code(plan, backend='pandas', arrow_threads=1, telemetry_sink=telemetry.append)):
+        while True:
+            item = prefetched.get()
+            if item is None:
+                break
+            if isinstance(item, BaseException):
+                raise item
+            stock_index, raw = item
             pending.add(pool.submit(build_stock, (raw.order, raw.trade, raw.cancel), args.date,
                                     specs.factor_windows['open5m_v1'], stock_index == 0))
             if len(pending) >= 2 * args.workers:
                 completed, pending = wait(pending, return_when=FIRST_COMPLETED)
                 collect(completed)
         collect(pending)
+    input_future.result()
+    input_pool.shutdown()
+    del prefetched, input_future, raw, item
     frame = pd.concat(parts, ignore_index=True)
     del parts
     query_counts = {item.table: item.query_count for item in telemetry}
@@ -286,7 +320,10 @@ def business(args):
         raise ValueError('benchmark day has no valid orders')
     if not sum(q.get('reference_events_checked', 0) for q in quality):
         raise ValueError('real prefix state reference was not verified')
-    actual = set(frame.code.astype(str))
+    actual = set(frame.code.unique())
+    reported_codes = [q['code'] for q in quality if q.get('code')]
+    if len(reported_codes) != len(set(reported_codes)):
+        raise ValueError('a stock was delivered by multiple input tasks')
     if not actual.issubset(set(codes)):
         raise ValueError('query produced codes outside accepted universe')
     for code in sorted(set(codes) - {q.get('code') for q in quality}):
@@ -307,33 +344,30 @@ def business(args):
         stage(name, last_module_time[0])
         last_module_time[0] = time.monotonic()
         print(name, flush=True)
-    tables = analyze_day(frame, config, progress=module_progress, workers=args.workers)
+    sink = C33TableSink(root / 'tables')
+    tables = analyze_day(frame, config, progress=module_progress, workers=args.workers, validated_input=True, table_sink=sink)
     basic_quality = tables.pop('quality')
-    tables['quality_daily'] = pd.DataFrame(quality)
-    tables['order_frequency'] = pd.concat(grids, ignore_index=True)
+    sink('quality_daily', pd.DataFrame(quality))
+    sink('order_frequency', pd.concat(grids, ignore_index=True))
     del grids
-    stage('six_modules', started, sum(len(t) for t in tables.values()))
+    stage('six_modules', started, sum(sink.rows.values()))
     started = time.monotonic()
+    receipts = sink.close_and_verify()
+    write_json(root / 'quality/table-readback.json', receipts)
     units = {'qty': 'shares', 'qty_sum': 'shares', 'amount_yuan': 'CNY', 'amount_limit': 'CNY',
              'amount_mid': 'CNY', 'gap_ns': 'nanoseconds', 'mean_gap_ns': 'nanoseconds',
              'time_tolerance_ms': 'milliseconds', 'scale_tolerance_bps': 'basis points',
              'history_s': 'seconds', 'second': 'seconds since 09:30', 'minute': 'minutes since 09:30'}
     write_json(root / 'quality/table_contracts.json', {name: {'date': args.date,
-        'contract_hash': config.fingerprint, 'columns': {column: {'dtype': str(table[column].dtype),
+        'contract_hash': config.fingerprint, 'columns': {column: {'dtype': str(schema.field(column).type),
             'unit': units.get(column, 'count' if column.endswith(('_count', '_pairs', '_orders')) else 'label_or_dimensionless')}
-            for column in table.columns}, 'coverage': 'accepted universe; invalid state coordinates are reported separately'}
-        for name, table in tables.items()})
-    for name, table in tables.items():
-        table.to_parquet(root / f'tables/{name}.parquet', index=False)
+            for column in schema.names}, 'coverage': 'accepted universe; invalid state coordinates are reported separately'}
+        for name, schema in sink.schemas.items()})
     write_json(root / 'quality/input.json', basic_quality)
     write_json(root / 'quality/query.json', [asdict(t) if hasattr(t, '__dataclass_fields__') else str(t) for t in telemetry])
-    _render(root, tables, config, args.date)
-    for name in tables:
-        reread = pd.read_parquet(root / f'tables/{name}.parquet')
-        pd.testing.assert_frame_equal(tables[name], reread, check_dtype=False, check_exact=True)
-        del reread
+    _render(root, tables, config, args.date, table_sink=sink)
     validate_reductions(tables)
-    stage('write_render_readback', started, sum(len(t) for t in tables.values()))
+    stage('write_render_readback', started, sum(sink.rows.values()))
     tables['performance_daily'] = pd.DataFrame(metrics)
     tables['performance_daily'].to_parquet(root / 'tables/performance_daily.parquet', index=False)
     pd.DataFrame(metrics).to_parquet(root / 'performance/stage_metrics.parquet', index=False)
@@ -343,7 +377,7 @@ def business(args):
         'timing_boundary': 'business child startup to successful child exit measured by parent'})
     write_json(root / 'business_result.json', {'complete_business_run': True, 'correctness_passed': True,
         'modules': list(config.modules), 'revision': args.expected_revision, 'contract_hash': config.fingerprint,
-        'date': args.date, 'universe_hash': universe_hash, 'tables': {name: len(t) for name, t in tables.items()}})
+        'date': args.date, 'universe_hash': universe_hash, 'tables': {**dict(sink.rows), 'performance_daily': len(metrics)}})
     evidence_files = sorted(p for name in ('tables', 'quality', 'report', 'performance') for p in (root / name).rglob('*') if p.is_file())
     evidence_files += [root / 'run_manifest.json', root / 'business_result.json']
     hashes = {str(p.relative_to(root)): sha256(p) for p in evidence_files}
