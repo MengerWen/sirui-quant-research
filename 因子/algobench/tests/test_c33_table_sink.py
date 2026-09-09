@@ -127,8 +127,8 @@ def test_bounded_append_readback_preserves_values_and_null_positions(tmp_path):
     assert value_digest(pa.Table.from_pandas(frame, preserve_index=False)) != value_digest(pa.Table.from_pandas(changed, preserve_index=False))
 
 
-@pytest.mark.parametrize('publication_workers', [0, 2])
-def test_streaming_six_modules_match_materialized_tables(tmp_path, publication_workers):
+@pytest.mark.parametrize('publication_workers,local_spool', [(0, False), (2, False), (2, True)])
+def test_streaming_six_modules_match_materialized_tables(tmp_path, publication_workers, local_spool):
     rows = []
     for t in (0, 20, 100, 101, 1000, 2000):
         for code, side, qty in [('000001', 'B', 100), ('000002', 'S', 100), ('000003', 'B', 200)]:
@@ -138,7 +138,9 @@ def test_streaming_six_modules_match_materialized_tables(tmp_path, publication_w
                 spread_0ms=1., depth_0ms=10000., volume_1000ms=1000., rv_10s=np.nan, rv_60s=np.nan))
     frame = pd.DataFrame(rows)
     expected = analyze_day(frame)
-    sink = C33TableSink(tmp_path, row_group_size=7, publication_workers=publication_workers, part_bytes=1)
+    spool = tmp_path / 'local' if local_spool else None
+    tmp_path = tmp_path / 'published'
+    sink = C33TableSink(tmp_path, row_group_size=7, publication_workers=publication_workers, part_bytes=1, spool_root=spool)
     actual = analyze_day(frame, table_sink=sink, workers=3)
     receipt = sink.close_and_verify()
     assert actual['quality'] == expected.pop('quality')
@@ -152,6 +154,35 @@ def test_streaming_six_modules_match_materialized_tables(tmp_path, publication_w
         a, b = [v.sort_values(columns).reset_index(drop=True) for v in (saved, table)]
         pd.testing.assert_frame_equal(a, b, check_dtype=False, check_exact=True, obj=name)
     assert set(sink.display_tables()) == set('QTLAWR')
+    if spool is not None:
+        assert not [p for p in spool.rglob('*') if p.is_file()]
+
+
+def test_local_spool_is_preserved_when_publication_readback_fails(tmp_path, monkeypatch):
+    import algobench.prescreen_runtime as runtime
+    original = runtime.shutil.copyfile
+    def corrupt(source, target):
+        original(source, target)
+        with target.open('ab') as stream:
+            stream.write(b'corrupt')
+    monkeypatch.setattr(runtime.shutil, 'copyfile', corrupt)
+    spool = tmp_path / 'local'
+    with C33TableSink(tmp_path / 'published', row_group_size=1, part_bytes=1,
+                      publication_workers=2, spool_root=spool) as sink:
+        sink('support', pd.DataFrame({'value': [1]}))
+        with pytest.raises(ValueError, match='publication readback mismatch'):
+            sink.close_and_verify()
+    parts = [p for p in spool.rglob('*.parquet') if p.is_file()]
+    assert len(parts) == 1
+    assert pq.read_table(parts[0]).to_pydict() == {'value': [1]}
+
+
+def test_local_spool_budget_rejects_an_oversized_part(tmp_path):
+    with C33TableSink(tmp_path / 'published', row_group_size=1, part_bytes=1,
+                      publication_workers=1, max_pending_bytes=1, spool_root=tmp_path / 'local') as sink:
+        with pytest.raises(ValueError, match='spool byte budget'):
+            sink('support', pd.DataFrame({'value': [1]}))
+    assert not list((tmp_path / 'local').rglob('*.parquet'))
 
 
 def test_finalized_reference_is_readable_while_other_tables_continue(tmp_path):

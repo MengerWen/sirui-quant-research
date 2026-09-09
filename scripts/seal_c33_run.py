@@ -90,6 +90,10 @@ def seal(root):
         if sha256(root / name) != digest:
             raise ValueError(f'business hash mismatch: {name}')
     scratch = Path(manifest['scratch'])
+    if manifest.get('hot_root'):
+        cleanup = read('hot_cleanup.json')
+        if cleanup.get('hot_root') != manifest['hot_root'] or not cleanup.get('removed') or Path(manifest['hot_root']).exists():
+            raise ValueError('local working files must be released before sealing')
     inventory = [p for p in scratch.rglob('*') if p.is_file()]
     unknown = [str(p.relative_to(scratch)) for p in inventory
                if p.relative_to(scratch).parts[0] != 'numba-cache' or p.suffix not in ('.nbi', '.nbc')]

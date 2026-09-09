@@ -24,6 +24,7 @@ for source in ('scripts', '因子/algobench/src', '因子/lowlat/src', 'lv2_snap
 
 from functools import partial
 from prescreen_runtime import sha256, write_json as _write_json, git_revision
+from c33_run_storage import validate_hot_root, publish_work_files
 
 write_json = partial(_write_json, allow_nan=False)
 revision = partial(git_revision, REPO)
@@ -228,7 +229,9 @@ def business(args):
         raise RuntimeError('business revision differs from expected revision')
     if subprocess.check_output(['git', 'status', '--porcelain=v1'], cwd=REPO, text=True).strip():
         raise RuntimeError('server checkout must be clean')
-    root, scratch = args.output_root.resolve(), args.scratch_root.resolve()
+    durable, scratch = args.output_root.resolve(), args.scratch_root.resolve()
+    hot = validate_hot_root(args.hot_root)
+    root = hot / 'work'
     for directory in (root, scratch):
         directory.mkdir(parents=True, exist_ok=True)
     if any(p.name != 'numba-cache' for p in scratch.iterdir()):
@@ -255,6 +258,8 @@ def business(args):
                 'revision': args.expected_revision, 'date': args.date, 'universe_count': len(codes),
                 'universe_hash': universe_hash, 'cpu_budget': args.workers, 'worker_internal_threads': 1,
                 'l2_raw_disk_cache': False, 'labels_accessed': False, 'scratch': str(scratch),
+                'hot_root': str(hot), 'working_root': str(root), 'publication_root': str(durable),
+                'numba_cache': str(hot / 'numba-cache'), 'progress_path': str(root / 'progress.json'),
                 'full_history_authorized': False, 'initialization': 'fresh process, no task business cache'}
     manifest.update(worker_model='forkserver', input_prefetch_stock_capacity=2 * args.workers,
                     publication_workers=min(8, args.workers), publication_pending_bytes=1024**3,
@@ -349,9 +354,9 @@ def business(args):
                     'stream_timings': sink.timing_snapshot()}
         write_json(root / 'progress.json', snapshot)
         write_json(root / 'performance/table-progress.json', snapshot)
-    with C33TableSink(root / 'tables', on_progress=table_progress, workers=args.workers,
+    with C33TableSink(durable / 'tables', on_progress=table_progress, workers=args.workers,
                       publication_workers=min(8, args.workers), max_pending_bytes=1024**3,
-                      part_bytes=256 * 1024**2) as sink:
+                      part_bytes=256 * 1024**2, spool_root=hot / 'spool') as sink:
         tables = analyze_day(frame, config, progress=module_progress, workers=args.workers, validated_input=True, table_sink=sink,
             reference_sink=lambda result: write_json(root / 'quality/real-reference.json', result))
         basic_quality = tables.pop('quality')
@@ -392,12 +397,14 @@ def business(args):
     evidence_files = sorted(p for name in ('tables', 'quality', 'report', 'performance') for p in (root / name).rglob('*') if p.is_file())
     evidence_files += [root / 'run_manifest.json', root / 'business_result.json']
     verified_tables = sink.verified_file_hashes
-    hashes = {str(p.relative_to(root)): verified_tables[p] if p in verified_tables else sha256(p) for p in evidence_files}
+    hashes = {p.relative_to(root).as_posix(): sha256(p) for p in evidence_files}
+    hashes.update({p.relative_to(durable).as_posix(): digest for p, digest in verified_tables.items()})
     write_json(root / 'evidence/business-sha256.json', hashes)
     if json.loads((root / 'evidence/business-sha256.json').read_text()) != hashes:
         raise ValueError('business hash inventory readback failed')
-    if any(sha256(root / name) != value for name, value in hashes.items() if root / name not in verified_tables):
+    if any(sha256(root / name) != value for name, value in hashes.items() if durable / name not in verified_tables):
         raise ValueError('business hash readback failed')
+    publish_work_files(root, durable, workers=min(8, args.workers))
 
 
 def main():
@@ -406,6 +413,7 @@ def main():
     parser.add_argument('--expected-revision', required=True)
     parser.add_argument('--output-root', type=Path, required=True)
     parser.add_argument('--scratch-root', type=Path, required=True)
+    parser.add_argument('--hot-root', type=Path, required=True)
     parser.add_argument('--workers', type=int, default=16)
     parser.add_argument('--business', action='store_true')
     args = parser.parse_args()
@@ -416,7 +424,7 @@ def main():
         return 0
     root = args.output_root.resolve()
     root.mkdir(parents=True, exist_ok=True)
-    allowed = {'launcher.sh', 'launcher.log', 'launcher.pid', 'guard_manifest.json', 'formal.log'}
+    allowed = {'launcher.sh', 'launcher.log', 'launcher.pid', 'guard_manifest.json', 'formal.log', 'hot_root.txt'}
     if any(p.name not in allowed for p in root.iterdir()):
         raise FileExistsError('fresh output root required')
     scratch = args.scratch_root.resolve()
@@ -424,10 +432,17 @@ def main():
     if any(scratch.iterdir()):
         raise FileExistsError('fresh single-day scratch required')
     environment = os.environ.copy()
-    environment['NUMBA_CACHE_DIR'] = str(scratch / 'numba-cache')
+    hot = validate_hot_root(args.hot_root)
+    if any((hot / name).exists() for name in ('work', 'numba-cache', 'spool')):
+        raise FileExistsError('fresh local business scratch required')
+    environment['NUMBA_CACHE_DIR'] = str(hot / 'numba-cache')
+    environment['TMPDIR'] = str(hot / 'tmp')
+    (hot / 'tmp').mkdir(exist_ok=True)
     started = time.monotonic()
     completed = subprocess.run([sys.executable, str(Path(__file__).resolve()), *sys.argv[1:], '--business'], check=False, env=environment)
     elapsed = time.monotonic() - started
+    if completed.returncode != 0:
+        publish_work_files(hot / 'work', root)
     business_path = root / 'business_result.json'
     payload = json.loads(business_path.read_text(encoding='utf-8')) if business_path.is_file() else {}
     success = (completed.returncode == 0 and payload.get('complete_business_run') is True

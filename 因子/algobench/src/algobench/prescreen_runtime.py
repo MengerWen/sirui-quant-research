@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import subprocess
+import shutil
 
 
 def sha256(path: Path) -> str:
@@ -28,3 +29,19 @@ def git_revision(repo) -> str:
     return subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=repo, text=True
     ).strip()
+
+
+def publish_file(source: Path, target: Path, *, expected_sha256=None, remove_source=False, prepare_parent=True) -> str:
+    """复制已关闭的派生文件；校验目标成功后才可释放本地暂存。"""
+    source, target = Path(source), Path(target)
+    if source.resolve() == target.resolve():
+        raise ValueError('publication source and target must differ')
+    digest = expected_sha256 if expected_sha256 is not None else sha256(source)
+    if prepare_parent:
+        target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(source, target)
+    if sha256(target) != digest:
+        raise ValueError(f'publication readback mismatch: {target}')
+    if remove_source:
+        source.unlink()
+    return digest

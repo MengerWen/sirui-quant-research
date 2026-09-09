@@ -17,25 +17,29 @@ scratch="$SIRUI_SCRATCH_ROOT/c33-cross-stock-prescreen/$run_id"
 test ! -e "$root"
 test ! -e "$scratch"
 mkdir -p "$root" "$scratch"
+hot="$(mktemp -d /tmp/sirui-c33-XXXXXXXX)"
+printf '%s\n' "$hot" > "$root/hot_root.txt"
 cat > "$root/launcher.sh" <<EOF
 #!/usr/bin/env bash
 set -euo pipefail
 cd /home/wangly/src/sirui-quant-research
 source scripts/server-env.sh
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMBA_NUM_THREADS=1
+export SIRUI_GUARD_RUNTIME_ROOT="$hot/guard-runtime" TMPDIR="$hot/tmp"
+mkdir -p "$hot/tmp"
 test "\$(git rev-parse HEAD)" = "$expected_revision"
 test -z "\$(git status --porcelain=v1)"
 set +e
 python scripts/run_guarded.py --name "$run_id" --memory-max 100G \\
   --manifest-out "$root/guard_manifest.json" --log "$root/formal.log" \\
   --lock-name heavy_task --watchdog-timeout 300 --watchdog-check-interval 30 \\
-  --watchdog-path "$root/progress.json" --watchdog-cpu-progress \\
+  --watchdog-path "$hot/work/progress.json" --watchdog-cpu-progress \\
   -- python scripts/run_c33_prescreen.py --date 2026-04-01 \\
   --expected-revision "$expected_revision" --output-root "$root" \\
-  --scratch-root "$scratch" --workers 16
+  --scratch-root "$scratch" --hot-root "$hot" --workers 16
 guard_exit=\$?
 set -e
-python scripts/reconcile_c33_failure.py --run-root "$root"
+python scripts/reconcile_c33_failure.py --run-root "$root" --hot-root "$hot"
 if (( guard_exit != 0 )); then
   python scripts/cleanup_c33_failed_run.py --run-root "$root"
 fi

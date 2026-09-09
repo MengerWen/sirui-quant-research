@@ -149,6 +149,50 @@ def test_guard_failure_receipt_does_not_invent_business_timing(tmp_path):
     assert (tmp_path / 'RESULT.json').read_bytes() == before
 
 
+def test_terminal_local_recovery_preserves_diagnostics_and_releases_work(tmp_path, monkeypatch):
+    storage = module('c33_run_storage')
+    hot, durable = tmp_path / 'hot', tmp_path / 'published'
+    (hot / 'work/performance').mkdir(parents=True)
+    (hot / 'work/performance/stages.json').write_text('[{"stage":"Q"}]')
+    (hot / 'numba-cache').mkdir()
+    (hot / 'numba-cache/kernel.nbc').write_bytes(b'cache')
+    (hot / 'spool').mkdir()
+    (hot / 'spool/unpublished.parquet').write_bytes(b'partial')
+    monkeypatch.setattr(storage, 'validate_hot_root', lambda path: Path(path).resolve())
+    storage.finish_hot_run(hot, durable)
+    assert not hot.exists()
+    assert json.loads((durable / 'performance/stages.json').read_text()) == [{'stage': 'Q'}]
+    receipt = json.loads((durable / 'hot_cleanup.json').read_text())
+    assert receipt['removed'] and receipt['released_files'] == 3
+    assert sorted(receipt['diagnostic_sha256']) == ['performance/stages.json']
+    assert not (durable / 'numba-cache').exists()
+    assert not (durable / 'spool').exists()
+
+
+def test_failed_diagnostic_publication_retains_local_work(tmp_path, monkeypatch):
+    storage = module('c33_run_storage')
+    hot = tmp_path / 'hot'
+    (hot / 'work').mkdir(parents=True)
+    (hot / 'work/progress.json').write_text('{"stage":"Q"}')
+    monkeypatch.setattr(storage, 'validate_hot_root', lambda path: Path(path).resolve())
+    def fail(*args, **kwargs):
+        raise OSError('storage unavailable')
+    monkeypatch.setattr(storage, 'publish_file', fail)
+    with pytest.raises(OSError, match='storage unavailable'):
+        storage.finish_hot_run(hot, tmp_path / 'published')
+    assert (hot / 'work/progress.json').exists()
+
+
+@pytest.mark.skipif(sys.platform != 'linux', reason='production /tmp mount contract')
+def test_hot_root_requires_owned_local_tmp_directory(tmp_path):
+    import tempfile
+    storage = module('c33_run_storage')
+    with tempfile.TemporaryDirectory(prefix='sirui-c33-', dir='/tmp') as path:
+        assert storage.validate_hot_root(path) == Path(path).resolve()
+    with pytest.raises(ValueError, match='isolated /tmp'):
+        storage.validate_hot_root(tmp_path)
+
+
 def test_all_invalid_input_retains_stock_and_quality_counts():
     run = module('run_c33_prescreen')
     raw, window = stock_inputs()

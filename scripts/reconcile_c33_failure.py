@@ -5,16 +5,28 @@ import argparse
 import json
 from pathlib import Path
 from run_c33_prescreen import write_json
+from c33_run_storage import finish_hot_run
 
 
-def reconcile(root):
+def reconcile(root, hot_root=None):
     root = Path(root).resolve()
     if (root / 'SEALED.json').exists():
         raise ValueError('sealed evidence cannot be changed')
-    if (root / 'RESULT.json').exists():
-        return
     pointer = (root / 'guard_manifest.json').read_text().strip()
     guard = json.loads(Path(pointer).read_text())
+    if not guard.get('end_ts'):
+        raise ValueError('local cleanup requires a terminal guard')
+    if hot_root is not None and Path(hot_root).exists():
+        from seal_c33_run import inspect_scope
+        if str(Path(hot_root).resolve()) not in guard.get('argv', []) or str(root) not in guard.get('argv', []):
+            raise ValueError('guard identity differs from local cleanup paths')
+        if not inspect_scope(guard.get('scope_unit')).get('empty'):
+            raise ValueError('local cleanup requires an empty guard scope')
+        result = json.loads((root / 'RESULT.json').read_text()) if (root / 'RESULT.json').exists() else {}
+        if not (root / 'PRESERVE_PROGRESS.json').exists():
+            finish_hot_run(hot_root, root, recover=not result.get('complete_business_run', False))
+    if (root / 'RESULT.json').exists():
+        return
     if not guard.get('end_ts') or guard.get('exit_code') == 0:
         raise ValueError('a successful business must supply its own timed result')
     manifest = json.loads((root / 'run_manifest.json').read_text()) if (root / 'run_manifest.json').exists() else {}
@@ -30,4 +42,6 @@ def reconcile(root):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--run-root', type=Path, required=True)
-    reconcile(parser.parse_args().run_root)
+    parser.add_argument('--hot-root', type=Path)
+    args = parser.parse_args()
+    reconcile(args.run_root, args.hot_root)

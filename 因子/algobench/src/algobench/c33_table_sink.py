@@ -11,7 +11,7 @@ import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
 from .c33_stream_metrics import stamp, record_since
-from .prescreen_runtime import sha256
+from .prescreen_runtime import sha256, publish_file
 
 
 def _canonical_values(array):
@@ -95,7 +95,7 @@ T_MEASURES = ('relation_count', 'pair_count', 'amount_limit_profiled_relations',
 
 class _PartPublisher:
     """按压缩字节限制在途文件；存储错误必须传回业务线程。"""
-    def __init__(self, workers, max_pending_bytes):
+    def __init__(self, workers, max_pending_bytes, *, root=None, spool_root=None):
         self.pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix='c33-publish')
         self.condition = Condition()
         self.limit = max(1, int(max_pending_bytes))
@@ -103,6 +103,12 @@ class _PartPublisher:
         self.error = None
         self.directories = {}
         self.completed = dict(calls=0, wall_seconds=0., thread_cpu_seconds=0., rows=0, bytes=0)
+        self.root = Path(root).resolve() if root is not None else None
+        self.spool_root = Path(spool_root).resolve() if spool_root is not None else None
+        if self.spool_root is not None:
+            if self.root is None or self.root == self.spool_root or self.root in self.spool_root.parents or self.spool_root in self.root.parents:
+                raise ValueError('publication and spool roots must be disjoint')
+            self.spool_root.mkdir(parents=True, exist_ok=True)
 
     def _prepare_directory(self, path):
         with self.condition:
@@ -120,6 +126,8 @@ class _PartPublisher:
 
     def submit(self, path, payload):
         size = len(payload)
+        if self.spool_root is not None and size > self.limit:
+            raise ValueError('compressed part exceeds local spool byte budget')
         with self.condition:
             # 超过预算的单个完整分片独占队列，不与其他分片叠加。
             self.condition.wait_for(lambda: self.error is not None or self.pending_bytes == 0
@@ -132,7 +140,14 @@ class _PartPublisher:
             started = stamp()
             try:
                 self._prepare_directory(path.parent)
-                path.write_bytes(memoryview(payload))
+                if self.spool_root is None:
+                    path.write_bytes(memoryview(payload))
+                else:
+                    local = self.spool_root / path.resolve().relative_to(self.root)
+                    local.parent.mkdir(parents=True, exist_ok=True)
+                    local.write_bytes(memoryview(payload))
+                    publish_file(local, path, expected_sha256=hashlib.sha256(payload).hexdigest(),
+                        remove_source=True, prepare_parent=False)
                 finished = stamp()
                 with self.condition:
                     self.completed['calls'] += 1
@@ -335,9 +350,15 @@ class _C33Shard:
                 path = self._path(name, 0)
                 if self.publisher is not None:
                     self.publisher._prepare_directory(path.parent)
-                with pq.ParquetWriter(path, table.schema):
+                output = pa.BufferOutputStream()
+                with pq.ParquetWriter(output, table.schema):
                     pass
-                self.file_hashes[path] = sha256(path)
+                payload = output.getvalue()
+                if self.publisher is None:
+                    path.write_bytes(memoryview(payload))
+                else:
+                    self.publications[name].append(self.publisher.submit(path, payload))
+                self.file_hashes[path] = hashlib.sha256(payload).hexdigest()
                 self.files[name].append((path, []))
                 self.receipts[name] = []
                 self._display(name, frame)
@@ -374,7 +395,9 @@ class C33TableSink:
     """Give each native producer its own bounded writer and verify every shard."""
 
     def __init__(self, root, *, row_group_size=131072, on_progress=None, workers=16, part_bytes=64 * 1024**2,
-                 publication_workers=0, max_pending_bytes=512 * 1024**2):
+                 publication_workers=0, max_pending_bytes=512 * 1024**2, spool_root=None):
+        if spool_root is not None and not publication_workers:
+            raise ValueError('local spool requires publication workers')
         self.root, self.row_group_size = Path(root), row_group_size
         self.root.mkdir(parents=True, exist_ok=True)
         self.on_progress, self.last_progress = on_progress, monotonic()
@@ -385,7 +408,8 @@ class C33TableSink:
         self.verification_completed = False
         self.shards = {}
         self.rows = defaultdict(int)
-        self.publisher = _PartPublisher(publication_workers, max_pending_bytes) if publication_workers else None
+        self.publisher = _PartPublisher(publication_workers, max_pending_bytes, root=self.root,
+            spool_root=spool_root) if publication_workers else None
         self.progress_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='c33-progress') if on_progress else None
         self.progress_future = None
 
