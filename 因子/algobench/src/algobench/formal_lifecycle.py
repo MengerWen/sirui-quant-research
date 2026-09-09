@@ -489,6 +489,7 @@ def _clean_count_lifecycle(windows: EventWindows) -> pd.DataFrame | None:
     return pd.DataFrame({
         "channel_no": np.full(len(selected), channel, dtype=np.int64),
         "order_id": ids[selected], "submit_ts": events["ts"].iloc[order_pos[selected]].to_numpy(),
+        "side": events["side"].iloc[order_pos[selected]].to_numpy(),
         "count_eligible_pre": np.ones(len(selected), dtype=bool),
         "conservation_ok": np.ones(len(selected), dtype=bool),
         "ref_complete": np.ones(len(selected), dtype=bool),
@@ -997,13 +998,13 @@ def _ledger_quality(ledger: _Ledger) -> tuple[bool, bool]:
 
 
 def _materialize_phase_replay(replay: FormalLifecycleReplay) -> pd.DataFrame:
-    columns = ("channel_no", "order_id", "submit_ts", "count_eligible_pre",
+    columns = ("channel_no", "order_id", "submit_ts", "side", "count_eligible_pre",
                "conservation_ok", "ref_complete", "anomaly_reasons", "observable_for_lifecycle")
     rows = []
     for order_id in replay.target_ids:
         ledger = replay.ledgers[order_id]
         conservation, observable = _ledger_quality(ledger)
-        rows.append((ledger.channel_no, ledger.order_id, ledger.submit_ts,
+        rows.append((ledger.channel_no, ledger.order_id, ledger.submit_ts, ledger.side,
                      ledger.count_eligible_pre, conservation, ledger.ref_complete,
                      list(ledger.anomaly_reasons), observable))
     return pd.DataFrame(rows, columns=columns)

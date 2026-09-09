@@ -20,10 +20,10 @@ WINDOW = FactorWindowSpec(
 )
 
 
-def compute_phase_from_lifecycle(lifecycle, canonical_events, *, window_spec=WINDOW):
+def compute_phase_from_lifecycle(lifecycle, canonical_events, *, window_spec=WINDOW, direction="total"):
     """Compute all columns once from the same lifecycle used by the formal engine."""
     started = time.perf_counter()
-    table = build_cancel_phase_event_table(lifecycle, canonical_events, window_spec=window_spec)
+    table = build_cancel_phase_event_table(lifecycle, canonical_events, window_spec=window_spec, direction=direction)
     extracted = time.perf_counter()
     values = compute_cancel_phase_bank(
         lag_ns=table.lag_ns, order_index=table.order_index,
@@ -52,6 +52,16 @@ def compute_phase_from_lifecycle(lifecycle, canonical_events, *, window_spec=WIN
 
 
 def compute_cancel_phase_stock_day(events: pd.DataFrame, *, day: str, code: str):
+    return compute_cancel_phase_directions_stock_day(events, day=day, code=code, directions=("total",))["total"]
+
+
+def compute_cancel_phase_directions_stock_day(events: pd.DataFrame, *, day: str, code: str,
+                                             directions=("buy", "sell")):
+    """Compute each direction from one canonical event block and lifecycle."""
+    if not directions or len(set(directions)) != len(directions) or any(
+        side not in ("total", "buy", "sell") for side in directions
+    ):
+        raise ValueError("phase directions must be unique total/buy/sell values")
     started = time.perf_counter()
     if not events.empty:
         timestamps = pd.to_datetime(events["ts"], errors="raise")
@@ -61,19 +71,24 @@ def compute_cancel_phase_stock_day(events: pd.DataFrame, *, day: str, code: str)
         if not events["code"].astype(str).eq(code).all():
             raise ValueError("phase input must contain exactly the requested stock")
         # No factor builder receives future events, including lifecycle context.
-        events = events.loc[timestamps.lt(pd.Timestamp(day + " 09:35:00"))].copy()
-        events["ts"] = timestamps.loc[events.index].astype("datetime64[ns]")
+        before_cutoff = timestamps.lt(pd.Timestamp(day + " 09:35:00"))
+        events = events.loc[before_cutoff].copy()
+        events["ts"] = timestamps.loc[before_cutoff].astype("datetime64[ns]").to_numpy()
     canonical = canonicalize_phase_events(events, day=day)
     windows = split_event_windows(canonical)
     canonicalized = time.perf_counter()
     lifecycle = build_cancel_phase_lifecycle(windows)
     built = time.perf_counter()
-    values, diagnostics, telemetry = compute_phase_from_lifecycle(lifecycle, canonical.frame)
-    diagnostics["lifecycle_clean_integer_reduction"] = bool(lifecycle.attrs.get("phase_clean_integer_reduction", False))
-    telemetry.update(event_canonicalization_window_filter=canonicalized - started,
-                     lifecycle_construction=built - canonicalized,
-                     stock_business_wall_seconds=time.perf_counter() - started)
-    return {"date": day, "code": code, **values}, {"date": day, "code": code, **diagnostics}, telemetry
+    results = {}
+    for direction in directions:
+        values, diagnostics, telemetry = compute_phase_from_lifecycle(lifecycle, canonical.frame, direction=direction)
+        diagnostics["lifecycle_clean_integer_reduction"] = bool(lifecycle.attrs.get("phase_clean_integer_reduction", False))
+        telemetry.update(event_canonicalization_window_filter=canonicalized - started,
+                         lifecycle_construction=built - canonicalized,
+                         stock_business_wall_seconds=time.perf_counter() - started)
+        results[direction] = ({"date": day, "code": code, **values},
+                              {"date": day, "code": code, **diagnostics}, telemetry)
+    return results
 
 
 def canonicalize_phase_events(events, *, day):

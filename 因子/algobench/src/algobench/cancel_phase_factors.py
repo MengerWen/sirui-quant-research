@@ -70,9 +70,12 @@ def build_cancel_phase_event_table(
     canonical_events: pd.DataFrame,
     *,
     window_spec: FactorWindowSpec,
+    direction: str = "total",
 ) -> CancelPhaseEventTable:
     """通过复合订单键一次性匹配窗口内合格撤单消息。"""
 
+    if direction not in ("total", "buy", "sell"):
+        raise ValueError("cancel phase direction must be total, buy or sell")
     if not isinstance(lifecycle, pd.DataFrame) or not isinstance(
         canonical_events, pd.DataFrame
     ):
@@ -89,6 +92,8 @@ def build_cancel_phase_event_table(
         "anomaly_reasons",
         "observable_for_lifecycle",
     }
+    if direction != "total":
+        lifecycle_required.add("side")
     cancel_required = {"channel_no", "order_id", "etype", "ts"}
     missing_lifecycle = sorted(lifecycle_required.difference(lifecycle.columns))
     missing_cancel = sorted(cancel_required.difference(canonical_events.columns))
@@ -146,6 +151,11 @@ def build_cancel_phase_event_table(
     window_end_ns = day_ns + _time_ns(window_spec.evidence_end_exclusive)
     submit_in_window = (submit_ns >= window_start_ns) & (submit_ns < window_end_ns)
     valid_lifecycle = eligible & observable & conservation & complete & ~has_anomaly & submit_in_window
+    if direction != "total":
+        sides = lifecycle["side"].astype(str)
+        if not sides.loc[valid_lifecycle].isin(("B", "S")).all():
+            raise ValueError("eligible cancel phase orders require known B/S direction")
+        valid_lifecycle &= sides.eq("B" if direction == "buy" else "S").to_numpy()
     valid_positions = np.flatnonzero(valid_lifecycle).astype(np.int64, copy=False)
     all_order_count = int(len(valid_positions))
 
