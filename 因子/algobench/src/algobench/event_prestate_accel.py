@@ -46,8 +46,8 @@ def prepare_event_prestate_kernel() -> None:
         + (array(types.int64),) * 8
         + (array(types.int8),) * 2
         + (array(types.int64),) * 2
-        + (types.int64,) * 3
-        + (types.boolean,) * 2
+        + (types.int64,) * 4
+        + (types.boolean,)
     )
     # All replay inputs are read-only numerically; accept contiguous and
     # strided views through this signature instead of specializing per worker.

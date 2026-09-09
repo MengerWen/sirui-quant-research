@@ -1,0 +1,4 @@
+PID=3505771
+RUN_ROOT=/home/wangly/hdd-store/outputs/sirui/published/c33-cross-stock-prescreen/c33-20260909-r01-114109
+SCRATCH=/home/wangly/hdd-store/scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r01-114109
+REVISION=cffb8e02acebf2dca18df5d992cf0ea2c435b2ab

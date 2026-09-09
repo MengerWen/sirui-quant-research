@@ -239,26 +239,29 @@ def amount_and_state_inventory(frame):
         data['amount_yuan'] = data[scale]
         data['price_yuan'] = data[scale] / data.qty
         data['qty_is_100'] = data.qty.eq(100)
-        for (amount, side), group in data.groupby(['amount_yuan', 'side']):
-            rows.append([day, scale, side, amount, len(group), group.code.nunique(),
-                         float(group.price_yuan.min()), float(group.price_yuan.max()),
-                         int(group.qty.min()), int(group.qty.max()), int(group.qty_is_100.sum())])
+        grouped = data.groupby(['amount_yuan', 'side'], as_index=False).agg(
+            order_count=('qty', 'size'), stock_count=('code', 'nunique'),
+            min_price_yuan=('price_yuan', 'min'), max_price_yuan=('price_yuan', 'max'),
+            min_qty=('qty', 'min'), max_qty=('qty', 'max'), hundred_share_orders=('qty_is_100', 'sum'))
+        grouped['date'], grouped['scale_definition'] = day, scale
+        rows.append(grouped)
     for name in frame:
         if name.startswith(('q_volume_', 'q_depth_', 'amount_', 'rv_')):
             values = frame[name].to_numpy(float)
             quality.append([day, name, len(values), int(np.isfinite(values).sum()), int((~np.isfinite(values)).sum())])
     return {
-        'amount_support': pd.DataFrame(rows, columns=['date', 'scale_definition', 'side', 'amount_yuan',
-            'order_count', 'stock_count', 'min_price_yuan', 'max_price_yuan', 'min_qty', 'max_qty', 'hundred_share_orders']),
+        'amount_support': pd.concat(rows, ignore_index=True).loc[:, ['date', 'scale_definition', 'side', 'amount_yuan',
+            'order_count', 'stock_count', 'min_price_yuan', 'max_price_yuan', 'min_qty', 'max_qty', 'hundred_share_orders']],
         'state_coverage': pd.DataFrame(quality, columns=['date', 'coordinate', 'order_count', 'valid_count', 'missing_count']),
     }
 
 
-def analyze_day(frame, config=None, progress=None):
+def analyze_day(frame, config=None, progress=None, workers=1):
     config = config or C33Config()
     progress = progress or (lambda name: None)
     progress('Q_T_quantity_start')
-    result = summarize_quantity_pairs(frame, config)
+    from .c33_quantity_accel import summarize_quantity_pairs_compiled
+    result = summarize_quantity_pairs_compiled(frame, workers=workers)
     progress('Q_T_quantity_complete')
     quantities, reference = quantity_count_reference(frame)
     for direction, counts in reference.items():
@@ -267,13 +270,15 @@ def analyze_day(frame, config=None, progress=None):
             actual = actual.loc[actual.side_relation.eq(direction) & actual.time_tolerance_ms.eq(delta)].set_index('qty').reindex(quantities)
             if not np.array_equal(actual.pair_count.to_numpy(), counts[:, k]):
                 raise ValueError('Q disagrees with the independent shared sliding-window kernel')
-    result.update(continuous_relations(frame, config))
+    from .c33_continuous_accel import continuous_relations_compiled
+    result.update(continuous_relations_compiled(frame, config, progress=progress))
     progress('L_A_T_continuous_complete')
     result['pair_recurrence'] = pd.concat([result['pair_recurrence'], result.pop('continuous_recurrence')], ignore_index=True)
     result['recurrence_gaps'] = pd.concat([result['recurrence_gaps'], result.pop('continuous_gaps')], ignore_index=True)
     result['state_stratification'] = pd.concat([result['state_stratification'], result.pop('quantity_state_stratification')], ignore_index=True)
     result['recurrence_state_stratification'] = pd.concat([result.pop('quantity_recurrence_states'), result.pop('continuous_recurrence_states')], ignore_index=True)
-    result.update(wave_relations(frame, config))
+    from .c33_wave_accel import wave_relations_compiled
+    result.update(wave_relations_compiled(frame, config, progress=progress))
     progress('W_wave_complete')
     result.update(amount_and_state_inventory(frame))
     progress('R_state_inventory_complete')

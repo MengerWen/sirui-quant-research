@@ -1,0 +1,109 @@
+cffb8e02acebf2dca18df5d992cf0ea2c435b2ab	refs/heads/main
+From github.com:MengerWen/sirui-quant-research
+   63e21702..cffb8e02  main       -> origin/main
+Your branch is behind 'origin/main' by 11 commits, and can be fast-forwarded.
+  (use "git pull" to update your local branch)
+Already on 'main'
+From github.com:MengerWen/sirui-quant-research
+ * branch              main       -> FETCH_HEAD
+Updating 63e21702..cffb8e02
+Fast-forward
+ ...8-C3.3-cross-stock-synchronization-prescreen.md |  785 +++++++
+ .../initial-workspace.json                         |   68 +
+ .../2026-09-09-cancel-phase-buy-sell-completion.md |  100 +
+ .../2026-09-09-f40-streaming-memory-acceptance.md  |   54 +
+ .../.gitattributes                                 |    1 +
+ .../DIRECTION_RESULT.json                          | 1260 ++++++++++
+ .../2026-09-09-cancel-phase-buy-sell/RUN_SEAL.json |   20 +
+ .../TRANSFER_MANIFEST.json                         |    1 +
+ .../2026-09-09-cancel-phase-buy-sell/_SUCCESS      |    1 +
+ .../comparison.json                                | 2431 ++++++++++++++++++++
+ .../evidence/SHA256SUMS                            |    8 +
+ .../evidence/acceptance.json                       |   93 +
+ .../evidence/guard.json                            |  198 ++
+ .../final-server-state.json                        |   17 +
+ .../guard_manifest.json                            |    1 +
+ .../2026-09-09-cancel-phase-buy-sell/launcher.log  |  605 +++++
+ .../2026-09-09-cancel-phase-buy-sell/launcher.pid  |    1 +
+ .../2026-09-09-cancel-phase-buy-sell/launcher.sh   |    7 +
+ .../local-download-manifest.json                   |   57 +
+ .../report-validation.json                         |   45 +
+ .../total_comparison.json                          |   12 +
+ scripts/benchmark_open5m_f40_matching.py           |  155 ++
+ ...uild_open5m_selected_date_calibration_result.py |   35 +-
+ scripts/calibrate_open5m_f40_stages.py             |   64 +-
+ scripts/launch_c33_prescreen.sh                    |   39 +
+ scripts/run_c33_prescreen.py                       |  383 +++
+ scripts/run_open5m_real_data_calibration.py        |    8 +-
+ scripts/run_open5m_selected_date_calibration.py    |   48 +-
+ scripts/seal_c33_run.py                            |   94 +
+ scripts/update_c33_report.py                       |  105 +
+ .../configs/c33_cross_stock_prescreen_v1.yaml"     |   34 +
+ .../algobench/src/algobench/c33_analysis.py"       |  338 +++
+ .../algobench/src/algobench/c33_contract.py"       |  334 +++
+ .../algobench/src/algobench/c33_state.py"          |  127 +
+ .../src/algobench/event_prestate_accel.py"         |   27 +-
+ .../src/algobench/formal_calibration_quantiles.py" |   10 +
+ .../algobench/src/algobench/formal_f40_stages.py"  |   18 +-
+ .../src/algobench/formal_f40_streaming.py"         |  227 ++
+ .../algobench/formal_structural_calibration.py"    |   29 +-
+ .../algobench/tests/test_c33_analysis.py"          |   26 +
+ .../algobench/tests/test_c33_contract.py"          |  115 +
+ .../algobench/tests/test_c33_runner.py"            |  131 ++
+ .../algobench/tests/test_c33_state.py"             |   75 +
+ .../algobench/tests/test_f40_immutable_reuse.py"   |  100 +
+ .../tests/test_f40_streaming_matching.py"          |   86 +
+ .../tests/test_formal_calibration_quantiles.py"    |   12 +
+ .../test_open5m_selected_date_calibration.py"      |   35 +
+ 47 files changed, 8375 insertions(+), 45 deletions(-)
+ create mode 100644 PLAN/2026-09-08-C3.3-cross-stock-synchronization-prescreen.md
+ create mode 100644 reports/2026-09/2026-09-09-c33-execution-evidence/initial-workspace.json
+ create mode 100644 reports/2026-09/2026-09-09-cancel-phase-buy-sell-completion.md
+ create mode 100644 reports/2026-09/2026-09-09-f40-streaming-memory-acceptance.md
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/.gitattributes
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/DIRECTION_RESULT.json
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/RUN_SEAL.json
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/TRANSFER_MANIFEST.json
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/_SUCCESS
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/comparison.json
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/evidence/SHA256SUMS
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/evidence/acceptance.json
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/evidence/guard.json
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/final-server-state.json
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/guard_manifest.json
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/launcher.log
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/launcher.pid
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/launcher.sh
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/local-download-manifest.json
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/report-validation.json
+ create mode 100644 reports/2026-09/evidence/2026-09-09-cancel-phase-buy-sell/total_comparison.json
+ create mode 100644 scripts/benchmark_open5m_f40_matching.py
+ create mode 100644 scripts/launch_c33_prescreen.sh
+ create mode 100644 scripts/run_c33_prescreen.py
+ create mode 100644 scripts/seal_c33_run.py
+ create mode 100644 scripts/update_c33_report.py
+ create mode 100644 "\345\233\240\345\255\220/algobench/configs/c33_cross_stock_prescreen_v1.yaml"
+ create mode 100644 "\345\233\240\345\255\220/algobench/src/algobench/c33_analysis.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/src/algobench/c33_contract.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/src/algobench/c33_state.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/src/algobench/formal_f40_streaming.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/tests/test_c33_analysis.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/tests/test_c33_contract.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/tests/test_c33_runner.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/tests/test_c33_state.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/tests/test_f40_immutable_reuse.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/tests/test_f40_streaming_matching.py"
+No broken requirements found.
+1
+.........................................................                [100%]
+=============================== warnings summary ===============================
+tests/test_c33_analysis.py::test_six_modules_include_independent_amount_liquidity_and_prior_waves
+  /home/wangly/src/sirui-quant-research/因子/algobench/src/algobench/c33_analysis.py:272: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    result['pair_recurrence'] = pd.concat([result['pair_recurrence'], result.pop('continuous_recurrence')], ignore_index=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+57 passed, 1 warning in 27.64s
+HEAD
+fatal: ambiguous argument 'HEAD?': unknown revision or path not in the working tree.
+Use '--' to separate paths from revisions, like this:
+'git <command> [<revision>...] -- [<file>...]'

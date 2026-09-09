@@ -140,7 +140,10 @@ def build_stock(raw_frames, day, window_spec, verify_reference=False):
         state, frequency = attach_c33_state(frame, checkpoints,
             block.frame.loc[block.frame.etype.eq('trade')], day=day)
         frequency['code'] = str(channel.code.iloc[0])
-        parts.append(state)
+        required = ['date', 'code', 'channel_no', 'order_id', 'seq', 'ts', 'qty', 'side',
+                    'spread_0ms', 'depth_0ms', 'volume_1000ms', 'volume_10000ms']
+        required += [name for name in state if name.startswith(('q_volume_', 'q_depth_', 'amount_', 'rv_', 'history_'))]
+        parts.append(state.loc[:, required])
         grids.append(frequency)
     result = pd.concat(parts, ignore_index=True)
     quality['order_count'] = len(result)
@@ -211,6 +214,7 @@ def business(args):
     from algobench.c33_analysis import analyze_day, validate_reductions, verify_actual_subset
     from algobench.c33_contract import load_c33_config
     from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+    from algobench.event_prestate_accel import prepare_event_prestate_kernel
     from run_open5m_new_factor_prescreen import _load_day_universe, build_prescreen_query_plan
     from snapshot.query_plan import iter_raw_day_by_code
     config_path = REPO / '因子/algobench/configs/c33_cross_stock_prescreen_v1.yaml'
@@ -235,6 +239,7 @@ def business(args):
         metrics.append({'stage': name, 'wall_seconds': time.monotonic() - started,
                         'process_cpu_seconds': time.process_time(), 'rss_bytes': process.memory_info().rss,
                         'read_bytes': io.read_bytes, 'write_bytes': io.write_bytes, 'output_rows': rows})
+        write_json(root / 'performance/stages.json', metrics)
         write_json(root / 'progress.json', {'stage': name, 'utc': datetime.now(timezone.utc).isoformat(), 'rows': rows})
     started = time.monotonic()
     codes = _load_day_universe(args.date)
@@ -250,6 +255,9 @@ def business(args):
     stage('accepted_universe', started, len(codes))
     plan = build_prescreen_query_plan(day=args.date, codes=codes, table_parallelism=3,
                                       stream_query_shards_by_table={'order': 2, 'trade': 2})
+    started = time.monotonic()
+    prepare_event_prestate_kernel()
+    stage('shared_replay_compile', started)
     telemetry, parts, grids, quality = [], [], [], []
     started = time.monotonic()
     with ProcessPoolExecutor(max_workers=args.workers, mp_context=multiprocessing.get_context('fork')) as pool:
@@ -284,6 +292,12 @@ def business(args):
     for code in sorted(set(codes) - {q.get('code') for q in quality}):
         quality.append({'date': args.date, 'code': code, 'empty_stock': True, 'order_count': 0})
     stage('query_normalize_shared_state', started, len(frame))
+    write_json(root / 'quality/query.json', [asdict(t) if hasattr(t, '__dataclass_fields__') else str(t) for t in telemetry])
+    pd.DataFrame(quality).to_parquet(root / 'quality/stocks.parquet', index=False)
+    expected_coordinates = {'amount_limit', 'amount_mid', 'q_volume_1000ms', 'q_volume_10000ms'}
+    expected_coordinates |= {f'q_depth_{kind}_{lag}ms' for kind in ('opponent_best', 'opponent_top5', 'same_best') for lag in (0, 20, 100)}
+    if not expected_coordinates.issubset(frame.columns):
+        raise ValueError('incomplete thirteen-coordinate liquidity and amount scope')
     started = time.monotonic()
     write_json(root / 'quality/real-reference.json', verify_actual_subset(frame, config))
     stage('independent_real_subset_reference', started)
@@ -293,7 +307,7 @@ def business(args):
         stage(name, last_module_time[0])
         last_module_time[0] = time.monotonic()
         print(name, flush=True)
-    tables = analyze_day(frame, config, progress=module_progress)
+    tables = analyze_day(frame, config, progress=module_progress, workers=args.workers)
     basic_quality = tables.pop('quality')
     tables['quality_daily'] = pd.DataFrame(quality)
     tables['order_frequency'] = pd.concat(grids, ignore_index=True)
@@ -314,10 +328,11 @@ def business(args):
     write_json(root / 'quality/input.json', basic_quality)
     write_json(root / 'quality/query.json', [asdict(t) if hasattr(t, '__dataclass_fields__') else str(t) for t in telemetry])
     _render(root, tables, config, args.date)
-    reread = {name: pd.read_parquet(root / f'tables/{name}.parquet') for name in tables}
     for name in tables:
-        pd.testing.assert_frame_equal(tables[name], reread[name], check_dtype=False, check_exact=True)
-    validate_reductions(reread)
+        reread = pd.read_parquet(root / f'tables/{name}.parquet')
+        pd.testing.assert_frame_equal(tables[name], reread, check_dtype=False, check_exact=True)
+        del reread
+    validate_reductions(tables)
     stage('write_render_readback', started, sum(len(t) for t in tables.values()))
     tables['performance_daily'] = pd.DataFrame(metrics)
     tables['performance_daily'].to_parquet(root / 'tables/performance_daily.parquet', index=False)

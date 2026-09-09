@@ -15,16 +15,18 @@ def causal_checkpoint_indices(ts_ns, seq, query_ns, query_seq=None):
         raise ValueError('checkpoint time and sequence must preserve causal ordering')
     source = np.searchsorted(times, query, side='left') - 1
     if query_seq is not None:
-        for i, (t, s) in enumerate(zip(query, query_seq)):
-            left, right = np.searchsorted(times, t, side='left'), np.searchsorted(times, t, side='right')
-            source[i] = left + np.searchsorted(sequence[left:right], s, side='left') - 1
+        left = source + 1
+        right = np.searchsorted(times, query, side='right')
+        sequence_position = np.searchsorted(sequence, query_seq, side='left')
+        source = np.minimum(right, np.maximum(left, sequence_position)) - 1
     return source
 
 
 def prior_trade_volume(trade_ns, trade_seq, trade_qty, query_ns, query_seq, window_ms):
     times = np.asarray(trade_ns, dtype=np.int64)
     amounts = np.asarray(trade_qty, dtype=np.int64)
-    if np.any(amounts < 0) or sum(map(int, amounts)) > np.iinfo(np.int64).max:
+    if np.any(amounts < 0) or (len(amounts) and int(amounts.max()) * len(amounts) > np.iinfo(np.int64).max
+                             and sum(map(int, amounts)) > np.iinfo(np.int64).max):
         raise ValueError('invalid trade quantity or integer volume overflow')
     prefix = np.r_[np.int64(0), np.cumsum(amounts)]
     right = causal_checkpoint_indices(times, trade_seq, query_ns, query_seq) + 1

@@ -84,7 +84,8 @@ def validate_orders(frame: pd.DataFrame):
                'duplicate_identity': 0}
     result = result.loc[valid].copy()
     result['qty'] = qty.loc[valid].astype(np.int64)
-    if sum(map(int, result.qty)) > np.iinfo(np.int64).max:
+    if (len(result) and int(result.qty.max()) * len(result) > np.iinfo(np.int64).max
+            and sum(map(int, result.qty)) > np.iinfo(np.int64).max):
         raise ValueError('integer quantity aggregation overflow')
     return result.reset_index(drop=True), quality
 

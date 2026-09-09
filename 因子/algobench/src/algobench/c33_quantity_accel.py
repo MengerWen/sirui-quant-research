@@ -1,0 +1,223 @@
+"""Compiled exact Q/T sufficient statistics partitioned by stock-pair identity."""
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
+import numpy as np
+import pandas as pd
+from numba import njit
+
+from .c33_contract import PAIR_KEYS, Q_COLUMNS, validate_orders
+
+
+@njit(cache=True, nogil=True)
+def _quantity_partition(times, stocks, quantities, sides, order, state_bins,
+                        quantity_count, stock_count, bin_count, partition, partitions):
+    size = len(times)
+    counts = np.zeros((quantity_count, 3, 3), dtype=np.int64)
+    lag_counts = np.zeros((quantity_count, 3, 3, 4), dtype=np.int64)
+    minute_counts = np.zeros((quantity_count, 3, 3, 5), dtype=np.int64)
+    incidence = np.zeros((stock_count, 3, 3), dtype=np.int64)
+    degree = np.zeros((3, 3, size), dtype=np.int32)
+    state_counts = np.zeros((2, 3, 3, state_bins.shape[1], bin_count, bin_count), dtype=np.int64)
+    relations = dict()
+    gaps = dict()
+    owned = order[stocks[order] % partitions == partition]
+    owned_left, owned_right = 0, 0
+    left = 0
+    for position in range(size):
+        i = order[position]
+        if position == 0 or quantities[i] != quantities[order[position - 1]]:
+            left = position
+        while left < position and times[i] - times[order[left]] > 1_000_000_000:
+            left += 1
+        while owned_right < len(owned) and (quantities[owned[owned_right]] < quantities[i]
+                or (quantities[owned[owned_right]] == quantities[i]
+                    and (times[owned[owned_right]] < times[i]
+                         or (times[owned[owned_right]] == times[i] and owned[owned_right] < i)))):
+            owned_right += 1
+        while owned_left < owned_right and (quantities[owned[owned_left]] < quantities[i]
+                or times[i] - times[owned[owned_left]] > 1_000_000_000):
+            owned_left += 1
+        if sides[i] == 0:
+            continue
+        local = stocks[i] % partitions == partition
+        candidates = order if local else owned
+        begin, end = (left, position) if local else (owned_left, owned_right)
+        for previous in range(begin, end):
+            j = candidates[previous]
+            if stocks[i] == stocks[j] or sides[j] == 0:
+                continue
+            a, b = (i, j) if stocks[i] < stocks[j] else (j, i)
+            if stocks[a] % partitions != partition:
+                continue
+            direction = 0 if sides[i] == sides[j] == 1 else 1 if sides[i] == sides[j] == -1 else 2
+            lag = times[i] - times[j]
+            lag_bin = 0 if lag == 0 else 1 if lag <= 20_000_000 else 2 if lag <= 100_000_000 else 3
+            first_window = 0 if lag <= 20_000_000 else 1 if lag <= 100_000_000 else 2
+            quantity = quantities[i]
+            minute = times[i] // 60_000_000_000
+            for window in range(first_window, 3):
+                counts[quantity, direction, window] += 1
+                lag_counts[quantity, direction, window, lag_bin] += 1
+                minute_counts[quantity, direction, window, minute] += 1
+                incidence[stocks[i], direction, window] += 1
+                incidence[stocks[j], direction, window] += 1
+                degree[window, direction, i] += 1
+                degree[window, direction, j] += 1
+                key = (quantity, stocks[a], stocks[b], direction, window)
+                if key not in relations:
+                    relations[key] = np.zeros(8, dtype=np.int64)
+                value = relations[key]
+                delta = 20_000_000 if window == 0 else 100_000_000 if window == 1 else 1_000_000_000
+                if value[1] == 0 or times[i] - value[2] > delta:
+                    if value[1]:
+                        gap = times[i] - value[2]
+                        gap_key = (quantity, stocks[a], stocks[b], direction, window, gap)
+                        if gap_key in gaps:
+                            gaps[gap_key] += 1
+                        else:
+                            gaps[gap_key] = 1
+                        value[6] += gap
+                        value[7] += 1
+                    value[1] += 1
+                    value[2] = times[i]
+                    value[3] = 0
+                    for state in range(state_bins.shape[1]):
+                        state_counts[1, window, direction, state, state_bins[a, state], state_bins[b, state]] += 1
+                value[0] += 1
+                value[3] += 1
+                value[4] = max(value[4], value[3])
+                value[5] |= 1 << minute
+                for state in range(state_bins.shape[1]):
+                    state_counts[0, window, direction, state, state_bins[a, state], state_bins[b, state]] += 1
+    relation_rows = np.empty((len(relations), 13), dtype=np.int64)
+    for row, item in enumerate(relations.items()):
+        key, value = item
+        for column in range(5):
+            relation_rows[row, column] = key[column]
+        relation_rows[row, 5:] = value
+    gap_rows = np.empty((len(gaps), 7), dtype=np.int64)
+    for row, item in enumerate(gaps.items()):
+        key, value = item
+        for column in range(6):
+            gap_rows[row, column] = key[column]
+        gap_rows[row, 6] = value
+    return counts, lag_counts, minute_counts, incidence, degree, state_counts, relation_rows, gap_rows
+
+
+def _state_bins(frame, *, include_history=False):
+    names = [name for name in ('spread_0ms', 'depth_0ms', 'volume_1000ms', 'rv_10s', 'rv_60s') if name in frame]
+    if include_history:
+        names += [name for name in ('history_1000ms', 'history_10000ms') if name in frame]
+    raw = np.full((len(frame), len(names)), -32768, dtype=np.int16)
+    for column, name in enumerate(names):
+        values = frame[name].to_numpy(float)
+        if name.startswith('history_'):
+            seconds = int(name.removeprefix('history_').removesuffix('ms')) / 1000
+            raw[:, column] = np.where(values >= seconds, -32766, -32765)
+            continue
+        finite = np.isfinite(values)
+        positive = finite & (values > 0)
+        raw[finite & ~positive, column] = -32767
+        raw[positive, column] = np.floor(np.log10(values[positive])).astype(np.int16)
+    labels, inverse = np.unique(raw, return_inverse=True)
+    special = {-32768: 'missing', -32767: 'zero_or_negative', -32766: 'complete', -32765: 'incomplete'}
+    text = [special.get(int(v), f'10^{v}') for v in labels]
+    return names, text, inverse.reshape(raw.shape).astype(np.int64)
+
+
+def summarize_quantity_pairs_compiled(orders, *, workers=1):
+    frame, quality = validate_orders(orders)
+    if frame.empty:
+        from .c33_contract import summarize_quantity_pairs
+        return summarize_quantity_pairs(frame)
+    if len(frame) >= 2**31:
+        raise ValueError('per-order degree exceeds the supported exact int32 range')
+    quantities, qty_ids = np.unique(frame.qty.to_numpy(np.int64), return_inverse=True)
+    stock_labels, stocks = np.unique(frame.code.astype(str).to_numpy(), return_inverse=True)
+    sides = np.where(frame.side.eq('B'), 1, np.where(frame.side.eq('S'), -1, 0)).astype(np.int64)
+    day = str(frame.date.iloc[0])[:10]
+    start = pd.Timestamp(day + ' 09:30').value
+    times = frame.ts.to_numpy(dtype='datetime64[ns]').astype(np.int64) - start
+    order = np.lexsort((np.arange(len(frame)), times, qty_ids))
+    state_names, bin_labels, bins = _state_bins(frame)
+    args = (times, stocks.astype(np.int64), qty_ids.astype(np.int64), sides, order, bins,
+            len(quantities), len(stock_labels), len(bin_labels))
+    workers = max(1, min(int(workers), len(stock_labels)))
+    counts = lag_counts = minutes = incidence = degree = states = None
+    relation_parts, gap_parts = [], []
+    # Compile one specialization before threads enter the native loop.
+    _quantity_partition(*[a[:0] if isinstance(a, np.ndarray) else a for a in args], 0, 1)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        pending = {pool.submit(_quantity_partition, *args, part, workers) for part in range(workers)}
+        while pending:
+            completed, pending = wait(pending, return_when=FIRST_COMPLETED)
+            for future in completed:
+                result = future.result()
+                if counts is None:
+                    counts, lag_counts, minutes, incidence, degree, states = result[:6]
+                else:
+                    for total, part in zip((counts, lag_counts, minutes, incidence, degree, states), result[:6]):
+                        total += part
+                relation_parts.append(result[6])
+                gap_parts.append(result[7])
+            del completed, future, result
+    qrows, erows, lrows, mrows, hrows, srows, trows = [], [], [], [], [], [], []
+    inventory = np.bincount(qty_ids, minlength=len(quantities))
+    for w, delta in enumerate((20, 100, 1000)):
+        total = int(counts[:, :, w].sum())
+        for d, direction in enumerate(('BB', 'SS', 'BS')):
+            base = [day, 'Q', 'qty', 0, delta, direction]
+            participating = degree[w, d] > 0
+            participants = np.bincount(qty_ids[participating], minlength=len(quantities))
+            stock_participants = np.bincount(stocks[participating], minlength=len(stock_labels))
+            stock_presence = np.zeros((len(quantities), len(stock_labels)), dtype=bool)
+            stock_presence[qty_ids[participating], stocks[participating]] = True
+            stock_count = stock_presence.sum(axis=1)
+            eligible = sides != 0 if d == 2 else sides == (1 if d == 0 else -1)
+            histogram = np.bincount(degree[w, d, eligible])
+            for value in np.flatnonzero(histogram):
+                hrows.append([day, delta, direction, int(value), int(histogram[value])])
+            if not len(histogram) or histogram[0] == 0:
+                hrows.append([day, delta, direction, 0, 0])
+            for q, quantity in enumerate(quantities):
+                n = int(counts[q, d, w])
+                qrows.append(base + [int(quantity), n, int(participants[q]), int(stock_count[q]), n / total if total else 0., int(inventory[q])])
+                for minute in range(5):
+                    mrows.append(base + [int(quantity), minute, int(minutes[q, d, w, minute])])
+                for lag in range(4):
+                    lrows.append(base + [int(quantity), lag, int(lag_counts[q, d, w, lag])])
+            for stock, code in enumerate(stock_labels):
+                erows.append(base + [code, int(incidence[stock, d, w]), int(stock_participants[stock])])
+            for kind, output in ((0, srows), (1, trows)):
+                for state, a, b in np.argwhere(states[kind, w, d] > 0):
+                    output.append(base + [state_names[state], bin_labels[a], bin_labels[b], int(states[kind, w, d, state, a, b])])
+    result = {'quality': quality,
+        'quantity_inventory': pd.DataFrame({'qty': quantities, 'order_count': inventory}),
+        'qty_pairs_exact': pd.DataFrame(qrows, columns=Q_COLUMNS),
+        'stock_pair_incidence': pd.DataFrame(erows, columns=PAIR_KEYS + ['code', 'pair_count', 'participating_orders']),
+        'pair_lag_bins': pd.DataFrame(lrows, columns=PAIR_KEYS + ['qty', 'lag_bin', 'pair_count']),
+        'pair_minutes': pd.DataFrame(mrows, columns=PAIR_KEYS + ['qty', 'minute', 'pair_count']),
+        'order_pair_degree': pd.DataFrame(hrows, columns=['date', 'time_tolerance_ms', 'side_relation', 'degree', 'order_count']),
+        'quantity_state_stratification': pd.DataFrame(srows, columns=PAIR_KEYS + ['state', 'left_bin', 'right_bin', 'pair_count']),
+        'quantity_recurrence_states': pd.DataFrame(trows, columns=PAIR_KEYS + ['state', 'left_bin', 'right_bin', 'occurrence_count'])}
+    def identifiers(block):
+        return dict(date=day, mechanism='Q', scale_definition='qty', scale_tolerance_bps=0,
+            time_tolerance_ms=np.asarray((20, 100, 1000))[block[:, 4]],
+            side_relation=np.asarray(('BB', 'SS', 'BS'))[block[:, 3]],
+            stock_a=stock_labels[block[:, 1]], stock_b=stock_labels[block[:, 2]], qty=quantities[block[:, 0]])
+    rframes, gframes = [], []
+    bit_counts = np.array([i.bit_count() for i in range(32)], dtype=np.int64)
+    for block in relation_parts:
+        data = identifiers(block)
+        data.update(pair_count=block[:, 5], occurrence_count=block[:, 6], minute_count=bit_counts[block[:, 10]],
+            max_occurrence_pairs=block[:, 9], mean_gap_ns=np.divide(block[:, 11], block[:, 12],
+            out=np.full(len(block), np.nan), where=block[:, 12] > 0))
+        rframes.append(pd.DataFrame(data))
+    for block in gap_parts:
+        data = identifiers(block)
+        data.update(gap_ns=block[:, 5], gap_count=block[:, 6])
+        gframes.append(pd.DataFrame(data))
+    result['pair_recurrence'] = pd.concat(rframes, ignore_index=True)
+    result['recurrence_gaps'] = pd.concat(gframes, ignore_index=True)
+    return result

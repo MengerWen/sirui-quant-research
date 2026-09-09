@@ -12,7 +12,7 @@ import subprocess
 from run_c33_prescreen import revision, sha256, write_json
 
 
-def validate_terminal(result, business, guard, manifest):
+def validate_terminal(result, business, guard, manifest, scope_termination=None):
     expected = manifest['revision']
     if not (result.get('business_revision') == business.get('revision') == guard.get('git_revision') == expected):
         raise ValueError('business and guard revision mismatch')
@@ -26,7 +26,9 @@ def validate_terminal(result, business, guard, manifest):
         raise ValueError('guard did not finish successfully')
     if guard.get('memory_max') != '100G' or guard.get('lock_name') != 'heavy_task':
         raise ValueError('guard resource or lock contract mismatch')
-    if guard.get('scope_empty_after_cleanup') is not True:
+    verified_scope = (scope_termination is not None and scope_termination.get('empty') is True
+                      and scope_termination.get('unit') == guard.get('scope_unit'))
+    if guard.get('scope_empty_after_cleanup') is not True and not verified_scope:
         raise ValueError('guard scope termination is unverified')
     if guard.get('watchdog', {}).get('triggered'):
         raise ValueError('watchdog failure prevents acceptance')
@@ -44,13 +46,35 @@ def validate_terminal(result, business, guard, manifest):
         raise ValueError('business contract mismatch')
 
 
+def inspect_scope(unit):
+    if not unit or not unit.startswith('guard-c33-') or not unit.endswith('.scope'):
+        raise ValueError('invalid C3.3 scope identity')
+    completed = subprocess.run(['systemctl', '--user', 'show', unit, '--property=LoadState,ActiveState,ControlGroup'],
+                               check=False, capture_output=True, text=True, timeout=10)
+    properties = dict(line.split('=', 1) for line in completed.stdout.splitlines() if '=' in line)
+    group = properties.get('ControlGroup')
+    empty = properties.get('LoadState') == 'not-found' and properties.get('ActiveState') == 'inactive' and group == ''
+    if group and group.startswith('/') and properties.get('ActiveState') in ('inactive', 'failed'):
+        path = Path('/sys/fs/cgroup') / group.lstrip('/')
+        events = dict(line.split() for line in (path / 'cgroup.events').read_text().splitlines()) if path.exists() else {}
+        empty = not path.exists() or events.get('populated') == '0'
+    return {'unit': unit, 'empty': bool(empty), 'properties': properties,
+            'systemctl_returncode': completed.returncode, 'checked_at': datetime.now(timezone.utc).isoformat()}
+
+
 def seal(root):
     root = root.resolve()
     if (root / 'SEALED.json').exists():
         raise FileExistsError('sealed result directory is immutable')
     read = lambda name: json.loads((root / name).read_text(encoding='utf-8'))
-    result, business, guard, manifest = [read(name) for name in ('RESULT.json', 'business_result.json', 'guard_manifest.json', 'run_manifest.json')]
-    validate_terminal(result, business, guard, manifest)
+    result, business, manifest = [read(name) for name in ('RESULT.json', 'business_result.json', 'run_manifest.json')]
+    guard_path = Path((root / 'guard_manifest.json').read_text(encoding='utf-8').strip())
+    guard = json.loads(guard_path.read_text(encoding='utf-8'))
+    # Keep the guard's canonical evidence and include its immutable bytes in this seal.
+    write_json(root / 'evidence/guard-terminal.json', guard)
+    scope_termination = inspect_scope(guard.get('scope_unit'))
+    write_json(root / 'evidence/scope-termination.json', scope_termination)
+    validate_terminal(result, business, guard, manifest, scope_termination)
     pid = int((root / 'launcher.pid').read_text().strip())
     try:
         os.kill(pid, 0)
