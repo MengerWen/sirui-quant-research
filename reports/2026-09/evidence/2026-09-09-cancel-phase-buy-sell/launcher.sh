@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd /home/wangly/src/sirui-quant-research
+source scripts/server-env.sh
+test "$(git rev-parse HEAD)" = '63e21702470e4d088f44ec6e774bd3210b016744'
+test -z "$(git status --porcelain=v1)"
+python scripts/run_guarded.py --name 'cancel-phase-bs-63e21702470e-20260909T033315Z' --memory-max 100G --manifest-out '/home/wangly/hdd-store/outputs/sirui/published/open5m-cancel-phase-directions/cancel-phase-bs-63e21702470e-20260909T033315Z/guard_manifest.json' --log '/home/wangly/hdd-store/outputs/sirui/published/open5m-cancel-phase-directions/cancel-phase-bs-63e21702470e-20260909T033315Z/formal.log' --lock-name heavy_task --watchdog-timeout 900 --watchdog-check-interval 30 --watchdog-path '/home/wangly/hdd-store/outputs/sirui/published/open5m-cancel-phase-directions/cancel-phase-bs-63e21702470e-20260909T033315Z/progress.json' --watchdog-cpu-progress -- python scripts/run_open5m_cancel_phase_directions.py --baseline '/home/wangly/hdd-store/outputs/sirui/published/open5m-cancel-phase-2024-2026q2/open5m-cancel-phase-2024-2026q2-e4f11f940374-20260905T122117Z' --output '/home/wangly/hdd-store/outputs/sirui/published/open5m-cancel-phase-directions/cancel-phase-bs-63e21702470e-20260909T033315Z' --scratch '/home/wangly/hdd-store/scratch/sirui/open5m-cancel-phase-directions/cancel-phase-bs-63e21702470e-20260909T033315Z' --revision '63e21702470e4d088f44ec6e774bd3210b016744' --workers 14

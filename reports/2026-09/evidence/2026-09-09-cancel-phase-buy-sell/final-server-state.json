@@ -1,0 +1,17 @@
+{
+  "checked_at": "2026-09-09T06:44:18.253052+00:00",
+  "server_head": "63e21702470e4d088f44ec6e774bd3210b016744",
+  "server_status_porcelain": "",
+  "processes_alive": {
+    "2852844": false,
+    "2852856": false,
+    "2852885": false
+  },
+  "formal_link": "/home/wangly/hdd-store/outputs/sirui/formal-results/cancel-phase-buy-sell-2024-2026q2-63e21702470e",
+  "sealed_success": {
+    "manifest_sha256": "171dec318a8bff5e406bd0910069f39c6319c5ce086ce42af16b167f2dd1b83a",
+    "published_at_utc": "2026-09-09T06:16:37.032840Z",
+    "run_id": "cancel-phase-bs-63e21702470e-20260909T033315Z",
+    "schema_version": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "atol": 1e-12,
+  "columns": 24,
+  "date": "2026-06-30",
+  "direction_counts_partition_total": true,
+  "max_absolute_error": 0.0,
+  "nan_masks_equal": true,
+  "revision": "63e21702470e4d088f44ec6e774bd3210b016744",
+  "rows": 2894,
+  "rtol": 1e-12,
+  "source_identity_equal": true
+}

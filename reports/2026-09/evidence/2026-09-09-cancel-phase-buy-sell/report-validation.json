@@ -1,0 +1,45 @@
+{
+  "report_json_sha256": "13c78189e9abf3873a7228b2079ddb674fe3dbcb922f5c1a2f18bb867cb48fee",
+  "total_factor_values_sha256": "569938b96484d2a434709be2819888c2bbd8d753c87d8cc68c6132529cc3296d",
+  "report_python_tests_passed": 11,
+  "browser_tests_passed": 5,
+  "directions": {
+    "total": {
+      "factor_count": 24,
+      "dates": 601,
+      "periods": 45,
+      "max_ic_abs_error": 2.7755575615628914e-16,
+      "max_rank_abs_error": 5.551115123125783e-17,
+      "max_decile_spread_abs_error": 0.0,
+      "input_files": 1212
+    },
+    "buy": {
+      "factor_count": 24,
+      "dates": 601,
+      "periods": 45,
+      "max_ic_abs_error": 1.6653345369377348e-16,
+      "max_rank_abs_error": 5.551115123125783e-17,
+      "max_decile_spread_abs_error": 0.0,
+      "input_files": 611
+    },
+    "sell": {
+      "factor_count": 24,
+      "dates": 601,
+      "periods": 45,
+      "max_ic_abs_error": 1.6653345369377348e-16,
+      "max_rank_abs_error": 1.1102230246251565e-16,
+      "max_decile_spread_abs_error": 0.0,
+      "input_files": 611
+    }
+  },
+  "artifacts": {
+    "content/daily/2026-09-06.show.html": {
+      "sha256": "d02b710fcfefd12fa9cfe124261d302ca52a35f683abf23bae8e25fce6116047",
+      "bytes": 11627111
+    },
+    "content/daily/2026-09-06.html": {
+      "sha256": "8667bdebbaa485bfba66921f87176fd46b7b002437e75c649eb59f1f5a56be23",
+      "bytes": 36345269
+    }
+  }
+}

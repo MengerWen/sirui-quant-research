@@ -1,0 +1,57 @@
+{
+  "source": "/home/wangly/hdd-store/outputs/sirui/published/open5m-cancel-phase-directions/cancel-phase-bs-63e21702470e-20260909T033315Z",
+  "files": {
+    "DIRECTION_RESULT.json": {
+      "sha256": "4b60729055078a4675add3976c76c001202ce0bebbe5be85840dfc662f2ab2b1",
+      "bytes": 23641
+    },
+    "total_comparison.json": {
+      "sha256": "46b910fe0072f5dd4f5c992632bcbf7ab4f7b73ca23e11f9f9ed6dbbbc92d84f",
+      "bytes": 285
+    },
+    "comparison.json": {
+      "sha256": "96c8e3beaca5ff2dde6025a94e9bef603c96173862a9bb4b3359a7cada738ff9",
+      "bytes": 107089
+    },
+    "RUN_SEAL.json": {
+      "sha256": "1c4956eb902e14532324e5154ea587e1bde50ad5e53fa2b3068e79cf8ab02e92",
+      "bytes": 1221
+    },
+    "TRANSFER_MANIFEST.json": {
+      "sha256": "171dec318a8bff5e406bd0910069f39c6319c5ce086ce42af16b167f2dd1b83a",
+      "bytes": 898650
+    },
+    "_SUCCESS": {
+      "sha256": "9e2a267597310af6f3aa6eb396562fc5566fef710a2d8e195b89706e6f90f9c4",
+      "bytes": 212
+    },
+    "launcher.sh": {
+      "sha256": "47040f17ee2a484ceda8715bfea962c0ea316819bd64f1103aa0e05bc653418a",
+      "bytes": 1421
+    },
+    "launcher.pid": {
+      "sha256": "6a1250f11145594c6eb0b77403f48de31708b3624f79c8178b430a11ae1d71fd",
+      "bytes": 8
+    },
+    "launcher.log": {
+      "sha256": "a44994aea176a724609874884485bd02f28ba96de5431b794fd882a661848d92",
+      "bytes": 58011
+    },
+    "guard_manifest.json": {
+      "sha256": "a4c781bf945ea004fc85a051374b531d9ae8ec4a97ac67d7aee05b5bbb6400aa",
+      "bytes": 162
+    },
+    "evidence/guard.json": {
+      "sha256": "3bd4213eb5728285834768fd3edaf395172458cf280ec5bd951155ca090c1c0f",
+      "bytes": 5522
+    },
+    "evidence/acceptance.json": {
+      "sha256": "d2d6dadbd0cba3f0e097214f14426fb65283a6dcd60ff716ec97cbb236601b7b",
+      "bytes": 3851
+    },
+    "evidence/SHA256SUMS": {
+      "sha256": "a46a753d15767b8d763b9bd7815d47b89c959c9f409ad1c810bb5e6b35bd8050",
+      "bytes": 1671
+    }
+  }
+}
