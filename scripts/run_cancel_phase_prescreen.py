@@ -176,7 +176,7 @@ def compute_return_diagnostics(factors,markets,labels,minimum):
     return result,time.perf_counter()-started
 
 
-def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=None):
+def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=None,executor=None):
     import numpy as np
     import pandas as pd
     from algobench.cancel_phase_prescreen import descriptor_names,anchor_statistics,shape_statistics,DIRECTIONS
@@ -184,6 +184,7 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
     from algobench.cancel_phase_prescreen_output import sample_values,sample_panel,write_blocks,peak_frame,persist_parquet,start_parquet_stream
     from concurrent.futures import ThreadPoolExecutor,ProcessPoolExecutor
     import multiprocessing
+    from contextlib import nullcontext
     import pyarrow as pa
     output.mkdir(parents=True,exist_ok=False)
     stage_start=time.perf_counter()
@@ -231,7 +232,8 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
         return value
     def peaks_to_disk():persist_parquet(peak_frame(results),output/'peak_statistics.parquet')
     context=multiprocessing.get_context('forkserver' if os.name=='posix' else 'spawn')
-    with ThreadPoolExecutor(max_workers=11) as pool,ProcessPoolExecutor(max_workers=1,mp_context=context) as return_pool,ThreadPoolExecutor(max_workers=1) as output_pool:
+    return_context=nullcontext(executor) if executor is not None else ProcessPoolExecutor(max_workers=1,mp_context=context)
+    with ThreadPoolExecutor(max_workers=11) as pool,return_context as return_pool,ThreadPoolExecutor(max_workers=1) as output_pool:
         blocks_future=pool.submit(timed,write_blocks,results,output/'age_block_statistics.parquet')
         peaks_future=pool.submit(timed,peaks_to_disk)
         for r in results:
@@ -400,7 +402,22 @@ def prepare_evaluation_import():
     return time.perf_counter()-started
 
 
+def worker_ready():return os.getpid()
+
+
+def single_threaded_process():
+    import threading
+    import psutil
+    return threading.active_count()==1 and psutil.Process().num_threads()==1
+
+
 def business_day(args,c,identity):
+    from contextlib import ExitStack
+    with ExitStack() as resources:
+        return business_day_with_resources(args,c,identity,resources)
+
+
+def business_day_with_resources(args,c,identity,resources):
     import numpy as np
     import pandas as pd
     from concurrent.futures import ProcessPoolExecutor,ThreadPoolExecutor,wait,FIRST_COMPLETED
@@ -428,17 +445,24 @@ def business_day(args,c,identity):
     progress('source_and_compute')
     if os.name=='posix':
         multiprocessing.set_forkserver_preload(['algobench.cancel_phase_prescreen_startup'])
-        context=multiprocessing.get_context('forkserver')
+        context=multiprocessing.get_context('fork' if single_threaded_process() else 'forkserver')
     else:context=multiprocessing.get_context('spawn')
     prefetched=context.Queue(maxsize=c['queue'])
     source_root=args.progress_hot_path.parent/'source'
     loader=context.Process(target=stream_source_to_local,args=(args.date,codes,str(source_root),prefetched))
     loader_start=time.perf_counter();loader.start()
-    pipeline_stages=dict(loader_start_seconds=time.perf_counter()-loader_start)
-    import_pool=ThreadPoolExecutor(max_workers=1)
-    evaluation_import=import_pool.submit(prepare_evaluation_import)
+    pipeline_stages=dict(loader_start_seconds=time.perf_counter()-loader_start,source_start_method=context.get_start_method())
     try:
-      with ProcessPoolExecutor(max_workers=c['workers'],mp_context=context) as pool:
+        prepare_start=time.perf_counter()
+        if context.get_start_method()=='fork':
+            import algobench.cancel_phase_prescreen_startup
+            if not single_threaded_process():context=multiprocessing.get_context('forkserver')
+        pipeline_stages['shared_runtime_preparation_seconds']=time.perf_counter()-prepare_start
+        pool=resources.enter_context(ProcessPoolExecutor(max_workers=c['workers'],mp_context=context))
+        ready_start=time.perf_counter();pool.submit(worker_ready).result()
+        pipeline_stages['worker_pool_start_seconds']=time.perf_counter()-ready_start
+        import_pool=resources.enter_context(ThreadPoolExecutor(max_workers=1))
+        evaluation_import=import_pool.submit(prepare_evaluation_import)
         def consume():
             nonlocal pending,last_progress
             done,_=wait(pending,return_when=FIRST_COMPLETED)
@@ -468,9 +492,9 @@ def business_day(args,c,identity):
             while len(pending)>=c['queue']:consume()
             pending[pool.submit(compute_stock,empty,args.date,code,sample_store,code_indices[code])]=(code,None)
         while pending:consume()
-      loader.join(timeout=15)
-      if loader.exitcode!=0:raise RuntimeError('source process did not exit successfully')
-      if any(source_root.iterdir()):raise ValueError('unconsumed source spool files')
+        loader.join(timeout=15)
+        if loader.exitcode!=0:raise RuntimeError('source process did not exit successfully')
+        if any(source_root.iterdir()):raise ValueError('unconsumed source spool files')
     finally:
         if loader.is_alive():loader.terminate();loader.join(timeout=15)
         prefetched.close();prefetched.join_thread()
@@ -496,7 +520,7 @@ def business_day(args,c,identity):
         post_results['correct']=compare_baseline(factors,c,args.date)
         post_results['selected']=save_references(results,staging)
     try:
-        factors,markets,diagnostics=materialize_day(results,labels,staging,c,stage_sink=daily_stage,post_materialize=finish_business_checks)
+        factors,markets,diagnostics=materialize_day(results,labels,staging,c,stage_sink=daily_stage,post_materialize=finish_business_checks,executor=pool)
     finally:
         publish_wait=time.perf_counter();publication_files=end_publication()
         daily_stages['persistent_publication_wait']=time.perf_counter()-publish_wait

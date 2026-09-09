@@ -93,7 +93,8 @@ def test_full_stock_builder_cannot_use_future_events():
     assert empty['status']=='no_source_data'
 
 
-def test_complete_daily_artifact_writer_keeps_full_workload(tmp_path):
+@pytest.mark.parametrize('reuse_executor',[False,True])
+def test_complete_daily_artifact_writer_keeps_full_workload(tmp_path,reuse_executor):
     from test_cancel_phase_panel import events,DAY
     from run_cancel_phase_prescreen import materialize_day
     from copy import deepcopy
@@ -103,7 +104,12 @@ def test_complete_daily_artifact_writer_keeps_full_workload(tmp_path):
         r=deepcopy(base);r['code']=code;results.append(r)
     labels=pd.DataFrame(dict(date=[DAY]*3,code=[r['code'] for r in results],**{LABEL:[.01,np.nan,-.02]}))
     c=load_contract(ROOT/'PLAN/factor_preregister_mechanical_cancel_prescreen_v1.yaml')
-    f,m,d=materialize_day(results,labels,tmp_path/'day',c)
+    if reuse_executor:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            f,m,d=materialize_day(results,labels,tmp_path/'day',c,executor=executor)
+            assert executor.submit(lambda:7).result()==7
+    else:f,m,d=materialize_day(results,labels,tmp_path/'day',c)
     assert len(f)==9 and len(m)==3
     u=pd.read_parquet(tmp_path/'day/uncertainty.parquet')
     assert len(u)==3*3*3*len(descriptor_names())
