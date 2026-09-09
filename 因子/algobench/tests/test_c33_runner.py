@@ -147,3 +147,14 @@ def test_guard_failure_receipt_does_not_invent_business_timing(tmp_path):
     before = (tmp_path / 'RESULT.json').read_bytes()
     reconcile.reconcile(tmp_path)
     assert (tmp_path / 'RESULT.json').read_bytes() == before
+
+
+def test_all_invalid_input_retains_stock_and_quality_counts():
+    run = module('run_c33_prescreen')
+    raw, window = stock_inputs()
+    for frame in raw:
+        frame['qty'] = 0
+    frame, _, quality = run.build_stock(raw, '2026-04-01', window)
+    assert frame.empty
+    assert quality['code'] == '000001'
+    assert quality['invalid_qty'] == sum(len(v) for v in raw)

@@ -1,0 +1,50 @@
+Your branch is behind 'origin/main' by 2 commits, and can be fast-forwarded.
+  (use "git pull" to update your local branch)
+Updating 8b28fc93..900943a7
+Fast-forward
+ .../cleanup-r01.json                               |  22 +++
+ .../launch-r02.txt                                 |   4 +
+ .../linux-validation-r02.txt                       |  41 +++++
+ .../terminal-r02.txt                               | 204 +++++++++++++++++++++
+ .../2026-09/2026-09-09-c33-performance-design.md   |  19 ++
+ scripts/cleanup_c33_failed_run.py                  |  59 ++++++
+ scripts/launch_c33_prescreen.sh                    |  10 +-
+ scripts/reconcile_c33_failure.py                   |  33 ++++
+ scripts/run_c33_prescreen.py                       |  96 ++++++----
+ scripts/run_open5m_new_factor_prescreen.py         | 165 +----------------
+ .../algobench/src/algobench/c33_analysis.py"       |  54 +++++-
+ .../src/algobench/c33_continuous_accel.py"         |  33 +++-
+ .../algobench/src/algobench/c33_contract.py"       |   2 +-
+ .../algobench/src/algobench/c33_prepared.py"       |  43 +++++
+ .../algobench/src/algobench/c33_quantity_accel.py" |  42 +++--
+ .../src/algobench/c33_quantity_windows.py"         | 163 ++++++++++++++++
+ .../algobench/src/algobench/c33_state.py"          |  14 +-
+ .../algobench/src/algobench/c33_table_sink.py"     | 117 ++++++++++++
+ .../algobench/src/algobench/c33_wave_accel.py"     |  22 ++-
+ .../algobench/src/algobench/prescreen_inputs.py"   | 182 ++++++++++++++++++
+ .../algobench/tests/test_c33_quantity_accel.py"    |  20 +-
+ .../algobench/tests/test_c33_runner.py"            |  18 ++
+ .../algobench/tests/test_c33_table_sink.py"        |  46 +++++
+ 23 files changed, 1173 insertions(+), 236 deletions(-)
+ create mode 100644 reports/2026-09/2026-09-09-c33-execution-evidence/cleanup-r01.json
+ create mode 100644 reports/2026-09/2026-09-09-c33-execution-evidence/launch-r02.txt
+ create mode 100644 reports/2026-09/2026-09-09-c33-execution-evidence/linux-validation-r02.txt
+ create mode 100644 reports/2026-09/2026-09-09-c33-execution-evidence/terminal-r02.txt
+ create mode 100644 scripts/cleanup_c33_failed_run.py
+ create mode 100644 scripts/reconcile_c33_failure.py
+ create mode 100644 "\345\233\240\345\255\220/algobench/src/algobench/c33_prepared.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/src/algobench/c33_quantity_windows.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/src/algobench/c33_table_sink.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/src/algobench/prescreen_inputs.py"
+ create mode 100644 "\345\233\240\345\255\220/algobench/tests/test_c33_table_sink.py"
+........................................................................ [ 86%]
+...........                                                              [100%]
+=============================== warnings summary ===============================
+tests/test_open5m_new_factor_prescreen_server_task.py::test_array_channel_block_matches_canonical_event_semantics
+  /home/wangly/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py:29: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+    events = pd.concat(parts, ignore_index=True)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+83 passed, 1 warning in 20.23s
+No broken requirements found.
+900943a771d4b5b4f6eda3d403367c8228697c49

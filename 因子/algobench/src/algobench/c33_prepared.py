@@ -5,6 +5,7 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 from .c33_contract import validate_orders
+from .cross_stock_prescreen import PairGroups, prepare_pair_groups
 from .c33_quantity_accel import _state_bins
 
 
@@ -24,6 +25,8 @@ class PreparedC33:
     state_names: list
     bin_names: list
     bins: np.ndarray
+    pair_groups: PairGroups
+    time_unit_ns: int
 
 
 def prepare_c33(orders, *, validated=False):
@@ -38,6 +41,11 @@ def prepare_c33(orders, *, validated=False):
     qty = frame.qty.to_numpy(np.int64)
     quantities, qids = np.unique(qty, return_inverse=True)
     sides = np.where(frame.side.eq('B'), 1, np.where(frame.side.eq('S'), -1, 0)).astype(np.int64)
+    time_unit_ns = 10_000_000 if np.all(times % 10_000_000 == 0) else 1
+    if time_unit_ns > 1:
+        times = (times // time_unit_ns).astype(np.int32)
+    time_order = np.argsort(times, kind='stable')
+    groups = prepare_pair_groups(qty, stocks, times, time_order=time_order)
     names, bin_names, bins = _state_bins(frame, include_history=True)
     return PreparedC33(frame, quality, day, times, stocks.astype(np.int64), np.asarray(labels.astype(str)), qty,
-        quantities, qids.astype(np.int64), sides, np.argsort(times, kind='stable'), names, bin_names, bins)
+        quantities, qids.astype(np.int64), sides, time_order, names, bin_names, bins, groups, time_unit_ns)

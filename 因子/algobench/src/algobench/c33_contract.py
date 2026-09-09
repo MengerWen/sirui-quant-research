@@ -217,23 +217,21 @@ PAIR_KEYS = ['date', 'mechanism', 'scale_definition', 'scale_tolerance_bps', 'ti
 Q_COLUMNS = PAIR_KEYS + ['qty', 'pair_count', 'participating_orders', 'stock_count', 'composition_share', 'order_count']
 
 
-def quantity_count_reference(frame):
-    """Reuse the established sliding-window kernel with nanosecond coordinates."""
+def quantity_count_reference(frame, *, prepared=None):
+    """Independent count kernel sharing validated integer encodings and sort indices."""
     from .cross_stock_prescreen import _pair_count_kernel
-    quantities = np.sort(frame.qty.unique()).astype(np.int64)
+    if prepared is None:
+        from .c33_prepared import prepare_c33
+        prepared = prepare_c33(frame)
+    quantities, q, t, stock = prepared.quantity_values, prepared.qty, prepared.times, prepared.stocks
+    groups, sides = prepared.pair_groups, prepared.sides
     matrices = {}
     for direction in ('BB', 'SS', 'ALL'):
-        selected = frame.loc[frame.side.isin(['B', 'S']) if direction == 'ALL' else frame.side.eq(direction[0]), ['qty', 'ts', 'code']]
-        q = selected.qty.to_numpy(np.int64)
-        t = selected.ts.to_numpy(dtype='datetime64[ns]').astype(np.int64)
-        stock = pd.factorize(selected.code, sort=True)[0].astype(np.int64)
-        qt, qst = np.lexsort((t, q)), np.lexsort((t, stock, q))
-        local = np.unique(q)
-        values = _pair_count_kernel(q[qt], t[qt], q[qst], stock[qst], t[qst], local,
-                                   np.array([20, 100, 1000], dtype=np.int64) * 1_000_000)
-        matrix = np.zeros((len(quantities), 3), dtype=np.int64)
-        matrix[np.searchsorted(quantities, local)] = values
-        matrices[direction] = matrix
+        eligible = sides != 0 if direction == 'ALL' else sides == (1 if direction == 'BB' else -1)
+        qt = groups.quantity_order[eligible[groups.quantity_order]]
+        qst = groups.stock_order[eligible[groups.stock_order]]
+        matrices[direction] = _pair_count_kernel(q[qt], t[qt], q[qst], stock[qst], t[qst], quantities,
+            np.array([20_000_000, 100_000_000, 1_000_000_000], dtype=np.int64) // prepared.time_unit_ns)
     matrices['BS'] = matrices.pop('ALL') - matrices['BB'] - matrices['SS']
     return quantities, matrices
 

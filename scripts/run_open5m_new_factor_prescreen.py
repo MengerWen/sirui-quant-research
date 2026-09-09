@@ -156,28 +156,10 @@ _FORK_RAW_BY_CODE: Mapping[
 _FORK_WINDOW_SPEC: object | None = None
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+from functools import partial
+from prescreen_runtime import sha256 as _sha256, write_json as _write_json, git_revision
 
-
-def _write_json(path: Path, value: object) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f".{path.name}.tmp")
-    temporary.write_text(
-        json.dumps(value, ensure_ascii=False, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    os.replace(temporary, path)
-
-
-def _git_revision() -> str:
-    return subprocess.check_output(
-        ["git", "rev-parse", "HEAD"], cwd=REPO_ROOT, text=True
-    ).strip()
+_git_revision = partial(git_revision, REPO_ROOT)
 
 
 def _process_io() -> tuple[int, int]:

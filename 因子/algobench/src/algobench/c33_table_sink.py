@@ -34,16 +34,28 @@ def value_digest(table):
     return hashlib.sha256(batch.serialize().to_pybytes()).hexdigest()
 
 
+from threading import RLock
+from time import monotonic
+
+
 class C33TableSink:
-    def __init__(self, root, *, row_group_size=131072):
+    def __init__(self, root, *, row_group_size=131072, on_progress=None):
         self.root, self.row_group_size = Path(root), row_group_size
         self.root.mkdir(parents=True, exist_ok=True)
         self.writers, self.schemas, self.receipts = {}, {}, defaultdict(list)
         self.empty_frames = {}
+        self.on_progress, self.last_progress = on_progress, monotonic()
+        self.lock, self.closed = RLock(), set()
         self.rows = defaultdict(int)
         self.display_parts = defaultdict(list)
 
     def __call__(self, name, frame):
+        with self.lock:
+            self._append(name, frame)
+
+    def _append(self, name, frame):
+        if name in self.closed:
+            raise ValueError(f'cannot append to finalized table: {name}')
         if name == 'pair_recurrence':
             frame = frame.copy(deep=False)
             for column in ('min_occurrence_qty_ratio', 'max_occurrence_qty_ratio', 'min_occurrence_scale', 'max_occurrence_scale'):
@@ -65,6 +77,16 @@ class C33TableSink:
             self.writers[name].write_table(batch, row_group_size=self.row_group_size)
         self.rows[name] += len(frame)
         self._display(name, frame)
+        self.compact_displays()
+        if self.on_progress is not None and monotonic() - self.last_progress >= 10:
+            self.on_progress(dict(self.rows))
+            self.last_progress = monotonic()
+
+    def finish_table(self, name):
+        with self.lock:
+            if name in self.writers:
+                self.writers.pop(name).close()
+                self.closed.add(name)
 
     def _display(self, name, frame):
         if name == 'pair_recurrence':
@@ -80,16 +102,26 @@ class C33TableSink:
             module = dict(qty_pairs_exact='Q', liquidity_response='L', scale_pair_distances='A', state_stratification='R')[name]
             self.display_parts[module].append(frame.copy(deep=False))
 
+    def compact_displays(self):
+        for module in ('T', 'W'):
+            parts = self.display_parts[module]
+            if len(parts) > 32:
+                frame = pd.concat(parts, ignore_index=True)
+                measures = ('relation_count', 'pair_count') if module == 'T' else (
+                    'observations', 'validated_observations', 'relation_change_sum', 'relation_change_count')
+                keys = [name for name in frame if name not in measures]
+                self.display_parts[module] = [frame.groupby(keys, as_index=False).sum(numeric_only=True)]
+
     def close_and_verify(self):
         for name, frame in self.empty_frames.items():
-            if name not in self.writers:
+            if name not in self.schemas:
                 table = pa.Table.from_pandas(frame, preserve_index=False)
                 self.schemas[name] = table.schema
                 self.writers[name] = pq.ParquetWriter(self.root / f'{name}.parquet', table.schema)
                 self.receipts[name] = []
                 self._display(name, frame)
-        for writer in self.writers.values():
-            writer.close()
+        for name in list(self.writers):
+            self.finish_table(name)
         for name, receipts in self.receipts.items():
             source = pq.ParquetFile(self.root / f'{name}.parquet')
             if source.num_row_groups != len(receipts):

@@ -154,6 +154,56 @@ def prepare_sequence_layout(
     )
 
 
+@dataclass(frozen=True)
+class PairGroups:
+    quantity_order: np.ndarray
+    quantity_offsets: np.ndarray
+    quantity_values: np.ndarray
+    stock_order: np.ndarray
+    stock_offsets: np.ndarray
+    stock_group_quantities: np.ndarray
+
+
+def prepare_pair_groups(quantities, stock_ids, times, *, time_order=None):
+    """Group validated integer arrays without changing their time or quantity units."""
+    if not (len(quantities) == len(stock_ids) == len(times)):
+        raise ValueError('pair grouping arrays must have equal length')
+    if not len(times):
+        empty = np.empty(0, dtype=np.int64)
+        offsets = np.array([0], dtype=np.int64)
+        return PairGroups(empty, offsets, empty, empty, offsets, empty)
+    base = np.argsort(times, kind='stable') if time_order is None else time_order
+    quantity_order = base[np.argsort(quantities[base], kind='stable')]
+    sorted_quantities = quantities[quantity_order]
+    quantity_changes = np.flatnonzero(
+        sorted_quantities[1:] != sorted_quantities[:-1]
+    ) + 1
+    quantity_offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            quantity_changes.astype(np.int64, copy=False),
+            np.array([len(quantities)], dtype=np.int64),
+        )
+    )
+    by_stock = base[np.argsort(stock_ids[base], kind='stable')]
+    stock_order = by_stock[np.argsort(quantities[by_stock], kind='stable')]
+    quantities_by_stock = quantities[stock_order]
+    stocks_sorted = stock_ids[stock_order]
+    stock_changes = np.flatnonzero(
+        (quantities_by_stock[1:] != quantities_by_stock[:-1])
+        | (stocks_sorted[1:] != stocks_sorted[:-1])
+    ) + 1
+    stock_offsets = np.concatenate(
+        (
+            np.array([0], dtype=np.int64),
+            stock_changes.astype(np.int64, copy=False),
+            np.array([len(quantities)], dtype=np.int64),
+        )
+    )
+    return PairGroups(quantity_order, quantity_offsets, sorted_quantities[quantity_offsets[:-1]],
+        stock_order, stock_offsets, quantities_by_stock[stock_offsets[:-1]])
+
+
 def prepare_pair_layout(
     orders: pd.DataFrame,
     *,
@@ -179,42 +229,17 @@ def prepare_pair_layout(
     )
     quantities = np.rint(frame["qty"].to_numpy(dtype=float)).astype(np.int64)
     stock_ids, labels = pd.factorize(frame["code"], sort=True)
-    quantity_order = np.lexsort((elapsed_us, quantities))
-    sorted_quantities = quantities[quantity_order]
-    quantity_changes = np.flatnonzero(
-        sorted_quantities[1:] != sorted_quantities[:-1]
-    ) + 1
-    quantity_offsets = np.concatenate(
-        (
-            np.array([0], dtype=np.int64),
-            quantity_changes.astype(np.int64, copy=False),
-            np.array([len(quantities)], dtype=np.int64),
-        )
-    )
-    stock_order = np.lexsort((elapsed_us, stock_ids, quantities))
-    quantities_by_stock = quantities[stock_order]
-    stocks_sorted = stock_ids[stock_order]
-    stock_changes = np.flatnonzero(
-        (quantities_by_stock[1:] != quantities_by_stock[:-1])
-        | (stocks_sorted[1:] != stocks_sorted[:-1])
-    ) + 1
-    stock_offsets = np.concatenate(
-        (
-            np.array([0], dtype=np.int64),
-            stock_changes.astype(np.int64, copy=False),
-            np.array([len(quantities)], dtype=np.int64),
-        )
-    )
+    groups = prepare_pair_groups(quantities, stock_ids, elapsed_us)
     return PairLayout(
         elapsed_us=elapsed_us,
         stock_ids=stock_ids.astype(np.int64, copy=False),
         quantities=quantities,
-        quantity_order=quantity_order.astype(np.int64, copy=False),
-        quantity_offsets=quantity_offsets,
-        quantity_values=sorted_quantities[quantity_offsets[:-1]],
-        stock_order=stock_order.astype(np.int64, copy=False),
-        stock_offsets=stock_offsets,
-        stock_group_quantities=quantities_by_stock[stock_offsets[:-1]],
+        quantity_order=groups.quantity_order,
+        quantity_offsets=groups.quantity_offsets,
+        quantity_values=groups.quantity_values,
+        stock_order=groups.stock_order,
+        stock_offsets=groups.stock_offsets,
+        stock_group_quantities=groups.stock_group_quantities,
         stock_count=len(labels),
         duration_us=duration_us,
     )
@@ -363,6 +388,8 @@ def _pair_count_kernel_impl(
     start = 0
     quantity_position = 0
     while start < len(qty_sorted):
+        while unique_qty[quantity_position] < qty_sorted[start]:
+            quantity_position += 1
         end = start + 1
         while end < len(qty_sorted) and qty_sorted[end] == qty_sorted[start]:
             end += 1

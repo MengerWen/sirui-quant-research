@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, wait, FIRST_COMPLETED
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from dataclasses import asdict
 from datetime import datetime, timezone
 import hashlib
 import json
-import multiprocessing
 import os
 from queue import Queue
 from pathlib import Path
@@ -23,23 +22,11 @@ for source in ('scripts', '因子/algobench/src', '因子/lowlat/src', 'lv2_snap
     sys.path.insert(0, str(REPO / source))
 
 
-def write_json(path, value):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + '.tmp')
-    temporary.write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + '\n', encoding='utf-8')
-    os.replace(temporary, path)
+from functools import partial
+from prescreen_runtime import sha256, write_json as _write_json, git_revision
 
-
-def sha256(path):
-    digest = hashlib.sha256()
-    with path.open('rb') as stream:
-        for block in iter(lambda: stream.read(1 << 20), b''):
-            digest.update(block)
-    return digest.hexdigest()
-
-
-def revision():
-    return subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=REPO, text=True).strip()
+write_json = partial(_write_json, allow_nan=False)
+revision = partial(git_revision, REPO)
 
 
 def build_stock(raw_frames, day, window_spec, verify_reference=False):
@@ -51,7 +38,7 @@ def build_stock(raw_frames, day, window_spec, verify_reference=False):
     from algobench.event_windows import split_event_windows
     from algobench.prescreen_inputs import _canonical_prescreen_channel_block
     from snapshot.events import build_event_stream
-    started, cpu = time.monotonic(), time.process_time()
+    started, cpu = time.monotonic(), time.thread_time()
     normalized_inputs = []
     invalid_events, first_invalid, first_invalid_time = 0, {}, {}
     for raw in raw_frames:
@@ -70,7 +57,7 @@ def build_stock(raw_frames, day, window_spec, verify_reference=False):
         normalized_inputs.append(data)
     events = build_event_stream(*normalized_inputs)
     if events.empty:
-        return pd.DataFrame(), pd.DataFrame(), {'date': day, 'empty_stock': True}
+        return pd.DataFrame(), pd.DataFrame(), {'date': day, 'code': next((str(v.code.iloc[0]) for v in raw_frames if len(v)), None), 'empty_stock': True, 'order_count': 0, 'invalid_qty': invalid_events}
     if events.duplicated(['code', 'channel_no', 'seq']).any():
         raise ValueError('duplicate raw event identity')
     if events.ts.ge(pd.Timestamp(day + ' 09:35')).any():
@@ -158,7 +145,7 @@ def build_stock(raw_frames, day, window_spec, verify_reference=False):
     quality['timestamp_gcd_ns'] = int(np.gcd.reduce(positive)) if len(positive) else None
     quality['minimum_timestamp_gap_ns'] = int(positive.min()) if len(positive) else None
     quality['worker_wall_seconds'] = time.monotonic() - started
-    quality['worker_cpu_seconds'] = time.process_time() - cpu
+    quality['worker_cpu_seconds'] = time.thread_time() - cpu
     return result, pd.concat(grids, ignore_index=True), quality
 
 
@@ -259,7 +246,7 @@ def business(args):
                 'universe_hash': universe_hash, 'cpu_budget': args.workers, 'worker_internal_threads': 1,
                 'l2_raw_disk_cache': False, 'labels_accessed': False, 'scratch': str(scratch),
                 'full_history_authorized': False, 'initialization': 'fresh process, no task business cache'}
-    manifest.update(process_start_method='spawn', input_prefetch_stock_capacity=len(codes),
+    manifest.update(worker_model='threads', input_prefetch_stock_capacity=2 * args.workers,
                     compilation_overlap='input-only compilation overlaps database streaming inside business timing')
     write_json(root / 'run_manifest.json', manifest)
     stage('accepted_universe', started, len(codes))
@@ -267,7 +254,7 @@ def business(args):
                                       stream_query_shards_by_table={'order': 2, 'trade': 2})
     telemetry, parts, grids, quality = [], [], [], []
     started = time.monotonic()
-    prefetched = Queue(maxsize=len(codes) + 2)
+    prefetched = Queue(maxsize=2 * args.workers)
     def load_input():
         try:
             for index, raw in enumerate(iter_raw_day_by_code(plan, backend='pandas', arrow_threads=1, telemetry_sink=telemetry.append)):
@@ -283,8 +270,7 @@ def business(args):
     compile_started = time.monotonic()
     prepare_event_prestate_kernel()
     stage('shared_replay_compile', compile_started)
-    with ProcessPoolExecutor(max_workers=args.workers, mp_context=multiprocessing.get_context('spawn'),
-                             initializer=prepare_event_prestate_kernel) as pool:
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
         pending = set()
         raw = None
         def collect(completed):
@@ -344,7 +330,11 @@ def business(args):
         stage(name, last_module_time[0])
         last_module_time[0] = time.monotonic()
         print(name, flush=True)
-    sink = C33TableSink(root / 'tables')
+    def table_progress(rows):
+        snapshot = {'stage': 'native_table_write', 'utc': datetime.now(timezone.utc).isoformat(), 'table_rows': rows}
+        write_json(root / 'progress.json', snapshot)
+        write_json(root / 'performance/table-progress.json', snapshot)
+    sink = C33TableSink(root / 'tables', on_progress=table_progress)
     tables = analyze_day(frame, config, progress=module_progress, workers=args.workers, validated_input=True, table_sink=sink)
     basic_quality = tables.pop('quality')
     sink('quality_daily', pd.DataFrame(quality))

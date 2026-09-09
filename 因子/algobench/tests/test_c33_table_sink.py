@@ -34,7 +34,7 @@ def test_streaming_six_modules_match_materialized_tables(tmp_path):
     frame = pd.DataFrame(rows)
     expected = analyze_day(frame)
     sink = C33TableSink(tmp_path, row_group_size=7)
-    actual = analyze_day(frame, table_sink=sink)
+    actual = analyze_day(frame, table_sink=sink, workers=3)
     receipt = sink.close_and_verify()
     assert actual['quality'] == expected.pop('quality')
     assert set(receipt) == set(expected)
@@ -44,3 +44,15 @@ def test_streaming_six_modules_match_materialized_tables(tmp_path):
         a, b = [v.sort_values(columns).reset_index(drop=True) for v in (saved, table)]
         pd.testing.assert_frame_equal(a, b, check_dtype=False, check_exact=True, obj=name)
     assert set(sink.display_tables()) == set('QTLAWR')
+
+
+def test_finalized_reference_is_readable_while_other_tables_continue(tmp_path):
+    sink = C33TableSink(tmp_path)
+    reference = pd.DataFrame({'qty': [100, 137], 'pair_count': [12, 0]})
+    sink('reference', reference)
+    sink.finish_table('reference')
+    pd.testing.assert_frame_equal(pd.read_parquet(tmp_path / 'reference.parquet'), reference)
+    with pytest.raises(ValueError, match='finalized'):
+        sink('reference', reference)
+    sink('remaining', reference)
+    assert set(sink.close_and_verify()) == {'reference', 'remaining'}

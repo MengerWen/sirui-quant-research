@@ -263,7 +263,7 @@ def analyze_day(frame, config=None, progress=None, workers=1, validated_input=Fa
     prepared = prepare_c33(frame, validated=validated_input)
     frame = prepared.frame
     progress('shared_numeric_layout_complete')
-    quantities, reference = quantity_count_reference(frame)
+    quantities, reference = quantity_count_reference(frame, prepared=prepared)
     reference_parts = []
     for direction, counts in reference.items():
         for k, delta in enumerate(config.time_tolerances_ms):
@@ -273,10 +273,12 @@ def analyze_day(frame, config=None, progress=None, workers=1, validated_input=Fa
     reference_table = pd.concat(reference_parts, ignore_index=True)
     if table_sink is not None:
         table_sink('quantity_count_reference', reference_table)
+        if hasattr(table_sink, 'finish_table'):
+            table_sink.finish_table('quantity_count_reference')
     progress('independent_quantity_reference_complete')
     progress('Q_T_quantity_start')
     from .c33_quantity_accel import summarize_quantity_pairs_compiled
-    result = summarize_quantity_pairs_compiled(frame, workers=workers, prepared=prepared, engine='windows')
+    result = summarize_quantity_pairs_compiled(frame, workers=workers, prepared=prepared, engine='windows', table_sink=table_sink)
     progress('Q_T_quantity_complete')
     for direction, counts in reference.items():
         for k, delta in enumerate(config.time_tolerances_ms):
@@ -285,7 +287,7 @@ def analyze_day(frame, config=None, progress=None, workers=1, validated_input=Fa
             if not np.array_equal(actual.pair_count.to_numpy(), counts[:, k]):
                 raise ValueError('Q disagrees with the independent shared sliding-window kernel')
     if table_sink is not None:
-        return _analyze_to_sink(frame, config, prepared, result, progress, table_sink)
+        return _analyze_to_sink(frame, config, prepared, result, progress, table_sink, workers)
     result['quantity_count_reference'] = reference_table
     from .c33_continuous_accel import continuous_relations_compiled
     result.update(continuous_relations_compiled(frame, config, progress=progress, prepared=prepared))
@@ -303,7 +305,7 @@ def analyze_day(frame, config=None, progress=None, workers=1, validated_input=Fa
     return result
 
 
-def _analyze_to_sink(frame, config, prepared, quantity_tables, progress, sink):
+def _analyze_to_sink(frame, config, prepared, quantity_tables, progress, sink, workers):
     from .c33_continuous_accel import continuous_relations_compiled
     from .c33_wave_accel import wave_relations_compiled
     core = {'quality': quantity_tables.pop('quality')}
@@ -320,9 +322,9 @@ def _analyze_to_sink(frame, config, prepared, quantity_tables, progress, sink):
             if name in keep:
                 core[name] = table
     emit(quantity_tables)
-    emit(continuous_relations_compiled(frame, config, progress=progress, prepared=prepared, table_sink=sink))
+    emit(continuous_relations_compiled(frame, config, progress=progress, prepared=prepared, table_sink=sink, workers=workers))
     progress('L_A_T_continuous_complete')
-    emit(wave_relations_compiled(frame, config, progress=progress, table_sink=sink))
+    emit(wave_relations_compiled(frame, config, progress=progress, table_sink=sink, workers=workers))
     progress('W_wave_complete')
     emit(amount_and_state_inventory(frame))
     progress('R_state_inventory_complete')

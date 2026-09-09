@@ -49,3 +49,44 @@ def test_window_prefilter_preserves_nanosecond_and_bitset_word_boundaries():
     actual = summarize_quantity_pairs_compiled(frame, engine='windows', workers=3)
     for name in expected.keys() - {'quality'}:
         pd.testing.assert_frame_equal(canonical(actual[name]), canonical(expected[name]), check_dtype=False, check_exact=True, obj=name)
+
+
+def test_integer_layout_keeps_large_quantities_and_absent_direction_groups():
+    from algobench.c33_prepared import prepare_c33
+    from algobench.c33_contract import quantity_count_reference
+    q = 2**53 + 1
+    frame = pd.DataFrame(dict(date='2026-04-01', code=['000001', '000002', '000001', '000002'],
+        channel_no=1, seq=np.arange(4), order_id=np.arange(4),
+        ts=pd.Timestamp('2026-04-01 09:30') + pd.to_timedelta([0, 20, 100, 120], unit='ms'),
+        qty=[137, 137, q, q], side=['?', '?', 'B', 'B']))
+    prepared = prepare_c33(frame)
+    assert prepared.time_unit_ns == 10_000_000
+    assert prepared.times.dtype == np.int32
+    assert prepared.qty.tolist() == [137, 137, q, q]
+    quantities, counts = quantity_count_reference(frame, prepared=prepared)
+    assert quantities.tolist() == [137, q]
+    np.testing.assert_array_equal(counts['BB'], [[0, 0, 0], [1, 1, 1]])
+    np.testing.assert_array_equal(counts['SS'], np.zeros((2, 3), dtype=np.int64))
+    expected = summarize_quantity_pairs(frame)
+    actual = summarize_quantity_pairs_compiled(frame, prepared=prepared, engine='windows', workers=2)
+    for name in expected.keys() - {'quality'}:
+        pd.testing.assert_frame_equal(canonical(actual[name]), canonical(expected[name]), check_dtype=False, check_exact=True)
+
+
+def test_small_native_flushes_keep_all_recurrence_and_gap_rows(tmp_path):
+    from algobench.c33_table_sink import C33TableSink
+    rows = []
+    for stock in range(6):
+        for tick in range(0, 700, 10):
+            rows.append(dict(date='2026-04-01', code=f'{stock:06}', side='B' if tick % 20 else 'S',
+                qty=100, seq=len(rows), order_id=len(rows), channel_no=1,
+                ts=pd.Timestamp('2026-04-01 09:30') + pd.Timedelta(tick, unit='ms')))
+    frame = pd.DataFrame(rows)
+    expected = summarize_quantity_pairs_compiled(frame, engine='windows', workers=1)
+    sink = C33TableSink(tmp_path, row_group_size=17)
+    actual = summarize_quantity_pairs_compiled(frame, engine='windows', workers=3, table_sink=sink, buffer_rows=1)
+    sink.close_and_verify()
+    for name in ('pair_recurrence', 'recurrence_gaps'):
+        saved = pd.read_parquet(tmp_path / f'{name}.parquet')[expected[name].columns]
+        pd.testing.assert_frame_equal(canonical(saved), canonical(expected[name]), check_dtype=False, check_exact=True)
+    assert 'pair_recurrence' not in actual
