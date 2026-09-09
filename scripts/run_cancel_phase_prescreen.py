@@ -9,6 +9,9 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import io
+
+_AUDITED_TABLES={}
 
 ROOT=Path(__file__).resolve().parents[1]
 for source in ('scripts','因子/algobench/src','因子/lowlat/src','lv2_snapshot_workspace/src'):
@@ -105,14 +108,14 @@ def compute_stock(frame,day,code,sample_store=None,sample_index=None):
     from algobench.event_windows import split_event_windows
     from algobench.formal_lifecycle import build_cancel_phase_lifecycle
     from algobench.cancel_phase_prescreen import orders_from_lifecycle,measure_orders
-    from algobench.cancel_phase_prescreen_market import market_states
+    from algobench.cancel_phase_prescreen_market import market_states,attach_numeric_events
     start=time.perf_counter();cpu=time.process_time();stages={}
     if len(frame):
         ts=pd.to_datetime(frame.ts).astype('datetime64[ns]')
         if ts.isna().any() or not (ts.ge(pd.Timestamp(day)) & ts.lt(pd.Timestamp(day)+pd.Timedelta(days=1))).all() or not frame.code.eq(code).all(): raise ValueError('stock/day identity mismatch')
         frame=frame.loc[ts.lt(pd.Timestamp(day+' 09:35:00'))].copy()
         frame['ts']=ts.loc[frame.index]
-    canonical=canonicalize_phase_events(frame,day=day)
+    canonical=attach_numeric_events(canonicalize_phase_events(frame,day=day))
     if canonical.frame.duplicated(['channel_no','seq']).any(): raise ValueError('duplicate source event sequence')
     windows=split_event_windows(canonical)
     t=time.perf_counter();stages['normalize']=t-start
@@ -123,6 +126,8 @@ def compute_stock(frame,day,code,sample_store=None,sample_index=None):
     stages['causal_market']=time.perf_counter()-t;t=time.perf_counter()
     result=measure_orders(orders,code=code)
     stages['measure_and_bootstrap']=time.perf_counter()-t
+    startup=sys.modules.get('algobench.cancel_phase_prescreen_startup')
+    result['startup_profile']=getattr(startup,'startup_profile',{})
     result.update(date=day,code=code,market=market,quote_mid=mid,quote_valid=mask,
         reference_orders=orders,
         market_reference=market_reference,
@@ -137,13 +142,21 @@ def compute_stock(frame,day,code,sample_store=None,sample_index=None):
     return result
 
 
+def compute_return_diagnostics(factors,markets,labels,minimum):
+    from evaluate_cancel_phase_prescreen import evaluate_day
+    started=time.perf_counter()
+    result=evaluate_day(factors,markets,labels,minimum=minimum)
+    return result,time.perf_counter()-started
+
+
 def materialize_day(results,labels,output,c,stage_sink=None):
     import numpy as np
     import pandas as pd
     from algobench.cancel_phase_prescreen import descriptor_names,anchor_statistics,shape_statistics,DIRECTIONS
     from evaluate_cancel_phase_prescreen import evaluate_day,summarize_uncertainty
-    from algobench.cancel_phase_prescreen_output import sample_values,write_blocks,peak_frame
-    from concurrent.futures import ThreadPoolExecutor
+    from algobench.cancel_phase_prescreen_output import sample_values,write_blocks,peak_frame,persist_parquet
+    from concurrent.futures import ThreadPoolExecutor,ProcessPoolExecutor
+    import multiprocessing
     output.mkdir(parents=True,exist_ok=False)
     stage_start=time.perf_counter()
     def mark(name):
@@ -173,8 +186,9 @@ def materialize_day(results,labels,output,c,stage_sink=None):
         value,seconds=future.result()
         if stage_sink is not None:stage_sink(name,seconds)
         return value
-    def peaks_to_disk():peak_frame(results).to_parquet(output/'peak_statistics.parquet',index=False)
-    with ThreadPoolExecutor(max_workers=12) as pool:
+    def peaks_to_disk():persist_parquet(peak_frame(results),output/'peak_statistics.parquet')
+    context=multiprocessing.get_context('forkserver' if os.name=='posix' else 'spawn')
+    with ThreadPoolExecutor(max_workers=12) as pool,ProcessPoolExecutor(max_workers=1,mp_context=context) as return_pool:
         uncertainty_futures=[pool.submit(timed,reduce_uncertainty,task) for task in tasks]
         blocks_future=pool.submit(timed,write_blocks,results,output/'age_block_statistics.parquet')
         peaks_future=pool.submit(timed,peaks_to_disk)
@@ -192,19 +206,20 @@ def materialize_day(results,labels,output,c,stage_sink=None):
                     'source_status':r['status'],'support_layer':'n<20' if n<20 else '20<=n<100' if n<100 else 'n>=100',
                     'last10s_order_fraction':r['time_comparison'][direction,'last10s']['eligible_orders']/norders if norders else np.nan})
         factor_frame=pd.DataFrame(factors);market_frame=pd.DataFrame(markets)
+        return_calculation=return_pool.submit(compute_return_diagnostics,factor_frame.drop(columns=['age_histogram']),market_frame.drop(columns=['quote_mid_grid','quote_valid_grid']),labels,c['minimum_cell_count'])
         def return_tables():
-            table=evaluate_day(factor_frame,market_frame.drop(columns=['quote_mid_grid','quote_valid_grid']),labels,minimum=c['minimum_cell_count'])
-            table.to_parquet(output/'return_diagnostics.parquet',index=False)
-            labels.to_parquet(output/'evaluation_labels.parquet',index=False)
+            table,compute_seconds=return_calculation.result()
+            persist_parquet(table,output/'return_diagnostics.parquet')
+            persist_parquet(labels,output/'evaluation_labels.parquet')
             return table
         return_future=pool.submit(timed,return_tables)
-        factor_frame.to_parquet(output/'factor_diagnostics.parquet',index=False)
-        market_frame.to_parquet(output/'market_states.parquet',index=False)
+        persist_parquet(factor_frame,output/'factor_diagnostics.parquet')
+        persist_parquet(market_frame,output/'market_states.parquet')
         mark('point_and_market_tables')
         uncertainty=[collect(future,f'uncertainty_task_{i}') for i,future in enumerate(uncertainty_futures)]
         uncertainty=pd.concat(uncertainty,ignore_index=True)
         write_start=time.perf_counter()
-        uncertainty.to_parquet(output/'uncertainty.parquet',index=False)
+        persist_parquet(uncertainty,output/'uncertainty.parquet')
         if stage_sink is not None:stage_sink('uncertainty_write',time.perf_counter()-write_start)
         collect(blocks_future,'block_statistics_table');collect(peaks_future,'peak_statistics_table')
         return_diag=collect(return_future,'return_diagnostics_and_write')
@@ -221,12 +236,13 @@ def render_daily_evidence(results,factors,uncertainty,output):
     import numpy as np
     import pandas as pd
     from algobench.cancel_phase_prescreen import DIRECTIONS,descriptor_names
+    from algobench.cancel_phase_prescreen_output import persist_parquet
     correlations=[]
     for direction,part in factors.groupby('direction',sort=False):
         matrix=part[list(descriptor_names())].corr(method='spearman',min_periods=30)
         flat=matrix.rename_axis('descriptor').reset_index().melt(id_vars='descriptor',var_name='reference',value_name='spearman')
         flat['direction']=direction;correlations.append(flat)
-    pd.concat(correlations,ignore_index=True).to_parquet(output/'descriptor_correlations.parquet',index=False)
+    persist_parquet(pd.concat(correlations,ignore_index=True),output/'descriptor_correlations.parquet')
     # 图以静态 SVG 保存，事件加权和股票等权分别归一化。
     lines=['<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700">',
            '<rect width="1200" height="700" fill="white"/><text x="40" y="28" font-size="18">取消年龄分布：上图事件加权，下图股票等权；1s 为观察边界</text>']
@@ -251,7 +267,7 @@ def render_daily_evidence(results,factors,uncertainty,output):
     summary=merged.groupby(['direction','descriptor','block_seconds','support_layer','factor_group'],observed=True,dropna=False).agg(
         stocks=('code','size'),estimated=('standard_error','count'),mean_se=('standard_error','mean'),
         mean_migration=('migration_probability','mean'),mean_active_blocks=('active_blocks','mean')).reset_index()
-    summary.to_parquet(output/'support_diagnostics.parquet',index=False)
+    persist_parquet(summary,output/'support_diagnostics.parquet')
 
 
 def compare_baseline(factors,c,day):
@@ -261,8 +277,8 @@ def compare_baseline(factors,c,day):
     summaries={}
     for direction,root in source_roots(c,day).items():
         actual=factors.loc[factors.direction.eq(direction)].sort_values('code').reset_index(drop=True)
-        expected=pd.read_parquet(root/'factors.parquet').sort_values('code').reset_index(drop=True)
-        diag=pd.read_parquet(root/'diagnostics.parquet').sort_values('code').reset_index(drop=True)
+        expected=(pd.read_parquet(io.BytesIO(_AUDITED_TABLES[str(root/'factors.parquet')])) if str(root/'factors.parquet') in _AUDITED_TABLES else pd.read_parquet(root/'factors.parquet')).sort_values('code').reset_index(drop=True)
+        diag=(pd.read_parquet(io.BytesIO(_AUDITED_TABLES[str(root/'diagnostics.parquet')])) if str(root/'diagnostics.parquet') in _AUDITED_TABLES else pd.read_parquet(root/'diagnostics.parquet')).sort_values('code').reset_index(drop=True)
         pd.testing.assert_frame_equal(actual[['date','code']],expected[['date','code']])
         a=actual[list(cancel_phase_columns())].to_numpy(float);b=expected[list(cancel_phase_columns())].to_numpy(float)
         np.testing.assert_array_equal(np.isnan(a),np.isnan(b))
@@ -321,7 +337,9 @@ def business_day(args,c,identity):
     pa.set_cpu_count(1);pa.set_io_thread_count(1)
     root=args.output.parent
     for k,v in identity['files'].items():
-        if file_hash(k)!=v: raise ValueError('audited source changed: '+k)
+        content=Path(k).read_bytes()
+        if hashlib.sha256(content).hexdigest()!=v: raise ValueError('audited source changed: '+k)
+        if Path(k).name in ('factors.parquet','diagnostics.parquet'):_AUDITED_TABLES[k]=content
     if identity['contract_hash']!=c['contract_hash'] or identity['date']!=args.date: raise ValueError('input audit scope mismatch')
     if int(os.environ.get('SIRUI_CPU_QUOTA','0'))<c['cpu_budget']: raise ValueError('CPU quota below frozen budget')
     codes=identity['codes'];code_indices={code:i for i,code in enumerate(codes)}
@@ -394,6 +412,7 @@ def business_day(args,c,identity):
     profile=dict(date=args.date,contract_hash=c['contract_hash'],source_and_compute_wall_seconds=compute_wall,
         daily_stage_seconds=daily_stages,
         diagnostics_validation_and_write_wall_seconds=publication_wall,source=telemetry,
+        shared_startup=next((r['startup_profile'] for r in results if r['startup_profile']),{}),
         worker_cpu_seconds=sum(r['worker_cpu'] for r in results),worker_wall_seconds_sum=sum(r['worker_wall'] for r in results),
         worker_stage_seconds={name:sum(r['stages'][name] for r in results) for name in results[0]['stages']},
         heaviest_stocks=sorted([dict(code=r['code'],events=r['raw_events'],wall_seconds=r['worker_wall'],cpu_seconds=r['worker_cpu'],stages=r['stages']) for r in results],key=lambda r:r['wall_seconds'],reverse=True)[:20],

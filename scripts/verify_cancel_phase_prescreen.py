@@ -184,4 +184,14 @@ def verify_run(root,*,comparison=None):
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--run-root',type=Path,required=True);parser.add_argument('--compare',type=Path)
     args=parser.parse_args()
-    print(json.dumps(verify_run(args.run_root,comparison=args.compare),ensure_ascii=False,indent=2))
+    try:
+        result=verify_run(args.run_root,comparison=args.compare)
+    except Exception as error:
+        if not (args.run_root/'RUN_SEAL.json').exists() and (args.run_root/'PRESCREEN_RESULT.json').exists():
+            result=read_json(args.run_root/'PRESCREEN_RESULT.json')
+            result.update(correctness_passed=False,review_ready=False,history_authorized=False,
+                          failure_reasons=[type(error).__name__+': '+str(error)])
+            write_json(args.run_root/'PRESCREEN_RESULT.json',result)
+            (args.run_root/'STATUS').write_text('VERIFICATION_FAILED\n')
+        raise
+    print(json.dumps(result,ensure_ascii=False,indent=2))

@@ -5,6 +5,24 @@ import pandas as pd
 from .event_prestate_accel import njit
 
 
+def attach_numeric_events(canonical):
+    """通过值域检查后共享规范化数值列；不适用的输入走原有入口。"""
+    from dataclasses import replace
+    from .event_windows import CanonicalEventArrays
+    f=canonical.frame
+    if f.empty or canonical.event_arrays is not None:return canonical
+    kind=f.etype.map({'order':0,'trade':1,'cancel':2})
+    sides=f.side.map({'B':1,'S':-1})
+    types=f.ord_type.replace('','L').map({'L':0,'M':1,'U':2})
+    orders=f.etype.eq('order')
+    if kind.isna().any() or sides[orders].isna().any() or types[orders].isna().any():return canonical
+    arrays=CanonicalEventArrays(kind=kind.to_numpy(np.int8),evidence=f.formal_view.eq('evidence').to_numpy(bool),
+        ts_ns=f.ts.to_numpy('datetime64[ns]').astype(np.int64,copy=False),
+        side=sides.fillna(0).to_numpy(np.int8),ord_type=types.fillna(0).to_numpy(np.int8),
+        **{k:f[k].to_numpy(np.int64,copy=False) for k in ('seq','event_pos','qty','price_tick','order_id','bid_id','ask_id')})
+    return replace(canonical,event_arrays=arrays)
+
+
 @njit(cache=True)
 def _trade_directions(kind, seq, order_slot, bid_slot, ask_slot, sides, types, prices, qty, quotes, norders):
     submitted = np.full(norders, -1, np.int64)
@@ -38,7 +56,7 @@ def _trade_directions(kind, seq, order_slot, bid_slot, ask_slot, sides, types, p
     return result
 
 
-def identify_trade_direction(frame, quotes):
+def identify_trade_direction(frame, quotes, arrays=None):
     keys = np.sort(frame.loc[frame.etype.eq('order'), 'order_id'].unique())
     def slots(name):
         values = frame[name].to_numpy(np.int64)
@@ -46,8 +64,8 @@ def identify_trade_direction(frame, quotes):
         ok = p < len(keys)
         if len(keys): ok &= keys[np.minimum(p,len(keys)-1)] == values
         return np.where(ok, p, -1).astype(np.int64)
-    kind = frame.etype.map({'order':0,'trade':1,'cancel':2}).to_numpy(np.int8)
-    sides = frame.side.map({'B':1,'S':-1}).fillna(0).to_numpy(np.int8)
+    kind = frame.etype.map({'order':0,'trade':1,'cancel':2}).to_numpy(np.int8) if arrays is None else arrays.kind
+    sides = frame.side.map({'B':1,'S':-1}).fillna(0).to_numpy(np.int8) if arrays is None else arrays.side
     types = frame.ord_type.map({'L':0,'M':1}).fillna(-1).to_numpy(np.int8)
     return _trade_directions(kind, frame.seq.to_numpy(np.int64), slots('order_id'),slots('bid_id'),slots('ask_id'),
         sides,types,frame.price_tick.to_numpy(np.int64),frame.qty.to_numpy(np.int64),quotes,len(keys))
@@ -112,7 +130,7 @@ def market_states(canonical, windows, *, day):
     else:
         _, checkpoints = replay
         quotes = quote_statistics(checkpoints.ts_ns, checkpoints.seq, checkpoints.values, start_ns=start)
-    trade_direction = np.zeros(len(events), dtype=np.int8) if replay is None else identify_trade_direction(events, checkpoints.values)
+    trade_direction = np.zeros(len(events), dtype=np.int8) if replay is None else identify_trade_direction(events, checkpoints.values,canonical.event_arrays)
     direction_series = pd.Series(trade_direction, index=events.index)
     result, mid, mask = quotes
     trades = frame.loc[frame.etype.eq('trade')].sort_values(['ts','seq'],kind='stable')

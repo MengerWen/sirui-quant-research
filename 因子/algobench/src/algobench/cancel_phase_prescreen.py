@@ -279,8 +279,10 @@ def measure_orders(orders, *, code, repeats=128, seed=20260909):
                 interpretation='conditional_block_uncertainty; singleton strata fixed; cross-stock clock shocks not covered')
             if seconds != 10: continue
             total = h.sum(axis=0)
-            append_batch(('point',direction),total,count.sum(),square.sum(),{p:v.sum(axis=0) for p,v in power.items()})
-            point[direction]=time_descriptors(h,block['layout'],np.ones((1,len(count)),dtype=np.int64))[0]
+            # 点估计保持单行归约，保证极近值的并列名次与正式基线一致。
+            point[direction]=descriptors(total[None,:],np.array([count.sum()]),np.array([square.sum()]),
+                {p:v.sum(axis=0)[None,:] for p,v in power.items()})[0]
+            point[direction][-6:]=time_descriptors(h,block['layout'],np.ones((1,len(count)),dtype=np.int64))[0]
             histograms[direction] = total
             for layer, name in ((0, 'early'), (1, 'late'), (2, 'last10s')):
                 mask = block['layout'][:, 2] == layer

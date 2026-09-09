@@ -174,3 +174,30 @@ def test_prepared_replay_accepts_stock_input_arrays():
     from test_cancel_phase_panel import events,DAY
     result=compute_stock(events(),DAY,'000001')
     assert result['raw_events']==7 and result['status']=='observed'
+
+
+def test_numeric_event_sharing_preserves_market_and_unknown_order_semantics():
+    from test_cancel_phase_panel import events,DAY
+    from algobench.cancel_phase_panel import canonicalize_phase_events
+    from algobench.event_windows import split_event_windows
+    from algobench.cancel_phase_prescreen_market import attach_numeric_events,market_states
+    a=canonicalize_phase_events(events(),day=DAY);b=attach_numeric_events(a)
+    assert b.event_arrays is not None and not b.event_arrays.qty.flags.writeable
+    x=market_states(a,split_event_windows(a),day=DAY);y=market_states(b,split_event_windows(b),day=DAY)
+    pd.testing.assert_series_equal(pd.Series(x[0]),pd.Series(y[0]))
+    np.testing.assert_array_equal(x[1],y[1]);np.testing.assert_array_equal(x[2],y[2])
+    bad=events();bad.loc[bad.etype.eq('order'),'side']='N'
+    c=canonicalize_phase_events(bad,day=DAY)
+    assert attach_numeric_events(c).event_arrays is None
+
+
+def test_point_scores_keep_single_row_rounding_for_rank_ties():
+    from algobench.cancel_phase_prescreen import Orders,measure_orders,descriptors
+    rng=np.random.default_rng(87);n=80
+    orders=Orders(rng.integers(0,270000,n),rng.integers(0,2,n),rng.integers(100,1000,500)*10,rng.integers(0,n,500))
+    r=measure_orders(orders,code='000001')
+    for direction,sides in [('total',[0,1]),('buy',[0]),('sell',[1])]:
+        b=r['blocks'][10];h=b['hist'][sides].sum(axis=(0,1))[None,:]
+        reference=descriptors(h,np.array([b['count'][sides].sum()]),np.array([b['self_count'][sides].sum()]),
+            {p:v[sides].sum(axis=0).sum(axis=0)[None,:] for p,v in b['self_power'].items()})[0]
+        np.testing.assert_array_equal(r['point'][direction][:-6],reference[:-6])

@@ -1,5 +1,6 @@
 """块统计与固定峰形使用列式日包，保持完整年龄域和空块。"""
 from functools import lru_cache
+from pathlib import Path
 import numpy as np
 import pandas as pd
 from .cancel_phase_prescreen import ANCHORS_MS,DIRECTIONS,anchor_statistics
@@ -39,10 +40,15 @@ def sparse_block_side(b,side):
     return offsets-lo,b['hist_index'][lo:hi],b['hist_count'][lo:hi]
 
 
+def persist_parquet(frame,path):
+    """同样的 Parquet 编码一次写入 FUSE，持久关闭仍在业务计时内。"""
+    Path(path).write_bytes(frame.to_parquet(index=False))
+
+
 def write_blocks(results,path):
     import pyarrow as pa
     import pyarrow.parquet as pq
-    writer=None
+    writer=None;buffer=pa.BufferOutputStream()
     try:
         for seconds in (5,10,20):
             layout=results[0]['blocks'][seconds]['layout'];n=len(layout)
@@ -69,10 +75,11 @@ def write_blocks(results,path):
                     width=values.shape[1]
                     columns[f'self_power_{period}']=pa.ListArray.from_arrays(pa.array(np.arange(rows+1,dtype=np.int32)*width),pa.array(values.ravel()))
                 table=pa.table(columns)
-                if writer is None:writer=pq.ParquetWriter(path,table.schema,compression='snappy')
+                if writer is None:writer=pq.ParquetWriter(buffer,table.schema,compression='snappy')
                 writer.write_table(table)
     finally:
         if writer is not None:writer.close()
+    Path(path).write_bytes(buffer.getvalue())
 
 
 def batch_shapes(hist):
