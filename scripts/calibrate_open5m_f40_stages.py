@@ -252,7 +252,7 @@ def _bounded_days(items, worker, concurrency):
                 submit_next()
 
 
-def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 16, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 3, reuse_root: Path | None = None):
+def calibrate_f40_stages(*, output_root: Path, dates, revision: str, dates_sha256: str, workers: int = 2, progress_path: Path | None = None, source_root: Path | None = None, source_revision: str | None = None, initial_parameters=None, day_concurrency: int = 1, reuse_root: Path | None = None):
     if workers < 1 or day_concurrency < 1:
         raise ValueError("F40 workers and day concurrency must be positive")
     root = output_root.resolve()

@@ -338,7 +338,8 @@ def _depth_statistics(
 
     stock_scales: dict[str, float] = {}
     stock_quality: dict[str, dict[str, object]] = {}
-    for code, runs in sorted(stock_runs.items()):
+    for code in sorted(stock_runs):
+        runs = stock_runs.pop(code)
         merged = merge_equal_dates(runs)
         stock_scales[code] = _quantile(merged, 0.5)
         stock_quality[code] = {
@@ -349,13 +350,15 @@ def _depth_statistics(
                 merged.values, merged.weights
             ),
         }
+        del runs, merged
 
     group_scales: dict[str, dict[str, float]] = {}
     group_quality: dict[str, dict[str, dict[str, object]]] = {}
     for level, groups in group_day_runs.items():
         group_scales[level] = {}
         group_quality[level] = {}
-        for key, runs in sorted(groups.items()):
+        for key in sorted(groups):
+            runs = groups.pop(key)
             merged = merge_equal_dates(runs)
             group_scales[level][key] = _quantile(merged, 0.5)
             group_quality[level][key] = {
@@ -367,6 +370,7 @@ def _depth_statistics(
                     merged.values, merged.weights
                 ),
             }
+            del runs, merged
     return {
         "stock_scales": stock_scales,
         "stock_quality": stock_quality,
@@ -502,6 +506,7 @@ def build_selected_date_bundle(
         probabilities = quantile_probabilities.get(support_id)
         if probabilities:
             quantiles[support_id] = right_continuous_quantiles([run], probabilities)
+        del run
 
     q = lambda name, p: quantiles[name][p]
     groups: dict[str, dict[str, object]] = {}

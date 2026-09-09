@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import importlib.util
 import json
+import weakref
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +17,40 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 RUNNER_PATH = REPO_ROOT / "scripts/run_open5m_real_data_calibration.py"
 SELECTED_RUNNER_PATH = REPO_ROOT / "scripts/run_open5m_selected_date_calibration.py"
 BUILDER_PATH = REPO_ROOT / "scripts/build_open5m_selected_date_calibration_result.py"
+
+
+def test_depth_aggregation_releases_stock_supports_before_group_quantiles(monkeypatch):
+    builder = _load(BUILDER_PATH, "selected_depth_lifetime")
+    first_day_arrays = []
+    calls = 0
+    original_merge = builder.merge_equal_dates
+
+    def selected(path, support_id, *, kinds):
+        metadata = {code: {"exchange": "SZ", "board": "main", "liquidity": "all"}
+                    for code in ("000001", "000002")}
+        supports = []
+        for position, code in enumerate(metadata):
+            run = reduce_stock_day(np.asarray([1., 2., 3.]) + position)
+            if path.name == "first":
+                first_day_arrays.extend((weakref.ref(run.values), weakref.ref(run.weights)))
+            supports.append(("stock", code, run))
+        return {"stock_metadata": metadata}, supports
+
+    def merge(runs):
+        nonlocal calls
+        calls += 1
+        if calls == 3:
+            assert first_day_arrays and all(ref() is None for ref in first_day_arrays)
+        return original_merge(runs)
+
+    monkeypatch.setattr(builder, "_selected_runs", selected)
+    monkeypatch.setattr(builder, "merge_equal_dates", merge)
+    result = builder._depth_statistics(
+        [{"pack_path": Path("first")}, {"pack_path": Path("second")}],
+        builder.Z12_SUPPORTS[0], include_stock_scales=True,
+    )
+    assert result["stock_scales"] == {"000001": 2., "000002": 3.}
+    assert result["group_scales"]["global"] == {"global": 2.}
 
 
 def _load(path: Path, name: str):
