@@ -1,0 +1,320 @@
+"""股票内订单块重采样；输入和测量均截至 09:35。"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from functools import lru_cache
+import hashlib
+import numpy as np
+
+from .cancel_phase_factors import cancel_phase_kernel, compute_cancel_phase_bank
+from .cancel_phase_registry import expand_cancel_phase_specs, cancel_phase_columns
+
+DIRECTIONS = ('total', 'buy', 'sell')
+ANCHORS_MS = tuple(range(1000, 10000, 500))
+HALFWIDTHS_MS = (20, 50)
+STRATA_MS = ((0, 145000), (145000, 290000), (290000, 300000))
+
+
+def ratio(a, b):
+    a, b = np.broadcast_arrays(np.asarray(a, float), np.asarray(b, float))
+    return np.divide(a, b, out=np.full(a.shape, np.nan), where=b > 0)
+
+
+@dataclass(frozen=True)
+class Orders:
+    """有效订单包含无撤单订单；event_order 指向完整订单数组。"""
+    submit_ms: np.ndarray
+    side: np.ndarray
+    lag_ms: np.ndarray
+    event_order: np.ndarray
+
+    def __post_init__(self):
+        submit, side, lag, order = map(np.asarray, (self.submit_ms, self.side, self.lag_ms, self.event_order))
+        if any(a.ndim != 1 for a in (submit, side, lag, order)) or len(submit) != len(side) or len(lag) != len(order):
+            raise ValueError('unaligned order/event arrays')
+        if any(not np.issubdtype(a.dtype, np.integer) for a in (submit, side, lag, order)):
+            raise ValueError('order/event arrays must use integer coordinates')
+        if np.any((submit < 0) | (submit >= 300000)) or np.any(~np.isin(side, [0, 1])):
+            raise ValueError('invalid submit time or original side')
+        if np.any((order < 0) | (order >= len(submit))) or np.any((lag < 1000) | (lag >= 10000) | (lag % 10 != 0)):
+            raise ValueError('invalid age or order identity')
+        if len(order) and np.any(submit[order] + lag >= 300000):
+            raise ValueError('cancellation must precede cutoff')
+
+
+def block_layout(block_seconds):
+    if block_seconds not in (5, 10, 20):
+        raise ValueError('block length must be 5, 10 or 20 seconds')
+    rows = []
+    for layer, (lo, hi) in enumerate(STRATA_MS):
+        for start in range(lo, hi, block_seconds * 1000):
+            end = min(start + block_seconds * 1000, hi)
+            rows.append((start, end, layer, end - start))
+    return np.asarray(rows, dtype=np.int64)
+
+
+def draw_weights(code, block_seconds, *, repeats=128, seed=20260909):
+    """共同抽样买卖两侧；短块单列，固定观察期限。"""
+    layout = block_layout(block_seconds)
+    salt = int.from_bytes(hashlib.sha256(str(code).encode()).digest()[:8], 'little')
+    rng = np.random.default_rng(np.random.SeedSequence([seed, salt, block_seconds]))
+    weights = np.zeros((repeats, len(layout)), dtype=np.int64)
+    singleton = []
+    for layer, width in np.unique(layout[:, 2:4], axis=0):
+        indices = np.flatnonzero((layout[:, 2] == layer) & (layout[:, 3] == width))
+        if len(indices) == 1:
+            singleton.extend(indices.tolist())
+        weights[:, indices] = rng.multinomial(len(indices), np.full(len(indices), 1 / len(indices)), size=repeats)
+    return weights, singleton
+
+
+def compact_blocks(orders, block_seconds):
+    layout = block_layout(block_seconds)
+    block = np.searchsorted(layout[:, 0], orders.submit_ms, side='right') - 1
+    count = np.zeros((2, len(layout)), dtype=np.int64)
+    np.add.at(count, (orders.side, block), 1)
+    hist = np.zeros((2, len(layout), 900), dtype=np.int64)
+    eo = orders.event_order
+    np.add.at(hist, (orders.side[eo], block[eo], orders.lag_ms // 10 - 100), 1)
+    self_count = np.zeros_like(count)
+    self_power = {}
+    unique, event_count = np.unique(eo, return_counts=True)
+    cancelled_orders=np.zeros_like(count)
+    np.add.at(cancelled_orders,(orders.side[unique],block[unique]),1)
+    np.add.at(self_count, (orders.side[unique], block[unique]), event_count ** 2)
+    # 单事件订单的 Fourier 自能量恒为 1；多事件订单保留全部内部配对。
+    for period in (500, 1000):
+        bins = period // 10
+        power = np.zeros((2, len(layout), bins // 2), dtype=float)
+        singles = unique[event_count == 1]
+        single_count = np.zeros_like(count)
+        np.add.at(single_count, (orders.side[singles], block[singles]), 1)
+        power += single_count[..., None]
+        multiple = unique[event_count > 1]
+        if len(multiple):
+            lookup = np.full(len(orders.submit_ms), -1, dtype=np.int64)
+            lookup[multiple] = np.arange(len(multiple))
+            keep = lookup[eo] >= 0
+            oh = np.bincount(lookup[eo[keep]] * bins + (orders.lag_ms[keep] // 10) % bins,
+                             minlength=len(multiple) * bins).reshape(-1, bins)
+            spectrum = np.fft.rfft(oh, axis=-1)[:, 1:]
+            np.add.at(power, (orders.side[multiple], block[multiple]), abs(spectrum) ** 2)
+        self_power[period] = power
+    return dict(layout=layout, count=count, hist=hist, self_count=self_count, self_power=self_power,cancelled_orders=cancelled_orders)
+
+
+def bank_from_histograms(hist, total_orders, order_square, order_power):
+    """批量复用原 24 列公式；每个副本的订单自配对修正只累计一次。"""
+    hist = np.atleast_2d(hist)
+    n = hist.sum(axis=-1)
+    padded = np.pad(hist, ((0, 0), (100, 0)))
+    values = {}
+    for period in (500, 1000):
+        kernel = cancel_phase_kernel(period)
+        cp = padded.reshape(len(hist), -1, kernel.bins)
+        cs = np.fft.rfft(cp, axis=-1)[..., 1:]
+        pooled = cs.sum(axis=1)
+        pp = abs(pooled) ** 2
+        cycle_power = (abs(cs) ** 2).sum(axis=1)
+        cycle_count = cp.sum(axis=-1)
+        for name, weight, normalizer in (('heat_20ms', kernel.heat20, kernel.g20),
+                                         ('heat_50ms', kernel.heat50, kernel.g50),
+                                         ('sharp_20_50ms', kernel.sharp, kernel.gsharp)):
+            kw = kernel.multiplicity * weight
+            numerator = (pp - n[:, None]) @ kw
+            cross = (pp - order_power[period]) @ kw
+            event = ratio(numerator, n * (n - 1) * normalizer)
+            other = ratio(cross, (n * n - order_square) * normalizer)
+            if name.startswith('sharp'):
+                values[('cph06', period, name)] = event
+                values[('cph07', period, name)] = other
+                continue
+            values[('cph01', period, name)] = event
+            values[('cph02', period, name)] = ratio((pp - cycle_power) @ kw,
+                (n * n - (cycle_count ** 2).sum(axis=-1)) * normalizer)
+            attention = ratio(numerator, np.asarray(total_orders) ** 2 * normalizer)
+            attention[n < 2] = np.nan
+            values[('cph04', period, name)] = attention
+            values[('cph05', period, name)] = other
+            a, b = cp[:, ::2].sum(axis=1), cp[:, 1::2].sum(axis=1)
+            pa, pb = ratio(a, a.sum(axis=-1)[:, None]), ratio(b, b.sum(axis=-1)[:, None])
+            def smooth(prob):
+                spectrum = np.fft.rfft(prob, axis=-1)
+                spectrum[:, 1:] *= weight
+                return np.fft.irfft(spectrum, n=kernel.bins, axis=-1) - 1 / kernel.bins
+            ra, rb = smooth(pa), smooth(pb)
+            values[('cph03', period, name)] = .25 * (np.sum(np.sign(ra) * rb, axis=1) + np.sum(np.sign(rb) * ra, axis=1))
+    result = np.column_stack([values[(s.family_id[:5], s.period_ms, s.kernel)] for s in expand_cancel_phase_specs()])
+    result[n == 0] = np.nan
+    return result
+
+
+@lru_cache(maxsize=1)
+def anchor_geometry():
+    positions = np.arange(1000, 10000, 10)
+    center, background, metadata = [], [], []
+    for anchor in ANCHORS_MS:
+        for half in HALFWIDTHS_MS:
+            cm = (positions >= anchor - half) & (positions < anchor + half)
+            bm = ((positions >= anchor - 100) & (positions < anchor - 50)) | ((positions >= anchor + 50) & (positions < anchor + 100))
+            center.append(cm.astype(float)); background.append(bm.astype(float))
+            metadata.append(dict(anchor_ms=anchor, halfwidth_ms=half,
+                kind='integer' if anchor % 1000 == 0 else 'half_integer', boundary=anchor == 1000,
+                center_width_ms=int(cm.sum() * 10), background_width_ms=int(bm.sum() * 10)))
+    return np.asarray(center), np.asarray(background), metadata
+
+
+def anchor_statistics(hist):
+    hist = np.atleast_2d(hist)
+    cm, bm, metadata = anchor_geometry()
+    c, b = hist @ cm.T, hist @ bm.T
+    wc, wb = cm.sum(axis=1) * 10, bm.sum(axis=1) * 10
+    excess = c - b * wc / wb
+    height=1000*(c/wc-b/wb)
+    height[hist.sum(axis=1)==0]=np.nan
+    return dict(center_count=c, background_count=b, excess_count=excess,
+                excess_area=ratio(excess, hist.sum(axis=1)[:, None]),
+                local_height=height), metadata
+
+
+def shape_statistics(hist):
+    """邻域原始直方图的唯一峰与半高宽；固定中心测量另外保存。"""
+    hist = np.asarray(hist)
+    result = []
+    for anchor in ANCHORS_MS:
+        lo, hi = max(0, (anchor - 100) // 10 - 100), min(900, (anchor + 100) // 10 - 100)
+        local = hist[lo:hi]
+        peak = np.flatnonzero(local == local.max())
+        status, width, position = 'insufficient_support', np.nan, np.nan
+        if local.sum() >= 3 and len(peak) == 1:
+            p = int(peak[0]); position = (lo + p + 100) * 10
+            background = (float(local[0]) + float(local[-1])) / 2
+            if local[p] > background:
+                threshold = background + (local[p] - background) / 2
+                left = p
+                while left > 0 and local[left - 1] >= threshold: left -= 1
+                right = p
+                while right + 1 < len(local) and local[right + 1] >= threshold: right += 1
+                status = 'partially_observed' if left == 0 or right == len(local) - 1 else 'estimated'
+                if status == 'estimated': width = (right - left + 1) * 10
+            else: status = 'no_positive_peak'
+        elif local.sum() >= 3: status = 'nonunique_peak'
+        result.append(dict(anchor_ms=anchor, peak_position_ms=position,
+                           peak_offset_ms=position-anchor, peak_width_ms=width, shape_status=status))
+    return result
+
+
+def descriptor_names():
+    names = list(cancel_phase_columns())
+    names += [f'anchor_{a}_half_{h}_area' for a in ANCHORS_MS for h in HALFWIDTHS_MS]
+    names += [f'anchor_{a}_half_{h}_height' for a in ANCHORS_MS for h in HALFWIDTHS_MS]
+    names += ['age_1_3_share', 'age_3_6_share', 'age_6_10_share', 'cancel_relative_intensity']
+    names += [f'{period}_{kind}_area' for kind in ('integer','half_integer') for period in ('early','late','change')]
+    return tuple(names)
+
+
+def descriptors(hist, norders, squares, powers):
+    factors = bank_from_histograms(hist, norders, squares, powers)
+    peaks, _ = anchor_statistics(hist)
+    n = hist.sum(axis=-1)
+    age = np.column_stack([ratio(hist[:, a:b].sum(axis=-1), n) for a, b in ((0, 200), (200, 500), (500, 900))])
+    return np.column_stack((factors, peaks['excess_area'], peaks['local_height'], age, ratio(n, norders),np.full((len(hist),6),np.nan)))
+
+
+def time_descriptors(block_hist, layout, weights):
+    results=[]
+    _,_,meta=anchor_geometry()
+    for kind in ('integer','half_integer'):
+        selected=[i for i,m in enumerate(meta) if m['kind']==kind and not m['boundary']]
+        levels=[]
+        for layer in (0,1):
+            mask=layout[:,2]==layer
+            hist=weights[:,mask]@block_hist[mask]
+            stats,_=anchor_statistics(hist)
+            levels.append(stats['excess_area'][:,selected].mean(axis=1))
+        results.extend((levels[0],levels[1],levels[1]-levels[0]))
+    return np.column_stack(results)
+
+
+def measure_orders(orders, *, code, repeats=128, seed=20260909):
+    blocks, samples, point, histograms, time_comparison, support = {}, {}, {}, {}, {}, {}
+    for seconds in (5, 10, 20):
+        block = compact_blocks(orders, seconds)
+        weights, singleton = draw_weights(code, seconds, repeats=repeats, seed=seed)
+        blocks[seconds] = block
+        for direction in DIRECTIONS:
+            selected = [0, 1] if direction == 'total' else [0 if direction == 'buy' else 1]
+            h = block['hist'][selected].sum(axis=0)
+            count = block['count'][selected].sum(axis=0)
+            square = block['self_count'][selected].sum(axis=0)
+            power = {p: v[selected].sum(axis=0) for p, v in block['self_power'].items()}
+            boot_h = weights @ h
+            samples[(seconds, direction)] = descriptors(boot_h, weights @ count,
+                weights @ square, {p: weights @ v for p, v in power.items()})
+            samples[(seconds,direction)][:,-6:]=time_descriptors(h,block['layout'],weights)
+            variable = np.ones(len(count), dtype=bool); variable[singleton] = False
+            support[(seconds, direction)] = dict(active_blocks=int(np.count_nonzero(count)),
+                cancel_blocks=int(np.count_nonzero(h.sum(axis=1))), singleton_blocks=singleton,
+                estimable=bool(np.count_nonzero(count[variable]) >= 2),
+                interpretation='conditional_block_uncertainty; singleton strata fixed; cross-stock clock shocks not covered')
+            if seconds != 10: continue
+            total = h.sum(axis=0)
+            point[direction] = descriptors(total[None, :], np.asarray([count.sum()]),
+                np.asarray([square.sum()]), {p: v.sum(axis=0)[None, :] for p, v in power.items()})[0]
+            point[direction][-6:]=time_descriptors(h,block['layout'],np.ones((1,len(count)),dtype=np.int64))[0]
+            histograms[direction] = total
+            for layer, name in ((0, 'early'), (1, 'late'), (2, 'last10s')):
+                mask = block['layout'][:, 2] == layer
+                th = h[mask].sum(axis=0)
+                time_comparison[(direction, name)] = dict(histogram=th,
+                    eligible_orders=int(count[mask].sum()), cancel_events=int(th.sum()),
+                    descriptors=descriptors(th[None, :], np.asarray([count[mask].sum()]),
+                        np.asarray([square[mask].sum()]), {p:v[mask].sum(axis=0)[None, :] for p,v in power.items()})[0])
+    return dict(blocks=blocks, samples=samples, point=point, histograms=histograms,
+                time_comparison=time_comparison, support=support)
+
+
+def explicit_sample_bank(orders, block_seconds, weights, direction):
+    """慢参考：复制完整订单，为每个副本分配独立编号。"""
+    layout = block_layout(block_seconds)
+    block = np.searchsorted(layout[:, 0], orders.submit_ms, side='right') - 1
+    lags, identities, count = [], [], 0
+    events_by_order={}
+    for order,lag in zip(orders.event_order,orders.lag_ms): events_by_order.setdefault(int(order),[]).append(int(lag))
+    for b, copies in enumerate(weights):
+        for _ in range(int(copies)):
+            for order in np.flatnonzero(block == b):
+                if direction != 'total' and orders.side[order] != (0 if direction == 'buy' else 1): continue
+                chosen = events_by_order.get(int(order),[])
+                lags.extend(chosen); identities.extend([count] * len(chosen)); count += 1
+    _, dense = np.unique(identities, return_inverse=True)
+    return compute_cancel_phase_bank(lag_ns=np.asarray(lags, dtype=np.int64)*1_000_000,
+        order_index=dense.astype(np.int64), all_order_count=count)
+
+
+def orders_from_lifecycle(lifecycle, events, *, day):
+    """沿用正式资格合同，只做一次复合订单键匹配。"""
+    import pandas as pd
+    start = pd.Timestamp(day + ' 09:30:00').value
+    submit = pd.to_datetime(lifecycle.submit_ts).astype('datetime64[ns]').to_numpy().astype(np.int64)
+    anomaly = np.fromiter((bool(v) for v in lifecycle.anomaly_reasons), bool, count=len(lifecycle))
+    observable = lifecycle.observable_for_lifecycle.to_numpy(bool)
+    clean = lifecycle.conservation_ok.to_numpy(bool) & lifecycle.ref_complete.to_numpy(bool) & ~anomaly
+    if np.any(observable & ~clean): raise ValueError('inconsistent lifecycle observability')
+    valid = lifecycle.count_eligible_pre.to_numpy(bool) & observable & clean & (submit >= start) & (submit < start + 300_000_000_000)
+    keys = pd.MultiIndex.from_frame(lifecycle[['channel_no', 'order_id']])
+    if keys.has_duplicates: raise ValueError('duplicate lifecycle keys')
+    selected = lifecycle.loc[valid]
+    if not selected.side.isin(['B', 'S']).all(): raise ValueError('unknown original order side')
+    valid_keys = keys[valid]
+    ts = pd.to_datetime(events.ts).astype('datetime64[ns]').to_numpy().astype(np.int64)
+    cancel = events.loc[events.etype.eq('cancel').to_numpy() & (ts >= start) & (ts < start + 300_000_000_000)]
+    pos = valid_keys.get_indexer(pd.MultiIndex.from_frame(cancel[['channel_no', 'order_id']]))
+    found = pos >= 0
+    pos = pos[found]
+    cancel_ns = pd.to_datetime(cancel.loc[found, 'ts']).astype('datetime64[ns]').to_numpy().astype(np.int64)
+    lag = cancel_ns - submit[valid][pos]
+    if np.any(lag < 0) or np.any(lag % 10_000_000): raise ValueError('invalid lifecycle lag or 10ms grid')
+    keep = (lag >= 1_000_000_000) & (lag < 10_000_000_000)
+    return Orders(((submit[valid] - start) // 1_000_000).astype(np.int64),
+        selected.side.eq('S').to_numpy(np.int64), (lag[keep] // 1_000_000).astype(np.int64), pos[keep].astype(np.int64))

@@ -1,0 +1,68 @@
+schema: mechanical-cancel-prescreen-v1
+benchmark_date: '2026-06-30'
+full_history_start: '2024-01-02'
+full_history_end: '2026-06-30'
+history_days: 601
+history_year_counts: [242, 243, 116]
+dates_hash: 5b7b857b111e9de1774f6cef99e2bf55686abe8e9bcd9d981178d4ef4dacb1e1
+registry_hash: 86ede4a19e8c7a545a3b97ab4fb247bcb61dcb85dcdabbc61f08e03366b97f94
+benchmark_universe_hash: 59fe0bf5dc09ff3df29bc4645789fec2e4a199ec22034cf214a7809074702d9a
+benchmark_stocks: 2894
+label: ret_intraday_vwap_0944_0945_from_d1_0935_last
+source_total: /home/wangly/hdd-store/outputs/sirui/published/open5m-cancel-phase-2024-2026q2/open5m-cancel-phase-2024-2026q2-e4f11f940374-20260905T122117Z
+source_directions: /home/wangly/hdd-store/outputs/sirui/published/open5m-cancel-phase-directions/cancel-phase-bs-63e21702470e-20260909T033315Z
+source_total_revision: e4f11f94037461d26be50554cebed2b7938f181c
+source_directions_revision: 63e21702470e4d088f44ec6e774bd3210b016744
+workers: 14
+queue: 28
+worker_threads: 1
+cpu_budget: 16
+memory_max: 100G
+account_memory_high_bytes: 128849018880
+full_day_wall_limit_seconds: 30.0
+watchdog_seconds: 900
+watchdog_interval_seconds: 30
+seed: 20260909
+bootstrap_repeats: 128
+block_seconds: [5, 10, 20]
+primary_block_seconds: 10
+strata_submit_ms: [[0, 145000], [145000, 290000], [290000, 300000]]
+short_block_policy: stratify_by_observation_layer_and_actual_block_width
+singleton_strata: fixed_with_explicit_degenerate_status
+uncertainty_min_variable_active_blocks: 2
+bootstrap_order_copies: distinct_identity_linear_self_pair_correction
+age_ms: [1000, 10000]
+bin_ms: 10
+anchor_ms: [1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000, 7500, 8000, 8500, 9000, 9500]
+anchor_halfwidth_ms: [20, 50]
+anchor_background_distance_ms: [50, 100]
+anchor_intervals: left_closed_right_open_observed_width_only
+peak_search_halfwidth_ms: 100
+peak_min_support: 3
+peak_width: unique_bin_maximum_half_height_above_endpoint_background_requires_two_observed_crossings
+return_descriptors: all_72_original_columns_and_36_anchor_areas_and_36_anchor_heights_per_direction_and_age_shares_intensity_and_6_time_comparisons
+time_comparison_summary: mean_of_both_halfwidths_by_integer_or_half_integer_excluding_1s_boundary
+grid_seconds: 1
+quote_expiry_seconds: 1
+rv_min_valid_pair_fraction: 0.8
+quote_effective_boundary: post_event_last_source_sequence_at_same_timestamp
+price_tick: 0.01
+price_direction_neutral_ticks: 1
+trade_direction: referenced_order_sides_contiguous_submission_execution_order_type_and_causal_submission_BBO
+group_count: 5
+state_group_count: 3
+minimum_cell_count: 30
+ties: average_rank_midpoint_no_forced_equal_size
+interval_quantiles: [0.025, 0.975]
+rank_sample: common_valid_across_all_replicates_and_point_for_each_descriptor
+controls: [price, rv, log_orders, cancel_relative_intensity, trade_amount, spread_relative, best_depth]
+rank_deficiency: fixed_column_order_orthogonal_projection
+hac_lags: [1, 5, 10]
+history_models: [X, S, X+S, X+S+S*D]
+model_shape_knots: [0.3333333333333333, 0.6666666666666666]
+model_date_splits: [[2024, 2025], [2024-2025, 2026H1]]
+history_authorized: false
+defaults_human_approved: false
+raw_L2_result_cache: false
+business_resume_day: false
+cross_stock_clock_shocks_covered_by_bootstrap: false
