@@ -24,6 +24,7 @@ from .new_factor_prescreen import (
     validate_machine_frame,
 )
 from .new_factor_prescreen_registry import PrescreenRegistry
+from .prescreen_runtime import sha256 as _sha256
 
 
 FULL_HISTORY_SCHEMA_VERSION = "new-factor-actual-only-prescreen-full-history-v1"
@@ -78,14 +79,6 @@ class FullHistoryConfig:
             raise ValueError("full_history analysis mode must remain actual_only")
         if self.randomization_replicates != 0:
             raise ValueError("full_history randomization_replicates must remain 0")
-
-
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def _sequence_hash(values: Sequence[str]) -> str:
@@ -430,6 +423,7 @@ def _validate_committed_day(
     *,
     expected_identity: Mapping[str, object],
     required_artifacts: Sequence[str],
+    package_validator: Callable | None = None,
 ) -> dict[str, object]:
     commit = _read_json(root / "day_commit.json")
     if commit.get("schema_version") != DAY_COMMIT_SCHEMA_VERSION:
@@ -441,6 +435,9 @@ def _validate_committed_day(
     components = commit.get("components")
     if not isinstance(components, list) or len(components) != len(required_artifacts):
         raise DayShardValidationError("daily commit component inventory mismatch")
+    if [str(component.get('path', '')) for component in components if isinstance(component, Mapping)] != [
+            str(name).replace('\\', '/') for name in required_artifacts]:
+        raise DayShardValidationError("daily commit component paths differ from the required inventory")
     for component in components:
         if not isinstance(component, Mapping):
             raise DayShardValidationError("daily commit component is invalid")
@@ -456,7 +453,7 @@ def _validate_committed_day(
             or str(component.get("sha256", "")) != _sha256(path)
         ):
             raise DayShardValidationError(f"daily component hash mismatch: {relative}")
-    _validate_day_package(
+    (package_validator or _validate_day_package)(
         root,
         identity=expected_identity,
         required_artifacts=required_artifacts,
@@ -469,6 +466,7 @@ def reusable_day_shard(
     *,
     expected_identity: Mapping[str, object],
     required_artifacts: Sequence[str],
+    package_validator: Callable | None = None,
 ) -> bool:
     shard = Path(root).expanduser().resolve()
     if not shard.is_dir():
@@ -478,6 +476,7 @@ def reusable_day_shard(
             shard,
             expected_identity=expected_identity,
             required_artifacts=required_artifacts,
+            package_validator=package_validator,
         )
     except (DayShardValidationError, OSError, ValueError, TypeError):
         return False
@@ -495,14 +494,18 @@ def commit_day_shard(
     identity: Mapping[str, object],
     required_artifacts: Sequence[str],
     build: Callable[[Path], object],
+    package_validator: Callable | None = None,
 ) -> dict[str, object]:
     root = Path(output_root).expanduser().resolve()
     day = str(identity.get("date", ""))
+    if datetime.strptime(day, '%Y-%m-%d').strftime('%Y-%m-%d') != day:
+        raise ValueError('daily identity requires a canonical ISO date')
     target = root / "daily" / f"date={day}"
     if reusable_day_shard(
         target,
         expected_identity=identity,
         required_artifacts=required_artifacts,
+        package_validator=package_validator,
     ):
         commit = _read_json(target / "day_commit.json")
         return {**commit, "resume_used": True}
@@ -518,7 +521,7 @@ def commit_day_shard(
         build(staging)
         if not staging.is_dir():
             raise DayShardValidationError("daily builder did not create a staging directory")
-        _validate_day_package(
+        (package_validator or _validate_day_package)(
             staging,
             identity=identity,
             required_artifacts=required_artifacts,
@@ -551,6 +554,7 @@ def commit_day_shard(
             staging,
             expected_identity=identity,
             required_artifacts=required_artifacts,
+            package_validator=package_validator,
         )
         target.parent.mkdir(parents=True, exist_ok=True)
         os.replace(staging, target)

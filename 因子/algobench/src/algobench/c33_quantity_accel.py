@@ -8,6 +8,7 @@ from numba import njit
 
 from .c33_contract import PAIR_KEYS, Q_COLUMNS, validate_orders
 from .c33_recurrence import record_anchor_amounts, anchor_profile_columns, STATE_CHANGE_COLUMNS
+from .c33_stream_metrics import timed_blocks
 
 
 @njit(cache=True, nogil=True)
@@ -201,7 +202,8 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
         from .c33_quantity_windows import quantity_totals, quantity_window_stream
         def reduce_partition(part):
             totals = quantity_totals(len(times), len(quantities), len(stock_labels), bins.shape[1], len(bin_labels))
-            for relation, gap, profiles in quantity_window_stream(*args, part, workers, totals, buffer_rows, time_unit_ns):
+            stream = quantity_window_stream(*args, part, workers, totals, buffer_rows, time_unit_ns)
+            for relation, gap, profiles in timed_blocks(stream, table_sink, 'Q'):
                 consume(relation, gap, profiles)
             return totals
         empty = [a[:0] if isinstance(a, np.ndarray) else a for a in args]

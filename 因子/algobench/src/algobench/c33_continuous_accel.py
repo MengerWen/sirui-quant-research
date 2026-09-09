@@ -7,6 +7,7 @@ import pandas as pd
 from numba import njit
 
 from .c33_contract import C33Config, PAIR_KEYS
+from .c33_stream_metrics import timed_blocks
 
 
 @njit(cache=True)
@@ -122,8 +123,9 @@ def continuous_relations_compiled(frame, config=None, progress=None, prepared=No
         workers = max(1, min(int(workers), len(stocks)))
         def reduce_partition(partition):
             totals = continuous_totals(len(times), bins.shape[1], len(bin_names))
-            for keys, values, gap_rows in continuous_stock_stream(times, stock_ids, qty, sides, x, bins, amounts,
-                    mechanism == 'A', stock_order, stock_starts, partition, workers, totals, time_unit_ns):
+            stream = continuous_stock_stream(times, stock_ids, qty, sides, x, bins, amounts,
+                    mechanism == 'A', stock_order, stock_starts, partition, workers, totals, time_unit_ns)
+            for keys, values, gap_rows in timed_blocks(stream, table_sink, coordinate):
                 consume(keys, values, gap_rows)
             return totals
         empty = continuous_totals(0, bins.shape[1], len(bin_names))

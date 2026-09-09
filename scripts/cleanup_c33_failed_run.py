@@ -2,6 +2,7 @@
 """Remove nonreusable cache and incomplete files from a terminated C3.3 run."""
 from __future__ import annotations
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -36,6 +37,9 @@ def cleanup(root):
     scratch_base = Path('/home/wangly/hdd-store/scratch/sirui/c33-cross-stock-prescreen').resolve()
     if root.parent != output_base or not root.name.startswith('c33-') or (root / 'SEALED.json').exists():
         raise ValueError('cleanup requires one unsealed C3.3 run')
+    if (root / 'PRESERVE_PROGRESS.json').is_file():
+        print(json.dumps({'run_root': str(root), 'preserved': True, 'reason': 'explicit progress preservation marker'}))
+        return
     result = json.loads((root / 'RESULT.json').read_text())
     guard = json.loads(Path((root / 'guard_manifest.json').read_text().strip()).read_text())
     if guard.get('name') != root.name or str(root) not in guard.get('argv', []):
@@ -54,15 +58,28 @@ def cleanup(root):
             if relative.parts[0] == 'numba-cache' and p.suffix in ('.nbi', '.nbc'):
                 selected.append((p, 'nonreusable JIT cache from failed fresh-process run'))
     selected.extend(disposable_tables(root))
-    record = {'utc': datetime.now(timezone.utc).isoformat(), 'run_root': str(root), 'complete': False,
-        'deleted': [{'path': str(p), 'bytes': p.stat().st_size, 'sha256': sha256(p), 'reason': why} for p, why in selected]}
+    def inspect(item):
+        p, why = item
+        return {'path': str(p), 'bytes': p.stat().st_size, 'sha256': sha256(p), 'reason': why, 'removed': False}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        inventory = list(pool.map(inspect, selected))
+    record = {'utc': datetime.now(timezone.utc).isoformat(), 'run_root': str(root), 'complete': False, 'deleted': inventory}
     record['logical_bytes'] = sum(item['bytes'] for item in record['deleted'])
     path = root / 'evidence' / ('cleanup-' + datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ') + '.json')
     write_json(path, record)
-    for p, _ in selected:
+    def remove(item):
+        p = Path(item['path'])
+        if p.is_symlink() or not any(p.resolve().is_relative_to(base) for base in (root / 'tables', scratch)):
+            raise ValueError('cleanup target changed or escaped its validated directory')
         p.unlink()
-    record['complete'] = True
-    write_json(path, record)
+        item['removed'] = True
+    try:
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            list(pool.map(remove, inventory))
+    finally:
+        record['complete'] = all(item['removed'] for item in inventory)
+        record['removed_logical_bytes'] = sum(item['bytes'] for item in inventory if item['removed'])
+        write_json(path, record)
     print(json.dumps(record))
 
 

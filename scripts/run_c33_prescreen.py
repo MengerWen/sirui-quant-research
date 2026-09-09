@@ -342,7 +342,8 @@ def business(args):
         last_module_time[0] = time.monotonic()
         print(name, flush=True)
     def table_progress(rows):
-        snapshot = {'stage': 'native_table_write', 'utc': datetime.now(timezone.utc).isoformat(), 'table_rows': rows}
+        snapshot = {'stage': 'native_table_write', 'utc': datetime.now(timezone.utc).isoformat(), 'table_rows': rows,
+                    'stream_timings': sink.timing_snapshot()}
         write_json(root / 'progress.json', snapshot)
         write_json(root / 'performance/table-progress.json', snapshot)
     sink = C33TableSink(root / 'tables', on_progress=table_progress, workers=args.workers)
@@ -355,6 +356,8 @@ def business(args):
     stage('six_modules', started, sum(sink.rows.values()))
     started = time.monotonic()
     receipts = sink.close_and_verify()
+    write_json(root / 'performance/stream_metrics.json', {'timings': sink.timing_snapshot(),
+        'interpretation': 'inclusive timers; nested stages and concurrent wall times must not be summed as business wall time'})
     write_json(root / 'quality/table-readback.json', receipts)
     units = {'qty': 'shares', 'qty_sum': 'shares', 'amount_yuan': 'CNY', 'amount_limit': 'CNY',
              'amount_mid': 'CNY', 'gap_ns': 'nanoseconds', 'mean_gap_ns': 'nanoseconds',
@@ -382,9 +385,12 @@ def business(args):
         'date': args.date, 'universe_hash': universe_hash, 'tables': {**dict(sink.rows), 'performance_daily': len(metrics)}})
     evidence_files = sorted(p for name in ('tables', 'quality', 'report', 'performance') for p in (root / name).rglob('*') if p.is_file())
     evidence_files += [root / 'run_manifest.json', root / 'business_result.json']
-    hashes = {str(p.relative_to(root)): sha256(p) for p in evidence_files}
+    verified_tables = sink.verified_file_hashes
+    hashes = {str(p.relative_to(root)): verified_tables[p] if p in verified_tables else sha256(p) for p in evidence_files}
     write_json(root / 'evidence/business-sha256.json', hashes)
-    if any(sha256(root / name) != value for name, value in hashes.items()):
+    if json.loads((root / 'evidence/business-sha256.json').read_text()) != hashes:
+        raise ValueError('business hash inventory readback failed')
+    if any(sha256(root / name) != value for name, value in hashes.items() if root / name not in verified_tables):
         raise ValueError('business hash readback failed')
 
 

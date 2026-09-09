@@ -5,6 +5,27 @@ import pyarrow.parquet as pq
 import pytest
 from algobench.c33_table_sink import C33TableSink, value_digest
 from algobench.c33_analysis import analyze_day
+from algobench.prescreen_runtime import sha256
+
+
+def test_verified_hashes_require_completed_physical_readback(tmp_path):
+    sink = C33TableSink(tmp_path, row_group_size=1, part_bytes=1)
+    sink('support', pd.DataFrame({'value': [1, 2]}))
+    with pytest.raises(ValueError, match='verification'):
+        _ = sink.verified_file_hashes
+    sink.close_and_verify()
+    assert sink.verified_file_hashes == {p: sha256(p) for p in tmp_path.rglob('*.parquet') if p.is_file()}
+
+
+def test_physical_readback_rejects_changed_persisted_part(tmp_path):
+    sink = C33TableSink(tmp_path, row_group_size=1, part_bytes=1)
+    sink('support', pd.DataFrame({'value': [1, 2]}))
+    part = next((tmp_path / 'support.parquet').glob('*.parquet'))
+    part.write_bytes(part.read_bytes() + b'changed')
+    with pytest.raises(ValueError, match='physical file readback mismatch'):
+        sink.close_and_verify()
+    with pytest.raises(ValueError, match='verification'):
+        _ = sink.verified_file_hashes
 
 
 def test_bounded_append_readback_preserves_values_and_null_positions(tmp_path):

@@ -4,6 +4,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 from numba import njit
+from .c33_stream_metrics import timed_blocks
 from .c33_contract import C33Config, wave_membership
 
 
@@ -154,8 +155,9 @@ def wave_relations_compiled(frame, config=None, progress=None, table_sink=None, 
             workers = max(1, min(int(workers), len(stock_names)))
             def reduce_partition(partition):
                 local_states = np.zeros((3, bins.shape[1], len(bin_names), len(bin_names)), dtype=np.int64)
-                for keys, values in _wave_stream(waves, stocks, sides, scales, partial, bins,
-                        stock_order, stock_starts, partition, workers, local_states):
+                stream = _wave_stream(waves, stocks, sides, scales, partial, bins,
+                        stock_order, stock_starts, partition, workers, local_states)
+                for keys, values in timed_blocks(stream, table_sink, f'W.{delta}.{offset}'):
                     consume(keys, values)
                 return local_states
             state_counts = np.zeros((3, bins.shape[1], len(bin_names), len(bin_names)), dtype=np.int64)

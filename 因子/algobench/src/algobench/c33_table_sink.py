@@ -10,6 +10,8 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.parquet as pq
+from .c33_stream_metrics import stamp, record_since
+from .prescreen_runtime import sha256
 
 
 def _canonical_values(array):
@@ -82,6 +84,12 @@ class _C33Shard:
         self.pending_rows, self.pending_bytes = defaultdict(int), defaultdict(int)
         self.rows = defaultdict(int)
         self.display_parts = defaultdict(list)
+        self.timings = {}
+        self.file_hashes = {}
+
+    def record_timing(self, name, wall, cpu, rows=0):
+        calls, prior_wall, prior_cpu, prior_rows = self.timings.get(name, (0, 0., 0., 0))
+        self.timings[name] = calls + 1, prior_wall + wall, prior_cpu + cpu, prior_rows + rows
 
     def _path(self, name, part):
         if name not in self.directories:
@@ -106,7 +114,9 @@ class _C33Shard:
             if name not in self.empty_frames or isinstance(frame, pa.Table):
                 self.empty_frames[name] = frame
             return
+        started = stamp()
         table = frame if isinstance(frame, pa.Table) else pa.Table.from_pandas(frame, preserve_index=False)
+        record_since(self, 'sink.arrow_encoding', started, len(table))
         if name not in self.schemas:
             self.schemas[name] = table.schema
         elif table.schema != self.schemas[name]:
@@ -117,8 +127,10 @@ class _C33Shard:
         if self.pending_rows[name] >= self.row_group_size or self.pending_bytes[name] >= 32 * 1024 * 1024:
             self._flush(name)
         self.rows[name] += len(frame)
+        started = stamp()
         self._display(name, frame)
         self.compact_displays()
+        record_since(self, 'sink.display_reduction', started, len(frame))
 
     def _flush(self, name):
         if not self.pending_tables[name]:
@@ -130,8 +142,12 @@ class _C33Shard:
         output, writer, receipts = self.buffers[name], self.writers[name], self.part_receipts[name]
         for start in range(0, len(table), self.row_group_size):
             batch = table.slice(start, self.row_group_size)
+            started = stamp()
             receipts.append({'rows': len(batch), 'value_sha256': value_digest(batch)})
+            record_since(self, 'sink.canonical_hash', started, len(batch))
+            started = stamp()
             writer.write_table(batch, row_group_size=self.row_group_size)
+            record_since(self, 'sink.parquet_compression', started, len(batch))
         self.pending_tables[name].clear()
         self.pending_rows[name] = self.pending_bytes[name] = 0
         if output.tell() >= self.part_bytes:
@@ -141,9 +157,24 @@ class _C33Shard:
         if name not in self.writers:
             return
         self.writers.pop(name).close()
+        started = stamp()
+        payload = self.buffers.pop(name).getvalue()
+        receipts = self.part_receipts.pop(name)
+        source = pq.ParquetFile(pa.BufferReader(payload))
+        if source.num_row_groups != len(receipts):
+            raise ValueError(f'row-group count mismatch: {name}')
+        for group, receipt in enumerate(receipts):
+            table = source.read_row_group(group)
+            if len(table) != receipt['rows'] or value_digest(table) != receipt['value_sha256']:
+                raise ValueError(f'canonical value readback mismatch: {name}/{group}')
+        digest = hashlib.sha256(payload).hexdigest()
+        record_since(self, 'sink.parquet_value_readback', started)
+        started = stamp()
         path = self._path(name, len(self.files[name]))
-        path.write_bytes(memoryview(self.buffers.pop(name).getvalue()))
-        receipts = [dict(row, part=path.name) for row in self.part_receipts.pop(name)]
+        path.write_bytes(memoryview(payload))
+        self.file_hashes[path] = digest
+        record_since(self, 'sink.durable_write', started)
+        receipts = [dict(row, part=path.name) for row in receipts]
         self.receipts[name].extend(receipts)
         self.files[name].append((path, receipts))
 
@@ -194,6 +225,7 @@ class _C33Shard:
                 path = self._path(name, 0)
                 with pq.ParquetWriter(path, table.schema):
                     pass
+                self.file_hashes[path] = sha256(path)
                 self.files[name].append((path, []))
                 self.receipts[name] = []
                 self._display(name, frame)
@@ -201,13 +233,10 @@ class _C33Shard:
             self.finish_table(name)
         for name, files in self.files.items():
             for path, receipts in files:
-                source = pq.ParquetFile(path)
-                if source.num_row_groups != len(receipts):
-                    raise ValueError(f'row-group count mismatch: {name}/{path.name}')
-                for group, receipt in enumerate(receipts):
-                    table = source.read_row_group(group)
-                    if len(table) != receipt['rows'] or value_digest(table) != receipt['value_sha256']:
-                        raise ValueError(f'canonical value readback mismatch: {name}/{path.name}/{group}')
+                started = stamp()
+                if sha256(path) != self.file_hashes[path]:
+                    raise ValueError(f'physical file readback mismatch: {name}/{path.name}')
+                record_since(self, 'sink.physical_file_readback', started)
         return {name: {'rows': self.rows[name], 'row_groups': self.receipts[name],
             'schema': str(schema)} for name, schema in self.schemas.items()}
 
@@ -238,6 +267,7 @@ class C33TableSink:
         self.part_bytes = max(1, int(part_bytes))
         self.lock, self.closed = RLock(), set()
         self.progress_lock = Lock()
+        self.verification_completed = False
         self.shards = {}
         self.rows = defaultdict(int)
 
@@ -245,14 +275,40 @@ class C33TableSink:
     def schemas(self):
         return {name: schema for shard in self.shards.values() for name, schema in shard.schemas.items()}
 
+    @property
+    def verified_file_hashes(self):
+        if not self.verification_completed:
+            raise ValueError('table file verification has not completed')
+        return {path: digest for shard in self.shards.values() for path, digest in shard.file_hashes.items()}
+
+    def _current_shard(self):
+        thread = get_ident()
+        if thread not in self.shards:
+            self.shards[thread] = _C33Shard(self.root, len(self.shards), row_group_size=self.row_group_size, part_bytes=self.part_bytes)
+        return self.shards[thread]
+
+    def record_timing(self, name, wall, cpu, rows=0):
+        with self.lock:
+            shard = self._current_shard()
+        shard.record_timing(name, wall, cpu, rows)
+
+    def timing_snapshot(self):
+        with self.lock:
+            snapshots = [shard.timings.copy() for shard in self.shards.values()]
+        result = {}
+        for snapshot in snapshots:
+            for name, values in snapshot.items():
+                total = result.setdefault(name, dict(calls=0, wall_seconds=0., thread_cpu_seconds=0., rows=0))
+                for key, value in zip(total, values):
+                    total[key] += value
+        return result
+
     def __call__(self, name, frame):
         with self.lock:
             if name in self.closed:
                 raise ValueError(f'cannot append to finalized table: {name}')
-            thread = get_ident()
-            if thread not in self.shards:
-                self.shards[thread] = _C33Shard(self.root, len(self.shards), row_group_size=self.row_group_size, part_bytes=self.part_bytes)
-            shard = self.shards[thread]
+            self.verification_completed = False
+            shard = self._current_shard()
         shard(name, frame)
         snapshot = None
         with self.lock:
@@ -274,6 +330,7 @@ class C33TableSink:
             shard.finish_table(name)
 
     def close_and_verify(self):
+        self.verification_completed = False
         shards = list(self.shards.values())
         nonempty = {name for shard in shards for name in shard.schemas}
         empty_owners = {}
@@ -293,6 +350,7 @@ class C33TableSink:
                     combined['rows'] += receipt['rows']
                     combined['row_groups'].extend(receipt['row_groups'])
         self.closed.update(result)
+        self.verification_completed = True
         return result
 
     def display_tables(self):

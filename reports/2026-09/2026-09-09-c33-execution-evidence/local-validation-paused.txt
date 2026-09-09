@@ -1,0 +1,14 @@
+Platform: Windows, local Python environment
+Final code validation, 2026-09-09
+
+Command:
+python -c "import sys,pytest,pathlib; sys.path.insert(0,'scripts'); root=pathlib.Path('因子/algobench/tests'); paths=sorted(str(p) for p in root.glob('test_c33*.py')); paths += [str(root / name) for name in ['test_cross_stock_prescreen.py','test_open5m_new_factor_prescreen_full_history.py','test_event_prestate.py','test_event_prestate_lagged_depth.py','test_collection_startup_equivalence.py','test_open5m_new_factor_prescreen_server_task.py']]; raise SystemExit(pytest.main(paths+['-q']))"
+
+Observed result:
+134 passed, 3 skipped, 5 warnings in 25.40s
+Warnings: pandas copy keyword deprecation in prescreen_inputs.py.
+
+Additional focused validation of final table sink and daily state:
+12 passed in 6.84s (included in the regression above).
+
+No Linux validation or real full-day run of this final batch was started.
