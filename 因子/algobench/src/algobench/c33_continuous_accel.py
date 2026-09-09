@@ -46,6 +46,7 @@ def _finish(value):
 
 def continuous_relations_compiled(frame, config=None, progress=None, prepared=None, table_sink=None, workers=1):
     from concurrent.futures import ThreadPoolExecutor
+    from .c33_table_sink import pack_recurrence_gaps, frame_from_columns
     from .c33_continuous_stream import continuous_stock_stream, continuous_totals
     from .c33_analysis import continuous_relations
     from .c33_quantity_accel import _state_bins
@@ -71,6 +72,7 @@ def continuous_relations_compiled(frame, config=None, progress=None, prepared=No
     summaries, states_out, tstates_out, distributions, recurrences, gaps_out = [], [], [], [], [], []
     time_order = np.argsort(times, kind='stable') if prepared is None else prepared.time_order
     time_unit_ns = 1 if prepared is None else prepared.time_unit_ns
+    stock_time_order = time_order[np.argsort(stock_ids[time_order], kind='stable')] if prepared is None else prepared.pair_groups.stock_time_order
     for coordinate in [name for name in frame if name.startswith(('q_volume_', 'q_depth_', 'amount_'))]:
         mechanism = 'A' if coordinate.startswith('amount_') else 'L'
         x = frame[coordinate].to_numpy(float)
@@ -86,33 +88,34 @@ def continuous_relations_compiled(frame, config=None, progress=None, prepared=No
                 for value, count in zip(values, counts))
         eligible = np.isfinite(x) & (x > 0) & (sides != 0)
         order = time_order[eligible[time_order]]
-        stock_order = order[np.argsort(stock_ids[order], kind='stable')]
+        stock_order = stock_time_order[eligible[stock_time_order]]
         stock_starts = np.searchsorted(stock_ids[stock_order], np.arange(len(stocks) + 1))
         def consume(keys, values, gaps):
             def relation_columns(k):
+                def labels(values, indices):
+                    return pd.Categorical.from_codes(indices, values) if table_sink is not None else np.asarray(values)[indices]
                 return dict(date=day, mechanism=mechanism, scale_definition=coordinate,
                     scale_tolerance_bps=np.asarray(config.scale_tolerances_bps)[k[:, 4]],
                     time_tolerance_ms=np.asarray(config.time_tolerances_ms)[k[:, 3]],
-                    side_relation=np.asarray(('BB', 'SS', 'BS'))[k[:, 2]],
-                    stock_a=stocks[k[:, 0]], stock_b=stocks[k[:, 1]], qty=-1)
+                    side_relation=labels(('BB', 'SS', 'BS'), k[:, 2]),
+                    stock_a=labels(stocks, k[:, 0]), stock_b=labels(stocks, k[:, 1]), qty=-1)
             data = relation_columns(keys)
             data.update(pair_count=values[:, 0].astype(np.int64), occurrence_count=values[:, 1].astype(np.int64),
                 minute_count=np.asarray([int(v).bit_count() for v in values[:, 5]]), max_occurrence_pairs=values[:, 4].astype(np.int64),
                 mean_gap_ns=np.divide(values[:, 6], values[:, 7], out=np.full(len(values), np.nan), where=values[:, 7] > 0) * time_unit_ns,
                 min_occurrence_qty_ratio=values[:, 10], max_occurrence_qty_ratio=values[:, 11],
                 min_occurrence_scale=values[:, 12], max_occurrence_scale=values[:, 13])
-            table = pd.DataFrame(data, columns=schemas['continuous_recurrence'].columns)
+            table = frame_from_columns(data, len(keys), categorical=table_sink is not None)[schemas['continuous_recurrence'].columns]
             if table_sink is None:
                 recurrences.append(table)
             else:
                 table_sink('pair_recurrence', table)
-            data = relation_columns(gaps)
-            data.update(gap_ns=gaps[:, 5] * time_unit_ns, gap_count=gaps[:, 6])
-            table = pd.DataFrame(data, columns=schemas['continuous_gaps'].columns)
             if table_sink is None:
-                gaps_out.append(table)
+                data = relation_columns(gaps)
+                data.update(gap_ns=gaps[:, 5] * time_unit_ns, gap_count=gaps[:, 6])
+                gaps_out.append(pd.DataFrame(data, columns=schemas['continuous_gaps'].columns))
             else:
-                table_sink('recurrence_gaps', table)
+                table_sink('recurrence_gaps', pack_recurrence_gaps(gaps, relation_columns, time_unit_ns=time_unit_ns))
 
         workers = max(1, min(int(workers), len(stocks)))
         def reduce_partition(partition):

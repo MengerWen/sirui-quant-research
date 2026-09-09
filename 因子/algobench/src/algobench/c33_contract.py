@@ -287,14 +287,15 @@ def summarize_quantity_pairs(orders, config=None):
                 for state, labels in state_values.items():
                     left, right = (i, j) if stock[i] < stock[j] else (j, i)
                     state_counts[(direction, state, labels[left], labels[right])] += 1
-        total = sum(counts.values())
+        totals = {direction: sum(n for (_, d), n in counts.items() if d == direction) for direction in ('BB', 'SS', 'BS')}
         for q in inventory.qty:
             for direction in ('BB', 'SS', 'BS'):
                 key = (int(q), direction)
                 p = participants[key]
                 base = [day, 'Q', 'qty', 0, delta, direction]
                 qrows.append(base + [int(q), counts[key], len(p), len({stock[i] for i in p}),
-                                      counts[key] / total if total else 0., int((qty == q).sum())])
+                                      counts[key] / totals[direction] if totals[direction] else 0.,
+                                      int(((qty == q) & (np.isin(side, ['B', 'S']) if direction == 'BS' else side == direction[0])).sum())])
                 for minute in range(5):
                     mrows.append(base + [int(q), minute, minutes[(*key, minute)]])
                 for lag_bin in range(4):

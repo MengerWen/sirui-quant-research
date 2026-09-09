@@ -158,3 +158,36 @@ def test_all_invalid_input_retains_stock_and_quality_counts():
     assert frame.empty
     assert quality['code'] == '000001'
     assert quality['invalid_qty'] == sum(len(v) for v in raw)
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='forkserver is a Linux execution path')
+def test_forkserver_preload_shares_compiled_replay_and_preserves_input_results(tmp_path):
+    import inspect
+    import os
+    import subprocess
+    probe = tmp_path / 'prescreen_process_probe.py'
+    source = """from datetime import time
+import multiprocessing
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
+import pandas as pd
+from algobench.formal_evaluation_specs import FactorWindowSpec
+from run_c33_prescreen import build_stock, prescreen_worker_ready
+""" + inspect.getsource(stock_inputs) + """
+if __name__ == '__main__':
+    multiprocessing.set_forkserver_preload(['__main__', 'algobench.prescreen_worker_startup'])
+    raw, window = stock_inputs()
+    with ThreadPoolExecutor(max_workers=1) as loader:
+        incoming = loader.submit(lambda: raw)
+        with ProcessPoolExecutor(max_workers=2, mp_context=multiprocessing.get_context('forkserver')) as pool:
+            assert pool.submit(prescreen_worker_ready).result() == 1
+            actual = pool.submit(build_stock, incoming.result(), '2026-04-01', window).result()
+    expected = build_stock(raw, '2026-04-01', window)
+    pd.testing.assert_frame_equal(actual[0], expected[0], check_exact=True)
+    pd.testing.assert_frame_equal(actual[1], expected[1], check_exact=True)
+"""
+    probe.write_text(source, encoding='utf-8')
+    paths = [ROOT / v for v in ('scripts', '因子/algobench/src', '因子/lowlat/src', 'lv2_snapshot_workspace/src')]
+    environment = {**os.environ, 'PYTHONPATH': os.pathsep.join(map(str, paths))}
+    result = subprocess.run([sys.executable, str(probe)], cwd=ROOT, env=environment,
+                            text=True, capture_output=True, timeout=90)
+    assert result.returncode == 0, result.stdout + result.stderr

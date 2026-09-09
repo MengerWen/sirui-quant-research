@@ -161,27 +161,29 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
     workers = max(1, min(int(workers), len(stock_labels)))
     counts = lag_counts = minutes = incidence = degree = states = None
     relation_parts, gap_parts = [], []
+    from .c33_table_sink import pack_recurrence_gaps, frame_from_columns
     bit_counts = np.array([i.bit_count() for i in range(32)], dtype=np.int64)
     def identifiers(block):
+        def labels(values, indices):
+            return pd.Categorical.from_codes(indices, values) if table_sink is not None else np.asarray(values)[indices]
         return dict(date=day, mechanism='Q', scale_definition='qty', scale_tolerance_bps=0,
             time_tolerance_ms=np.asarray((20, 100, 1000))[block[:, 4]],
-            side_relation=np.asarray(('BB', 'SS', 'BS'))[block[:, 3]],
-            stock_a=stock_labels[block[:, 1]], stock_b=stock_labels[block[:, 2]], qty=quantities[block[:, 0]])
+            side_relation=labels(('BB', 'SS', 'BS'), block[:, 3]),
+            stock_a=labels(stock_labels, block[:, 1]), stock_b=labels(stock_labels, block[:, 2]), qty=quantities[block[:, 0]])
     def consume(block, gaps):
         data = identifiers(block)
         data.update(pair_count=block[:, 5], occurrence_count=block[:, 6], minute_count=bit_counts[block[:, 10]],
             max_occurrence_pairs=block[:, 9], mean_gap_ns=np.divide(block[:, 11], block[:, 12],
             out=np.full(len(block), np.nan), where=block[:, 12] > 0) * time_unit_ns)
-        relation = pd.DataFrame(data)
-        data = identifiers(gaps)
-        data.update(gap_ns=gaps[:, 5] * time_unit_ns, gap_count=gaps[:, 6])
-        gap = pd.DataFrame(data)
+        relation = frame_from_columns(data, len(block), categorical=table_sink is not None)
         if table_sink is None:
+            data = identifiers(gaps)
+            data.update(gap_ns=gaps[:, 5] * time_unit_ns, gap_count=gaps[:, 6])
             relation_parts.append(relation)
-            gap_parts.append(gap)
+            gap_parts.append(pd.DataFrame(data))
         else:
             table_sink('pair_recurrence', relation)
-            table_sink('recurrence_gaps', gap)
+            table_sink('recurrence_gaps', pack_recurrence_gaps(gaps, identifiers, time_unit_ns=time_unit_ns))
     if engine == 'windows':
         from .c33_quantity_windows import quantity_totals, quantity_window_stream
         def reduce_partition(part):
@@ -214,8 +216,8 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
     qrows, erows, lrows, mrows, hrows, srows, trows = [], [], [], [], [], [], []
     inventory = np.bincount(qty_ids, minlength=len(quantities))
     for w, delta in enumerate((20, 100, 1000)):
-        total = int(counts[:, :, w].sum())
         for d, direction in enumerate(('BB', 'SS', 'BS')):
+            total = int(counts[:, d, w].sum())
             base = [day, 'Q', 'qty', 0, delta, direction]
             participating = degree[w, d] > 0
             participants = np.bincount(qty_ids[participating], minlength=len(quantities))
@@ -224,6 +226,7 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
             stock_presence[qty_ids[participating], stocks[participating]] = True
             stock_count = stock_presence.sum(axis=1)
             eligible = sides != 0 if d == 2 else sides == (1 if d == 0 else -1)
+            direction_inventory = np.bincount(qty_ids[eligible], minlength=len(quantities))
             histogram = np.bincount(degree[w, d, eligible])
             for value in np.flatnonzero(histogram):
                 hrows.append([day, delta, direction, int(value), int(histogram[value])])
@@ -231,7 +234,7 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
                 hrows.append([day, delta, direction, 0, 0])
             for q, quantity in enumerate(quantities):
                 n = int(counts[q, d, w])
-                qrows.append(base + [int(quantity), n, int(participants[q]), int(stock_count[q]), n / total if total else 0., int(inventory[q])])
+                qrows.append(base + [int(quantity), n, int(participants[q]), int(stock_count[q]), n / total if total else 0., int(direction_inventory[q])])
                 for minute in range(5):
                     mrows.append(base + [int(quantity), minute, int(minutes[q, d, w, minute])])
                 for lag in range(4):

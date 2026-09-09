@@ -187,3 +187,14 @@ def test_one_pass_compact_checkpoints_match_dataframe_reference() -> None:
         assert counts.loc[offset, "q_lt_d_orders"] == int((q < d).sum())
         assert counts.loc[offset, "q_eq_d_orders"] == int((q == d).sum())
         assert counts.loc[offset, "q_gt_d_orders"] == int((q > d).sum())
+
+
+def test_checkpoint_only_replay_matches_full_emission():
+    import numpy as np
+    windows = _windows()
+    common = dict(top_n=5, include_future=False, checkpoint_top_n=5)
+    full = build_event_prestate_with_depth_accelerated(windows, event_prestate_columns=('seq',), **common)
+    compact = build_event_prestate_with_depth_accelerated(windows, event_prestate_columns=(), emitted_event_legs=(), **common)
+    assert compact[0].empty
+    for name in ('ts_ns', 'seq', 'values'):
+        np.testing.assert_array_equal(getattr(compact[1], name), getattr(full[1], name))

@@ -113,3 +113,16 @@ def test_empty_day_has_stable_schema():
     result = summarize_quantity_pairs(orders(()))
     assert {'qty_pairs_exact', 'stock_pair_incidence', 'pair_lag_bins'} <= set(result)
     assert 'pair_count' in result['qty_pairs_exact']
+
+
+def test_quantity_order_counts_and_composition_use_the_reported_direction():
+    import pandas as pd
+    from algobench.c33_contract import summarize_quantity_pairs
+    frame = pd.DataFrame(dict(date='2026-04-01', code=['000001', '000002', '000001', '000002', '000003'],
+        seq=range(5), order_id=range(5), channel_no=1, ts=pd.Timestamp('2026-04-01 09:30'),
+        qty=[100, 100, 200, 200, 100], side=['B', 'B', 'S', 'S', '?']))
+    rows = summarize_quantity_pairs(frame)['qty_pairs_exact'].query('time_tolerance_ms == 20')
+    buy = rows.query("qty == 100 and side_relation == 'BB'").iloc[0]
+    sell = rows.query("qty == 200 and side_relation == 'SS'").iloc[0]
+    assert buy.order_count == sell.order_count == 2
+    assert buy.composition_share == sell.composition_share == 1.

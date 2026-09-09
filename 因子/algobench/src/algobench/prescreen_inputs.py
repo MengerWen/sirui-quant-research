@@ -66,6 +66,7 @@ def _canonical_prescreen_channel_block(
     events: pd.DataFrame,
     *,
     window_spec: object,
+    compact: bool = False,
 ) -> CanonicalEventBlock:
     """Create the frozen Open5m block without re-standardizing typed rows."""
 
@@ -81,8 +82,8 @@ def _canonical_prescreen_channel_block(
     ):
         raise ValueError("prescreen channel block requires the frozen Open5m window")
     frame = events.rename(
-        columns={"evtype": "etype", "price_i": "price_tick"}
-    ).copy()
+        columns={"evtype": "etype", "price_i": "price_tick"}, copy=False
+    ).copy(deep=False)
     channels = frame["channel_no"].to_numpy(dtype=np.int64, copy=False)
     if np.any(channels != channels[0]):
         raise ValueError("prescreen channel block requires one channel")
@@ -100,12 +101,13 @@ def _canonical_prescreen_channel_block(
     frame["ord_type"] = (
         frame["ord_type"].fillna("").astype("string").str.upper().str[:1]
     )
-    frame["vendor_aggressor_side_raw"] = pd.Series(
-        pd.NA, index=frame.index, dtype="object"
-    )
-    frame["vendor_cancel_side_raw"] = pd.Series(
-        pd.NA, index=frame.index, dtype="object"
-    )
+    if not compact:
+        frame["vendor_aggressor_side_raw"] = pd.Series(
+            pd.NA, index=frame.index, dtype="object"
+        )
+        frame["vendor_cancel_side_raw"] = pd.Series(
+            pd.NA, index=frame.index, dtype="object"
+        )
     timestamps = frame["ts"]
     if not pd.api.types.is_datetime64_any_dtype(timestamps.dtype):
         timestamps = pd.to_datetime(timestamps, errors="raise")
@@ -125,9 +127,10 @@ def _canonical_prescreen_channel_block(
         (timestamp_values >= start) & (timestamp_values < end)
     ).astype(np.int64, copy=False)
     future = np.flatnonzero(timestamp_values >= end).astype(np.int64, copy=False)
-    phase = pd.Series(pd.NA, index=frame.index, dtype="object")
-    phase.iloc[evidence] = "cont"
-    frame["phase"] = phase
+    if not compact:
+        phase = pd.Series(pd.NA, index=frame.index, dtype="object")
+        phase.iloc[evidence] = "cont"
+        frame["phase"] = phase
     frame["event_pos"] = np.arange(len(frame), dtype=np.int64)
     frame["formal_view"] = "future_forbidden"
     frame.loc[context, "formal_view"] = "context"

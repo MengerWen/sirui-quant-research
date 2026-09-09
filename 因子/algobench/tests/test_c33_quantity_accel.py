@@ -7,6 +7,7 @@ from algobench.c33_quantity_accel import summarize_quantity_pairs_compiled
 
 
 def canonical(frame):
+    frame = frame.astype({name: object for name in frame.select_dtypes('category')})
     if frame.empty:
         return frame.reset_index(drop=True)
     measures = {'pair_count', 'participating_orders', 'stock_count', 'composition_share', 'order_count',
@@ -88,5 +89,7 @@ def test_small_native_flushes_keep_all_recurrence_and_gap_rows(tmp_path):
     sink.close_and_verify()
     for name in ('pair_recurrence', 'recurrence_gaps'):
         saved = pd.read_parquet(tmp_path / f'{name}.parquet')[expected[name].columns]
+        if name == 'recurrence_gaps':
+            saved = saved.explode(['gap_ns', 'gap_count'], ignore_index=True).astype({'gap_ns': 'int64', 'gap_count': 'int64'})
         pd.testing.assert_frame_equal(canonical(saved), canonical(expected[name]), check_dtype=False, check_exact=True)
     assert 'pair_recurrence' not in actual

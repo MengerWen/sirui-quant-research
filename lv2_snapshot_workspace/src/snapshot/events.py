@@ -32,44 +32,20 @@ def build_event_stream(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
 
 
 def normalize_order(df: pd.DataFrame, *, price_scale: int = 10000) -> pd.DataFrame:
-    out = pd.DataFrame()
-    _copy_common(out, df, price_scale=price_scale)
-    out["evtype"] = "order"
-    out["side"] = _decode_series(df["side"])
-    out["order_id"] = df["order_id"].astype("int64")
-    out["ord_type"] = _decode_series(df["ord_type"])
-    
-    # 新委托不是成交
-    out["bid_id"] = 0
-    out["ask_id"] = 0
-    return out
+    return pd.DataFrame(dict(_common_columns(df, price_scale=price_scale), evtype='order',
+        side=_decode_series(df['side']), order_id=df['order_id'].astype('int64'),
+        ord_type=_decode_series(df['ord_type']), bid_id=0, ask_id=0))
 
 
 def normalize_trade(df: pd.DataFrame, *, price_scale: int = 10000) -> pd.DataFrame:
-    out = pd.DataFrame()
-    _copy_common(out, df, price_scale=price_scale)
-    out["evtype"] = "trade"
-    out["side"] = ""
-    out["order_id"] = 0
-    out["ord_type"] = ""
-    out["bid_id"] = df["bid_id"].astype("int64")
-    out["ask_id"] = df["ask_id"].astype("int64")
-    return out
-# 成交本身不需要 side/order_id/ord_type，因为它已经通过 bid_id 和 ask_id 指向了两边的订单。
-# 因此这些字段填空或 0
+    return pd.DataFrame(dict(_common_columns(df, price_scale=price_scale), evtype='trade',
+        side='', order_id=0, ord_type='', bid_id=df['bid_id'].astype('int64'), ask_id=df['ask_id'].astype('int64')))
+
 
 def normalize_cancel(df: pd.DataFrame, *, price_scale: int = 10000) -> pd.DataFrame:
-    out = pd.DataFrame()
-    _copy_common(out, df, price_scale=price_scale, has_price=False)
-    out["evtype"] = "cancel"
-    out["side"] = ""
-    out["order_id"] = df["order_id"].astype("int64")
-    out["ord_type"] = ""
-    out["bid_id"] = 0
-    out["ask_id"] = 0
-    return out
-# 撤单事件本身不靠价格定位，它靠 `order_id` 找回原来的订单。
-# 原订单的价格已经存在 `orderbook.orders` 里了
+    return pd.DataFrame(dict(_common_columns(df, price_scale=price_scale, has_price=False), evtype='cancel',
+        side='', order_id=df['order_id'].astype('int64'), ord_type='', bid_id=0, ask_id=0))
+
 
 def _to_exchange_local_naive(values: pd.Series) -> pd.Series:
     # Doris DATETIME 没有时区,值本身就是交易所本地时间(北京):服务器实测
@@ -84,17 +60,11 @@ def _to_exchange_local_naive(values: pd.Series) -> pd.Series:
     return parsed
 
 
-def _copy_common(out: pd.DataFrame, df: pd.DataFrame, *, price_scale: int, has_price: bool = True) -> None:
-    # 三种事件的公共整理
-    out["seq"] = df["seq"].astype("int64")
-    out["channel_no"] = df["channel_no"].astype("int64")
-    out["code"] = _decode_series(df["code"])
-    out["ts"] = _to_exchange_local_naive(df["data_time"])
-    out["qty"] = df["qty"].astype("int64")
-    if has_price:
-        out["price_i"] = (pd.to_numeric(df["price"]) * price_scale).round().astype("int64")
-    else:
-        out["price_i"] = 0
+def _common_columns(df: pd.DataFrame, *, price_scale: int, has_price: bool = True) -> dict:
+    return dict(seq=df['seq'].astype('int64'), channel_no=df['channel_no'].astype('int64'),
+        code=_decode_series(df['code']), ts=_to_exchange_local_naive(df['data_time']),
+        qty=df['qty'].astype('int64'),
+        price_i=(pd.to_numeric(df['price']) * price_scale).round().astype('int64') if has_price else 0)
 
 
 def _decode_series(series: pd.Series) -> pd.Series:

@@ -12,26 +12,54 @@ import pyarrow.compute as pc
 import pyarrow.parquet as pq
 
 
+def _canonical_values(array):
+    if pa.types.is_dictionary(array.type):
+        array = pc.dictionary_decode(array)
+    valid = pc.is_valid(array)
+    if pa.types.is_list(array.type) or pa.types.is_large_list(array.type):
+        offsets = array.offsets.to_numpy()
+        start, end = int(offsets[0]), int(offsets[-1])
+        values = _canonical_values(array.values.slice(start, end - start))
+        normalized = pa.ListArray.from_arrays(pa.array(offsets - start, type=pa.int32()), values,
+                                              mask=pc.invert(valid))
+        filled = pc.fill_null(normalized, pa.scalar([], type=normalized.type))
+    elif pa.types.is_string(array.type) or pa.types.is_large_string(array.type):
+        filled = pc.fill_null(pc.cast(array, pa.string()), '')
+    elif pa.types.is_boolean(array.type):
+        filled = pc.fill_null(array, False)
+    elif pa.types.is_null(array.type):
+        filled = pc.fill_null(pc.cast(array, pa.string()), '')
+    else:
+        filled = pc.fill_null(array, pa.scalar(0, type=array.type))
+    return pa.StructArray.from_arrays([valid, filled], names=['valid', 'value'])
+
+
 def value_digest(table):
-    arrays, names = [], []
-    for name, chunks in zip(table.column_names, table.columns):
-        array = chunks.combine_chunks()
-        if pa.types.is_dictionary(array.type):
-            array = pc.dictionary_decode(array)
-        if pa.types.is_string(array.type) or pa.types.is_large_string(array.type):
-            array = pc.cast(array, pa.string())
-            fill = ''
-        elif pa.types.is_boolean(array.type):
-            fill = False
-        elif pa.types.is_null(array.type):
-            array = pc.cast(array, pa.string())
-            fill = ''
-        else:
-            fill = pa.scalar(0, type=array.type)
-        arrays.extend((pc.is_valid(array), pc.fill_null(array, fill)))
-        names.extend((name + ':valid', name + ':value'))
-    batch = pa.RecordBatch.from_arrays(arrays, names=names)
+    arrays = [_canonical_values(chunks.combine_chunks()) for chunks in table.columns]
+    batch = pa.RecordBatch.from_arrays(arrays, names=table.column_names)
     return hashlib.sha256(batch.serialize().to_pybytes()).hexdigest()
+
+
+def frame_from_columns(columns, size, *, categorical=False):
+    if categorical:
+        columns = {name: pd.Categorical.from_codes(np.zeros(size, dtype=np.int8), [value])
+                   if isinstance(value, str) else value for name, value in columns.items()}
+    return pd.DataFrame(columns)
+
+
+def pack_recurrence_gaps(rows, identifiers, *, time_unit_ns=1):
+    """Store each relation identifier once with its exact interval histogram."""
+    if not len(rows):
+        table = pa.Table.from_pandas(frame_from_columns(identifiers(rows), 0, categorical=True), preserve_index=False)
+        empty = pa.array([], type=pa.list_(pa.int64()))
+        return table.append_column('gap_ns', empty).append_column('gap_count', empty)
+    order = np.lexsort(tuple(rows[:, column] for column in range(4, -1, -1)))
+    ordered = rows[order]
+    offsets = np.r_[0, np.flatnonzero(np.any(ordered[1:, :5] != ordered[:-1, :5], axis=1)) + 1, len(rows)]
+    table = pa.Table.from_pandas(frame_from_columns(identifiers(ordered[offsets[:-1]]), len(offsets) - 1,
+                                                   categorical=True), preserve_index=False)
+    array_offsets = pa.array(offsets, type=pa.int32())
+    return table.append_column('gap_ns', pa.ListArray.from_arrays(array_offsets, pa.array(ordered[:, 5] * time_unit_ns)))        .append_column('gap_count', pa.ListArray.from_arrays(array_offsets, pa.array(ordered[:, 6])))
 
 
 from threading import RLock
@@ -46,6 +74,8 @@ class C33TableSink:
         self.empty_frames = {}
         self.on_progress, self.last_progress = on_progress, monotonic()
         self.lock, self.closed = RLock(), set()
+        self.pending_tables = defaultdict(list)
+        self.pending_rows, self.pending_bytes = defaultdict(int), defaultdict(int)
         self.rows = defaultdict(int)
         self.display_parts = defaultdict(list)
 
@@ -56,25 +86,27 @@ class C33TableSink:
     def _append(self, name, frame):
         if name in self.closed:
             raise ValueError(f'cannot append to finalized table: {name}')
-        if name == 'pair_recurrence':
+        if name == 'pair_recurrence' and isinstance(frame, pd.DataFrame):
             frame = frame.copy(deep=False)
             for column in ('min_occurrence_qty_ratio', 'max_occurrence_qty_ratio', 'min_occurrence_scale', 'max_occurrence_scale'):
                 if column not in frame:
                     frame[column] = np.nan
-        if frame.empty:
-            self.empty_frames[name] = frame
+        if len(frame) == 0:
+            if name not in self.empty_frames or isinstance(frame, pa.Table):
+                self.empty_frames[name] = frame
             return
-        table = pa.Table.from_pandas(frame, preserve_index=False)
+        table = frame if isinstance(frame, pa.Table) else pa.Table.from_pandas(frame, preserve_index=False)
         if name not in self.writers:
             self.schemas[name] = table.schema
             self.writers[name] = pq.ParquetWriter(self.root / f'{name}.parquet', table.schema,
                 compression='zstd', compression_level=1, use_dictionary=True)
         elif table.schema != self.schemas[name]:
             table = table.cast(self.schemas[name])
-        for start in range(0, len(table), self.row_group_size):
-            batch = table.slice(start, self.row_group_size)
-            self.receipts[name].append({'rows': len(batch), 'value_sha256': value_digest(batch)})
-            self.writers[name].write_table(batch, row_group_size=self.row_group_size)
+        self.pending_tables[name].append(table)
+        self.pending_rows[name] += len(table)
+        self.pending_bytes[name] += table.nbytes
+        if self.pending_rows[name] >= self.row_group_size or self.pending_bytes[name] >= 32 * 1024 * 1024:
+            self._flush(name)
         self.rows[name] += len(frame)
         self._display(name, frame)
         self.compact_displays()
@@ -82,20 +114,32 @@ class C33TableSink:
             self.on_progress(dict(self.rows))
             self.last_progress = monotonic()
 
+    def _flush(self, name):
+        if not self.pending_tables[name]:
+            return
+        table = pa.concat_tables(self.pending_tables[name])
+        for start in range(0, len(table), self.row_group_size):
+            batch = table.slice(start, self.row_group_size)
+            self.receipts[name].append({'rows': len(batch), 'value_sha256': value_digest(batch)})
+            self.writers[name].write_table(batch, row_group_size=self.row_group_size)
+        self.pending_tables[name].clear()
+        self.pending_rows[name] = self.pending_bytes[name] = 0
+
     def finish_table(self, name):
         with self.lock:
             if name in self.writers:
+                self._flush(name)
                 self.writers.pop(name).close()
                 self.closed.add(name)
 
     def _display(self, name, frame):
         if name == 'pair_recurrence':
             keys = ['mechanism', 'scale_definition', 'scale_tolerance_bps', 'time_tolerance_ms', 'side_relation', 'occurrence_count']
-            self.display_parts['T'].append(frame.groupby(keys, as_index=False).agg(
+            self.display_parts['T'].append(frame.groupby(keys, as_index=False, observed=True).agg(
                 relation_count=('pair_count', 'size'), pair_count=('pair_count', 'sum')))
         elif name == 'repeated_scale_ratios':
             keys = ['time_tolerance_ms', 'grid_offset_ms', 'scale_definition']
-            self.display_parts['W'].append(frame.groupby(keys, as_index=False).agg(
+            self.display_parts['W'].append(frame.groupby(keys, as_index=False, observed=True).agg(
                 observations=('observation_count', 'sum'), validated_observations=('prior_count', 'sum'),
                 relation_change_sum=('relative_change_from_prior', 'sum'), relation_change_count=('relative_change_from_prior', 'count')))
         elif name in ('qty_pairs_exact', 'liquidity_response', 'scale_pair_distances', 'state_stratification'):
@@ -110,12 +154,12 @@ class C33TableSink:
                 measures = ('relation_count', 'pair_count') if module == 'T' else (
                     'observations', 'validated_observations', 'relation_change_sum', 'relation_change_count')
                 keys = [name for name in frame if name not in measures]
-                self.display_parts[module] = [frame.groupby(keys, as_index=False).sum(numeric_only=True)]
+                self.display_parts[module] = [frame.groupby(keys, as_index=False, observed=True).sum(numeric_only=True)]
 
     def close_and_verify(self):
         for name, frame in self.empty_frames.items():
             if name not in self.schemas:
-                table = pa.Table.from_pandas(frame, preserve_index=False)
+                table = frame if isinstance(frame, pa.Table) else pa.Table.from_pandas(frame, preserve_index=False)
                 self.schemas[name] = table.schema
                 self.writers[name] = pq.ParquetWriter(self.root / f'{name}.parquet', table.schema)
                 self.receipts[name] = []
@@ -139,10 +183,10 @@ class C33TableSink:
             frame = pd.concat(parts, ignore_index=True)
             if module == 'T':
                 keys = [name for name in frame if name not in ('relation_count', 'pair_count')]
-                frame = frame.groupby(keys, as_index=False).sum(numeric_only=True)
+                frame = frame.groupby(keys, as_index=False, observed=True).sum(numeric_only=True)
             elif module == 'W':
                 keys = ['time_tolerance_ms', 'grid_offset_ms', 'scale_definition']
-                frame = frame.groupby(keys, as_index=False).sum(numeric_only=True)
+                frame = frame.groupby(keys, as_index=False, observed=True).sum(numeric_only=True)
                 frame['mean_relation_change'] = frame.relation_change_sum / frame.relation_change_count.replace(0, np.nan)
                 frame = frame.drop(columns=['relation_change_sum', 'relation_change_count'])
             result[module] = frame

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import argparse
-from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor, wait, FIRST_COMPLETED
 from dataclasses import asdict
 from datetime import datetime, timezone
 import hashlib
@@ -29,6 +29,11 @@ write_json = partial(_write_json, allow_nan=False)
 revision = partial(git_revision, REPO)
 
 
+def prescreen_worker_ready():
+    from algobench.event_prestate_accel import _compiled_replay
+    return len(_compiled_replay.signatures)
+
+
 def build_stock(raw_frames, day, window_spec, verify_reference=False):
     import numpy as np
     import pandas as pd
@@ -42,7 +47,7 @@ def build_stock(raw_frames, day, window_spec, verify_reference=False):
     normalized_inputs = []
     invalid_events, first_invalid, first_invalid_time = 0, {}, {}
     for raw in raw_frames:
-        data = raw.copy()
+        data = raw
         quantities = pd.to_numeric(data.qty, errors='coerce')
         valid = quantities.notna() & np.isfinite(quantities) & quantities.gt(0) & quantities.lt(2**63) & quantities.eq(np.floor(quantities))
         invalid_events += int((~valid).sum())
@@ -51,9 +56,10 @@ def build_stock(raw_frames, day, window_spec, verify_reference=False):
             if key not in first_invalid or int(row.seq) < first_invalid[key]:
                 first_invalid[key] = int(row.seq)
                 first_invalid_time[key] = pd.Timestamp(row.data_time).value
-        data = data.loc[valid].copy()
-        if 'price' in data:
-            data['price'] = pd.to_numeric(data.price, errors='coerce').fillna(0)
+        if not valid.all():
+            data = data.loc[valid].copy()
+        if 'price' in data and (not pd.api.types.is_numeric_dtype(data.price) or data.price.isna().any()):
+            data = data.assign(price=pd.to_numeric(data.price, errors='coerce').fillna(0))
         normalized_inputs.append(data)
     events = build_event_stream(*normalized_inputs)
     if events.empty:
@@ -82,7 +88,7 @@ def build_stock(raw_frames, day, window_spec, verify_reference=False):
             # does not grant their placeholder side/type any research eligibility.
             channel.loc[unknown_side, 'side'] = 'B'
             channel.loc[unknown_side | unknown_type, 'ord_type'] = 'M'
-        block = _canonical_prescreen_channel_block(channel, window_spec=window_spec)
+        block = _canonical_prescreen_channel_block(channel, window_spec=window_spec, compact=True)
         windows = split_event_windows(block)
         frame = block.frame.loc[block.frame.etype.eq('order') & block.frame.formal_view.eq('evidence')].copy()
         frame['date'] = day
@@ -92,7 +98,7 @@ def build_stock(raw_frames, day, window_spec, verify_reference=False):
         frame, q = validate_orders(frame)
         quality['invalid_qty'] += q['invalid_qty']
         replay = build_event_prestate_with_depth_accelerated(windows, top_n=5,
-            event_prestate_columns=('seq',), include_future=False, checkpoint_top_n=5)
+            event_prestate_columns=(), emitted_event_legs=(), include_future=False, checkpoint_top_n=5)
         if replay is None:
             # A channel without a usable order/price cannot establish a book.
             if not len(frame) or not channel.loc[channel.evtype.eq('order'), 'price_i'].gt(0).any():
@@ -206,7 +212,6 @@ def business(args):
     from algobench.c33_analysis import analyze_day, validate_reductions, verify_actual_subset
     from algobench.c33_contract import load_c33_config
     from algobench.formal_evaluation_specs import load_formal_evaluation_specs
-    from algobench.event_prestate_accel import prepare_event_prestate_kernel
     from algobench.c33_table_sink import C33TableSink
     from algobench.prescreen_inputs import _load_day_universe, build_prescreen_query_plan
     from snapshot.query_plan import iter_raw_day_by_code
@@ -246,8 +251,8 @@ def business(args):
                 'universe_hash': universe_hash, 'cpu_budget': args.workers, 'worker_internal_threads': 1,
                 'l2_raw_disk_cache': False, 'labels_accessed': False, 'scratch': str(scratch),
                 'full_history_authorized': False, 'initialization': 'fresh process, no task business cache'}
-    manifest.update(worker_model='threads', input_prefetch_stock_capacity=2 * args.workers,
-                    compilation_overlap='input-only compilation overlaps database streaming inside business timing')
+    manifest.update(worker_model='forkserver', input_prefetch_stock_capacity=2 * args.workers,
+                    compilation_overlap='single-threaded forkserver compiles replay while parent streams inputs inside business timing')
     write_json(root / 'run_manifest.json', manifest)
     stage('accepted_universe', started, len(codes))
     plan = build_prescreen_query_plan(day=args.date, codes=codes, table_parallelism=3,
@@ -267,10 +272,13 @@ def business(args):
             prefetched.put(None)
     input_pool = ThreadPoolExecutor(max_workers=1)
     input_future = input_pool.submit(load_input)
+    import multiprocessing
+    multiprocessing.set_forkserver_preload(['__main__', 'algobench.prescreen_worker_startup'])
     compile_started = time.monotonic()
-    prepare_event_prestate_kernel()
-    stage('shared_replay_compile', compile_started)
-    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+    with ProcessPoolExecutor(max_workers=args.workers, mp_context=multiprocessing.get_context('forkserver')) as pool:
+        if pool.submit(prescreen_worker_ready).result() != 1:
+            raise ValueError('forkserver did not inherit the prepared replay specialization')
+        stage('shared_worker_startup', compile_started)
         pending = set()
         raw = None
         def collect(completed):
@@ -408,9 +416,11 @@ def main():
     payload = json.loads(business_path.read_text(encoding='utf-8')) if business_path.is_file() else {}
     success = (completed.returncode == 0 and payload.get('complete_business_run') is True
                and payload.get('correctness_passed') is True and payload.get('revision') == args.expected_revision)
+    manifest_path = root / 'run_manifest.json'
+    identity = json.loads(manifest_path.read_text(encoding='utf-8')) if manifest_path.is_file() else {}
     status = {'business_revision': args.expected_revision, 'date': args.date, 'business_wall_seconds': elapsed,
               'business_exit_code': completed.returncode, 'complete_business_run': success,
-              'contract_hash': payload.get('contract_hash'), 'universe_hash': payload.get('universe_hash'),
+              'contract_hash': payload.get('contract_hash', identity.get('contract_hash')), 'universe_hash': payload.get('universe_hash', identity.get('universe_hash')),
               'correctness_passed': success, 'performance_passed': success and elapsed <= 30.,
               'awaiting_human_approval': False, 'full_history_authorized': False, 'sealed': False}
     write_json(root / 'RESULT.json', status)

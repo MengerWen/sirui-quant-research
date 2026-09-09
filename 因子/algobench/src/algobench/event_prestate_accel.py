@@ -328,7 +328,9 @@ def build_event_prestate_with_depth_accelerated(
         2 if checkpoint_top_n == 5 else True,
         bool(emit_execution_geometry),
     )
-    if numeric_order_prestate:
+    if not legs and not event_prestate_columns:
+        prestate = pd.DataFrame()
+    elif numeric_order_prestate:
         if emitted_event_legs != ('order',):
             raise ValueError('numeric order prestate requires order-only evidence')
         selected = events.iloc[output[0]]

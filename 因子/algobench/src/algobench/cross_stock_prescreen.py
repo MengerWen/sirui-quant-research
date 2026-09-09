@@ -156,6 +156,7 @@ def prepare_sequence_layout(
 
 @dataclass(frozen=True)
 class PairGroups:
+    stock_time_order: np.ndarray
     quantity_order: np.ndarray
     quantity_offsets: np.ndarray
     quantity_values: np.ndarray
@@ -171,7 +172,7 @@ def prepare_pair_groups(quantities, stock_ids, times, *, time_order=None):
     if not len(times):
         empty = np.empty(0, dtype=np.int64)
         offsets = np.array([0], dtype=np.int64)
-        return PairGroups(empty, offsets, empty, empty, offsets, empty)
+        return PairGroups(empty, empty, offsets, empty, empty, offsets, empty)
     base = np.argsort(times, kind='stable') if time_order is None else time_order
     quantity_order = base[np.argsort(quantities[base], kind='stable')]
     sorted_quantities = quantities[quantity_order]
@@ -200,7 +201,7 @@ def prepare_pair_groups(quantities, stock_ids, times, *, time_order=None):
             np.array([len(quantities)], dtype=np.int64),
         )
     )
-    return PairGroups(quantity_order, quantity_offsets, sorted_quantities[quantity_offsets[:-1]],
+    return PairGroups(by_stock, quantity_order, quantity_offsets, sorted_quantities[quantity_offsets[:-1]],
         stock_order, stock_offsets, quantities_by_stock[stock_offsets[:-1]])
 
 

@@ -40,6 +40,9 @@ def test_streaming_six_modules_match_materialized_tables(tmp_path):
     assert set(receipt) == set(expected)
     for name, table in expected.items():
         saved = pd.read_parquet(tmp_path / f'{name}.parquet')
+        if name == 'recurrence_gaps':
+            saved = saved.explode(['gap_ns', 'gap_count'], ignore_index=True).astype({'gap_ns': 'int64', 'gap_count': 'int64'})
+        saved = saved.astype({name: object for name in saved.select_dtypes('category')})
         columns = list(table.columns)
         a, b = [v.sort_values(columns).reset_index(drop=True) for v in (saved, table)]
         pd.testing.assert_frame_equal(a, b, check_dtype=False, check_exact=True, obj=name)
@@ -56,3 +59,14 @@ def test_finalized_reference_is_readable_while_other_tables_continue(tmp_path):
         sink('reference', reference)
     sink('remaining', reference)
     assert set(sink.close_and_verify()) == {'reference', 'remaining'}
+
+
+def test_nested_interval_values_have_stable_readback_and_detect_changed_counts(tmp_path):
+    frame = pa.table({'relation': ['a', 'b', 'c'], 'gap_ns': pa.array([[10, 20], [], None], type=pa.list_(pa.int64())),
+                      'gap_count': pa.array([[1, None], [], None], type=pa.list_(pa.int64()))})
+    sink = C33TableSink(tmp_path, row_group_size=2)
+    sink('nested', frame)
+    sink.close_and_verify()
+    assert value_digest(pq.read_table(tmp_path / 'nested.parquet')) == value_digest(frame)
+    changed = frame.set_column(2, 'gap_count', pa.array([[2, None], [], None], type=pa.list_(pa.int64())))
+    assert value_digest(changed) != value_digest(frame)

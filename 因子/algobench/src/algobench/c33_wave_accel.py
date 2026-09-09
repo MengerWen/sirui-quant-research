@@ -77,8 +77,9 @@ def _pack_waves(relations):
     return keys, values
 
 
-def wave_relations_compiled(frame, config=None, progress=None, table_sink=None, workers=1):
+def wave_relations_compiled(frame, config=None, progress=None, table_sink=None, workers=1, prepared=None):
     from concurrent.futures import ThreadPoolExecutor
+    from .c33_table_sink import frame_from_columns
     from .c33_analysis import wave_relations
     from .c33_quantity_accel import _state_bins
     config = config or C33Config()
@@ -91,12 +92,14 @@ def wave_relations_compiled(frame, config=None, progress=None, table_sink=None, 
     columns = ['code', 'side', 'qty', 'amount_limit', 'amount_mid', 'spread_0ms', 'depth_0ms', 'volume_1000ms', 'rv_10s', 'rv_60s']
     valid = frame.side.isin(['B', 'S'])
     data = frame.loc[valid, columns].copy()
+    if prepared is not None:
+        data['code'] = pd.Categorical.from_codes(prepared.stocks[valid.to_numpy()], prepared.stock_labels)
     elapsed = frame.loc[valid, 'ts'].to_numpy(dtype='datetime64[ns]').astype(np.int64) - start
     sets, states_out, aggregate_parts, relation_parts = [], [], [], []
     for delta in config.time_tolerances_ms:
         for offset in (0., delta / 2):
             data['wave'] = wave_membership(elapsed, delta, offset)
-            grouped = data.groupby(['wave', 'code', 'side'], sort=True, as_index=False).agg(
+            grouped = data.groupby(['wave', 'code', 'side'], sort=True, as_index=False, observed=True).agg(
                 qty_sum=('qty', 'sum'), order_count=('qty', 'size'),
                 amount_limit=('amount_limit', 'sum'), amount_limit_valid=('amount_limit', 'count'),
                 amount_mid=('amount_mid', 'sum'), amount_mid_valid=('amount_mid', 'count'),
@@ -114,7 +117,10 @@ def wave_relations_compiled(frame, config=None, progress=None, table_sink=None, 
             else:
                 table_sink('wave_aggregates', aggregate)
             del aggregate
-            stock_names, stocks = np.unique(grouped.code.astype(str).to_numpy(), return_inverse=True)
+            if prepared is None:
+                stock_names, stocks = np.unique(grouped.code.astype(str).to_numpy(), return_inverse=True)
+            else:
+                stock_names, stocks = prepared.stock_labels, grouped.code.cat.codes.to_numpy(np.int64)
             sides = np.where(grouped.side.eq('B'), 1, -1).astype(np.int64)
             names = ('spread', 'depth', 'volume', 'rv10', 'rv60')
             _, bin_names, bins = _state_bins(grouped.rename(columns=dict(zip(names,
@@ -126,7 +132,7 @@ def wave_relations_compiled(frame, config=None, progress=None, table_sink=None, 
                     direction = np.where(keys[:, 2] == keys[:, 3], np.where(keys[:, 2] == 1, 'BB', 'SS'), 'BS')
                     def mean(total, n):
                         return np.divide(total, n, out=np.full(len(total), np.nan), where=n > 0)
-                    relation = pd.DataFrame(dict(date=day, time_tolerance_ms=delta, grid_offset_ms=offset,
+                    relation = frame_from_columns(dict(date=day, time_tolerance_ms=delta, grid_offset_ms=offset,
                         wave=v[:, 5].astype(np.int64), partial_wave=v[:, 7] > 0,
                         stock_a=stock_names[keys[:, 0]], stock_b=stock_names[keys[:, 1]], side_relation=direction,
                         side_a=np.where(keys[:, 2] == 1, 'B', 'S'), side_b=np.where(keys[:, 3] == 1, 'B', 'S'),
@@ -135,7 +141,8 @@ def wave_relations_compiled(frame, config=None, progress=None, table_sink=None, 
                         last_wave=v[:, 6].astype(np.int64), observation_count=v[:, 0].astype(np.int64),
                         valid_ratio_count=v[:, 1].astype(np.int64), partial_wave_count=v[:, 7].astype(np.int64),
                         minimum_ratio=np.where(v[:, 1] > 0, v[:, 9], np.nan),
-                        maximum_ratio=np.where(v[:, 1] > 0, v[:, 10], np.nan)), columns=schemas['repeated_scale_ratios'].columns)
+                        maximum_ratio=np.where(v[:, 1] > 0, v[:, 10], np.nan)), len(keys),
+                        categorical=table_sink is not None)[schemas['repeated_scale_ratios'].columns]
                     if table_sink is None:
                         relation_parts.append(relation)
                     else:

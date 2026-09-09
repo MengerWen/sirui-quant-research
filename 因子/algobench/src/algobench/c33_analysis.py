@@ -269,7 +269,7 @@ def analyze_day(frame, config=None, progress=None, workers=1, validated_input=Fa
         for k, delta in enumerate(config.time_tolerances_ms):
             reference_parts.append(pd.DataFrame(dict(qty=quantities, side_relation=direction,
                 time_tolerance_ms=delta, pair_count=counts[:, k],
-                order_count=np.bincount(prepared.quantity_ids, minlength=len(quantities)))))
+                order_count=np.bincount(prepared.quantity_ids[prepared.sides != 0 if direction == 'BS' else prepared.sides == (1 if direction == 'BB' else -1)], minlength=len(quantities)))))
     reference_table = pd.concat(reference_parts, ignore_index=True)
     if table_sink is not None:
         table_sink('quantity_count_reference', reference_table)
@@ -324,7 +324,7 @@ def _analyze_to_sink(frame, config, prepared, quantity_tables, progress, sink, w
     emit(quantity_tables)
     emit(continuous_relations_compiled(frame, config, progress=progress, prepared=prepared, table_sink=sink, workers=workers))
     progress('L_A_T_continuous_complete')
-    emit(wave_relations_compiled(frame, config, progress=progress, table_sink=sink, workers=workers))
+    emit(wave_relations_compiled(frame, config, progress=progress, table_sink=sink, workers=workers, prepared=prepared))
     progress('W_wave_complete')
     emit(amount_and_state_inventory(frame))
     progress('R_state_inventory_complete')
