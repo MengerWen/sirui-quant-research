@@ -138,6 +138,12 @@ def _merge_equal(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
     present = tuple(run for run in runs if run.eligible_observations > 0)
     if not present:
         return WeightedSupportRun.empty()
+    if len(present) == 1:
+        run = present[0]
+        total = run.total_weight
+        if total <= 0.0:
+            raise ValueError("support run has no positive total weight")
+        return WeightedSupportRun(run.values, run.weights / total, run.eligible_observations)
     values: list[np.ndarray] = []
     normalized: list[np.ndarray] = []
     for run in present:
@@ -148,14 +154,18 @@ def _merge_equal(runs: Sequence[WeightedSupportRun]) -> WeightedSupportRun:
         normalized.append(run.weights / (total * len(present)))
     combined_values = np.concatenate(values)
     combined_weights = np.concatenate(normalized)
+    values.clear()
+    normalized.clear()
     order = np.argsort(combined_values, kind="mergesort")
     ordered_values = combined_values[order]
     ordered_weights = combined_weights[order]
+    del combined_values, combined_weights, order
     merged_values, starts, counts = np.unique(
         ordered_values,
         return_index=True,
         return_counts=True,
     )
+    del ordered_values
     merged_weights = np.empty(len(merged_values), dtype=np.float64)
     single = counts == 1
     merged_weights[single] = ordered_weights[starts[single]]

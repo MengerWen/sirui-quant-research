@@ -77,3 +77,15 @@ def test_empty_support_fails_closed() -> None:
     assert empty.eligible_observations == 0
     with pytest.raises(ValueError, match="eligible observation"):
         right_continuous_quantiles((empty,), (0.5,))
+
+
+@pytest.mark.parametrize("scale", (1., 3.7))
+def test_single_support_shares_sorted_values_and_preserves_weight_bits(scale):
+    values = np.asarray([-0., 1., np.nextafter(1., 2.), 3.])
+    weights = np.asarray([0.1, 0.2, 0.3, 0.4]) * scale
+    run = WeightedSupportRun(values, weights, 17)
+    merged = merge_equal_dates((WeightedSupportRun.empty(), run))
+    assert np.shares_memory(merged.values, run.values)
+    np.testing.assert_array_equal(merged.values.view(np.uint64), run.values.view(np.uint64))
+    np.testing.assert_array_equal(merged.weights.view(np.uint64), (weights / run.total_weight).view(np.uint64))
+    assert merged.eligible_observations == 17

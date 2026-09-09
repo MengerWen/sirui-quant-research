@@ -19,7 +19,7 @@ import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "因子/algobench/src"))
-from algobench.formal_f40_stages import STAGE_SCHEMA, collect_f40_stage, file_sha256, local_f40_sources
+from algobench.formal_f40_stages import STAGE_SCHEMA, collect_f40_stage, file_sha256, local_f40_sources, _archive_reader
 from algobench.formal_structural_calibration import StructuralCalibrationParameters
 from algobench.formal_calibration_quantiles import WeightedSupportRun, merge_equal_stock_days, merge_equal_dates, right_continuous_quantiles
 from algobench.ml.artifacts import atomic_write_json
@@ -152,12 +152,12 @@ def _day_stage(*, root, day, source_path, source, stage, parameters, theta_lengt
                 raise ValueError(f"immutable F40 stage failed validation: {stage}/{day}")
             atomic_write_json(root / "f40_reuse" / f"{stage}-{day}.json", {"receipt": str(prior_receipt), "receipt_sha256": file_sha256(prior_receipt),
                 "support_sha256": receipt["support_sha256"], "audit_sha256": receipt["audit_sha256"]})
-            with np.load(prior_support, allow_pickle=False) as arrays:
+            with _archive_reader(prior_support) as handle, np.load(handle, allow_pickle=False) as arrays:
                 return {name: WeightedSupportRun(arrays[name+"_values"], arrays[name+"_weights"], receipt["eligible"][name]) for name in receipt["eligible"]}, receipt
     if receipt_path.exists() and support_path.exists() and (stage_root / "stock_audit.jsonl").exists():
         receipt = json.loads(receipt_path.read_text())
         if receipt.get("identity_sha256") == identity_sha and receipt.get("support_sha256") == file_sha256(support_path) and receipt.get("audit_sha256") == file_sha256(stage_root / "stock_audit.jsonl"):
-            with np.load(support_path, allow_pickle=False) as arrays:
+            with _archive_reader(support_path) as handle, np.load(handle, allow_pickle=False) as arrays:
                 return {name: WeightedSupportRun(arrays[name+"_values"], arrays[name+"_weights"], receipt["eligible"][name]) for name in receipt["eligible"]}, receipt
     if stage == "episode" and (source_path.parent / "day_pack.arrow").is_file():
         from build_open5m_selected_date_calibration_result import _selected_runs
