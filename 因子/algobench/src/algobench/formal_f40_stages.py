@@ -95,7 +95,7 @@ def local_f40_sources(manifest_path: Path, manifest):
     path = manifest_path.parent / archive["file"]
     if path.stat().st_size != archive["bytes"] or file_sha256(path, release_cache=True) != archive["sha256"]:
         raise ValueError("F40 source archive hash mismatch")
-    with tempfile.TemporaryDirectory(prefix="sirui-f40-stage-", dir="/tmp" if os.name == "posix" else None) as local:
+    with tempfile.TemporaryDirectory(prefix="sirui-f40-stage-", dir=os.environ.get("SIRUI_F40_TEMP_ROOT")) as local:
         root = Path(local)
         expected = {row["file"] for row in manifest["sources"]}
         found = set()
@@ -258,6 +258,17 @@ def match_f40_sources(episodes, orders, parameters, *, raw_units_per_tick):
         groups = ((part, orders.loc[order_sides.eq(str(side))])
                   for side, part in episodes.groupby(episodes.side.astype(str), sort=False))
     for episode_part, order_part in groups:
+        if max(len(episode_part), len(order_part)) > 256 and episode_part.episode_id.is_unique and order_part.order_id.is_unique:
+            from .formal_f40_streaming import match_streamed_f40
+            matches, part_counts = match_streamed_f40(episode_part, order_part, parameters,
+                raw_units_per_tick=raw_units_per_tick, builder=build_f40_candidates)
+            for name in counts:
+                counts[name] += part_counts[name]
+            if len(matches):
+                parts.append(matches)
+            elif empty is None:
+                empty = matches
+            continue
         candidates, _ = build_f40_candidates(episode_part, order_part, parameters,
             raw_units_per_tick=raw_units_per_tick, minimum_weight=parameters.lambda40)
         counts["candidates"] += candidates.attrs["full_candidate_count"]

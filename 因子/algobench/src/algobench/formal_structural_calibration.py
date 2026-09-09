@@ -699,11 +699,14 @@ def build_f40_candidates(
     raw_units_per_tick: float = 1.0,
     minimum_weight: float = 0.0,
     best_only: bool = False,
+    candidate_sink=None,
 ) -> tuple[pd.DataFrame, Mapping[str, np.ndarray]]:
     if not math.isfinite(raw_units_per_tick) or raw_units_per_tick <= 0:
         raise ValueError("raw_units_per_tick must be positive and finite")
     if not math.isfinite(minimum_weight) or minimum_weight < 0:
         raise ValueError("minimum_weight must be nonnegative and finite")
+    if candidate_sink is not None and best_only:
+        raise ValueError("candidate streaming requires complete positive edges")
     columns = (
         "episode_id",
         "episode_end_seq",
@@ -877,20 +880,25 @@ def build_f40_candidates(
                 selected = best[first]
                 episode_positions, order_positions = episode_positions[selected], order_positions[selected]
                 submit_sequence, replacement_order_id, weight = submit_sequence[selected], replacement_order_id[selected], weight[selected]
-            chunks["episode_id"].append(episode_id[episode_positions])
-            chunks["episode_end_seq"].append(episode_end_seq[episode_positions])
-            chunks["replacement_order_id"].append(replacement_order_id.astype(np.int64))
-            chunks["replacement_submit_seq"].append(submit_sequence.astype(np.int64))
-            chunks["W"].append(weight)
+            batch = {"episode_id": episode_id[episode_positions],
+                "episode_end_seq": episode_end_seq[episode_positions],
+                "replacement_order_id": replacement_order_id.astype(np.int64),
+                "replacement_submit_seq": submit_sequence.astype(np.int64), "W": weight}
+            if candidate_sink is None:
+                for name, values in batch.items():
+                    chunks[name].append(values)
+            else:
+                candidate_sink(batch)
             candidate_count += len(weight)
         if candidate_count > side_candidate_start:
             independent_matching_slices.append(
                 (side_candidate_start, candidate_count)
             )
-    candidate_arrays = {
-        column: np.concatenate(values) if values else np.empty(0)
-        for column, values in chunks.items()
-    }
+    candidate_arrays = {}
+    for column in columns:
+        values = chunks.pop(column)
+        candidate_arrays[column] = np.concatenate(values) if values else np.empty(0)
+        del values
     chunks.clear()
     candidate_frame = pd.DataFrame(candidate_arrays, columns=columns, copy=False)
     if best_only and len(candidate_frame):
@@ -898,6 +906,9 @@ def build_f40_candidates(
         independent_matching_slices = []
     candidate_frame.attrs["unique_pairs"] = not orders["order_id"].duplicated().any()
     candidate_frame.attrs["full_candidate_count"] = full_candidate_count
+    if candidate_sink is not None:
+        candidate_frame.attrs["streamed_candidate_count"] = candidate_count
+        independent_matching_slices = []
     candidate_frame.attrs["independent_matching_slices"] = tuple(
         independent_matching_slices
     )
