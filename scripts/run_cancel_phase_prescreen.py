@@ -119,6 +119,8 @@ def compute_stock(frame,day,code,sample_store=None,sample_index=None):
     from algobench.cancel_phase_prescreen_market import market_states,attach_numeric_events
     start=time.perf_counter();cpu=time.process_time();stages={}
     import pyarrow as pa
+    if isinstance(frame,(str,Path)):
+        with pa.memory_map(str(frame),'r') as stream:frame=pa.ipc.open_file(stream).read_all()
     if isinstance(frame,pa.Table):
         for name in ('code','etype','side','ord_type'):
             column=frame.column(name)
@@ -213,7 +215,7 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
         return value
     def peaks_to_disk():persist_parquet(peak_frame(results),output/'peak_statistics.parquet')
     context=multiprocessing.get_context('forkserver' if os.name=='posix' else 'spawn')
-    with ThreadPoolExecutor(max_workers=14) as pool,ProcessPoolExecutor(max_workers=1,mp_context=context) as return_pool:
+    with ThreadPoolExecutor(max_workers=12) as pool,ProcessPoolExecutor(max_workers=1,mp_context=context) as return_pool:
         uncertainty_futures=[pool.submit(timed,reduce_uncertainty,task) for task in tasks]
         blocks_future=pool.submit(timed,write_blocks,results,output/'age_block_statistics.parquet')
         peaks_future=pool.submit(timed,peaks_to_disk)
@@ -349,6 +351,24 @@ def save_references(results,output):
     return [results[i]['code'] for i in sorted(selected)]
 
 
+def stream_source_to_local(day,codes,root,queue):
+    """独立解析进程只向协调器发送已关闭的临时输入文件。"""
+    import pyarrow as pa
+    from run_open5m_cancel_phase_panel import iter_source
+    from contextlib import closing
+    import traceback
+    root=Path(root);root.mkdir(parents=True,exist_ok=False);telemetry={}
+    try:
+        with closing(iter_source(day,codes,telemetry,arrow_transport=True)) as source:
+            for code,table in source:
+                path=root/(code+'.arrow')
+                with pa.OSFile(str(path),'wb') as stream:
+                    with pa.ipc.new_file(stream,table.schema) as writer:writer.write_table(table.unify_dictionaries())
+                queue.put(('stock',code,str(path)))
+        queue.put(('complete',telemetry))
+    except BaseException:queue.put(('error',traceback.format_exc()))
+
+
 def business_day(args,c,identity):
     import numpy as np
     import pandas as pd
@@ -380,49 +400,50 @@ def business_day(args,c,identity):
     def progress(stage):
         write_json(args.progress_hot_path,dict(stage=stage,date=args.date,completed_stocks=len(results),total_stocks=len(codes),monotonic=time.monotonic()))
     progress('source_and_compute')
-    prefetched=Queue(maxsize=c['queue']);stopped=Event()
-    def offer(item):
-        while not stopped.is_set():
-            try:prefetched.put(item,timeout=.2);return
-            except Full:pass
-    def load_input():
-        try:
-            with closing(iter_source(args.date,codes,telemetry,arrow_transport=True)) as source:
-                for item in source:
-                    if stopped.is_set():break
-                    offer(item)
-        except BaseException as error:offer(error)
-        finally:offer(None)
-    loader=ThreadPoolExecutor(max_workers=1);input_future=loader.submit(load_input)
     if os.name=='posix':
         multiprocessing.set_forkserver_preload(['algobench.cancel_phase_prescreen_startup'])
         context=multiprocessing.get_context('forkserver')
     else:context=multiprocessing.get_context('spawn')
+    prefetched=context.Queue(maxsize=c['queue'])
+    source_root=args.progress_hot_path.parent/'source'
+    loader=context.Process(target=stream_source_to_local,args=(args.date,codes,str(source_root),prefetched))
+    loader.start()
     try:
       with ProcessPoolExecutor(max_workers=c['workers'],mp_context=context) as pool:
         def consume():
             nonlocal pending,last_progress
             done,_=wait(pending,return_when=FIRST_COMPLETED)
             for future in done:
-                pending.pop(future);results.append(future.result())
-            if time.monotonic()-last_progress>=5: progress('source_and_compute');last_progress=time.monotonic()
+                code,path=pending.pop(future);results.append(future.result())
+                if path is not None:
+                    owned=Path(path)
+                    if owned.resolve().parent!=source_root.resolve():raise ValueError('source spool ownership mismatch')
+                    owned.unlink()
+            if time.monotonic()-last_progress>=5:progress('source_and_compute');last_progress=time.monotonic()
         while True:
-            item=prefetched.get()
-            if item is None:break
-            if isinstance(item,BaseException):raise item
-            code,frame=item
-            if code not in code_indices or code in seen: raise ValueError('unexpected or duplicate source stock')
+            from queue import Empty
+            try:item=prefetched.get(timeout=5)
+            except Empty:
+                if not loader.is_alive():raise RuntimeError('source process exited without complete identity')
+                continue
+            if item[0]=='complete':telemetry.update(item[1]);break
+            if item[0]=='error':raise RuntimeError(item[1])
+            _,code,path=item
+            if code not in code_indices or code in seen:raise ValueError('unexpected or duplicate source stock')
             seen.add(code)
-            while len(pending)>=c['queue']: consume()
-            pending[pool.submit(compute_stock,frame,args.date,code,sample_store,code_indices[code])]=code
+            while len(pending)>=c['queue']:consume()
+            pending[pool.submit(compute_stock,path,args.date,code,sample_store,code_indices[code])]=(code,path)
         empty=pd.DataFrame(columns=['code','channel_no','seq','ts','qty','etype','side','price_tick','order_id','bid_id','ask_id','ord_type'])
         for code in sorted(set(codes)-seen):
-            while len(pending)>=c['queue']: consume()
-            pending[pool.submit(compute_stock,empty,args.date,code,sample_store,code_indices[code])]=code
-        while pending: consume()
-      input_future.result()
+            while len(pending)>=c['queue']:consume()
+            pending[pool.submit(compute_stock,empty,args.date,code,sample_store,code_indices[code])]=(code,None)
+        while pending:consume()
+      loader.join(timeout=15)
+      if loader.exitcode!=0:raise RuntimeError('source process did not exit successfully')
+      if any(source_root.iterdir()):raise ValueError('unconsumed source spool files')
     finally:
-        stopped.set();loader.shutdown(wait=True)
+        if loader.is_alive():loader.terminate();loader.join(timeout=15)
+        prefetched.close();prefetched.join_thread()
     compute_wall=time.perf_counter()-start
     if telemetry['input_identity']!=identity['input_identity']: raise ValueError('real L2 source identity differs from sealed baseline')
     results.sort(key=lambda r:r['code'])
@@ -430,14 +451,21 @@ def business_day(args,c,identity):
     progress('labels_and_daily_diagnostics');started=time.perf_counter()
     labels,lm=validate_label(identity['label_path'],day=args.date,codes=codes,spec=load_spec())
     day_root=args.output/('day='+args.date)
+    staging=args.progress_hot_path.parent/('day='+args.date)
+    from algobench.cancel_phase_prescreen_output import start_publication,end_publication
+    start_publication(staging,day_root)
     daily_stages={}
     def daily_stage(name,seconds):
         daily_stages[name]=seconds;progress(name)
     post_results={}
     def finish_business_checks(factors):
         post_results['correct']=compare_baseline(factors,c,args.date)
-        post_results['selected']=save_references(results,day_root)
-    factors,markets,diagnostics=materialize_day(results,labels,day_root,c,stage_sink=daily_stage,post_materialize=finish_business_checks)
+        post_results['selected']=save_references(results,staging)
+    try:
+        factors,markets,diagnostics=materialize_day(results,labels,staging,c,stage_sink=daily_stage,post_materialize=finish_business_checks)
+    finally:
+        publish_wait=time.perf_counter();end_publication()
+        daily_stages['persistent_publication_wait']=time.perf_counter()-publish_wait
     correct=post_results['correct'];selected=post_results['selected']
     publication_wall=time.perf_counter()-started
     profile=dict(date=args.date,contract_hash=c['contract_hash'],source_and_compute_wall_seconds=compute_wall,
@@ -460,7 +488,7 @@ def business_day(args,c,identity):
     args.output.mkdir(exist_ok=True);(args.output/'summary.md').write_text(summary,encoding='utf-8')
     from algobench.cancel_phase_prescreen_output import WRITTEN_HASHES
     hash_started=time.perf_counter()
-    components={str(p.relative_to(day_root)):(WRITTEN_HASHES[str(p)] if str(p) in WRITTEN_HASHES else file_hash(p)) for p in day_root.rglob('*') if p.is_file()}
+    components={str(p.relative_to(staging)):(WRITTEN_HASHES[str(p)] if str(p) in WRITTEN_HASHES else file_hash(p)) for p in staging.rglob('*') if p.is_file()}
     profile['completion_inventory_seconds']=time.perf_counter()-hash_started
     write_json(day_root/'completion.json',dict(status='complete',date=args.date,codes=codes,contract_hash=c['contract_hash'],files=components,
         factor_rows=len(factors),market_rows=len(markets),return_diagnostic_rows=len(diagnostics),history_authorized=args.mode=='history'),atomic=False)
@@ -470,7 +498,8 @@ def business_day(args,c,identity):
         numba_cache=os.environ.get('NUMBA_CACHE_DIR'),cache_state='fresh business process; OS/database cache not flushed; existing Numba cache disclosed by launcher',
         shared_sample_workspace=sample_store,shared_sample_shape=[len(codes),3,3,128,len(descriptor_names())],
         shared_sample_status='owned temporary workspace; persisted block statistics permit deterministic reconstruction',
-        source_prefetch_capacity=c['queue'],worker_start_method=context.get_start_method(),daily_reduction_threads=14,
+        source_prefetch_capacity=c['queue'],source_transport='owned local Arrow IPC files; removed after worker completion',
+        publication_staging=str(staging),publication_workers=2,worker_start_method=context.get_start_method(),daily_reduction_threads=12,
         progress_hot_path=str(args.progress_hot_path),scratch=str(args.scratch),reference_codes=selected,history_authorized=args.mode=='history'),atomic=False)
     profile['finalization_before_profile_seconds']=time.perf_counter()-finalization_started
     write_json(root/'profile.json',profile,atomic=False)
@@ -528,7 +557,8 @@ def run_history(args,c):
     from cancel_phase_prescreen_history import diagnostic_models,model_period_summary
     from algobench.cancel_phase_prescreen_output import persist_parquet
     base=read_json(args.input_audit)
-    if len(base['dates'])!=c['history_days'] or base['dates_hash']!=c['dates_hash']:raise ValueError('history calendar mismatch')
+    from run_open5m_cancel_phase_panel import digest
+    if len(base['dates'])!=c['history_days'] or base['dates_hash']!=c['dates_hash'] or digest(base['dates'])!=c['dates_hash']:raise ValueError('history calendar mismatch')
     args.output.mkdir(parents=True,exist_ok=False)
     daily=[];factors=[];markets=[];labels=[];inventory=[]
     for day in base['dates']:
@@ -572,6 +602,11 @@ def run_history(args,c):
         shared=hot/'bootstrap.npy'
         if shared.resolve().parent!=hot.resolve():raise ValueError('shared workspace ownership mismatch')
         if shared.exists():shared.unlink()
+        import shutil
+        staging=hot/('day='+day)
+        if staging.resolve().parent!=hot.resolve():raise ValueError('staging ownership mismatch')
+        if staging.exists():shutil.rmtree(staging)
+        write_json(day_run/'hot_cleanup.json',dict(verified_persistent_completion=True,removed=[str(shared),str(staging)]))
     started=time.perf_counter()
     joined_daily=pd.concat(daily,ignore_index=True)
     persist_parquet(joined_daily,args.output/'daily_return_diagnostics.parquet')

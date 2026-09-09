@@ -272,3 +272,36 @@ def test_uncertainty_feature_shards_preserve_common_rank_sample():
     expected=summarize_uncertainty(points,draws,estimable=np.ones(12,bool))
     actual=pd.concat([summarize_uncertainty(points[:,lo:hi],draws[:,:,lo:hi],estimable=np.ones(12,bool),names=descriptor_names()[lo:hi]) for lo,hi in ((0,53),(53,n))],ignore_index=True)
     pd.testing.assert_frame_equal(actual,expected)
+
+
+def test_owned_arrow_spool_preserves_stock_and_source_identity(tmp_path,monkeypatch):
+    import pyarrow as pa
+    from queue import Queue
+    from test_cancel_phase_panel import events,DAY
+    import run_open5m_cancel_phase_panel as source
+    from run_cancel_phase_prescreen import stream_source_to_local
+    raw=events()
+    def fake_source(day,codes,summary,**kwargs):
+        yield '000001',pa.Table.from_pandas(raw,preserve_index=False)
+        summary['input_identity']={'source':'synthetic','rows':len(raw)}
+    monkeypatch.setattr(source,'iter_source',fake_source)
+    q=Queue();stream_source_to_local(DAY,['000001'],tmp_path/'source',q)
+    kind,code,path=q.get_nowait();assert kind=='stock' and code=='000001'
+    a=compute_stock(raw,DAY,code);b=compute_stock(path,DAY,code)
+    for direction in ('total','buy','sell'):np.testing.assert_array_equal(a['point'][direction],b['point'][direction])
+    assert q.get_nowait()==('complete',{'input_identity':{'source':'synthetic','rows':len(raw)}})
+
+
+def test_publication_waits_for_complete_persistent_files(tmp_path):
+    from algobench.cancel_phase_prescreen_output import start_publication,end_publication,persist_parquet,WRITTEN_HASHES
+    import hashlib
+    stage=tmp_path/'stage';destination=tmp_path/'persistent';stage.mkdir()
+    start_publication(stage,destination)
+    frame=pd.DataFrame({'a':[1.,np.nan,3.]})
+    try:
+        persist_parquet(frame,stage/'part.parquet')
+        (stage/'metadata.json').write_text('{"complete":true}')
+    finally:end_publication()
+    assert (destination/'metadata.json').read_text()=='{"complete":true}'
+    assert hashlib.sha256((destination/'part.parquet').read_bytes()).hexdigest()==WRITTEN_HASHES[str(stage/'part.parquet')]
+    pd.testing.assert_frame_equal(pd.read_parquet(destination/'part.parquet'),frame)

@@ -2,11 +2,51 @@
 from functools import lru_cache
 from pathlib import Path
 import hashlib
+import shutil
+from concurrent.futures import ThreadPoolExecutor
 
 WRITTEN_HASHES={}
+_PUBLICATION=None
 import numpy as np
 import pandas as pd
 from .cancel_phase_prescreen import ANCHORS_MS,DIRECTIONS,anchor_statistics
+
+
+class Publication:
+    """热目录生成与受限的持久写入重叠；finish 等待全部文件关闭。"""
+    def __init__(self,staging,destination):
+        self.staging=Path(staging).resolve();self.destination=Path(destination).resolve()
+        if self.staging==self.destination:raise ValueError('staging must differ from destination')
+        self.destination.mkdir(parents=True,exist_ok=False)
+        self.pool=ThreadPoolExecutor(max_workers=2);self.pending={}
+
+    def submit(self,path):
+        path=Path(path).resolve();relative=path.relative_to(self.staging)
+        if path in self.pending:return
+        destination=self.destination/relative
+        destination.parent.mkdir(parents=True,exist_ok=True)
+        self.pending[path]=self.pool.submit(shutil.copyfile,path,destination)
+
+    def finish(self):
+        try:
+            for path in self.staging.rglob('*'):
+                if path.is_file():self.submit(path)
+            for future in self.pending.values():future.result()
+        finally:self.pool.shutdown(wait=True)
+
+
+def start_publication(staging,destination):
+    global _PUBLICATION
+    if _PUBLICATION is not None:raise ValueError('publication already active')
+    _PUBLICATION=Publication(staging,destination)
+    return _PUBLICATION
+
+
+def end_publication():
+    global _PUBLICATION
+    if _PUBLICATION is not None:
+        try:_PUBLICATION.finish()
+        finally:_PUBLICATION=None
 
 
 @lru_cache(maxsize=2)
@@ -51,6 +91,7 @@ def persist_parquet(frame,path):
 def write_payload(path,payload):
     Path(path).write_bytes(payload)
     WRITTEN_HASHES[str(Path(path))]=hashlib.sha256(payload).hexdigest()
+    if _PUBLICATION is not None:_PUBLICATION.submit(path)
 
 
 def write_blocks(results,path):
