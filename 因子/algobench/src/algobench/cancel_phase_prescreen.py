@@ -43,6 +43,7 @@ class Orders:
             raise ValueError('cancellation must precede cutoff')
 
 
+@lru_cache(maxsize=3)
 def block_layout(block_seconds):
     if block_seconds not in (5, 10, 20):
         raise ValueError('block length must be 5, 10 or 20 seconds')
@@ -174,18 +175,24 @@ def anchor_widths():
     return np.asarray([m['center_width_ms'] for m in metadata]),np.asarray([m['background_width_ms'] for m in metadata])
 
 
-def anchor_statistics(hist):
-    hist = np.atleast_2d(hist)
-    cm, bm, metadata = anchor_geometry()
-    prefix=np.empty((len(hist),hist.shape[1]+1),dtype=hist.dtype)
-    prefix[:,0]=0;np.cumsum(hist,axis=1,out=prefix[:,1:])
+@lru_cache(maxsize=1)
+def anchor_indices():
     anchors=np.repeat(np.asarray(ANCHORS_MS),2)
     half=np.tile(HALFWIDTHS_MS,len(ANCHORS_MS))
-    def integral(lo,hi):
-        return prefix[:,np.clip((hi-1000)//10,0,900)]-prefix[:,np.clip((lo-1000)//10,0,900)]
-    c=integral(anchors-half,anchors+half)
-    b=integral(anchors-100,anchors-50)+integral(anchors+50,anchors+100)
-    c=c.astype(float);b=b.astype(float)
+    return tuple(np.clip((value-1000)//10,0,900) for value in
+                 (anchors-half,anchors+half,anchors-100,anchors-50,anchors+50,anchors+100))
+
+
+def anchor_counts(hist):
+    hist = np.atleast_2d(hist)
+    prefix=np.empty((len(hist),hist.shape[1]+1),dtype=hist.dtype)
+    prefix[:,0]=0;np.cumsum(hist,axis=1,out=prefix[:,1:])
+    lo,hi,l0,l1,r0,r1=anchor_indices()
+    return (prefix[:,hi]-prefix[:,lo]).astype(float), ((prefix[:,l1]-prefix[:,l0])+(prefix[:,r1]-prefix[:,r0])).astype(float)
+
+
+def anchor_statistics(hist):
+    hist=np.atleast_2d(hist);c,b=anchor_counts(hist);metadata=anchor_geometry()[2]
     wc,wb=anchor_widths()
     excess = c - b * wc / wb
     height=1000*(c/wc-b/wb)
@@ -240,16 +247,17 @@ def descriptors(hist, norders, squares, powers):
     return np.column_stack((factors, peaks['excess_area'], peaks['local_height'], age, ratio(n, norders),np.full((len(hist),6),np.nan)))
 
 
-def time_descriptors(block_hist, layout, weights):
+def time_descriptors(block_hist, layout, weights,counts=None):
     results=[]
-    stats,meta=anchor_statistics(block_hist)
+    center_count,background_count=anchor_counts(block_hist) if counts is None else counts
+    meta=anchor_geometry()[2]
     totals=block_hist.sum(axis=1)
     wc,wb=anchor_widths()
     areas=[]
     for layer in (0,1):
         mask=layout[:,2]==layer
-        center=weights[:,mask]@stats['center_count'][mask]
-        background=weights[:,mask]@stats['background_count'][mask]
+        center=weights[:,mask]@center_count[mask]
+        background=weights[:,mask]@background_count[mask]
         areas.append(ratio(center-background*wc/wb,(weights[:,mask]@totals[mask])[:,None]))
     for kind in ('integer','half_integer'):
         selected=[i for i,m in enumerate(meta) if m['kind']==kind and not m['boundary']]
@@ -278,10 +286,11 @@ def measure_orders(orders, *, code, repeats=128, seed=20260909):
             count = block['count'][selected].sum(axis=0)
             square = block['self_count'][selected].sum(axis=0)
             power = {p: v[selected].sum(axis=0) for p, v in block['self_power'].items()}
+            time_counts=anchor_counts(h)
             boot_h = weights @ h.astype(np.float64)
             append_batch(('samples',seconds,direction),boot_h,weights@count,weights@square,
                          {p:weights@v for p,v in power.items()})
-            samples[(seconds,direction)]=time_descriptors(h,block['layout'],weights)
+            samples[(seconds,direction)]=time_descriptors(h,block['layout'],weights,time_counts)
             variable = np.ones(len(count), dtype=bool); variable[singleton] = False
             support[(seconds, direction)] = dict(active_blocks=int(np.count_nonzero(count)),
                 cancel_blocks=int(np.count_nonzero(h.sum(axis=1))), singleton_blocks=singleton,
@@ -292,7 +301,7 @@ def measure_orders(orders, *, code, repeats=128, seed=20260909):
             # 点估计保持单行归约，保证极近值的并列名次与正式基线一致。
             point[direction]=descriptors(total[None,:],np.array([count.sum()]),np.array([square.sum()]),
                 {p:v.sum(axis=0)[None,:] for p,v in power.items()})[0]
-            point[direction][-6:]=time_descriptors(h,block['layout'],np.ones((1,len(count)),dtype=np.int64))[0]
+            point[direction][-6:]=time_descriptors(h,block['layout'],np.ones((1,len(count)),dtype=np.int64),time_counts)[0]
             histograms[direction] = total
             for layer, name in ((0, 'early'), (1, 'late'), (2, 'last10s')):
                 mask = block['layout'][:, 2] == layer

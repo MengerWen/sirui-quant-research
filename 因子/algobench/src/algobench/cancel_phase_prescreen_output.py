@@ -4,6 +4,7 @@ from pathlib import Path
 import hashlib
 import shutil
 import time
+import io
 from concurrent.futures import ThreadPoolExecutor
 
 WRITTEN_HASHES={}
@@ -55,6 +56,53 @@ def end_publication():
 
 def publish_closed_file(path):
     if _PUBLICATION is not None:_PUBLICATION.submit(path)
+
+
+class ParquetSink(io.RawIOBase):
+    """单次编码同时写本轮热目录和持久目录；SHA-256 覆盖完整文件字节。"""
+    def __init__(self,paths):
+        self.files=[open(path,'wb',buffering=8*1024*1024) for path in paths]
+        self.digest=hashlib.sha256();self.position=0
+    def writable(self):return True
+    def tell(self):return self.position
+    def write(self,data):
+        for file in self.files:file.write(data)
+        self.digest.update(data);self.position+=len(data)
+        return len(data)
+    def flush(self):
+        for file in self.files:
+            if not file.closed:file.flush()
+    def close(self):
+        try:super().close()
+        finally:
+            for file in self.files:file.close()
+
+
+def start_parquet_stream(chunks,path,pool):
+    """专用线程依次消费完整列块，结束时两份文件均已关闭。"""
+    import pyarrow.parquet as pq
+    path=Path(path);paths=[path];relative=path.name
+    if _PUBLICATION is not None:
+        relative=path.resolve().relative_to(_PUBLICATION.staging)
+        target=_PUBLICATION.destination/relative;target.parent.mkdir(parents=True,exist_ok=True)
+        paths.append(target)
+    def write():
+        started=time.perf_counter()
+        with ParquetSink(paths) as sink:
+            writer=None
+            try:
+                for table in chunks:
+                    if writer is None:writer=pq.ParquetWriter(sink,table.schema,compression='snappy')
+                    writer.write_table(table)
+                if writer is None:raise ValueError('empty Parquet stream')
+            finally:
+                if writer is not None:writer.close()
+        WRITTEN_HASHES[str(path)]=sink.digest.hexdigest()
+        return dict(path=str(relative),bytes=sink.position,seconds=time.perf_counter()-started,
+                    mode='buffered streaming; includes waiting for complete reduction chunks')
+    future=pool.submit(write)
+    if _PUBLICATION is not None:_PUBLICATION.pending[path.resolve()]=future
+    return future
 
 
 @lru_cache(maxsize=2)

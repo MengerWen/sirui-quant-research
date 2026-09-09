@@ -181,7 +181,7 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
     import pandas as pd
     from algobench.cancel_phase_prescreen import descriptor_names,anchor_statistics,shape_statistics,DIRECTIONS
     from evaluate_cancel_phase_prescreen import evaluate_day,summarize_uncertainty
-    from algobench.cancel_phase_prescreen_output import sample_values,sample_panel,write_blocks,peak_frame,persist_parquet
+    from algobench.cancel_phase_prescreen_output import sample_values,sample_panel,write_blocks,peak_frame,persist_parquet,start_parquet_stream
     from concurrent.futures import ThreadPoolExecutor,ProcessPoolExecutor
     import multiprocessing
     import pyarrow as pa
@@ -231,7 +231,7 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
         return value
     def peaks_to_disk():persist_parquet(peak_frame(results),output/'peak_statistics.parquet')
     context=multiprocessing.get_context('forkserver' if os.name=='posix' else 'spawn')
-    with ThreadPoolExecutor(max_workers=12) as pool,ProcessPoolExecutor(max_workers=1,mp_context=context) as return_pool:
+    with ThreadPoolExecutor(max_workers=11) as pool,ProcessPoolExecutor(max_workers=1,mp_context=context) as return_pool,ThreadPoolExecutor(max_workers=1) as output_pool:
         blocks_future=pool.submit(timed,write_blocks,results,output/'age_block_statistics.parquet')
         peaks_future=pool.submit(timed,peaks_to_disk)
         for r in results:
@@ -252,6 +252,7 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
         post_future=pool.submit(timed,post_materialize,factor_frame) if post_materialize is not None else None
         render_future=pool.submit(timed,render_daily_evidence,results,factor_frame,None,output)
         uncertainty_futures=[pool.submit(timed,reduce_uncertainty,task) for task in tasks]
+        uncertainty_write=start_parquet_stream((future.result()[0][0] for future in uncertainty_futures),output/'uncertainty.parquet',output_pool)
         def return_tables():
             table,compute_seconds=return_calculation.result()
             persist_parquet(table,output/'return_diagnostics.parquet')
@@ -262,12 +263,11 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
         persist_parquet(market_frame,output/'market_states.parquet')
         mark('point_and_market_tables')
         reduced=[collect(future,f'uncertainty_task_{i}') for i,future in enumerate(uncertainty_futures)]
-        uncertainty=pa.concat_tables([v[0] for v in reduced])
         support_summary=pd.concat([v[1] for v in reduced],ignore_index=True)
-        uncertainty_write=pool.submit(timed,persist_parquet,uncertainty,output/'uncertainty.parquet')
         persist_parquet(support_summary,output/'support_diagnostics.parquet')
         collect(render_future,'plots_correlations')
-        collect(uncertainty_write,'uncertainty_write')
+        stream_result=uncertainty_write.result()
+        if stage_sink is not None:stage_sink('uncertainty_stream_wall_seconds',stream_result['seconds'])
         if post_future is not None:collect(post_future,'baseline_and_references')
         collect(blocks_future,'block_statistics_table');collect(peaks_future,'peak_statistics_table')
         return_diag=collect(return_future,'return_diagnostics_and_write')
@@ -416,8 +416,6 @@ def business_day(args,c,identity):
         if Path(k).name in ('factors.parquet','diagnostics.parquet'):_AUDITED_TABLES[k]=content
     if identity['contract_hash']!=c['contract_hash'] or identity['date']!=args.date: raise ValueError('input audit scope mismatch')
     if int(os.environ.get('SIRUI_CPU_QUOTA','0'))<c['cpu_budget']: raise ValueError('CPU quota below frozen budget')
-    import_pool=ThreadPoolExecutor(max_workers=1)
-    evaluation_import=import_pool.submit(prepare_evaluation_import)
     codes=identity['codes'];code_indices={code:i for i,code in enumerate(codes)}
     seen=set();pending={};results=[];telemetry={};last_progress=0.
     start=time.perf_counter()
@@ -435,7 +433,10 @@ def business_day(args,c,identity):
     prefetched=context.Queue(maxsize=c['queue'])
     source_root=args.progress_hot_path.parent/'source'
     loader=context.Process(target=stream_source_to_local,args=(args.date,codes,str(source_root),prefetched))
-    loader.start()
+    loader_start=time.perf_counter();loader.start()
+    pipeline_stages=dict(loader_start_seconds=time.perf_counter()-loader_start)
+    import_pool=ThreadPoolExecutor(max_workers=1)
+    evaluation_import=import_pool.submit(prepare_evaluation_import)
     try:
       with ProcessPoolExecutor(max_workers=c['workers'],mp_context=context) as pool:
         def consume():
@@ -454,9 +455,10 @@ def business_day(args,c,identity):
             except Empty:
                 if not loader.is_alive():raise RuntimeError('source process exited without complete identity')
                 continue
-            if item[0]=='complete':telemetry.update(item[1]);break
+            if item[0]=='complete':telemetry.update(item[1]);pipeline_stages['source_complete_from_start_seconds']=time.perf_counter()-start;break
             if item[0]=='error':raise RuntimeError(item[1])
             _,code,path=item
+            if not seen:pipeline_stages['first_source_block_from_start_seconds']=time.perf_counter()-start
             if code not in code_indices or code in seen:raise ValueError('unexpected or duplicate source stock')
             seen.add(code)
             while len(pending)>=c['queue']:consume()
@@ -473,6 +475,7 @@ def business_day(args,c,identity):
         if loader.is_alive():loader.terminate();loader.join(timeout=15)
         prefetched.close();prefetched.join_thread()
     compute_wall=time.perf_counter()-start
+    pipeline_stages['compute_tail_seconds']=compute_wall-pipeline_stages['source_complete_from_start_seconds']
     if telemetry['input_identity']!=identity['input_identity']: raise ValueError('real L2 source identity differs from sealed baseline')
     results.sort(key=lambda r:r['code'])
     if [r['code'] for r in results]!=codes: raise ValueError('incomplete stock pool')
@@ -500,7 +503,7 @@ def business_day(args,c,identity):
     correct=post_results['correct'];selected=post_results['selected']
     publication_wall=time.perf_counter()-started
     profile=dict(date=args.date,contract_hash=c['contract_hash'],source_and_compute_wall_seconds=compute_wall,
-        daily_stage_seconds=daily_stages,publication_files=publication_files,evaluation_import_seconds=evaluation_import_seconds,evaluation_import_wait_seconds=evaluation_import_wait_seconds,
+        daily_stage_seconds=daily_stages,publication_files=publication_files,pipeline_stages=pipeline_stages,evaluation_import_seconds=evaluation_import_seconds,evaluation_import_wait_seconds=evaluation_import_wait_seconds,
         diagnostics_validation_and_write_wall_seconds=publication_wall,source=telemetry,
         clean_order_projection_stocks=sum(r['clean_order_projection'] for r in results),
         shared_startup=next((r['startup_profile'] for r in results if r['startup_profile']),{}),
@@ -531,7 +534,7 @@ def business_day(args,c,identity):
         shared_sample_axes=['block_seconds','direction','descriptor','stock','replicate'],
         shared_sample_status='owned temporary workspace; persisted block statistics permit deterministic reconstruction',
         source_prefetch_capacity=c['queue'],source_transport='owned local Arrow IPC files; removed after worker completion',
-        publication_staging=str(staging),publication_workers=2,worker_start_method=context.get_start_method(),daily_reduction_threads=12,
+        publication_staging=str(staging),publication_workers=2,worker_start_method=context.get_start_method(),daily_reduction_threads=11,daily_encoding_threads=1,
         progress_hot_path=str(args.progress_hot_path),scratch=str(args.scratch),reference_codes=selected,history_authorized=args.mode=='history'),atomic=False)
     profile['finalization_before_profile_seconds']=time.perf_counter()-finalization_started
     write_json(root/'profile.json',profile,atomic=False)

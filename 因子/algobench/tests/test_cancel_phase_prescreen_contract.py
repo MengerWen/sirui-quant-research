@@ -343,3 +343,23 @@ def test_feature_major_shared_panel_preserves_stock_and_feature_axes(tmp_path):
                 panel=sample_panel([b,c],seconds,direction,2,9)
                 np.testing.assert_array_equal(panel,np.stack([sample_values(r,seconds,direction)[:,2:9] for r in [b,c]]))
     finally:sample_mapping(str(path))._mmap.close();sample_mapping.cache_clear()
+
+
+def test_parquet_stream_closes_and_hashes_both_copies_with_distinct_dictionaries(tmp_path):
+    import pyarrow as pa
+    import hashlib
+    from concurrent.futures import ThreadPoolExecutor
+    from algobench.cancel_phase_prescreen_output import start_publication,end_publication,start_parquet_stream,WRITTEN_HASHES
+    stage=tmp_path/'stage';stage.mkdir();destination=tmp_path/'persistent';path=stage/'stream.parquet'
+    chunks=[pa.table({'name':pa.array(names).dictionary_encode(),'value':pa.array(values)})
+            for names,values in [(['b','a'],[1.,None]),(['c','a'],[3.,4.])]]
+    start_publication(stage,destination)
+    try:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            result=start_parquet_stream(iter(chunks),path,pool).result()
+            assert result['bytes']==path.stat().st_size
+    finally:end_publication()
+    assert path.read_bytes()==(destination/'stream.parquet').read_bytes()
+    assert hashlib.sha256(path.read_bytes()).hexdigest()==WRITTEN_HASHES[str(path)]
+    actual=pd.read_parquet(destination/'stream.parquet');actual['name']=actual['name'].astype(str)
+    pd.testing.assert_frame_equal(actual,pd.DataFrame({'name':['b','a','c','a'],'value':[1.,np.nan,3.,4.]}))
