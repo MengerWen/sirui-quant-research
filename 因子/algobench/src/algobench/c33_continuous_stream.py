@@ -6,9 +6,53 @@ from .c33_continuous_accel import within_scale, _finish
 from .c33_recurrence import record_anchor_amounts
 
 
+def continuous_scale_layout(x, stock_order, stock_starts):
+    """每只股票按规模建立索引，并保留时间序列中的原始位置。"""
+    values = x[stock_order]
+    order = np.empty(len(stock_order), dtype=np.int64)
+    for left, right in zip(stock_starts[:-1], stock_starts[1:]):
+        order[left:right] = left + np.argsort(values[left:right], kind='stable')
+    return values[order], order
+
+
+@njit(cache=True, nogil=True)
+def scale_candidate_ranks(value, values, ranks, begin, end):
+    """只裁掉精确最大容差之外的候选；返回值仍按时间位置排序。"""
+    if end - begin <= 32:
+        return None
+    lo, hi = 0, len(values)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if values[mid] < value and not within_scale(value, values[mid], 1000):
+            lo = mid + 1
+        else:
+            hi = mid
+    left = lo
+    hi = len(values)
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if values[mid] <= value or within_scale(value, values[mid], 1000):
+            lo = mid + 1
+        else:
+            hi = mid
+    if lo - left >= (end - begin) // 2:
+        return None
+    selected = np.empty(lo - left, dtype=np.int64)
+    size = 0
+    for index in range(left, lo):
+        rank = ranks[index]
+        if begin <= rank < end:
+            selected[size] = rank
+            size += 1
+    selected = selected[:size]
+    selected.sort()
+    return selected
+
+
 @njit(cache=True, nogil=True)
 def continuous_stock_stream(times, stocks, qty, sides, x, bins, amounts, is_amount,
-                            stock_order, stock_starts, partition, partitions, totals, time_unit_ns=1):
+                            stock_order, stock_starts, partition, partitions, totals, scale_values, scale_ranks,
+                            time_unit_ns=1, use_scale_index=True):
     counts, distances, participants, states = totals
     tolerances = (100, 250, 500, 1000)
     current = np.empty((3, 4, 3, 20 + 2 * bins.shape[1]), dtype=np.float64)
@@ -21,6 +65,12 @@ def continuous_stock_stream(times, stocks, qty, sides, x, bins, amounts, is_amou
             seq_b = stock_order[stock_starts[stock_b]:stock_starts[stock_b + 1]]
             if not len(seq_b):
                 continue
+            if use_scale_index:
+                av = scale_values[stock_starts[stock_a]:stock_starts[stock_a + 1]]
+                bv = scale_values[stock_starts[stock_b]:stock_starts[stock_b + 1]]
+                if ((av[-1] < bv[0] and not within_scale(av[-1], bv[0], 1000))
+                        or (bv[-1] < av[0] and not within_scale(bv[-1], av[0], 1000))):
+                    continue
             current.fill(0)
             for column in (10, 12, 14, 17):
                 current[:, :, :, column] = np.inf
@@ -43,7 +93,15 @@ def continuous_stock_stream(times, stocks, qty, sides, x, bins, amounts, is_amou
                         al += 1
                     target, begin, end = seq_a, al, ai
                     bi += 1
-                for candidate in range(begin, end):
+                candidates = None
+                if use_scale_index:
+                    stock = stock_b if own else stock_a
+                    offset, stop = stock_starts[stock], stock_starts[stock + 1]
+                    candidates = scale_candidate_ranks(x[i], scale_values[offset:stop], scale_ranks[offset:stop],
+                        begin + offset, end + offset)
+                candidate_count = end - begin if candidates is None else len(candidates)
+                for slot in range(candidate_count):
+                    candidate = begin + slot if candidates is None else candidates[slot] - offset
                     j = target[candidate]
                     if not within_scale(x[i], x[j], 1000):
                         continue
@@ -69,8 +127,8 @@ def continuous_stock_stream(times, stocks, qty, sides, x, bins, amounts, is_amou
                             counts[w, e, direction, 6 + minute] += 1
                             counts[w, e, direction, 15 + distance_bin] += 1
                             distances[w, e, direction] += distance
-                            participants[w, e, direction, i] = True
-                            participants[w, e, direction, j] = True
+                            participants[w, e, direction, i // 8] |= np.uint8(1 << (i % 8))
+                            participants[w, e, direction, j // 8] |= np.uint8(1 << (j % 8))
                             if is_amount:
                                 counts[w, e, direction, 11] += int(qty[i] == 100 or qty[j] == 100)
                                 if qty[i] % 100 == 0 and qty[j] % 100 == 0:
@@ -145,5 +203,5 @@ def _pack_continuous(relations, gaps):
 def continuous_totals(n, state_count, bin_count):
     return (np.zeros((3, 4, 3, 23), dtype=np.int64),
         np.zeros((3, 4, 3), dtype=np.float64),
-        np.zeros((3, 4, 3, n), dtype=np.bool_),
+        np.zeros((3, 4, 3, (n + 7) // 8), dtype=np.uint8),
         np.zeros((4, 3, 4, 3, state_count, bin_count, bin_count), dtype=np.int64))

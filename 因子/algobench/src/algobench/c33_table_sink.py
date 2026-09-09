@@ -39,7 +39,7 @@ def _canonical_values(array):
 def value_digest(table):
     arrays = [_canonical_values(chunks.combine_chunks()) for chunks in table.columns]
     batch = pa.RecordBatch.from_arrays(arrays, names=table.column_names)
-    return hashlib.sha256(batch.serialize().to_pybytes()).hexdigest()
+    return hashlib.sha256(batch.serialize()).hexdigest()
 
 
 def frame_from_columns(columns, size, *, categorical=False):
@@ -49,30 +49,103 @@ def frame_from_columns(columns, size, *, categorical=False):
     return pd.DataFrame(columns)
 
 
+def table_from_columns(columns, size):
+    """将原生结果列直接交给 Arrow，常量字符串保持字典编码。"""
+    arrays = {}
+    for name, value in columns.items():
+        if isinstance(value, str):
+            arrays[name] = pa.DictionaryArray.from_arrays(pa.array(np.zeros(size, dtype=np.int8)), pa.array([value]))
+        elif np.isscalar(value):
+            arrays[name] = pa.array(np.full(size, value), from_pandas=True)
+        else:
+            arrays[name] = pa.array(value, from_pandas=True)
+    return pa.table(arrays)
+
+
 def pack_recurrence_gaps(rows, identifiers, *, time_unit_ns=1):
     """Store each relation identifier once with its exact interval histogram."""
     if not len(rows):
-        table = pa.Table.from_pandas(frame_from_columns(identifiers(rows), 0, categorical=True), preserve_index=False)
+        table = table_from_columns(identifiers(rows), 0)
         empty = pa.array([], type=pa.list_(pa.int64()))
         return table.append_column('gap_ns', empty).append_column('gap_count', empty)
     order = np.lexsort(tuple(rows[:, column] for column in range(4, -1, -1)))
     ordered = rows[order]
     offsets = np.r_[0, np.flatnonzero(np.any(ordered[1:, :5] != ordered[:-1, :5], axis=1)) + 1, len(rows)]
-    table = pa.Table.from_pandas(frame_from_columns(identifiers(ordered[offsets[:-1]]), len(offsets) - 1,
-                                                   categorical=True), preserve_index=False)
+    table = table_from_columns(identifiers(ordered[offsets[:-1]]), len(offsets) - 1)
     array_offsets = pa.array(offsets, type=pa.int32())
     return table.append_column('gap_ns', pa.ListArray.from_arrays(array_offsets, pa.array(ordered[:, 5] * time_unit_ns)))        .append_column('gap_count', pa.ListArray.from_arrays(array_offsets, pa.array(ordered[:, 6])))
 
 
-from concurrent.futures import ThreadPoolExecutor
-from threading import Lock, RLock, get_ident
+from concurrent.futures import Future, ThreadPoolExecutor
+from threading import Condition, Lock, RLock, get_ident
 from time import monotonic
 
 T_MEASURES = ('relation_count', 'pair_count', 'amount_limit_profiled_relations', 'amount_limit_changed_relations',
               'amount_mid_profiled_relations', 'amount_mid_changed_relations')
 
+
+class _PartPublisher:
+    """按压缩字节限制在途文件；存储错误必须传回业务线程。"""
+    def __init__(self, workers, max_pending_bytes):
+        self.pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix='c33-publish')
+        self.condition = Condition()
+        self.limit = max(1, int(max_pending_bytes))
+        self.pending_bytes = self.peak_bytes = 0
+        self.error = None
+        self.directories = {}
+
+    def _prepare_directory(self, path):
+        with self.condition:
+            owner = path not in self.directories
+            ready = self.directories.setdefault(path, Future())
+        if owner:
+            try:
+                path.mkdir(parents=True, exist_ok=True)
+                ready.set_result(None)
+            except BaseException as error:
+                ready.set_exception(error)
+                raise
+        else:
+            ready.result()
+
+    def submit(self, path, payload):
+        size = len(payload)
+        with self.condition:
+            # 超过预算的单个完整分片独占队列，不与其他分片叠加。
+            self.condition.wait_for(lambda: self.error is not None or self.pending_bytes == 0
+                or self.pending_bytes + size <= self.limit)
+            if self.error is not None:
+                raise self.error
+            self.pending_bytes += size
+            self.peak_bytes = max(self.peak_bytes, self.pending_bytes)
+        def publish():
+            started = stamp()
+            try:
+                self._prepare_directory(path.parent)
+                path.write_bytes(memoryview(payload))
+                finished = stamp()
+                return finished[0] - started[0], finished[1] - started[1]
+            except BaseException as error:
+                with self.condition:
+                    self.error = error
+                raise
+            finally:
+                with self.condition:
+                    self.pending_bytes -= size
+                    self.condition.notify_all()
+        try:
+            return self.pool.submit(publish)
+        except BaseException:
+            with self.condition:
+                self.pending_bytes -= size
+                self.condition.notify_all()
+            raise
+
+    def close(self):
+        self.pool.shutdown(wait=True)
+
 class _C33Shard:
-    def __init__(self, root, shard_id, *, row_group_size=131072, part_bytes=64 * 1024**2):
+    def __init__(self, root, shard_id, *, row_group_size=131072, part_bytes=64 * 1024**2, publisher=None):
         self.root, self.row_group_size = Path(root), row_group_size
         self.shard_id = shard_id
         self.part_bytes = part_bytes
@@ -86,6 +159,7 @@ class _C33Shard:
         self.display_parts = defaultdict(list)
         self.timings = {}
         self.file_hashes = {}
+        self.publisher, self.publications = publisher, defaultdict(list)
 
     def record_timing(self, name, wall, cpu, rows=0):
         calls, prior_wall, prior_cpu, prior_rows = self.timings.get(name, (0, 0., 0., 0))
@@ -94,7 +168,8 @@ class _C33Shard:
     def _path(self, name, part):
         if name not in self.directories:
             self.directories[name] = self.root / f'{name}.parquet'
-            self.directories[name].mkdir(parents=True, exist_ok=True)
+            if self.publisher is None:
+                self.directories[name].mkdir(parents=True, exist_ok=True)
         directory = self.directories[name]
         return directory / f'part-{self.shard_id:05d}-{part:06d}.parquet'
 
@@ -128,7 +203,7 @@ class _C33Shard:
             self._flush(name)
         self.rows[name] += len(frame)
         started = stamp()
-        self._display(name, frame)
+        self._display(name, table if name == 'pair_recurrence' else frame)
         self.compact_displays()
         record_since(self, 'sink.display_reduction', started, len(frame))
 
@@ -164,16 +239,20 @@ class _C33Shard:
         if source.num_row_groups != len(receipts):
             raise ValueError(f'row-group count mismatch: {name}')
         for group, receipt in enumerate(receipts):
-            table = source.read_row_group(group)
+            table = source.read_row_group(group, use_threads=False)
             if len(table) != receipt['rows'] or value_digest(table) != receipt['value_sha256']:
                 raise ValueError(f'canonical value readback mismatch: {name}/{group}')
         digest = hashlib.sha256(payload).hexdigest()
         record_since(self, 'sink.parquet_value_readback', started)
         started = stamp()
         path = self._path(name, len(self.files[name]))
-        path.write_bytes(memoryview(payload))
+        if self.publisher is None:
+            path.write_bytes(memoryview(payload))
+            record_since(self, 'sink.durable_write', started)
+        else:
+            self.publications[name].append(self.publisher.submit(path, payload))
+            record_since(self, 'sink.publication_backpressure', started)
         self.file_hashes[path] = digest
-        record_since(self, 'sink.durable_write', started)
         receipts = [dict(row, part=path.name) for row in receipts]
         self.receipts[name].extend(receipts)
         self.files[name].append((path, receipts))
@@ -183,21 +262,29 @@ class _C33Shard:
             if name in self.schemas:
                 self._flush(name)
                 self._commit_part(name)
+                for future in self.publications.pop(name, []):
+                    wall, cpu = future.result()
+                    self.record_timing('sink.durable_write', wall, cpu)
                 self.closed.add(name)
 
     def _display(self, name, frame):
         if name == 'pair_recurrence':
             keys = ['mechanism', 'scale_definition', 'scale_tolerance_bps', 'time_tolerance_ms', 'side_relation', 'occurrence_count']
-            frame = frame.copy(deep=False)
+            frame = frame if isinstance(frame, pa.Table) else pa.Table.from_pandas(frame, preserve_index=False)
+            columns = {key: pc.dictionary_decode(frame[key]) if pa.types.is_dictionary(frame[key].type)
+                       else frame[key] for key in keys}
+            columns['pair_count'] = frame['pair_count']
             for coordinate in ('amount_limit', 'amount_mid'):
                 count = f'valid_anchor_{coordinate}_count'
-                profiled = frame[count].ge(2) if count in frame else pd.Series(False, index=frame.index)
-                frame[f'{coordinate}_profiled_relations'] = profiled
-                frame[f'{coordinate}_changed_relations'] = profiled & frame[f'min_anchor_{coordinate}_ratio'].ne(
-                    frame[f'max_anchor_{coordinate}_ratio']) if count in frame else False
-            self.display_parts['T'].append(frame.groupby(keys, as_index=False, observed=True).agg(
-                relation_count=('pair_count', 'size'), pair_count=('pair_count', 'sum'),
-                **{column: (column, 'sum') for column in T_MEASURES[2:]}))
+                profiled = pc.fill_null(pc.greater_equal(frame[count], 2), False) if count in frame.column_names else pa.array(np.zeros(len(frame), dtype=bool))
+                changed = pc.fill_null(pc.not_equal(frame[f'min_anchor_{coordinate}_ratio'],
+                    frame[f'max_anchor_{coordinate}_ratio']), True) if count in frame.column_names else profiled
+                columns[f'{coordinate}_profiled_relations'] = pc.cast(profiled, pa.int64())
+                columns[f'{coordinate}_changed_relations'] = pc.cast(pc.and_(profiled, changed), pa.int64())
+            reduced = pa.table(columns).group_by(keys, use_threads=False).aggregate([
+                ('pair_count', 'count', pc.CountOptions(mode='all')), ('pair_count', 'sum'),
+                *[(column, 'sum') for column in T_MEASURES[2:]]])
+            self.display_parts['T'].append(reduced.rename_columns(keys + list(T_MEASURES)).to_pandas())
         elif name == 'repeated_scale_ratios':
             keys = ['time_tolerance_ms', 'grid_offset_ms', 'scale_definition']
             self.display_parts['W'].append(frame.groupby(keys, as_index=False, observed=True).agg(
@@ -223,6 +310,8 @@ class _C33Shard:
                 table = frame if isinstance(frame, pa.Table) else pa.Table.from_pandas(frame, preserve_index=False)
                 self.schemas[name] = table.schema
                 path = self._path(name, 0)
+                if self.publisher is not None:
+                    self.publisher._prepare_directory(path.parent)
                 with pq.ParquetWriter(path, table.schema):
                     pass
                 self.file_hashes[path] = sha256(path)
@@ -243,6 +332,8 @@ class _C33Shard:
     def display_tables(self):
         result = {}
         for module, parts in self.display_parts.items():
+            if not parts:
+                continue
             frame = pd.concat(parts, ignore_index=True)
             if module == 'T':
                 keys = [name for name in frame if name not in T_MEASURES]
@@ -259,7 +350,8 @@ class _C33Shard:
 class C33TableSink:
     """Give each native producer its own bounded writer and verify every shard."""
 
-    def __init__(self, root, *, row_group_size=131072, on_progress=None, workers=16, part_bytes=64 * 1024**2):
+    def __init__(self, root, *, row_group_size=131072, on_progress=None, workers=16, part_bytes=64 * 1024**2,
+                 publication_workers=0, max_pending_bytes=512 * 1024**2):
         self.root, self.row_group_size = Path(root), row_group_size
         self.root.mkdir(parents=True, exist_ok=True)
         self.on_progress, self.last_progress = on_progress, monotonic()
@@ -270,6 +362,23 @@ class C33TableSink:
         self.verification_completed = False
         self.shards = {}
         self.rows = defaultdict(int)
+        self.publisher = _PartPublisher(publication_workers, max_pending_bytes) if publication_workers else None
+        self.progress_pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix='c33-progress') if on_progress else None
+        self.progress_future = None
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *error):
+        if self.publisher is not None:
+            self.publisher.close()
+        if self.progress_pool is not None:
+            self.progress_pool.shutdown(wait=True)
+
+    def flush_progress(self):
+        """阶段进度覆盖流式进度前，先等待前一份快照写完。"""
+        if self.progress_future is not None:
+            self.progress_future.result()
 
     @property
     def schemas(self):
@@ -284,7 +393,8 @@ class C33TableSink:
     def _current_shard(self):
         thread = get_ident()
         if thread not in self.shards:
-            self.shards[thread] = _C33Shard(self.root, len(self.shards), row_group_size=self.row_group_size, part_bytes=self.part_bytes)
+            self.shards[thread] = _C33Shard(self.root, len(self.shards), row_group_size=self.row_group_size,
+                part_bytes=self.part_bytes, publisher=self.publisher)
         return self.shards[thread]
 
     def record_timing(self, name, wall, cpu, rows=0):
@@ -318,7 +428,9 @@ class C33TableSink:
                 self.last_progress = monotonic()
         if snapshot is not None and self.progress_lock.acquire(blocking=False):
             try:
-                self.on_progress(snapshot)
+                if self.progress_future is None or self.progress_future.done():
+                    self.flush_progress()
+                    self.progress_future = self.progress_pool.submit(self.on_progress, snapshot)
             finally:
                 self.progress_lock.release()
 
@@ -343,12 +455,19 @@ class C33TableSink:
             empty_names = {name for name, owner in empty_owners.items() if owner == index}
             return shard, shard.close_and_verify(empty_names)
         result = {}
-        with ThreadPoolExecutor(max_workers=self.workers) as pool:
-            for shard, receipts in pool.map(finalize, enumerate(shards)):
-                for name, receipt in receipts.items():
-                    combined = result.setdefault(name, {'rows': 0, 'row_groups': [], 'schema': receipt['schema']})
-                    combined['rows'] += receipt['rows']
-                    combined['row_groups'].extend(receipt['row_groups'])
+        try:
+            self.flush_progress()
+            with ThreadPoolExecutor(max_workers=self.workers) as pool:
+                for shard, receipts in pool.map(finalize, enumerate(shards)):
+                    for name, receipt in receipts.items():
+                        combined = result.setdefault(name, {'rows': 0, 'row_groups': [], 'schema': receipt['schema']})
+                        combined['rows'] += receipt['rows']
+                        combined['row_groups'].extend(receipt['row_groups'])
+        finally:
+            if self.publisher is not None:
+                self.publisher.close()
+            if self.progress_pool is not None:
+                self.progress_pool.shutdown(wait=True)
         self.closed.update(result)
         self.verification_completed = True
         return result

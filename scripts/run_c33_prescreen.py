@@ -338,6 +338,7 @@ def business(args):
     started = time.monotonic()
     last_module_time = [started]
     def module_progress(name):
+        sink.flush_progress()
         stage(name, last_module_time[0])
         last_module_time[0] = time.monotonic()
         print(name, flush=True)
@@ -346,16 +347,18 @@ def business(args):
                     'stream_timings': sink.timing_snapshot()}
         write_json(root / 'progress.json', snapshot)
         write_json(root / 'performance/table-progress.json', snapshot)
-    sink = C33TableSink(root / 'tables', on_progress=table_progress, workers=args.workers)
-    tables = analyze_day(frame, config, progress=module_progress, workers=args.workers, validated_input=True, table_sink=sink,
-        reference_sink=lambda result: write_json(root / 'quality/real-reference.json', result))
-    basic_quality = tables.pop('quality')
-    sink('quality_daily', pd.DataFrame(quality))
-    sink('order_frequency', pd.concat(grids, ignore_index=True))
-    del grids
-    stage('six_modules', started, sum(sink.rows.values()))
-    started = time.monotonic()
-    receipts = sink.close_and_verify()
+    with C33TableSink(root / 'tables', on_progress=table_progress, workers=args.workers,
+                      publication_workers=min(4, args.workers)) as sink:
+        tables = analyze_day(frame, config, progress=module_progress, workers=args.workers, validated_input=True, table_sink=sink,
+            reference_sink=lambda result: write_json(root / 'quality/real-reference.json', result))
+        basic_quality = tables.pop('quality')
+        sink('quality_daily', pd.DataFrame(quality))
+        sink('order_frequency', pd.concat(grids, ignore_index=True))
+        del grids
+        sink.flush_progress()
+        stage('six_modules', started, sum(sink.rows.values()))
+        started = time.monotonic()
+        receipts = sink.close_and_verify()
     write_json(root / 'performance/stream_metrics.json', {'timings': sink.timing_snapshot(),
         'interpretation': 'inclusive timers; nested stages and concurrent wall times must not be summed as business wall time'})
     write_json(root / 'quality/table-readback.json', receipts)

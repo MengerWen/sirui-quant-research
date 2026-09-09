@@ -48,8 +48,8 @@ def _finish(value):
 def continuous_relations_compiled(frame, config=None, progress=None, prepared=None, table_sink=None, workers=1):
     from .c33_recurrence import amount_coordinates, anchor_profile_columns, STATE_CHANGE_COLUMNS
     from concurrent.futures import ThreadPoolExecutor
-    from .c33_table_sink import pack_recurrence_gaps, frame_from_columns
-    from .c33_continuous_stream import continuous_stock_stream, continuous_totals
+    from .c33_table_sink import pack_recurrence_gaps, frame_from_columns, table_from_columns
+    from .c33_continuous_stream import continuous_stock_stream, continuous_totals, continuous_scale_layout
     from .c33_analysis import continuous_relations
     from .c33_quantity_accel import _state_bins
     config = config or C33Config()
@@ -92,6 +92,7 @@ def continuous_relations_compiled(frame, config=None, progress=None, prepared=No
         eligible = np.isfinite(x) & (x > 0) & (sides != 0)
         stock_order = stock_time_order[eligible[stock_time_order]]
         stock_starts = np.searchsorted(stock_ids[stock_order], np.arange(len(stocks) + 1))
+        scale_values, scale_ranks = continuous_scale_layout(x, stock_order, stock_starts)
         def consume(keys, values, gaps):
             def relation_columns(k):
                 def labels(values, indices):
@@ -103,12 +104,13 @@ def continuous_relations_compiled(frame, config=None, progress=None, prepared=No
                     stock_a=labels(stocks, k[:, 0]), stock_b=labels(stocks, k[:, 1]), qty=-1)
             data = relation_columns(keys)
             data.update(pair_count=values[:, 0].astype(np.int64), occurrence_count=values[:, 1].astype(np.int64),
-                minute_count=np.asarray([int(v).bit_count() for v in values[:, 5]]), max_occurrence_pairs=values[:, 4].astype(np.int64),
+                minute_count=np.asarray([i.bit_count() for i in range(32)])[values[:, 5].astype(np.int64)], max_occurrence_pairs=values[:, 4].astype(np.int64),
                 mean_gap_ns=np.divide(values[:, 6], values[:, 7], out=np.full(len(values), np.nan), where=values[:, 7] > 0) * time_unit_ns,
                 min_occurrence_qty_ratio=values[:, 10], max_occurrence_qty_ratio=values[:, 11],
                 min_occurrence_scale=values[:, 12], max_occurrence_scale=values[:, 13])
             data.update(anchor_profile_columns(values[:, 14:20]))
-            table = frame_from_columns(data, len(keys), categorical=table_sink is not None)[schemas['continuous_recurrence'].columns]
+            columns = list(schemas['continuous_recurrence'].columns)
+            table = table_from_columns(data, len(keys)).select(columns) if table_sink is not None else frame_from_columns(data, len(keys))[columns]
             if table_sink is None:
                 recurrences.append(table)
             else:
@@ -124,13 +126,15 @@ def continuous_relations_compiled(frame, config=None, progress=None, prepared=No
         def reduce_partition(partition):
             totals = continuous_totals(len(times), bins.shape[1], len(bin_names))
             stream = continuous_stock_stream(times, stock_ids, qty, sides, x, bins, amounts,
-                    mechanism == 'A', stock_order, stock_starts, partition, workers, totals, time_unit_ns)
+                    mechanism == 'A', stock_order, stock_starts, partition, workers, totals,
+                    scale_values, scale_ranks, time_unit_ns)
             for keys, values, gap_rows in timed_blocks(stream, table_sink, coordinate):
                 consume(keys, values, gap_rows)
             return totals
         empty = continuous_totals(0, bins.shape[1], len(bin_names))
         list(continuous_stock_stream(times[:0], stock_ids[:0], qty[:0], sides[:0], x[:0], bins[:0], amounts[:0],
-            mechanism == 'A', stock_order[:0], stock_starts[:0], 0, 1, empty, time_unit_ns))
+            mechanism == 'A', stock_order[:0], stock_starts[:0], 0, 1, empty,
+            scale_values[:0], scale_ranks[:0], time_unit_ns))
         counts = distances = participants = states = None
         with ThreadPoolExecutor(max_workers=workers) as pool:
             for result in pool.map(reduce_partition, range(workers)):
@@ -147,7 +151,7 @@ def continuous_relations_compiled(frame, config=None, progress=None, prepared=No
                 for d, direction in enumerate(('BB', 'SS', 'BS')):
                     base = [day, mechanism, coordinate, tolerance, delta, direction]
                     c = counts[w, e, d]
-                    p = participants[w, e, d]
+                    p = np.unpackbits(participants[w, e, d], count=len(times), bitorder='little').view(np.bool_)
                     summaries.append(base + [int(c[0]), int(p.sum()), len(np.unique(stock_ids[p])), int(c[1]),
                         int(c[0] - c[1]), distances[w, e, d] / c[0] if c[0] else np.nan, *c[2:20]])
                     for kind, target in ((0, states_out), (1, tstates_out)):

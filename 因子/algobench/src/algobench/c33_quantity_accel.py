@@ -172,7 +172,7 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
     workers = max(1, min(int(workers), len(stock_labels)))
     counts = lag_counts = minutes = incidence = degree = states = None
     relation_parts, gap_parts = [], []
-    from .c33_table_sink import pack_recurrence_gaps, frame_from_columns
+    from .c33_table_sink import pack_recurrence_gaps, frame_from_columns, table_from_columns
     bit_counts = np.array([i.bit_count() for i in range(32)], dtype=np.int64)
     def identifiers(block):
         def labels(values, indices):
@@ -189,7 +189,7 @@ def summarize_quantity_pairs_compiled(orders, *, workers=1, engine='pairs', prep
         data.update(min_occurrence_qty_ratio=1., max_occurrence_qty_ratio=1.,
                     min_occurrence_scale=quantities[block[:, 0]].astype(float),
                     max_occurrence_scale=quantities[block[:, 0]].astype(float), **anchor_profile_columns(profiles))
-        relation = frame_from_columns(data, len(block), categorical=table_sink is not None)
+        relation = table_from_columns(data, len(block)) if table_sink is not None else frame_from_columns(data, len(block))
         if table_sink is None:
             data = identifiers(gaps)
             data.update(gap_ns=gaps[:, 5] * time_unit_ns, gap_count=gaps[:, 6])

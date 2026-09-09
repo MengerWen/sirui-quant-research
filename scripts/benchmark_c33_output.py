@@ -1,0 +1,79 @@
+"""用可复现的派生关系数据测量输出全链路，不读取 L2。"""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+import sys
+import tempfile
+import time
+
+REPO = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPO / '因子/algobench/src'))
+
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+from algobench.c33_table_sink import C33TableSink, frame_from_columns
+
+
+def benchmark(*, rows=262144, workers=4, root=None, publication_workers=0):
+    options = dict(workers=workers, part_bytes=4 * 1024**2)
+    if publication_workers:
+        options['publication_workers'] = publication_workers
+    sink = C33TableSink(root, **options)
+    def produce(slot):
+        n = rows // workers + int(slot < rows % workers)
+        rng = np.random.default_rng(20260909 + slot)
+        for start in range(0, n, 65536):
+            size = min(65536, n - start)
+            occurrence = rng.integers(1, 256, size=size)
+            frame = frame_from_columns(dict(date='2026-04-01', mechanism='Q', scale_definition='qty',
+                scale_tolerance_bps=0, time_tolerance_ms=rng.choice([20, 100, 1000], size),
+                side_relation=pd.Categorical.from_codes(rng.integers(0, 3, size), ['BB', 'SS', 'BS']),
+                stock_a=rng.integers(0, 2886, size), stock_b=rng.integers(0, 2886, size),
+                qty=100, pair_count=occurrence * 3, occurrence_count=occurrence,
+                minute_count=5, max_occurrence_pairs=3, mean_gap_ns=10000000.,
+                min_occurrence_qty_ratio=1., max_occurrence_qty_ratio=1.,
+                min_occurrence_scale=100., max_occurrence_scale=100.,
+                valid_anchor_amount_limit_count=occurrence, valid_anchor_amount_mid_count=occurrence,
+                min_anchor_amount_limit_ratio=1., max_anchor_amount_limit_ratio=1.1,
+                min_anchor_amount_mid_ratio=1., max_anchor_amount_mid_ratio=1.1), size, categorical=True)
+            sink('pair_recurrence', frame)
+            offsets = pa.array(np.arange(size + 1) * 8, type=pa.int32())
+            sink('recurrence_gaps', pa.table(dict(relation_id=np.arange(start, start + size) + slot * rows,
+                gap_ns=pa.ListArray.from_arrays(offsets, pa.array(rng.integers(1, 100, size * 8) * 10000000)),
+                gap_count=pa.ListArray.from_arrays(offsets, pa.array(rng.integers(1, 10, size * 8))))))
+    started, cpu = time.perf_counter(), time.process_time()
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        list(pool.map(produce, range(workers)))
+    sink('repeated_scale_ratios', pd.DataFrame(dict(time_tolerance_ms=[20], grid_offset_ms=[0],
+        scale_definition=['qty'], observation_count=[1], prior_count=[0], relative_change_from_prior=[np.nan])))
+    receipts = sink.close_and_verify()
+    displays = sink.display_tables()
+    wall, cpu = time.perf_counter() - started, time.process_time() - cpu
+    assert receipts['pair_recurrence']['rows'] == rows
+    assert receipts['recurrence_gaps']['rows'] == rows
+    assert displays['T'].relation_count.sum() == rows
+    return dict(rows=rows, workers=workers, publication_workers=publication_workers,
+        wall_seconds=wall, process_cpu_seconds=cpu,
+        effective_cores=cpu / wall, bytes=sum(p.stat().st_size for p in sink.verified_file_hashes),
+        timings=sink.timing_snapshot())
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--rows', type=int, default=262144)
+    parser.add_argument('--workers', type=int, default=4)
+    parser.add_argument('--publication-workers', type=int, default=0)
+    parser.add_argument('--output-json', type=Path)
+    parser.add_argument('--temporary-root', type=Path)
+    args = parser.parse_args()
+    with tempfile.TemporaryDirectory(prefix='c33-output-probe-', dir=args.temporary_root) as root:
+        result = benchmark(rows=args.rows, workers=args.workers, root=root, publication_workers=args.publication_workers)
+    payload = json.dumps(result, indent=2)
+    if args.output_json:
+        args.output_json.parent.mkdir(parents=True, exist_ok=True)
+        args.output_json.write_text(payload + '\n', encoding='utf-8')
+    print(payload)
