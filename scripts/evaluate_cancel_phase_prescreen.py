@@ -126,17 +126,18 @@ def evaluate_day(factors, markets, labels, *, minimum=30):
 
 def summarize_uncertainty(points, draws, *, estimable):
     """同一描述符的所有复制均有效的股票组成共同名次样本。"""
-    draws=np.asarray(draws,float).copy()
-    draws[~np.asarray(estimable,bool)]=np.nan
+    draws=np.asarray(draws,float)
     nstocks,repeats,nfeatures=draws.shape
+    feature_draws=np.ascontiguousarray(draws.transpose(2,0,1))
+    feature_draws[:,~np.asarray(estimable,bool)]=np.nan
     rows=[]
     for j,name in enumerate(descriptor_names()):
-        x=draws[:,:,j]; point=points[:,j]
+        x=feature_draws[j]; point=points[:,j]
         common=np.isfinite(point)&np.isfinite(x).all(axis=1)
         ranks=np.full_like(x,np.nan)
         baseline=np.full(nstocks,np.nan)
         if common.any():
-            ranks[common]=(rankdata(x[common],axis=0,method='average')-.5)/common.sum()
+            ranks[common]=(rankdata(np.ascontiguousarray(x[common].T),axis=1,method='average').T-.5)/common.sum()
             baseline[common]=(rankdata(point[common])-.5)/common.sum()
         bounds=row_quantiles(x)
         rbounds=row_quantiles(ranks)

@@ -153,27 +153,6 @@ def materialize_day(results,labels,output,c,stage_sink=None):
         stage_start=now
     names=descriptor_names();factors=[];markets=[];blocks=[];peaks=[];uncertainty=[]
     codes=np.array([r['code'] for r in results]);day=results[0]['date']
-    for r in results:
-        key=dict(date=day,code=r['code'])
-        markets.append({**key,**r['market'],'source_status':r['status'],'quote_mid_grid':r['quote_mid'].tolist(),'quote_valid_grid':r['quote_valid'].tolist()})
-        for direction in DIRECTIONS:
-            side=[0,1] if direction=='total' else [0 if direction=='buy' else 1]
-            norders=int(r['blocks'][10]['count'][side].sum());hist=r['histograms'][direction]
-            n=int(hist.sum());counts=r['blocks'][10]['self_count'][side].sum()
-            factors.append({**key,'direction':direction,**dict(zip(names,r['point'][direction])),
-                'eligible_orders':norders,'cancel_events':n,'n_eff':n*n/counts if counts else np.nan,
-                'cancel_orders':int(r['blocks'][10]['cancelled_orders'][side].sum()),'age_histogram':hist.tolist(),
-                'event_pair_weight':n*(n-1),'cross_order_pair_weight':n*n-int(counts),
-                'source_status':r['status'],'support_layer':'n<20' if n<20 else '20<=n<100' if n<100 else 'n>=100',
-                'last10s_order_fraction':r['time_comparison'][direction,'last10s']['eligible_orders']/norders if norders else np.nan})
-    factor_frame=pd.DataFrame(factors);market_frame=pd.DataFrame(markets)
-    factor_frame.to_parquet(output/'factor_diagnostics.parquet',index=False)
-    market_frame.to_parquet(output/'market_states.parquet',index=False)
-    mark('point_and_market_tables')
-    write_blocks(results,output/'age_block_statistics.parquet')
-    mark('block_statistics_table')
-    peak_frame(results).to_parquet(output/'peak_statistics.parquet',index=False)
-    mark('peak_statistics_table')
     def reduce_uncertainty(task):
         direction,seconds=task
         points=np.stack([r['point'][direction] for r in results])
@@ -187,18 +166,52 @@ def materialize_day(results,labels,output,c,stage_sink=None):
         table['singleton_strata_count']=np.array([len(s['singleton_blocks']) for s in support])[indices]
         return table
     tasks=[(direction,seconds) for direction in DIRECTIONS for seconds in c['block_seconds']]
-    with ThreadPoolExecutor(max_workers=9) as pool:
-        uncertainty=list(pool.map(reduce_uncertainty,tasks))
-    uncertainty=pd.concat(uncertainty,ignore_index=True)
-    uncertainty.to_parquet(output/'uncertainty.parquet',index=False)
-    mark('uncertainty_reduction_and_write')
-    return_diag=evaluate_day(factor_frame,market_frame.drop(columns=['quote_mid_grid','quote_valid_grid']),labels,minimum=c['minimum_cell_count'])
-    return_diag.to_parquet(output/'return_diagnostics.parquet',index=False)
-    labels.to_parquet(output/'evaluation_labels.parquet',index=False)
+    def timed(function,*args,**kwargs):
+        started=time.perf_counter();value=function(*args,**kwargs)
+        return value,time.perf_counter()-started
+    def collect(future,name):
+        value,seconds=future.result()
+        if stage_sink is not None:stage_sink(name,seconds)
+        return value
+    def peaks_to_disk():peak_frame(results).to_parquet(output/'peak_statistics.parquet',index=False)
+    with ThreadPoolExecutor(max_workers=12) as pool:
+        uncertainty_futures=[pool.submit(timed,reduce_uncertainty,task) for task in tasks]
+        blocks_future=pool.submit(timed,write_blocks,results,output/'age_block_statistics.parquet')
+        peaks_future=pool.submit(timed,peaks_to_disk)
+        for r in results:
+            key=dict(date=day,code=r['code'])
+            markets.append({**key,**r['market'],'source_status':r['status'],'quote_mid_grid':r['quote_mid'].tolist(),'quote_valid_grid':r['quote_valid'].tolist()})
+            for direction in DIRECTIONS:
+                side=[0,1] if direction=='total' else [0 if direction=='buy' else 1]
+                norders=int(r['blocks'][10]['count'][side].sum());hist=r['histograms'][direction]
+                n=int(hist.sum());counts=r['blocks'][10]['self_count'][side].sum()
+                factors.append({**key,'direction':direction,**dict(zip(names,r['point'][direction])),
+                    'eligible_orders':norders,'cancel_events':n,'n_eff':n*n/counts if counts else np.nan,
+                    'cancel_orders':int(r['blocks'][10]['cancelled_orders'][side].sum()),'age_histogram':hist.tolist(),
+                    'event_pair_weight':n*(n-1),'cross_order_pair_weight':n*n-int(counts),
+                    'source_status':r['status'],'support_layer':'n<20' if n<20 else '20<=n<100' if n<100 else 'n>=100',
+                    'last10s_order_fraction':r['time_comparison'][direction,'last10s']['eligible_orders']/norders if norders else np.nan})
+        factor_frame=pd.DataFrame(factors);market_frame=pd.DataFrame(markets)
+        def return_tables():
+            table=evaluate_day(factor_frame,market_frame.drop(columns=['quote_mid_grid','quote_valid_grid']),labels,minimum=c['minimum_cell_count'])
+            table.to_parquet(output/'return_diagnostics.parquet',index=False)
+            labels.to_parquet(output/'evaluation_labels.parquet',index=False)
+            return table
+        return_future=pool.submit(timed,return_tables)
+        factor_frame.to_parquet(output/'factor_diagnostics.parquet',index=False)
+        market_frame.to_parquet(output/'market_states.parquet',index=False)
+        mark('point_and_market_tables')
+        uncertainty=[collect(future,f'uncertainty_task_{i}') for i,future in enumerate(uncertainty_futures)]
+        uncertainty=pd.concat(uncertainty,ignore_index=True)
+        write_start=time.perf_counter()
+        uncertainty.to_parquet(output/'uncertainty.parquet',index=False)
+        if stage_sink is not None:stage_sink('uncertainty_write',time.perf_counter()-write_start)
+        collect(blocks_future,'block_statistics_table');collect(peaks_future,'peak_statistics_table')
+        return_diag=collect(return_future,'return_diagnostics_and_write')
     write_json(output/'model_protocol.json',dict(models=c['history_models'],train_test_splits=c['model_date_splits'],
         shape_knots=c['model_shape_knots'],single_day_status='interface_verified_without_fitting',
         interpretation='historical diagnostic; not untouched out-of-sample evidence'))
-    mark('return_diagnostics_and_write')
+    stage_start=time.perf_counter()
     render_daily_evidence(results,factor_frame,uncertainty,output)
     mark('plots_correlations_support')
     return factor_frame,market_frame,return_diag
@@ -304,6 +317,8 @@ def business_day(args,c,identity):
     from build_open5m_intraday_labels import validate_label,load_spec
     from contextlib import closing
     import psutil
+    import pyarrow as pa
+    pa.set_cpu_count(1);pa.set_io_thread_count(1)
     root=args.output.parent
     for k,v in identity['files'].items():
         if file_hash(k)!=v: raise ValueError('audited source changed: '+k)
@@ -401,7 +416,7 @@ def business_day(args,c,identity):
         numba_cache=os.environ.get('NUMBA_CACHE_DIR'),cache_state='fresh business process; OS/database cache not flushed; existing Numba cache disclosed by launcher',
         shared_sample_workspace=sample_store,shared_sample_shape=[len(codes),3,3,128,len(descriptor_names())],
         shared_sample_status='owned temporary workspace; persisted block statistics permit deterministic reconstruction',
-        source_prefetch_capacity=c['queue'],worker_start_method=context.get_start_method(),daily_reduction_threads=9,
+        source_prefetch_capacity=c['queue'],worker_start_method=context.get_start_method(),daily_reduction_threads=12,
         progress_hot_path=str(args.progress_hot_path),scratch=str(args.scratch),reference_codes=selected,history_authorized=args.mode=='history'))
 
 

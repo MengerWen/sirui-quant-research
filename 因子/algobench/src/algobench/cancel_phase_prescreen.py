@@ -117,6 +117,9 @@ def bank_from_histograms(hist, total_orders, order_square, order_power):
         pp = abs(pooled) ** 2
         cycle_power = (abs(cs) ** 2).sum(axis=1)
         cycle_count = cp.sum(axis=-1)
+        a, b = cp[:, ::2].sum(axis=1), cp[:, 1::2].sum(axis=1)
+        pa, pb = ratio(a, a.sum(axis=-1)[:, None]), ratio(b, b.sum(axis=-1)[:, None])
+        spa, spb = np.fft.rfft(pa, axis=-1), np.fft.rfft(pb, axis=-1)
         for name, weight, normalizer in (('heat_20ms', kernel.heat20, kernel.g20),
                                          ('heat_50ms', kernel.heat50, kernel.g50),
                                          ('sharp_20_50ms', kernel.sharp, kernel.gsharp)):
@@ -136,13 +139,11 @@ def bank_from_histograms(hist, total_orders, order_square, order_power):
             attention[n < 2] = np.nan
             values[('cph04', period, name)] = attention
             values[('cph05', period, name)] = other
-            a, b = cp[:, ::2].sum(axis=1), cp[:, 1::2].sum(axis=1)
-            pa, pb = ratio(a, a.sum(axis=-1)[:, None]), ratio(b, b.sum(axis=-1)[:, None])
-            def smooth(prob):
-                spectrum = np.fft.rfft(prob, axis=-1)
+            def smooth(source):
+                spectrum = source.copy()
                 spectrum[:, 1:] *= weight
                 return np.fft.irfft(spectrum, n=kernel.bins, axis=-1) - 1 / kernel.bins
-            ra, rb = smooth(pa), smooth(pb)
+            ra, rb = smooth(spa), smooth(spb)
             values[('cph03', period, name)] = .25 * (np.sum(np.sign(ra) * rb, axis=1) + np.sum(np.sign(rb) * ra, axis=1))
     result = np.column_stack([values[(s.family_id[:5], s.period_ms, s.kernel)] for s in expand_cancel_phase_specs()])
     result[n == 0] = np.nan
@@ -249,11 +250,15 @@ def time_descriptors(block_hist, layout, weights):
 
 def measure_orders(orders, *, code, repeats=128, seed=20260909):
     blocks, samples, point, histograms, time_comparison, support = {}, {}, {}, {}, {}, {}
+    batches=[]
+    def append_batch(key,h,n,sq,power):
+        batches.append((key,np.atleast_2d(h),np.atleast_1d(n),np.atleast_1d(sq),
+                        {p:np.atleast_2d(v) for p,v in power.items()}))
     for seconds in (5, 10, 20):
         block = compact_blocks(orders, seconds)
         weights, singleton = draw_weights(code, seconds, repeats=repeats, seed=seed)
         # IEEE float64 对该范围内的非负整数加权计数精确，矩阵运算可使用 BLAS。
-        if len(orders.event_order)*len(weights[0])>=2**53 or len(orders.submit_ms)*len(weights[0])>=2**26:
+        if len(orders.event_order)*len(weights[0])>=2**26 or len(orders.submit_ms)*len(weights[0])>=2**26:
             raise ValueError('weighted count exceeds exact numeric representation')
         weights=weights.astype(np.float64)
         blocks[seconds] = block
@@ -264,9 +269,9 @@ def measure_orders(orders, *, code, repeats=128, seed=20260909):
             square = block['self_count'][selected].sum(axis=0)
             power = {p: v[selected].sum(axis=0) for p, v in block['self_power'].items()}
             boot_h = weights @ h.astype(np.float64)
-            samples[(seconds, direction)] = descriptors(boot_h, weights @ count,
-                weights @ square, {p: weights @ v for p, v in power.items()})
-            samples[(seconds,direction)][:,-6:]=time_descriptors(h,block['layout'],weights)
+            append_batch(('samples',seconds,direction),boot_h,weights@count,weights@square,
+                         {p:weights@v for p,v in power.items()})
+            samples[(seconds,direction)]=time_descriptors(h,block['layout'],weights)
             variable = np.ones(len(count), dtype=bool); variable[singleton] = False
             support[(seconds, direction)] = dict(active_blocks=int(np.count_nonzero(count)),
                 cancel_blocks=int(np.count_nonzero(h.sum(axis=1))), singleton_blocks=singleton,
@@ -274,17 +279,26 @@ def measure_orders(orders, *, code, repeats=128, seed=20260909):
                 interpretation='conditional_block_uncertainty; singleton strata fixed; cross-stock clock shocks not covered')
             if seconds != 10: continue
             total = h.sum(axis=0)
-            point[direction] = descriptors(total[None, :], np.asarray([count.sum()]),
-                np.asarray([square.sum()]), {p: v.sum(axis=0)[None, :] for p, v in power.items()})[0]
-            point[direction][-6:]=time_descriptors(h,block['layout'],np.ones((1,len(count)),dtype=np.int64))[0]
+            append_batch(('point',direction),total,count.sum(),square.sum(),{p:v.sum(axis=0) for p,v in power.items()})
+            point[direction]=time_descriptors(h,block['layout'],np.ones((1,len(count)),dtype=np.int64))[0]
             histograms[direction] = total
             for layer, name in ((0, 'early'), (1, 'late'), (2, 'last10s')):
                 mask = block['layout'][:, 2] == layer
                 th = h[mask].sum(axis=0)
-                time_comparison[(direction, name)] = dict(histogram=th,
-                    eligible_orders=int(count[mask].sum()), cancel_events=int(th.sum()),
-                    descriptors=descriptors(th[None, :], np.asarray([count[mask].sum()]),
-                        np.asarray([square[mask].sum()]), {p:v[mask].sum(axis=0)[None, :] for p,v in power.items()})[0])
+                time_comparison[(direction,name)]=dict(histogram=th,eligible_orders=int(count[mask].sum()),cancel_events=int(th.sum()))
+                append_batch(('time',direction,name),th,count[mask].sum(),square[mask].sum(),
+                             {p:v[mask].sum(axis=0) for p,v in power.items()})
+    values=descriptors(np.concatenate([b[1] for b in batches]),np.concatenate([b[2] for b in batches]),
+                       np.concatenate([b[3] for b in batches]),
+                       {p:np.concatenate([b[4][p] for b in batches]) for p in (500,1000)})
+    offset=0
+    for key,h,_,_,_ in batches:
+        v=values[offset:offset+len(h)].copy();offset+=len(h)
+        if key[0]=='samples':
+            v[:,-6:]=samples[key[1:]];samples[key[1:]]=v
+        elif key[0]=='point':
+            v[0,-6:]=point[key[1]];point[key[1]]=v[0]
+        else:time_comparison[key[1:]]['descriptors']=v[0]
     return dict(blocks=blocks, samples=samples, point=point, histograms=histograms,
                 time_comparison=time_comparison, support=support)
 
