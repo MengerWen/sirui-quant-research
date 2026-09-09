@@ -25,11 +25,13 @@ def file_hash(path):
     with Path(path).open('rb') as f: return hashlib.file_digest(f,'sha256').hexdigest()
 
 
-def write_json(path,data):
+def write_json(path,data,*,atomic=True):
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
-    temp=path.with_name(path.name+'.tmp')
-    temp.write_text(json.dumps(data,ensure_ascii=False,indent=2,allow_nan=False)+'\n',encoding='utf-8')
-    os.replace(temp,path)
+    content=json.dumps(data,ensure_ascii=False,indent=2,allow_nan=False)+'\n'
+    if atomic:
+        temp=path.with_name(path.name+'.tmp');temp.write_text(content,encoding='utf-8');os.replace(temp,path)
+    else:
+        with path.open('x',encoding='utf-8') as stream:stream.write(content)
 
 
 def load_contract(path):
@@ -51,25 +53,31 @@ def source_roots(c,day):
     return {'total':base/'panel/days'/day,'buy':bs/'buy/panel/days'/day,'sell':bs/'sell/panel/days'/day}
 
 
-def audit_inputs(c,day):
+def audit_inputs(c,day,global_identity=None):
     from run_open5m_cancel_phase_panel import validate_day,digest,validate_dates
     from build_open5m_intraday_labels import validate_label,load_spec
     base,bs=Path(c['source_total']),Path(c['source_directions'])
     identities={}
-    for name,root in (('total',base),('directions',bs)):
-        seal=read_json(root/'RUN_SEAL.json')
-        if seal['status']!='sealed' or seal['revision']!=c['source_'+name+'_revision']: raise ValueError('source seal/revision mismatch')
-        if name=='total':
-            if file_hash(root/'CANCEL_PHASE_2024_2026Q2_RESULT.json')!=seal['result_sha256']: raise ValueError('total result seal mismatch')
-        else:
-            for relative,expected in seal['files'].items():
-                if file_hash(root/relative)!=expected: raise ValueError('direction seal component mismatch')
-        identities[name+'_seal_sha256']=file_hash(root/'RUN_SEAL.json')
-    run=read_json(base/'panel/run_manifest.json')
-    days=validate_dates(run['dates'],full_history=True)
-    if digest(list(days))!=c['dates_hash'] or run['dates_hash']!=c['dates_hash']: raise ValueError('calendar hash mismatch')
-    if [sum(d.startswith(str(y)) for d in days) for y in (2024,2025,2026)]!=c['history_year_counts']: raise ValueError('calendar year inventory mismatch')
-    if not all(f'2026-03-{d}' in days for d in range(23,28)): raise ValueError('March dates absent')
+    if global_identity is None:
+        for name,root in (('total',base),('directions',bs)):
+            seal=read_json(root/'RUN_SEAL.json')
+            if seal['status']!='sealed' or seal['revision']!=c['source_'+name+'_revision']: raise ValueError('source seal/revision mismatch')
+            if name=='total':
+                if file_hash(root/'CANCEL_PHASE_2024_2026Q2_RESULT.json')!=seal['result_sha256']: raise ValueError('total result seal mismatch')
+            else:
+                for relative,expected in seal['files'].items():
+                    if file_hash(root/relative)!=expected: raise ValueError('direction seal component mismatch')
+            identities[name+'_seal_sha256']=file_hash(root/'RUN_SEAL.json')
+        run=read_json(base/'panel/run_manifest.json')
+        days=validate_dates(run['dates'],full_history=True)
+        if digest(list(days))!=c['dates_hash'] or run['dates_hash']!=c['dates_hash']: raise ValueError('calendar hash mismatch')
+        if [sum(d.startswith(str(y)) for d in days) for y in (2024,2025,2026)]!=c['history_year_counts']: raise ValueError('calendar year inventory mismatch')
+        if not all(f'2026-03-{d}' in days for d in range(23,28)): raise ValueError('March dates absent')
+    else:
+        if global_identity['contract_hash']!=c['contract_hash'] or global_identity['dates_hash']!=c['dates_hash']:raise ValueError('global audit mismatch')
+        days=global_identity['dates']
+        identities={k:global_identity[k] for k in ('total_seal_sha256','directions_seal_sha256')}
+    if day not in days:raise ValueError('date outside audited history')
     manifests={direction:validate_day(path) for direction,path in source_roots(c,day).items()}
     total=manifests['total']['identity']
     for direction,m in manifests.items():
@@ -111,12 +119,17 @@ def compute_stock(frame,day,code,sample_store=None,sample_index=None):
     from algobench.cancel_phase_prescreen_market import market_states,attach_numeric_events
     start=time.perf_counter();cpu=time.process_time();stages={}
     if len(frame):
-        ts=pd.to_datetime(frame.ts).astype('datetime64[ns]')
+        ts=frame.ts if frame.ts.dtype==np.dtype('datetime64[ns]') else pd.to_datetime(frame.ts).astype('datetime64[ns]')
         if ts.isna().any() or not (ts.ge(pd.Timestamp(day)) & ts.lt(pd.Timestamp(day)+pd.Timedelta(days=1))).all() or not frame.code.eq(code).all(): raise ValueError('stock/day identity mismatch')
-        frame=frame.loc[ts.lt(pd.Timestamp(day+' 09:35:00'))].copy()
+        before=ts.lt(pd.Timestamp(day+' 09:35:00'))
+        frame=frame.copy(deep=False) if before.all() else frame.loc[before].copy()
         frame['ts']=ts.loc[frame.index]
     canonical=attach_numeric_events(canonicalize_phase_events(frame,day=day))
-    if canonical.frame.duplicated(['channel_no','seq']).any(): raise ValueError('duplicate source event sequence')
+    if canonical.frame.channel_no.nunique()==1:
+        sequence=canonical.frame.seq.to_numpy()
+        duplicate=np.any(sequence[1:]==sequence[:-1])
+    else:duplicate=canonical.frame.duplicated(['channel_no','seq']).any()
+    if duplicate:raise ValueError('duplicate source event sequence')
     windows=split_event_windows(canonical)
     t=time.perf_counter();stages['normalize']=t-start
     orders=clean_order_arrays(canonical,day=day)
@@ -232,7 +245,8 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
         collect(blocks_future,'block_statistics_table');collect(peaks_future,'peak_statistics_table')
         return_diag=collect(return_future,'return_diagnostics_and_write')
     write_json(output/'model_protocol.json',dict(models=c['history_models'],train_test_splits=c['model_date_splits'],
-        shape_knots=c['model_shape_knots'],single_day_status='interface_verified_without_fitting',
+        shape_knots=c['model_shape_knots'],x_columns=[*c['controls'],'selected_direction_state'],
+        direction_states=['return_5m','volume_imbalance'],target=c['label'],single_day_status='interface_verified_without_fitting',
         interpretation='historical diagnostic; not untouched out-of-sample evidence'))
     return factor_frame,market_frame,return_diag
 
@@ -242,9 +256,10 @@ def render_daily_evidence(results,factors,uncertainty,output):
     import pandas as pd
     from algobench.cancel_phase_prescreen import DIRECTIONS,descriptor_names
     from algobench.cancel_phase_prescreen_output import persist_parquet
+    from evaluate_cancel_phase_prescreen import pairwise_spearman
     correlations=[]
     for direction,part in factors.groupby('direction',sort=False):
-        matrix=part[list(descriptor_names())].corr(method='spearman',min_periods=30)
+        matrix=pairwise_spearman(part[list(descriptor_names())],minimum=30)
         flat=matrix.rename_axis('descriptor').reset_index().melt(id_vars='descriptor',var_name='reference',value_name='spearman')
         flat['direction']=direction;correlations.append(flat)
     persist_parquet(pd.concat(correlations,ignore_index=True),output/'descriptor_correlations.parquet')
@@ -427,17 +442,20 @@ def business_day(args,c,identity):
         heaviest_stocks=sorted([dict(code=r['code'],events=r['raw_events'],wall_seconds=r['worker_wall'],cpu_seconds=r['worker_cpu'],stages=r['stages']) for r in results],key=lambda r:r['wall_seconds'],reverse=True)[:20],
         parent_rss_bytes=psutil.Process().memory_info().rss,reference_codes=selected,
         sections=['query_parse','normalization_shared_state','age_peak_statistics','bootstrap','parallel_tail','representation_IPC','IO_progress','validation_summary','resources'])
-    write_json(root/'profile.json',profile)
-    write_json(root/'correctness.json',{**correct,'independent_reference_passed':False,'independent_reference_status':'pending'})
+    finalization_started=time.perf_counter()
+    write_json(root/'correctness.json',{**correct,'independent_reference_passed':False,'independent_reference_status':'pending'},atomic=False)
     label_valid=int(labels[c['label']].notna().sum())
     summary=(f'# {args.date} 机械撤单单日预检\n\n股票 {len(codes)} 只，因子 72 列，有效标签 {label_valid} 只。\n\n'
         '结果包括固定锚点、年龄结构、提交时段、三种块长各 128 次重采样、因果盘口状态和条件收益表。'
         '抽样区间描述股票内的条件测量误差；共同市场时钟冲击未被完整覆盖。单日结果不支持跨年稳定性判断。\n\n'
         '当前等待独立参考、guard 终态及 30 秒验收。全历史未经人工批准。\n')
     args.output.mkdir(exist_ok=True);(args.output/'summary.md').write_text(summary,encoding='utf-8')
-    components={str(p.relative_to(day_root)):file_hash(p) for p in day_root.rglob('*') if p.is_file()}
+    from algobench.cancel_phase_prescreen_output import WRITTEN_HASHES
+    hash_started=time.perf_counter()
+    components={str(p.relative_to(day_root)):(WRITTEN_HASHES[str(p)] if str(p) in WRITTEN_HASHES else file_hash(p)) for p in day_root.rglob('*') if p.is_file()}
+    profile['completion_inventory_seconds']=time.perf_counter()-hash_started
     write_json(day_root/'completion.json',dict(status='complete',date=args.date,codes=codes,contract_hash=c['contract_hash'],files=components,
-        factor_rows=len(factors),market_rows=len(markets),return_diagnostic_rows=len(diagnostics),history_authorized=args.mode=='history'))
+        factor_rows=len(factors),market_rows=len(markets),return_diagnostic_rows=len(diagnostics),history_authorized=args.mode=='history'),atomic=False)
     progress('business_complete')
     write_json(root/'run_manifest.json',dict(business_complete=True,revision=args.expected_revision,contract=c,input_identity=identity,
         status_counts={s:sum(r['status']==s for r in results) for s in sorted({r['status'] for r in results})},
@@ -445,7 +463,9 @@ def business_day(args,c,identity):
         shared_sample_workspace=sample_store,shared_sample_shape=[len(codes),3,3,128,len(descriptor_names())],
         shared_sample_status='owned temporary workspace; persisted block statistics permit deterministic reconstruction',
         source_prefetch_capacity=c['queue'],worker_start_method=context.get_start_method(),daily_reduction_threads=12,
-        progress_hot_path=str(args.progress_hot_path),scratch=str(args.scratch),reference_codes=selected,history_authorized=args.mode=='history'))
+        progress_hot_path=str(args.progress_hot_path),scratch=str(args.scratch),reference_codes=selected,history_authorized=args.mode=='history'),atomic=False)
+    profile['finalization_before_profile_seconds']=time.perf_counter()-finalization_started
+    write_json(root/'profile.json',profile,atomic=False)
 
 
 def main():
@@ -456,6 +476,7 @@ def main():
     p.add_argument('--scratch',type=Path,required=True);p.add_argument('--progress-hot-path',type=Path,required=True)
     p.add_argument('--input-audit',type=Path,required=True);p.add_argument('--approval',type=Path)
     p.add_argument('--audit-only',action='store_true');p.add_argument('--business',action='store_true')
+    p.add_argument('--history-day',action='store_true')
     args=p.parse_args()
     if args.audit_only:
         c=load_contract(args.config);write_json(args.input_audit,audit_inputs(c,args.date));return 0
@@ -480,8 +501,13 @@ def main():
     if subprocess.check_output(['git','status','--porcelain=v1'],cwd=ROOT,text=True).strip(): raise ValueError('business checkout must be clean')
     if args.mode=='history':
         approval=validate_approval(c,args.approval,args.expected_revision)
-        if str(args.output.parent.resolve())!=approval['output_root']: raise ValueError('approved result location mismatch')
-        run_history(args,c)
+        approved_root=args.output.parents[3] if args.history_day else args.output.parent
+        if str(approved_root.resolve())!=approval['output_root']: raise ValueError('approved result location mismatch')
+        if args.history_day:
+            identity=read_json(args.input_audit)
+            if args.date not in identity['dates']:raise ValueError('unapproved history date')
+            business_day(args,c,identity)
+        else:run_history(args,c)
     else:
         if args.date!=c['benchmark_date']: raise ValueError('single-day date differs from frozen benchmark')
         business_day(args,c,read_json(args.input_audit))
@@ -489,21 +515,70 @@ def main():
 
 
 def run_history(args,c):
-    from copy import copy
     import pandas as pd
     from evaluate_cancel_phase_prescreen import summarize_history
+    from cancel_phase_prescreen_history import diagnostic_models,model_period_summary
+    from algobench.cancel_phase_prescreen_output import persist_parquet
     base=read_json(args.input_audit)
-    daily=[]
+    if len(base['dates'])!=c['history_days'] or base['dates_hash']!=c['dates_hash']:raise ValueError('history calendar mismatch')
+    args.output.mkdir(parents=True,exist_ok=False)
+    daily=[];factors=[];markets=[];labels=[];inventory=[]
     for day in base['dates']:
-        current=copy(args);current.date=day
-        # 每日新业务进程沿用相同日级内核；历史汇总不计入单日性能。
-        current.output=args.output/'runs'/day/'output'
-        current.output.parent.mkdir(parents=True)
-        identity=audit_inputs(c,day)
-        business_day(current,c,identity)
-        daily.append(pd.read_parquet(current.output/('day='+day)/'return_diagnostics.parquet'))
-    summary=summarize_history(pd.concat(daily,ignore_index=True))
-    summary.to_parquet(args.output/'period_summary.parquet',index=False)
+        day_run=args.output/'runs'/day;day_run.mkdir(parents=True)
+        hot=args.progress_hot_path.parent/'days'/day;hot.mkdir(parents=True,exist_ok=False)
+        scratch=args.scratch/day;scratch.mkdir(parents=True,exist_ok=False)
+        identity=audit_inputs(c,day,global_identity=base)
+        audit=day_run/'input_identities.json';write_json(audit,identity)
+        command=[sys.executable,str(Path(__file__).resolve()),'--mode','history','--history-day',
+            '--date',day,'--config',str(args.config),'--expected-revision',args.expected_revision,
+            '--output',str(day_run/'output'),'--scratch',str(scratch),'--progress-hot-path',str(hot/'progress.json'),
+            '--input-audit',str(audit),'--approval',str(args.approval)]
+        last=None
+        with (day_run/'business.log').open('wb') as log:
+            child=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT)
+            try:
+                while child.poll() is None:
+                    try:child.wait(timeout=5)
+                    except subprocess.TimeoutExpired:pass
+                    if (hot/'progress.json').exists():
+                        progress=read_json(hot/'progress.json')
+                        if progress!=last:
+                            write_json(args.progress_hot_path,{**progress,'completed_days':len(inventory)});last=progress
+            except BaseException:
+                child.terminate();child.wait(timeout=30);raise
+        if child.returncode:raise RuntimeError(f'history business failed on {day}; evidence retained at {day_run}')
+        day_root=day_run/'output'/('day='+day)
+        completion=read_json(day_root/'completion.json')
+        if completion['date']!=day or completion['codes']!=identity['codes'] or completion['contract_hash']!=c['contract_hash']:raise ValueError('history completion identity mismatch')
+        for relative,digest in completion['files'].items():
+            if file_hash(day_root/relative)!=digest:raise ValueError('history completion file mismatch')
+        if not read_json(day_run/'correctness.json')['passed']:raise ValueError('historical business invariants failed')
+        daily.append(pd.read_parquet(day_root/'return_diagnostics.parquet'))
+        factors.append(pd.read_parquet(day_root/'factor_diagnostics.parquet').drop(columns=['age_histogram']))
+        markets.append(pd.read_parquet(day_root/'market_states.parquet').drop(columns=['quote_mid_grid','quote_valid_grid']))
+        labels.append(pd.read_parquet(day_root/'evaluation_labels.parquet'))
+        inventory.append(dict(date=day,run_root=str(day_run),stocks=len(identity['codes']),
+                              full_day_wall_seconds=read_json(day_run/'timing.json')['full_day_wall_seconds']))
+        write_json(args.output/'completed_days.json',inventory)
+        # 仅释放本轮新建、已完成持久核验的共享数组，日志和日包继续保留。
+        shared=hot/'bootstrap.npy'
+        if shared.resolve().parent!=hot.resolve():raise ValueError('shared workspace ownership mismatch')
+        if shared.exists():shared.unlink()
+    started=time.perf_counter()
+    joined_daily=pd.concat(daily,ignore_index=True)
+    persist_parquet(joined_daily,args.output/'daily_return_diagnostics.parquet')
+    persist_parquet(summarize_history(joined_daily),args.output/'period_summary.parquet')
+    model_daily,fits=diagnostic_models(pd.concat(factors,ignore_index=True),pd.concat(markets,ignore_index=True),pd.concat(labels,ignore_index=True),c)
+    persist_parquet(model_daily,args.output/'model_daily.parquet')
+    persist_parquet(model_period_summary(model_daily),args.output/'model_period_summary.parquet')
+    write_json(args.output/'model_fits.json',fits)
+    write_json(args.output/'history_summary_timing.json',dict(seconds=time.perf_counter()-started))
+    (args.output/'prescreen_decisions.md').write_text(
+        '# 机械撤单历史预检\n\n逐日及日期等权的全年、季度、HAC 表已完成。模型按 2024→2025、2024—2025→2026H1 顺序训练评价，'
+        '全部中心、尺度与折点只取训练期。历史已经被查看，结果属于历史诊断。\n\n'
+        '保留全部描述符和中间组；研究取舍须结合分期稳定性、共同样本损失、支持度、测量误差与方向不对称，不能按单一显著性筛选。\n',encoding='utf-8')
+    write_json(args.output/'history_completion.json',dict(status='complete',dates=base['dates'],dates_hash=c['dates_hash'],
+        contract_hash=c['contract_hash'],revision=args.expected_revision,history_authorized=True))
 
 
 if __name__=='__main__':

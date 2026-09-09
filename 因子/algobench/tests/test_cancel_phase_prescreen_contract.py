@@ -220,3 +220,34 @@ def test_direct_order_projection_matches_formal_ledger_and_defers_anomalies():
         bad=raw.copy();bad.loc[bad.etype.eq('cancel'),field]=value
         c=attach_numeric_events(canonicalize_phase_events(bad,day=DAY))
         assert clean_order_arrays(c,day=DAY) is None
+
+
+def test_grouped_pairwise_spearman_matches_pairwise_missing_and_ties():
+    from evaluate_cancel_phase_prescreen import pairwise_spearman
+    rng=np.random.default_rng(56);values=rng.integers(-4,5,size=(80,24)).astype(float)
+    values[:12,0:8]=np.nan;values[15:27,8:16]=np.nan;values[:,23]=3
+    frame=pd.DataFrame(values)
+    np.testing.assert_allclose(pairwise_spearman(frame),frame.corr(method='spearman',min_periods=30),rtol=1e-12,atol=1e-12,equal_nan=True)
+
+
+def test_historical_model_training_is_invariant_to_evaluation_period_changes():
+    from cancel_phase_prescreen_history import diagnostic_models
+    parts=[]
+    for day in ('2024-01-03','2025-01-03','2026-01-05'):
+        f,m,l=frames()
+        for frame in (f,m,l):frame['date']=day
+        m['return_5m']=m.price_direction*.002
+        parts.append((f,m,l))
+    f,m,l=[pd.concat([p[i] for p in parts],ignore_index=True) for i in range(3)]
+    c=load_contract(ROOT/'PLAN/factor_preregister_mechanical_cancel_prescreen_v1.yaml')
+    names=descriptor_names()[:1]
+    daily,before=diagnostic_models(f,m,l,c,names=names)
+    f2=f.copy();f2.loc[f2.date.ge('2025'),names[0]]*=10000
+    l2=l.copy();l2.loc[l2.date.ge('2025'),LABEL]*=-10
+    _,after=diagnostic_models(f2,m,l2,c,names=names)
+    a=[v for v in before if v['split']=='2024_to_2025'];b=[v for v in after if v['split']=='2024_to_2025']
+    for x,y in zip(a,b):
+        assert x['transform']==y['transform']
+        np.testing.assert_array_equal(x['coefficients'],y['coefficients'])
+        assert x['training_end']<x['evaluation_start']
+    assert set(daily.model)==set(c['history_models'])

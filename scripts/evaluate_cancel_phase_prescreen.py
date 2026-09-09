@@ -124,6 +124,26 @@ def evaluate_day(factors, markets, labels, *, minimum=30):
     return pd.DataFrame(result)
 
 
+def pairwise_spearman(frame,minimum=30):
+    """每对列保持共同样本，按相同缺失掩码复用秩矩阵。"""
+    values=frame.to_numpy(float);valid=np.isfinite(values)
+    groups={}
+    for j in range(values.shape[1]):groups.setdefault(valid[:,j].tobytes(),[]).append(j)
+    result=np.full((values.shape[1],values.shape[1]),np.nan)
+    items=list(groups.values())
+    for i,left in enumerate(items):
+        for right in items[i:]:
+            keep=valid[:,left[0]]&valid[:,right[0]]
+            if keep.sum()<minimum:continue
+            a=rankdata(values[keep][:,left],axis=0,method='average');a-=a.mean(axis=0)
+            b=a if right is left else rankdata(values[keep][:,right],axis=0,method='average')
+            if right is not left:b-=b.mean(axis=0)
+            denom=np.sqrt(np.sum(a*a,axis=0)[:,None]*np.sum(b*b,axis=0)[None,:])
+            matrix=np.divide(a.T@b,denom,out=np.full(denom.shape,np.nan),where=denom>0)
+            result[np.ix_(left,right)]=matrix;result[np.ix_(right,left)]=matrix.T
+    return pd.DataFrame(result,index=frame.columns,columns=frame.columns)
+
+
 def summarize_uncertainty(points, draws, *, estimable):
     """同一描述符的所有复制均有效的股票组成共同名次样本。"""
     draws=np.asarray(draws,float)

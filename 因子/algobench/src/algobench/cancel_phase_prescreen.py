@@ -68,39 +68,41 @@ def draw_weights(code, block_seconds, *, repeats=128, seed=20260909):
     return weights, singleton
 
 
-def compact_blocks(orders, block_seconds):
-    layout = block_layout(block_seconds)
-    block = np.searchsorted(layout[:, 0], orders.submit_ms, side='right') - 1
-    count = np.zeros((2, len(layout)), dtype=np.int64)
-    np.add.at(count, (orders.side, block), 1)
-    hist = np.zeros((2, len(layout), 900), dtype=np.int64)
-    eo = orders.event_order
-    np.add.at(hist, (orders.side[eo], block[eo], orders.lag_ms // 10 - 100), 1)
-    self_count = np.zeros_like(count)
-    self_power = {}
-    unique, event_count = np.unique(eo, return_counts=True)
-    cancelled_orders=np.zeros_like(count)
-    np.add.at(cancelled_orders,(orders.side[unique],block[unique]),1)
-    np.add.at(self_count, (orders.side[unique], block[unique]), event_count ** 2)
-    # 单事件订单的 Fourier 自能量恒为 1；多事件订单保留全部内部配对。
-    for period in (500, 1000):
-        bins = period // 10
-        power = np.zeros((2, len(layout), bins // 2), dtype=float)
-        singles = unique[event_count == 1]
-        single_count = np.zeros_like(count)
-        np.add.at(single_count, (orders.side[singles], block[singles]), 1)
-        power += single_count[..., None]
-        multiple = unique[event_count > 1]
-        if len(multiple):
-            lookup = np.full(len(orders.submit_ms), -1, dtype=np.int64)
-            lookup[multiple] = np.arange(len(multiple))
-            keep = lookup[eo] >= 0
-            oh = np.bincount(lookup[eo[keep]] * bins + (orders.lag_ms[keep] // 10) % bins,
-                             minlength=len(multiple) * bins).reshape(-1, bins)
-            spectrum = np.fft.rfft(oh, axis=-1)[:, 1:]
-            np.add.at(power, (orders.side[multiple], block[multiple]), abs(spectrum) ** 2)
-        self_power[period] = power
-    return dict(layout=layout, count=count, hist=hist, self_count=self_count, self_power=self_power,cancelled_orders=cancelled_orders)
+def prepare_order_statistics(orders):
+    eo=orders.event_order
+    unique,event_count=np.unique(eo,return_counts=True)
+    multiple=unique[event_count>1]
+    lookup=np.full(len(orders.submit_ms),-1,np.int64);lookup[multiple]=np.arange(len(multiple))
+    keep=lookup[eo]>=0
+    powers={}
+    for period in (500,1000):
+        bins=period//10
+        oh=np.bincount(lookup[eo[keep]]*bins+(orders.lag_ms[keep]//10)%bins,
+                       minlength=len(multiple)*bins).reshape(len(multiple),bins)
+        powers[period]=abs(np.fft.rfft(oh,axis=-1)[:,1:])**2
+    return unique,event_count,multiple,powers
+
+
+def compact_blocks(orders,block_seconds,prepared=None):
+    layout=block_layout(block_seconds);width=block_seconds*1000
+    layer=np.where(orders.submit_ms<145000,0,np.where(orders.submit_ms<290000,1,2))
+    starts=np.array([0,145000,290000]);layer_blocks=(145000+width-1)//width
+    block=layer*layer_blocks+(orders.submit_ms-starts[layer])//width
+    linear=orders.side*len(layout)+block;eo=orders.event_order
+    count=np.bincount(linear,minlength=2*len(layout)).reshape(2,len(layout))
+    hist=np.bincount(linear[eo]*900+orders.lag_ms//10-100,
+                     minlength=2*len(layout)*900).reshape(2,len(layout),900)
+    unique,event_count,multiple,powers=prepare_order_statistics(orders) if prepared is None else prepared
+    cancelled_orders=np.bincount(linear[unique],minlength=2*len(layout)).reshape(2,len(layout))
+    self_count=np.zeros_like(count);np.add.at(self_count,(orders.side[unique],block[unique]),event_count**2)
+    singles=unique[event_count==1]
+    single_count=np.bincount(linear[singles],minlength=2*len(layout)).reshape(2,len(layout))
+    self_power={}
+    for period in (500,1000):
+        power=np.broadcast_to(single_count[...,None],(2,len(layout),period//20)).astype(float).copy()
+        if len(multiple):np.add.at(power,(orders.side[multiple],block[multiple]),powers[period])
+        self_power[period]=power
+    return dict(layout=layout,count=count,hist=hist,self_count=self_count,self_power=self_power,cancelled_orders=cancelled_orders)
 
 
 def bank_from_histograms(hist, total_orders, order_square, order_power):
@@ -168,7 +170,8 @@ def anchor_geometry():
 def anchor_statistics(hist):
     hist = np.atleast_2d(hist)
     cm, bm, metadata = anchor_geometry()
-    prefix=np.pad(np.cumsum(hist,axis=1),((0,0),(1,0)))
+    prefix=np.empty((len(hist),hist.shape[1]+1),dtype=hist.dtype)
+    prefix[:,0]=0;np.cumsum(hist,axis=1,out=prefix[:,1:])
     anchors=np.repeat(np.asarray(ANCHORS_MS),2)
     half=np.tile(HALFWIDTHS_MS,len(ANCHORS_MS))
     def integral(lo,hi):
@@ -250,12 +253,12 @@ def time_descriptors(block_hist, layout, weights):
 
 def measure_orders(orders, *, code, repeats=128, seed=20260909):
     blocks, samples, point, histograms, time_comparison, support = {}, {}, {}, {}, {}, {}
-    batches=[]
+    batches=[];order_statistics=prepare_order_statistics(orders)
     def append_batch(key,h,n,sq,power):
         batches.append((key,np.atleast_2d(h),np.atleast_1d(n),np.atleast_1d(sq),
                         {p:np.atleast_2d(v) for p,v in power.items()}))
     for seconds in (5, 10, 20):
-        block = compact_blocks(orders, seconds)
+        block = compact_blocks(orders, seconds,order_statistics)
         weights, singleton = draw_weights(code, seconds, repeats=repeats, seed=seed)
         # IEEE float64 对该范围内的非负整数加权计数精确，矩阵运算可使用 BLAS。
         if len(orders.event_order)*len(weights[0])>=2**26 or len(orders.submit_ms)*len(weights[0])>=2**26:
@@ -356,7 +359,7 @@ def clean_order_arrays(canonical,*,day):
     import pandas as pd
     a=canonical.event_arrays
     if a is None or not len(a.kind) or any(c.startswith('vendor_') for c in canonical.frame):return None
-    if len(np.unique(a.seq))!=len(a.seq):raise ValueError('duplicate source sequence')
+    if np.any(a.seq[1:]<=a.seq[:-1]) and len(np.unique(a.seq))!=len(a.seq):raise ValueError('duplicate source sequence')
     pos=np.flatnonzero(a.kind==0);ids=a.order_id[pos]
     if not len(ids) or np.any(ids<=0) or len(np.unique(ids))!=len(ids):return None
     if np.any(a.qty<=0) or a.qty.max()>np.iinfo(np.int64).max//(2*len(a.kind)):return None
