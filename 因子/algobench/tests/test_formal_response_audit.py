@@ -8,6 +8,22 @@ from algobench.formal_response_templates import score_response_factor_bank, _sco
 from algobench.formal_response_audit import RESPONSE_WINNER_SCHEMA, response_winner_summary, verify_response_winners
 
 
+@pytest.mark.parametrize("order_count", [0, 5])
+def test_zero_positive_responses_publish_typed_complete_empty_evidence(tmp_path, order_count):
+    from algobench.formal_response_audit import gather_response_winners
+    from algobench.formal_response_templates import RESPONSE_TEMPLATE_SPECS
+    frame = gather_response_winners(None, None, None, None,
+        np.zeros((len(RESPONSE_TEMPLATE_SPECS), order_count)))
+    summary = response_winner_summary(frame, 1., 10.)
+    table = pa.Table.from_pandas(frame.assign(date="2026-04-22", code="000001").loc[:, RESPONSE_WINNER_SCHEMA.names],
+        schema=RESPONSE_WINNER_SCHEMA, preserve_index=False)
+    path = tmp_path/"empty.parquet"
+    pq.write_table(table, path)
+    verify_response_winners(pq.read_table(path).to_pandas(), summary)
+    assert summary["order_count"] == 0
+    assert summary["quantity_gate_unverifiable"] == 0
+
+
 def example():
     lifecycle = pd.DataFrame(dict(order_id=[10, 20]))
     events = pd.DataFrame(dict(seq=[2], ts_ns=[100_000_000], event_type=["order"],

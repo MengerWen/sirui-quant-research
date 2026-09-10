@@ -51,6 +51,21 @@ def test_frame_exactness_identity_is_stable_and_detects_value_null_changes():
     )
 
 
+@pytest.mark.parametrize("dtype", ["int64", ">i8", "uint64", "int32", "bool", "float64", object])
+def test_compact_integer_evidence_preserves_exact_values_shape_and_byte_order(dtype):
+    from algobench.formal_exactness import _canonical_cell, _canonical_value
+    arrays = [np.array([0, 1, 2, 3], dtype=dtype), np.array([[0, 1], [2, 3]], dtype=dtype),
+        np.array([0, 1, 2, 3], dtype=dtype)[::2], np.array(1, dtype=dtype)]
+    if dtype == "uint64":
+        arrays.append(np.array([2**64-1], dtype=dtype))
+    for value in arrays:
+        expected = json.dumps(_canonical_value(value), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        assert _canonical_cell(value) == expected
+        value.flat[0] = 1
+        assert _canonical_cell(value) == json.dumps(_canonical_value(value), ensure_ascii=False,
+            sort_keys=True, separators=(",", ":"))
+
+
 def test_repeated_string_encoding_preserves_v1_identity(monkeypatch):
     from algobench import formal_exactness as exactness
     values = ["B", "S", "", "中文", '"\\\n', None, pd.NA,

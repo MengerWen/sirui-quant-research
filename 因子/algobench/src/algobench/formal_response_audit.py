@@ -34,6 +34,9 @@ def gather_response_winners(lifecycle, events, actions, trace, results):
         RESPONSE_TEMPLATE_SPECS, RESPONSE_REGISTRY_HASH,
     )
     specification, position = np.nonzero(results > 0)
+    schema = pa.schema([field for field in RESPONSE_WINNER_SCHEMA if field.name not in ("date", "code")])
+    if not len(position):
+        return pa.Table.from_batches([], schema=schema).to_pandas()
     selected_event = trace[0][specification, position]
     selected_action = trace[1][specification, position]
     if np.any(selected_event < 0) or np.any(selected_action < 0):
@@ -106,7 +109,6 @@ def gather_response_winners(lifecycle, events, actions, trace, results):
         old_submit_seq=submit, old_terminal_seq=terminal, symmetric_quantity_distance=symmetric,
         **channels, **numeric_extras,
     ))
-    schema = pa.schema([field for field in RESPONSE_WINNER_SCHEMA if field.name not in ("date", "code")])
     return pa.Table.from_pandas(frame.loc[:, schema.names], schema=schema, preserve_index=False).to_pandas()
 
 

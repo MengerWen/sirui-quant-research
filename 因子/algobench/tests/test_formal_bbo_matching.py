@@ -6,6 +6,7 @@ import pandas as pd
 import pytest
 
 from algobench.formal_bbo_matching import BboResponseCollector
+from algobench.formal_structural_calibration import _ragged_window_pairs
 from algobench.formal_engine import ScoreParameters
 from algobench.formal_response_engine import ScoredPairArrays
 from algobench.formal_pair_reducers import PairReductionPlan
@@ -82,8 +83,7 @@ def test_replacement_is_unique_across_real_events():
     assert result.telemetry["matching_graph_edges"] == 2
 
 
-def test_lifetime_pruning_matches_exhaustive_event_cross_product(monkeypatch):
-    import algobench.formal_bbo_matching as module
+def test_lifetime_pruning_matches_exhaustive_event_cross_product():
     artifacts = _fixture(old_submit=.9, terminal=1.05)
     rows = artifacts.event_prestate.iloc[:1].copy()
     artifacts.event_prestate = pd.concat([rows] * 21, ignore_index=True)
@@ -95,9 +95,10 @@ def test_lifetime_pruning_matches_exhaustive_event_cross_product(monkeypatch):
     fast = BboResponseCollector(artifacts, PARAMS)
     fast.consume(pairs)
     expected = fast.finish()
-    ragged = module._ragged_window_pairs
-    monkeypatch.setattr(module, "_ragged_window_pairs", lambda starts, stops: ragged(np.zeros_like(starts), np.full_like(stops, 20)))
-    exhaustive = BboResponseCollector(artifacts, PARAMS)
+    exhaustive = ExhaustiveBboCollector(artifacts, PARAMS)
+    prepared = exhaustive.inputs.prepare_pairs(pairs, PARAMS)
+    prepared["starts"][:] = 0
+    prepared["stops"][:] = len(exhaustive.ts)
     exhaustive.consume(pairs)
     actual = exhaustive.finish()
     assert len(expected.matches) == 1
@@ -132,10 +133,11 @@ def test_response_candidate_merge_is_invariant_to_batches_and_input_order():
         np.testing.assert_array_equal(actual.best_positive, expected.best_positive)
 
 
+@pytest.mark.parametrize("support_only", [True, False])
 @pytest.mark.parametrize("logic", ["best_quote_response_own_bbo", "best_quote_response_opposite_bbo"])
 @pytest.mark.parametrize("theta", [2., .00001])
 @pytest.mark.parametrize("axis", ["bid", "ask", "mixed"])
-def test_support_action_groups_match_exhaustive_responses_bitwise(logic, theta, axis):
+def test_action_groups_match_exhaustive_responses_bitwise(logic, theta, axis, support_only):
     rng = np.random.default_rng(9231)
     artifacts = _fixture()
     rows = pd.concat([artifacts.event_prestate.iloc[:1]] * 41, ignore_index=True)
@@ -163,19 +165,21 @@ def test_support_action_groups_match_exhaustive_responses_bitwise(logic, theta, 
     arrays = ScoredPairArrays({name: np.concatenate([p.array(name) for p in pieces]) for name in pieces[0].columns})
     for penalty in [0., .001, .3, 1.]:
         params = replace(PARAMS, registered_logic=logic, theta_wall_seconds=theta, lambda42=penalty)
-        reference = BboResponseCollector(artifacts, params)
-        compact = BboResponseCollector(artifacts, params, support_only=True)
+        reference = ExhaustiveBboCollector(artifacts, params)
+        compact = BboResponseCollector(artifacts, params, support_only=support_only)
         reference.consume(arrays)
         for batch in (pieces[:57], pieces[57:]):
             compact.consume(ScoredPairArrays({name: np.concatenate([p.array(name) for p in batch]) for name in pieces[0].columns}))
         expected, actual = reference.finish(), compact.finish()
+        if not support_only:
+            pd.testing.assert_frame_equal(actual.matches, expected.matches, check_exact=True)
         np.testing.assert_array_equal(actual.best_positive.view(np.uint64), expected.best_positive.view(np.uint64))
         for name in ("positive_response_candidates", "penalty_rejected_candidates"):
             assert actual.telemetry[name] == expected.telemetry[name]
 
 
 def test_response_count_binary_search_keeps_subnormal_and_penalty_boundaries():
-    from algobench.formal_bbo_matching import _product_counts
+    from algobench.formal_bbo_matching import _product_counts, _product_ranges
     values = np.array([np.nextafter(0., 1.), 1e-300, .25, np.nextafter(.25, 1.), 1.])
     for kernel in [0., np.nextafter(0., 1.), 1e-30, .5, 1.]:
         response = kernel * values
@@ -183,6 +187,8 @@ def test_response_count_binary_search_keeps_subnormal_and_penalty_boundaries():
             pos, rej = _product_counts(values, np.array([0, len(values)]), np.array([0]), np.array([kernel]), penalty)
             assert pos == int((response > 0).sum())
             assert rej == int(((response > 0) & (response <= penalty)).sum())
+            _, _, starts, stops = _product_ranges(values, np.array([0, len(values)]), np.array([0]), np.array([kernel]), penalty)
+            np.testing.assert_array_equal(np.arange(starts[0], stops[0]), np.flatnonzero((response > 0) & (response > penalty)))
 
 
 def test_compact_preserves_full_sort_winners_ties_and_all_column_dtypes():
@@ -203,3 +209,53 @@ def test_compact_preserves_full_sort_winners_ties_and_all_column_dtypes():
             for positions in np.array_split(np.arange(len(source)), 7)]
         combined = BboResponseCollector._compact(pd.concat(chunks, ignore_index=True))
         pd.testing.assert_frame_equal(combined, expected, check_exact=True)
+
+
+class ExhaustiveBboCollector(BboResponseCollector):
+    """Enumerate every pair/event before response filtering as an independent oracle."""
+
+    def consume(self, arrays):
+        if not len(self.ts) or arrays.num_rows == 0:
+            return
+        prepared = self.inputs.prepare_pairs(arrays, self.params)
+        if prepared is None:
+            return
+        scores, old_id, new_id, positions, submit_seq, submit_ts, terminal_ts, terminal_seq, old_price, is_limit, buy, cancel_ts, new_ts, cancel_seq, new_seq, action_ts, action_seq, directed, aggressive, retreat, starts, stops = (prepared[name] for name in ('scores', 'old_id', 'new_id', 'positions', 'submit_seq', 'submit_ts', 'terminal_ts', 'terminal_seq', 'old_price', 'is_limit', 'buy', 'cancel_ts', 'new_ts', 'cancel_seq', 'new_seq', 'action_ts', 'action_seq', 'directed', 'aggressive', 'retreat', 'starts', 'stops'))
+        pieces = []
+        for edge, event in _ragged_window_pairs(starts, stops):
+            is_own = self.bid_changed[event] == buy[edge]
+            passive = np.where(buy[edge], old_price[edge] < self.ask[event], old_price[edge] > self.bid[event])
+            eligible = (is_own == self.own) & is_limit[edge] & passive & (old_price[edge] > 0)
+            eligible &= (submit_seq[edge] < self.seq[event]) & (self.seq[event] < action_seq[edge])
+            eligible &= (submit_ts[edge] < self.ts[event]) & (self.ts[event] <= terminal_ts[edge])
+            eligible &= (~np.isfinite(terminal_seq[edge])) | (self.seq[event] <= terminal_seq[edge])
+            eligible &= (submit_ts[edge] != np.iinfo(np.int64).min)
+            edge, event = edge[eligible], event[eligible]
+            sign = np.where(buy[edge], 1, -1)
+            chase = sign * self.delta[event] > 0
+            profile = np.where(chase, aggressive[edge], retreat[edge])
+            wall = (action_ts[edge] - self.ts[event]) / 1e9
+            gap = np.maximum(action_seq[edge] - self.seq[event] - 1, 0)
+            kernel = np.exp(-.5 * (wall / self.params.theta_wall_seconds) ** self.params.p
+                            -.5 * (gap / self.params.theta_events) ** self.params.p)
+            response = self.strength[event] * kernel * np.clip(scores[positions[edge]] * profile, 0, 1)
+            positive = np.isfinite(response) & (response > 0)
+            self.positive_count += int(positive.sum())
+            self.rejected_count += int((positive & (response <= self.penalty)).sum())
+            np.maximum.at(self.best, ((~buy[edge[positive]]).astype(int), event[positive]), response[positive])
+            if self.support_only:
+                continue
+            keep = positive & (response > self.penalty)
+            edge, event, response = edge[keep], event[keep], response[keep]
+            if not len(response):
+                continue
+            src = positions[edge]
+            pieces.append(pd.DataFrame({"event_id": event, "side": np.where(buy[edge], "B", "S"),
+                "episode_end_ts": self.ts[event], "episode_end_seq": self.seq[event],
+                "action_ts": action_ts[edge], "action_seq": action_seq[edge],
+                "cancel_order_id": old_id[src], "replacement_order_id": new_id[src],
+                "replacement_submit_ts": new_ts[edge], "replacement_submit_seq": new_seq[edge], "edge_score": response}))
+        if pieces:
+            self._append_edges(self._compact(pd.concat(pieces, ignore_index=True), ordered=False))
+        if self._owns_inputs:
+            self.inputs.clear_batch()

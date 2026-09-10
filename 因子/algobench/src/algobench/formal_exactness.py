@@ -99,6 +99,8 @@ def _canonical_cell(value: object) -> str:
         return _canonical_empty_sequence()
     if isinstance(value, np.ndarray) and value.size == 0:
         return _canonical_empty_array(str(value.dtype), tuple(value.shape))
+    if isinstance(value, np.ndarray) and value.dtype.kind in "iub" and value.size <= 8:
+        return _canonical_small_integer_array(value.dtype.str, value.shape, value.tobytes())
     return json.dumps(
         _canonical_value(value),
         ensure_ascii=False,
@@ -123,6 +125,13 @@ def _canonical_empty_sequence() -> str:
 def _canonical_empty_array(dtype, shape) -> str:
     return json.dumps({"kind": "array", "dtype": dtype, "shape": list(shape), "value": []},
         ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+@lru_cache(maxsize=32768)
+def _canonical_small_integer_array(dtype, shape, values) -> str:
+    array = np.frombuffer(values, dtype=np.dtype(dtype)).reshape(shape)
+    return json.dumps(_canonical_value(array), ensure_ascii=False, sort_keys=True,
+        separators=(",", ":"))
 
 
 def _canonical_value(value: object) -> object:

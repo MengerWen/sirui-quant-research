@@ -29,8 +29,10 @@ def _ns(values):
     return pd.to_datetime(values, errors="coerce").to_numpy(dtype="datetime64[ns]").astype(np.int64)
 
 
-def _product_counts_impl(values, offsets, groups, kernels, penalty):
+def _product_ranges_impl(values, offsets, groups, kernels, penalty):
     positive = rejected = 0
+    starts = offsets[groups + 1].copy()
+    stops = starts.copy()
     for i in range(len(groups)):
         kernel = kernels[i]
         if not np.isfinite(kernel) or kernel <= 0:
@@ -53,10 +55,15 @@ def _product_counts_impl(values, offsets, groups, kernels, penalty):
             else:
                 high = mid
         rejected += low - first_positive
-    return positive, rejected
+        starts[i] = low
+    return positive, rejected, starts, stops
 
 
-_product_counts = njit(cache=True)(_product_counts_impl) if njit else _product_counts_impl
+_product_ranges = njit(cache=True)(_product_ranges_impl) if njit else _product_ranges_impl
+
+
+def _product_counts(values, offsets, groups, kernels, penalty):
+    return _product_ranges(values, offsets, groups, kernels, penalty)[:2]
 
 
 def _edge_winner_positions_impl(side, event, replacement, score, event_ts, event_seq,
@@ -86,6 +93,7 @@ _edge_winner_positions = njit(cache=True)(_edge_winner_positions_impl) if njit e
 
 def _group_amplitudes(values, group, count):
     positive = np.isfinite(values) & (values > 0)
+    sources = np.flatnonzero(positive)
     group, values = group[positive], values[positive]
     order = np.lexsort((values, group))
     values, group = values[order], group[order]
@@ -93,7 +101,7 @@ def _group_amplitudes(values, group, count):
     maximum = np.zeros(count)
     present = offsets[1:] > offsets[:-1]
     maximum[present] = values[offsets[1:][present] - 1]
-    return values, offsets, maximum
+    return values, offsets, maximum, sources[order]
 
 
 class BboResponseInputs:
@@ -246,54 +254,12 @@ class BboResponseCollector:
         prepared = self.inputs.prepare_pairs(arrays, self.params)
         if prepared is None:
             return
-        if self.support_only:
-            self._consume_support(prepared)
-            if self._owns_inputs:
-                self.inputs.clear_batch()
-            self.elapsed += time.perf_counter() - started
-            return
-        scores, old_id, new_id, positions, submit_seq, submit_ts, terminal_ts, terminal_seq, old_price, is_limit, buy, cancel_ts, new_ts, cancel_seq, new_seq, action_ts, action_seq, directed, aggressive, retreat, starts, stops = (prepared[name] for name in ('scores', 'old_id', 'new_id', 'positions', 'submit_seq', 'submit_ts', 'terminal_ts', 'terminal_seq', 'old_price', 'is_limit', 'buy', 'cancel_ts', 'new_ts', 'cancel_seq', 'new_seq', 'action_ts', 'action_seq', 'directed', 'aggressive', 'retreat', 'starts', 'stops'))
-        pieces = []
-        for edge, event in _ragged_window_pairs(starts, stops):
-            is_own = self.bid_changed[event] == buy[edge]
-            passive = np.where(buy[edge], old_price[edge] < self.ask[event], old_price[edge] > self.bid[event])
-            eligible = (is_own == self.own) & is_limit[edge] & passive & (old_price[edge] > 0)
-            eligible &= (submit_seq[edge] < self.seq[event]) & (self.seq[event] < action_seq[edge])
-            eligible &= (submit_ts[edge] < self.ts[event]) & (self.ts[event] <= terminal_ts[edge])
-            eligible &= (~np.isfinite(terminal_seq[edge])) | (self.seq[event] <= terminal_seq[edge])
-            eligible &= (submit_ts[edge] != np.iinfo(np.int64).min)
-            edge, event = edge[eligible], event[eligible]
-            sign = np.where(buy[edge], 1, -1)
-            chase = sign * self.delta[event] > 0
-            profile = np.where(chase, aggressive[edge], retreat[edge])
-            wall = (action_ts[edge] - self.ts[event]) / 1e9
-            gap = np.maximum(action_seq[edge] - self.seq[event] - 1, 0)
-            kernel = np.exp(-.5 * (wall / self.params.theta_wall_seconds) ** self.params.p
-                            -.5 * (gap / self.params.theta_events) ** self.params.p)
-            response = self.strength[event] * kernel * np.clip(scores[positions[edge]] * profile, 0, 1)
-            positive = np.isfinite(response) & (response > 0)
-            self.positive_count += int(positive.sum())
-            self.rejected_count += int((positive & (response <= self.penalty)).sum())
-            np.maximum.at(self.best, ((~buy[edge[positive]]).astype(int), event[positive]), response[positive])
-            if self.support_only:
-                continue
-            keep = positive & (response > self.penalty)
-            edge, event, response = edge[keep], event[keep], response[keep]
-            if not len(response):
-                continue
-            src = positions[edge]
-            pieces.append(pd.DataFrame({"event_id": event, "side": np.where(buy[edge], "B", "S"),
-                "episode_end_ts": self.ts[event], "episode_end_seq": self.seq[event],
-                "action_ts": action_ts[edge], "action_seq": action_seq[edge],
-                "cancel_order_id": old_id[src], "replacement_order_id": new_id[src],
-                "replacement_submit_ts": new_ts[edge], "replacement_submit_seq": new_seq[edge], "edge_score": response}))
-        if pieces:
-            self._append_edges(self._compact(pd.concat(pieces, ignore_index=True), ordered=False))
+        self._consume_grouped(prepared)
         if self._owns_inputs:
             self.inputs.clear_batch()
         self.elapsed += time.perf_counter() - started
 
-    def _consume_support(self, prepared):
+    def _consume_grouped(self, prepared):
         # 同一旧单与动作锚具有相同的资格及时间核；仅响应幅度随新单变化。
         # 核非负，逐事件最大值可先对幅度取最大值，乘法顺序保持不变。
         representatives, amplitudes = self.inputs.prepare_support(prepared)
@@ -302,6 +268,7 @@ class BboResponseCollector:
             "buy", "action_ts", "action_seq", "starts", "stops")}
         viable = p["is_limit"] & (p["old_price"] > 0) & (p["submit_ts"] != np.iinfo(np.int64).min)
         viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
+        pieces = []
         for edge, event in self.inputs.support_windows(p, viable, own=self.own):
             eligible = ((self.bid_changed[event] == p["buy"][edge]) == self.own)
             eligible &= np.where(p["buy"][edge], p["old_price"][edge] < self.ask[event], p["old_price"][edge] > self.bid[event])
@@ -318,11 +285,28 @@ class BboResponseCollector:
             response = weighted * np.where(chase, amplitudes[0][2][edge], amplitudes[1][2][edge])
             positive = np.isfinite(response) & (response > 0)
             np.maximum.at(self.best, ((~p["buy"][edge[positive]]).astype(int), event[positive]), response[positive])
-            for wanted, (values, offsets, _) in zip((True, False), amplitudes):
+            for wanted, (values, offsets, _, sources) in zip((True, False), amplitudes):
                 use = chase == wanted
-                positive_count, rejected_count = _product_counts(values, offsets, edge[use], weighted[use], self.penalty)
+                positive_count, rejected_count, starts, stops = _product_ranges(values, offsets, edge[use], weighted[use], self.penalty)
                 self.positive_count += int(positive_count)
                 self.rejected_count += int(rejected_count)
+                if self.support_only:
+                    continue
+                events, kernels = event[use], weighted[use]
+                for candidate, amplitude in _ragged_window_pairs(starts, stops):
+                    original = sources[amplitude]
+                    source = prepared["positions"][original]
+                    selected_event = events[candidate]
+                    pieces.append(pd.DataFrame({
+                        "event_id": selected_event, "side": np.where(prepared["buy"][original], "B", "S"),
+                        "episode_end_ts": self.ts[selected_event], "episode_end_seq": self.seq[selected_event],
+                        "action_ts": prepared["action_ts"][original], "action_seq": prepared["action_seq"][original],
+                        "cancel_order_id": prepared["old_id"][source], "replacement_order_id": prepared["new_id"][source],
+                        "replacement_submit_ts": prepared["new_ts"][original],
+                        "replacement_submit_seq": prepared["new_seq"][original],
+                        "edge_score": kernels[candidate] * values[amplitude]}))
+        if pieces:
+            self._append_edges(self._compact(pd.concat(pieces, ignore_index=True), ordered=False))
 
     def _append_edges(self, run):
         """Merge equal-generation runs so old edges are not sorted every batch."""
