@@ -19,6 +19,7 @@ from algobench.formal_primitives import (
     link_score_full,
     link_score_minus_price,
     marketability,
+    positive_exponential_decay,
     positive_exponential_decay_array,
     price_distance,
     price_similarity,
@@ -215,6 +216,14 @@ def test_marketability_saturates_observable_float_underflow_as_positive():
         ),
         np.asarray([1.0, smallest_positive]),
     )
+
+
+def test_positive_decay_array_is_bitwise_scalar_exact_at_frozen_scale():
+    distances = np.random.default_rng(20260910).uniform(0., 3000., size=(32, 32))
+    scale = 2.8853900817779268
+    expected = np.array([positive_exponential_decay(float(value), theta=scale)
+                         for value in distances.ravel()]).reshape(distances.shape)
+    np.testing.assert_array_equal(positive_exponential_decay_array(distances, theta=scale), expected)
 
 
 def test_full_and_minus_price_links_use_powers_and_same_side_gate():

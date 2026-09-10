@@ -1365,17 +1365,15 @@ def test_response_exact_kernel_batch_matches_scalar_randomized(power):
     )
     expected = np.asarray(
         [
-            _response_time_kernel_hybrid_exact(
-                shock_ts_ns=int(shock),
-                action_ts_ns=int(action),
-                shock_seq=int(shock_seq),
-                action_seq=int(action_seq),
+            time_kernels(
+                pd.Timestamp(int(shock)),
+                pd.Timestamp(int(action)),
+                int(shock_seq),
+                int(action_seq),
                 theta_wall_seconds=2.063053908471218,
                 theta_events=38195.35120753531,
                 p=power,
-                boundary_start_ts_ns=boundary_start,
-                boundary_end_ts_ns=boundary_end,
-            )
+            ).hybrid
             for shock, action, shock_seq, action_seq in zip(
                 shocks,
                 actions,

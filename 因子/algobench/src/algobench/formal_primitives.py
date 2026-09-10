@@ -11,12 +11,36 @@ from typing import Hashable, Iterable
 import numpy as np
 import pandas as pd
 
+try:
+    from numba import njit
+except ImportError:  # pragma: no cover - developer environments without Numba.
+    njit = None
+
 from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spec
 
 
 EVIDENCE_START = time(9, 30)
 EVIDENCE_END = time(10, 30)
 _DEFAULT_WINDOW_SPEC = default_factor_window_spec()
+
+
+def _exponential_array_impl(values):
+    result = np.empty(len(values), dtype=np.float64)
+    for position in range(len(values)):
+        result[position] = math.exp(values[position])
+    return result
+
+
+_exponential_array_kernel = (
+    njit(cache=True)(_exponential_array_impl) if njit is not None
+    else _exponential_array_impl
+)
+
+
+def exponential_array_exact(values: np.ndarray) -> np.ndarray:
+    """Evaluate the scalar libm exponential in a compiled array loop."""
+    values = np.asarray(values, dtype=np.float64)
+    return _exponential_array_kernel(values.ravel()).reshape(values.shape)
 
 
 @dataclass(frozen=True)
@@ -403,7 +427,7 @@ def positive_exponential_decay_array(
         raise ValueError("distances must be finite and non-negative")
     scale = _positive(theta, "theta")
     with np.errstate(under="ignore"):
-        result = np.exp(-(values / scale))
+        result = exponential_array_exact(-(values / scale))
     return np.maximum(
         result,
         np.nextafter(np.float64(0.0), np.float64(1.0)),

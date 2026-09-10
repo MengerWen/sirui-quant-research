@@ -26,6 +26,7 @@ from .formal_impacts import (
 from .formal_primitives import (
     EVIDENCE_END,
     EVIDENCE_START,
+    exponential_array_exact,
     sat,
 )
 
@@ -2536,9 +2537,13 @@ def _response_time_kernel_hybrid_exact(
         and boundary_start <= action_timestamp < boundary_end
     ):
         return 0.0
-    wall_distance = (
-        abs(action_timestamp - shock_timestamp) // 1_000
-    ) / 1_000_000.0
+    delta_ns = action_timestamp - shock_timestamp
+    # Timedelta.total_seconds adds whole seconds and the microsecond fraction.
+    # Preserve that rounding order, including a negative interval's remainder.
+    wall_distance = abs(
+        float(delta_ns // 1_000_000_000)
+        + float((delta_ns % 1_000_000_000) // 1_000) / 1_000_000.0
+    )
     event_distance = float(
         max(abs(int(action_seq) - int(shock_seq)) - 1, 0)
     )
@@ -4607,20 +4612,20 @@ class ResponseBatchEvaluator:
             )
             cached = parameter_cache.get(parameter_key)
             if cached is None:
-                aggressive = 1.0 - np.exp(
+                aggressive = 1.0 - exponential_array_exact(
                     -aggressive_evidence / signature.c_price
                 )
-                retreat_price = 1.0 - np.exp(
+                retreat_price = 1.0 - exponential_array_exact(
                     -retreat_price_evidence / signature.c_price
                 )
-                quantity_reduction = 1.0 - np.exp(
+                quantity_reduction = 1.0 - exponential_array_exact(
                     -quantity_evidence
                     / signature.c_quantity_reduction
                 )
                 retreat = np.maximum(
                     retreat_price, quantity_reduction
                 )
-                queue = 1.0 - np.exp(
+                queue = 1.0 - exponential_array_exact(
                     -queue_evidence / signature.c_queue_improvement
                 )
                 cached = (aggressive, retreat, queue)
@@ -7256,7 +7261,7 @@ def response_retreat_profile_array(
         raise ValueError("retreat profile arrays must have identical shapes")
     retreat_price = np.zeros(directed.shape, dtype=np.float64)
     finite_directed = np.isfinite(directed)
-    retreat_price[finite_directed] = 1.0 - np.exp(
+    retreat_price[finite_directed] = 1.0 - exponential_array_exact(
         -np.maximum(-directed[finite_directed], 0.0) / float(c_price)
     )
     quantity_reduction = np.zeros(directed.shape, dtype=np.float64)
@@ -7270,7 +7275,7 @@ def response_retreat_profile_array(
         old_qty[valid_quantity] - new_qty[valid_quantity],
         0.0,
     ) / old_qty[valid_quantity]
-    quantity_reduction[valid_quantity] = 1.0 - np.exp(
+    quantity_reduction[valid_quantity] = 1.0 - exponential_array_exact(
         -ratios / float(c_quantity_reduction)
     )
     return np.maximum(retreat_price, quantity_reduction)

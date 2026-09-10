@@ -756,3 +756,40 @@ def test_queue_dilution_array_transform_is_exact_for_excluded_shocks():
     )
 
     assert np.array_equal(actual, expected, equal_nan=True)
+
+
+@pytest.mark.parametrize("logic", ["urgent_repost", "same_level_refresh", "price_saving_repost", "aggressive_repost", "queue_improving_repost", "cancel_to_marketable"])
+def test_pair_array_transforms_match_scalar_at_frozen_scales(logic):
+    rng = np.random.default_rng(20260910)
+    lives, edges, prestates = [], [], []
+    for index in range(128):
+        old_id, new_id = index + 1, index + 1001
+        cancel_seq = 100000 + index * 2
+        old = _life(old_id, index + 1)
+        old["submit_ts"] = _ts("09:30:00") + pd.Timedelta(int(rng.integers(0, 1000000000)), unit="ns")
+        new = _life(new_id, cancel_seq + 1)
+        new["submit_price_tick"] = float(10000 - 100 * rng.integers(1, 10))
+        new["trade_events"] = [dict(seq=cancel_seq+2,
+            ts=new["submit_ts"] + pd.Timedelta(int(rng.integers(1, 3000000000)), unit="ns"),
+            qty=float(rng.uniform(1., 80.)))]
+        edge = _edge(old_id, cancel_seq, new_id, cancel_seq + 1,
+                     new_price=100. + rng.uniform(-20., 20.))
+        edge["cancel_ts"] = _ts("09:30:02") + pd.Timedelta(int(rng.integers(0, 20000000000)), unit="ns")
+        edge["edge_score"] = float(rng.uniform(0., 1.))
+        lives.extend([old, new]); edges.append(edge)
+        prestates.extend([
+            dict(action_order_id=old_id, event_leg="cancel", seq=cancel_seq, qty_ahead_pre=float(rng.uniform(1., 10000.))),
+            dict(action_order_id=new_id, event_leg="order", seq=cancel_seq+1, qty_ahead_pre=float(rng.uniform(0., 10000.)), best_bid_tick_pre=9900., best_ask_tick_pre=10000.),
+        ])
+    artifacts = _artifacts(lives, edges, event_prestate_rows=prestates)
+    artifacts = replace(artifacts, pair_stock_context=build_pair_stock_context(artifacts))
+    parameters = replace(BASE_PARAMS, theta_wall_seconds=1.9476383052001007,
+        theta_events=24785.500802472394, c_price=5.7707801635558535,
+        same_level_theta_ticks=5.7707801635558535, c_queue_improvement=.1069152039165119,
+        theta_marketability_ticks=2.8853900817779268)
+    frame = pd.DataFrame(edges)
+    expected = formal_scorers.build_pair_stream_transform(artifacts, parameters, base_logic=logic)(frame.copy())["edge_score"].to_numpy()
+    transform = formal_scorers.build_pair_stream_array_transform(artifacts, parameters, base_logic=logic)
+    actual = transform(ScoredPairArrays(columns=MappingProxyType({name: frame[name].to_numpy() for name in frame})))
+    np.testing.assert_array_equal(actual, expected)
+    assert np.count_nonzero(actual > 0.) > 0

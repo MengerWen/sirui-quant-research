@@ -54,6 +54,7 @@ from .formal_pairing import (
 )
 from .formal_primitives import (
     bbo_proximity,
+    exponential_array_exact,
     marketability,
     positive_exponential_decay_array,
     sat,
@@ -84,6 +85,7 @@ from .formal_pair_reducers import (
     pair_transform_identity,
 )
 from .formal_response_engine import (
+    _response_time_kernel_hybrid_exact_array,
     RESPONSE_EVALUATOR_IMPACT,
     PairStockContext,
     ResponseActionProfileSignature,
@@ -3502,36 +3504,16 @@ def _execution_speed_by_order(
                     input_event_ns = event_ns[valid_event_inputs]
                     input_start_seq = event_start_seq[valid_event_inputs]
                     input_event_seq = event_seq[valid_event_inputs]
-                    wall_seconds = (
-                        np.abs(
-                            input_event_ns[within_valid]
-                            - input_start_ns[within_valid]
-                        ).astype(np.float64)
-                        / 1_000_000_000.0
-                    )
-                    event_distance = np.maximum(
-                        np.abs(
-                            input_event_seq[within_valid]
-                            - input_start_seq[within_valid]
-                        )
-                        - 1.0,
-                        0.0,
-                    )
-                    wall_kernel = np.exp(
-                        -np.power(
-                            wall_seconds
-                            / float(params.theta_wall_seconds),
-                            float(params.p),
-                        )
-                    )
-                    event_kernel = np.exp(
-                        -np.power(
-                            event_distance / float(params.theta_events),
-                            float(params.p),
-                        )
-                    )
-                    kernels[within_valid] = np.sqrt(
-                        wall_kernel * event_kernel
+                    kernels[within_valid] = _response_time_kernel_hybrid_exact_array(
+                        shock_timestamps_ns=input_start_ns[within_valid],
+                        action_timestamps_ns=input_event_ns[within_valid],
+                        shock_sequences=input_start_seq[within_valid],
+                        action_sequences=input_event_seq[within_valid],
+                        theta_wall_seconds=params.theta_wall_seconds,
+                        theta_events=params.theta_events,
+                        p=params.p,
+                        boundary_start_ts_ns=np.iinfo(np.int64).min,
+                        boundary_end_ts_ns=np.iinfo(np.int64).max,
                     )
                 traded = np.zeros(order_count, dtype=np.float64)
                 weighted = np.zeros(order_count, dtype=np.float64)
@@ -5167,33 +5149,17 @@ def build_pair_stream_array_transform(
             if not np.any(valid_rows):
                 return result
             selected = safe[valid_rows]
-            wall = np.abs(
-                cancel_timestamps_ns[valid_rows]
-                - submit_timestamps_ns[selected]
-            ).astype(np.float64) / 1_000_000_000.0
-            events = np.maximum(
-                np.abs(
-                    cancel_sequences[valid_rows]
-                    - submit_sequences[selected]
-                )
-                - 1.0,
-                0.0,
+            kernel = _response_time_kernel_hybrid_exact_array(
+                shock_timestamps_ns=submit_timestamps_ns[selected],
+                action_timestamps_ns=cancel_timestamps_ns[valid_rows],
+                shock_sequences=submit_sequences[selected],
+                action_sequences=cancel_sequences[valid_rows],
+                theta_wall_seconds=params.theta_wall_seconds,
+                theta_events=params.theta_events,
+                p=params.p,
+                boundary_start_ts_ns=context.response.kernel_boundary_start_ts_ns,
+                boundary_end_ts_ns=context.response.kernel_boundary_end_ts_ns,
             )
-            with np.errstate(over="ignore", invalid="ignore"):
-                kernel = np.sqrt(
-                    np.exp(
-                        -np.power(
-                            wall / params.theta_wall_seconds,
-                            params.p,
-                        )
-                    )
-                    * np.exp(
-                        -np.power(
-                            events / params.theta_events,
-                            params.p,
-                        )
-                    )
-                )
             result[valid_rows] = scores(batch)[valid_rows] * kernel
             return result
 
@@ -5208,7 +5174,7 @@ def build_pair_stream_array_transform(
                 )
             )
             with np.errstate(over="ignore", invalid="ignore"):
-                return scores(batch) * np.exp(
+                return scores(batch) * exponential_array_exact(
                     -distance / params.same_level_theta_ticks
                 )
 
@@ -5224,7 +5190,7 @@ def build_pair_stream_array_transform(
             )
             evidence = np.maximum(direction * directed, 0.0)
             with np.errstate(over="ignore", invalid="ignore"):
-                direction_score = 1.0 - np.exp(
+                direction_score = 1.0 - exponential_array_exact(
                     -evidence / params.c_price
                 )
             return scores(batch) * direction_score
@@ -5290,7 +5256,7 @@ def build_pair_stream_array_transform(
             fraction = np.maximum(old[positive] - new[positive], 0.0) / old[
                 positive
             ]
-            improvement[positive] = 1.0 - np.exp(
+            improvement[positive] = 1.0 - exponential_array_exact(
                 -fraction / params.c_queue_improvement
             )
             return scores(batch) * improvement
@@ -5307,17 +5273,11 @@ def build_pair_stream_array_transform(
             params,
         )
         lifecycle_lookup = context.lifecycle
-        switch_values = np.fromiter(
-            (
-                _marketability_speed_product(
-                marketability_by_order.get(int(order_id), math.nan),
-                execution_speed_by_order.get(int(order_id), math.nan),
-                )
-                for order_id in lifecycle_lookup.key_values
-            )
-            ,
-            dtype=np.float64,
-            count=len(lifecycle_lookup),
+        marketability_values, speed_values = (
+            np.fromiter((values.get(int(order_id), math.nan)
+                         for order_id in lifecycle_lookup.key_values),
+                        dtype=np.float64, count=len(lifecycle_lookup))
+            for values in (marketability_by_order, execution_speed_by_order)
         )
 
         def transform(batch: ScoredPairArrays) -> np.ndarray:
@@ -5325,12 +5285,13 @@ def build_pair_stream_array_transform(
                 batch.array("replacement_order_id"),
                 dtype=np.int64,
             )
-            switch, _ = _take_int_lookup_values(
+            marketable, _ = _take_int_lookup_values(
                 lifecycle_lookup,
-                switch_values,
+                marketability_values,
                 replacement_ids,
             )
-            return scores(batch) * switch
+            speed, _ = _take_int_lookup_values(lifecycle_lookup, speed_values, replacement_ids)
+            return (scores(batch) * marketable) * speed
 
         return transform
 
@@ -5548,7 +5509,7 @@ def build_pair_stream_array_transform(
                 - new_ahead[positive_positions[old_positive]],
                 0.0,
             ) / old_ahead[old_positive]
-            queue_improvement[old_positive] = 1.0 - np.exp(
+            queue_improvement[old_positive] = 1.0 - exponential_array_exact(
                 -fractions / params.c_queue_improvement
             )
             valid_score = (
