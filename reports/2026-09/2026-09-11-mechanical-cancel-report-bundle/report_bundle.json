@@ -1,0 +1,38 @@
+{
+  "report": "2026-09-11-mechanical-cancel-prescreen-research.md",
+  "research_questions_completed": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "files": {
+    "2026-09-11-mechanical-cancel-prescreen-research.md": "b3a5f24d1f7cd015c255c69572a6d03733be536ab8062b998b0a7f536bbc16aa",
+    "age_histogram_annual.csv": "d64ef241c85853c47648c555a8cf1790dcf26a00e0b8782a148fe1ca73a040d0",
+    "age_histograms.png": "ac8f5d8040fb56a4dfd5c0aee8f163b33d1df9d4264dd0a1e0db0ca69b8bf3b0",
+    "age_mass_summary.csv": "f64ef6f4f452d6abd4383e06435e1ce58595ae3f5c8f0410937271d45a268ffa",
+    "age_time_means.csv": "a5d1a60a1a6ab129ce0b4479f81f4ed35028b9bb7f9a2ed5f8eb29da9df5646a",
+    "controlled_amplitude.png": "9291a5fa60d0a41a78dadb9aa81397ac91682be2d8f60c6a0618c0bd3ae7e96c",
+    "cross_day_verification.json": "b68c55c16b5ff8b0d7cf3e1b25a195813f704b7045b0cf9ee70c1190964dc083",
+    "day_acceptance.json": "330f9f81b9a15160ef0c7594588c2dc0c66a0644a8953f93b30885c4ef74df06",
+    "descriptor_correlations_selected.csv": "68c43d7030ff5bad654838792c88b16badca4364cb6d0ee3379e89d19c6485d4",
+    "factor_dictionary.csv": "94578e4a5e0e0940ff703b76e18d371a89b64d190e79f8c983141f1d66b1238b",
+    "model_comparison.csv": "3f709d572a8aa2c531054b117c98e39b20dde66809f90fe175fd33e1218cf422",
+    "model_coverage.csv": "6477775d7c4780606261745bef410d62bf6e6452d35be9a9b527529e53733460",
+    "model_delta_summary.csv": "1e6f0df25af507e1392e8e3091ee7bd4e2beb0e95b8f189d57dc8821abb96834",
+    "model_deltas.png": "e84402f68eae47923921c56fac64f2d6eaabf963b37d083ccb61af58a5812552",
+    "model_numeric_reference.json": "61762cebbf8b2e3f0e67f79e3b15cf8f66a09793c49a04e2b754a127910ab4de",
+    "model_rank_ic_deltas.csv": "bccf29d60b932eb11791541f3dda83e3ff81d68554ec8ed0adad7fdb035d7690",
+    "nonmonotonic_groups.png": "380a5d949c3f6db4a9d08dd03e2d841ca08a7062bef60908fa8453422de5e817",
+    "original_72_annual.csv": "ae75c2e7d02c7fecd592087d11c315a55995403e747ffb6cbda4f74cc00566ac",
+    "research_collection.json": "c8db639bc17c62f6697e435d04794b99ce79b836cdadf8356a077b0da76f3d5b",
+    "same_sample_annual.csv": "54f894d70b1d1b3d13b8fd797e835e633bd91d60006c332c641f33a119a51469",
+    "selected_conditional_groups.csv": "b32f22c623be4681e478345e04278a37903f5b8af266eaf4fc2ca84e132e9c5e",
+    "support_coverage.csv": "de55e18b65789a796338f6fa560b1215c87239053c19c4963cbd24c54237ec01",
+    "support_selected.csv": "ca11ee28473c294c086d71bd9ec9f85254a7eeb669a751e5ac5f64141fd4d880"
+  }
+}
