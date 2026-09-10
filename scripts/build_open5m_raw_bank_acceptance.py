@@ -16,6 +16,9 @@ from algobench.formal_panel import resolve_day_manifest
 from algobench.ml.artifacts import atomic_write_json
 from algobench.paths import intraday_label_shard_path, intraday_label_shard_manifest_path, formal_panel_telemetry_path
 from algobench.formal_exactness import identities_sha256
+from algobench.formal_day_buckets import day_bucket_committed
+from algobench.formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
+from algobench.formal_raw_bank_diagnostics import verify_published_order_audits
 from validate_formal_response_single_day_acceptance import _validate_guard as validate_guard_evidence
 
 
@@ -85,7 +88,7 @@ def build(root):
     if set(manifests) != set(result["dates"]) or len(files) != len(result["dates"]):
         raise ValueError("missing completed factor dates or shards")
     all_columns = config["registry"]["formal_columns"] + config["registry"]["diagnostic_columns"]
-    accounting, stages, label_files, invariants, manifest_files = [], [], [], [], []
+    accounting, stages, label_files, invariants, manifest_files, order_audits = [], [], [], [], [], []
     for record in files:
         path = Path(record["path"])
         if file_identity(path)["file_sha256"] != record["sha256"]:
@@ -102,6 +105,11 @@ def build(root):
         codes = sorted(frame["code"].astype(str).str.zfill(6))
         if codes != manifest["expected_codes"] or frame.duplicated(["date", "code"]).any():
             raise ValueError("factor stock-day universe is incomplete")
+        if not manifest.get("raw_bank_audit_required") or not day_bucket_committed(root,
+            date=days[0], codes=codes, required_kinds=tuple(RAW_BANK_AUDIT_SCHEMAS),
+            bucket_count=manifest["derived_bucket_count"], window_token=manifest["factor_window_token"]):
+            raise ValueError("raw-bank order attribution or complete F40 matching edges are missing")
+        order_audits.append(verify_published_order_audits(root, manifest))
         if not set(all_columns).issubset(frame.columns):
             raise ValueError("factor shard lacks declared formal or diagnostic columns")
         values = frame[all_columns].to_numpy(float)
@@ -147,6 +155,7 @@ def build(root):
     acceptance["label_files"] = label_files
     acceptance["factor_files"] = files
     acceptance["factor_manifest_files"] = manifest_files
+    acceptance["order_audits"] = order_audits
     acceptance["passed"] = acceptance["business_correctness_passed"]
     pd.DataFrame(accounting).to_parquet(root / "universe_accounting.parquet", index=False)
     pd.DataFrame(stages).to_parquet(root / "stage_metrics.parquet", index=False)

@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 
 import pandas as pd
+import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
@@ -40,6 +41,66 @@ from algobench.paths import (
 
 
 DAY = "2024-01-02"
+
+
+def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(short_tmp_path):
+    from algobench.formal_raw_consensus_audit import maximum_audit
+    from algobench.formal_derived_fragments import write_raw_bank_audit_fragments, RAW_BANK_AUDIT_SCHEMAS
+    from algobench.formal_day_buckets import day_bucket_committed
+    pieces = []
+    audit = maximum_audit(np.array([3, 1, 2]), ["a", "b"],
+        dict(a=[.5, 0., np.nan], b=[.5, 0., .7]),
+        dict(a=[True]*3, b=[True]*3), [True]*3,
+        dict(buy=[True, False, True], sell=[False, True, False], unknown=[False]*3), evidence_sink=pieces.append)
+    consensus = pd.DataFrame(dict(mechanism_group=np.zeros(3, dtype=np.int8), **pieces[0]))
+    matches = pd.DataFrame(dict(episode_id=[7], source_order_id=[1], replacement_order_id=[3],
+        W=[.8], episode_end_seq=[10], replacement_submit_seq=[12]))
+    scratch, root = short_tmp_path / "hot", short_tmp_path / "output"
+    metadata = dict(consensus_groups=["all"], canonical_members={"all":["a", "b"]}, return_labels_read=False)
+    fragments = []
+    for code, tables in (("000001", dict(raw_consensus_orders=consensus, f40_matching_edges=matches)), ("000002", {})):
+        fragments.extend(write_raw_bank_audit_fragments(scratch, run_id="raw-audit", date=DAY,
+            code=code, tables=tables, metadata=metadata))
+    merge_day_fragments(fragments, output_root=root, scratch_root=scratch, date=DAY,
+        bucket_count=1, window_token="win_0930_0935")
+    assert day_bucket_committed(root, date=DAY, codes=["000001", "000002"],
+        required_kinds=tuple(RAW_BANK_AUDIT_SCHEMAS), bucket_count=1, window_token="win_0930_0935")
+    for kind in RAW_BANK_AUDIT_SCHEMAS:
+        table, entry = read_day_bucket_table(root, kind=kind, date=DAY, code="000001", window_token="win_0930_0935")
+        assert set(table["code"].to_pylist()) == {"000001"}
+        assert entry["metadata"] == metadata
+        empty, _ = read_day_bucket_table(root, kind=kind, date=DAY, code="000002", window_token="win_0930_0935")
+        assert empty.num_rows == 0
+        if kind == "raw_consensus_orders":
+            assert table["order_id"].to_pylist() == [1, 2, 3]
+            assert table["tied_member_bits"].to_pylist() == [3, 2, 3]
+            assert table["runner_up"].to_pylist() == [0., None, .5]
+    assert not list(scratch.rglob("*.parquet"))
+    from algobench.formal_artifact_commit import resolve_artifact_components
+    from algobench.formal_day_buckets import DAY_BUCKET_SCHEMA_VERSION
+    import hashlib
+    second_root = short_tmp_path / "second"
+    second = []
+    for code, tables in (("000002", {}), ("000001", dict(raw_consensus_orders=consensus, f40_matching_edges=matches))):
+        second.extend(write_raw_bank_audit_fragments(scratch, run_id="second-run", date=DAY,
+            code=code, tables=tables, metadata=metadata))
+    merge_day_fragments(second, output_root=second_root, scratch_root=scratch, date=DAY,
+        bucket_count=1, window_token="win_0930_0935")
+    identities = []
+    for output in (root, second_root):
+        components = resolve_artifact_components(formal_day_bucket_root(output, DAY, window_token="win_0930_0935"),
+            expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION)
+        identities.append({name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in components.items()})
+    assert identities[0] == identities[1]
+    from algobench.formal_raw_bank_diagnostics import verify_published_order_audits
+    stock = dict(code="000001", mechanism_audit=dict(order_audit_group_order=["all"],
+        directional_maxima={"all": audit}), f40_matching=[dict(matched_edge_count=1)])
+    manifest = dict(date=DAY, factor_window_token="win_0930_0935", stock_proxy_bank_telemetry=[stock])
+    verified = verify_published_order_audits(root, manifest)
+    assert verified["row_counts"] == dict(raw_consensus_orders=3, f40_matching_edges=1)
+    stock["f40_matching"][0]["matched_edge_count"] = 2
+    with pytest.raises(ValueError, match="one-to-one matching"):
+        verify_published_order_audits(root, manifest)
 
 
 @pytest.fixture

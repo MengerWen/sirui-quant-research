@@ -1783,7 +1783,12 @@ def _compute_f40_path_score(artifacts, parameters, theta_length):
         raw_units_per_tick=_raw_units_per_tick(artifacts))
     workspace = current_scoring_workspace()
     if workspace is not None:
-        workspace.store("f40_matching_telemetry", id(artifacts), matching_telemetry)
+        workspace.store("f40_matching_telemetry", id(artifacts), {
+            **matching_telemetry, "matched_edge_count": len(matches), "episode_count": len(episodes)})
+        edges = matches.loc[:, ["episode_id", "replacement_order_id", "W",
+            "episode_end_seq", "replacement_submit_seq"]].copy()
+        edges["source_order_id"] = episodes.set_index("episode_id").order_id.reindex(matches.episode_id).to_numpy(dtype=np.int64)
+        workspace.store("f40_matching_edges", id(artifacts), edges)
     order_ids, _ = _order_axis(artifacts)
     scores, evidence = score_f40_paths(matches, episodes, order_ids, theta_length=theta_length)
     lifecycle = artifacts.lifecycle.set_index("order_id").reindex(order_ids)
@@ -2717,7 +2722,7 @@ def _collect_local_best_pair_edges(
                 )
         except AssertionError as exc:
             raise ValueError(
-                "pair local-best stream shadow mismatch"
+                f"pair local-best stream shadow mismatch: {transform_logic or 'base'}"
             ) from exc
     return result
 

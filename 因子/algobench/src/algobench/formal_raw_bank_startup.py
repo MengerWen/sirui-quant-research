@@ -79,6 +79,8 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
         "day_manifest_retention": "full" if len(selected) == 1 else "verified_disk_reference",
         "cli_resources": scheduler_arguments(args), "scheduler_settings": asdict(settings),
         "f40_local_temp_root": str(args.local_temp_root.resolve()),
+        "local_derived_scratch": getattr(args, "local_derived_scratch", False),
+        "effective_derived_scratch_root": None if getattr(args, "local_derived_scratch", False) else str(args.scratch_root.resolve()),
         "f40_reuse_roots": [str(path.resolve()) for path in args.f40_reuse_root],
         "build_labels": args.build_labels, "resume": args.resume,
         "output_root": str(args.output_root.resolve()), "scratch_root": str(args.scratch_root.resolve()),

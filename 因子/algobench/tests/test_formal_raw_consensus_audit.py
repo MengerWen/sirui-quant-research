@@ -1,6 +1,8 @@
 import numpy as np
+import pandas as pd
+import pytest
 
-from algobench.formal_raw_consensus_audit import maximum_audit
+from algobench.formal_raw_consensus_audit import maximum_audit, verify_order_audit
 
 
 def test_observed_zero_ties_and_directional_common_universe():
@@ -20,3 +22,28 @@ def test_observed_zero_ties_and_directional_common_universe():
         {k: v[order] for k, v in columns.items()}, {k: v[order] for k, v in masks.items()},
         base[order], {k: v[order] for k, v in sides.items()})
     assert reordered == result
+
+
+def test_persisted_attribution_preserves_all_63_tied_members_and_missing_values():
+    ids = np.array([30, 10, 20])
+    names = tuple(f"m{i}" for i in range(63))
+    values = {name: np.array([.4, 0., np.nan]) for name in names}
+    observable = {name: np.array([True, True, False]) for name in names}
+    sides = {"buy": np.array([True, False, False]), "sell": np.array([False, True, False]),
+        "unknown": np.array([False, False, True])}
+    captured = []
+    result = maximum_audit(ids, names, values, observable, np.ones(3, bool), sides,
+        evidence_sink=captured.append)
+    frame = pd.DataFrame(captured[0]).assign(mechanism_group=0)
+    audit = {"order_audit_group_order": ["all"], "directional_maxima": {"all": result}}
+    assert verify_order_audit(frame, audit) == 3
+    assert int(frame.loc[frame.order_id == 30, "tied_member_bits"].iloc[0]) == (1 << 63) - 1
+    order = np.array([2, 0, 1])
+    reordered = []
+    maximum_audit(ids[order], names, {k: v[order] for k, v in values.items()},
+        {k: v[order] for k, v in observable.items()}, np.ones(3, bool),
+        {k: v[order] for k, v in sides.items()}, evidence_sink=reordered.append)
+    pd.testing.assert_frame_equal(pd.DataFrame(captured[0]), pd.DataFrame(reordered[0]), check_exact=True)
+    frame.loc[frame.order_id == 30, "tied_member_bits"] = np.uint64(1)
+    with pytest.raises(ValueError, match="differs from the scored trace"):
+        verify_order_audit(frame, audit)

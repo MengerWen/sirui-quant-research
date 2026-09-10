@@ -70,6 +70,8 @@ from .formal_day_buckets import (
     merge_day_fragments,
 )
 from .formal_derived_fragments import (
+    RAW_BANK_AUDIT_SCHEMAS,
+    write_raw_bank_audit_fragments,
     CALIBRATION_KIND,
     GATE_CALIBRATION_KIND,
     HIST_OBSERVATION_FRAME_TO_KIND,
@@ -1772,6 +1774,15 @@ class FormalPanelConsumer:
         pair_telemetry = _pair_candidate_telemetry(result.pair_candidates)
         pair_stats = getattr(result.pair_candidates, "stats", None)
         derived_fragments: list[DerivedFragment] = []
+        if getattr(engine, "raw_bank", False) and _engine_phase(self.phase) == "score":
+            derived_fragments.extend(write_raw_bank_audit_fragments(
+                self.derived_scratch_root, run_id=self.derived_run_id, date=item.date, code=item.code,
+                tables=result.audit_tables, metadata={"factor_window_id": self.window_spec.window_id,
+                    "factor_window_token": self.window_spec.output_token, "return_labels_read": False,
+                    "input_status": "available",
+                    "consensus_groups": result.proxy_bank_telemetry.get("mechanism_audit", {}).get("order_audit_group_order", []),
+                    "canonical_members": {group: row["canonical_members"] for group, row in
+                        result.proxy_bank_telemetry.get("mechanism_audit", {}).get("directional_maxima", {}).items()}}))
         if calibration_fragment is not None:
             derived_fragments.append(calibration_fragment)
         if gate_calibration_sink is not None:
@@ -4664,6 +4675,12 @@ def _finalize_formal_day(
                 empty_kwargs["pair_candidate_sinks"] = empty_sinks
             empty = current_engine.empty_stock_day_result(**empty_kwargs)
             row = empty.row.copy()
+            if getattr(current_engine, "raw_bank", False) and _engine_phase(phase) == "score":
+                derived_fragments.extend(write_raw_bank_audit_fragments(
+                    derived_scratch_root, run_id=derived_run_id, date=day, code=code, tables={},
+                    metadata={"factor_window_id": window_spec.window_id,
+                        "factor_window_token": window_spec.output_token,
+                        "return_labels_read": False, "input_status": "no_evidence"}))
             if (
                 isinstance(empty.pair_candidates, PairCandidateStore)
                 and Artifact.PAIRS in durable
@@ -5076,6 +5093,7 @@ def _finalize_formal_day(
         ),
         "retained_task_payload_bytes": 0,
         "derived_bucket_count": int(derived_bucket_count),
+        "raw_bank_audit_required": bool(getattr(current_engine, "raw_bank", False) and _engine_phase(phase) == "score"),
         "derived_day_bucket_manifest": (
             str(day_bucket_commit.manifest_path)
             if day_bucket_commit is not None
@@ -5618,6 +5636,12 @@ def _completed_day_matches(
     expected = list(expected_codes)
     actual_available = sorted(availability["code"].astype(str).tolist())
     actual_no_evidence = sorted(set(expected).difference(actual_available))
+    if telemetry.get("raw_bank_audit_required") and not day_bucket_committed(
+        shard.parents[2], date=str(fingerprint["date"]), codes=expected,
+        required_kinds=tuple(RAW_BANK_AUDIT_SCHEMAS),
+        bucket_count=int(telemetry["derived_bucket_count"]),
+        window_token=str(telemetry["factor_window_token"])):
+        return False
     query_contract = {table: 1 for table in L2_TABLES}
     artifact_contract_ok = True
     if telemetry.get("artifact_commit_schema") == COMMIT_SCHEMA_VERSION:

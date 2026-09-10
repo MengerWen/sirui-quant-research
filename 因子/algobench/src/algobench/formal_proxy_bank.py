@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import hashlib
 import json
 import math
@@ -177,6 +177,7 @@ class ProxyBankResult:
     diagnostic_factor_ids: tuple[str, ...]
     mechanisms: MechanismEvidence
     telemetry: Mapping[str, object]
+    order_audit: Mapping[str, np.ndarray] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         values = dict(self.factor_values)
@@ -540,6 +541,7 @@ def build_formal_proxy_bank(
     denominator = float(aggregation_context.window_count)
     eligible = base_mask & mechanisms.observable
     mechanism_audit = dict(mechanisms.audit)
+    order_audit_parts = []
     if raw_bank:
         from .formal_consensus import FORMAL_FAMILY_GROUPS, FORMAL_SCORER_MEMBER_ORDER
         from .formal_raw_consensus_audit import maximum_audit
@@ -556,9 +558,22 @@ def build_formal_proxy_bank(
         groups = {"all": FORMAL_SCORER_MEMBER_ORDER, **{
             family: tuple(member for group in FORMAL_FAMILY_GROUPS[family] for member in group.members)
             for family in mechanisms.family_ids}}
-        mechanism_audit["directional_maxima"] = {
-            group: maximum_audit(aggregation_context.order_id, members, member_columns,
-                member_observables, base_mask, side_masks) for group, members in groups.items()}
+        directional = {}
+        audit_order = np.argsort(aggregation_context.order_id[base_mask], kind="stable")
+        for group_index, (group, members) in enumerate(groups.items()):
+            def retain(columns):
+                expected_values = mechanisms.union if group == "all" else mechanisms.family(group)
+                expected_observed = mechanisms.observable if group == "all" else mechanisms.family_observable[:, mechanisms.family_ids.index(group)]
+                expected_values = expected_values[base_mask][audit_order]
+                expected_observed = expected_observed[base_mask][audit_order]
+                if (not np.array_equal(columns["observed_member_count"] > 0, expected_observed)
+                    or not np.array_equal(columns["maximum"][expected_observed], expected_values[expected_observed])):
+                    raise ValueError(f"order maximum audit disagrees with scored mechanism: {group}")
+                order_audit_parts.append({"mechanism_group": np.full(len(columns["order_id"]), group_index, dtype=np.int8), **columns})
+            directional[group] = maximum_audit(aggregation_context.order_id, members, member_columns,
+                member_observables, base_mask, side_masks, evidence_sink=retain)
+        mechanism_audit["directional_maxima"] = directional
+        mechanism_audit["order_audit_group_order"] = list(groups)
         mechanism_audit["audit_universe"] = "all_valid_deduplicated_new_orders_in_factor_window"
     if not raw_bank:
         if denominator:
@@ -718,6 +733,8 @@ def build_formal_proxy_bank(
         diagnostic_factor_ids=registry.diagnostic_factor_ids,
         mechanisms=mechanisms,
         telemetry=telemetry,
+        order_audit={name: np.concatenate([part[name] for part in order_audit_parts])
+            for name in order_audit_parts[0]} if order_audit_parts else {},
     )
 
 

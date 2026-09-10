@@ -182,13 +182,17 @@ def test_interrupted_cache_publication_is_recomputed_before_reuse(tmp_path, monk
     assert cache.validate_matching_references(settings.reference_root) == 1
 
 
-def test_runner_carries_resources_without_serializing_cache_inventory(tmp_path, monkeypatch):
+@pytest.mark.parametrize("local_scratch", [False, True])
+@pytest.mark.parametrize("variant", ["optimized", "reference", "shadow"])
+def test_runner_carries_resources_without_serializing_cache_inventory(tmp_path, monkeypatch, local_scratch, variant):
     sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
     import run_open5m_raw_bank as runner
     monkeypatch.setattr(runner, 'run', lambda args: args)
     args = runner.main(['--config', 'config.yaml', '--runtime-parameters', 'runtime.json',
         '--output-root', str(tmp_path/'output'), '--scratch-root', str(tmp_path/'scratch'),
         '--local-temp-root', str(tmp_path/'local'), '--expected-revision', 'revision'])
+    args.local_derived_scratch = local_scratch
+    args.execution_variant = variant
     monkeypatch.setattr(runner, 'load_config', lambda path: None)
     observed = []
     def panel(*a, **kwargs):
@@ -197,6 +201,12 @@ def test_runner_carries_resources_without_serializing_cache_inventory(tmp_path, 
         assert Path(settings.cache_index_path).is_file()
         assert kwargs['compute_workers'] == 2 and kwargs['compute_queue_depth'] == 4
         assert kwargs['materialized_day_limit'] == 1 and kwargs['workers'] == 1
+        assert kwargs['pair_scoring_mode'] == {"optimized": "stream", "reference": "store", "shadow": "shadow"}[variant]
+        assert kwargs['train_artifact_mode'] == ("sufficient" if variant == "optimized" else "full")
+        expected_scratch = Path(settings.matching_lock).parent / "derived" if local_scratch else args.scratch_root
+        assert kwargs['derived_scratch_root'] == expected_scratch
+        effective = json.loads((args.output_root / "effective_config.json").read_text())
+        assert effective["effective_derived_scratch_root"] == str(expected_scratch.resolve())
         with f40_execution(settings):
             consumer = ResourceProbeConsumer(cfg=None, output_root=tmp_path)
         assert consumer.f40_resources == settings
@@ -204,7 +214,7 @@ def test_runner_carries_resources_without_serializing_cache_inventory(tmp_path, 
         return 'complete'
     monkeypatch.setattr(runner, 'run_formal_windows', panel)
     assert runner.compute_panel(args, None, SimpleNamespace(window_id='open5m'), ['2024-01-02'],
-        Path('registry.yaml'), SimpleNamespace(gate=None, bundle_sha256='hash')) == 'complete'
+        Path('registry.yaml'), SimpleNamespace(gate=None, bundle_sha256='hash'), effective_config={}) == 'complete'
     assert not observed[0].exists()
     with pytest.raises(SystemExit):
         runner.main(['--config','c','--runtime-parameters','r','--output-root','o',

@@ -50,6 +50,18 @@ HIST_ACTIVITY_KIND = "hist_activity_observations"
 HIST_CANCEL_KIND = "hist_cancel_observations"
 HIST_LIFETIME_KIND = "hist_lifetime_observations"
 HIST_RESPONSE_KIND = "hist_response_observations"
+RAW_BANK_AUDIT_SCHEMAS = {
+    "raw_consensus_orders": pa.schema([
+        ("date", pa.string()), ("code", pa.string()),
+        ("mechanism_group", pa.int8()), ("order_id", pa.int64()), ("side_code", pa.int8()),
+        ("tied_member_bits", pa.uint64()), ("maximum", pa.float64()),
+        ("runner_up", pa.float64()), ("observed_member_count", pa.int16())]),
+    "f40_matching_edges": pa.schema([
+        ("date", pa.string()), ("code", pa.string()),
+        ("episode_id", pa.int64()), ("replacement_order_id", pa.int64()), ("W", pa.float64()),
+        ("episode_end_seq", pa.int64()), ("replacement_submit_seq", pa.int64()),
+        ("source_order_id", pa.int64())]),
+}
 HIST_OBSERVATION_FRAGMENT_KINDS = (
     HIST_ACTIVITY_KIND,
     HIST_CANCEL_KIND,
@@ -71,6 +83,7 @@ DERIVED_FRAGMENT_KINDS = (
     GATE_CALIBRATION_KIND,
     OPEN5M_KERNEL_CALIBRATION_KIND,
     *HIST_OBSERVATION_FRAGMENT_KINDS,
+    *RAW_BANK_AUDIT_SCHEMAS,
 )
 _RUN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}")
 _RAW_L2_COLUMNS = frozenset(
@@ -139,6 +152,22 @@ def validate_derived_scratch_root(
     if output_root is not None and root == Path(output_root).expanduser().resolve():
         raise ValueError("derived scratch root must differ from output root")
     return root
+
+
+def write_raw_bank_audit_fragments(scratch_root, *, run_id, date, code, tables, metadata):
+    """Publish narrow derived evidence through the existing daily bucket path."""
+    from .formal_exactness import frame_exactness_identity, identities_sha256
+    fragments = []
+    for kind, schema in RAW_BANK_AUDIT_SCHEMAS.items():
+        frame = tables.get(kind)
+        table = pa.Table.from_pylist([], schema=schema) if frame is None else pa.Table.from_pandas(
+            frame.assign(date=str(date), code=str(code).zfill(6)).loc[:, schema.names],
+            schema=schema, preserve_index=False)
+        identity = frame_exactness_identity(table.to_pandas())
+        fragments.append(write_derived_fragment(scratch_root, run_id=run_id, kind=kind,
+            date=date, code=code, table=table, schema_version=f"{kind}_v1",
+            logical_fingerprint=identities_sha256(identity), metadata=metadata))
+    return tuple(fragments)
 
 
 def write_calibration_fragment(
@@ -530,6 +559,7 @@ def _validate_fragment_schema(kind: str, schema: pa.Schema) -> None:
             )
             for fragment_kind, frame_kind in HIST_OBSERVATION_KIND_TO_FRAME.items()
         },
+        **{kind: tuple(schema.names) for kind, schema in RAW_BANK_AUDIT_SCHEMAS.items()},
     }[kind]
     observed = tuple(schema.names)
     if observed != expected:

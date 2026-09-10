@@ -1,0 +1,134 @@
+[
+  {
+    "name": "comparison/comparison.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/comparison-cf0d1a49-20260422-000001-r04/comparison.json",
+    "sha256": "faccea6a7ca97862d36898d89c31aa4e9bfc1c7f739a9148e5b3d0c5988edc3e",
+    "local_archived": true
+  },
+  {
+    "name": "comparison/launcher.log",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/comparison-cf0d1a49-20260422-000001-r04/launcher.log",
+    "sha256": "29e3fc15e378baba463c1f6f6c7089210a4b838175983cbdbcf5251d28623125",
+    "local_archived": true
+  },
+  {
+    "name": "optimized/launcher.log",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-optimized-r04/launcher.log",
+    "sha256": "3aff1be95c7ca627591400851f4a43163cb0d693114572f13639015d8f68508f",
+    "local_archived": true
+  },
+  {
+    "name": "optimized/launcher_result.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-optimized-r04/launcher_result.json",
+    "sha256": "6f53ec7ce204dc967b48f603e67ad7d96b81d853a2be02cd6bdb7004606df689",
+    "local_archived": true
+  },
+  {
+    "name": "optimized/FACTOR_BANK_RESULT.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-optimized-r04/FACTOR_BANK_RESULT.json",
+    "sha256": "7eae35a079ccf71345f5061089ca9996fb522b09ef3561f37df7324e21f8a103",
+    "local_archived": true
+  },
+  {
+    "name": "optimized/effective_config.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-optimized-r04/effective_config.json",
+    "sha256": "6df495bb5e52bfc7748eaf1b5a52c94477afa7d4d7873280c46a631bb95ac0c5",
+    "local_archived": true
+  },
+  {
+    "name": "optimized/guard_manifest.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-optimized-r04/guard_manifest.json",
+    "sha256": "096716f7b7c32aad18f6ca5751a8812d763dc3a4bc924dc858a0b04cf32fc5d6",
+    "local_archived": true
+  },
+  {
+    "name": "optimized/launcher_identity.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-optimized-r04/launcher_identity.json",
+    "sha256": "1ac15cc00785260177a262af11f8ba55a8d5fb9eed767e8b8cba393f557c3415",
+    "local_archived": true
+  },
+  {
+    "name": "optimized/stock_profile.pstats",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-optimized-r04/stock_profile.pstats",
+    "sha256": "128538d9f5805978d31854d565412d8770069c473d097355013cdc23fb76c595",
+    "local_archived": true
+  },
+  {
+    "name": "optimized/panel_win0930_0935/shards/date=2026-04-22.telemetry.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-optimized-r04/panel_win0930_0935/shards/date=2026-04-22.telemetry.json",
+    "sha256": "6e10860fc74b7dfe6bd604ce8e63e729db4bb0344b08ab2e7b37c2422c90dad0",
+    "local_archived": true
+  },
+  {
+    "name": "optimized/panel_win0930_0935/shards/date=2026-04-22.parquet",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-optimized-r04/panel_win0930_0935/shards/date=2026-04-22.parquet",
+    "sha256": "f520fd29315bc2a88dec8e876bac824ec8128182a4e40cae23f35a49f26b3483",
+    "local_archived": false
+  },
+  {
+    "name": "reference/launcher.log",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-reference-r04/launcher.log",
+    "sha256": "232711ca58c82551bb91d61b310b3a205510248aa6ddef353473150a7ee2c038",
+    "local_archived": true
+  },
+  {
+    "name": "reference/launcher_result.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-reference-r04/launcher_result.json",
+    "sha256": "8d13fc063ddd0ed37200d84943fff4e710cd9721f7f6e3618a84f49931670407",
+    "local_archived": true
+  },
+  {
+    "name": "reference/FACTOR_BANK_RESULT.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-reference-r04/FACTOR_BANK_RESULT.json",
+    "sha256": "0195d5bb643869147bf398bf2a650c02c47f32665396afdd8a3c40f8199ad6d8",
+    "local_archived": true
+  },
+  {
+    "name": "reference/effective_config.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-reference-r04/effective_config.json",
+    "sha256": "35293f5a69a50b6f44c6eaabeeb7d98f2ddc8019f524e07824448f6655548e6e",
+    "local_archived": true
+  },
+  {
+    "name": "reference/guard_manifest.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-reference-r04/guard_manifest.json",
+    "sha256": "12ec7a02ca413deefff07685a7af0f373616473156eda507a1e2a5fb9feee4c3",
+    "local_archived": true
+  },
+  {
+    "name": "reference/launcher_identity.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-reference-r04/launcher_identity.json",
+    "sha256": "4d0d5eec3407d20901c87cf75732cd63435dcdc1a7f9d2de7fc284997c24069e",
+    "local_archived": true
+  },
+  {
+    "name": "reference/stock_profile.pstats",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-reference-r04/stock_profile.pstats",
+    "sha256": "fe6c61495f9119e35516f1a83e7c83f20365822f4ede5cfc24b5543b37dbf964",
+    "local_archived": true
+  },
+  {
+    "name": "reference/panel_win0930_0935/shards/date=2026-04-22.telemetry.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-reference-r04/panel_win0930_0935/shards/date=2026-04-22.telemetry.json",
+    "sha256": "5a6c0fa3b8c73fc236ae33fa6fdee3e8f1761cbdb7acc9d14dc2a01b04e04fbe",
+    "local_archived": true
+  },
+  {
+    "name": "reference/panel_win0930_0935/shards/date=2026-04-22.parquet",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-reference-r04/panel_win0930_0935/shards/date=2026-04-22.parquet",
+    "sha256": "4afe9382fdd38a9ea654c78308adf0f29a95b3cf391a99fd7d5b4f4523ac1267",
+    "local_archived": false
+  },
+  {
+    "name": "exploration/launcher.log",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/explore-cf0d1a49-20260422-e4-c8-q16-p2-r01/launcher.log",
+    "sha256": "43951df5b35b4d6a164dd9ae719e75d0d72234efc1676423a138980c218ac27c",
+    "local_archived": true
+  },
+  {
+    "name": "exploration/queue_identity.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/explore-cf0d1a49-20260422-e4-c8-q16-p2-r01/queue_identity.json",
+    "sha256": "72ce8ce7090d15cac8c6e82bbbb9fe3cfdb5aaf4688b695a35c26379ac40fcb6",
+    "local_archived": true
+  }
+]

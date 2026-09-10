@@ -19,6 +19,7 @@ from .formal_artifact_commit import (
     resolve_artifact_components,
 )
 from .formal_derived_fragments import (
+    RAW_BANK_AUDIT_SCHEMAS,
     CALIBRATION_KIND,
     DERIVED_FRAGMENT_KINDS,
     GATE_CALIBRATION_KIND,
@@ -219,6 +220,8 @@ def merge_day_fragments(
                 raise ValueError(
                     f"fragment row count mismatch for {kind}/{bucket}"
                 )
+            if kind in RAW_BANK_AUDIT_SCHEMAS:
+                table = table.replace_schema_metadata({b"raw_bank_audit_schema": f"{kind}_v1".encode()})
             relative = f"{kind}/bucket={bucket:03d}.parquet"
             target = generation.component_path(relative)
             if kind == GATE_CALIBRATION_KIND:

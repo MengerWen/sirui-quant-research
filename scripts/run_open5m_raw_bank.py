@@ -49,14 +49,19 @@ def bind_run_identity(root, identity, *, resume):
         atomic_write_json(path, identity)
 
 
-def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None):
-    reference = getattr(args, "execution_variant", "optimized") == "reference"
+def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, effective_config=None):
+    variant = getattr(args, "execution_variant", "optimized")
+    reference = variant == "reference"
     cache = args.output_root / "f40_matches"
     cache.mkdir(parents=True, exist_ok=True)
     roots = [cache, *args.f40_reuse_root]
     entries = index_matching_cache(roots)
     args.local_temp_root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="raw-bank-", dir=args.local_temp_root) as local:
+        derived_root = Path(local) / "derived" if getattr(args, "local_derived_scratch", False) else args.scratch_root
+        if effective_config is not None:
+            atomic_write_json(args.output_root / "effective_config.json", {
+                **effective_config, "effective_derived_scratch_root": str(derived_root.resolve())})
         index = Path(local) / "matching-index.json"
         atomic_write_json(index, entries)
         resources = F40Execution(matching_lock=str(Path(local) / "matching.lock"),
@@ -73,15 +78,15 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None):
                 frozen_parameters_by_window={window.window_id: args.runtime_parameters},
                 candidate_gate_configs_by_window={window.window_id: gate.gate},
                 frozen_gate_bundle_hashes_by_window={window.window_id: gate.bundle_sha256},
-                train_artifact_mode="full" if reference else "sufficient",
-                pair_scoring_mode="store" if reference else "stream",
+                train_artifact_mode="full" if variant != "optimized" else "sufficient",
+                pair_scoring_mode={"reference": "store", "shadow": "shadow", "optimized": "stream"}[variant],
                 event_replay_mode="legacy" if reference else "fused",
                 response_execution_mode="legacy" if reference else "optimized", emit_stock_day_progress=True,
                 capture_exactness_evidence=True,
                 codes=[args.diagnostic_stock] if args.diagnostic_stock else None,
                 profile_code=args.diagnostic_stock or "", profile_date=args.date if args.diagnostic_stock else "",
                 profile_output=args.output_root / "stock_profile.pstats" if args.diagnostic_stock else None,
-                derived_scratch_root=args.scratch_root, build_labels=args.build_labels,
+                derived_scratch_root=derived_root, build_labels=args.build_labels,
                 retain_full_day_manifests=len(dates) == 1,
                 require_quote_tick_daily_validation=True)
 
@@ -114,7 +119,7 @@ def run(args):
     if args.diagnostic_stock and not args.date:
         raise ValueError("stock profiling requires an explicit date")
     variant = getattr(args, "execution_variant", "optimized")
-    if variant == "reference" and (not args.diagnostic_stock or args.f40_reuse_root or args.resume):
+    if variant != "optimized" and (not args.diagnostic_stock or args.f40_reuse_root or args.resume):
         raise ValueError("reference validation requires a fresh explicit stock-day without matching reuse")
     if runtime["structural_benchmark_only"] and dates != runtime["structural_calibration"]["dates"]:
         raise ValueError("benchmark parameters cannot be used on other dates")
@@ -156,7 +161,7 @@ def run(args):
     args.output_root.mkdir(parents=True, exist_ok=True)
     atomic_write_json(args.output_root / "progress.json", {"phase": "raw_bank_start", "dates": dates})
     try:
-        outcome = compute_panel(args, specs, window, dates, registry_path, gate, cfg=cfg)
+        outcome = compute_panel(args, specs, window, dates, registry_path, gate, cfg=cfg, effective_config=effective)
         run_result = outcome.window_runs[window.window_id]
         if run_result.failed_dates or sorted((*run_result.processed_dates, *run_result.skipped_dates)) != dates:
             raise ValueError("factor panel has missing or failed dates")
@@ -205,7 +210,7 @@ def main(argv=None):
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--date")
     parser.add_argument("--diagnostic-stock", help="Profile one stock; excluded from the full-day performance gate")
-    parser.add_argument("--execution-variant", choices=("optimized", "reference"), default="optimized",
+    parser.add_argument("--execution-variant", choices=("optimized", "reference", "shadow"), default="optimized",
         help="Reference uses materialized pairs and legacy replay/response on one diagnostic stock-day")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--build-labels", action="store_true")
@@ -216,6 +221,8 @@ def main(argv=None):
     parser.add_argument("--parser-threads", type=positive_int, default=2)
     parser.add_argument("--materialized-day-limit", type=positive_int, default=1)
     parser.add_argument("--local-temp-root", type=Path, default=Path.home() / ".cache/sirui-f40")
+    parser.add_argument("--local-derived-scratch", action="store_true",
+        help="Stage derived fragments in a run-owned local temporary directory before daily publication")
     parser.add_argument("--f40-reuse-root", type=Path, action="append", default=[],
         help="Read-only compatible f40_matches directory; may be repeated")
     return run(parser.parse_args(argv))

@@ -1182,6 +1182,7 @@ class FormalStockDayResult:
     pair_reduction_telemetry: Mapping[str, object] = field(default_factory=dict)
     exactness_evidence: Mapping[str, object] = field(default_factory=dict)
     proxy_bank_telemetry: Mapping[str, object] = field(default_factory=dict)
+    audit_tables: Mapping[str, pd.DataFrame] = field(default_factory=dict)
     order_ids: np.ndarray | None = None
     order_scores: Mapping[str, np.ndarray] = field(default_factory=dict)
     order_observable: Mapping[str, np.ndarray] = field(default_factory=dict)
@@ -2634,6 +2635,7 @@ class FormalFactorEngine:
         proxy_scores: dict[str, np.ndarray] = {}
         proxy_observable: dict[str, np.ndarray] = {}
         proxy_bank_telemetry: dict[str, object] = {}
+        audit_tables: dict[str, pd.DataFrame] = {}
         execution_specifications = (
             active_specifications
             if self.config.capture_order_scores
@@ -3175,6 +3177,12 @@ class FormalFactorEngine:
                     }
                 ),
             }
+            if self.raw_bank:
+                audit_tables["raw_consensus_orders"] = pd.DataFrame(proxy_result.order_audit)
+                matches = workspace.cached_values("f40_matching_edges")
+                if len(matches) != 1:
+                    raise RuntimeError("raw-bank scoring requires one shared F40 matching result")
+                audit_tables["f40_matching_edges"] = matches[0]
             phase_seconds["aggregation_total"] += time.perf_counter() - proxy_started
 
         formal_columns = self.formal_columns
@@ -3326,6 +3334,7 @@ class FormalFactorEngine:
             pair_reduction_telemetry=MappingProxyType(pair_reduction_telemetry),
             exactness_evidence=artifacts.exactness_evidence,
             proxy_bank_telemetry=MappingProxyType(proxy_bank_telemetry),
+            audit_tables=MappingProxyType(audit_tables),
             order_ids=captured_ids,
             order_scores=captured_scores,
             order_observable=captured_observable,

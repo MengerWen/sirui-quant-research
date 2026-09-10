@@ -5,6 +5,56 @@ import numpy as np
 import pandas as pd
 
 
+def verify_published_order_audits(output_root, manifest):
+    """Read each committed bucket once and verify every stock's audit evidence."""
+    import pyarrow.parquet as pq
+    from .formal_artifact_commit import resolve_artifact_components
+    from .formal_day_buckets import formal_day_bucket_root, DAY_BUCKET_SCHEMA_VERSION
+    from .formal_raw_consensus_audit import verify_order_audit
+    from .formal_raw_bank_startup import file_identity
+
+    root = formal_day_bucket_root(output_root, manifest["date"], window_token=manifest["factor_window_token"])
+    bucket_manifest = json.loads((root / "manifest.json").read_text())
+    entries = bucket_manifest["metadata"]["entries"]
+    components = resolve_artifact_components(root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION)
+    stocks = {row["code"]: row for row in manifest["stock_proxy_bank_telemetry"]}
+    totals = {}
+    for kind in ("raw_consensus_orders", "f40_matching_edges"):
+        seen, total = set(), 0
+        for name, path in components.items():
+            if not name.startswith(kind + "__"):
+                continue
+            frame = pq.ParquetFile(path).read().to_pandas()
+            if len(frame) and set(frame["date"]) != {manifest["date"]}:
+                raise ValueError("order audit date differs from the committed factor day")
+            for code, rows in frame.groupby("code", sort=False):
+                if code in seen or code not in entries[kind] or len(rows) != entries[kind][code]["row_count"]:
+                    raise ValueError("order audit stock coverage differs from committed entries")
+                seen.add(code)
+                total += len(rows)
+                stock = stocks[code]
+                if kind == "raw_consensus_orders":
+                    verify_order_audit(rows, stock["mechanism_audit"])
+                elif (len(stock["f40_matching"]) != 1
+                      or len(rows) != stock["f40_matching"][0]["matched_edge_count"]
+                      or rows["episode_id"].duplicated().any()
+                      or rows["replacement_order_id"].duplicated().any()
+                      or not np.isfinite(rows["W"]).all() or (rows["W"] <= 0).any()):
+                    raise ValueError("persisted F40 edges differ from the accepted one-to-one matching")
+        for code, entry in entries[kind].items():
+            if int(entry["row_count"]) > 0 and code not in seen:
+                raise ValueError("committed order audit rows are missing")
+            if code in stocks and code not in seen:
+                stock = stocks[code]
+                expected = (sum(row["order_count"] for audit in stock["mechanism_audit"]["directional_maxima"].values()
+                                for row in audit["by_side"].values()) if kind == "raw_consensus_orders"
+                            else sum(row["matched_edge_count"] for row in stock["f40_matching"]))
+                if expected:
+                    raise ValueError("an available stock has an empty required order audit")
+        totals[kind] = total
+    return dict(date=manifest["date"], row_counts=totals, manifest=file_identity(root / "manifest.json"))
+
+
 def condition_groups(values):
     """Daily terciles use average ranks; missing conditions keep a separate code."""
     values = pd.Series(values, dtype=float)
