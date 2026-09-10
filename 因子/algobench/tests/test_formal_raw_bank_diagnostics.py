@@ -28,6 +28,16 @@ def example():
             **candidate_degree_summary([2, 0], [1, 1, 0]))])],
         response_templates=[dict(candidate_count={"r1": 5}, nonzero_order_count={"r1": 2},
             event_count=4, action_count=3)])
+    from algobench.formal_window_state_comparison import STATE_COMPARISON_PROTOCOL
+    from algobench.formal_window_states_v2 import WINDOW_STATE_IDS_V2
+    from algobench.formal_contexts import WINDOW_STATE_IDS
+    from algobench.formal_exactness import identities_sha256
+    tokens = {name.partition("_")[0] for name in WINDOW_STATE_IDS_V2}
+    evidence = dict(protocol=STATE_COMPARISON_PROTOCOL, attention=dict(buy=.2, sell=.3), states=[
+        dict(version=version, state_id=name, token=name.partition("_")[0], value=.5, observed=True)
+        for version, names in (("reference", WINDOW_STATE_IDS), ("current", WINDOW_STATE_IDS_V2))
+        for name in names if name.partition("_")[0] in tokens])
+    stock["window_state_comparison"] = dict(**evidence, content_sha256=identities_sha256(evidence))
     return dict(date="2026-04-22", expected_codes=["000001", "000002"],
         available_codes=["000001"], stock_proxy_bank_telemetry=[stock])
 

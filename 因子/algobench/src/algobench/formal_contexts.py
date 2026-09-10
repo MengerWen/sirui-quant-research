@@ -512,9 +512,13 @@ def build_window_state_vector(
     order_contexts: ContextMatrixResult,
     *,
     market_impacts: pd.DataFrame | None = None,
+    state_ids: tuple[str, ...] | None = None,
 ) -> WindowStateResult:
     """Build the 12 full-window states without constructing time buckets."""
 
+    requested = WINDOW_STATE_IDS if state_ids is None else tuple(state_ids)
+    if not requested or len(set(requested)) != len(requested) or set(requested) - set(WINDOW_STATE_IDS):
+        raise ValueError("historical state selection must be nonempty, known and unique")
     _validate_evidence_timestamps(lifecycle, "submit_ts", "lifecycle")
     _validate_evidence_timestamps(event_prestate, "ts", "event_prestate")
     impacts = market_impacts if market_impacts is not None else pd.DataFrame()
@@ -542,7 +546,7 @@ def build_window_state_vector(
     nonzero = normalized_changes[np.isfinite(normalized_changes) & (normalized_changes != 0.0)]
     enough_moments = len(nonzero) >= 8
     if enough_moments:
-        skew_value = float(skew(nonzero, bias=False))
+        skew_value = float(skew(nonzero, bias=False)) if "z01_return_skew_signed" in requested else math.nan
         kurtosis_value = float(kurtosis(nonzero, fisher=False, bias=False))
         if math.isfinite(skew_value):
             values[at["z01_return_skew_signed"]] = skew_value / (1.0 + abs(skew_value))
@@ -651,14 +655,14 @@ def build_window_state_vector(
         "trade_count": trade_count,
         "coverage_by_state": {
             state_id: bool(coverage[position])
-            for position, state_id in enumerate(WINDOW_STATE_IDS)
+            for position, state_id in enumerate(WINDOW_STATE_IDS) if state_id in requested
         },
         "post_cutoff_input_count": 0,
     }
     return WindowStateResult(
-        ids=WINDOW_STATE_IDS,
-        values=values,
-        coverage=coverage,
+        ids=requested,
+        values=values[[at[name] for name in requested]],
+        coverage=coverage[[at[name] for name in requested]],
         telemetry=telemetry,
     )
 

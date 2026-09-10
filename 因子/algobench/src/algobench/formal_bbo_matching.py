@@ -91,6 +91,27 @@ def _edge_winner_positions_impl(side, event, replacement, score, event_ts, event
 _edge_winner_positions = njit(cache=True)(_edge_winner_positions_impl) if njit else _edge_winner_positions_impl
 
 
+def _packed_edge_winner_positions_impl(keys, score, event_ts, event_seq, action_ts, action_seq, cancel):
+    winners = {}
+    for i in range(len(keys)):
+        key = keys[i]
+        if key not in winners:
+            winners[key] = i
+            continue
+        previous = winners[key]
+        if (-score[i], event_ts[i], event_seq[i], action_ts[i], action_seq[i], cancel[i]) < (
+            -score[previous], event_ts[previous], event_seq[previous], action_ts[previous],
+            action_seq[previous], cancel[previous]):
+            winners[key] = i
+    result = np.empty(len(winners), dtype=np.int64)
+    for i, value in enumerate(winners.values()):
+        result[i] = value
+    return result
+
+
+_packed_edge_winner_positions = njit(cache=True)(_packed_edge_winner_positions_impl) if njit else _packed_edge_winner_positions_impl
+
+
 def _group_amplitudes(values, group, count):
     positive = np.isfinite(values) & (values > 0)
     sources = np.flatnonzero(positive)
@@ -336,8 +357,16 @@ class BboResponseCollector:
             -frame["edge_score"].to_numpy(dtype=np.float64))
         # Hash reduction keeps one contractual winner per graph edge. Complete
         # ties retain their first source row; only the winners need sorting.
-        winners = _edge_winner_positions(side_code, event, replacement, -priority[-1],
-            priority[-2], priority[-3], priority[-4], priority[-5], priority[-6])
+        event_code, events = pd.factorize(event, sort=False)
+        replacement_code, replacements = pd.factorize(replacement, sort=False)
+        if 2 * len(events) * len(replacements) <= np.iinfo(np.int64).max:
+            # Dense node codes make a reversible, collision-free integer key.
+            keys = (event_code.astype(np.int64) * len(replacements) + replacement_code) * 2 + side_code
+            winners = _packed_edge_winner_positions(keys, -priority[-1],
+                priority[-2], priority[-3], priority[-4], priority[-5], priority[-6])
+        else:
+            winners = _edge_winner_positions(side_code, event, replacement, -priority[-1],
+                priority[-2], priority[-3], priority[-4], priority[-5], priority[-6])
         if ordered:
             winners = winners[np.lexsort((winners, *(values[winners] for values in priority)))]
         return frame.iloc[winners].reset_index(drop=True)

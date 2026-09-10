@@ -82,7 +82,8 @@ def test_repeated_string_encoding_preserves_v1_identity(monkeypatch):
 
 @pytest.mark.parametrize("dtype", [object, "string", "str"])
 @pytest.mark.parametrize("values", [["B", "S", "B", "中文"],
-    ["B", None, "S", pd.NA], [np.str_("B"), "B", np.str_("S"), "S"]])
+    ["B", None, "S", pd.NA], ["B", None, pd.NA, float("nan"), "S"],
+    [np.str_("B"), "B", np.str_("S"), "S"]])
 def test_dictionary_string_normalization_preserves_original_frame_hash(monkeypatch, dtype, values):
     from algobench import formal_exactness as exactness
     frame = pd.DataFrame({"values": pd.Series(values * 40, dtype=dtype)})

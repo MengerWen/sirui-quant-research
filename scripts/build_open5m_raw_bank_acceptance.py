@@ -104,6 +104,10 @@ def build(root):
     if set(manifests) != set(result["dates"]) or len(files) != len(result["dates"]):
         raise ValueError("missing completed factor dates or shards")
     all_columns = config["registry"]["formal_columns"] + config["registry"]["diagnostic_columns"]
+    from algobench.formal_preregister_loader import load_count_proxy_registry
+    from algobench.formal_window_state_comparison import verify_current_state_projections
+    registry = load_count_proxy_registry(ROOT/"PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml")
+    state_comparisons = []
     accounting, stages, label_files, invariants, manifest_files, order_audits = [], [], [], [], [], []
     for record in files:
         path = Path(record["path"])
@@ -126,6 +130,8 @@ def build(root):
             bucket_count=manifest["derived_bucket_count"], window_token=manifest["factor_window_token"]):
             raise ValueError("raw-bank order attribution or complete F40 matching edges are missing")
         order_audits.append(verify_published_order_audits(root, manifest))
+        state_comparisons.append(dict(date=days[0], **verify_current_state_projections(
+            frame, manifest["stock_proxy_bank_telemetry"], registry)))
         if not set(all_columns).issubset(frame.columns):
             raise ValueError("factor shard lacks declared formal or diagnostic columns")
         values = frame[all_columns].to_numpy(float)
@@ -172,6 +178,7 @@ def build(root):
     acceptance["factor_files"] = files
     acceptance["factor_manifest_files"] = manifest_files
     acceptance["order_audits"] = order_audits
+    acceptance["state_comparisons"] = state_comparisons
     acceptance["passed"] = acceptance["business_correctness_passed"]
     pd.DataFrame(accounting).to_parquet(root / "universe_accounting.parquet", index=False)
     pd.DataFrame(stages).to_parquet(root / "stage_metrics.parquet", index=False)

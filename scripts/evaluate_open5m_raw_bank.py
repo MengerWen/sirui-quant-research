@@ -20,6 +20,8 @@ import yaml
 from algobench.formal_raw_bank_evaluation import evaluate_factor, mean_uncertainty
 from algobench.formal_raw_bank_diagnostics import diagnostic_tables
 from algobench.formal_style_evaluation import STYLE_PROTOCOL, PREV_STYLE_COLUMNS, load_style_controls, daily_style_ics
+from algobench.formal_state_version_evaluation import evaluate_state_versions
+from algobench.depth_match_run import json_safe
 from algobench.formal_preregister_loader import load_count_proxy_registry
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_raw_bank_startup import file_identity
@@ -207,6 +209,8 @@ def run(args):
         evaluation_code=file_identity(Path(__file__)), statistics_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_raw_bank_evaluation.py"),
         diagnostics_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_raw_bank_diagnostics.py"),
         style_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_style_evaluation.py"),
+        state_evaluation_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_state_version_evaluation.py"),
+        state_comparison_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_window_state_comparison.py"),
         style_bars=file_identity(args.style_bars), style_flow=file_identity(args.style_flow), style_protocol=STYLE_PROTOCOL,
         runtime=effective["runtime"], dates=accepted["dates"], metadata=metadata,
         group_counts=[10,40], excess_universe="same finite factor/return daily cross-section",
@@ -246,6 +250,7 @@ def run(args):
                 row["icir_raw"] = row["mean"] / std if std > 0 else np.nan
                 row["t_naive"] = row["mean"] / row["standard_error"] if row["standard_error"] > 0 else np.nan
                 row["t_nw"] = row["mean"] / row["newey_west_standard_error"] if row["newey_west_standard_error"] > 0 else np.nan
+            ic_summary = json_safe(ic_summary)
             summaries.extend(ic_summary)
             with tempfile.TemporaryDirectory(prefix="raw-bank-evaluation-", dir=args.local_temp_root) as local:
                 local = Path(local)
@@ -260,12 +265,15 @@ def run(args):
             atomic_write_json(receipt_path, receipt)
         index.append(dict(factor_id=factor_id, directory=f"factors/{token}"))
         atomic_write_json(root/"progress.json",dict(completed_factors=ordinal+1,total_factors=len(metadata),factor_id=factor_id,elapsed_seconds=time.monotonic()-started))
-    pd.DataFrame(summaries).to_parquet(root/"ic_summary.parquet", index=False)
+    pd.DataFrame(summaries).sort_index(axis=1).to_parquet(root/"ic_summary.parquet", index=False)
     body = "\n".join(f'<article><h2><a href="{row["directory"]}/index.html">{html.escape(row["factor_id"])}</a></h2><img loading="lazy" src="{row["directory"]}/groups.png"><img loading="lazy" src="{row["directory"]}/shape.png"></article>' for row in index)
     (root/"index.html").write_text('<!doctype html><meta charset="utf-8"><title>Open5m raw-bank evaluation</title><style>body{max-width:1300px;margin:auto;font:16px system-ui}img{max-width:100%}h2{overflow-wrap:anywhere}article{margin:4em 0}</style><h1>Open5m raw-bank: 601 trading days</h1><p>Retrospective frozen parameters; daily-equal returns. Empty groups and bins retain missing returns. NW lag=1. Tables retain coverage and paired return uncertainty.</p>'+body,encoding="utf-8")
     diagnostics = export_diagnostics(accepted, root, args.local_temp_root)
+    state_comparison = evaluate_state_versions(panel, registry, accepted, root, args.local_temp_root,
+        nw_lag=identity["nw_lag"], publish_outputs=publish_outputs)
     result=dict(schema_version=identity["schema_version"],passed=True,statistical_evaluation_passed=True,
         diagnostic_extraction=diagnostics,
+        state_comparison=state_comparison,
         final_delivery_passed=False, remaining=["mechanism winner/dominance and activity/spread/depth diagnostics"],
         factor_count=len(index),date_count=601,stock_day_count=len(panel),elapsed_seconds=time.monotonic()-started,
         identity=file_identity(identity_path),factors=index)

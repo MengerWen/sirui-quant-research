@@ -84,15 +84,27 @@ def _hashable_series(series: pd.Series) -> pd.Series:
         or pd.api.types.is_string_dtype(series.dtype)
     ):
         return series
-    if (pd.api.types.infer_dtype(series, skipna=False) == "string"
-        and all(type(value) is str for value in series.to_numpy(dtype=object, copy=False))):
+    raw = series.to_numpy(dtype=object, copy=False)
+    if (pd.api.types.infer_dtype(series, skipna=True) == "string"
+        and all(type(value) is str or value is None or value is pd.NA or
+            (type(value) is float and math.isnan(value)) for value in raw)):
         codes, values = pd.factorize(series, sort=False)
-        normalized = np.asarray([_canonical_cell(value) for value in values], dtype=object)
-        return pd.Series(normalized[codes], index=series.index, name=series.name)
+        dictionary = np.asarray([_canonical_cell(value) for value in values], dtype=object)
+        normalized = np.empty(len(raw), dtype=object)
+        present = codes >= 0
+        normalized[present] = dictionary[codes[present]]
+        # pandas groups all missing sentinels together; the v1 value identity
+        # distinguishes floating NaN from None/pd.NA, so encode them separately.
+        normalized[~present] = [_canonical_cell(value) for value in raw[~present]]
+        return pd.Series(normalized, index=series.index, name=series.name)
     return series.map(_canonical_cell)
 
 
 def _canonical_cell(value: object) -> str:
+    if value is None or value is pd.NA:
+        return '{"kind":"null"}'
+    if isinstance(value, (float, np.floating)) and math.isnan(value):
+        return '{"kind":"float","value":"nan"}'
     if type(value) is str and len(value) <= 4096:
         return _canonical_string(value)
     if isinstance(value, (list, tuple)) and not value:

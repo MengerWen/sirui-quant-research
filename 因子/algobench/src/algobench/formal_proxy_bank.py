@@ -718,6 +718,8 @@ def build_formal_proxy_bank(
         "mechanism_audit": mechanism_audit,
         "context_matrix_shape": list(order_contexts.values.shape),
         "window_state_shape": list(window_states.values.shape),
+        "window_state_attention": {side: float(getattr(state_projection, side)[0])
+            for side in registry.projections} if raw_bank else {},
         "buy_sell_grouped_sum_passes": 2 if registry.schema_version == COUNT_PROXY_RAW_BANK_SCHEMA_VERSION else 1,
         "unknown_side_order_count": int(
             np.count_nonzero(

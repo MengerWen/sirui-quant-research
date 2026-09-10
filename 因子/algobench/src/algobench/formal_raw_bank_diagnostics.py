@@ -82,6 +82,7 @@ def diagnostic_tables(manifest):
     conditions, maxima, winners, ties, degrees, templates, coverage = [], [], [], [], [], [], []
     f63_scales = []
     response_channels = []
+    state_versions = []
     missing = []
     for code in manifest["expected_codes"]:
         stock = stock_records.get(code)
@@ -99,6 +100,12 @@ def diagnostic_tables(manifest):
             two_sided_depth_shares=states.get("time_weighted_two_sided_topn_depth_shares", np.nan),
             mechanism_coverage=stock["mechanism_consensus_observable_share"])
         conditions.append(condition)
+        state_evidence = stock.get("window_state_comparison")
+        if state_evidence is None:
+            missing.append(dict(**identity, evidence="window_state_comparison"))
+        else:
+            from .formal_window_state_comparison import state_version_rows
+            state_versions.extend(state_version_rows(state_evidence, **identity))
         scale_audit = stock.get("f63_scale_comparison")
         if scale_audit is None:
             missing.append(dict(**identity, evidence="f63_scale_comparison"))
@@ -184,5 +191,6 @@ def diagnostic_tables(manifest):
         candidate_degrees=pd.DataFrame(degrees), response_templates=pd.DataFrame(templates),
         f63_scale_comparison=pd.DataFrame(f63_scales),
         response_channels=pd.DataFrame(response_channels),
+        window_state_comparison=pd.DataFrame(state_versions),
         component_coverage=pd.DataFrame(coverage), missing_evidence=pd.DataFrame(missing,
             columns=["date", "code", "evidence"]))

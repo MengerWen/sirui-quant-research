@@ -3181,6 +3181,10 @@ class FormalFactorEngine:
                 ),
             }
             if self.raw_bank:
+                from .formal_window_state_comparison import build_state_version_evidence
+                proxy_bank_telemetry["window_state_comparison"] = build_state_version_evidence(
+                    artifacts.lifecycle, artifacts.event_prestate, order_contexts, window_states,
+                    proxy_result.telemetry["window_state_attention"], market_impacts=artifacts.market_impacts)
                 from .formal_scale_invariants import fast_cancel_scale_invariant
                 proxy_bank_telemetry["fast_cancel_scale_invariant"] = fast_cancel_scale_invariant(
                     fast_cancel_raw_scores, proxy_observable, aggregation_context)
