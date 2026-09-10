@@ -108,12 +108,25 @@ def _hashable_series(series: pd.Series) -> pd.Series:
 def _canonical_cell(value: object) -> str:
     if value is None or value is pd.NA:
         return '{"kind":"null"}'
-    if isinstance(value, (float, np.floating)) and math.isnan(value):
-        return '{"kind":"float","value":"nan"}'
+    if isinstance(value, (np.bool_, bool)):
+        return '{"kind":"bool","value":' + ('true' if value else 'false') + '}'
+    if isinstance(value, (np.integer, int)):
+        return '{"kind":"int","value":' + str(int(value)) + '}'
+    if isinstance(value, (np.floating, float)):
+        number = float(value)
+        rendered = ('nan' if math.isnan(number) else 'inf' if number == math.inf
+            else '-inf' if number == -math.inf else number.hex())
+        return '{"kind":"float","value":"' + rendered + '"}'
     if type(value) is str and len(value) <= 4096:
         return _canonical_string(value)
     if isinstance(value, (list, tuple)) and not value:
         return _canonical_empty_sequence()
+    if isinstance(value, (list, tuple)):
+        return '{"kind":"sequence","value":[' + ','.join(map(_canonical_cell, value)) + ']}'
+    if type(value) is dict and all(type(key) is str for key in value):
+        # Keys retain the v1 encoder's Unicode ordering and JSON escaping.
+        return '{"kind":"mapping","value":{' + ','.join(
+            _canonical_key(key) + ':' + _canonical_cell(value[key]) for key in sorted(value)) + '}}'
     if isinstance(value, np.ndarray) and value.size == 0:
         return _canonical_empty_array(str(value.dtype), tuple(value.shape))
     if isinstance(value, np.ndarray) and value.dtype.kind in "iubf" and value.size <= 20:
@@ -124,6 +137,11 @@ def _canonical_cell(value: object) -> str:
         sort_keys=True,
         separators=(",", ":"),
     )
+
+
+@lru_cache(maxsize=1024)
+def _canonical_key(value: str) -> str:
+    return json.dumps(value, ensure_ascii=False)
 
 
 @lru_cache(maxsize=1024)

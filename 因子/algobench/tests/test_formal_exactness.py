@@ -11,6 +11,24 @@ from algobench.formal_exactness import (
 )
 
 
+def test_recursive_evidence_tokens_preserve_v1_types_escaping_and_mutation():
+    from algobench.formal_exactness import _canonical_cell, _canonical_value
+    values = [True, np.bool_(False), 2**100, np.uint64(2**64-1), np.float32(.1),
+        -0., np.nextafter(0., 1.), np.nan, np.inf, -np.inf, None, pd.NA,
+        {'买"\\\n': [1, (2, np.float64(-0.)), {'seq': 42, 'qty': 100}],
+            'a': np.array([1, 2]), 'é': pd.Timestamp('2026-01-13')},
+        {1: 'integer key', '1': 'string key'}, {np.str_('x'): 1}]
+    for value in values:
+        assert _canonical_cell(value) == json.dumps(_canonical_value(value),
+            ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+    events = [{'seq': i, 'qty': i*100, 'observed': bool(i % 2)} for i in range(100)]
+    before = _canonical_cell(events)
+    events[0]['qty'] = 1
+    assert _canonical_cell(events) != before
+    assert _canonical_cell(events) == json.dumps(_canonical_value(events),
+        ensure_ascii=False, sort_keys=True, separators=(',', ':'))
+
+
 @pytest.mark.parametrize("value", [[], (), np.array([], dtype=np.int64), np.empty((2, 0)),
     np.array([], dtype=object), np.array([], dtype="datetime64[ns]"), [1], np.array([1])])
 def test_cached_empty_evidence_preserves_canonical_type_shape_and_dtype(value):
