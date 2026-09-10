@@ -90,6 +90,7 @@ def diagnostic_tables(manifest):
     state_versions = []
     matching_quality = []
     action_channels, action_maxima = [], []
+    purpose_versions, purpose_coverage, purpose_activities = [], [], []
     missing = []
     for code in manifest["expected_codes"]:
         stock = stock_records.get(code)
@@ -107,6 +108,16 @@ def diagnostic_tables(manifest):
             two_sided_depth_shares=states.get("time_weighted_two_sided_topn_depth_shares", np.nan),
             mechanism_coverage=stock["mechanism_consensus_observable_share"])
         conditions.append(condition)
+        purpose_evidence = stock.get("purposes", {}).get("version_comparison")
+        if purpose_evidence is None:
+            missing.append(dict(**identity, evidence="purpose_version_comparison"))
+        else:
+            from .formal_purpose_version_comparison import purpose_version_rows
+            purpose_versions.extend(purpose_version_rows(purpose_evidence, **identity))
+            purpose_coverage.extend(dict(**identity, **row) for row in purpose_evidence["recovery_coverage"])
+            for row in purpose_evidence["activities"]:
+                purpose_activities.append({**identity, **row,
+                    **{name+"_zero_stock_days":int(row[name+"_activity"] == 0) for name in ("p34","p35","p36")}})
         state_evidence = stock.get("window_state_comparison")
         if state_evidence is None:
             missing.append(dict(**identity, evidence="window_state_comparison"))
@@ -246,5 +257,8 @@ def diagnostic_tables(manifest):
         response_action_channels=pd.DataFrame(action_channels),
         response_action_maxima=pd.DataFrame(action_maxima),
         window_state_comparison=pd.DataFrame(state_versions),
+        purpose_version_comparison=pd.DataFrame(purpose_versions),
+        purpose_recovery_coverage=pd.DataFrame(purpose_coverage),
+        purpose_activities=pd.DataFrame(purpose_activities),
         component_coverage=pd.DataFrame(coverage), missing_evidence=pd.DataFrame(missing,
             columns=["date", "code", "evidence"]))

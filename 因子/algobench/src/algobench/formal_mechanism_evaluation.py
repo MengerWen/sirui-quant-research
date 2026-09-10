@@ -22,6 +22,8 @@ TABLE_KEYS = {
     "response_action_maxima": ["side", "action_kind"],
     "f63_scale_comparison": ["side"],
     "component_coverage": ["kind", "component"],
+    "purpose_recovery_coverage": ["side"],
+    "purpose_activities": ["side"],
 }
 CONDITION_COLUMNS = ("activity_orders_per_second", "spread_ticks", "two_sided_depth_shares", "mechanism_coverage")
 
@@ -119,6 +121,13 @@ def diagnostic_rates(name, sums, population=None):
     elif name == "component_coverage":
         ratio("coverage_all_formal_stock_days", "observable_share_sum", "formal_stock_days")
         ratio("coverage_available_stock_days", "observable_share_sum", "formal_available_stock_days")
+    elif name == "purpose_recovery_coverage":
+        ratio("recovery_coverage_side_orders", "recovery_observed_orders", "side_orders")
+        ratio("reference_coverage_side_orders", "reference_formula_observed_orders", "side_orders")
+        ratio("recovery_share_public_orders", "recovery_observed_orders", "public_orders")
+    elif name == "purpose_activities":
+        for token in ("p34", "p35", "p36"):
+            ratio(token+"_zero_activity_stock_day_share", token+"_zero_stock_days", "source_rows")
     for column in list(data):
         if column.endswith("_sum"):
             ratio(column[:-4]+"_mean", column, column[:-4]+"_count")

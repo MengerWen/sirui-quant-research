@@ -36,6 +36,47 @@ def comparison_spectrum(frame, columns):
         numerical_rank=result.numerical_rank, eigenvalues=result.eigenvalues.tolist(), columns=columns)
 
 
+def evaluate_comparison_features(data, metadata, columns, return_column, destination, local_temp_root,
+                                 domains, *, nw_lag, publish_outputs):
+    """Shared daily returns, shape, style and annual-sign statistics for versioned inputs."""
+    summary_rows, year_rows, files = [], [], []
+    for feature, item in sorted(metadata.items()):
+        token = feature.replace(":", "__")
+        target = destination/token
+        receipt_path = target/"receipt.json"
+        if receipt_path.exists():
+            receipt = json.loads(receipt_path.read_text())
+            if receipt["feature"] != feature or any(file_identity(target/row["name"])["file_sha256"] != row["sha256"]
+                    for row in receipt["files"]):
+                raise ValueError("state comparison recovery receipt differs")
+        else:
+            frame = data[[*columns, feature]].rename(columns={return_column:"return", feature:"value"})
+            tables = evaluate_factor(frame, domain=domains[feature], nw_lag=nw_lag)
+            tables["style_neutral_daily_ic"], tables["style_control_coverage"] = daily_style_ics(frame)
+            summaries, years = [], []
+            for variant, name in (("raw", "daily_ic"), ("style_neutral", "style_neutral_daily_ic")):
+                daily = tables[name]
+                for statistic in ("pearson_ic", "rank_ic"):
+                    summaries.append(dict(feature=feature, **item, variant=variant, statistic=statistic,
+                        **mean_uncertainty(daily[statistic], nw_lag=nw_lag)))
+                    for year, rows in daily.groupby(daily.date.str[:4]):
+                        valid = rows[statistic].dropna()
+                        years.append(dict(feature=feature, **item, variant=variant, statistic=statistic, year=year,
+                            positive_day_share=float(valid.gt(0).mean()) if len(valid) else np.nan,
+                            negative_day_share=float(valid.lt(0).mean()) if len(valid) else np.nan,
+                            **mean_uncertainty(valid, nw_lag=nw_lag)))
+            with tempfile.TemporaryDirectory(prefix="raw-bank-state-evaluation-", dir=local_temp_root) as hot:
+                hot=Path(hot)
+                for name, table in tables.items():
+                    table.to_parquet(hot/f"{name}.parquet", index=False)
+                published=publish_outputs(hot, target)
+            receipt=json_safe(dict(feature=feature, metadata=item, files=published, ic_summary=summaries, yearly_ic=years))
+            atomic_write_json(receipt_path, receipt)
+        summary_rows.extend(receipt["ic_summary"]); year_rows.extend(receipt["yearly_ic"])
+        files.append(file_identity(receipt_path))
+    return summary_rows, year_rows, files
+
+
 def evaluate_state_versions(panel, registry, accepted, root, local_temp_root, *, nw_lag, publish_outputs):
     frames, source_identities, metadata = [], [], {}
     for day in accepted["dates"]:
@@ -72,43 +113,10 @@ def evaluate_state_versions(panel, registry, accepted, root, local_temp_root, *,
     data = data.drop(columns="_merge")
     destination = root/"state_versions"
     destination.mkdir(exist_ok=True)
-    summary_rows, year_rows, files = [], [], []
-    signed_current = {"z02", "z03", "z07"}
-    for feature, item in sorted(metadata.items()):
-        token = feature.replace(":", "__")
-        target = destination/token
-        receipt_path = target/"receipt.json"
-        if receipt_path.exists():
-            receipt = json.loads(receipt_path.read_text())
-            if receipt["feature"] != feature or any(file_identity(target/row["name"])["file_sha256"] != row["sha256"]
-                    for row in receipt["files"]):
-                raise ValueError("state comparison recovery receipt differs")
-        else:
-            frame = data[[*columns, feature]].rename(columns={registry.return_column:"return", feature:"value"})
-            signed = item["token"] in signed_current if item["version"] == "current" else item["state_id"] in SIGNED_WINDOW_STATE_IDS
-            tables = evaluate_factor(frame, domain=(-1., 1.) if signed else (0., 1.), nw_lag=nw_lag)
-            tables["style_neutral_daily_ic"], tables["style_control_coverage"] = daily_style_ics(frame)
-            summaries, years = [], []
-            for variant, name in (("raw", "daily_ic"), ("style_neutral", "style_neutral_daily_ic")):
-                daily = tables[name]
-                for statistic in ("pearson_ic", "rank_ic"):
-                    summaries.append(dict(feature=feature, **item, variant=variant, statistic=statistic,
-                        **mean_uncertainty(daily[statistic], nw_lag=nw_lag)))
-                    for year, rows in daily.groupby(daily.date.str[:4]):
-                        valid = rows[statistic].dropna()
-                        years.append(dict(feature=feature, **item, variant=variant, statistic=statistic, year=year,
-                            positive_day_share=float(valid.gt(0).mean()) if len(valid) else np.nan,
-                            negative_day_share=float(valid.lt(0).mean()) if len(valid) else np.nan,
-                            **mean_uncertainty(valid, nw_lag=nw_lag)))
-            with tempfile.TemporaryDirectory(prefix="raw-bank-state-evaluation-", dir=local_temp_root) as hot:
-                hot=Path(hot)
-                for name, table in tables.items():
-                    table.to_parquet(hot/f"{name}.parquet", index=False)
-                published=publish_outputs(hot, target)
-            receipt=json_safe(dict(feature=feature, metadata=item, files=published, ic_summary=summaries, yearly_ic=years))
-            atomic_write_json(receipt_path, receipt)
-        summary_rows.extend(receipt["ic_summary"]); year_rows.extend(receipt["yearly_ic"])
-        files.append(file_identity(receipt_path))
+    domains = {feature: ((-1., 1.) if (item["token"] in {"z02", "z03", "z07"} if item["version"] == "current"
+        else item["state_id"] in SIGNED_WINDOW_STATE_IDS) else (0., 1.)) for feature,item in metadata.items()}
+    summary_rows, year_rows, files = evaluate_comparison_features(data, metadata, columns, registry.return_column,
+        destination, local_temp_root, domains, nw_lag=nw_lag, publish_outputs=publish_outputs)
     spectra = []
     common = sorted({item["token"] for item in metadata.values() if item["version"] == "reference"})
     for projection in ("raw", "buy", "sell"):

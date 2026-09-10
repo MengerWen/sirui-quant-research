@@ -241,6 +241,7 @@ def build_algorithm_purpose_factors(
     _validate_submit_cutoff(lifecycle_by_order)
     denominator = float(aggregation_context.window_count)
     if denominator == 0.0:
+        from .formal_purpose_version_comparison import empty_purpose_version_evidence
         retreat_source = (
             "shared_local_best_response_action_profile"
             if retreat_scores is not None
@@ -257,6 +258,7 @@ def build_algorithm_purpose_factors(
                     retreat_matched_edge_count or 0
                 ),
                 "window_truncated_cancel_count": 0,
+                **({"version_comparison": empty_purpose_version_evidence()} if raw_bank else {}),
             },
         )
     base = aggregation_context.count_base_mask
@@ -448,29 +450,19 @@ def build_algorithm_purpose_factors(
             strength_columns = [name for name in ("liquidity_shock_strength", "spread_widening_strength", "volatility_jump_strength", "retreat_imbalance_flip_strength") if name in market_impacts]
             shock_feed_known &= bool(strength_columns) and np.isfinite(market_impacts[strength_columns].to_numpy(dtype=float)).all()
         withdrawal_valid = mechanisms.observable & retreat_valid & action_ts.notna().to_numpy() & shock_feed_known
-        return _reduce_purposes_v2(aggregation_context, mechanisms, contributions, passive, aggressive,
+        result = _reduce_purposes_v2(aggregation_context, mechanisms, contributions, passive, aggressive,
             passive_valid, aggressive_valid, recovery_valid & refresh_valid & passive_valid,
             withdrawal_valid, window_states, {"trigger_index_event_count": trigger_index.event_count,
             "retreat_source": retreat_source, "retreat_matched_edge_count": int(retreat_matched_edge_count or 0)})
+        from .formal_purpose_version_comparison import build_purpose_version_evidence
+        reference = {"p34_maker_minus_taker": _historical_maker_taker_contrast(contributions,
+            contributions["p17_counterflow_buy_liquidity"] + contributions["p18_counterflow_sell_liquidity"]),
+            "p03_maker_depletion_refill": refresh * passive * liquidity_1000_submit}
+        evidence = build_purpose_version_evidence(aggregation_context, reference, contributions, result,
+            recovery, recovery_positions, recovery_valid & refresh_valid & passive_valid)
+        return PurposeFactorResult(result.values, {**result.telemetry, "version_comparison": evidence})
 
-    maker = np.maximum.reduce(
-        [
-            contributions["p01_maker_wide_spread"],
-            contributions["p02_maker_refresh"],
-            contributions["p04_maker_against_book"],
-            contributions["p05_maker_against_ofi"],
-            contributions["p07_stale_quote_refresh"],
-            contributions["p08_queue_competition"],
-        ]
-    )
-    taker = np.maximum.reduce(
-        [
-            contributions["p09_taker_aggressive"],
-            contributions["p10_taker_depth_consuming"],
-            contributions["p11_taker_multilevel_sweep"],
-            contributions["p12_taker_child_execution"],
-        ]
-    )
+    maker_taker = _historical_maker_taker_contrast(contributions, contributions["p05_maker_against_ofi"])
     result: dict[str, float] = {
         factor_id: _mean_all(contributions[factor_id], base, denominator)
         for factor_id in PURPOSE_FACTOR_IDS[:5]
@@ -493,7 +485,7 @@ def build_algorithm_purpose_factors(
     )
     result["p32_high_algo_illiquid"] = attention * illiquidity
     result["p33_low_algo_illiquid"] = (1.0 - attention) * illiquidity
-    result["p34_maker_minus_taker"] = _mean_all(maker - taker, base, denominator)
+    result["p34_maker_minus_taker"] = _mean_all(maker_taker, base, denominator)
     result["p35_refill_minus_withdrawal"] = (
         result["p28_algo_refill_1000ms"] - result["p29_algo_shock_withdrawal"]
     )
@@ -517,6 +509,29 @@ def build_algorithm_purpose_factors(
             "non_algo_label_created": False,
         },
     )
+
+
+def _historical_maker_taker_contrast(contributions, opposing_passive_flow):
+    """Historical contrasts on supplied common-input contribution arrays."""
+    maker = np.maximum.reduce(
+        [
+            contributions["p01_maker_wide_spread"],
+            contributions["p02_maker_refresh"],
+            contributions["p04_maker_against_book"],
+            opposing_passive_flow,
+            contributions["p07_stale_quote_refresh"],
+            contributions["p08_queue_competition"],
+        ]
+    )
+    taker = np.maximum.reduce(
+        [
+            contributions["p09_taker_aggressive"],
+            contributions["p10_taker_depth_consuming"],
+            contributions["p11_taker_multilevel_sweep"],
+            contributions["p12_taker_child_execution"],
+        ]
+    )
+    return maker - taker
 
 
 def _raw_aligned(raw, order_ids):
@@ -543,6 +558,7 @@ def _reduce_purposes_v2(aggregation, mechanisms, contributions, passive, aggress
     pressures = [float(contributions[name][base].sum()) for name in ("p13_taker_buy_pressure", "p14_taker_sell_pressure")]
     def contrast(left, right):
         return (left-right)/(left+right) if left+right > 0 else 0.0
+    activities = []
     for index, (side, mask) in enumerate(sides.items()):
         result[f"p06_maker_balanced_sides__side_{side}"] = balance
         attention = float(mechanisms.union[mask].sum() / denominator)
@@ -553,9 +569,15 @@ def _reduce_purposes_v2(aggregation, mechanisms, contributions, passive, aggress
         joint = mask & joint_recovery
         result[f"p35_refill_minus_withdrawal__side_{side}"] = contrast(float(contributions["p03_maker_depletion_refill"][joint].sum()), float(contributions["p29_algo_shock_withdrawal"][joint].sum())) if joint_share >= .8 else math.nan
         result[f"p36_directional_taker_net__side_{side}"] = pressures[index] / sum(pressures) if sum(pressures) > 0 else 0.0
+        activities.append(dict(side=side,
+            p34_activity=float(np.sum(mechanisms.union[mask & joint_maker]*passive[mask & joint_maker])) + float(np.sum(mechanisms.union[mask & joint_maker]*aggressive[mask & joint_maker])),
+            p35_activity=float(contributions["p03_maker_depletion_refill"][joint].sum()) + float(contributions["p29_algo_shock_withdrawal"][joint].sum()),
+            p36_activity=sum(pressures),
+            p34_observed_orders=int(np.count_nonzero(mask & joint_maker)),
+            p35_observed_orders=int(np.count_nonzero(joint)), side_orders=int(mask.sum())))
     return PurposeFactorResult({name: result[name] for name in PURPOSE_DIRECTIONAL_IDS_V2},
         {**telemetry, "schema_version": "open5m-purpose-directional-v2", "denominator": denominator,
-         "p35_joint_coverage": joint_share, "p35_minimum_coverage": .8,
+         "p35_joint_coverage": joint_share, "p35_minimum_coverage": .8, "activities": activities,
          "low_attention_semantics": "low_observable_algorithm_evidence"})
 
 

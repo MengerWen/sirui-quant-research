@@ -56,11 +56,25 @@ def test_directional_purposes_use_depletion_and_joint_coverage():
     assert result["p34_maker_minus_taker__side_buy"] == pytest.approx(1/3)
     assert result["p36_directional_taker_net__side_buy"] == pytest.approx(.5)
     assert result["p36_directional_taker_net__side_sell"] == pytest.approx(.5)
+    from algobench.formal_purpose_version_comparison import purpose_version_rows
+    evidence = result.telemetry["version_comparison"]
+    comparison = purpose_version_rows(evidence, date=DAY, code="000001")
+    assert len(comparison) == 20
+    for row in comparison:
+        if row["version"] == "current":
+            assert row["value"] == result[row["factor_id"]+"__side_"+row["side"]]
+    coverage = next(row for row in evidence["recovery_coverage"] if row["side"] == "total")
+    assert coverage["depth_observed_orders"] == coverage["recovered_orders"] == 4
+    assert coverage["recovery_observed_orders"] == 4
+    assert all(row["p36_activity"] > 0 for row in evidence["activities"])
     missing = replace(recovery, observed=np.array([True, True, True, False]))
     result_missing = build_algorithm_purpose_factors(**kwargs, recovery=missing)
     assert result_missing.telemetry["p35_joint_coverage"] == .75
     assert np.isnan(result_missing["p35_refill_minus_withdrawal__side_buy"])
     assert np.isnan(result_missing["p35_refill_minus_withdrawal__side_sell"])
+    coverage = next(row for row in result_missing.telemetry["version_comparison"]["recovery_coverage"] if row["side"] == "total")
+    assert coverage["reference_formula_observed_orders"] == 4
+    assert coverage["depth_observed_orders"] == coverage["recovery_observed_orders"] == 3
     masks = {name: np.ones(4, dtype=bool) for name in scores}
     masks["f13_refresh_c"][-1] = masks["f40_iceberg_c"][-1] = False
     masked = build_algorithm_purpose_factors(**kwargs, recovery=recovery, scorer_observable=masks)

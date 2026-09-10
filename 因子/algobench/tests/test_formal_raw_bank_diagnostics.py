@@ -39,6 +39,8 @@ def example():
         for version, names in (("reference", WINDOW_STATE_IDS), ("current", WINDOW_STATE_IDS_V2))
         for name in names if name.partition("_")[0] in tokens])
     stock["window_state_comparison"] = dict(**evidence, content_sha256=identities_sha256(evidence))
+    from algobench.formal_purpose_version_comparison import empty_purpose_version_evidence
+    stock["purposes"] = dict(version_comparison=empty_purpose_version_evidence())
     from algobench.formal_f40_streaming import candidate_margin_arrays, candidate_margin_summary, _top_two_edges
     margins = candidate_margin_arrays(2, 3)
     _top_two_edges(np.array([0, 0]), np.array([0, 1]), np.array([.9, .8]), *margins)
