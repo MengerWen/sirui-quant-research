@@ -42,6 +42,7 @@ def stock_strata(conditions, runtime):
     strata["year"] = strata.date.str[:4].replace({"2026":"2026H1"})
     strata["month"] = strata.date.str[:7]
     strata["stock"] = strata.code
+    strata["year_stock"] = strata["year"] + "/" + strata.code
     for name in ("exchange", "board", "liquidity"):
         strata[name] = [str(row[name]) for row in metadata]
     for name in CONDITION_COLUMNS:
@@ -162,6 +163,33 @@ def panel_dominance(panel):
     return result
 
 
+def winner_source_weights(winners):
+    """Retain every stock and year when measuring each member's winner sources."""
+    data = winners.loc[winners.dimension.eq("year_stock")].copy()
+    if data.empty:
+        raise ValueError("winner source weights require year-stock evidence")
+    data[["year", "code"]] = data.stratum.str.split("/", n=1, expand=True)
+    keys = ["year", "mechanism_group", "side", "member"]
+    if data.duplicated([*keys, "code"]).any():
+        raise ValueError("winner sources repeat a year-stock-member")
+    if (data.winning_orders < 0).any() or (data.winning_orders > data.observable_orders).any():
+        raise ValueError("winner source counts exceed observable orders")
+    totals = data.groupby(keys, dropna=False).winning_orders.transform("sum")
+    data["stock_source_share"] = data.winning_orders / totals.where(totals > 0)
+    data["squared_source_share"] = data.stock_source_share**2
+    data["positive_source"] = (data.winning_orders > 0).astype(int)
+    grouped = data.groupby(keys, sort=True, dropna=False)
+    summary = grouped.agg(winning_orders=("winning_orders", "sum"),
+        observed_sources=("code", "size"), positive_sources=("positive_source", "sum"),
+        maximum_stock_source_share=("stock_source_share", "max"))
+    summary["stock_source_hhi"] = grouped.squared_source_share.sum(min_count=1)
+    summary["effective_stock_sources"] = 1 / summary.stock_source_hhi
+    summary = summary.reset_index()
+    across_years = summary.groupby(keys[1:], dropna=False).winning_orders.transform("sum")
+    summary["year_source_share"] = summary.winning_orders / across_years.where(across_years > 0)
+    return data.drop(columns=["squared_source_share", "positive_source"]), summary
+
+
 def evaluate_mechanisms(panel, accepted, effective, root, local_temp_root, *, publish_outputs):
     runtime_identity = effective["runtime"]
     if file_identity(runtime_identity["path"])["file_sha256"] != runtime_identity["file_sha256"]:
@@ -227,10 +255,17 @@ def evaluate_mechanisms(panel, accepted, effective, root, local_temp_root, *, pu
         local = Path(local)
         dominance = panel_dominance(panel)
         dominance.to_parquet(local/"panel_dominance.parquet", index=False)
+        source_weights, source_concentration = winner_source_weights(
+            pd.read_parquet(destination/"mechanism_winners.parquet"))
+        source_weights.to_parquet(local/"winner_source_weights.parquet", index=False)
+        source_concentration.to_parquet(local/"winner_source_concentration.parquet", index=False)
         files = publish_outputs(local, destination)
-    result = dict(passed=True, dates=accepted["dates"], tables=outputs, dominance=files,
+    result = dict(passed=True, dates=accepted["dates"], tables=outputs,
+        dominance=[row for row in files if row["name"] == "panel_dominance.parquet"],
+        source_weights=[row for row in files if row["name"].startswith("winner_source_")],
         missing_condition_category="-1", liquidity="frozen structural stock metadata; explicit global fallback",
-        strata_contract="separate all/year/month/stock/exchange/board/liquidity and daily condition strata; direction retained",
+        strata_contract="all/year/month/stock/year-stock/exchange/board/liquidity and daily condition strata; direction retained",
+        source_weight_contract="all stock sources retained; winner counts determine within-year stock shares and across-year shares; no winners means missing concentration",
         distribution_contract="additive counts and observed sums; original stock-day quantiles retained in daily diagnostic files, never averaged into pooled quantiles")
     atomic_write_json(destination/"result.json", result)
     return result

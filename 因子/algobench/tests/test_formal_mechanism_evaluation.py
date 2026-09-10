@@ -8,6 +8,7 @@ import pytest
 from algobench.formal_mechanism_evaluation import (
     stock_strata, reduce_diagnostic_day, combine_diagnostic_sums,
     diagnostic_rates, panel_dominance, evaluate_mechanisms, TABLE_KEYS,
+    winner_source_weights,
 )
 from algobench.formal_raw_bank_diagnostics import diagnostic_tables
 from algobench.formal_raw_bank_startup import file_identity
@@ -41,6 +42,25 @@ def test_observation_weighted_winner_rate_is_not_mean_of_daily_rates():
     row = rows.loc[rows.dimension.eq("all")].iloc[0]
     assert row.winner_share_observable == 10/12
     assert row.winner_share_public == .25
+
+
+def test_winner_source_concentration_retains_zero_sources_and_missing_concentration():
+    rows = []
+    for year, counts in [('2024', [9, 1, 0]), ('2025', [10, 0, 0])]:
+        for code, count in zip(['000001','000002','000003'], counts):
+            for member, wins in [('active', count), ('zero', 0)]:
+                rows.append(dict(dimension='year_stock', stratum=year+'/'+code,
+                    mechanism_group='all', side='buy', member=member,
+                    winning_orders=wins, observable_orders=10, public_orders=12))
+    weights, summary = winner_source_weights(pd.DataFrame(rows))
+    assert len(weights) == 12
+    row = summary.loc[summary.year.eq('2024') & summary.member.eq('active')].iloc[0]
+    assert row.stock_source_hhi == pytest.approx(.82)
+    assert row.maximum_stock_source_share == .9
+    assert row.observed_sources == 3 and row.positive_sources == 2
+    assert row.year_source_share == .5
+    assert summary.loc[summary.member.eq('zero'), 'stock_source_hhi'].isna().all()
+    assert weights.loc[weights.member.eq('zero'), 'stock_source_share'].isna().all()
 
 
 def dominance_panel(dates):
