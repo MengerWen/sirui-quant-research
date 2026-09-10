@@ -1,0 +1,20 @@
+{
+  "schema_version": "f40-scoring-continuity-verification-v1",
+  "source_revision": "e2bad2fa824f71f89d14d0a3da17e1bcad3abd52",
+  "linux": {
+    "passed": 120,
+    "skipped": 0,
+    "wall_seconds": 132.10,
+    "exit_code": 0,
+    "python": "3.14.4",
+    "numpy": "2.4.6",
+    "pandas": "2.3.3",
+    "scipy": "1.18.0",
+    "log": "linux-tests.log",
+    "log_sha256": "ca07e877db1440946a3e40355740559bfc6dbf048b83668de2270c6352a89b57"
+  },
+  "calibration_runtime_content_sha256": "40513893b34f31abf82ea5c7e54aa5d3be15456169e05ef0a52cd84f68826f27",
+  "calibration_acceptance_passed": true,
+  "full_history_scoring_started": false,
+  "single_day_300s_verified": false
+}
