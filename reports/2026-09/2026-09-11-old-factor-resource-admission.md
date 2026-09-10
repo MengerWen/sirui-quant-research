@@ -11,3 +11,5 @@
 公司服务器 GPU 探针位于 `/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/gpu-reduction-probe-r01`。RTX A6000、PyTorch `2.13.0+cu130` 使用确定性模式，逐级比较 float64 分值与整数 tie-break，全部 8 个合成用例的源行位置与 CPU 完全一致。200 万行用例的传输加计算耗时为 0.00920–0.01349 秒，CPU 为 0.07958–0.19126 秒。分配器保留峰值约 110 MiB；1 GiB 是分配器预算，不包含 CUDA 上下文。
 
 该探针受 heavy_task、gpu0 锁和 100 GiB guard 保护。受保护进程耗时 97.0497 秒，CPU 为 4.2559 秒，内存峰值 1,520,480,256 字节，无 swap、OOM 或 guard 触发。虚拟环境实际位于 S3FS，冷启动等待仍需单独处理。探针未启用正式评分 GPU；多进程显存、真实数据、冷启动与端到端收益均须另验。
+
+正式入口支持 `--python-runtime-manifest`，将已验证的公司服务器依赖副本收据、实际解释器路径、prefix 和版本加入启动记录及恢复身份；prefix、版本或收据状态不符即拒绝。启动链和运行时绑定 6 项测试通过。依赖副本采用 rsync、内容复核与逐文件 SHA-256 清单，保留原环境；实际复制及新环境 Linux 回归仍需执行，不能将路径规划当作已验收环境。

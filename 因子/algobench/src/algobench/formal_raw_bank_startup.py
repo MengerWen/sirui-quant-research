@@ -43,6 +43,18 @@ def raw_bank_settings_factory(args):
     return partial(SchedulerSettings.from_env, **streaming_memory_arguments(args))
 
 
+def python_runtime_identity(manifest=None):
+    result = dict(executable=sys.executable, prefix=sys.prefix, version=sys.version)
+    if manifest is not None:
+        source = json.loads(Path(manifest).read_text(encoding="utf-8"))
+        if not source.get("passed") or Path(source["target"]).resolve() != Path(sys.prefix).resolve():
+            raise ValueError("Python runtime differs from the verified company-server dependency copy")
+        if source["staged_runtime"]["version"] != sys.version:
+            raise ValueError("Python runtime version differs from the dependency-copy receipt")
+        result["dependency_copy"] = file_identity(manifest)
+    return result
+
+
 def resolve_scheduler_settings(cfg, args):
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
     from snapshot.scheduler import SchedulerSettings
@@ -99,6 +111,7 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
             "formal_column_count": len(registry.formal_factor_ids),
             "diagnostic_column_count": len(registry.diagnostic_factor_ids)},
         "execution_variant": getattr(args, "execution_variant", "optimized"),
+        "python_runtime": python_runtime_identity(getattr(args, "python_runtime_manifest", None)),
         "window_config": {**file_identity(specs_path),
             "factor_window_id": binding.factor_window_id, "evaluation_id": binding.evaluation_id,
             "label_family_id": binding.label_family_id},

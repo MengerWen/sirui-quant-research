@@ -135,3 +135,17 @@ def test_events_converter_receives_configured_scale_and_explicit_continuous_poli
         load_config(BASE), continuous_only=False)
     assert seen["price_scale"] == 10000
     assert seen["continuous_only"] is False
+
+
+def test_runtime_receipt_binds_actual_interpreter_prefix_version_and_file(tmp_path):
+    import json
+    from algobench.formal_raw_bank_startup import python_runtime_identity, file_identity
+    path = tmp_path / "runtime.json"
+    receipt = dict(passed=True, target=sys.prefix, staged_runtime=dict(version=sys.version))
+    path.write_text(json.dumps(receipt), encoding="utf-8")
+    assert python_runtime_identity(path) == dict(executable=sys.executable, prefix=sys.prefix,
+        version=sys.version, dependency_copy=file_identity(path))
+    for change in (dict(passed=False), dict(target=str(tmp_path)), dict(staged_runtime=dict(version="different"))):
+        path.write_text(json.dumps({**receipt, **change}), encoding="utf-8")
+        with pytest.raises(ValueError, match="Python runtime"):
+            python_runtime_identity(path)

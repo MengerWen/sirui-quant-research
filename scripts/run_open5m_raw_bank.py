@@ -144,6 +144,7 @@ def run(args):
         "resolved_base_config": effective["base_config"],
         "window_config": effective["window_config"],
         "l1_manifest": effective["l1_manifest"],
+        "python_runtime": effective["python_runtime"],
         "execution_variant": variant,
         "diagnostic_stock": args.diagnostic_stock, "labels_built": args.build_labels}, resume=args.resume)
     atomic_write_json(args.output_root / "effective_config.json", effective)
@@ -218,6 +219,8 @@ def main(argv=None):
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--build-labels", action="store_true")
     parser.add_argument("--preflight-only", action="store_true", help="Validate and record launch inputs without L2 extraction or factor computation")
+    parser.add_argument("--python-runtime-manifest", type=Path,
+        help="Verified company-server dependency-copy receipt; binds the interpreter to the run identity")
     parser.add_argument("--extract-workers", type=positive_int, default=1)
     parser.add_argument("--compute-workers", type=positive_int, default=2)
     parser.add_argument("--compute-queue-depth", type=positive_int, default=4)
