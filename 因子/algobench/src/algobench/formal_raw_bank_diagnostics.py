@@ -153,9 +153,11 @@ def diagnostic_tables(manifest):
                 winners.extend(dict(**key, member=member, winning_orders=count,
                     observable_orders=observed, public_orders=row["order_count"])
                     for member, count in row["canonical_winner_counts"].items())
-                ties.extend(dict(**key, members=json.dumps(item["members"], separators=(",", ":")),
-                    winner_tie_count=len(item["members"]), order_count=item["count"])
-                    for item in row["tied_member_sets"])
+                from .formal_raw_consensus_audit import tied_members
+                for item in row["tied_member_sets"]:
+                    members = tied_members(item, audit["canonical_members"])
+                    ties.append(dict(**key, members=json.dumps(members, separators=(",", ":")),
+                        winner_tie_count=len(members), order_count=item["count"]))
         if not stock.get("f40_matching"):
             missing.append(dict(**identity, evidence="f40_candidate_degrees"))
         for matching in stock.get("f40_matching", []):

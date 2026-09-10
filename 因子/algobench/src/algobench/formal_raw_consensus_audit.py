@@ -30,6 +30,12 @@ def verify_order_audit(frame, audit):
         for side, side_code in (("buy", 1), ("sell", -1), ("unknown", 0)):
             rows = evidence.loc[evidence["side_code"] == side_code]
             target = expected["by_side"][side]
+            patterns, counts = np.unique(rows.loc[rows.tied_member_bits > 0, "tied_member_bits"], return_counts=True)
+            counted_ties = {int(pattern): int(count) for pattern, count in zip(patterns, counts)}
+            declared_ties = {_tied_member_bitmap(item, expected["canonical_members"]): item["count"]
+                for item in target["tied_member_sets"]}
+            if counted_ties != declared_ties or len(declared_ties) != len(target["tied_member_sets"]):
+                raise ValueError("counted tie sets differ from persisted order attribution")
             digest = hashlib.sha256()
             for name, dtype in (("order_id", "<i8"), ("tied_member_bits", "<u8"),
                                 ("maximum", "<f8"), ("runner_up", "<f8")):
@@ -48,6 +54,27 @@ def value_summary(values):
     probabilities = (0., .25, .5, .75, .9, .99, 1.)
     return dict(count=len(values), total=float(values.sum()),
         quantiles=dict(zip(map(str, probabilities), np.quantile(values, probabilities).tolist())) if len(values) else {})
+
+
+def tied_members(record, canonical_members):
+    """Decode the complete counted tie set against its declared member axis."""
+    bits = _tied_member_bitmap(record, canonical_members)
+    return [name for index, name in enumerate(canonical_members) if bits & (1 << index)]
+
+
+def _tied_member_bitmap(record, canonical_members):
+    if "member_bits" not in record:
+        members = list(record["members"])
+        if members != [name for name in canonical_members if name in members] or not members:
+            raise ValueError("tie members differ from the canonical member axis")
+        return sum(1 << index for index, name in enumerate(canonical_members) if name in members)
+    token = record["member_bits"]
+    if not isinstance(token, str) or len(token) != 16 or any(c not in "0123456789abcdef" for c in token):
+        raise ValueError("tie member bitmap must be a canonical 64-bit hexadecimal string")
+    bits = int(token, 16)
+    if not bits or bits >> len(canonical_members):
+        raise ValueError("tie member bitmap exceeds the canonical member axis")
+    return bits
 
 
 def maximum_audit(order_ids, members, columns, observables, base_mask, side_masks, *, evidence_sink=None):
@@ -94,9 +121,9 @@ def maximum_audit(order_ids, members, columns, observables, base_mask, side_mask
         tie_sets = []
         canonical = dict.fromkeys(members, 0)
         for pattern, number in zip(patterns.tolist(), counts.tolist()):
-            tied = [name for position, name in enumerate(members) if pattern & (1 << position)]
-            canonical[tied[0]] += number
-            tie_sets.append(dict(members=tied, count=number))
+            winner = (pattern & -pattern).bit_length() - 1
+            canonical[members[winner]] += number
+            tie_sets.append(dict(member_bits=format(pattern, "016x"), count=number))
         order = np.argsort(np.asarray(order_ids)[selected], kind="stable")
         # The trace identity binds order attribution without retaining raw L2 rows.
         digest = hashlib.sha256()
@@ -111,4 +138,4 @@ def maximum_audit(order_ids, members, columns, observables, base_mask, side_mask
             observed_member_count_histogram=np.bincount(observed_count[selected], minlength=len(members)+1).tolist(),
             maximum=value_summary(maximum[observable]), runner_up=value_summary(second[observable]),
             winner_gap=value_summary(gap[observable]), order_winner_sha256=digest.hexdigest())
-    return dict(canonical_members=list(members), by_side=rows)
+    return dict(canonical_members=list(members), tied_member_set_encoding="canonical_hex_bitmap_v1", by_side=rows)

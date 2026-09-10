@@ -16,7 +16,9 @@ def test_observed_zero_ties_and_directional_common_universe():
     assert buy["order_count"] == 2 and buy["canonical_winner_counts"] == {"a": 1, "b": 1}
     assert buy["runner_up"]["count"] == 1 and buy["winner_gap"]["total"] == 0
     assert sell["observable_count"] == 1 and sell["positive_count"] == 0
-    assert sell["tied_member_sets"] == [{"members": ["a", "b"], "count": 1}]
+    from algobench.formal_raw_consensus_audit import tied_members
+    assert sell["tied_member_sets"] == [{"member_bits": "0000000000000003", "count": 1}]
+    assert tied_members(sell["tied_member_sets"][0], ["a", "b"]) == ["a", "b"]
     order = np.array([2, 0, 3, 1])
     reordered = maximum_audit(ids[order], ("a", "b"),
         {k: v[order] for k, v in columns.items()}, {k: v[order] for k, v in masks.items()},
@@ -37,6 +39,9 @@ def test_persisted_attribution_preserves_all_63_tied_members_and_missing_values(
     frame = pd.DataFrame(captured[0]).assign(mechanism_group=0)
     audit = {"order_audit_group_order": ["all"], "directional_maxima": {"all": result}}
     assert verify_order_audit(frame, audit) == 3
+    from algobench.formal_raw_consensus_audit import tied_members
+    assert tied_members(result["by_side"]["buy"]["tied_member_sets"][0], names) == list(names)
+    assert tied_members({"members":list(names)}, names) == list(names)
     assert int(frame.loc[frame.order_id == 30, "tied_member_bits"].iloc[0]) == (1 << 63) - 1
     order = np.array([2, 0, 1])
     reordered = []
@@ -45,5 +50,12 @@ def test_persisted_attribution_preserves_all_63_tied_members_and_missing_values(
         {k: v[order] for k, v in sides.items()}, evidence_sink=reordered.append)
     pd.testing.assert_frame_equal(pd.DataFrame(captured[0]), pd.DataFrame(reordered[0]), check_exact=True)
     frame.loc[frame.order_id == 30, "tied_member_bits"] = np.uint64(1)
-    with pytest.raises(ValueError, match="differs from the scored trace"):
+    with pytest.raises(ValueError, match="differ.*(scored trace|persisted order attribution)"):
         verify_order_audit(frame, audit)
+
+
+@pytest.mark.parametrize("token", ["0000000000000000", "8000000000000000", "00000000000000FF", "3"])
+def test_tie_bitmap_rejects_empty_out_of_axis_and_noncanonical_tokens(token):
+    from algobench.formal_raw_consensus_audit import tied_members
+    with pytest.raises(ValueError, match="bitmap"):
+        tied_members({"member_bits":token}, ["a","b"])
