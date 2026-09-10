@@ -1,0 +1,69 @@
+"""F40 task resources explicitly carried into stock workers."""
+
+from contextlib import contextmanager
+from contextvars import ContextVar
+from dataclasses import dataclass, field
+import errno
+import os
+from pathlib import Path
+import time
+
+
+@dataclass(frozen=True)
+class F40Execution:
+    matching_lock: str | None = None
+    cache_root: str | None = None
+    reuse_roots: tuple[str, ...] = ()
+    stock: str = ""
+    reference_root: str | None = None
+    cache_index_path: str | None = None
+    business_revision: str | None = None
+    cache_entries: dict[str, str] = field(default_factory=dict)
+
+
+_ACTIVE = ContextVar("f40_execution", default=None)
+
+
+def current_f40_execution():
+    return _ACTIVE.get() or F40Execution(matching_lock=os.environ.get("SIRUI_F40_MATCH_LOCK"))
+
+
+@contextmanager
+def f40_execution(settings):
+    token = _ACTIVE.set(settings)
+    try:
+        yield
+    finally:
+        _ACTIVE.reset(token)
+
+
+@contextmanager
+def exclusive_file_lock(path):
+    """Keep locks on the task's local filesystem, for the lifetime of the holder."""
+    with Path(path).open("a+b") as handle:
+        if os.name == "posix":
+            import fcntl
+            fcntl.flock(handle, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(handle, fcntl.LOCK_UN)
+        else:
+            import msvcrt
+            if handle.seek(0, 2) == 0:
+                handle.write(b"\0")
+                handle.flush()
+            while True:
+                handle.seek(0)
+                try:
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError as exc:
+                    if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                        raise
+                    time.sleep(.05)
+            try:
+                yield
+            finally:
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)

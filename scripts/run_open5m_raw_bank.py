@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
@@ -21,6 +22,62 @@ from algobench.formal_panel import run_formal_windows
 from algobench.formal_preregister_loader import load_count_proxy_registry, COUNT_PROXY_RAW_BANK_SCHEMA_VERSION
 from algobench.formal_structural_binding import validate_runtime_parameters
 from algobench.ml.artifacts import atomic_write_json
+from algobench.formal_f40_execution import F40Execution, f40_execution
+from algobench.formal_f40_cache import index_matching_cache, validate_matching_references
+
+
+def positive_int(value):
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("resource counts must be positive")
+    return number
+
+
+def bind_run_identity(root, identity, *, resume):
+    path = root / "run_identity.json"
+    if path.exists():
+        if not resume:
+            raise ValueError("existing factor run requires --resume")
+        if json.loads(path.read_text(encoding="utf-8")) != identity:
+            raise ValueError("factor resume input, parameter or registry identity differs")
+    elif resume:
+        raise ValueError("factor resume requires an existing run identity")
+    else:
+        if any((root / name).exists() for name in ("result.json", "progress.json", "f40_matches", "f40_references")):
+            raise ValueError("existing factor output has no compatible run identity")
+        atomic_write_json(path, identity)
+
+
+def compute_panel(args, specs, window, dates, registry_path, gate):
+    cache = args.output_root / "f40_matches"
+    cache.mkdir(parents=True, exist_ok=True)
+    roots = [cache, *args.f40_reuse_root]
+    entries = index_matching_cache(roots)
+    args.local_temp_root.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="raw-bank-", dir=args.local_temp_root) as local:
+        index = Path(local) / "matching-index.json"
+        atomic_write_json(index, entries)
+        resources = F40Execution(matching_lock=str(Path(local) / "matching.lock"),
+            business_revision=args.expected_revision,
+            cache_root=str(cache.resolve()), reuse_roots=tuple(str(p.resolve()) for p in roots[1:]),
+            reference_root=str((args.output_root / "f40_references").resolve()), cache_index_path=str(index))
+        with f40_execution(resources):
+            return run_formal_windows(load_config(args.config), evaluation_config=specs,
+                evaluation_ids=["intraday_open5m_vwap0944_0945_v1"], start=dates[0], end=dates[-1], dates=dates,
+                workers=args.extract_workers, compute_workers=args.compute_workers,
+                compute_queue_depth=args.compute_queue_depth, parser_threads_per_stream=args.parser_threads,
+                materialized_day_limit=args.materialized_day_limit, worker_internal_threads=1,
+                resume=args.resume, phase="evaluation", output_root=args.output_root, preregister_path=registry_path,
+                frozen_parameters_by_window={window.window_id: args.runtime_parameters},
+                candidate_gate_configs_by_window={window.window_id: gate.gate},
+                frozen_gate_bundle_hashes_by_window={window.window_id: gate.bundle_sha256},
+                train_artifact_mode="sufficient", pair_scoring_mode="stream", event_replay_mode="fused",
+                response_execution_mode="optimized", emit_stock_day_progress=True,
+                codes=[args.diagnostic_stock] if args.diagnostic_stock else None,
+                profile_code=args.diagnostic_stock or "", profile_date=args.date if args.diagnostic_stock else "",
+                profile_output=args.output_root / "stock_profile.pstats" if args.diagnostic_stock else None,
+                derived_scratch_root=args.scratch_root, build_labels=args.build_labels,
+                require_quote_tick_daily_validation=True)
 
 
 def validate_factor_statuses(manifests):
@@ -55,28 +112,27 @@ def run(args):
     if registry.schema_version != COUNT_PROXY_RAW_BANK_SCHEMA_VERSION:
         raise ValueError("raw-bank registry is required")
     gate = load_frozen_gate_bundle(args.runtime_parameters, window_spec=window)
+    bind_run_identity(args.output_root, {"schema_version": "open5m-raw-bank-resume-v1",
+        "business_revision": revision,
+        "dates": dates, "runtime_content_sha256": runtime["bundle_content_sha256"],
+        "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(),
+        "config_sha256": hashlib.sha256(args.config.read_bytes()).hexdigest(),
+        "diagnostic_stock": args.diagnostic_stock, "labels_built": args.build_labels}, resume=args.resume)
+    validate_matching_references(args.output_root / "f40_references")
     result = {"schema_version": "open5m-raw-bank-run-v1", "business_revision": revision,
         "dates": dates, "runtime_parameters": str(args.runtime_parameters.resolve()), "runtime_content_sha256": runtime["bundle_content_sha256"],
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(), "full_factor_bank_benchmark": bool(args.date and not args.diagnostic_stock),
         "diagnostic_stock": args.diagnostic_stock, "profile_instrumented": bool(args.diagnostic_stock),
         "benchmark_parameters": runtime["structural_benchmark_only"], "formal_column_count": len(registry.factor_ids),
-        "labels_built": args.build_labels, "performance_limit_seconds": 300., "passed": False}
+        "labels_built": args.build_labels, "performance_limit_seconds": 300., "passed": False,
+        "resources": {name: getattr(args, name) for name in ("extract_workers", "compute_workers",
+            "compute_queue_depth", "parser_threads", "materialized_day_limit")},
+        "f40_reuse_roots": [str(p.resolve()) for p in args.f40_reuse_root],
+        "f40_matching_cache": str((args.output_root / "f40_matches").resolve())}
     args.output_root.mkdir(parents=True, exist_ok=True)
     atomic_write_json(args.output_root / "progress.json", {"phase": "raw_bank_start", "dates": dates})
     try:
-        outcome = run_formal_windows(load_config(args.config), evaluation_config=specs,
-            evaluation_ids=["intraday_open5m_vwap0944_0945_v1"], start=dates[0], end=dates[-1], dates=dates,
-            workers=2, compute_workers=16, compute_queue_depth=32, parser_threads_per_stream=4,
-            materialized_day_limit=2, worker_internal_threads=1, resume=args.resume, phase="evaluation",
-            output_root=args.output_root, preregister_path=registry_path,
-            frozen_parameters_by_window={window.window_id: args.runtime_parameters},
-            candidate_gate_configs_by_window={window.window_id: gate.gate}, frozen_gate_bundle_hashes_by_window={window.window_id: gate.bundle_sha256},
-            train_artifact_mode="sufficient", pair_scoring_mode="stream", event_replay_mode="fused",
-            response_execution_mode="optimized", emit_stock_day_progress=True,
-            codes=[args.diagnostic_stock] if args.diagnostic_stock else None,
-            profile_code=args.diagnostic_stock or "", profile_date=args.date if args.diagnostic_stock else "",
-            profile_output=args.output_root / "stock_profile.pstats" if args.diagnostic_stock else None,
-            derived_scratch_root=args.scratch_root, build_labels=args.build_labels, require_quote_tick_daily_validation=True)
+        outcome = compute_panel(args, specs, window, dates, registry_path, gate)
         run_result = outcome.window_runs[window.window_id]
         if run_result.failed_dates or sorted((*run_result.processed_dates, *run_result.skipped_dates)) != dates:
             raise ValueError("factor panel has missing or failed dates")
@@ -93,6 +149,7 @@ def run(args):
             files.append({"path": str(path), "rows": len(frame), "columns": len(registry.factor_ids),
                 "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "finite_values": int(np.isfinite(values).sum())})
         validate_factor_statuses(run_result.manifests)
+        result["f40_matching_references_checked"] = validate_matching_references(args.output_root / "f40_references")
         result.update(passed=True, output_files=files, processed_dates=list(run_result.processed_dates),
             reused_dates=list(run_result.skipped_dates), complete_manifest_path=str(outcome.complete_manifest_path),
             factor_manifests=run_result.manifests)
@@ -101,7 +158,8 @@ def run(args):
         raise
     finally:
         result["wall_seconds"] = time.perf_counter() - started
-        result["runner_body_300s_pass"] = bool(args.date and not args.diagnostic_stock and result["passed"] and result["wall_seconds"] <= 300.)
+        result["runner_body_300s_pass"] = bool(args.date and not args.diagnostic_stock
+            and not args.resume and not args.f40_reuse_root and result["passed"] and result["wall_seconds"] <= 300.)
         result["single_day_300s_pass"] = None
         result["timing_scope"] = "runner body; process startup/import and guard resource evidence require post-exit acceptance"
         atomic_write_json(args.output_root / "result.json", result)
@@ -120,6 +178,14 @@ def main(argv=None):
     parser.add_argument("--diagnostic-stock", help="Profile one stock; excluded from the full-day performance gate")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--build-labels", action="store_true")
+    parser.add_argument("--extract-workers", type=positive_int, default=1)
+    parser.add_argument("--compute-workers", type=positive_int, default=2)
+    parser.add_argument("--compute-queue-depth", type=positive_int, default=4)
+    parser.add_argument("--parser-threads", type=positive_int, default=2)
+    parser.add_argument("--materialized-day-limit", type=positive_int, default=1)
+    parser.add_argument("--local-temp-root", type=Path, default=Path.home() / ".cache/sirui-f40")
+    parser.add_argument("--f40-reuse-root", type=Path, action="append", default=[],
+        help="Read-only compatible f40_matches directory; may be repeated")
     return run(parser.parse_args(argv))
 
 

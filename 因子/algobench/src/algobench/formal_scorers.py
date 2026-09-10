@@ -1757,8 +1757,7 @@ def score_cost_improving_completed_cycle(
 
 
 def _score_f40_staged_paths(artifacts, params):
-    from .formal_structural_calibration import StructuralCalibrationParameters, build_f40_trade_episodes, build_f40_candidates
-    from .formal_f40_stages import match_f40_candidates, score_f40_paths
+    from .formal_structural_calibration import StructuralCalibrationParameters
     if artifacts.structural_parameters is None:
         raise ValueError("F40 target scorer requires frozen staged parameters")
     groups = artifacts.structural_parameters["bundle"]["parameter_groups"]
@@ -1768,13 +1767,22 @@ def _score_f40_staged_paths(artifacts, params):
         f40_episode_wall_seconds=gates["episode_wall_seconds"], f40_episode_event_gap=gates["episode_event_gate"],
         f40_search_wall_seconds=gates["search_wall_seconds"], f40_search_event_gap=gates["search_event_gate"],
         f40_price_upper_ticks=gates["price_upper_ticks"], lambda40=groups["lambda40"]["values"]["lambda40"])
+    from dataclasses import astuple
+    workspace = current_scoring_workspace()
+    key = (id(artifacts), astuple(parameters), gates["theta40_L"], _raw_units_per_tick(artifacts))
+    compute = lambda: _compute_f40_path_score(artifacts, parameters, gates["theta40_L"])
+    return compute() if workspace is None else workspace.get_or_compute("f40_path_score", key, compute)
+
+
+def _compute_f40_path_score(artifacts, parameters, theta_length):
+    from .formal_structural_calibration import build_f40_trade_episodes
+    from .formal_f40_stages import match_f40_sources, score_f40_paths
     episodes, _, _ = build_f40_trade_episodes(artifacts.lifecycle, canonical_events=artifacts.canonical_events,
         episode_wall_seconds=parameters.f40_episode_wall_seconds, episode_event_gap=parameters.f40_episode_event_gap)
-    candidates, _ = build_f40_candidates(episodes, artifacts.lifecycle, parameters,
-        raw_units_per_tick=_raw_units_per_tick(artifacts), minimum_weight=parameters.lambda40)
-    matches = match_f40_candidates(candidates, episodes, artifacts.lifecycle, penalty=parameters.lambda40)
+    matches, _ = match_f40_sources(episodes, artifacts.lifecycle, parameters,
+        raw_units_per_tick=_raw_units_per_tick(artifacts))
     order_ids, _ = _order_axis(artifacts)
-    scores, evidence = score_f40_paths(matches, episodes, order_ids, theta_length=gates["theta40_L"])
+    scores, evidence = score_f40_paths(matches, episodes, order_ids, theta_length=theta_length)
     lifecycle = artifacts.lifecycle.set_index("order_id").reindex(order_ids)
     anchors = pd.to_datetime(lifecycle.submit_ts).copy()
     if not evidence.empty:

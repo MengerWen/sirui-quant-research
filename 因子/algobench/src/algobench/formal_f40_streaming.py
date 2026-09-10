@@ -26,17 +26,13 @@ def _observe(phase, **details):
 
 @contextmanager
 def _memory_slot(edges):
-    path = os.environ.get("SIRUI_F40_MATCH_LOCK")
-    if not path or edges < 5_000_000 or os.name != "posix":
+    from .formal_f40_execution import current_f40_execution, exclusive_file_lock
+    path = current_f40_execution().matching_lock
+    if not path or edges < 5_000_000:
         yield
         return
-    import fcntl
-    with open(path, "a") as handle:
-        fcntl.flock(handle, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+    with exclusive_file_lock(path):
+        yield
 
 
 def _compile(function):

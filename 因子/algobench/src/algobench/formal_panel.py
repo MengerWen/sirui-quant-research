@@ -53,6 +53,7 @@ from .formal_engine import (
     SHARED_ARTIFACT_PHASES,
 )
 from .formal_exactness import frame_exactness_identity, identities_sha256
+from .formal_f40_execution import F40Execution, current_f40_execution, f40_execution
 from .formal_event_replay import EVENT_REPLAY_MODES
 from .formal_evaluation_specs import (
     EvaluationBinding,
@@ -1468,6 +1469,7 @@ class FormalPanelConsumer:
     )
     frozen_gate_bundle_hash: str = ""
     frozen_calibration_replay_through_date: str = ""
+    f40_resources: F40Execution = field(default_factory=current_f40_execution)
 
     def __post_init__(self) -> None:
         if not isinstance(self.window_spec, FactorWindowSpec):
@@ -1555,6 +1557,12 @@ class FormalPanelConsumer:
                 raise ValueError("derived_run_id is required")
 
     def __call__(self, item):
+        from dataclasses import replace
+        # Serialized consumer state works with spawn and persistent forkserver workers.
+        with f40_execution(replace(self.f40_resources, stock=f"{item.date}/{item.code}")):
+            return self._consume(item)
+
+    def _consume(self, item):
         from snapshot.scheduler import ConsumerOutput, update_worker_progress
 
         from .data import events_from_tables

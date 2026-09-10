@@ -248,6 +248,16 @@ def match_f40_candidates(candidates: pd.DataFrame, episodes: pd.DataFrame, order
 
 
 def match_f40_sources(episodes, orders, parameters, *, raw_units_per_tick):
+    from .formal_f40_execution import current_f40_execution
+    settings = current_f40_execution()
+    compute = lambda: _match_f40_sources(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick)
+    if settings.cache_root or settings.cache_entries or settings.cache_index_path:
+        from .formal_f40_cache import cached_f40_matching
+        return cached_f40_matching(episodes, orders, parameters, raw_units_per_tick, settings, compute)
+    return compute()
+
+
+def _match_f40_sources(episodes, orders, parameters, *, raw_units_per_tick):
     """同侧候选构成独立二分图，逐侧完成精确匹配后只合并已选边。"""
     parts = []
     counts = {"candidates": 0, "retained_candidates": 0}
