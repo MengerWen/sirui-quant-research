@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from scipy import sparse, optimize
 
 from .formal_structural_calibration import njit
+from .formal_sparse_assignment import rectangular_sparse_assignment
 
 
 def _observe(phase, **details):
@@ -140,7 +141,7 @@ def _solve_component(graph, penalty, allow_dense):
     values = np.empty(size, dtype=np.float64)
     _objective_data(graph.indptr, graph.indices, graph.data, right_count, penalty, indptr, indices, values)
     objective = sparse.csr_matrix((values, indices, indptr), shape=(left_count, left_count+right_count), copy=False)
-    return sparse.csgraph.min_weight_full_bipartite_matching(objective, maximize=True)
+    return rectangular_sparse_assignment(objective, maximize=True)
 
 
 def match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, builder):

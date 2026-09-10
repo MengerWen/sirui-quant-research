@@ -9,6 +9,7 @@ from .formal_response_templates import prewarm_response_factor_bank_kernel
 from .formal_primitives import exponential_array_exact
 from .formal_bbo_matching import _edge_winner_positions, _packed_edge_winner_positions, _product_ranges
 from .formal_response_audit import _any_triggered
+from .formal_sparse_assignment import _rectangular_assignment
 from .formal_f40_streaming import (
     candidate_margin_arrays, _top_two_edges, _count_edges, _roots, _fill_edges, _objective_data,
 )
@@ -39,5 +40,7 @@ for dtype in (np.int32, np.int64):
     _fill_edges(integer, integer, weights, integer, integer, indptr[:1].copy(), indptr[1:], indices, weights.copy())
     _objective_data(indptr, indices, weights, 1, .1, np.array([0, 2], dtype=dtype),
         np.empty(2, dtype=dtype), np.empty(2))
+    _rectangular_assignment(np.array([0, 2], dtype=dtype), np.array([0, 1], dtype=dtype),
+        np.array([-1., -np.nextafter(0., 1.)]), 1, 2)
 startup_profile = dict(prepared_pid=os.getpid(), book_seconds=book_seconds,
     preparation_seconds=perf_counter()-started)
