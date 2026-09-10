@@ -223,6 +223,19 @@ def test_packed_reduction_handles_empty_and_singleton_inputs():
         np.testing.assert_array_equal(result, np.arange(size, dtype=np.int64))
 
 
+def test_dense_edge_reduction_preserves_full_integer_keys_and_first_source_order():
+    from algobench.formal_bbo_matching import _packed_edge_winner_positions, _edge_winner_positions
+    rng = np.random.default_rng(195)
+    for size in (1000, 100001):
+        keys = rng.choice(np.array([np.iinfo(np.int64).min, np.iinfo(np.int64).max, -1, 0, 9]), size)
+        scores = rng.choice([np.nextafter(0., 1.), .1, np.nextafter(.1, 1.), 1.], size)
+        fields = [rng.integers(0, 2, size, dtype=np.int64) for _ in range(5)]
+        actual = _packed_edge_winner_positions(keys, scores, *fields)
+        expected = _edge_winner_positions(np.zeros(size, dtype=np.int8), keys,
+            np.zeros(size, dtype=np.int64), scores, *fields)
+        np.testing.assert_array_equal(actual, expected)
+
+
 def test_compact_preserves_full_sort_winners_ties_and_all_column_dtypes():
     rng = np.random.default_rng(73021)
     n = 5000

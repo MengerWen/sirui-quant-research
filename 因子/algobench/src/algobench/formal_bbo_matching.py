@@ -93,28 +93,27 @@ def _edge_winner_positions_impl(side, event, replacement, score, event_ts, event
 _edge_winner_positions = njit(cache=True)(_edge_winner_positions_impl) if njit else _edge_winner_positions_impl
 
 
-def _packed_edge_winner_positions_impl(keys, score, event_ts, event_seq, action_ts, action_seq, cancel):
-    if not len(keys):
-        return np.empty(0, dtype=np.int64)
-    winners = {keys[0]: 0}
-    for i in range(1, len(keys)):
-        key = keys[i]
-        previous = winners.get(key)
-        if previous is None:
-            winners[key] = i
-            continue
-        previous = int(previous)
-        if (-score[i], event_ts[i], event_seq[i], action_ts[i], action_seq[i], cancel[i]) < (
+def _dense_edge_winner_positions_impl(codes, count, score, event_ts, event_seq, action_ts, action_seq, cancel):
+    winners = np.full(count, -1, dtype=np.int64)
+    for i in range(len(codes)):
+        code = codes[i]
+        previous = winners[code]
+        if previous < 0 or (-score[i], event_ts[i], event_seq[i], action_ts[i], action_seq[i], cancel[i]) < (
             -score[previous], event_ts[previous], event_seq[previous], action_ts[previous],
             action_seq[previous], cancel[previous]):
-            winners[key] = i
-    result = np.empty(len(winners), dtype=np.int64)
-    for i, value in enumerate(winners.values()):
-        result[i] = value
-    return result
+            winners[code] = i
+    return winners
 
 
-_packed_edge_winner_positions = njit(cache=True)(_packed_edge_winner_positions_impl) if njit else _packed_edge_winner_positions_impl
+_dense_edge_winner_positions = njit(cache=True)(_dense_edge_winner_positions_impl) if njit else _dense_edge_winner_positions_impl
+
+
+def _packed_edge_winner_positions(keys, score, event_ts, event_seq, action_ts, action_seq, cancel):
+    # pandas supplies dense codes in first-occurrence order. The scoring loop
+    # then uses an array lookup while retaining the contractual source order.
+    codes, unique = pd.factorize(keys, sort=False, use_na_sentinel=False)
+    return _dense_edge_winner_positions(codes, len(unique), score,
+        event_ts, event_seq, action_ts, action_seq, cancel)
 
 
 def _group_amplitudes(values, group, count):
