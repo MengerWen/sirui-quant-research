@@ -94,13 +94,16 @@ _edge_winner_positions = njit(cache=True)(_edge_winner_positions_impl) if njit e
 
 
 def _packed_edge_winner_positions_impl(keys, score, event_ts, event_seq, action_ts, action_seq, cancel):
-    winners = {}
-    for i in range(len(keys)):
+    if not len(keys):
+        return np.empty(0, dtype=np.int64)
+    winners = {keys[0]: 0}
+    for i in range(1, len(keys)):
         key = keys[i]
-        if key not in winners:
+        previous = winners.get(key)
+        if previous is None:
             winners[key] = i
             continue
-        previous = winners[key]
+        previous = int(previous)
         if (-score[i], event_ts[i], event_seq[i], action_ts[i], action_seq[i], cancel[i]) < (
             -score[previous], event_ts[previous], event_seq[previous], action_ts[previous],
             action_seq[previous], cancel[previous]):

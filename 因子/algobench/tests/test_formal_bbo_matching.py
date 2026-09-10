@@ -214,6 +214,15 @@ def test_source_index_reduction_preserves_expanded_edge_winners():
     assert not pieces and len(actual)<len(expanded)/10
 
 
+def test_packed_reduction_handles_empty_and_singleton_inputs():
+    from algobench.formal_bbo_matching import _packed_edge_winner_positions
+    for size in (0, 1):
+        integer = np.zeros(size, dtype=np.int64)
+        result = _packed_edge_winner_positions(integer, np.ones(size),
+            integer, integer, integer, integer, integer)
+        np.testing.assert_array_equal(result, np.arange(size, dtype=np.int64))
+
+
 def test_compact_preserves_full_sort_winners_ties_and_all_column_dtypes():
     rng = np.random.default_rng(73021)
     n = 5000
