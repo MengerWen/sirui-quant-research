@@ -139,7 +139,10 @@ def test_light_stock_matching_does_not_publish_remote_cache_files(tmp_path):
 def test_matching_identity_ignores_unrelated_lifecycle_attributes():
     episodes, orders, _ = graph_case(15)
     before = cache._frame_hash(orders, cache.ORDER_COLUMNS)
-    orders.attrs['other_pair_arrays'] = np.arange(100)
+    class WorkspacePayload:
+        def __deepcopy__(self, memo):
+            raise AssertionError('unrelated workspace payload copied')
+    orders.attrs['other_pair_arrays'] = WorkspacePayload()
     assert cache._frame_hash(orders, cache.ORDER_COLUMNS) == before
     assert 'other_pair_arrays' in orders.attrs
 

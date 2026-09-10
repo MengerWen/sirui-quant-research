@@ -9,6 +9,7 @@ from pathlib import Path
 import tempfile
 
 import numpy as np
+import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -34,8 +35,8 @@ def _canonical(value):
 
 def _frame_hash(frame, columns):
     # Row order and dtypes are included: tie-sensitive inputs must never alias.
-    selected = frame.loc[:, list(columns)].copy(deep=False)
-    selected.attrs.clear()
+    # Drop unrelated pair-workspace attrs before Pandas can deep-copy them during selection.
+    selected = pd.DataFrame(frame, copy=False).loc[:, list(columns)]
     table = pa.Table.from_pandas(selected, preserve_index=False)
     table = table.replace_schema_metadata(None)
     digest = hashlib.sha256(table.schema.serialize())
