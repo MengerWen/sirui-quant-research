@@ -1,0 +1,730 @@
+{
+  "scope": "local synthetic structural probes; excludes source queries, real day runs and history execution",
+  "environment": {
+    "python": "3.13.7 (tags/v3.13.7:bcee1c3, Aug 14 2025, 14:15:11) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "numpy": "2.5.2",
+    "pandas": "3.0.5",
+    "scipy": "1.18.1",
+    "pyarrow": "25.0.1"
+  },
+  "source_sha256": {
+    "scripts/run_cancel_phase_prescreen.py": "05b53a354463d619f7326a4d6cef465bfd4237b72e560cdd9e64738582a98e40",
+    "scripts/evaluate_cancel_phase_prescreen.py": "1fb087a49b7d1c92e1925919bfe3ac889bf0afd178b74bb31dc651e42f53542b",
+    "scripts/cancel_phase_prescreen_history.py": "4ade6f90914b1ddf2fb20d5b599986d176a18abeb1344b10c8933b2f7fdf64de",
+    "因子/algobench/src/algobench/cancel_phase_prescreen.py": "85a0a4b59f92c3cd819ec1c96b301075a97243b6c6fbf58f32e09948730dcd28",
+    "因子/algobench/src/algobench/cancel_phase_prescreen_market.py": "637d1f8ef4ac55a0df773a939c0922fbbeee856e0773c641496192a69120c1f6",
+    "因子/algobench/src/algobench/cancel_phase_prescreen_output.py": "7a0190124d9c8fb881fcbbb115465c3b2ded419ab25fa405b05451fde1631a44"
+  },
+  "measurement": {
+    "orders": 10000,
+    "cancellations": 3000,
+    "repeats": 128,
+    "timing": {
+      "samples_seconds": [
+        0.05390410000109114,
+        0.0554726000118535,
+        0.04822199999762233
+      ],
+      "median_seconds": 0.05390410000109114
+    },
+    "profile_ten_calls": [
+      {
+        "file": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-09\\2026-09-10-mechanical-cancel-performance-audit\\probe.py",
+        "line": 51,
+        "function": "<lambda>",
+        "calls": 1,
+        "primitive_calls": 1,
+        "own_seconds": 0.007074100000000001,
+        "cumulative_seconds": 0.5701923
+      },
+      {
+        "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\cancel_phase_prescreen.py",
+        "line": 269,
+        "function": "measure_orders",
+        "calls": 10,
+        "primitive_calls": 10,
+        "own_seconds": 0.049218200000000004,
+        "cumulative_seconds": 0.5631182
+      },
+      {
+        "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\cancel_phase_prescreen.py",
+        "line": 242,
+        "function": "descriptors",
+        "calls": 90,
+        "primitive_calls": 90,
+        "own_seconds": 0.008628400000000001,
+        "cumulative_seconds": 0.4295898
+      },
+      {
+        "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\cancel_phase_prescreen.py",
+        "line": 110,
+        "function": "bank_from_histograms",
+        "calls": 90,
+        "primitive_calls": 90,
+        "own_seconds": 0.0537014,
+        "cumulative_seconds": 0.34027820000000003
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\fft\\_pocketfft.py",
+        "line": 58,
+        "function": "_raw_fft",
+        "calls": 1280,
+        "primitive_calls": 1280,
+        "own_seconds": 0.1405527,
+        "cumulative_seconds": 0.14124350000000002
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\fft\\_pocketfft.py",
+        "line": 324,
+        "function": "rfft",
+        "calls": 560,
+        "primitive_calls": 560,
+        "own_seconds": 0.0005430000000000001,
+        "cumulative_seconds": 0.1120594
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+        "calls": 5010,
+        "primitive_calls": 5010,
+        "own_seconds": 0.0697029,
+        "cumulative_seconds": 0.0697029
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'sum' of 'numpy.ndarray' objects>",
+        "calls": 3690,
+        "primitive_calls": 3690,
+        "own_seconds": 0.002011,
+        "cumulative_seconds": 0.0682441
+      },
+      {
+        "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\cancel_phase_prescreen.py",
+        "line": 194,
+        "function": "anchor_statistics",
+        "calls": 90,
+        "primitive_calls": 90,
+        "own_seconds": 0.0056700000000000006,
+        "cumulative_seconds": 0.0666969
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\_methods.py",
+        "line": 47,
+        "function": "_sum",
+        "calls": 3690,
+        "primitive_calls": 3690,
+        "own_seconds": 0.0011149,
+        "cumulative_seconds": 0.0662331
+      },
+      {
+        "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\cancel_phase_prescreen.py",
+        "line": 186,
+        "function": "anchor_counts",
+        "calls": 180,
+        "primitive_calls": 180,
+        "own_seconds": 0.017583,
+        "cumulative_seconds": 0.056998700000000006
+      },
+      {
+        "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\cancel_phase_prescreen.py",
+        "line": 146,
+        "function": "smooth",
+        "calls": 720,
+        "primitive_calls": 720,
+        "own_seconds": 0.017053000000000002,
+        "cumulative_seconds": 0.050076600000000006
+      },
+      {
+        "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\cancel_phase_prescreen.py",
+        "line": 19,
+        "function": "ratio",
+        "calls": 2850,
+        "primitive_calls": 2850,
+        "own_seconds": 0.0214705,
+        "cumulative_seconds": 0.0478692
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\fromnumeric.py",
+        "line": 48,
+        "function": "_wrapfunc",
+        "calls": 410,
+        "primitive_calls": 410,
+        "own_seconds": 0.0003311,
+        "cumulative_seconds": 0.0383434
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\fromnumeric.py",
+        "line": 2876,
+        "function": "cumsum",
+        "calls": 180,
+        "primitive_calls": 180,
+        "own_seconds": 0.00017,
+        "cumulative_seconds": 0.0380104
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'cumsum' of 'numpy.ndarray' objects>",
+        "calls": 180,
+        "primitive_calls": 180,
+        "own_seconds": 0.037613600000000004,
+        "cumulative_seconds": 0.037613600000000004
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\fft\\_pocketfft.py",
+        "line": 421,
+        "function": "irfft",
+        "calls": 720,
+        "primitive_calls": 720,
+        "own_seconds": 0.0004733,
+        "cumulative_seconds": 0.030375000000000003
+      },
+      {
+        "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\cancel_phase_prescreen.py",
+        "line": 250,
+        "function": "time_descriptors",
+        "calls": 120,
+        "primitive_calls": 120,
+        "own_seconds": 0.0147478,
+        "cumulative_seconds": 0.029421700000000002
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method builtins.abs>",
+        "calls": 380,
+        "primitive_calls": 380,
+        "own_seconds": 0.0233264,
+        "cumulative_seconds": 0.0233264
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\lib\\_arraypad_impl.py",
+        "line": 546,
+        "function": "pad",
+        "calls": 90,
+        "primitive_calls": 90,
+        "own_seconds": 0.0009997,
+        "cumulative_seconds": 0.017680400000000002
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\lib\\_stride_tricks_impl.py",
+        "line": 588,
+        "function": "broadcast_arrays",
+        "calls": 2850,
+        "primitive_calls": 2850,
+        "own_seconds": 0.004770900000000001,
+        "cumulative_seconds": 0.0164508
+      },
+      {
+        "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\cancel_phase_prescreen.py",
+        "line": 88,
+        "function": "compact_blocks",
+        "calls": 30,
+        "primitive_calls": 30,
+        "own_seconds": 0.006421100000000001,
+        "cumulative_seconds": 0.015432800000000002
+      },
+      {
+        "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\cancel_phase_prescreen.py",
+        "line": 58,
+        "function": "draw_weights",
+        "calls": 30,
+        "primitive_calls": 30,
+        "own_seconds": 0.007749600000000001,
+        "cumulative_seconds": 0.0129014
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\lib\\_arraypad_impl.py",
+        "line": 87,
+        "function": "_pad_simple",
+        "calls": 90,
+        "primitive_calls": 90,
+        "own_seconds": 0.011736900000000001,
+        "cumulative_seconds": 0.0123178
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\numeric.py",
+        "line": 323,
+        "function": "full",
+        "calls": 3080,
+        "primitive_calls": 3080,
+        "own_seconds": 0.0056306,
+        "cumulative_seconds": 0.0089472
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\lib\\_stride_tricks_impl.py",
+        "line": 447,
+        "function": "_broadcast_to",
+        "calls": 840,
+        "primitive_calls": 840,
+        "own_seconds": 0.0060774,
+        "cumulative_seconds": 0.0081469
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'at' of 'numpy.ufunc' objects>",
+        "calls": 90,
+        "primitive_calls": 90,
+        "own_seconds": 0.0075617,
+        "cumulative_seconds": 0.0075617
+      },
+      {
+        "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\cancel_phase_prescreen.py",
+        "line": 73,
+        "function": "prepare_order_statistics",
+        "calls": 10,
+        "primitive_calls": 10,
+        "own_seconds": 0.0017951000000000002,
+        "cumulative_seconds": 0.0075057000000000006
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\lib\\_shape_base_impl.py",
+        "line": 607,
+        "function": "column_stack",
+        "calls": 390,
+        "primitive_calls": 390,
+        "own_seconds": 0.0049492,
+        "cumulative_seconds": 0.0065574000000000006
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\fromnumeric.py",
+        "line": 2342,
+        "function": "sum",
+        "calls": 720,
+        "primitive_calls": 720,
+        "own_seconds": 0.0008008000000000001,
+        "cumulative_seconds": 0.0055951
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\fromnumeric.py",
+        "line": 66,
+        "function": "_wrapreduction",
+        "calls": 750,
+        "primitive_calls": 750,
+        "own_seconds": 0.0012768,
+        "cumulative_seconds": 0.004903
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'mean' of 'numpy.ndarray' objects>",
+        "calls": 480,
+        "primitive_calls": 480,
+        "own_seconds": 0.00029380000000000004,
+        "cumulative_seconds": 0.0042225000000000006
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\lib\\_arraysetops_impl.py",
+        "line": 145,
+        "function": "unique",
+        "calls": 40,
+        "primitive_calls": 40,
+        "own_seconds": 0.00035360000000000003,
+        "cumulative_seconds": 0.0040617000000000006
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\lib\\_stride_tricks_impl.py",
+        "line": 520,
+        "function": "_broadcast_shape",
+        "calls": 2850,
+        "primitive_calls": 2850,
+        "own_seconds": 0.0035944,
+        "cumulative_seconds": 0.0039667
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\_methods.py",
+        "line": 115,
+        "function": "_mean",
+        "calls": 480,
+        "primitive_calls": 480,
+        "own_seconds": 0.0017436,
+        "cumulative_seconds": 0.0039287
+      }
+    ],
+    "reference_array_bytes": 208000,
+    "sample_bytes": 976896
+  },
+  "uncertainty": {
+    "stocks": 2894,
+    "features": 16,
+    "repeats": 128,
+    "timing": {
+      "samples_seconds": [
+        0.6368599999987055,
+        0.6159146999998484,
+        0.6205574000050547
+      ],
+      "median_seconds": 0.6205574000050547
+    },
+    "profile_one_call": [
+      {
+        "file": "D:\\MG\\！Internship\\26 Summer\\❗思瑞投资\\sirui-quant-research\\reports\\2026-09\\2026-09-10-mechanical-cancel-performance-audit\\probe.py",
+        "line": 61,
+        "function": "<lambda>",
+        "calls": 1,
+        "primitive_calls": 1,
+        "own_seconds": 0.00039590000000000003,
+        "cumulative_seconds": 0.6386341000000001
+      },
+      {
+        "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\evaluate_cancel_phase_prescreen.py",
+        "line": 147,
+        "function": "summarize_uncertainty",
+        "calls": 1,
+        "primitive_calls": 1,
+        "own_seconds": 0.0926822,
+        "cumulative_seconds": 0.6382382000000001
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\scipy\\stats\\_stats_py.py",
+        "line": 10227,
+        "function": "rankdata",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 0.0026883000000000002,
+        "cumulative_seconds": 0.36298860000000005
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\scipy\\stats\\_stats_py.py",
+        "line": 10363,
+        "function": "_rankdata",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 0.030352700000000003,
+        "cumulative_seconds": 0.35756920000000003
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\fromnumeric.py",
+        "line": 48,
+        "function": "_wrapfunc",
+        "calls": 209,
+        "primitive_calls": 209,
+        "own_seconds": 0.0001863,
+        "cumulative_seconds": 0.26764160000000004
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\scipy\\_external\\array_api_compat\\_internal.py",
+        "line": 33,
+        "function": "wrapped_f",
+        "calls": 304,
+        "primitive_calls": 304,
+        "own_seconds": 0.00047660000000000004,
+        "cumulative_seconds": 0.2540606
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\scipy\\_external\\array_api_compat\\common\\_aliases.py",
+        "line": 468,
+        "function": "argsort",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 0.0001161,
+        "cumulative_seconds": 0.24632330000000002
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\fromnumeric.py",
+        "line": 1115,
+        "function": "argsort",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 4.71e-05,
+        "cumulative_seconds": 0.24620360000000002
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'argsort' of 'numpy.ndarray' objects>",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 0.2461075,
+        "cumulative_seconds": 0.2461075
+      },
+      {
+        "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\evaluate_cancel_phase_prescreen.py",
+        "line": 199,
+        "function": "row_quantiles",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 0.0078806,
+        "cumulative_seconds": 0.0882318
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\fromnumeric.py",
+        "line": 941,
+        "function": "sort",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 6.0400000000000004e-05,
+        "cumulative_seconds": 0.0723815
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'sort' of 'numpy.ndarray' objects>",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 0.061174000000000006,
+        "cumulative_seconds": 0.061174000000000006
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'reduce' of 'numpy.ufunc' objects>",
+        "calls": 288,
+        "primitive_calls": 288,
+        "own_seconds": 0.0414478,
+        "cumulative_seconds": 0.0414478
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\scipy\\stats\\_stats_py.py",
+        "line": 10349,
+        "function": "_order_ranks",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 0.00011930000000000001,
+        "cumulative_seconds": 0.0291252
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\lib\\_shape_base_impl.py",
+        "line": 186,
+        "function": "put_along_axis",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 0.028337400000000002,
+        "cumulative_seconds": 0.0287541
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'mean' of 'numpy.ndarray' objects>",
+        "calls": 96,
+        "primitive_calls": 96,
+        "own_seconds": 0.0001327,
+        "cumulative_seconds": 0.0267123
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\_methods.py",
+        "line": 115,
+        "function": "_mean",
+        "calls": 96,
+        "primitive_calls": 96,
+        "own_seconds": 0.0007490000000000001,
+        "cumulative_seconds": 0.026579600000000002
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\fromnumeric.py",
+        "line": 437,
+        "function": "repeat",
+        "calls": 33,
+        "primitive_calls": 33,
+        "own_seconds": 3.3900000000000004e-05,
+        "cumulative_seconds": 0.0212097
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'repeat' of 'numpy.ndarray' objects>",
+        "calls": 33,
+        "primitive_calls": 33,
+        "own_seconds": 0.0211269,
+        "cumulative_seconds": 0.0211269
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\scipy\\_external\\array_api_compat\\numpy\\_aliases.py",
+        "line": 125,
+        "function": "take_along_axis",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 8.54e-05,
+        "cumulative_seconds": 0.0201915
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\lib\\_shape_base_impl.py",
+        "line": 60,
+        "function": "take_along_axis",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 0.0196032,
+        "cumulative_seconds": 0.020102500000000002
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\lib\\_nanfunctions_impl.py",
+        "line": 634,
+        "function": "nansum",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 0.0001274,
+        "cumulative_seconds": 0.018233600000000003
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method numpy.array>",
+        "calls": 160,
+        "primitive_calls": 160,
+        "own_seconds": 0.0172772,
+        "cumulative_seconds": 0.017328800000000002
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'copy' of 'numpy.ndarray' objects>",
+        "calls": 48,
+        "primitive_calls": 48,
+        "own_seconds": 0.0173121,
+        "cumulative_seconds": 0.0173121
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\lib\\_nanfunctions_impl.py",
+        "line": 70,
+        "function": "_replace_nan",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 0.0035528,
+        "cumulative_seconds": 0.0149116
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\lib\\_type_check_impl.py",
+        "line": 368,
+        "function": "nan_to_num",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 0.0033609,
+        "cumulative_seconds": 0.0129201
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'sum' of 'numpy.ndarray' objects>",
+        "calls": 96,
+        "primitive_calls": 96,
+        "own_seconds": 0.000131,
+        "cumulative_seconds": 0.0118276
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\_methods.py",
+        "line": 47,
+        "function": "_sum",
+        "calls": 96,
+        "primitive_calls": 96,
+        "own_seconds": 7.180000000000001e-05,
+        "cumulative_seconds": 0.011696600000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method numpy.ascontiguousarray>",
+        "calls": 17,
+        "primitive_calls": 17,
+        "own_seconds": 0.010933700000000001,
+        "cumulative_seconds": 0.010933700000000001
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<method 'astype' of 'numpy.ndarray' objects>",
+        "calls": 160,
+        "primitive_calls": 160,
+        "own_seconds": 0.0077067,
+        "cumulative_seconds": 0.0077067
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\numeric.py",
+        "line": 400,
+        "function": "full_like",
+        "calls": 16,
+        "primitive_calls": 16,
+        "own_seconds": 0.006310100000000001,
+        "cumulative_seconds": 0.006315
+      },
+      {
+        "file": "~",
+        "line": 0,
+        "function": "<built-in method numpy.arange>",
+        "calls": 145,
+        "primitive_calls": 145,
+        "own_seconds": 0.0061475,
+        "cumulative_seconds": 0.0061475
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\scipy\\_external\\array_api_compat\\common\\_aliases.py",
+        "line": 25,
+        "function": "arange",
+        "calls": 64,
+        "primitive_calls": 64,
+        "own_seconds": 9.45e-05,
+        "cumulative_seconds": 0.0060342
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\fromnumeric.py",
+        "line": 66,
+        "function": "_wrapreduction",
+        "calls": 64,
+        "primitive_calls": 64,
+        "own_seconds": 0.0001944,
+        "cumulative_seconds": 0.0038772000000000004
+      },
+      {
+        "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\fromnumeric.py",
+        "line": 2342,
+        "function": "sum",
+        "calls": 32,
+        "primitive_calls": 32,
+        "own_seconds": 7.500000000000001e-05,
+        "cumulative_seconds": 0.0031906
+      }
+    ],
+    "arrow_rows": 46304,
+    "arrow_bytes": 5905947,
+    "current_feature_layout_shares_memory": true
+  },
+  "history_date_grouping": {
+    "synthetic_dates": 601,
+    "stocks_per_date": 250,
+    "evaluation_dates": 243,
+    "mask_timing": {
+      "samples_seconds": [
+        0.45339399999647867,
+        0.46402739999757614,
+        0.47358569999050815
+      ],
+      "median_seconds": 0.46402739999757614
+    },
+    "slice_timing": {
+      "samples_seconds": [
+        0.0006885000038892031,
+        0.0005280000041238964,
+        0.0005133999948156998
+      ],
+      "median_seconds": 0.0005280000041238964
+    },
+    "rows_exactly_equal": true,
+    "note": "compares grouping and sums only, not model fitting or end-to-end history performance"
+  },
+  "anchor_count_projection": {
+    "block_seconds": 5,
+    "repeats": 128,
+    "calls_per_sample": 100,
+    "histogram_prefix_timing": {
+      "samples_seconds": [
+        0.03849709998758044,
+        0.038033499993616715,
+        0.03764590001082979
+      ],
+      "median_seconds": 0.038033499993616715
+    },
+    "block_projection_timing": {
+      "samples_seconds": [
+        0.003903599994373508,
+        0.005128700009663589,
+        0.004663500003516674
+      ],
+      "median_seconds": 0.004663500003516674
+    },
+    "counts_exactly_equal": true,
+    "note": "block anchor counts are already needed by current time_descriptors; this comparison excludes their shared preparation"
+  }
+}

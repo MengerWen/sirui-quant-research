@@ -1,0 +1,25 @@
+{
+  "publish": {
+    "status": "published",
+    "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-2c7fb65a-r16-20260910T010554Z",
+    "file_count": 48,
+    "directory_count": 5,
+    "total_bytes": 141409715,
+    "manifest_sha256": "4146794d65f045fc67f6b1c2a74090c56f2fdbc40a1c03eea33cb766f44ead78"
+  },
+  "verify": {
+    "status": "verified",
+    "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-2c7fb65a-r16-20260910T010554Z",
+    "run_id": "day-20260630-2c7fb65a-r16-20260910T010554Z",
+    "producer": "wangly",
+    "producer_host": "dataserver-2",
+    "git_revision": "2c7fb65a030cc6db2ccc5270f49dc291b174cd61",
+    "file_count": 48,
+    "directory_count": 5,
+    "total_bytes": 141409715,
+    "manifest_sha256": "4146794d65f045fc67f6b1c2a74090c56f2fdbc40a1c03eea33cb766f44ead78"
+  },
+  "formal_link": "/home/wangly/hdd-store/outputs/sirui/formal-results/day-20260630-2c7fb65a-r16-20260910T010554Z",
+  "history_authorized": false,
+  "sync_to_wenjie": "not_requested"
+}

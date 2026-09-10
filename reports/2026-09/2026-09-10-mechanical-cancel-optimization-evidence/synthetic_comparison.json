@@ -1,0 +1,75 @@
+{
+  "factor_diagnostics": {
+    "rows": 240,
+    "columns": 119,
+    "max_absolute_error": 0.0
+  },
+  "market_states": {
+    "rows": 80,
+    "columns": 13,
+    "max_absolute_error": 0.0
+  },
+  "age_block_statistics": {
+    "rows": 17280,
+    "columns": 16,
+    "max_absolute_error": 0.0
+  },
+  "peak_statistics": {
+    "rows": 34560,
+    "columns": 21,
+    "max_absolute_error": 0.0
+  },
+  "uncertainty": {
+    "rows": 76320,
+    "columns": 24,
+    "max_absolute_error": 5.551115123125783e-17
+  },
+  "return_diagnostics": {
+    "rows": 21624,
+    "columns": 34,
+    "max_absolute_error": 0.0
+  },
+  "descriptor_correlations": {
+    "rows": 33708,
+    "columns": 4,
+    "max_absolute_error": 0.0
+  },
+  "support_diagnostics": {
+    "rows": 11067,
+    "columns": 10,
+    "max_absolute_error": 6.938893903907228e-18
+  },
+  "evaluation_labels": {
+    "rows": 80,
+    "columns": 3,
+    "max_absolute_error": 0.0
+  },
+  "models": {
+    "rows": 576,
+    "passed": true
+  },
+  "model_summary": {
+    "rows": 2592,
+    "passed": true
+  },
+  "history_summary": {
+    "rows": 122400,
+    "passed": true
+  },
+  "fits": {
+    "rows": 288,
+    "passed": true
+  },
+  "local_synthetic_timing": {
+    "baseline": {
+      "measurement_seconds": 4.083673000000999,
+      "daily_seconds": 4.180813300001319,
+      "history_seconds": 6.8833846999914385
+    },
+    "optimized": {
+      "measurement_seconds": 3.472541099996306,
+      "daily_seconds": 3.9821551000059117,
+      "history_seconds": 3.4366721999977017
+    }
+  }
+}
