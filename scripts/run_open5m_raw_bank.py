@@ -74,6 +74,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None):
                 frozen_gate_bundle_hashes_by_window={window.window_id: gate.bundle_sha256},
                 train_artifact_mode="sufficient", pair_scoring_mode="stream", event_replay_mode="fused",
                 response_execution_mode="optimized", emit_stock_day_progress=True,
+                capture_exactness_evidence=True,
                 codes=[args.diagnostic_stock] if args.diagnostic_stock else None,
                 profile_code=args.diagnostic_stock or "", profile_date=args.date if args.diagnostic_stock else "",
                 profile_output=args.output_root / "stock_profile.pstats" if args.diagnostic_stock else None,

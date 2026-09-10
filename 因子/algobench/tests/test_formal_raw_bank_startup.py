@@ -111,6 +111,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch):
     assert consumer.event_replay_mode == "fused"
     assert consumer.pair_scoring_mode == "stream"
     assert consumer.response_execution_mode == "optimized"
+    assert consumer.capture_exactness_evidence is True
     assert consumer.frozen_parameters_path == args.runtime_parameters
 
 

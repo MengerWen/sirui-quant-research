@@ -10,7 +10,13 @@
 
 入口的 `--preflight-only` 校验 runtime、registry、601 日与正式 L1 日历一致性、依赖路径和实际 SchedulerSettings，不查询 L2、不计算因子。输出 `startup_preflight.json`。正式运行在业务计时内重复校验并保存 `effective_config.json`；其中区分配置文件 SHA-256、loader config_hash、runtime 文件 SHA-256 和内容身份，列明全部正式和诊断列、窗口及标签绑定、CLI 资源和环境解析后的调度值、热目录及恢复来源。
 
-当前本地配置/传参/F40 相关回归为 24 passed、1 skipped（Windows 无 forkserver）。传参测试经实际 `run_formal_windows` 和 `SchedulerSettings.from_env` 到 consumer 注册点；以有界测试调度器阻止数据提取。Linux 部署及真实启动检查待记录。该测试不替代真实评分验收。
+配置/传参/F40 本地回归为 24 passed、1 skipped（Windows 无 forkserver）。Linux 在 `f25429c66923c792449bfe715b97bc492dede8b1` 完成包含实际面板调度的 62 项回归，无跳过，用时 44.36 秒。传参测试经实际 `run_formal_windows` 和 `SchedulerSettings.from_env` 到 consumer 注册点；以有界测试调度器阻止数据提取。测试不替代真实评分验收。
+
+服务器启动预检通过。基础配置绝对路径为 `/home/wenjie/src/sirui-quant-research/因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml`，文件 SHA-256 为 `e2a487cf879aa4520798228e3b7a1b9d21485af387611892a347405f633682a0`，loader config_hash 为 `4047b4ad212d3ec4`。实际展开 284 个正式列和 4 个诊断列。调度资源为 1/2/4/2/1、worker 内部 1 线程；环境资源声明为 16 CPU、120 GiB（用户 slice 的 memory.high），业务 guard 仍固定 100G。完整解析记录见 `startup-preflight-f25429c6.json`。
+
+`build_open5m_raw_bank_acceptance.py` 在业务退出后核对 guard、全部面板分片哈希、日期/股票/列和 complete manifest，保存 `FACTOR_BANK_RESULT.json`、`universe_accounting.parquet` 与 `stage_metrics.parquet`。300 秒主门使用 guard 包含业务启动的墙钟，并排除诊断、标签、resume 和匹配复用运行。正式评分启用现有精确性证据，以保存输入、共享产物及响应 winner 的比较身份。
+
+日期等权统计实现为 `formal_raw_bank_evaluation.py`，覆盖 10/40 组平均秩、不拆 ties、100 固定等宽箱、raw/excess、普通及 NW 标准误、重叠矩阵、头尾和20%配对差。统计与退出验收的独立边界测试及更新后的传参测试共 16 项通过；实际面板读取、出图及全期执行仍待完成。
 
 ## 因子、标签与评价衔接
 

@@ -1,0 +1,51 @@
+import numpy as np
+import pandas as pd
+import pytest
+
+from algobench.formal_raw_bank_evaluation import evaluate_factor, mean_uncertainty, quantile_groups, shape_bins, interval_overlaps
+
+
+def test_average_rank_ties_are_kept_together_and_groups_are_independent():
+    values = [0, 0, 0, 1]
+    np.testing.assert_array_equal(quantile_groups(values, 10), [4, 4, 4, 9])
+    np.testing.assert_array_equal(quantile_groups(values, 40), [19, 19, 19, 39])
+
+
+def test_signed_fixed_bins_keep_boundaries_and_overflow_separate():
+    bins, edges = shape_bins([-2, -1, -.98, 0, 1, 2, np.nan], [-1, 1])
+    np.testing.assert_array_equal(bins, [-1, 0, 1, 50, 99, -1, -1])
+    assert len(edges) == 101
+
+
+def test_day_equal_means_differ_from_pooled_and_empty_bins_remain():
+    frame = pd.DataFrame(dict(date=["2024-01-02"] * 3 + ["2024-01-03"],
+        code=["1", "2", "3", "1"], value=[.5]*4, **{"return": [0, 0, 0, 1]}))
+    tables = evaluate_factor(frame, domain=[0, 1])
+    shape = tables["shape"]
+    assert len(shape) == 100 and shape["observation_count"].sum() == 4
+    active = shape.loc[shape["bin_id"] == 50].iloc[0]
+    assert active["mean_forward_return_daily_equal"] == .5
+    assert active["standard_error"] == .5
+    assert shape.loc[shape["bin_id"] == 0, "mean_forward_return_daily_equal"].isna().all()
+    assert len(tables["group_summary"]) == 100
+    assert len(tables["overlaps"]) == 2 * (100 + 1600)
+
+
+def test_uncertainty_and_degenerate_overlap_are_explicit():
+    assert np.isnan(mean_uncertainty([1])["standard_error"])
+    result = mean_uncertainty([0, 1, 0], nw_lag=1)
+    assert result["newey_west_standard_error"] == pytest.approx(np.sqrt(2/81))
+    rows = pd.DataFrame(dict(interval_low=[0, 0, 1], interval_high=[0, 2, 3]))
+    overlap = interval_overlaps(rows)
+    assert np.isnan(overlap.iloc[0]["overlap_ratio"])
+    assert overlap.loc[(overlap.group_a == 1) & (overlap.group_b == 2), "overlap_ratio"].iloc[0] == .5
+
+
+def test_missing_return_does_not_remove_factor_distribution_observations():
+    frame = pd.DataFrame(dict(date=["2024-01-02"]*4, code=list("abcd"),
+        value=[0, 1, np.nan, 2], **{"return": [np.nan, .1, .2, .3]}))
+    shape = evaluate_factor(frame, domain=[0, 1])["shape"]
+    assert shape.observation_count.sum() == 2
+    assert shape.missing_factor_count.iloc[0] == 1
+    assert shape.overflow_count.iloc[0] == 1
+    assert shape.missing_return_count.iloc[0] == 1
