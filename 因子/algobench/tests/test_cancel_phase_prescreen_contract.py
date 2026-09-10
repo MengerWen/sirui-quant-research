@@ -305,7 +305,9 @@ def test_owned_arrow_spool_preserves_stock_and_source_identity(tmp_path,monkeypa
     kind,code,path=q.get_nowait();assert kind=='stock' and code=='000001'
     a=compute_stock(raw,DAY,code);b=compute_stock(path,DAY,code)
     for direction in ('total','buy','sell'):np.testing.assert_array_equal(a['point'][direction],b['point'][direction])
-    assert q.get_nowait()==('complete',{'input_identity':{'source':'synthetic','rows':len(raw)}})
+    kind,summary=q.get_nowait()
+    assert kind=='complete' and summary['input_identity']=={'source':'synthetic','rows':len(raw)}
+    assert summary['source_spool_seconds']>=0 and summary['source_queue_wait_seconds']>=0
 
 
 def test_publication_waits_for_complete_persistent_files(tmp_path):

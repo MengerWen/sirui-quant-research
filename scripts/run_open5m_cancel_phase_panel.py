@@ -188,14 +188,18 @@ class HashingSource(io.RawIOBase):
         self.stream = stream
         self.sha256 = hashlib.sha256()
         self.byte_count = 0
+        self.read_seconds=0.;self.hash_seconds=0.
 
     def readable(self):
         return True
 
     def readinto(self, target):
-        count = self.stream.readinto(target)
+        started=time.perf_counter();count = self.stream.readinto(target)
+        self.read_seconds+=time.perf_counter()-started
         if count:
+            started=time.perf_counter()
             self.sha256.update(memoryview(target)[:count])
+            self.hash_seconds+=time.perf_counter()-started
             self.byte_count += count
         return count
 
@@ -273,6 +277,8 @@ def iter_source(day, codes, summary,*,arrow_transport=False):
                 errors.seek(0)
                 raise RuntimeError("Doris query failed: " + errors.read(2000).decode(errors="replace"))
             summary["source_stream_wall_seconds"] = time.perf_counter() - started
+            summary['source_byte_read_seconds']=stream.read_seconds
+            summary['source_byte_hash_seconds']=stream.hash_seconds
             summary["input_identity"] = {"source": "Doris", "database": database,
                 "query_sha256": hashlib.sha256(sql.encode()).hexdigest(), "bytes": stream.byte_count,
                 "content_sha256": stream.sha256.hexdigest(), "rows": rows,

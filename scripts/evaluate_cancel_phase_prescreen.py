@@ -155,17 +155,18 @@ def summarize_uncertainty(points, draws, *, estimable,names=None,as_arrow=False)
     if len(names)!=nfeatures:raise ValueError('uncertainty descriptor inventory mismatch')
     for j,name in enumerate(names):
         x=feature_draws[j].copy();x[~estimable]=np.nan;point=points[:,j]
-        common=np.isfinite(point)&np.isfinite(x).all(axis=1)
+        valid_count=np.isfinite(x).sum(axis=1)
+        common=np.isfinite(point)&(valid_count==repeats)
         ranks=np.full_like(x,np.nan)
         baseline=np.full(nstocks,np.nan)
         if common.any():
             ranks[common]=(rankdata(np.ascontiguousarray(x[common].T),axis=1,method='average').T-.5)/common.sum()
             baseline[common]=(rankdata(point[common])-.5)/common.sum()
-        bounds=row_quantiles(x)
-        rbounds=row_quantiles(ranks)
-        valid_count=np.isfinite(x).sum(axis=1)
+        bounds=row_quantiles(x,count=valid_count)
+        rbounds=row_quantiles(ranks,count=np.where(common,repeats,0))
         means=np.divide(np.nansum(x,axis=1),valid_count,out=np.full(nstocks,np.nan),where=valid_count>0)
-        squared=np.nansum((x-means[:,None])**2,axis=1)
+        work=x-means[:,None];np.square(work,out=work)
+        np.copyto(work,0.,where=np.isnan(work));squared=work.sum(axis=1)
         errors=np.sqrt(np.divide(squared,valid_count-1,out=np.full(nstocks,np.nan),where=valid_count>1))
         enough=valid_count>=2
         errors[~enough]=np.nan; bounds[:,~enough]=np.nan
@@ -174,11 +175,15 @@ def summarize_uncertainty(points, draws, *, estimable,names=None,as_arrow=False)
             rank_low=rbounds[0],rank_high=rbounds[1],point_rank=baseline,
             status=(~enough).astype(np.int8) if as_arrow else np.where(enough,'estimated','insufficient_sampling_support'),
             rank_status=(~common).astype(np.int8) if as_arrow else np.where(common,'common_sample','not_in_common_sample'))
-        bins=np.minimum(4,np.floor(np.nan_to_num(ranks,nan=-1)*5)).astype(int)
+        np.multiply(ranks,5,out=ranks);np.floor(ranks,out=ranks)
+        np.nan_to_num(ranks,copy=False,nan=-5);np.minimum(ranks,4,out=ranks)
+        bins=ranks.astype(np.int8);membership=np.empty(bins.shape,bool)
         for group in range(5):
-            item[f'group_{group+1}_probability']=np.where(common,(bins==group).mean(axis=1),np.nan)
+            np.equal(bins,group,out=membership)
+            item[f'group_{group+1}_probability']=np.where(common,membership.mean(axis=1),np.nan)
         base_bins=np.minimum(4,np.floor(np.nan_to_num(baseline,nan=-1)*5)).astype(int)
-        item['migration_probability']=np.where(common,(bins!=base_bins[:,None]).mean(axis=1),np.nan)
+        np.not_equal(bins,base_bins[:,None],out=membership)
+        item['migration_probability']=np.where(common,membership.mean(axis=1),np.nan)
         rows.append(item)
     if as_arrow:
         import pyarrow as pa
@@ -196,10 +201,10 @@ def summarize_uncertainty(points, draws, *, estimable,names=None,as_arrow=False)
     return pd.concat([pd.DataFrame(item) for item in rows],ignore_index=True)
 
 
-def row_quantiles(values,quantiles=(.025,.975)):
+def row_quantiles(values,quantiles=(.025,.975),*,count=None):
     """与 NumPy linear nanquantile 相同的排序和插值，避免逐行 Python 调用。"""
     values=np.asarray(values,float)
-    count=np.isfinite(values).sum(axis=1)
+    if count is None:count=np.isfinite(values).sum(axis=1)
     ordered=np.sort(values,axis=1)
     position=np.maximum(count-1,0)[None,:]*np.asarray(quantiles)[:,None]
     lo=np.floor(position).astype(np.int64);hi=np.ceil(position).astype(np.int64)
@@ -214,15 +219,24 @@ def row_quantiles(values,quantiles=(.025,.975)):
 
 
 def hac(values,lag):
+    return hac_lags(values,(lag,))[lag]
+
+
+def hac_lags(values,lags=(1,5,10)):
+    """共享中心化和滞后积，保留每个 lag 原有累加顺序及缺失位置。"""
     values=np.asarray(values,float)
-    if len(values)<2: return np.nan
+    if len(values)<2:return {lag:np.nan for lag in lags}
     finite=np.isfinite(values); n=int(finite.sum())
-    if n<2: return np.nan
+    if n<2:return {lag:np.nan for lag in lags}
     centered=np.where(finite,values-np.nanmean(values),0)
-    variance=float(centered@centered/n)
-    for k in range(1,min(lag,len(values)-1)+1):
-        variance+=2*(1-k/(lag+1))*float(centered[k:]@centered[:-k]/n)
-    return float(np.sqrt(max(0,variance)/n))
+    base=float(centered@centered/n)
+    products=[float(centered[k:]@centered[:-k]/n) for k in range(1,min(max(lags),len(values)-1)+1)]
+    result={}
+    for lag in lags:
+        variance=base
+        for k in range(1,min(lag,len(values)-1)+1):variance+=2*(1-k/(lag+1))*products[k-1]
+        result[lag]=float(np.sqrt(max(0,variance)/n))
+    return result
 
 
 def summarize_history(daily):
@@ -230,21 +244,24 @@ def summarize_history(daily):
     measures=['pearson','spearman','controlled_rank_correlation','mean_return','mean_absolute_return',
               'centered_mean_return','within_day_std','up_probability','conditional_up','conditional_down']
     result=[]
-    years=daily.date.str[:4]
-    periods={'all':np.ones(len(daily),bool)}
-    periods.update({year:years.eq(year).to_numpy() for year in years.unique()})
-    quarters=pd.to_datetime(daily.date).dt.to_period('Q').astype(str)
-    periods.update({q:quarters.eq(q).to_numpy() for q in quarters.unique()})
-    for period,mask in periods.items():
-        for identity,part in daily.loc[mask].groupby(keys,dropna=False,sort=False):
-            part=part.sort_values('date')
-            for metric in measures:
-                if metric not in part: continue
-                v=part[metric].to_numpy(float); good=np.isfinite(v)
+    dates=daily.date.to_numpy();unique_dates=pd.unique(dates)
+    quarter_map={d:str(pd.Period(d,freq='Q')) for d in unique_dates}
+    periods=['all',*dict.fromkeys(d[:4] for d in unique_dates),*dict.fromkeys(quarter_map.values())]
+    numeric=[metric for metric in measures if metric in daily]
+    for identity,indices in daily.groupby(keys,dropna=False,sort=False).indices.items():
+        part=daily.iloc[indices][['date',*numeric]].sort_values('date')
+        group_dates=part.date.to_numpy();years=np.asarray([d[:4] for d in group_dates])
+        quarters=np.asarray([quarter_map[d] for d in group_dates])
+        values={metric:part[metric].to_numpy(float) for metric in numeric}
+        for period in periods:
+            mask=np.ones(len(part),bool) if period=='all' else years==period if len(period)==4 else quarters==period
+            if not mask.any():continue
+            for metric in numeric:
+                v=values[metric][mask];good=np.isfinite(v)
                 row=dict(zip(keys,identity));row.update(period=period,metric=metric,days=int(good.sum()),
                     date_equal_mean=float(v[good].mean()) if good.any() else np.nan,
                     across_day_std=float(v[good].std(ddof=1)) if good.sum()>1 else np.nan)
-                for lag in (1,5,10): row[f'hac_se_lag_{lag}']=hac(v,lag)
+                row.update({f'hac_se_lag_{lag}':se for lag,se in hac_lags(v).items()})
                 result.append(row)
     return pd.DataFrame(result)
 

@@ -5,6 +5,7 @@ import hashlib
 import shutil
 import time
 import io
+from queue import Queue,Full
 from concurrent.futures import ThreadPoolExecutor
 
 WRITTEN_HASHES={}
@@ -61,21 +62,59 @@ def publish_closed_file(path):
 class ParquetSink(io.RawIOBase):
     """单次编码同时写本轮热目录和持久目录；SHA-256 覆盖完整文件字节。"""
     def __init__(self,paths):
-        self.files=[open(path,'wb',buffering=(8 if i==0 else 32)*1024*1024) for i,path in enumerate(paths)]
+        started=time.perf_counter()
+        self.local=open(paths[0],'wb',buffering=8*1024*1024)
+        self.open_seconds=time.perf_counter()-started;self.local_write_seconds=0.;self.queue_wait_seconds=0.
         self.digest=hashlib.sha256();self.position=0
+        self.buffer=bytearray();self.remote=None;self.remote_metrics={};self.owns_pool=False
+        if len(paths)>1:
+            self.queue=Queue(maxsize=2)
+            self.pool=_PUBLICATION.pool if _PUBLICATION is not None else ThreadPoolExecutor(max_workers=1)
+            self.owns_pool=_PUBLICATION is None
+            def publish():
+                stamp=time.perf_counter();file=open(paths[1],'wb',buffering=32*1024*1024)
+                metrics={'open_seconds':time.perf_counter()-stamp,'write_seconds':0.}
+                try:
+                    while True:
+                        payload=self.queue.get()
+                        if payload is None:break
+                        stamp=time.perf_counter();file.write(payload);metrics['write_seconds']+=time.perf_counter()-stamp
+                finally:
+                    stamp=time.perf_counter();file.close();metrics['close_seconds']=time.perf_counter()-stamp
+                return metrics
+            self.remote=self.pool.submit(publish)
+    def enqueue(self,payload):
+        started=time.perf_counter()
+        while True:
+            if self.remote.done():self.remote.result();raise RuntimeError('persistent writer ended before close')
+            try:self.queue.put(payload,timeout=.1);break
+            except Full:continue
+        self.queue_wait_seconds+=time.perf_counter()-started
     def writable(self):return True
     def tell(self):return self.position
     def write(self,data):
-        for file in self.files:file.write(data)
+        stamp=time.perf_counter();self.local.write(data);self.local_write_seconds+=time.perf_counter()-stamp
+        if self.remote is not None:
+            self.buffer.extend(data)
+            if len(self.buffer)>=8*1024*1024:
+                self.enqueue(bytes(self.buffer));self.buffer.clear()
         self.digest.update(data);self.position+=len(data)
         return len(data)
     def flush(self):
-        for file in self.files:
-            if not file.closed:file.flush()
+        if not self.local.closed:self.local.flush()
+        if self.remote is not None and self.buffer:
+            self.enqueue(bytes(self.buffer));self.buffer.clear()
     def close(self):
-        try:super().close()
+        if self.closed:return
+        try:
+            super().close()
         finally:
-            for file in self.files:file.close()
+            try:
+                self.local.close()
+                if self.remote is not None:
+                    self.enqueue(None);self.remote_metrics=self.remote.result()
+            finally:
+                if self.owns_pool:self.pool.shutdown(wait=True)
 
 
 def start_parquet_stream(chunks,path,pool):
@@ -88,7 +127,7 @@ def start_parquet_stream(chunks,path,pool):
         paths.append(target)
     def write():
         started=time.perf_counter()
-        waiting=encoding=closing=0.
+        waiting=encoding=closing=0.;chunks_written=0;first_chunk=None
         with ParquetSink(paths) as sink:
             writer=None
             try:
@@ -98,9 +137,11 @@ def start_parquet_stream(chunks,path,pool):
                     try:table=next(iterator)
                     except StopIteration:break
                     waiting+=time.perf_counter()-stamp;stamp=time.perf_counter()
+                    if first_chunk is None:first_chunk=stamp-started
                     if writer is None:writer=pq.ParquetWriter(sink,table.schema,compression='snappy')
                     writer.write_table(table)
                     encoding+=time.perf_counter()-stamp
+                    chunks_written+=1
                 if writer is None:raise ValueError('empty Parquet stream')
             finally:
                 stamp=time.perf_counter()
@@ -109,6 +150,9 @@ def start_parquet_stream(chunks,path,pool):
         WRITTEN_HASHES[str(path)]=sink.digest.hexdigest()
         return dict(path=str(relative),bytes=sink.position,seconds=time.perf_counter()-started,
                     waiting_seconds=waiting,encoding_and_buffered_write_seconds=encoding,close_seconds=closing,
+                    first_chunk_seconds=first_chunk,chunks=chunks_written,local_open_seconds=sink.open_seconds,
+                    local_write_seconds=sink.local_write_seconds,queue_wait_seconds=sink.queue_wait_seconds,
+                    persistent_writer=sink.remote_metrics,
                     mode='buffered streaming; includes waiting for complete reduction chunks')
     future=pool.submit(write)
     if _PUBLICATION is not None:_PUBLICATION.pending[path.resolve()]=future
@@ -143,12 +187,12 @@ def compact_result(result,path,index):
     return result
 
 
-def sample_panel(results,seconds,direction,lo,hi):
+def sample_panel(results,seconds,direction,lo,hi,*,validated=False):
     first=results[0]
     if 'sample_store' in first:
         mapped=sample_mapping(first['sample_store'])
         if mapped.shape[-1]==128:
-            if any(r['sample_store']!=first['sample_store'] or r['sample_index']!=i for i,r in enumerate(results)):
+            if not validated and any(r['sample_store']!=first['sample_store'] or r['sample_index']!=i for i,r in enumerate(results)):
                 raise ValueError('shared panel order mismatch')
             return mapped[(5,10,20).index(seconds),DIRECTIONS.index(direction),lo:hi].transpose(1,2,0)
     return np.stack([sample_values(r,seconds,direction)[:,lo:hi] for r in results])
@@ -172,6 +216,17 @@ def persist_parquet(frame,path):
         buffer=pa.BufferOutputStream();pq.write_table(frame,buffer,compression='snappy')
         write_payload(path,buffer.getvalue())
     else:write_payload(path,frame.to_parquet(index=False))
+
+
+def fixed_list_table(frame,arrays):
+    """固定长数值列直接构造 Arrow 列表，保留 pandas 的缺失值语义。"""
+    import pyarrow as pa
+    table=pa.Table.from_pandas(frame.drop(columns=list(arrays)),preserve_index=False)
+    for name,values in arrays.items():
+        values=np.asarray(values);width=values.shape[1]
+        offsets=pa.array(np.arange(len(values)+1,dtype=np.int32)*width)
+        table=table.append_column(name,pa.ListArray.from_arrays(offsets,pa.array(values.ravel(),from_pandas=True)))
+    return table.select(frame.columns)
 
 
 def write_payload(path,payload):
@@ -241,8 +296,8 @@ def batch_shapes(hist):
     return dict(peak_position_ms=position,peak_offset_ms=position-np.asarray(ANCHORS_MS)[None,:],peak_width_ms=width,shape_status=status)
 
 
-def peak_frame(results):
-    parts=[];n=len(results)
+def peak_columns(results):
+    n=len(results)
     for direction in DIRECTIONS:
         side=[0,1] if direction=='total' else [0 if direction=='buy' else 1]
         for window in ('full','early','late','last10s'):
@@ -256,5 +311,22 @@ def peak_frame(results):
             columns['cancel_events']=np.repeat(hist.sum(axis=1),m)
             counts=[int(r['blocks'][10]['count'][side].sum()) if window=='full' else r['time_comparison'][direction,window]['eligible_orders'] for r in results]
             columns['eligible_orders']=np.repeat(counts,m)
-            parts.append(pd.DataFrame(columns))
-    return pd.concat(parts,ignore_index=True)
+            yield columns
+
+
+def peak_frame(results):
+    return pd.concat([pd.DataFrame(columns) for columns in peak_columns(results)],ignore_index=True)
+
+
+def write_peaks(results,path):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    buffer=pa.BufferOutputStream();writer=None
+    try:
+        for columns in peak_columns(results):
+            table=pa.table({key:pa.array(value,from_pandas=True) for key,value in columns.items()})
+            if writer is None:writer=pq.ParquetWriter(buffer,table.schema,compression='snappy')
+            writer.write_table(table)
+    finally:
+        if writer is not None:writer.close()
+    write_payload(path,buffer.getvalue())

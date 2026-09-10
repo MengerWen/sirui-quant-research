@@ -119,8 +119,13 @@ def compute_stock(frame,day,code,sample_store=None,sample_index=None):
     from algobench.cancel_phase_prescreen_market import market_states,attach_numeric_events
     start=time.perf_counter();cpu=time.process_time();stages={}
     import pyarrow as pa
+    from algobench.cancel_phase_prescreen_inputs import canonical_arrow_events,prepare_order_index
+    canonical=None
     if isinstance(frame,(str,Path)):
         with pa.memory_map(str(frame),'r') as stream:frame=pa.ipc.open_file(stream).read_all()
+    if isinstance(frame,pa.Table):canonical=canonical_arrow_events(frame,day=day,code=code)
+    numeric_arrow_projection=canonical is not None
+    if canonical is not None:frame=canonical.frame
     if isinstance(frame,pa.Table):
         for name in ('code','etype','side','ord_type'):
             column=frame.column(name)
@@ -128,13 +133,13 @@ def compute_stock(frame,day,code,sample_store=None,sample_index=None):
         frame=frame.to_pandas(use_threads=False)
     stages['source_frame_decode']=time.perf_counter()-start
     normalized_start=time.perf_counter()
-    if len(frame):
+    if canonical is None and len(frame):
         ts=frame.ts if frame.ts.dtype==np.dtype('datetime64[ns]') else pd.to_datetime(frame.ts).astype('datetime64[ns]')
         if ts.isna().any() or not (ts.ge(pd.Timestamp(day)) & ts.lt(pd.Timestamp(day)+pd.Timedelta(days=1))).all() or not frame.code.eq(code).all(): raise ValueError('stock/day identity mismatch')
         before=ts.lt(pd.Timestamp(day+' 09:35:00'))
         frame=frame.copy(deep=False) if before.all() else frame.loc[before].copy()
         frame['ts']=ts.loc[frame.index]
-    canonical=attach_numeric_events(canonicalize_phase_events(frame,day=day))
+    if canonical is None:canonical=attach_numeric_events(canonicalize_phase_events(frame,day=day))
     if canonical.frame.channel_no.nunique()==1:
         sequence=canonical.frame.seq.to_numpy()
         duplicate=np.any(sequence[1:]==sequence[:-1])
@@ -142,19 +147,21 @@ def compute_stock(frame,day,code,sample_store=None,sample_index=None):
     if duplicate:raise ValueError('duplicate source event sequence')
     windows=split_event_windows(canonical)
     t=time.perf_counter();stages['normalize']=t-normalized_start
-    orders=clean_order_arrays(canonical,day=day)
+    order_index=prepare_order_index(canonical)
+    orders=clean_order_arrays(canonical,day=day,order_index=order_index)
     clean_projection=orders is not None
     if orders is None:
         lifecycle=build_cancel_phase_lifecycle(windows)
         orders=orders_from_lifecycle(lifecycle,canonical.frame,day=day)
     stages['lifecycle_and_order_index']=time.perf_counter()-t;t=time.perf_counter()
-    market,mid,mask,market_reference=market_states(canonical,windows,day=day)
+    market,mid,mask,market_reference=market_states(canonical,windows,day=day,order_index=order_index)
     stages['causal_market']=time.perf_counter()-t;t=time.perf_counter()
     result=measure_orders(orders,code=code)
     stages['measure_and_bootstrap']=time.perf_counter()-t
     startup=sys.modules.get('algobench.cancel_phase_prescreen_startup')
     result['startup_profile']=getattr(startup,'startup_profile',{})
     result['clean_order_projection']=clean_projection
+    result['numeric_arrow_projection']=numeric_arrow_projection
     result.update(date=day,code=code,market=market,quote_mid=mid,quote_valid=mask,
         reference_orders=orders,
         market_reference=market_reference,
@@ -181,7 +188,7 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
     import pandas as pd
     from algobench.cancel_phase_prescreen import descriptor_names,anchor_statistics,shape_statistics,DIRECTIONS
     from evaluate_cancel_phase_prescreen import evaluate_day,summarize_uncertainty
-    from algobench.cancel_phase_prescreen_output import sample_values,sample_panel,write_blocks,peak_frame,persist_parquet,start_parquet_stream
+    from algobench.cancel_phase_prescreen_output import sample_values,sample_panel,write_blocks,write_peaks,persist_parquet,start_parquet_stream,fixed_list_table
     from concurrent.futures import ThreadPoolExecutor,ProcessPoolExecutor
     import multiprocessing
     from contextlib import nullcontext
@@ -193,26 +200,36 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
         now=time.perf_counter()
         if stage_sink is not None:stage_sink(name,now-stage_start)
         stage_start=now
-    names=descriptor_names();factors=[];markets=[];blocks=[];peaks=[];uncertainty=[]
+    names=descriptor_names()
     codes=np.array([r['code'] for r in results]);day=results[0]['date']
+    point_values={d:np.stack([r['point'][d] for r in results]) for d in DIRECTIONS}
+    histograms={d:np.stack([r['histograms'][d] for r in results]) for d in DIRECTIONS}
+    counts={d:h.sum(axis=1) for d,h in histograms.items()}
+    layers={d:np.where(n<20,0,np.where(n<100,1,2)) for d,n in counts.items()}
+    supports={}
+    for direction in DIRECTIONS:
+        for seconds in c['block_seconds']:
+            rows=[r['support'][seconds,direction] for r in results]
+            supports[seconds,direction]={k:np.asarray([v[k] for v in rows]) for k in ('estimable','active_blocks','cancel_blocks')}
+            supports[seconds,direction]['singleton_strata_count']=np.asarray([len(v['singleton_blocks']) for v in rows])
+    if 'sample_store' in results[0]:
+        if any(r['sample_store']!=results[0]['sample_store'] or r['sample_index']!=i for i,r in enumerate(results)):
+            raise ValueError('shared panel order mismatch')
     def reduce_uncertainty(task):
         direction,seconds,lo,hi=task
-        points=np.stack([r['point'][direction][lo:hi] for r in results])
-        values=sample_panel(results,seconds,direction,lo,hi)
-        support=[r['support'][seconds,direction] for r in results]
-        table=summarize_uncertainty(points,values,estimable=[s['estimable'] for s in support],names=names[lo:hi],as_arrow=True)
+        points=point_values[direction][:,lo:hi]
+        values=sample_panel(results,seconds,direction,lo,hi,validated=True)
+        support=supports[seconds,direction]
+        table=summarize_uncertainty(points,values,estimable=support['estimable'],names=names[lo:hi],as_arrow=True)
         indices=table['stock_index'].to_numpy();table=table.drop(['stock_index']);n=len(table)
         def dictionary(values,keys):return pa.DictionaryArray.from_arrays(pa.array(values),pa.array(keys))
         table=table.append_column('code',dictionary(indices,codes))
         for key,value in [('date',day),('direction',direction)]:table=table.append_column(key,dictionary(np.zeros(n,np.int8),[value]))
         table=table.append_column('block_seconds',pa.array(np.full(n,seconds,np.int64)))
-        for key,array in [('active_blocks',[v['active_blocks'] for v in support]),('cancel_blocks',[v['cancel_blocks'] for v in support]),
-                          ('singleton_strata_count',[len(v['singleton_blocks']) for v in support])]:
-            table=table.append_column(key,pa.array(np.asarray(array,dtype=np.int64)[indices]))
+        for key in ('active_blocks','cancel_blocks','singleton_strata_count'):
+            table=table.append_column(key,pa.array(support[key].astype(np.int64,copy=False)[indices]))
         ranks=table['point_rank'].to_numpy();group=np.where(np.isfinite(ranks),np.minimum(4,np.floor(np.nan_to_num(ranks)*5))+1,-1)
-        counts=np.array([r['histograms'][direction].sum() for r in results])
-        layers=np.where(counts<20,0,np.where(counts<100,1,2))
-        compact=pd.DataFrame(dict(descriptor_index=np.repeat(np.arange(hi-lo),len(results)),support_index=layers[indices],
+        compact=pd.DataFrame(dict(descriptor_index=np.repeat(np.arange(hi-lo),len(results)),support_index=layers[direction][indices],
             factor_group=group,standard_error=table['standard_error'].to_numpy(),
             migration_probability=table['migration_probability'].to_numpy(),active_blocks=table['active_blocks'].to_numpy()))
         summary=compact.groupby(['descriptor_index','support_index','factor_group'],sort=True,dropna=False).agg(
@@ -230,45 +247,71 @@ def materialize_day(results,labels,output,c,stage_sink=None,post_materialize=Non
         value,seconds=future.result()
         if stage_sink is not None:stage_sink(name,seconds)
         return value
-    def peaks_to_disk():persist_parquet(peak_frame(results),output/'peak_statistics.parquet')
+    def peaks_to_disk():write_peaks(results,output/'peak_statistics.parquet')
     context=multiprocessing.get_context('forkserver' if os.name=='posix' else 'spawn')
     return_context=nullcontext(executor) if executor is not None else ProcessPoolExecutor(max_workers=1,mp_context=context)
     with ThreadPoolExecutor(max_workers=11) as pool,return_context as return_pool,ThreadPoolExecutor(max_workers=1) as output_pool:
         blocks_future=pool.submit(timed,write_blocks,results,output/'age_block_statistics.parquet')
         peaks_future=pool.submit(timed,peaks_to_disk)
-        for r in results:
-            key=dict(date=day,code=r['code'])
-            markets.append({**key,**r['market'],'source_status':r['status'],'quote_mid_grid':r['quote_mid'].tolist(),'quote_valid_grid':r['quote_valid'].tolist()})
-            for direction in DIRECTIONS:
-                side=[0,1] if direction=='total' else [0 if direction=='buy' else 1]
-                norders=int(r['blocks'][10]['count'][side].sum());hist=r['histograms'][direction]
-                n=int(hist.sum());counts=r['blocks'][10]['self_count'][side].sum()
-                factors.append({**key,'direction':direction,**dict(zip(names,r['point'][direction])),
-                    'eligible_orders':norders,'cancel_events':n,'n_eff':n*n/counts if counts else np.nan,
-                    'cancel_orders':int(r['blocks'][10]['cancelled_orders'][side].sum()),'age_histogram':hist.tolist(),
-                    'event_pair_weight':n*(n-1),'cross_order_pair_weight':n*n-int(counts),
-                    'source_status':r['status'],'support_layer':'n<20' if n<20 else '20<=n<100' if n<100 else 'n>=100',
-                    'last10s_order_fraction':r['time_comparison'][direction,'last10s']['eligible_orders']/norders if norders else np.nan})
-        factor_frame=pd.DataFrame(factors);market_frame=pd.DataFrame(markets)
+        def side_totals(field):
+            sides=np.stack([r['blocks'][10][field].sum(axis=1) for r in results])
+            return np.column_stack((sides.sum(axis=1),sides)).ravel()
+        norders=side_totals('count');squares=side_totals('self_count')
+        n=np.column_stack([counts[d] for d in DIRECTIONS]).ravel()
+        point_matrix=np.stack([point_values[d] for d in DIRECTIONS],axis=1).reshape(-1,len(names))
+        histogram_matrix=np.stack([histograms[d] for d in DIRECTIONS],axis=1).reshape(-1,900)
+        last=np.asarray([r['time_comparison'][d,'last10s']['eligible_orders'] for r in results for d in DIRECTIONS])
+        with np.errstate(divide='ignore',invalid='ignore'):
+            effective=np.where(squares>0,n*n/squares,np.nan);last_fraction=np.where(norders>0,last/norders,np.nan)
+        factor_frame=pd.DataFrame(dict(date=day,code=np.repeat(codes,3),direction=np.tile(DIRECTIONS,len(results)),
+            **{name:point_matrix[:,i] for i,name in enumerate(names)},eligible_orders=norders,cancel_events=n,n_eff=effective,
+            cancel_orders=side_totals('cancelled_orders'),age_histogram=list(histogram_matrix),event_pair_weight=n*(n-1),
+            cross_order_pair_weight=n*n-squares,source_status=np.repeat([r['status'] for r in results],3),
+            support_layer=np.asarray(['n<20','20<=n<100','n>=100'])[np.column_stack([layers[d] for d in DIRECTIONS]).ravel()],
+            last10s_order_fraction=last_fraction))
+        mids=np.stack([r['quote_mid'] for r in results]);valid_grid=np.stack([r['quote_valid'] for r in results])
+        market_frame=pd.DataFrame(dict(date=day,code=codes,**{key:[r['market'][key] for r in results] for key in results[0]['market']},
+            source_status=[r['status'] for r in results],quote_mid_grid=list(mids),quote_valid_grid=list(valid_grid)))
         return_calculation=return_pool.submit(compute_return_diagnostics,factor_frame.drop(columns=['age_histogram']),market_frame.drop(columns=['quote_mid_grid','quote_valid_grid']),labels,c['minimum_cell_count'])
         post_future=pool.submit(timed,post_materialize,factor_frame) if post_materialize is not None else None
         render_future=pool.submit(timed,render_daily_evidence,results,factor_frame,None,output)
-        uncertainty_futures=[pool.submit(timed,reduce_uncertainty,task) for task in tasks]
-        uncertainty_write=start_parquet_stream((future.result()[0][0] for future in uncertainty_futures),output/'uncertainty.parquet',output_pool)
+        from collections import deque
+        task_clock=time.perf_counter();task_profiles=[];support_parts=[]
+        def reduce_timed(index,task,submitted):
+            began=time.perf_counter();value=reduce_uncertainty(task);ended=time.perf_counter()
+            return value,dict(task=index,submitted=submitted-task_clock,started=began-task_clock,completed=ended-task_clock,seconds=ended-began)
+        def uncertainty_chunks():
+            pending=deque();remaining=iter(enumerate(tasks))
+            def submit_one():
+                try:index,task=next(remaining)
+                except StopIteration:return
+                pending.append(pool.submit(reduce_timed,index,task,time.perf_counter()))
+            for _ in range(22):submit_one()
+            while pending:
+                future=pending.popleft();(table,summary),profile=future.result()
+                profile['write_ready']=time.perf_counter()-task_clock;task_profiles.append(profile);support_parts.append(summary)
+                del future
+                yield table
+                del table
+                submit_one()
+        uncertainty_write=start_parquet_stream(uncertainty_chunks(),output/'uncertainty.parquet',output_pool)
         def return_tables():
             table,compute_seconds=return_calculation.result()
+            if stage_sink is not None:stage_sink('return_compute_seconds',compute_seconds)
             persist_parquet(table,output/'return_diagnostics.parquet')
             persist_parquet(labels,output/'evaluation_labels.parquet')
             return table
         return_future=pool.submit(timed,return_tables)
-        persist_parquet(factor_frame,output/'factor_diagnostics.parquet')
-        persist_parquet(market_frame,output/'market_states.parquet')
+        persist_parquet(fixed_list_table(factor_frame,{'age_histogram':histogram_matrix}),output/'factor_diagnostics.parquet')
+        persist_parquet(fixed_list_table(market_frame,{'quote_mid_grid':mids,'quote_valid_grid':valid_grid}),output/'market_states.parquet')
         mark('point_and_market_tables')
-        reduced=[collect(future,f'uncertainty_task_{i}') for i,future in enumerate(uncertainty_futures)]
-        support_summary=pd.concat([v[1] for v in reduced],ignore_index=True)
+        stream_result=uncertainty_write.result()
+        for profile in task_profiles:
+            if stage_sink is not None:stage_sink(f"uncertainty_task_{profile['task']}",profile['seconds'])
+        write_json(output/'reduction_timing.json',dict(tasks=task_profiles,max_pending=22))
+        support_summary=pd.concat(support_parts,ignore_index=True)
         persist_parquet(support_summary,output/'support_diagnostics.parquet')
         collect(render_future,'plots_correlations')
-        stream_result=uncertainty_write.result()
         if stage_sink is not None:stage_sink('uncertainty_stream_wall_seconds',stream_result['seconds'])
         if post_future is not None:collect(post_future,'baseline_and_references')
         collect(blocks_future,'block_statistics_table');collect(peaks_future,'peak_statistics_table')
@@ -383,14 +426,18 @@ def stream_source_to_local(day,codes,root,queue):
     from run_open5m_cancel_phase_panel import iter_source
     from contextlib import closing
     import traceback
-    root=Path(root);root.mkdir(parents=True,exist_ok=False);telemetry={}
+    root=Path(root);root.mkdir(parents=True,exist_ok=False);telemetry={};spool_seconds=queue_seconds=0.
     try:
         with closing(iter_source(day,codes,telemetry,arrow_transport=True)) as source:
             for code,table in source:
                 path=root/(code+'.arrow')
+                started=time.perf_counter()
                 with pa.OSFile(str(path),'wb') as stream:
                     with pa.ipc.new_file(stream,table.schema) as writer:writer.write_table(table.unify_dictionaries())
+                spool_seconds+=time.perf_counter()-started;started=time.perf_counter()
                 queue.put(('stock',code,str(path)))
+                queue_seconds+=time.perf_counter()-started
+        telemetry.update(source_spool_seconds=spool_seconds,source_queue_wait_seconds=queue_seconds)
         queue.put(('complete',telemetry))
     except BaseException:queue.put(('error',traceback.format_exc()))
 
@@ -435,6 +482,8 @@ def business_day_with_resources(args,c,identity,resources):
     if int(os.environ.get('SIRUI_CPU_QUOTA','0'))<c['cpu_budget']: raise ValueError('CPU quota below frozen budget')
     codes=identity['codes'];code_indices={code:i for i,code in enumerate(codes)}
     seen=set();pending={};results=[];telemetry={};last_progress=0.
+    from algobench.cancel_phase_prescreen_inputs import ReferenceCandidates
+    reference_candidates=ReferenceCandidates()
     start=time.perf_counter()
     args.progress_hot_path.parent.mkdir(parents=True,exist_ok=True)
     sample_store=str(args.progress_hot_path.parent/'bootstrap.npy')
@@ -469,7 +518,8 @@ def business_day_with_resources(args,c,identity,resources):
             nonlocal pending,last_progress
             done,_=wait(pending,return_when=FIRST_COMPLETED)
             for future in done:
-                code,path=pending.pop(future);results.append(future.result())
+                code,path=pending.pop(future);result=future.result()
+                reference_candidates.retain(result);results.append(result)
                 if path is not None:
                     owned=Path(path)
                     if owned.resolve().parent!=source_root.resolve():raise ValueError('source spool ownership mismatch')
@@ -532,6 +582,8 @@ def business_day_with_resources(args,c,identity,resources):
         daily_stage_seconds=daily_stages,publication_files=publication_files,pipeline_stages=pipeline_stages,evaluation_import_seconds=evaluation_import_seconds,evaluation_import_wait_seconds=evaluation_import_wait_seconds,
         diagnostics_validation_and_write_wall_seconds=publication_wall,source=telemetry,
         clean_order_projection_stocks=sum(r['clean_order_projection'] for r in results),
+        numeric_arrow_projection_stocks=sum(r['numeric_arrow_projection'] for r in results),
+        source_decode_scope='Arrow decode includes numeric projection proof; other inputs normalize separately',
         shared_startup=next((r['startup_profile'] for r in results if r['startup_profile']),{}),
         worker_cpu_seconds=sum(r['worker_cpu'] for r in results),worker_wall_seconds_sum=sum(r['worker_wall'] for r in results),
         worker_stage_seconds={name:sum(r['stages'][name] for r in results) for name in results[0]['stages']},
@@ -621,74 +673,91 @@ def main():
 def run_history(args,c):
     import pandas as pd
     from evaluate_cancel_phase_prescreen import summarize_history
-    from cancel_phase_prescreen_history import diagnostic_models,model_period_summary
+    from cancel_phase_prescreen_history import diagnostic_models,model_period_summary,HistoryProjectionStore
     from algobench.cancel_phase_prescreen_output import persist_parquet
     base=read_json(args.input_audit)
     from run_open5m_cancel_phase_panel import digest
     if len(base['dates'])!=c['history_days'] or base['dates_hash']!=c['dates_hash'] or digest(base['dates'])!=c['dates_hash']:raise ValueError('history calendar mismatch')
     args.output.mkdir(parents=True,exist_ok=False)
-    daily=[];factors=[];markets=[];labels=[];inventory=[]
-    for day in base['dates']:
-        day_run=args.output/'runs'/day;day_run.mkdir(parents=True)
-        hot=args.progress_hot_path.parent/'days'/day;hot.mkdir(parents=True,exist_ok=False)
-        scratch=args.scratch/day;scratch.mkdir(parents=True,exist_ok=False)
-        identity=audit_inputs(c,day,global_identity=base)
-        audit=day_run/'input_identities.json';write_json(audit,identity)
-        command=[sys.executable,str(Path(__file__).resolve()),'--mode','history','--history-day',
-            '--date',day,'--config',str(args.config),'--expected-revision',args.expected_revision,
-            '--output',str(day_run/'output'),'--scratch',str(scratch),'--progress-hot-path',str(hot/'progress.json'),
-            '--input-audit',str(audit),'--approval',str(args.approval)]
-        last=None
-        with (day_run/'business.log').open('wb') as log:
-            child=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT)
-            try:
-                while child.poll() is None:
-                    try:child.wait(timeout=5)
-                    except subprocess.TimeoutExpired:pass
-                    if (hot/'progress.json').exists():
-                        progress=read_json(hot/'progress.json')
-                        if progress!=last:
-                            write_json(args.progress_hot_path,{**progress,'completed_days':len(inventory)});last=progress
-            except BaseException:
-                child.terminate();child.wait(timeout=30);raise
-        if child.returncode:raise RuntimeError(f'history business failed on {day}; evidence retained at {day_run}')
-        day_root=day_run/'output'/('day='+day)
-        completion=read_json(day_root/'completion.json')
-        if completion['date']!=day or completion['codes']!=identity['codes'] or completion['contract_hash']!=c['contract_hash']:raise ValueError('history completion identity mismatch')
-        for relative,digest in completion['files'].items():
-            if file_hash(day_root/relative)!=digest:raise ValueError('history completion file mismatch')
-        if not read_json(day_run/'correctness.json')['passed']:raise ValueError('historical business invariants failed')
-        daily.append(pd.read_parquet(day_root/'return_diagnostics.parquet'))
-        factors.append(pd.read_parquet(day_root/'factor_diagnostics.parquet').drop(columns=['age_histogram']))
-        markets.append(pd.read_parquet(day_root/'market_states.parquet').drop(columns=['quote_mid_grid','quote_valid_grid']))
-        labels.append(pd.read_parquet(day_root/'evaluation_labels.parquet'))
-        inventory.append(dict(date=day,run_root=str(day_run),stocks=len(identity['codes']),
-                              full_day_wall_seconds=read_json(day_run/'timing.json')['full_day_wall_seconds']))
-        write_json(args.output/'completed_days.json',inventory)
-        # 仅释放本轮新建、已完成持久核验的共享数组，日志和日包继续保留。
-        shared=hot/'bootstrap.npy'
-        if shared.resolve().parent!=hot.resolve():raise ValueError('shared workspace ownership mismatch')
-        if shared.exists():shared.unlink()
-        import shutil
-        staging=hot/('day='+day)
-        if staging.resolve().parent!=hot.resolve():raise ValueError('staging ownership mismatch')
-        if staging.exists():shutil.rmtree(staging)
-        write_json(day_run/'hot_cleanup.json',dict(verified_persistent_completion=True,removed=[str(shared),str(staging)]))
+    inventory=[]
+    projection=HistoryProjectionStore(args.progress_hot_path.parent/'history-projections')
+    with projection:
+        for day in base['dates']:
+            day_run=args.output/'runs'/day;day_run.mkdir(parents=True)
+            hot=args.progress_hot_path.parent/'days'/day;hot.mkdir(parents=True,exist_ok=False)
+            scratch=args.scratch/day;scratch.mkdir(parents=True,exist_ok=False)
+            identity=audit_inputs(c,day,global_identity=base)
+            audit=day_run/'input_identities.json';write_json(audit,identity)
+            command=[sys.executable,str(Path(__file__).resolve()),'--mode','history','--history-day',
+                '--date',day,'--config',str(args.config),'--expected-revision',args.expected_revision,
+                '--output',str(day_run/'output'),'--scratch',str(scratch),'--progress-hot-path',str(hot/'progress.json'),
+                '--input-audit',str(audit),'--approval',str(args.approval)]
+            last=None
+            with (day_run/'business.log').open('wb') as log:
+                child=subprocess.Popen(command,stdout=log,stderr=subprocess.STDOUT)
+                try:
+                    while child.poll() is None:
+                        try:child.wait(timeout=5)
+                        except subprocess.TimeoutExpired:pass
+                        if (hot/'progress.json').exists():
+                            progress=read_json(hot/'progress.json')
+                            if progress!=last:
+                                write_json(args.progress_hot_path,{**progress,'completed_days':len(inventory)});last=progress
+                except BaseException:
+                    child.terminate();child.wait(timeout=30);raise
+            if child.returncode:raise RuntimeError(f'history business failed on {day}; evidence retained at {day_run}')
+            day_root=day_run/'output'/('day='+day)
+            completion=read_json(day_root/'completion.json')
+            if completion['date']!=day or completion['codes']!=identity['codes'] or completion['contract_hash']!=c['contract_hash']:raise ValueError('history completion identity mismatch')
+            for relative,digest in completion['files'].items():
+                if file_hash(day_root/relative)!=digest:raise ValueError('history completion file mismatch')
+            if not read_json(day_run/'correctness.json')['passed']:raise ValueError('historical business invariants failed')
+            projection.add_day(day_root)
+            inventory.append(dict(date=day,run_root=str(day_run),stocks=len(identity['codes']),
+                                  full_day_wall_seconds=read_json(day_run/'timing.json')['full_day_wall_seconds']))
+            write_json(args.output/'completed_days.json',inventory)
+            # 仅释放本轮新建、已完成持久核验的共享数组，日志和日包继续保留。
+            shared=hot/'bootstrap.npy'
+            if shared.resolve().parent!=hot.resolve():raise ValueError('shared workspace ownership mismatch')
+            if shared.exists():shared.unlink()
+            import shutil
+            staging=hot/('day='+day)
+            if staging.resolve().parent!=hot.resolve():raise ValueError('staging ownership mismatch')
+            if staging.exists():shutil.rmtree(staging)
+            write_json(day_run/'hot_cleanup.json',dict(verified_persistent_completion=True,removed=[str(shared),str(staging)]))
     started=time.perf_counter()
-    joined_daily=pd.concat(daily,ignore_index=True)
-    persist_parquet(joined_daily,args.output/'daily_return_diagnostics.parquet')
-    persist_parquet(summarize_history(joined_daily),args.output/'period_summary.parquet')
-    model_daily,fits=diagnostic_models(pd.concat(factors,ignore_index=True),pd.concat(markets,ignore_index=True),pd.concat(labels,ignore_index=True),c)
+    daily_digest=projection.write_daily(args.output/'daily_return_diagnostics.parquet')
+    summaries=[];model_parts=[];fits=[]
+    markets=projection.read('markets');labels=projection.read('labels')
+    for direction in ('total','buy','sell'):
+        day_table=projection.read('daily_'+direction)
+        summaries.append(summarize_history(day_table));del day_table
+        factor_table=projection.read('factors_'+direction)
+        part,side_fits=diagnostic_models(factor_table,markets,labels,c)
+        model_parts.append(part);fits.extend(side_fits);del factor_table
+    persist_parquet(pd.concat(summaries,ignore_index=True),args.output/'period_summary.parquet')
+    model_daily=pd.concat(model_parts,ignore_index=True)
     persist_parquet(model_daily,args.output/'model_daily.parquet')
     persist_parquet(model_period_summary(model_daily),args.output/'model_period_summary.parquet')
     write_json(args.output/'model_fits.json',fits)
-    write_json(args.output/'history_summary_timing.json',dict(seconds=time.perf_counter()-started))
+    write_json(args.output/'history_summary_timing.json',dict(seconds=time.perf_counter()-started,
+        projection_root=str(projection.root),assembly='local Arrow projections; one direction at a time'))
     (args.output/'prescreen_decisions.md').write_text(
         '# 机械撤单历史预检\n\n逐日及日期等权的全年、季度、HAC 表已完成。模型按 2024→2025、2024—2025→2026H1 顺序训练评价，'
         '全部中心、尺度与折点只取训练期。历史已经被查看，结果属于历史诊断。\n\n'
         '保留全部描述符和中间组；研究取舍须结合分期稳定性、共同样本损失、支持度、测量误差与方向不对称，不能按单一显著性筛选。\n',encoding='utf-8')
+    from algobench.cancel_phase_prescreen_output import WRITTEN_HASHES
+    expected={'daily_return_diagnostics.parquet':daily_digest}
+    for name in ('period_summary.parquet','model_daily.parquet','model_period_summary.parquet'):
+        expected[name]=WRITTEN_HASHES[str(args.output/name)]
+    for name,digest in expected.items():
+        if file_hash(args.output/name)!=digest:raise ValueError('historical summary persistence mismatch: '+name)
     write_json(args.output/'history_completion.json',dict(status='complete',dates=base['dates'],dates_hash=c['dates_hash'],
-        contract_hash=c['contract_hash'],revision=args.expected_revision,history_authorized=True))
+        contract_hash=c['contract_hash'],revision=args.expected_revision,history_authorized=True,summary_files=expected))
+    if projection.root.resolve().parent!=args.progress_hot_path.parent.resolve():raise ValueError('historical projection ownership mismatch')
+    del markets,labels
+    import gc,shutil
+    gc.collect();shutil.rmtree(projection.root)
 
 
 if __name__=='__main__':

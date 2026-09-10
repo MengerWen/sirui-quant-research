@@ -56,7 +56,13 @@ def _trade_directions(kind, seq, order_slot, bid_slot, ask_slot, sides, types, p
     return result
 
 
-def identify_trade_direction(frame, quotes, arrays=None):
+def identify_trade_direction(frame, quotes, arrays=None,order_index=None):
+    if arrays is not None and order_index is not None:
+        # 空类型与 U 均不提供主动成交方向证据。
+        types=arrays.ord_type.copy()
+        types[~frame.ord_type.isin(('L','M')).to_numpy()]=-1
+        return _trade_directions(arrays.kind,arrays.seq,order_index.order_slot,order_index.bid_slot,
+            order_index.ask_slot,arrays.side,types,arrays.price_tick,arrays.qty,quotes,len(order_index.keys))
     keys = np.sort(frame.loc[frame.etype.eq('order'), 'order_id'].unique())
     def slots(name):
         values = frame[name].to_numpy(np.int64)
@@ -77,8 +83,9 @@ def quote_statistics(ts_ns, seq, values, *, start_ns, expiry_ns=1_000_000_000):
     end = start_ns + 300_000_000_000
     keep = ts < end
     ts, seq, values = ts[keep], seq[keep], values[keep]
-    order = np.lexsort((seq, ts))
-    ts, values = ts[order], values[order]
+    if np.any(ts[1:]<ts[:-1]) or np.any((ts[1:]==ts[:-1])&(seq[1:]<seq[:-1])):
+        order = np.lexsort((seq, ts))
+        ts, values = ts[order], values[order]
     # 相同时间戳的中间盘口没有正时长，网格取该时刻最后一次更新。
     final = np.r_[ts[1:] != ts[:-1], True] if len(ts) else np.array([], bool)
     ts, values = ts[final], values[final]
@@ -114,7 +121,7 @@ def quote_statistics(ts_ns, seq, values, *, start_ns, expiry_ns=1_000_000_000):
     return row, mid_grid, valid_grid
 
 
-def market_states(canonical, windows, *, day):
+def market_states(canonical, windows, *, day,order_index=None):
     from .event_prestate_accel import build_event_prestate_with_depth_accelerated
     start = pd.Timestamp(day+' 09:30:00').value
     events = canonical.frame
@@ -130,10 +137,13 @@ def market_states(canonical, windows, *, day):
     else:
         _, checkpoints = replay
         quotes = quote_statistics(checkpoints.ts_ns, checkpoints.seq, checkpoints.values, start_ns=start)
-    trade_direction = np.zeros(len(events), dtype=np.int8) if replay is None else identify_trade_direction(events, checkpoints.values,canonical.event_arrays)
+    trade_direction = np.zeros(len(events), dtype=np.int8) if replay is None else identify_trade_direction(events, checkpoints.values,canonical.event_arrays,order_index)
     direction_series = pd.Series(trade_direction, index=events.index)
     result, mid, mask = quotes
-    trades = frame.loc[frame.etype.eq('trade')].sort_values(['ts','seq'],kind='stable')
+    trades = frame.loc[frame.etype.eq('trade')]
+    ts=trades.ts.to_numpy('datetime64[ns]').view(np.int64);seq=trades.seq.to_numpy()
+    if np.any(ts[1:]<ts[:-1]) or np.any((ts[1:]==ts[:-1])&(seq[1:]<seq[:-1])):
+        trades=trades.sort_values(['ts','seq'],kind='stable')
     valid = trades.price_tick.gt(0) & trades.qty.gt(0)
     trades = trades.loc[valid]
     result.update(raw_order_messages=int(frame.etype.eq('order').sum()),

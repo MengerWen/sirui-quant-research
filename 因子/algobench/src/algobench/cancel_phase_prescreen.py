@@ -52,7 +52,19 @@ def block_layout(block_seconds):
         for start in range(lo, hi, block_seconds * 1000):
             end = min(start + block_seconds * 1000, hi)
             rows.append((start, end, layer, end - start))
-    return np.asarray(rows, dtype=np.int64)
+    result=np.asarray(rows, dtype=np.int64);result.setflags(write=False)
+    return result
+
+
+@lru_cache(maxsize=3)
+def sampling_strata(block_seconds):
+    layout=block_layout(block_seconds);groups=[]
+    for layer,width in np.unique(layout[:,2:4],axis=0):
+        indices=np.flatnonzero((layout[:,2]==layer)&(layout[:,3]==width))
+        probability=np.full(len(indices),1/len(indices))
+        indices.setflags(write=False);probability.setflags(write=False)
+        groups.append((indices,probability))
+    return tuple(groups)
 
 
 def draw_weights(code, block_seconds, *, repeats=128, seed=20260909):
@@ -62,11 +74,10 @@ def draw_weights(code, block_seconds, *, repeats=128, seed=20260909):
     rng = np.random.default_rng(np.random.SeedSequence([seed, salt, block_seconds]))
     weights = np.zeros((repeats, len(layout)), dtype=np.int64)
     singleton = []
-    for layer, width in np.unique(layout[:, 2:4], axis=0):
-        indices = np.flatnonzero((layout[:, 2] == layer) & (layout[:, 3] == width))
+    for indices,probability in sampling_strata(block_seconds):
         if len(indices) == 1:
             singleton.extend(indices.tolist())
-        weights[:, indices] = rng.multinomial(len(indices), np.full(len(indices), 1 / len(indices)), size=repeats)
+        weights[:, indices] = rng.multinomial(len(indices), probability, size=repeats)
     return weights, singleton
 
 
@@ -107,10 +118,21 @@ def compact_blocks(orders,block_seconds,prepared=None):
     return dict(layout=layout,count=count,hist=hist,self_count=self_count,self_power=self_power,cancelled_orders=cancelled_orders)
 
 
-def bank_from_histograms(hist, total_orders, order_square, order_power):
+@lru_cache(maxsize=2)
+def kernel_terms(period):
+    kernel=cancel_phase_kernel(period);terms=[]
+    for name,weight,normalizer in (('heat_20ms',kernel.heat20,kernel.g20),
+                                  ('heat_50ms',kernel.heat50,kernel.g50),
+                                  ('sharp_20_50ms',kernel.sharp,kernel.gsharp)):
+        kw=kernel.multiplicity*weight;kw.setflags(write=False)
+        terms.append((name,weight,normalizer,kw))
+    return tuple(terms)
+
+
+def bank_from_histograms(hist, total_orders, order_square, order_power,*,event_count=None):
     """批量复用原 24 列公式；每个副本的订单自配对修正只累计一次。"""
     hist = np.atleast_2d(hist)
-    n = hist.sum(axis=-1)
+    n = hist.sum(axis=-1) if event_count is None else event_count
     padded = np.pad(hist, ((0, 0), (100, 0)))
     values = {}
     for period in (500, 1000):
@@ -124,12 +146,11 @@ def bank_from_histograms(hist, total_orders, order_square, order_power):
         a, b = cp[:, ::2].sum(axis=1), cp[:, 1::2].sum(axis=1)
         pa, pb = ratio(a, a.sum(axis=-1)[:, None]), ratio(b, b.sum(axis=-1)[:, None])
         spa, spb = np.fft.rfft(pa, axis=-1), np.fft.rfft(pb, axis=-1)
-        for name, weight, normalizer in (('heat_20ms', kernel.heat20, kernel.g20),
-                                         ('heat_50ms', kernel.heat50, kernel.g50),
-                                         ('sharp_20_50ms', kernel.sharp, kernel.gsharp)):
-            kw = kernel.multiplicity * weight
-            numerator = (pp - n[:, None]) @ kw
-            cross = (pp - order_power[period]) @ kw
+        event_power=pp-n[:,None];other_power=pp-order_power[period];between_power=pp-cycle_power
+        between_count=n*n-(cycle_count**2).sum(axis=-1)
+        for name,weight,normalizer,kw in kernel_terms(period):
+            numerator = event_power @ kw
+            cross = other_power @ kw
             event = ratio(numerator, n * (n - 1) * normalizer)
             other = ratio(cross, (n * n - order_square) * normalizer)
             if name.startswith('sharp'):
@@ -137,8 +158,7 @@ def bank_from_histograms(hist, total_orders, order_square, order_power):
                 values[('cph07', period, name)] = other
                 continue
             values[('cph01', period, name)] = event
-            values[('cph02', period, name)] = ratio((pp - cycle_power) @ kw,
-                (n * n - (cycle_count ** 2).sum(axis=-1)) * normalizer)
+            values[('cph02', period, name)] = ratio(between_power @ kw,between_count * normalizer)
             attention = ratio(numerator, np.asarray(total_orders) ** 2 * normalizer)
             attention[n < 2] = np.nan
             values[('cph04', period, name)] = attention
@@ -191,14 +211,15 @@ def anchor_counts(hist):
     return (prefix[:,hi]-prefix[:,lo]).astype(float), ((prefix[:,l1]-prefix[:,l0])+(prefix[:,r1]-prefix[:,r0])).astype(float)
 
 
-def anchor_statistics(hist):
-    hist=np.atleast_2d(hist);c,b=anchor_counts(hist);metadata=anchor_geometry()[2]
+def anchor_statistics(hist,*,counts=None,event_count=None):
+    hist=np.atleast_2d(hist);c,b=anchor_counts(hist) if counts is None else counts;metadata=anchor_geometry()[2]
+    n=hist.sum(axis=1) if event_count is None else event_count
     wc,wb=anchor_widths()
     excess = c - b * wc / wb
     height=1000*(c/wc-b/wb)
-    height[hist.sum(axis=1)==0]=np.nan
+    height[n==0]=np.nan
     return dict(center_count=c, background_count=b, excess_count=excess,
-                excess_area=ratio(excess, hist.sum(axis=1)[:, None]),
+                excess_area=ratio(excess, n[:, None]),
                 local_height=height), metadata
 
 
@@ -239,11 +260,12 @@ def descriptor_names():
     return tuple(names)
 
 
-def descriptors(hist, norders, squares, powers):
-    factors = bank_from_histograms(hist, norders, squares, powers)
-    peaks, _ = anchor_statistics(hist)
-    n = hist.sum(axis=-1)
-    age = np.column_stack([ratio(hist[:, a:b].sum(axis=-1), n) for a, b in ((0, 200), (200, 500), (500, 900))])
+def descriptors(hist, norders, squares, powers,*,counts=None):
+    n=hist.sum(axis=-1) if counts is None else counts[:,-1]
+    factors = bank_from_histograms(hist, norders, squares, powers,event_count=n)
+    peaks, _ = anchor_statistics(hist,counts=None if counts is None else (counts[:,:36],counts[:,36:72]),event_count=n)
+    age_counts=np.column_stack([hist[:,a:b].sum(axis=-1) for a,b in ((0,200),(200,500),(500,900))]) if counts is None else counts[:,72:75]
+    age = ratio(age_counts,n[:,None])
     return np.column_stack((factors, peaks['excess_area'], peaks['local_height'], age, ratio(n, norders),np.full((len(hist),6),np.nan)))
 
 
@@ -266,12 +288,12 @@ def time_descriptors(block_hist, layout, weights,counts=None):
     return np.column_stack(results)
 
 
-def measure_orders(orders, *, code, repeats=128, seed=20260909):
+def measure_orders(orders, *, code, repeats=128, seed=20260909,include_time_descriptors=False):
     blocks, samples, point, histograms, time_comparison, support = {}, {}, {}, {}, {}, {}
     batches=[];order_statistics=prepare_order_statistics(orders)
-    def append_batch(key,h,n,sq,power):
+    def append_batch(key,h,n,sq,power,counts):
         batches.append((key,np.atleast_2d(h),np.atleast_1d(n),np.atleast_1d(sq),
-                        {p:np.atleast_2d(v) for p,v in power.items()}))
+                        {p:np.atleast_2d(v) for p,v in power.items()},np.atleast_2d(counts)))
     for seconds in (5, 10, 20):
         block = compact_blocks(orders, seconds,order_statistics)
         weights, singleton = draw_weights(code, seconds, repeats=repeats, seed=seed)
@@ -287,9 +309,10 @@ def measure_orders(orders, *, code, repeats=128, seed=20260909):
             square = block['self_count'][selected].sum(axis=0)
             power = {p: v[selected].sum(axis=0) for p, v in block['self_power'].items()}
             time_counts=anchor_counts(h)
+            block_counts=np.column_stack((*time_counts,*[h[:,a:b].sum(axis=1) for a,b in ((0,200),(200,500),(500,900))],h.sum(axis=1)))
             boot_h = weights @ h.astype(np.float64)
             append_batch(('samples',seconds,direction),boot_h,weights@count,weights@square,
-                         {p:weights@v for p,v in power.items()})
+                         {p:weights@v for p,v in power.items()},weights@block_counts)
             samples[(seconds,direction)]=time_descriptors(h,block['layout'],weights,time_counts)
             variable = np.ones(len(count), dtype=bool); variable[singleton] = False
             support[(seconds, direction)] = dict(active_blocks=int(np.count_nonzero(count)),
@@ -307,19 +330,18 @@ def measure_orders(orders, *, code, repeats=128, seed=20260909):
                 mask = block['layout'][:, 2] == layer
                 th = h[mask].sum(axis=0)
                 time_comparison[(direction,name)]=dict(histogram=th,eligible_orders=int(count[mask].sum()),cancel_events=int(th.sum()))
-                append_batch(('time',direction,name),th,count[mask].sum(),square[mask].sum(),
-                             {p:v[mask].sum(axis=0) for p,v in power.items()})
+                if include_time_descriptors:
+                    append_batch(('time',direction,name),th,count[mask].sum(),square[mask].sum(),
+                                 {p:v[mask].sum(axis=0) for p,v in power.items()},block_counts[mask].sum(axis=0))
     # 小批量控制并发 worker 的活跃数组规模；样本顺序保持不变。
     values=np.concatenate([descriptors(np.concatenate([b[1] for b in part]),np.concatenate([b[2] for b in part]),
-        np.concatenate([b[3] for b in part]),{p:np.concatenate([b[4][p] for b in part]) for p in (500,1000)})
+        np.concatenate([b[3] for b in part]),{p:np.concatenate([b[4][p] for b in part]) for p in (500,1000)},counts=np.concatenate([b[5] for b in part]))
         for start in range(0,len(batches),3) for part in (batches[start:start+3],)])
     offset=0
-    for key,h,_,_,_ in batches:
+    for key,h,_,_,_,_ in batches:
         v=values[offset:offset+len(h)].copy();offset+=len(h)
         if key[0]=='samples':
             v[:,-6:]=samples[key[1:]];samples[key[1:]]=v
-        elif key[0]=='point':
-            v[0,-6:]=point[key[1]];point[key[1]]=v[0]
         else:time_comparison[key[1:]]['descriptors']=v[0]
     return dict(blocks=blocks, samples=samples, point=point, histograms=histograms,
                 time_comparison=time_comparison, support=support)
@@ -371,20 +393,23 @@ def orders_from_lifecycle(lifecycle, events, *, day):
         selected.side.eq('S').to_numpy(np.int64), (lag[keep] // 1_000_000).astype(np.int64), pos[keep].astype(np.int64))
 
 
-def clean_order_arrays(canonical,*,day):
+def clean_order_arrays(canonical,*,day,order_index=None):
     """与正式干净整数账本相同的证明；无法证明时交回通用生命周期。"""
     import pandas as pd
     a=canonical.event_arrays
     if a is None or not len(a.kind) or any(c.startswith('vendor_') for c in canonical.frame):return None
     if np.any(a.seq[1:]<=a.seq[:-1]) and len(np.unique(a.seq))!=len(a.seq):raise ValueError('duplicate source sequence')
-    pos=np.flatnonzero(a.kind==0);ids=a.order_id[pos]
-    if not len(ids) or np.any(ids<=0) or len(np.unique(ids))!=len(ids):return None
+    if order_index is None:
+        from .cancel_phase_prescreen_inputs import prepare_order_index
+        order_index=prepare_order_index(canonical)
+    if order_index is None:return None
+    pos=order_index.positions;ids=a.order_id[pos]
     if np.any(a.qty<=0) or a.qty.max()>np.iinfo(np.int64).max//(2*len(a.kind)):return None
     trade=np.flatnonzero(a.kind==1);cancel=np.flatnonzero(a.kind==2)
-    child=np.concatenate((trade,trade,cancel));references=np.concatenate((a.bid_id[trade],a.ask_id[trade],a.order_id[cancel]))
-    ordered=np.argsort(ids,kind='stable');keys=ids[ordered]
-    found=np.searchsorted(keys,references)
-    if np.any(found>=len(ids)) or not np.array_equal(keys[found],references):return None
+    child=np.concatenate((trade,trade,cancel))
+    ordered=order_index.ordered;keys=order_index.keys
+    found=np.concatenate((order_index.bid_slot[trade],order_index.ask_slot[trade],order_index.order_slot[cancel]))
+    if np.any(found<0):return None
     owner=ordered[found]
     if np.any(a.seq[pos[owner]]>=a.seq[child]):return None
     totals=np.zeros(len(ids),np.int64);np.add.at(totals,owner,a.qty[child])
