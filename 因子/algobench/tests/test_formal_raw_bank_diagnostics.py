@@ -1,0 +1,79 @@
+import json
+from pathlib import Path
+import sys
+import numpy as np
+import pytest
+
+from algobench.formal_raw_bank_diagnostics import condition_groups, diagnostic_tables
+from algobench.formal_raw_consensus_audit import maximum_audit
+from algobench.formal_f40_stages import candidate_degree_summary
+
+
+def example():
+    audit = maximum_audit(np.arange(3), ["a", "b"],
+        dict(a=[.5, 0, np.nan], b=[.5, .2, np.nan]),
+        dict(a=[True]*3, b=[True]*3), [True]*3,
+        dict(buy=[True, False, False], sell=[False, True, True]))
+    stock = dict(code="000001", all_order_denominator=3,
+        mechanism_consensus_observable_share=2/3,
+        window_states=dict(time_weighted_spread_ticks=2.,
+            time_weighted_two_sided_topn_depth_shares=1000., coverage_by_state={"z1": True}),
+        order_contexts=dict(coverage_by_context={"x1": 2/3}),
+        mechanism_audit=dict(directional_maxima={"all": audit}),
+        f40_matching=[dict(positive_candidate_degree_by_side=[dict(side="B",
+            **candidate_degree_summary([2, 0], [1, 1, 0]))])],
+        response_templates=[dict(candidate_count={"r1": 5}, nonzero_order_count={"r1": 2},
+            event_count=4, action_count=3)])
+    return dict(date="2026-04-22", expected_codes=["000001", "000002"],
+        available_codes=["000001"], stock_proxy_bank_telemetry=[stock])
+
+
+def test_committed_diagnostics_preserve_missing_stocks_ties_and_graph_nodes():
+    tables = diagnostic_tables(example())
+    conditions = tables["stock_conditions"].set_index("code")
+    assert conditions.loc["000001", "activity_orders_per_second"] == .01
+    assert not conditions.loc["000002", "available"]
+    assert conditions.loc["000002", "spread_ticks_tercile"] == -1
+    assert tables["mechanism_ties"].winner_tie_count.max() == 2
+    assert tables["mechanism_winners"].winning_orders.sum() == 2
+    degree = tables["candidate_degrees"]
+    assert degree.node_count.sum() == 5
+    assert (degree.degree * degree.node_count).sum() == 4
+    assert tables["missing_evidence"].empty
+
+
+def test_diagnostic_histograms_reject_lost_orders_or_edges():
+    source = example()
+    source["stock_proxy_bank_telemetry"][0]["mechanism_audit"]["directional_maxima"]["all"]["by_side"]["buy"]["canonical_winner_counts"]["a"] = 0
+    with pytest.raises(ValueError, match="conserve observable orders"):
+        diagnostic_tables(source)
+    source = example()
+    source["stock_proxy_bank_telemetry"][0]["f40_matching"][0]["positive_candidate_degree_by_side"][0]["episode"]["edge_count"] = 99
+    with pytest.raises(ValueError, match="conserve nodes and edges"):
+        diagnostic_tables(source)
+
+
+def test_condition_strata_keep_ties_and_label_missingness_out_of_ranks():
+    groups = condition_groups([0., 0., 0., 1., 2., np.nan])
+    np.testing.assert_array_equal(groups, [1, 1, 1, 2, 2, -1])
+    source = example()
+    source["stock_proxy_bank_telemetry"][0].pop("f40_matching")
+    assert diagnostic_tables(source)["missing_evidence"].evidence.tolist() == ["f40_candidate_degrees"]
+
+
+def test_diagnostic_publication_resumes_only_verified_daily_evidence(tmp_path):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+    from evaluate_open5m_raw_bank import export_diagnostics
+    from algobench.formal_raw_bank_startup import file_identity
+    source = tmp_path / "source.json"
+    source.write_text(json.dumps(example()), encoding="utf-8")
+    accepted = dict(dates=["2026-04-22"], factor_manifest_files=[dict(date="2026-04-22", **file_identity(source))])
+    root, local = tmp_path / "out", tmp_path / "local"
+    local.mkdir()
+    first = export_diagnostics(accepted, root, local)
+    assert first == dict(date_count=1, stock_count=2, missing_evidence_rows=0)
+    assert export_diagnostics(accepted, root, local) == first
+    artifact = root / "diagnostics/2026-04-22/candidate_degrees.parquet"
+    artifact.write_bytes(b"changed")
+    with pytest.raises(ValueError, match="published artifact differs"):
+        export_diagnostics(accepted, root, local)

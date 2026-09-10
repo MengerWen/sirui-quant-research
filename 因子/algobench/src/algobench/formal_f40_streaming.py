@@ -40,11 +40,11 @@ def _compile(function):
 
 
 @_compile
-def _count_edges(rows, columns, counts, seen, parent, left_count):
+def _count_edges(rows, columns, counts, right_degrees, parent, left_count):
     for i in range(len(rows)):
         row, column = rows[i], columns[i]
         counts[row] += 1
-        seen[column] = True
+        right_degrees[column] += 1
         a, b = row, left_count + column
         while parent[a] != a:
             parent[a] = parent[parent[a]]
@@ -124,7 +124,7 @@ def match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, buil
     right_ids = pd.Index(order_axis.order_id)
     left_count, right_count = len(left_ids), len(right_ids)
     counts = np.zeros(left_count, dtype=np.int64)
-    seen = np.zeros(right_count, dtype=bool)
+    right_degrees = np.zeros(right_count, dtype=np.int64)
     parent = np.arange(left_count+right_count, dtype=np.int64)
 
     def endpoints(batch):
@@ -136,12 +136,14 @@ def match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, buil
 
     def count(batch):
         rows, columns = endpoints(batch)
-        _count_edges(rows, columns, counts, seen, parent, left_count)
+        _count_edges(rows, columns, counts, right_degrees, parent, left_count)
 
     empty, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
         minimum_weight=parameters.lambda40, candidate_sink=count)
     telemetry = {"candidates": empty.attrs["full_candidate_count"],
         "retained_candidates": empty.attrs["streamed_candidate_count"]}
+    from .formal_f40_stages import candidate_degree_summary
+    telemetry["positive_candidate_degrees"] = candidate_degree_summary(counts, right_degrees)
     edge_count = int(counts.sum())
     if edge_count != telemetry["retained_candidates"]:
         raise ValueError("F40 streaming count mismatch")
@@ -150,13 +152,13 @@ def match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, buil
     if not edge_count:
         empty.attrs.clear()
         return empty, telemetry
-    if max(np.count_nonzero(counts), np.count_nonzero(seen)) <= structural._DENSE_MATCHING_MAX_NODES:
+    if max(np.count_nonzero(counts), np.count_nonzero(right_degrees)) <= structural._DENSE_MATCHING_MAX_NODES:
         from .formal_f40_stages import match_f40_candidates
         candidates, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
             minimum_weight=parameters.lambda40)
         return match_f40_candidates(candidates, episodes, orders, penalty=parameters.lambda40), telemetry
     with _memory_slot(edge_count):
-        active_left, active_right = np.flatnonzero(counts), np.flatnonzero(seen)
+        active_left, active_right = np.flatnonzero(counts), np.flatnonzero(right_degrees)
         parent = _roots(parent)
         active_left = active_left[np.argsort(parent[active_left], kind="stable")]
         active_right = active_right[np.argsort(parent[left_count+active_right], kind="stable")]

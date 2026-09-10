@@ -1779,8 +1779,11 @@ def _compute_f40_path_score(artifacts, parameters, theta_length):
     from .formal_f40_stages import match_f40_sources, score_f40_paths
     episodes, _, _ = build_f40_trade_episodes(artifacts.lifecycle, canonical_events=artifacts.canonical_events,
         episode_wall_seconds=parameters.f40_episode_wall_seconds, episode_event_gap=parameters.f40_episode_event_gap)
-    matches, _ = match_f40_sources(episodes, artifacts.lifecycle, parameters,
+    matches, matching_telemetry = match_f40_sources(episodes, artifacts.lifecycle, parameters,
         raw_units_per_tick=_raw_units_per_tick(artifacts))
+    workspace = current_scoring_workspace()
+    if workspace is not None:
+        workspace.store("f40_matching_telemetry", id(artifacts), matching_telemetry)
     order_ids, _ = _order_axis(artifacts)
     scores, evidence = score_f40_paths(matches, episodes, order_ids, theta_length=theta_length)
     lifecycle = artifacts.lifecycle.set_index("order_id").reindex(order_ids)

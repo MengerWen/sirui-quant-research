@@ -14,7 +14,8 @@ import pyarrow.parquet as pq
 from algobench.formal_raw_bank_startup import file_identity
 from algobench.formal_panel import resolve_day_manifest
 from algobench.ml.artifacts import atomic_write_json
-from algobench.paths import intraday_label_shard_path, intraday_label_shard_manifest_path
+from algobench.paths import intraday_label_shard_path, intraday_label_shard_manifest_path, formal_panel_telemetry_path
+from algobench.formal_exactness import identities_sha256
 from validate_formal_response_single_day_acceptance import _validate_guard as validate_guard_evidence
 
 
@@ -84,7 +85,7 @@ def build(root):
     if set(manifests) != set(result["dates"]) or len(files) != len(result["dates"]):
         raise ValueError("missing completed factor dates or shards")
     all_columns = config["registry"]["formal_columns"] + config["registry"]["diagnostic_columns"]
-    accounting, stages, label_files, invariants = [], [], [], []
+    accounting, stages, label_files, invariants, manifest_files = [], [], [], [], []
     for record in files:
         path = Path(record["path"])
         if file_identity(path)["file_sha256"] != record["sha256"]:
@@ -94,6 +95,10 @@ def build(root):
         if len(days) != 1 or days[0] not in manifests:
             raise ValueError("invalid shard date identity")
         manifest = resolve_day_manifest(manifests[days[0]])
+        manifest_path = formal_panel_telemetry_path(root, days[0], window_token=manifest["factor_window_token"])
+        if identities_sha256(json.loads(manifest_path.read_text())) != identities_sha256(manifest):
+            raise ValueError("committed factor diagnostics differ from the result manifest")
+        manifest_files.append(dict(date=days[0], **file_identity(manifest_path)))
         codes = sorted(frame["code"].astype(str).str.zfill(6))
         if codes != manifest["expected_codes"] or frame.duplicated(["date", "code"]).any():
             raise ValueError("factor stock-day universe is incomplete")
@@ -141,6 +146,7 @@ def build(root):
             raise ValueError("complete manifest has incomplete labels")
     acceptance["label_files"] = label_files
     acceptance["factor_files"] = files
+    acceptance["factor_manifest_files"] = manifest_files
     acceptance["passed"] = acceptance["business_correctness_passed"]
     pd.DataFrame(accounting).to_parquet(root / "universe_accounting.parquet", index=False)
     pd.DataFrame(stages).to_parquet(root / "stage_metrics.parquet", index=False)

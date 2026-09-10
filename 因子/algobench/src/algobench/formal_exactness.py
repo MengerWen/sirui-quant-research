@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+from functools import lru_cache
 import json
 import math
 from typing import Mapping
@@ -87,12 +88,20 @@ def _hashable_series(series: pd.Series) -> pd.Series:
 
 
 def _canonical_cell(value: object) -> str:
+    if type(value) is str and len(value) <= 4096:
+        return _canonical_string(value)
     return json.dumps(
         _canonical_value(value),
         ensure_ascii=False,
         sort_keys=True,
         separators=(",", ":"),
     )
+
+
+@lru_cache(maxsize=1024)
+def _canonical_string(value: str) -> str:
+    return json.dumps({"kind": "str", "value": value}, ensure_ascii=False,
+        sort_keys=True, separators=(",", ":"))
 
 
 def _canonical_value(value: object) -> object:

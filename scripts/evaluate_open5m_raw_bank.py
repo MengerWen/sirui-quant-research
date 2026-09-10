@@ -18,6 +18,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 import yaml
 from algobench.formal_raw_bank_evaluation import evaluate_factor, mean_uncertainty
+from algobench.formal_raw_bank_diagnostics import diagnostic_tables
 from algobench.formal_preregister_loader import load_count_proxy_registry
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_raw_bank_startup import file_identity
@@ -149,6 +150,49 @@ def render_factor_page(tables, directory, factor_id, return_column):
         + '<h2>固定定义域形状</h2><img src="shape.png">', encoding="utf-8")
 
 
+def publish_outputs(local, destination):
+    destination.mkdir(parents=True, exist_ok=True)
+    files = []
+    for path in sorted(local.iterdir()):
+        digest = file_identity(path)["file_sha256"]
+        target = destination / path.name
+        shutil.copyfile(path, target)
+        if file_identity(target)["file_sha256"] != digest:
+            raise ValueError("published evaluation artifact failed readback")
+        files.append(dict(name=path.name, sha256=digest))
+    return files
+
+
+def export_diagnostics(accepted, root, local_temp_root):
+    sources = accepted["factor_manifest_files"]
+    if [row["date"] for row in sources] != accepted["dates"]:
+        raise ValueError("diagnostic manifest dates differ from accepted factor dates")
+    receipts = []
+    for source in sources:
+        if file_identity(source["path"])["file_sha256"] != source["file_sha256"]:
+            raise ValueError("factor diagnostics changed after acceptance")
+        destination = root / "diagnostics" / source["date"]
+        receipt_path = destination / "receipt.json"
+        if receipt_path.exists():
+            receipt = json.loads(receipt_path.read_text())
+            if receipt["source"] != source or any(file_identity(destination / item["name"])["file_sha256"] != item["sha256"] for item in receipt["files"]):
+                raise ValueError("diagnostic recovery source or published artifact differs")
+        else:
+            tables = diagnostic_tables(json.loads(Path(source["path"]).read_text()))
+            with tempfile.TemporaryDirectory(prefix="raw-bank-diagnostics-", dir=local_temp_root) as local:
+                local = Path(local)
+                for name, table in tables.items():
+                    table.to_parquet(local / f"{name}.parquet", index=False)
+                files = publish_outputs(local, destination)
+            receipt = dict(source=source, files=files,
+                missing_evidence_rows=len(tables["missing_evidence"]),
+                stock_count=len(tables["stock_conditions"]))
+            atomic_write_json(receipt_path, receipt)
+        receipts.append(receipt)
+    return dict(date_count=len(receipts), stock_count=sum(row["stock_count"] for row in receipts),
+        missing_evidence_rows=sum(row["missing_evidence_rows"] for row in receipts))
+
+
 def run(args):
     started = time.monotonic()
     root = args.output_root.resolve()
@@ -157,6 +201,7 @@ def run(args):
     identity = dict(schema_version="open5m-raw-bank-evaluation-v1", source_acceptance=file_identity(args.panel_root/"FACTOR_BANK_RESULT.json"),
         registry=file_identity(REGISTRY), window_config=file_identity(WINDOWS),
         evaluation_code=file_identity(Path(__file__)), statistics_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_raw_bank_evaluation.py"),
+        diagnostics_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_raw_bank_diagnostics.py"),
         runtime=effective["runtime"], dates=accepted["dates"], metadata=metadata,
         group_counts=[10,40], excess_universe="same finite factor/return daily cross-section",
         nw_lag=label.nw_lags[registry.return_column])
@@ -199,15 +244,7 @@ def run(args):
                     table.to_parquet(local/f"{name}.parquet", index=False)
                 render_plots(tables, local, factor_id, registry.return_column, accepted["dates"])
                 render_factor_page(tables, local, factor_id, registry.return_column)
-                destination.mkdir(parents=True, exist_ok=True)
-                files = []
-                for path in sorted(local.iterdir()):
-                    digest = file_identity(path)["file_sha256"]
-                    target = destination/path.name
-                    shutil.copyfile(path, target)
-                    if file_identity(target)["file_sha256"] != digest:
-                        raise ValueError("published evaluation artifact failed readback")
-                    files.append(dict(name=path.name, sha256=digest))
+                files = publish_outputs(local, destination)
             receipt = dict(factor_id=factor_id, files=files, ic_summary=ic_summary)
             atomic_write_json(receipt_path, receipt)
         index.append(dict(factor_id=factor_id, directory=f"factors/{token}"))
@@ -215,7 +252,9 @@ def run(args):
     pd.DataFrame(summaries).to_parquet(root/"ic_summary.parquet", index=False)
     body = "\n".join(f'<article><h2><a href="{row["directory"]}/index.html">{html.escape(row["factor_id"])}</a></h2><img loading="lazy" src="{row["directory"]}/groups.png"><img loading="lazy" src="{row["directory"]}/shape.png"></article>' for row in index)
     (root/"index.html").write_text('<!doctype html><meta charset="utf-8"><title>Open5m raw-bank evaluation</title><style>body{max-width:1300px;margin:auto;font:16px system-ui}img{max-width:100%}h2{overflow-wrap:anywhere}article{margin:4em 0}</style><h1>Open5m raw-bank: 601 trading days</h1><p>Retrospective frozen parameters; daily-equal returns. Empty groups and bins retain missing returns. NW lag=1. Tables retain coverage and paired return uncertainty.</p>'+body,encoding="utf-8")
+    diagnostics = export_diagnostics(accepted, root, args.local_temp_root)
     result=dict(schema_version=identity["schema_version"],passed=True,statistical_evaluation_passed=True,
+        diagnostic_extraction=diagnostics,
         final_delivery_passed=False, remaining=["mechanism winner/dominance and activity/spread/depth diagnostics"],
         factor_count=len(index),date_count=601,stock_day_count=len(panel),elapsed_seconds=time.monotonic()-started,
         identity=file_identity(identity_path),factors=index)

@@ -43,10 +43,13 @@ def test_scoring_uses_shared_matching_and_reuses_stock_workspace(monkeypatch):
         calls.append(True)
         return shared(*args, **kwargs)
     monkeypatch.setattr(stages, "match_f40_sources", observed)
-    with ScoringWorkspace().activate():
+    workspace = ScoringWorkspace()
+    with workspace.activate():
         actual = score_iceberg_like_replenishment(artifacts, params)
         again = score_iceberg_like_replenishment(artifacts, params)
     assert len(calls) == 1
+    records = workspace.cached_values("f40_matching_telemetry")
+    assert len(records) == 1 and "positive_candidate_degree_by_side" in records[0]
     pd.testing.assert_series_equal(actual.scores, expected.scores, check_exact=True)
     pd.testing.assert_series_equal(actual.horizon_anchors, expected.horizon_anchors, check_exact=True)
     np.testing.assert_array_equal(again.scores.to_numpy().view(np.uint64), expected.scores.to_numpy().view(np.uint64))
@@ -55,6 +58,21 @@ def test_scoring_uses_shared_matching_and_reuses_stock_workspace(monkeypatch):
 def _settings(tmp_path):
     return F40Execution(matching_lock=str(tmp_path / "matching.lock"),
         cache_root=str(tmp_path / "matches"), reference_root=str(tmp_path / "references"), stock="2024-11-01/000001")
+
+
+def test_cached_edges_gain_degree_audit_without_matching_again(tmp_path, monkeypatch):
+    episodes, orders, params = graph_case(8, tied=True)
+    expected, counts = stages._match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    legacy_counts = {key: counts[key] for key in ("candidates", "retained_candidates")}
+    monkeypatch.setattr(cache, "cached_f40_matching", lambda *args: (expected, legacy_counts))
+    def forbidden(*args, **kwargs):
+        raise AssertionError("accepted matching edges must be reused")
+    monkeypatch.setattr(stages, "_match_f40_sources", forbidden)
+    with f40_execution(_settings(tmp_path)):
+        actual, complete = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+    assert complete == counts
+    assert "positive_candidate_degree_by_side" not in legacy_counts
 
 
 def test_persistent_matching_reuses_exact_edges_and_keeps_path_scale_independent(tmp_path, monkeypatch):

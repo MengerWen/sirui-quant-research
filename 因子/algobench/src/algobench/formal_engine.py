@@ -2258,7 +2258,7 @@ class FormalFactorEngine:
     ) -> SharedRetreatProfile:
         """Reuse f10-both's frozen local-best edge without another pair scan."""
 
-        from .formal_pair_reducers import PairReductionResult, PairScoreSignature
+        from .formal_scorers import _collect_local_best_pair_edges
 
         specification = next(
             (
@@ -2281,25 +2281,8 @@ class FormalFactorEngine:
             registered_calibration=specification.calibration,
             registered_logic=specification.logic,
         )
-        signature = PairScoreSignature.from_parameters(
-            parameters,
-            quantity_component="best_of_cancelled_or_residual",
-            include_price=True,
-        )
-        reduction = getattr(
-            artifacts.pair_candidates,
-            "_pair_reduction_result",
-            None,
-        )
-        if not isinstance(reduction, PairReductionResult):
-            raise RuntimeError(
-                "count proxy retreat requires the shared pair reduction result"
-            )
-        matched_edges = reduction.local_best.get(signature)
-        if matched_edges is None:
-            raise RuntimeError(
-                "count proxy retreat local-best signature was not retained"
-            )
+        matched_edges = _collect_local_best_pair_edges(artifacts, parameters,
+            quantity_component="best_of_cancelled_or_residual", include_price=True)
         return build_shared_retreat_profile(
             artifacts.lifecycle,
             matched_edges,
@@ -3163,6 +3146,8 @@ class FormalFactorEngine:
             )
             proxy_bank_telemetry = {
                 **dict(proxy_result.telemetry),
+                "response_templates": list(workspace.cached_values("response_factor_bank_telemetry_v1")),
+                "f40_matching": list(workspace.cached_values("f40_matching_telemetry")),
                 "order_contexts": dict(order_contexts.telemetry),
                 "window_states": dict(window_states.telemetry),
                 "purposes": dict(purpose_result.telemetry),

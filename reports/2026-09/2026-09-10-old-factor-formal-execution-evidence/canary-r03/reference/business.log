@@ -1,0 +1,25 @@
+Running as unit: guard-rawbank-reference-5dd55f0d-r03-9b887942.scope; invocation ID: 676229e2a954464aa2f19b256500e213
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_panel.py", line 1700, in _consume
+    result = engine.run_stock_day(
+        events,
+    ...<8 lines>...
+        ),
+    )
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 3106, in run_stock_day
+    retreat_profile = self._count_proxy_retreat_profile(artifacts)
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 2295, in _count_proxy_retreat_profile
+    raise RuntimeError(
+        "count proxy retreat requires the shared pair reduction result"
+    )
+RuntimeError: count proxy retreat requires the shared pair reduction result
+[scheduler][consumer_failed] date=2026-04-22 code=000001 consumer=formal_panel_win0930_0935 pid=1389267 exception=RuntimeError: count proxy retreat requires the shared pair reduction result
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_open5m_raw_bank.py", line 225, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_open5m_raw_bank.py", line 221, in main
+    return run(parser.parse_args(argv))
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_open5m_raw_bank.py", line 162, in run
+    raise ValueError("factor panel has missing or failed dates")
+ValueError: factor panel has missing or failed dates

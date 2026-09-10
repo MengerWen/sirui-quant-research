@@ -278,7 +278,7 @@ def test_sidewise_source_matching_equals_complete_candidate_graph(seed, sparse, 
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
     np.testing.assert_array_equal(actual.W.to_numpy().view(np.uint64), expected.W.to_numpy().view(np.uint64))
     assert actual.to_json(orient="split", double_precision=15) == expected.to_json(orient="split", double_precision=15)
-    assert counts == {"candidates": complete.attrs["full_candidate_count"], "retained_candidates": len(complete)}
+    assert {name: counts[name] for name in ("candidates", "retained_candidates")} == {"candidates": complete.attrs["full_candidate_count"], "retained_candidates": len(complete)}
     assert visited == ["B", "S"]
 
 

@@ -26,6 +26,38 @@ def test_raw_max_respects_explicit_member_observability():
     assert result.union[0] == 0.
 
 
+def test_retreat_profile_reuses_materialized_matching_workspace(monkeypatch):
+    from types import SimpleNamespace
+    import pandas as pd
+    from algobench.formal_engine import FormalFactorEngine, ScoreParameters
+    from algobench.formal_scoring_workspace import ScoringWorkspace, pair_score_key, matching_cache_key
+    from algobench import formal_scorers
+    parameters = ScoreParameters(theta_wall_seconds=1., theta_events=1.,
+        matching="match_local_best", c_price=1., c_quantity_reduction=1.)
+    specification = SimpleNamespace(specification_id="f10", parameters={}, scale=None,
+        sequence=None, matching=None, calibration=None, logic=None)
+    engine = SimpleNamespace(specifications=[specification], _count_proxy_alias_by_specification={"f10":"f10_repost_both_c"})
+    monkeypatch.setattr(ScoreParameters, "from_mapping", lambda *args, **kwargs: parameters)
+    timestamp = pd.Timestamp("2026-04-22 09:30:01")
+    artifacts = SimpleNamespace(pair_candidates=SimpleNamespace(_pair_scoring_mode="store"),
+        lifecycle=pd.DataFrame(dict(order_id=[1], first_cancel_ts=[timestamp])))
+    matched = pd.DataFrame(dict(cancel_order_id=[1], cancel_seq=[10], cancel_ts=[timestamp],
+        replacement_order_id=[2], replacement_submit_seq=[9],
+        replacement_submit_ts=[timestamp-pd.Timedelta(milliseconds=100)],
+        directed_price_change_ticks=[-2.], cancel_remaining_before=[100.], replacement_submit_qty=[100.]))
+    key = matching_cache_key(pair_score_key(parameters, quantity_component="best_of_cancelled_or_residual", include_price=True),
+        matching="match_local_best", transform_identity=("identity",))
+    workspace = ScoringWorkspace()
+    workspace.store("matching", key, matched)
+    def forbidden(*args, **kwargs):
+        raise AssertionError("shared matching must not enumerate candidates again")
+    monkeypatch.setattr(formal_scorers, "_iter_scored_pair_edges", forbidden)
+    with workspace.activate():
+        profile = FormalFactorEngine._count_proxy_retreat_profile(engine, artifacts)
+    assert profile.scores.loc[1] == pytest.approx(1-np.exp(-2))
+    assert profile.action_timestamps.loc[1] == timestamp-pd.Timedelta(milliseconds=100)
+
+
 def test_final_registry_derives_only_two_formal_directions():
     root = Path(__file__).resolve().parents[3]
     registry = load_count_proxy_registry(root / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml")

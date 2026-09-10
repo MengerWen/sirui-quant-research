@@ -1402,8 +1402,9 @@ def _score_response_factor_bank_reference(
             position = id_to_position[action_order_id]
             score = key[0]
             if score > results[factor_id][position]:
+                if results[factor_id][position] == 0.0:
+                    nonzero[factor_id] += 1
                 results[factor_id][position] = score
-                nonzero[factor_id] += 1
     series = {
         factor_id: pd.Series(values, index=axis, name=factor_id, dtype="float64")
         for factor_id, values in results.items()
@@ -1676,8 +1677,9 @@ def _score_response_factor_bank_kernel(
         for specification in range(specification_count):
             score = best_score[specification]
             if score >= 0.0 and score > results[specification, position]:
+                if results[specification, position] == 0.0:
+                    nonzero_count[specification] += 1
                 results[specification, position] = score
-                nonzero_count[specification] += 1
     return results, candidate_count, nonzero_count
 
 
@@ -2207,8 +2209,9 @@ def _score_response_factor_bank_indexed_kernel(
         for specification in range(specification_count):
             score = best_score[specification]
             if score >= 0.0 and score > results[specification, position]:
+                if results[specification, position] == 0.0:
+                    nonzero_count[specification] += 1
                 results[specification, position] = score
-                nonzero_count[specification] += 1
     return results, candidate_count, nonzero_count
 
 

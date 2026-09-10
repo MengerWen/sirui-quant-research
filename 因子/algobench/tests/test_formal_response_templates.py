@@ -5,6 +5,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from algobench.formal_consensus import FORMAL_SCORER_MEMBER_ORDER
 from algobench.formal_preregister_loader import load_count_proxy_registry
@@ -196,7 +197,8 @@ def test_response_missing_values_remain_unobservable_instead_of_zero() -> None:
     assert not response_target_repair_strength(1, None, 2, 1).observed
 
 
-def test_encoded_response_bank_matches_reference_exactly() -> None:
+@pytest.mark.parametrize("repeated_order_action", [False, True])
+def test_encoded_response_bank_matches_reference_exactly(repeated_order_action) -> None:
     lifecycle = pd.DataFrame({"order_id": [10, 20]})
     events = pd.DataFrame(
         {
@@ -248,6 +250,13 @@ def test_encoded_response_bank_matches_reference_exactly() -> None:
             "new_is_market": [False],
         }
     )
+    if repeated_order_action:
+        first = actions.copy()
+        first["pair_quality"] = .2
+        second = actions.copy()
+        second["seq"] = 4
+        second["ts_ns"] = 210_000_000
+        actions = pd.concat([first, second], ignore_index=True)
     kwargs = {"theta_wall_seconds": 1.0, "theta_events": 10.0}
 
     expected, expected_telemetry = _score_response_factor_bank_reference(
@@ -259,6 +268,8 @@ def test_encoded_response_bank_matches_reference_exactly() -> None:
 
     assert actual_telemetry == expected_telemetry
     for specification in RESPONSE_TEMPLATE_SPECS:
+        assert actual_telemetry["nonzero_order_count"][specification.factor_id] == int(
+            (actual[specification.factor_id] > 0).sum())
         np.testing.assert_array_equal(
             actual[specification.factor_id].to_numpy(),
             expected[specification.factor_id].to_numpy(),

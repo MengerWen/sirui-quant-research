@@ -38,6 +38,11 @@ def test_source_matching_keeps_candidate_batches_bounded(monkeypatch):
     matches, counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
     assert len(matches) == 520
     assert counts["retained_candidates"] == 520**2
+    degree = counts["positive_candidate_degree_by_side"][0]
+    assert degree["side"] == "B"
+    for axis in ("episode", "replacement_order"):
+        assert degree[axis] == {"node_count": 520, "edge_count": 520**2,
+            "histogram": [{"degree": 520, "nodes": 520}]}
     assert calls
 
 
@@ -49,7 +54,7 @@ def test_streaming_source_matching_equals_complete_graph(seed, tied):
     actual, counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
     np.testing.assert_array_equal(actual.W.to_numpy().view(np.uint64), expected.W.to_numpy().view(np.uint64))
-    assert counts == {"candidates": complete.attrs["full_candidate_count"], "retained_candidates": len(complete)}
+    assert {name: counts[name] for name in ("candidates", "retained_candidates")} == {"candidates": complete.attrs["full_candidate_count"], "retained_candidates": len(complete)}
     shuffled, _ = stages.match_f40_sources(episodes.sample(frac=1, random_state=4), orders.sample(frac=1, random_state=5), params, raw_units_per_tick=1.)
     pd.testing.assert_frame_equal(shuffled, expected, check_exact=True)
 
@@ -64,6 +69,9 @@ def test_streaming_disconnected_components_and_empty_positive_graph():
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
     empty, counts = stages.match_f40_sources(episodes, orders, replace(params, lambda40=1.), raw_units_per_tick=1.)
     assert empty.empty and counts["retained_candidates"] == 0
+    for axis in ("episode", "replacement_order"):
+        assert counts["positive_candidate_degree_by_side"][0][axis] == {
+            "node_count": 300, "edge_count": 0, "histogram": [{"degree": 0, "nodes": 300}]}
 
 
 @pytest.mark.parametrize("penalty", [0., .001])

@@ -216,6 +216,10 @@ class ScoringWorkspace:
         self._caches[namespace][key] = value
         return value
 
+    def cached_values(self, namespace: str) -> tuple[object, ...]:
+        """Expose completed shared results without computing or copying them."""
+        return tuple(self._caches.get(namespace, {}).values())
+
     def plan_scorer_output_cache(
         self,
         keys: Iterable[object],
