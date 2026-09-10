@@ -2,6 +2,7 @@ import json
 from pathlib import Path
 import sys
 import numpy as np
+import pandas as pd
 import pytest
 
 from algobench.formal_raw_bank_diagnostics import condition_groups, diagnostic_tables
@@ -38,6 +39,15 @@ def example():
         for version, names in (("reference", WINDOW_STATE_IDS), ("current", WINDOW_STATE_IDS_V2))
         for name in names if name.partition("_")[0] in tokens])
     stock["window_state_comparison"] = dict(**evidence, content_sha256=identities_sha256(evidence))
+    from algobench.formal_f40_streaming import candidate_margin_arrays, candidate_margin_summary, _top_two_edges
+    margins = candidate_margin_arrays(2, 3)
+    _top_two_edges(np.array([0, 0]), np.array([0, 1]), np.array([.9, .8]), *margins)
+    stock["f40_matching"][0].update(matched_edge_count=1,
+        positive_candidate_margin_by_side=[dict(side="B", matched_edges=1, **candidate_margin_summary(margins))])
+    from algobench.formal_response_audit import response_action_channel_summary
+    actions = pd.DataFrame(dict(side=["B","S","S"], action_kind=["replace"]*3,
+        profile_values=[dict(chase=.2, active_priority=.4, retreat=0.)]*3, channel_active=[.4]*3))
+    stock["response_templates"][0]["action_channel_audit"] = response_action_channel_summary(actions)
     return dict(date="2026-04-22", expected_codes=["000001", "000002"],
         available_codes=["000001"], stock_proxy_bank_telemetry=[stock])
 
@@ -53,6 +63,10 @@ def test_committed_diagnostics_preserve_missing_stocks_ties_and_graph_nodes():
     degree = tables["candidate_degrees"]
     assert degree.node_count.sum() == 5
     assert (degree.degree * degree.node_count).sum() == 4
+    quality = tables["candidate_matching"].set_index("node_axis")
+    assert quality.loc["episode", "conflict_nodes"] == 1
+    assert quality.loc["replacement_order", "gap_count"] == 0
+    assert quality.loc["episode", "matched_nodes"] == 1
     assert tables["missing_evidence"].empty
 
 

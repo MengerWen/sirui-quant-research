@@ -254,24 +254,32 @@ def match_f40_sources(episodes, orders, parameters, *, raw_units_per_tick):
     if settings.cache_root or settings.cache_entries or settings.cache_index_path:
         from .formal_f40_cache import cached_f40_matching
         matches, counts = cached_f40_matching(episodes, orders, parameters, raw_units_per_tick, settings, compute)
-        if "positive_candidate_degree_by_side" not in counts:
+        if "positive_candidate_margin_by_side" not in counts:
+            from .formal_f40_streaming import candidate_margin_arrays, candidate_margin_summary, _top_two_edges
             degrees = []
+            margin_records = []
             observed = {"candidates": 0, "retained_candidates": 0}
             for part, order_part in _f40_side_groups(episodes, orders):
                 left, right = pd.Index(part.episode_id), pd.Index(order_part.order_id)
                 left_degrees, right_degrees = np.zeros(len(left), dtype=np.int64), np.zeros(len(right), dtype=np.int64)
+                margins = candidate_margin_arrays(len(left), len(right))
                 def count(batch):
-                    left_degrees[:] += np.bincount(left.get_indexer(batch["episode_id"]), minlength=len(left))
-                    right_degrees[:] += np.bincount(right.get_indexer(batch["replacement_order_id"]), minlength=len(right))
+                    rows, columns = left.get_indexer(batch["episode_id"]), right.get_indexer(batch["replacement_order_id"])
+                    left_degrees[:] += np.bincount(rows, minlength=len(left))
+                    right_degrees[:] += np.bincount(columns, minlength=len(right))
+                    _top_two_edges(rows, columns, batch["W"], *margins)
                 empty, _ = build_f40_candidates(part, order_part, parameters,
                     raw_units_per_tick=raw_units_per_tick, minimum_weight=parameters.lambda40, candidate_sink=count)
                 observed["candidates"] += empty.attrs["full_candidate_count"]
                 observed["retained_candidates"] += empty.attrs["streamed_candidate_count"]
                 degrees.append({"side": str(part.side.iloc[0]) if len(part) else "empty",
                     **candidate_degree_summary(left_degrees, right_degrees)})
+                margin_records.append({"side": degrees[-1]["side"],
+                    "matched_edges": int(matches.episode_id.isin(left).sum()), **candidate_margin_summary(margins)})
             if any(observed[name] != counts[name] for name in observed):
                 raise ValueError("reused F40 matching candidate counts differ from current inputs")
-            counts = {**counts, "positive_candidate_degree_by_side": degrees}
+            counts = {**counts, "positive_candidate_degree_by_side": degrees,
+                "positive_candidate_margin_by_side": margin_records}
         return matches, counts
     return compute()
 
@@ -303,6 +311,7 @@ def _match_f40_sources(episodes, orders, parameters, *, raw_units_per_tick):
     parts = []
     counts = {"candidates": 0, "retained_candidates": 0}
     degree_records = []
+    margin_records = []
     empty = None
     for episode_part, order_part in _f40_side_groups(episodes, orders):
         side = str(episode_part.side.iloc[0]) if len(episode_part) else "empty"
@@ -313,6 +322,8 @@ def _match_f40_sources(episodes, orders, parameters, *, raw_units_per_tick):
             for name in counts:
                 counts[name] += part_counts[name]
             degree_records.append({"side": side, **part_counts["positive_candidate_degrees"]})
+            margin_records.append({"side": side, "matched_edges": len(matches),
+                **part_counts["positive_candidate_margins"]})
             if len(matches):
                 parts.append(matches)
             elif empty is None:
@@ -325,13 +336,20 @@ def _match_f40_sources(episodes, orders, parameters, *, raw_units_per_tick):
         left_degrees = candidates.groupby("episode_id").size().reindex(episode_part.episode_id, fill_value=0).to_numpy()
         right_degrees = candidates.groupby("replacement_order_id").size().reindex(order_part.order_id, fill_value=0).to_numpy()
         degree_records.append({"side": side, **candidate_degree_summary(left_degrees, right_degrees)})
+        from .formal_f40_streaming import candidate_margin_arrays, candidate_margin_summary, _top_two_edges
+        margins = candidate_margin_arrays(len(episode_part), len(order_part))
+        _top_two_edges(pd.Index(episode_part.episode_id).get_indexer(candidates.episode_id),
+            pd.Index(order_part.order_id).get_indexer(candidates.replacement_order_id),
+            candidates.W.to_numpy(), *margins)
         matches = match_f40_candidates(candidates, episode_part, order_part, penalty=parameters.lambda40)
+        margin_records.append({"side": side, "matched_edges": len(matches), **candidate_margin_summary(margins)})
         del candidates
         if len(matches):
             parts.append(matches)
         elif empty is None:
             empty = matches
     counts["positive_candidate_degree_by_side"] = degree_records
+    counts["positive_candidate_margin_by_side"] = margin_records
     if not parts:
         return empty, counts
     matches = pd.concat(parts, ignore_index=True).sort_values(

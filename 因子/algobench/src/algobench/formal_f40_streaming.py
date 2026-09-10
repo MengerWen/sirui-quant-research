@@ -57,6 +57,35 @@ def _count_edges(rows, columns, counts, right_degrees, parent, left_count):
 
 
 @_compile
+def _top_two_edges(rows, columns, values, left_best, left_second, right_best, right_second):
+    for i in range(len(rows)):
+        row, column, value = rows[i], columns[i], values[i]
+        if value > left_best[row]:
+            left_second[row], left_best[row] = left_best[row], value
+        elif value > left_second[row]:
+            left_second[row] = value
+        if value > right_best[column]:
+            right_second[column], right_best[column] = right_best[column], value
+        elif value > right_second[column]:
+            right_second[column] = value
+
+
+def candidate_margin_arrays(left_count, right_count):
+    return tuple(np.full(count, -np.inf) for count in (left_count, left_count, right_count, right_count))
+
+
+def candidate_margin_summary(arrays):
+    from .formal_raw_consensus_audit import value_summary
+    result = {}
+    for axis, best, second in (("episode", *arrays[:2]), ("replacement_order", *arrays[2:])):
+        complete = np.isfinite(second)
+        result[axis] = dict(best=value_summary(best), second=value_summary(second),
+            gap=value_summary(best[complete] - second[complete]),
+            tied_best_nodes=int(np.count_nonzero(complete & (best == second))))
+    return result
+
+
+@_compile
 def _roots(parent):
     for i in range(len(parent)):
         a = i
@@ -125,6 +154,7 @@ def match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, buil
     left_count, right_count = len(left_ids), len(right_ids)
     counts = np.zeros(left_count, dtype=np.int64)
     right_degrees = np.zeros(right_count, dtype=np.int64)
+    margins = candidate_margin_arrays(left_count, right_count)
     parent = np.arange(left_count+right_count, dtype=np.int64)
 
     def endpoints(batch):
@@ -137,6 +167,7 @@ def match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, buil
     def count(batch):
         rows, columns = endpoints(batch)
         _count_edges(rows, columns, counts, right_degrees, parent, left_count)
+        _top_two_edges(rows, columns, batch["W"], *margins)
 
     empty, _ = builder(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
         minimum_weight=parameters.lambda40, candidate_sink=count)
@@ -144,6 +175,7 @@ def match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, buil
         "retained_candidates": empty.attrs["streamed_candidate_count"]}
     from .formal_f40_stages import candidate_degree_summary
     telemetry["positive_candidate_degrees"] = candidate_degree_summary(counts, right_degrees)
+    telemetry["positive_candidate_margins"] = candidate_margin_summary(margins)
     edge_count = int(counts.sum())
     if edge_count != telemetry["retained_candidates"]:
         raise ValueError("F40 streaming count mismatch")

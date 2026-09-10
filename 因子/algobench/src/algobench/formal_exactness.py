@@ -141,9 +141,21 @@ def _canonical_empty_array(dtype, shape) -> str:
 
 @lru_cache(maxsize=32768)
 def _canonical_small_numeric_array(dtype, shape, values) -> str:
-    array = np.frombuffer(values, dtype=np.dtype(dtype)).reshape(shape)
-    return json.dumps(_canonical_value(array), ensure_ascii=False, sort_keys=True,
-        separators=(",", ":"))
+    array = np.frombuffer(values, dtype=np.dtype(dtype))
+    if array.dtype.kind == "f":
+        rendered = []
+        for item in array:
+            number = float(item)
+            value = ("nan" if math.isnan(number) else "inf" if number == math.inf
+                else "-inf" if number == -math.inf else number.hex())
+            rendered.append('{"kind":"float","value":"' + value + '"}')
+    elif array.dtype.kind == "b":
+        rendered = ['{"kind":"bool","value":' + ("true" if item else "false") + '}' for item in array]
+    else:
+        rendered = ['{"kind":"int","value":' + str(int(item)) + '}' for item in array]
+    # Numeric tokens cannot contain JSON escapes; key order follows the v1 encoder.
+    return ('{"dtype":' + json.dumps(str(array.dtype)) + ',"kind":"array","shape":'
+        + json.dumps(list(shape), separators=(",", ":")) + ',"value":[' + ','.join(rendered) + ']}')
 
 
 def _canonical_value(value: object) -> object:

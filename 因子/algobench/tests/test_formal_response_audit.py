@@ -8,6 +8,37 @@ from algobench.formal_response_templates import score_response_factor_bank, _sco
 from algobench.formal_response_audit import RESPONSE_WINNER_SCHEMA, response_winner_summary, verify_response_winners
 
 
+def test_action_channel_audit_keeps_missing_ties_and_all_prepared_actions():
+    from algobench.formal_response_audit import response_action_channel_summary
+    from algobench.formal_response_templates import _EncodedResponseActions
+    frame = pd.DataFrame(dict(side=["B", "B", "S", "S", "B", "S"],
+        action_kind=["replace"]*4+["cancel"]*2,
+        profile_values=[dict(chase=.2, active_priority=.7, retreat=0.),
+            dict(chase=.5, active_priority=.5, retreat=0.),
+            dict(chase=.8, active_priority=.8, retreat=0.),
+            dict(chase=np.nan, active_priority=np.nan, retreat=np.nan),
+            dict(retreat=.1), dict(retreat=np.nan)],
+        channel_active=[.7, .5, .1, .2, np.nan, np.nan],
+        channel_shrink=[np.nan]*4+[.1, np.nan]))
+    expected = response_action_channel_summary(frame)
+    assert expected["action_count"] == 6
+    buy = expected["rows"][0]
+    assert buy["observed_max_actions"] == 2 and buy["tied_actions"] == 1
+    assert buy["chase_winners"] == buy["active_winners"] == 1
+    assert expected["rows"][2]["observed_max_actions"] == 1
+    arrays = [np.zeros(len(frame)) for _ in range(17)]
+    arrays[3] = frame.side.map({"B":0,"S":1}).to_numpy()
+    arrays[6] = frame.action_kind.eq("replace").to_numpy()
+    for index, name in ((14,"chase"),(15,"active_priority"),(16,"retreat")):
+        arrays[index] = np.array([row.get(name,np.nan) for row in frame.profile_values])
+    encoded = _EncodedResponseActions(tuple(arrays), audit_columns={name:frame[name].to_numpy()
+        for name in ("channel_active","channel_shrink")})
+    assert response_action_channel_summary(encoded) == expected
+    frame.loc[3, "profile_values"]["active_priority"] = .2
+    with pytest.raises(ValueError, match="complete observability"):
+        response_action_channel_summary(frame)
+
+
 @pytest.mark.parametrize("order_count", [0, 5])
 def test_zero_positive_responses_publish_typed_complete_empty_evidence(tmp_path, order_count):
     from algobench.formal_response_audit import gather_response_winners

@@ -273,6 +273,18 @@ def test_active_revision_cycle_requires_all_five_observable_rings() -> None:
     assert pd.isna(unavailable)
 
 
+@pytest.mark.parametrize("unit", ["ms", "us", "ns"])
+def test_impact_lookup_uses_nanosecond_wall_clock_for_each_storage_unit(unit):
+    from algobench.formal_scorers import build_market_impact_index
+    frame = _impact("own_bbo_aggressive_strength")
+    frame["shock_ts"] = frame.shock_ts.astype(f"datetime64[{unit}]")
+    index = build_market_impact_index(frame)
+    selected = index.before_action("B", action_seq=31, action_ts_ns=_ts(1.).value,
+        lookback_seconds=1., evidence_start_ts_ns=_ts(0.).value)
+    assert selected.shock_seq.tolist() == [20]
+    assert index.by_side["B"][1].tolist() == [_ts(.5).value]
+
+
 def _two_sided_artifacts() -> SharedArtifacts:
     buy = _artifacts(
         new_price=101,
@@ -683,7 +695,7 @@ def _chain_artifacts(
     for seq, seconds in ((20, cancel_seconds[0] - 0.25), (70, cancel_seconds[1] - 0.25)):
         frame = _impact("own_bbo_aggressive_strength" if shocks else None)
         frame.loc[:, "shock_seq"] = seq
-        frame.loc[:, "shock_ts"] = _ts(seconds)
+        frame["shock_ts"] = _ts(seconds)
         impact_frames.append(frame)
     return SharedArtifacts(
         code="000001",

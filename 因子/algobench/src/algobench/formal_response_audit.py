@@ -18,6 +18,55 @@ def _any_triggered_impl(old_orders, response_orders, offsets, triggers):
 _any_triggered = njit(cache=True)(_any_triggered_impl) if njit is not None else _any_triggered_impl
 
 
+def response_action_channel_summary(actions):
+    """Audit every prepared action before response-event selection."""
+    from .formal_raw_consensus_audit import value_summary
+    from .formal_response_templates import _EncodedResponseActions
+    if isinstance(actions, _EncodedResponseActions):
+        arrays = actions.action_arrays
+        side, replacement = arrays[3], arrays[6]
+        channels = {name: arrays[position] for name, position in
+            (("chase", 14), ("active_priority", 15), ("retreat", 16))}
+        extras = actions.audit_columns or {}
+        channels.update({name: np.asarray(extras.get("channel_"+name, np.full(len(actions), np.nan)))
+            for name in ("active", "shrink")})
+    else:
+        side = actions.get("side", pd.Series(dtype=str)).map({"B": 0, "S": 1}).fillna(-1).to_numpy()
+        replacement = actions.get("action_kind", pd.Series(dtype=str)).eq("replace").to_numpy()
+        profiles = actions.get("profile_values", pd.Series(dtype=object))
+        channels = {name: np.asarray([row.get(name, np.nan) for row in profiles], dtype=float)
+            for name in ("chase", "active_priority", "retreat")}
+        channels.update({name: pd.to_numeric(actions.get("channel_"+name,
+            pd.Series(np.nan, index=actions.index)), errors="coerce").to_numpy()
+            for name in ("active", "shrink")})
+    rows = []
+    for side_code, side_name in ((0, "buy"), (1, "sell"), (-1, "unknown")):
+        for action_kind, kind_mask in (("replace", replacement), ("cancel", ~replacement)):
+            mask = (side == side_code) & kind_mask
+            count = int(mask.sum())
+            names = ("chase", "active", "active_priority", "retreat") if action_kind == "replace" else ("shrink", "retreat")
+            row = dict(side=side_name, action_kind=action_kind, action_count=count,
+                channels={name: value_summary(channels[name][mask]) for name in names})
+            if action_kind == "replace":
+                chase, active, maximum = (channels[name][mask] for name in ("chase", "active", "active_priority"))
+                observed = np.isfinite(chase) & np.isfinite(active)
+                if (not np.array_equal(np.isfinite(maximum), observed)
+                    or not np.array_equal(maximum[observed], np.maximum(chase[observed], active[observed]))):
+                    raise ValueError("active-priority channel maximum violates complete observability")
+                tie = observed & (chase == active)
+                row.update(observed_max_actions=int(observed.sum()), tied_actions=int(tie.sum()),
+                    chase_winners=int(np.count_nonzero(observed & (chase >= active))),
+                    active_winners=int(np.count_nonzero(observed & (active > chase))),
+                    gap=value_summary(np.abs(chase[observed] - active[observed])))
+            else:
+                if not np.array_equal(channels["shrink"][mask], channels["retreat"][mask], equal_nan=True):
+                    raise ValueError("cancel retreat channel differs from the old-order shrink action")
+            rows.append(row)
+    return dict(schema_version="response-action-channel-audit-v1", action_count=len(actions),
+        sample_unit="prepared cancellation or local-best replacement action before event selection",
+        canonical_channel_tie_order=["chase", "active"], rows=rows)
+
+
 RESPONSE_WINNER_SCHEMA = pa.schema([
     ("date", pa.string()), ("code", pa.string()),
     ("factor_id", pa.string()), ("specification_id", pa.string()),

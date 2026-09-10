@@ -187,7 +187,7 @@ def build_market_impact_index(frame: pd.DataFrame) -> MarketImpactIndex | None:
     positions = np.arange(len(frame), dtype=np.int64)
     timestamps_ns = pd.to_datetime(
         frame["shock_ts"], errors="coerce"
-    ).astype("int64").to_numpy(dtype=np.int64)
+    ).to_numpy(dtype="datetime64[ns]").view(np.int64)
     by_side: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
     for side in sorted(set(map(str, sides))):
         selected = positions[(sides == side) & np.isfinite(sequences)]
@@ -795,6 +795,8 @@ def score_response_template(
                 time.perf_counter() - bank_started,
             )
             workspace.store("response_factor_bank_v1", cache_key, bank)
+            from .formal_response_audit import response_action_channel_summary
+            telemetry = {**telemetry, "action_channel_audit": response_action_channel_summary(actions)}
             workspace.store("response_factor_bank_telemetry_v1", cache_key, telemetry)
             workspace.store("response_template_order_evidence", cache_key, evidence[0])
     return ScorerOutput(scores=bank[spec.factor_id])
@@ -6125,9 +6127,9 @@ def _response_candidates_for_edge(
             shock_sequences = pd.to_numeric(
                 frame["shock_seq"], errors="coerce"
             )
-            shock_timestamps_ns = pd.to_datetime(
+            shock_timestamps_ns = pd.Series(pd.to_datetime(
                 frame["shock_ts"], errors="coerce"
-            ).astype("int64")
+            ).to_numpy(dtype="datetime64[ns]").view(np.int64), index=frame.index)
             selected = frame.loc[
                 frame["response_side"].astype(str).eq(side)
                 & shock_sequences.lt(int(action_seq))

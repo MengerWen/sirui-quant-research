@@ -88,6 +88,8 @@ def diagnostic_tables(manifest):
     f63_scales = []
     response_channels = []
     state_versions = []
+    matching_quality = []
+    action_channels, action_maxima = [], []
     missing = []
     for code in manifest["expected_codes"]:
         stock = stock_records.get(code)
@@ -170,6 +172,29 @@ def diagnostic_tables(manifest):
                     degrees.extend(dict(**identity, side=row["side"], graph="f40_weight_above_frozen_lambda",
                         node_axis=axis, degree=item["degree"], node_count=item["nodes"])
                         for item in histogram)
+            margins = matching.get("positive_candidate_margin_by_side")
+            if margins is None:
+                missing.append(dict(**identity, evidence="f40_candidate_weight_margins"))
+            else:
+                if sum(row["matched_edges"] for row in margins) != matching["matched_edge_count"]:
+                    raise ValueError("F40 side matching counts differ from selected edges")
+                by_side = {row["side"]: row for row in records}
+                for row in margins:
+                    for axis in ("episode", "replacement_order"):
+                        graph, values = by_side[row["side"]][axis], row[axis]
+                        nonzero = sum(item["nodes"] for item in graph["histogram"] if item["degree"] > 0)
+                        conflict = sum(item["nodes"] for item in graph["histogram"] if item["degree"] > 1)
+                        if (values["best"]["count"] != nonzero or values["second"]["count"] != conflict
+                            or values["gap"]["count"] != conflict or row["matched_edges"] > nonzero):
+                            raise ValueError("F40 weight margins do not conserve candidate node counts")
+                        item = dict(**identity, side=row["side"], graph="f40_weight_above_frozen_lambda",
+                            node_axis=axis, node_count=graph["node_count"], candidate_edges=graph["edge_count"],
+                            nonzero_nodes=nonzero, conflict_nodes=conflict, matched_nodes=row["matched_edges"],
+                            tied_best_nodes=values["tied_best_nodes"])
+                        for name in ("best", "second", "gap"):
+                            item.update({name+"_count": values[name]["count"], name+"_sum": values[name]["total"],
+                                name+"_stock_quantiles": json.dumps(values[name]["quantiles"], sort_keys=True)})
+                        matching_quality.append(item)
         if not stock.get("response_templates"):
             missing.append(dict(**identity, evidence="response_template_candidate_counts"))
         response_audit = stock.get("response_template_winners")
@@ -184,6 +209,25 @@ def diagnostic_tables(manifest):
                             observed_count=values["count"], total=values["total"],
                             stock_quantiles=json.dumps(values["quantiles"], sort_keys=True)))
         for bank in stock.get("response_templates", []):
+            audit = bank.get("action_channel_audit")
+            if audit is None:
+                missing.append(dict(**identity, evidence="response_action_channels"))
+            else:
+                if audit["action_count"] != bank["action_count"] or sum(row["action_count"] for row in audit["rows"]) != audit["action_count"]:
+                    raise ValueError("response action channels omit prepared actions")
+                for row in audit["rows"]:
+                    key = dict(**identity, side=row["side"], action_kind=row["action_kind"],
+                        action_count=row["action_count"])
+                    for name, values in row["channels"].items():
+                        action_channels.append(dict(**key, channel=name, observed_count=values["count"],
+                            total=values["total"], stock_quantiles=json.dumps(values["quantiles"], sort_keys=True)))
+                    if row["action_kind"] == "replace":
+                        if row["chase_winners"] + row["active_winners"] != row["observed_max_actions"]:
+                            raise ValueError("response channel winners omit observable actions")
+                        action_maxima.append(dict(**key, **{name:row[name] for name in
+                            ("observed_max_actions","tied_actions","chase_winners","active_winners")},
+                            gap_count=row["gap"]["count"], gap_sum=row["gap"]["total"],
+                            gap_stock_quantiles=json.dumps(row["gap"]["quantiles"], sort_keys=True)))
             templates.extend(dict(**identity, factor_id=factor, candidate_count=count,
                 nonzero_order_count=bank["nonzero_order_count"][factor],
                 event_count=bank["event_count"], action_count=bank["action_count"])
@@ -194,8 +238,11 @@ def diagnostic_tables(manifest):
     return dict(stock_conditions=conditions, mechanism_maxima=pd.DataFrame(maxima),
         mechanism_winners=pd.DataFrame(winners), mechanism_ties=pd.DataFrame(ties),
         candidate_degrees=pd.DataFrame(degrees), response_templates=pd.DataFrame(templates),
+        candidate_matching=pd.DataFrame(matching_quality),
         f63_scale_comparison=pd.DataFrame(f63_scales),
         response_channels=pd.DataFrame(response_channels),
+        response_action_channels=pd.DataFrame(action_channels),
+        response_action_maxima=pd.DataFrame(action_maxima),
         window_state_comparison=pd.DataFrame(state_versions),
         component_coverage=pd.DataFrame(coverage), missing_evidence=pd.DataFrame(missing,
             columns=["date", "code", "evidence"]))

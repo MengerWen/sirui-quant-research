@@ -57,6 +57,14 @@ def test_streaming_source_matching_equals_complete_graph(seed, tied):
     assert {name: counts[name] for name in ("candidates", "retained_candidates")} == {"candidates": complete.attrs["full_candidate_count"], "retained_candidates": len(complete)}
     shuffled, _ = stages.match_f40_sources(episodes.sample(frac=1, random_state=4), orders.sample(frac=1, random_state=5), params, raw_units_per_tick=1.)
     pd.testing.assert_frame_equal(shuffled, expected, check_exact=True)
+    for margin in counts["positive_candidate_margin_by_side"]:
+        assert margin["matched_edges"] == len(actual)
+        for axis, key in (("episode", "episode_id"), ("replacement_order", "replacement_order_id")):
+            pairs = [np.sort(row.W.to_numpy())[::-1] for _, row in complete.groupby(key)]
+            expected_gaps = np.array([weights[0] - weights[1] for weights in pairs if len(weights) > 1])
+            from algobench.formal_raw_consensus_audit import value_summary
+            assert margin[axis]["gap"] == value_summary(expected_gaps)
+            assert margin[axis]["tied_best_nodes"] == int(np.count_nonzero(expected_gaps == 0))
 
 
 def test_streaming_disconnected_components_and_empty_positive_graph():
@@ -92,3 +100,21 @@ def test_streaming_fill_rejects_inconsistent_replay_capacity():
     with pytest.raises(ValueError, match="exceeds counted row capacity"):
         _fill_edges(np.array([0, 0]), np.array([0, 0]), np.array([.5, .5]), np.array([0]),
             np.array([0]), np.array([0]), np.array([1]), indices, values)
+
+
+def test_candidate_margins_preserve_ties_zero_degree_and_batch_order():
+    from algobench.formal_f40_streaming import candidate_margin_arrays, candidate_margin_summary, _top_two_edges
+    rows = np.array([0, 0, 0, 1, 2, 2])
+    columns = np.array([0, 1, 2, 0, 0, 2])
+    values = np.array([.9, .9, .2, .5, .6, .4])
+    observed = []
+    for order in (np.arange(6), np.array([5, 3, 1, 4, 2, 0])):
+        arrays = candidate_margin_arrays(4, 4)
+        for batch in np.array_split(order, 3):
+            _top_two_edges(rows[batch], columns[batch], values[batch], *arrays)
+        observed.append(candidate_margin_summary(arrays))
+    assert observed[0] == observed[1]
+    assert observed[0]["episode"]["best"]["count"] == 3
+    assert observed[0]["episode"]["gap"]["count"] == 2
+    assert observed[0]["episode"]["tied_best_nodes"] == 1
+    assert observed[0]["episode"]["gap"]["total"] == .6 - .4
