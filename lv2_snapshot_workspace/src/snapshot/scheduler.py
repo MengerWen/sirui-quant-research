@@ -1522,8 +1522,12 @@ class DailyScheduler:
                 budget = self.settings.streaming_memory_budget_bytes
                 row_bytes = self.settings.streaming_memory_bytes_per_input_row
                 reserved = sum(item.input_rows for item in pending.values()) * row_bytes
+                largest_pending = max((item.input_rows for item in pending.values()), default=0) * row_bytes
+                backfill_ceiling = min(budget, budget - buffered[0][-1].input_rows * row_bytes + largest_pending)
                 # Reserve queued as well as running work. A smaller ready stock
-                # can use spare capacity while a large stock waits for a slot.
+                # can backfill only if releasing the largest pending reservation
+                # would still admit the head stock; light arrivals cannot keep
+                # the head waiting behind a perpetually full memory budget.
                 while buffered:
                     entry = heapq.heappop(buffered)
                     estimate = entry[-1].input_rows * row_bytes
@@ -1532,7 +1536,8 @@ class DailyScheduler:
                             f"stock {entry[-1].code} estimated compute bytes {estimate} "
                             f"exceed streaming memory budget {budget}"
                         )
-                    if not budget or reserved + estimate <= budget:
+                    if not budget or estimate == 0 or (reserved + estimate <= budget
+                        and (not held or reserved + estimate <= backfill_ceiling)):
                         selected = entry
                         break
                     held.append(entry)

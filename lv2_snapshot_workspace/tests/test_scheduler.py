@@ -510,6 +510,40 @@ def test_streaming_memory_admission_rejects_materialized_plan():
         scheduler.run([QueryPlan.create("2024-01-02", ["000001"])])
 
 
+def test_streaming_memory_admission_reserves_capacity_for_waiting_heavy_stock():
+    release = threading.Event()
+    submitted = []
+    class RecordingPool(ThreadPoolExecutor):
+        def submit(self, fn, *args, **kwargs):
+            submitted.append(args[0].code)
+            return super().submit(fn, *args, **kwargs)
+
+    def loader(plan, **kwargs):
+        try:
+            for code, count in (("000001", 3), ("000002", 3), ("000003", 3), ("000004", 7), ("000005", 1)):
+                yield RawCodeFrames(date=plan.date, code=code, order=pd.DataFrame({"seq": range(count)}),
+                    trade=pd.DataFrame(), cancel=pd.DataFrame())
+            assert "000005" not in submitted, "backfill must allow capacity to drain for the heavy stock"
+        finally:
+            release.set()
+
+    def consumer(item):
+        if item.code in ("000001", "000002", "000003"):
+            assert release.wait(3)
+        return ConsumerOutput()
+
+    scheduler = DailyScheduler(SchedulerSettings(quota=ResourceQuota(cpu_cores=4, memory_gib=64),
+        compute_workers=4, compute_queue_depth=4, streaming_memory_budget_bytes=10,
+        streaming_memory_bytes_per_input_row=1))
+    scheduler.streaming_loader = loader
+    scheduler.register("test", consumer)
+    with RecordingPool(max_workers=4) as pool:
+        result = scheduler._consume_code_stream(QueryPlan.create("2024-01-02", [f"00000{i}" for i in range(1,6)]),
+            compute_executor=pool, failure_path=None, progress_path=None)
+    assert submitted == [f"00000{i}" for i in range(1,6)]
+    assert len(result.consume.records) == 5
+
+
 def test_heavy_codes_are_submitted_first_but_results_remain_code_sorted() -> None:
     plan = QueryPlan.create(
         "2024-01-02",
