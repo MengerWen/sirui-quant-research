@@ -1936,16 +1936,6 @@ def score_iceberg_like_replenishment(
     )
 
 
-
-
-
-
-
-
-
-
-
-
 def build_formal_scorer_registry() -> ScorerRegistry:
     """Return the first-batch immutable scorer/H_k registry."""
 

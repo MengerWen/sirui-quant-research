@@ -22,9 +22,6 @@ from algobench.formal_scorers import (
     score_child_execution_sequence,
     score_cost_saving_run,
     score_cost_improving_completed_cycle,
-    score_ctrl_fixed_clip,
-    score_ctrl_periodic_slicing,
-    score_ctrl_volume_participation,
     score_execution_completing_run,
     score_high_confidence_run,
     score_iceberg_like_replenishment,
@@ -413,18 +410,6 @@ def _active_artifacts(intervals: list[float], recent_trade_qty: list[float]) -> 
     )
 
 
-def test_ctrl_periodic_scores_periodic_sequence_above_event_driven_sequence():
-    periodic = _active_artifacts([0.0, 10.0, 20.0, 30.0], [0.0, 0.0, 0.0, 0.0])
-    event_driven = _active_artifacts([0.0, 1.0, 5.0, 17.0], [0.0, 100.0, 100.0, 100.0])
-
-    periodic_score = _scores(score_ctrl_periodic_slicing(periodic, PARAMS)).mean()
-    event_score = _scores(score_ctrl_periodic_slicing(event_driven, PARAMS)).mean()
-
-    assert periodic_score > event_score
-    assert periodic_score > 0.5
-    assert event_score < 0.5
-
-
 def test_cost_improving_cycle_handles_empty_pair_edge_schema():
     artifacts = _active_artifacts(
         [0.0, 1.0, 2.0, 3.0],
@@ -533,7 +518,7 @@ def test_cost_improving_cycle_rewards_buying_lower_and_ignores_post_1030() -> No
     assert unchanged == pytest.approx(positive)
 
 
-def test_remaining_requested_scorers_return_bounded_motif_scores():
+def test_chain_scorers_return_bounded_motif_scores():
     chain = _chain_artifacts(
         [99, 100, 101], fill_tail=True, queue_pairs=[(80.0, 20.0), (60.0, 10.0)]
     )
@@ -546,8 +531,6 @@ def test_remaining_requested_scorers_return_bounded_motif_scores():
         (score_queue_optimizing_run, chain),
         (score_execution_completing_run, chain),
         (score_iceberg_like_replenishment, active),
-        (score_ctrl_fixed_clip, active),
-        (score_ctrl_volume_participation, active),
     ]
 
     for scorer, artifacts in scorers_and_artifacts:
@@ -557,7 +540,7 @@ def test_remaining_requested_scorers_return_bounded_motif_scores():
         assert scores.dropna().between(0.0, 1.0, inclusive="both").all(), scorer.__name__
 
 
-def test_registry_contains_all_prompt_scorers():
+def test_registry_contains_supported_chain_scorers():
     expected = {
         "aggressive_burst",
         "child_execution_sequence",
@@ -574,12 +557,9 @@ def test_registry_contains_all_prompt_scorers():
         "iceberg_like_replenishment",
         "state_adaptive_run",
         "reactive_nonperiodic_run",
-        "ctrl_periodic_slicing",
-        "ctrl_fixed_clip",
-        "ctrl_volume_participation",
     }
     registry = build_formal_scorer_registry()
 
     assert expected.issubset(FORMAL_SCORER_LOGICS)
     assert tuple(registry) == FORMAL_SCORER_LOGICS
-    assert len(registry) == 54
+    assert all(not name.startswith("ctrl_") for name in registry)

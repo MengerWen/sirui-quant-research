@@ -33,7 +33,6 @@ from algobench.formal_scorers import (
     score_aggressive_repost,
     score_cancel_repost_burst,
     score_cancel_to_marketable,
-    score_ctrl_random_cancel,
     score_fill_then_reallocate,
     score_merge_reallocation,
     score_price_saving_repost,
@@ -593,21 +592,6 @@ def test_cancel_to_marketable_fill_then_reallocate_and_burst_known_answers():
         ],
     )
     assert _scores(score_cancel_repost_burst(burst, BASE_PARAMS)).loc[1] == pytest.approx(1.0)
-
-
-def test_pairing_based_random_cancel_is_one_minus_best_link():
-    artifacts = _artifacts(
-        [
-            _life(1, 10, cancels=[_cancel(100, 100)]),
-            _life(2, 101),
-            _life(4, 20, cancels=[_cancel(200, 100)]),
-        ],
-        [_edge(1, 100, 2, 101)],
-    )
-    scores = _scores(score_ctrl_random_cancel(artifacts, BASE_PARAMS))
-
-    assert scores.loc[1] == pytest.approx(0.0)
-    assert scores.loc[4] == pytest.approx(1.0)
 
 
 def test_queue_improving_repost_uses_cancel_pre_ahead_as_denominator():
