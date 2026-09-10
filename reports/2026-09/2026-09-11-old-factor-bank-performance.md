@@ -23,6 +23,10 @@ guard 包含业务启动、冷进程导入和编译。CPU 时间即使理想分�
 
 完整日计算阶段为 956.308 秒，日归并提交 33.211 秒、结果校验 35.234 秒。阶段值存在嵌套，不能直接相加代替业务墙钟。
 
+`profile-d324c55c-20260422-002361-r09` 的 profile 将主要长尾定位到 BBO 响应：consume 为 203.583 秒，内部 54 次边归并 `_compact` 累计 162.585 秒，完整 DataFrame 排序涉及大量 categorical factorize 和列复制。边归并现按 `(side,event_id,replacement_order_id)` 分组，用原分数/时间/序号/订单优先级选出保留行，再仅对保留行按同一全局优先级排序；完全同分仍保留原输入先后顺序。随机重复边、买卖侧、完全同分、反向输入、空表及现有匹配测试与原 pandas 排序/去重逐位一致。
+
+同一 profile 的精确性身份计算累计 51.072 秒。字符串规范化先对确认全部为 Python str 的列建立唯一值映射，复用相同规范文本；混合类型和缺失值走原路径，避免把相等但类型身份不同的值合并。frame 哈希格式保持原版本，本机对 object/string/str、缺失和 numpy 字符串的测试与逐行原实现完全相同。这两项优化及相关验收测试本机 47 passed，Linux 与完整日收益尚待实测。
+
 ## 数值与审计
 
 同一 revision 的 `canary-d324c55c-20260422-000001-shadow-r07` 通过配对 shadow、订单共识和 F40 边审计；独立 `canary-d324c55c-20260422-000001-reference-r08` 与其 288 个声明输出列及 date/code 逐位一致，比较文件为后者的 `factor_exact_comparison.json`。两条执行路径的配置身份分别保存，不要求不同执行模式拥有相同 config_hash。Linux 相关回归为 108 passed，无跳过。

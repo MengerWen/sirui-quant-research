@@ -313,8 +313,28 @@ class BboResponseCollector:
 
     @staticmethod
     def _compact(frame):
-        return frame.sort_values(["edge_score", "episode_end_ts", "episode_end_seq", "action_ts", "action_seq", "cancel_order_id", "replacement_order_id"],
-            ascending=[False, True, True, True, True, True, True], kind="stable").drop_duplicates(["side", "event_id", "replacement_order_id"]).reset_index(drop=True)
+        if frame.empty:
+            return frame.reset_index(drop=True)
+        side = frame["side"].to_numpy()
+        if not np.isin(side, ("B", "S")).all():
+            raise ValueError("BBO matching edges require a known buy or sell side")
+        side_code = (side == "S").astype(np.int8)
+        event = frame["event_id"].to_numpy(dtype=np.int64)
+        replacement = frame["replacement_order_id"].to_numpy(dtype=np.int64)
+        priority = (replacement, frame["cancel_order_id"].to_numpy(dtype=np.int64),
+            frame["action_seq"].to_numpy(dtype=np.int64), frame["action_ts"].to_numpy(dtype=np.int64),
+            frame["episode_end_seq"].to_numpy(dtype=np.int64), frame["episode_end_ts"].to_numpy(dtype=np.int64),
+            -frame["edge_score"].to_numpy(dtype=np.float64))
+        # Select the contractual winner within each graph edge before copying
+        # rows. Stable sorting also preserves the first row for complete ties.
+        order = np.lexsort((*priority, replacement, event, side_code))
+        keep = np.ones(len(order), dtype=bool)
+        keep[1:] = ((side_code[order[1:]] != side_code[order[:-1]])
+            | (event[order[1:]] != event[order[:-1]])
+            | (replacement[order[1:]] != replacement[order[:-1]]))
+        winners = order[keep]
+        winners = winners[np.lexsort((winners, *(values[winners] for values in priority)))]
+        return frame.iloc[winners].reset_index(drop=True)
 
     def finish(self):
         started = time.perf_counter()

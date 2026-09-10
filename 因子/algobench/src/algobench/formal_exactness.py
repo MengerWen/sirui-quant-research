@@ -84,6 +84,11 @@ def _hashable_series(series: pd.Series) -> pd.Series:
         or pd.api.types.is_string_dtype(series.dtype)
     ):
         return series
+    if (pd.api.types.infer_dtype(series, skipna=False) == "string"
+        and all(type(value) is str for value in series.to_numpy(dtype=object, copy=False))):
+        codes, values = pd.factorize(series, sort=False)
+        normalized = np.asarray([_canonical_cell(value) for value in values], dtype=object)
+        return pd.Series(normalized[codes], index=series.index, name=series.name)
     return series.map(_canonical_cell)
 
 

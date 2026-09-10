@@ -183,3 +183,19 @@ def test_response_count_binary_search_keeps_subnormal_and_penalty_boundaries():
             pos, rej = _product_counts(values, np.array([0, len(values)]), np.array([0]), np.array([kernel]), penalty)
             assert pos == int((response > 0).sum())
             assert rej == int(((response > 0) & (response <= penalty)).sum())
+
+
+def test_compact_preserves_full_sort_winners_ties_and_all_column_dtypes():
+    rng = np.random.default_rng(73021)
+    n = 5000
+    frame = pd.DataFrame(dict(side=rng.choice(["B", "S"], n), event_id=rng.integers(0, 7, n),
+        replacement_order_id=rng.integers(0, 13, n), cancel_order_id=rng.integers(0, 4, n),
+        episode_end_ts=rng.integers(0, 3, n), episode_end_seq=rng.integers(0, 3, n),
+        action_ts=rng.integers(3, 6, n), action_seq=rng.integers(3, 6, n),
+        edge_score=rng.choice([np.nextafter(0., 1.), .1, .5, 1.], n), payload=np.arange(n)))
+    for source in (frame, frame.iloc[::-1], frame.iloc[:0]):
+        expected = source.sort_values(["edge_score", "episode_end_ts", "episode_end_seq", "action_ts",
+            "action_seq", "cancel_order_id", "replacement_order_id"],
+            ascending=[False, True, True, True, True, True, True], kind="stable").drop_duplicates(
+                ["side", "event_id", "replacement_order_id"]).reset_index(drop=True)
+        pd.testing.assert_frame_equal(BboResponseCollector._compact(source), expected, check_exact=True)

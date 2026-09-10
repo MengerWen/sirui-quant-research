@@ -3,6 +3,7 @@ from __future__ import annotations
 import pandas as pd
 import json
 import numpy as np
+import pytest
 
 from algobench.formal_exactness import (
     frame_exactness_identity,
@@ -54,3 +55,14 @@ def test_repeated_string_encoding_preserves_v1_identity(monkeypatch):
         separators=(",", ":")))
     assert actual == exactness.frame_exactness_identity(frame)
     assert exactness._canonical_string.cache_info().currsize <= 1024
+
+
+@pytest.mark.parametrize("dtype", [object, "string", "str"])
+@pytest.mark.parametrize("values", [["B", "S", "B", "中文"],
+    ["B", None, "S", pd.NA], [np.str_("B"), "B", np.str_("S"), "S"]])
+def test_dictionary_string_normalization_preserves_original_frame_hash(monkeypatch, dtype, values):
+    from algobench import formal_exactness as exactness
+    frame = pd.DataFrame({"values": pd.Series(values * 40, dtype=dtype)})
+    actual = exactness.frame_exactness_identity(frame)
+    monkeypatch.setattr(exactness, "_hashable_series", lambda series: series.map(exactness._canonical_cell))
+    assert actual == exactness.frame_exactness_identity(frame)
