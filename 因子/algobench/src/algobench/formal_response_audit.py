@@ -46,7 +46,7 @@ def response_action_channel_summary(actions):
             count = int(mask.sum())
             names = ("chase", "active", "active_priority", "retreat") if action_kind == "replace" else ("shrink", "retreat")
             row = dict(side=side_name, action_kind=action_kind, action_count=count,
-                channels={name: value_summary(channels[name][mask]) for name in names})
+                channels={name: value_summary(channels[name][mask], histogram_domain=(0., 1.)) for name in names})
             if action_kind == "replace":
                 chase, active, maximum = (channels[name][mask] for name in ("chase", "active", "active_priority"))
                 observed = np.isfinite(chase) & np.isfinite(active)
@@ -57,7 +57,7 @@ def response_action_channel_summary(actions):
                 row.update(observed_max_actions=int(observed.sum()), tied_actions=int(tie.sum()),
                     chase_winners=int(np.count_nonzero(observed & (chase >= active))),
                     active_winners=int(np.count_nonzero(observed & (active > chase))),
-                    gap=value_summary(np.abs(chase[observed] - active[observed])))
+                    gap=value_summary(np.where(observed, np.abs(chase - active), np.nan), histogram_domain=(0., 1.)))
             else:
                 if not np.array_equal(channels["shrink"][mask], channels["retreat"][mask], equal_nan=True):
                     raise ValueError("cancel retreat channel differs from the old-order shrink action")

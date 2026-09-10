@@ -24,6 +24,12 @@ _edge_winner_positions(np.zeros(1, dtype=np.int8), integer, integer,
     np.ones(1, dtype=np.float64), integer, integer, integer, integer, integer)
 _product_ranges(np.ones(1), np.array([0, 1], dtype=np.int64), integer, np.ones(1), 0.)
 _packed_edge_winner_positions(integer, np.ones(1), integer, integer, integer, integer, integer)
+_packed_edge_winner_positions(integer, np.ones(1), integer, integer, integer, integer, integer,
+    positions=(integer, integer, integer))
+readonly_order_ids = integer.copy()
+readonly_order_ids.setflags(write=False)
+_packed_edge_winner_positions(integer, np.ones(1), integer, integer, integer, integer, readonly_order_ids,
+    positions=(integer, integer, integer))
 offsets = np.array([0, 0], dtype=np.int32)
 triggers = np.empty(0, dtype=np.int64)
 offsets.setflags(write=False)

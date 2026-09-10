@@ -236,6 +236,24 @@ def test_dense_edge_reduction_preserves_full_integer_keys_and_first_source_order
         np.testing.assert_array_equal(actual, expected)
 
 
+def test_source_index_priorities_equal_expanded_sort_with_repeated_and_unused_sources():
+    from algobench.formal_bbo_matching import _packed_edge_winner_positions
+    rng = np.random.default_rng(195202)
+    for size in (0, 1, 10001):
+        positions = tuple(rng.integers(0, 19, size, dtype=np.int64) for _ in range(3))
+        fields = [rng.integers(0, 4, 43, dtype=np.int64)[::-1] for _ in range(5)]
+        scores = rng.choice([.1, np.nextafter(.1, 1.), .5], size)
+        keys = rng.integers(0, 71, size, dtype=np.int64)
+        expanded = [values[positions[axis]] for values, axis in zip(fields, [0, 0, 1, 1, 2])]
+        frame = pd.DataFrame(dict(key=keys, score=-scores,
+            **{f"p{i}":values for i,values in enumerate(expanded)}))
+        ordered = frame.sort_values(["score", *[f"p{i}" for i in range(5)]], kind="stable")
+        winner = ordered.drop_duplicates("key").reset_index().set_index("key")["index"]
+        expected = winner.reindex(pd.unique(keys)).to_numpy(dtype=np.int64)
+        actual = _packed_edge_winner_positions(keys, scores, *fields, positions=positions)
+        np.testing.assert_array_equal(actual, expected)
+
+
 def test_compact_preserves_full_sort_winners_ties_and_all_column_dtypes():
     rng = np.random.default_rng(73021)
     n = 5000

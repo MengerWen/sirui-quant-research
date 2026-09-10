@@ -93,14 +93,24 @@ def _edge_winner_positions_impl(side, event, replacement, score, event_ts, event
 _edge_winner_positions = njit(cache=True)(_edge_winner_positions_impl) if njit else _edge_winner_positions_impl
 
 
-def _dense_edge_winner_positions_impl(codes, count, score, event_ts, event_seq, action_ts, action_seq, cancel):
+def _dense_edge_winner_positions_impl(codes, count, score, event_ts, event_seq, action_ts, action_seq, cancel,
+                                     event_positions, action_positions, cancel_positions):
     winners = np.full(count, -1, dtype=np.int64)
     for i in range(len(codes)):
         code = codes[i]
         previous = winners[code]
-        if previous < 0 or (-score[i], event_ts[i], event_seq[i], action_ts[i], action_seq[i], cancel[i]) < (
-            -score[previous], event_ts[previous], event_seq[previous], action_ts[previous],
-            action_seq[previous], cancel[previous]):
+        if previous < 0:
+            winners[code] = i
+            continue
+        event = i if event_positions is None else event_positions[i]
+        action = i if action_positions is None else action_positions[i]
+        source = i if cancel_positions is None else cancel_positions[i]
+        previous_event = previous if event_positions is None else event_positions[previous]
+        previous_action = previous if action_positions is None else action_positions[previous]
+        previous_source = previous if cancel_positions is None else cancel_positions[previous]
+        if (-score[i], event_ts[event], event_seq[event], action_ts[action], action_seq[action], cancel[source]) < (
+            -score[previous], event_ts[previous_event], event_seq[previous_event], action_ts[previous_action],
+            action_seq[previous_action], cancel[previous_source]):
             winners[code] = i
     return winners
 
@@ -108,12 +118,12 @@ def _dense_edge_winner_positions_impl(codes, count, score, event_ts, event_seq, 
 _dense_edge_winner_positions = njit(cache=True)(_dense_edge_winner_positions_impl) if njit else _dense_edge_winner_positions_impl
 
 
-def _packed_edge_winner_positions(keys, score, event_ts, event_seq, action_ts, action_seq, cancel):
+def _packed_edge_winner_positions(keys, score, event_ts, event_seq, action_ts, action_seq, cancel, *, positions=None):
     # pandas supplies dense codes in first-occurrence order. The scoring loop
     # then uses an array lookup while retaining the contractual source order.
     codes, unique = pd.factorize(keys, sort=False, use_na_sentinel=False)
     return _dense_edge_winner_positions(codes, len(unique), score,
-        event_ts, event_seq, action_ts, action_seq, cancel)
+        event_ts, event_seq, action_ts, action_seq, cancel, *(positions or (None, None, None)))
 
 
 def _group_amplitudes(values, group, count):
@@ -333,15 +343,17 @@ class BboResponseCollector:
         event, original, score = (np.concatenate([part[i] for part in pieces]) for i in range(3))
         pieces.clear()
         source = prepared["positions"][original]
-        replacement = prepared["new_id"][source]
         side = (~prepared["buy"][original]).astype(np.int8)
-        codes, replacements = pd.factorize(replacement, sort=False)
+        # Encode source IDs before the event expansion; candidates reference the
+        # existing event/action/order arrays until their winner positions are known.
+        codes, replacements = pd.factorize(prepared["new_id"], sort=False)
         if 2 * len(self.ts) * len(replacements) <= np.iinfo(np.int64).max:
-            keys = (event.astype(np.int64) * len(replacements) + codes) * 2 + side
-            winners = _packed_edge_winner_positions(keys, score, self.ts[event], self.seq[event],
-                prepared["action_ts"][original], prepared["action_seq"][original], prepared["old_id"][source])
+            keys = (event.astype(np.int64) * len(replacements) + codes[source]) * 2 + side
+            winners = _packed_edge_winner_positions(keys, score, self.ts, self.seq,
+                prepared["action_ts"], prepared["action_seq"], prepared["old_id"],
+                positions=(event, original, source))
         else:
-            winners = _edge_winner_positions(side, event, replacement, score, self.ts[event], self.seq[event],
+            winners = _edge_winner_positions(side, event, prepared["new_id"][source], score, self.ts[event], self.seq[event],
                 prepared["action_ts"][original], prepared["action_seq"][original], prepared["old_id"][source])
         event, original, source = event[winners], original[winners], source[winners]
         return pd.DataFrame({

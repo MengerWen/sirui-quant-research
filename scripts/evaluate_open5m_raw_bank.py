@@ -22,6 +22,7 @@ from algobench.formal_raw_bank_diagnostics import diagnostic_tables
 from algobench.formal_style_evaluation import STYLE_PROTOCOL, PREV_STYLE_COLUMNS, load_style_controls, daily_style_ics
 from algobench.formal_state_version_evaluation import evaluate_state_versions
 from algobench.formal_mechanism_evaluation import evaluate_mechanisms
+from algobench.formal_mechanism_distributions import evaluate_order_distributions, evaluate_action_distributions
 from algobench.formal_purpose_version_evaluation import evaluate_purpose_versions
 from algobench.formal_context_version_evaluation import evaluate_context_versions
 from algobench.formal_depth_dependence import evaluate_depth_dependence, read_development_dates
@@ -219,6 +220,7 @@ def run(args):
         state_evaluation_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_state_version_evaluation.py"),
         state_comparison_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_window_state_comparison.py"),
         mechanism_evaluation_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_mechanism_evaluation.py"),
+        mechanism_distribution_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_mechanism_distributions.py"),
         stock_metadata_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_structural_binding.py"),
         purpose_evaluation_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_purpose_version_evaluation.py"),
         purpose_comparison_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_purpose_version_comparison.py"),
@@ -288,6 +290,10 @@ def run(args):
         nw_lag=identity["nw_lag"], publish_outputs=publish_outputs)
     mechanisms = evaluate_mechanisms(panel, accepted, effective, root, args.local_temp_root,
         publish_outputs=publish_outputs)
+    distributions = evaluate_order_distributions(accepted, root, args.local_temp_root,
+        publish_outputs=publish_outputs)
+    action_distributions = evaluate_action_distributions(accepted, root, args.local_temp_root,
+        publish_outputs=publish_outputs)
     purpose_comparison = evaluate_purpose_versions(panel, registry, accepted, root, args.local_temp_root,
         nw_lag=identity["nw_lag"], publish_outputs=publish_outputs)
     context_comparison = evaluate_context_versions(panel, registry, accepted, root, args.local_temp_root,
@@ -299,12 +305,13 @@ def run(args):
         diagnostic_extraction=diagnostics,
         state_comparison=state_comparison,
         mechanism_evaluation=mechanisms,
+        annual_order_distributions=distributions,
+        annual_prepared_action_distributions=action_distributions,
         purpose_comparison=purpose_comparison,
         context_comparison=context_comparison,
         depth_dependence=depth_comparison,
         final_delivery_passed=False, remaining=([] if depth_comparison else
             ["f84/f85 explicit development-window dependence and conditional increment"])+[
-            "annual mechanism distributions",
             "repository-wide control-factor removal acceptance",
             "final correctness/performance/resource report and formal-results index"],
         factor_count=len(index),date_count=601,stock_day_count=len(panel),elapsed_seconds=time.monotonic()-started,

@@ -26,6 +26,13 @@ def test_action_channel_audit_keeps_missing_ties_and_all_prepared_actions():
     assert buy["observed_max_actions"] == 2 and buy["tied_actions"] == 1
     assert buy["chase_winners"] == buy["active_winners"] == 1
     assert expected["rows"][2]["observed_max_actions"] == 1
+    for row in expected["rows"]:
+        summaries = list(row["channels"].values()) + ([row["gap"]] if "gap" in row else [])
+        for summary in summaries:
+            histogram = summary["fixed_histogram"]
+            assert sum(histogram["counts"]) == summary["count"]
+            assert sum(histogram["counts"]) + histogram["missing_count"] == row["action_count"]
+            assert histogram["underflow_count"] == histogram["overflow_count"] == 0
     arrays = [np.zeros(len(frame)) for _ in range(17)]
     arrays[3] = frame.side.map({"B":0,"S":1}).to_numpy()
     arrays[6] = frame.action_kind.eq("replace").to_numpy()

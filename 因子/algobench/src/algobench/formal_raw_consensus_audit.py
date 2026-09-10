@@ -48,12 +48,23 @@ def verify_order_audit(frame, audit):
     return len(frame)
 
 
-def value_summary(values):
+def value_summary(values, *, histogram_domain=None):
     values = np.asarray(values, dtype=float)
+    population = len(values)
     values = np.sort(values[np.isfinite(values)])
     probabilities = (0., .25, .5, .75, .9, .99, 1.)
-    return dict(count=len(values), total=float(values.sum()),
+    result = dict(count=len(values), total=float(values.sum()),
         quantiles=dict(zip(map(str, probabilities), np.quantile(values, probabilities).tolist())) if len(values) else {})
+    if histogram_domain is not None:
+        left, right = map(float, histogram_domain)
+        if not np.isfinite([left, right]).all() or left >= right:
+            raise ValueError("histogram domain must have ordered finite bounds")
+        edges = np.linspace(left, right, 101)
+        counts, _ = np.histogram(values, bins=edges)
+        result["fixed_histogram"] = dict(domain=[left, right], bin_count=100, counts=counts.tolist(),
+            missing_count=population-len(values), underflow_count=int(np.sum(values < left)),
+            overflow_count=int(np.sum(values > right)))
+    return result
 
 
 def tied_members(record, canonical_members):

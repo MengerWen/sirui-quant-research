@@ -242,14 +242,16 @@ def diagnostic_tables(manifest):
                         action_count=row["action_count"])
                     for name, values in row["channels"].items():
                         action_channels.append(dict(**key, channel=name, observed_count=values["count"],
-                            total=values["total"], stock_quantiles=json.dumps(values["quantiles"], sort_keys=True)))
+                            total=values["total"], stock_quantiles=json.dumps(values["quantiles"], sort_keys=True),
+                            fixed_histogram=json.dumps(values.get("fixed_histogram"), sort_keys=True)))
                     if row["action_kind"] == "replace":
                         if row["chase_winners"] + row["active_winners"] != row["observed_max_actions"]:
                             raise ValueError("response channel winners omit observable actions")
                         action_maxima.append(dict(**key, **{name:row[name] for name in
                             ("observed_max_actions","tied_actions","chase_winners","active_winners")},
                             gap_count=row["gap"]["count"], gap_sum=row["gap"]["total"],
-                            gap_stock_quantiles=json.dumps(row["gap"]["quantiles"], sort_keys=True)))
+                            gap_stock_quantiles=json.dumps(row["gap"]["quantiles"], sort_keys=True),
+                            fixed_histogram=json.dumps(row["gap"].get("fixed_histogram"), sort_keys=True)))
             templates.extend(dict(**identity, factor_id=factor, candidate_count=count,
                 nonzero_order_count=bank["nonzero_order_count"][factor],
                 event_count=bank["event_count"], action_count=bank["action_count"])
