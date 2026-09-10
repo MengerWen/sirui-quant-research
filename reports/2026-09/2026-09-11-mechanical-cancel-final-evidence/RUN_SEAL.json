@@ -1,0 +1,8 @@
+{
+  "status": "sealed",
+  "revision": "5c17a7db6b54f008f6c1b3299c38e829b0788167",
+  "seal_revision": "57625944ba617c82c9b4341c62d1e26c953d12af",
+  "result_sha256": "0080adca989cb7eb52f65d8d86f8d9acffdb2c6cfa572d9ad9bd579b5ed7ad24",
+  "final_marker": "_SUCCESS",
+  "created_at": "2026-09-10T16:45:15.274253+00:00"
+}

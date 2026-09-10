@@ -1,0 +1,15 @@
+{
+  "passed": true,
+  "days": 601,
+  "stock_days": 1719612,
+  "reference_comparisons": 41445,
+  "model_transforms": 5088,
+  "reference_models": 480,
+  "proofs": {
+    "acceptance/day_acceptance.json": "330f9f81b9a15160ef0c7594588c2dc0c66a0644a8953f93b30885c4ef74df06",
+    "review/cross_day_verification.json": "b68c55c16b5ff8b0d7cf3e1b25a195813f704b7045b0cf9ee70c1190964dc083",
+    "review/model_numeric_reference.json": "61762cebbf8b2e3f0e67f79e3b15cf8f66a09793c49a04e2b754a127910ab4de",
+    "review/research_collection.json": "c8db639bc17c62f6697e435d04794b99ce79b836cdadf8356a077b0da76f3d5b",
+    "acceptance/final_cleanup.json": "d9d2dc729ff1693745885587cbabc9539cef49fda0d7f1c24d9c6a7a2a868fce"
+  }
+}

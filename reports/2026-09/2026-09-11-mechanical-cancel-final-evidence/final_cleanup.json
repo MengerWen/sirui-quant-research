@@ -1,0 +1,12 @@
+{
+  "reference_projection_removed": true,
+  "projection_root": "/tmp/sirui-mechanical-model-reference-0400D6zy/model-projections",
+  "daily_scratch_checked_by": "acceptance/days",
+  "completed_guards": [
+    "guard_manifest.json",
+    "acceptance/attempts/r02/guard_manifest.json",
+    "review-runner/guard_manifest.json",
+    "model-reference-runner/guard_manifest.json",
+    "research-runner/guard_manifest.json"
+  ]
+}

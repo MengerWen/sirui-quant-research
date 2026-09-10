@@ -1,0 +1,9 @@
+{
+  "single_day_benchmark_seconds": 23.971386319957674,
+  "history_recovery_guard_seconds": 21818.567064049654,
+  "day_audit_seconds": 2700.370322824456,
+  "summary_review_seconds": 109.19077271223068,
+  "model_reference_seconds": 325.06427504029125,
+  "research_collection_seconds": 112.20661509409547,
+  "sealing_timing": "external finalization guard manifest"
+}

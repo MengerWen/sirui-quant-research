@@ -1,0 +1,25 @@
+{
+  "stage": "complete",
+  "publication": {
+    "status": "published",
+    "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-5c17a7db6b54-20260910T031937Z",
+    "file_count": 17629,
+    "directory_count": 2419,
+    "total_bytes": 71987979480,
+    "manifest_sha256": "c88e8f39c70027aac03eabb10b75ce3a64e5e5c44148babf49c28a1cf0fb1d42"
+  },
+  "verification": {
+    "status": "verified",
+    "run_root": "/home/wangly/hdd-store/outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-5c17a7db6b54-20260910T031937Z",
+    "run_id": "history-20240102-20260630-5c17a7db6b54-20260910T031937Z",
+    "producer": "mechanical-cancel-prescreen-history",
+    "producer_host": "dataserver-2",
+    "git_revision": "5c17a7db6b54f008f6c1b3299c38e829b0788167",
+    "file_count": 17629,
+    "directory_count": 2419,
+    "total_bytes": 71987979480,
+    "manifest_sha256": "c88e8f39c70027aac03eabb10b75ce3a64e5e5c44148babf49c28a1cf0fb1d42"
+  },
+  "formal_link": "/home/wangly/hdd-store/outputs/sirui/formal-results/mechanical-cancel-prescreen-2024-2026q2",
+  "verification_revision": "bdb3661ba43f69607915959cf8912facbc7c7716"
+}
