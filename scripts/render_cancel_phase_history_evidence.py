@@ -3,6 +3,7 @@
 from pathlib import Path
 import argparse
 import json
+import hashlib
 import numpy as np
 import pandas as pd
 import matplotlib
@@ -89,6 +90,14 @@ def main():
     axes[0].set_ylabel('相对前一级模型的日均 Rank_IC 变化');fig.tight_layout();fig.savefig(out/'model_deltas.png');plt.close(fig)
     for name in ['cross_day_verification.json','model_numeric_reference.json','day_acceptance.json','research_collection.json']:
         (out/name).write_bytes((src/name).read_bytes())
+    (out/'.gitattributes').write_text('* text eol=lf\n*.png binary\n',encoding='utf-8',newline='\n')
+    for file in out.iterdir():
+        if file.is_file() and file.suffix in ('.csv','.md','.json'):
+            file.write_bytes(file.read_bytes().replace(b'\r\n',b'\n'))
+    report='2026-09-11-mechanical-cancel-prescreen-research.md'
+    if (out/report).exists():
+        files={v.name:hashlib.sha256(v.read_bytes()).hexdigest() for v in sorted(out.iterdir()) if v.is_file() and v.name!='report_bundle.json'}
+        (out/'report_bundle.json').write_text(json.dumps(dict(report=report,research_questions_completed=list(range(1,9)),files=files),indent=2,ensure_ascii=False)+'\n',encoding='utf-8',newline='\n')
     print(json.dumps(dict(output=str(out),files=len(list(out.iterdir())),support_rows=len(support),correlation_rows=len(correlations)),ensure_ascii=False))
 
 
