@@ -53,7 +53,7 @@ def verify_blocks(blocks,factors):
     keys=pd.MultiIndex.from_frame(factors[['code','direction']])
     idx=keys.get_indexer(pd.MultiIndex.from_frame(blocks[['code','direction']]))
     seconds=pd.Index([5,10,20]).get_indexer(blocks.block_seconds)
-    if np.any(idx<0) or np.any(seconds<0):raise ValueError('unknown block key')
+    if np.any(idx<0) or np.any(seconds<0) or not blocks.direction.isin(['buy','sell']).all():raise ValueError('unknown block key')
     group=idx*3+seconds
     lengths=np.fromiter((len(v) for v in blocks.age_bin_index),dtype=np.int64,count=len(blocks))
     if not np.array_equal(lengths,[len(v) for v in blocks.age_bin_count]):raise ValueError('sparse block lengths differ')
@@ -64,11 +64,19 @@ def verify_blocks(blocks,factors):
     if len(np.unique(sparse_keys))!=len(sparse_keys):raise ValueError('duplicate sparse age bin')
     hist=np.zeros((len(factors)*3,900),np.int64)
     np.add.at(hist.ravel(),np.repeat(group,lengths)*900+bins,counts)
-    expected=np.stack(factors.age_histogram)
-    np.testing.assert_array_equal(hist.reshape(len(factors),3,900),np.repeat(expected[:,None,:],3,axis=1))
     orders=np.zeros(len(factors)*3,np.int64)
     np.add.at(orders,group,blocks.eligible_orders.to_numpy(np.int64))
-    np.testing.assert_array_equal(orders.reshape(len(factors),3),np.repeat(factors.eligible_orders.to_numpy()[:,None],3,axis=1))
+    hist=hist.reshape(len(factors),3,900);orders=orders.reshape(len(factors),3)
+    total=np.flatnonzero(factors.direction.eq('total').to_numpy())
+    codes=factors.code.to_numpy()[total]
+    buy=keys.get_indexer(pd.MultiIndex.from_arrays([codes,np.repeat('buy',len(codes))]))
+    sell=keys.get_indexer(pd.MultiIndex.from_arrays([codes,np.repeat('sell',len(codes))]))
+    if np.any(buy<0) or np.any(sell<0):raise ValueError('missing order direction')
+    # 分块只存原始订单买卖侧，Total 的计数和分母从两侧合并后独立核对。
+    hist[total]=hist[buy]+hist[sell];orders[total]=orders[buy]+orders[sell]
+    expected=np.stack(factors.age_histogram)
+    np.testing.assert_array_equal(hist,np.repeat(expected[:,None,:],3,axis=1))
+    np.testing.assert_array_equal(orders,np.repeat(factors.eligible_orders.to_numpy()[:,None],3,axis=1))
 
 
 def verify_rv(markets):

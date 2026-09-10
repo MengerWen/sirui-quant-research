@@ -25,12 +25,14 @@ def test_archive_preserves_source_and_rejects_changed_destination(tmp_path):
 
 def block_fixture():
     hist=np.zeros(900,np.int64);hist[[0,21]]=[2,3]
-    factors=pd.DataFrame(dict(code=['000001'],direction=['total'],eligible_orders=[10],age_histogram=[hist]))
+    buy=np.zeros(900,np.int64);buy[0]=2
+    sell=np.zeros(900,np.int64);sell[21]=3
+    factors=pd.DataFrame(dict(code=['000001']*3,direction=['total','buy','sell'],eligible_orders=[10,4,6],age_histogram=[hist,buy,sell]))
     rows=[]
     for seconds in (5,10,20):
-        rows.extend([dict(code='000001',direction='total',block_seconds=seconds,eligible_orders=4,
+        rows.extend([dict(code='000001',direction='buy',block_seconds=seconds,eligible_orders=4,
             age_bin_index=np.array([0]),age_bin_count=np.array([2])),
-            dict(code='000001',direction='total',block_seconds=seconds,eligible_orders=6,
+            dict(code='000001',direction='sell',block_seconds=seconds,eligible_orders=6,
             age_bin_index=np.array([21]),age_bin_count=np.array([3]))])
     return pd.DataFrame(rows),factors
 
