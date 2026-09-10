@@ -321,18 +321,34 @@ class BboResponseCollector:
                 events, kernels = event[use], weighted[use]
                 for candidate, amplitude in _ragged_window_pairs(starts, stops):
                     original = sources[amplitude]
-                    source = prepared["positions"][original]
                     selected_event = events[candidate]
-                    pieces.append(pd.DataFrame({
-                        "event_id": selected_event, "side": np.where(prepared["buy"][original], "B", "S"),
-                        "episode_end_ts": self.ts[selected_event], "episode_end_seq": self.seq[selected_event],
-                        "action_ts": prepared["action_ts"][original], "action_seq": prepared["action_seq"][original],
-                        "cancel_order_id": prepared["old_id"][source], "replacement_order_id": prepared["new_id"][source],
-                        "replacement_submit_ts": prepared["new_ts"][original],
-                        "replacement_submit_seq": prepared["new_seq"][original],
-                        "edge_score": kernels[candidate] * values[amplitude]}))
+                    pieces.append((selected_event, original, kernels[candidate] * values[amplitude]))
         if pieces:
-            self._append_edges(self._compact(pd.concat(pieces, ignore_index=True), ordered=False))
+            self._append_edges(self._candidate_frame(prepared, pieces))
+
+    def _candidate_frame(self, prepared, pieces):
+        """Reduce graph edges on source indices before expanding repeated row fields."""
+        event, original, score = (np.concatenate([part[i] for part in pieces]) for i in range(3))
+        pieces.clear()
+        source = prepared["positions"][original]
+        replacement = prepared["new_id"][source]
+        side = (~prepared["buy"][original]).astype(np.int8)
+        codes, replacements = pd.factorize(replacement, sort=False)
+        if 2 * len(self.ts) * len(replacements) <= np.iinfo(np.int64).max:
+            keys = (event.astype(np.int64) * len(replacements) + codes) * 2 + side
+            winners = _packed_edge_winner_positions(keys, score, self.ts[event], self.seq[event],
+                prepared["action_ts"][original], prepared["action_seq"][original], prepared["old_id"][source])
+        else:
+            winners = _edge_winner_positions(side, event, replacement, score, self.ts[event], self.seq[event],
+                prepared["action_ts"][original], prepared["action_seq"][original], prepared["old_id"][source])
+        event, original, source = event[winners], original[winners], source[winners]
+        return pd.DataFrame({
+            "event_id": event, "side": np.where(prepared["buy"][original], "B", "S"),
+            "episode_end_ts": self.ts[event], "episode_end_seq": self.seq[event],
+            "action_ts": prepared["action_ts"][original], "action_seq": prepared["action_seq"][original],
+            "cancel_order_id": prepared["old_id"][source], "replacement_order_id": prepared["new_id"][source],
+            "replacement_submit_ts": prepared["new_ts"][original],
+            "replacement_submit_seq": prepared["new_seq"][original], "edge_score": score[winners]})
 
     def _append_edges(self, run):
         """Merge equal-generation runs so old edges are not sorted every batch."""

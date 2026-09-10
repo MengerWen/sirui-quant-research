@@ -191,6 +191,29 @@ def test_response_count_binary_search_keeps_subnormal_and_penalty_boundaries():
             np.testing.assert_array_equal(np.arange(starts[0], stops[0]), np.flatnonzero((response > 0) & (response > penalty)))
 
 
+def test_source_index_reduction_preserves_expanded_edge_winners():
+    rng = np.random.default_rng(195)
+    collector = BboResponseCollector(_fixture(), PARAMS)
+    collector.ts, collector.seq = np.arange(7,dtype=np.int64), np.arange(7,dtype=np.int64)*3
+    prepared = dict(positions=np.arange(30,dtype=np.int64)*2, buy=rng.choice([True,False],30),
+        old_id=rng.integers(0,5,60), new_id=rng.integers(50,60,60),
+        action_ts=rng.integers(10,20,30), action_seq=rng.integers(30,60,30),
+        new_ts=rng.integers(10,20,30), new_seq=rng.integers(30,60,30))
+    event, original = rng.integers(0,7,5000), rng.integers(0,30,5000)
+    score = rng.choice([np.nextafter(0.,1.),.1,.5,1.],5000)
+    source = prepared["positions"][original]
+    expanded = pd.DataFrame(dict(event_id=event, side=np.where(prepared["buy"][original],"B","S"),
+        episode_end_ts=collector.ts[event], episode_end_seq=collector.seq[event],
+        action_ts=prepared["action_ts"][original], action_seq=prepared["action_seq"][original],
+        cancel_order_id=prepared["old_id"][source], replacement_order_id=prepared["new_id"][source],
+        replacement_submit_ts=prepared["new_ts"][original], replacement_submit_seq=prepared["new_seq"][original], edge_score=score))
+    pieces = [(event[index],original[index],score[index]) for index in np.array_split(np.arange(5000),17)]
+    actual = collector._candidate_frame(prepared,pieces)
+    expected = collector._compact(expanded,ordered=False)
+    pd.testing.assert_frame_equal(actual,expected,check_exact=True)
+    assert not pieces and len(actual)<len(expanded)/10
+
+
 def test_compact_preserves_full_sort_winners_ties_and_all_column_dtypes():
     rng = np.random.default_rng(73021)
     n = 5000
