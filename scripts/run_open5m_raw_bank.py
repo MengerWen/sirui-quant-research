@@ -24,7 +24,7 @@ from algobench.formal_structural_binding import validate_runtime_parameters
 from algobench.ml.artifacts import atomic_write_json
 from algobench.formal_f40_execution import F40Execution, f40_execution
 from algobench.formal_f40_cache import index_matching_cache, validate_matching_references
-from algobench.formal_raw_bank_startup import startup_record, raw_bank_scheduler_factory
+from algobench.formal_raw_bank_startup import startup_record, raw_bank_scheduler_factory, raw_bank_settings_factory
 
 
 def positive_int(value):
@@ -71,6 +71,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
         with f40_execution(resources):
             return run_formal_windows(cfg or load_config(args.config), evaluation_config=specs,
                 scheduler_factory=raw_bank_scheduler_factory(),
+                settings_factory=raw_bank_settings_factory(args),
                 evaluation_ids=["intraday_open5m_vwap0944_0945_v1"], start=dates[0], end=dates[-1], dates=dates,
                 workers=args.extract_workers, compute_workers=args.compute_workers,
                 compute_queue_depth=args.compute_queue_depth, parser_threads_per_stream=args.parser_threads,
@@ -156,7 +157,8 @@ def run(args):
         "diagnostic_column_count": len(registry.diagnostic_factor_ids),
         "labels_built": args.build_labels, "performance_limit_seconds": 300., "passed": False,
         "resources": {name: getattr(args, name) for name in ("extract_workers", "compute_workers",
-            "compute_queue_depth", "parser_threads", "materialized_day_limit")},
+            "compute_queue_depth", "parser_threads", "materialized_day_limit",
+            "compute_memory_budget_gib", "compute_memory_bytes_per_input_row")},
         "f40_reuse_roots": [str(p.resolve()) for p in args.f40_reuse_root],
         "f40_matching_cache": str((args.output_root / "f40_matches").resolve())}
     args.output_root.mkdir(parents=True, exist_ok=True)
@@ -221,6 +223,10 @@ def main(argv=None):
     parser.add_argument("--compute-queue-depth", type=positive_int, default=4)
     parser.add_argument("--parser-threads", type=positive_int, default=2)
     parser.add_argument("--materialized-day-limit", type=positive_int, default=1)
+    parser.add_argument("--compute-memory-budget-gib", type=positive_int, default=0,
+        help="Optional estimated working-set admission budget; the 100 GiB guard remains authoritative")
+    parser.add_argument("--compute-memory-bytes-per-input-row", type=positive_int, default=0,
+        help="Measured conservative stock working-set estimate; set together with the admission budget")
     parser.add_argument("--local-temp-root", type=Path, default=Path.home() / ".cache/sirui-f40")
     parser.add_argument("--local-derived-scratch", action="store_true",
         help="Stage derived fragments in a run-owned local temporary directory before daily publication")

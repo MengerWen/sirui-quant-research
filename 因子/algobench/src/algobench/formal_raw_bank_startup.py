@@ -25,7 +25,22 @@ def scheduler_arguments(args):
     return dict(extract_workers=args.extract_workers,
         compute_workers=args.compute_workers, compute_queue_depth=args.compute_queue_depth,
         parser_threads_per_stream=args.parser_threads,
-        materialized_day_limit=args.materialized_day_limit, worker_internal_threads=1)
+        materialized_day_limit=args.materialized_day_limit, worker_internal_threads=1,
+        **streaming_memory_arguments(args))
+
+
+def streaming_memory_arguments(args):
+    budget_gib = getattr(args, "compute_memory_budget_gib", 0)
+    if budget_gib > 80:
+        raise ValueError("raw-bank compute estimate budget must leave 20 GiB inside the 100 GiB guard")
+    return dict(streaming_memory_budget_bytes=budget_gib * 1024**3,
+        streaming_memory_bytes_per_input_row=getattr(args, "compute_memory_bytes_per_input_row", 0))
+
+
+def raw_bank_settings_factory(args):
+    from functools import partial
+    from snapshot.scheduler import SchedulerSettings
+    return partial(SchedulerSettings.from_env, **streaming_memory_arguments(args))
 
 
 def resolve_scheduler_settings(cfg, args):

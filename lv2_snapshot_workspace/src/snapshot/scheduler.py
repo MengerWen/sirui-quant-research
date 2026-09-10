@@ -103,6 +103,8 @@ class SchedulerSettings:
     pure_extract: bool = False
     estimated_day_gib: float = 12.5
     streaming_priority_lookahead: int = 1
+    streaming_memory_budget_bytes: int = 0
+    streaming_memory_bytes_per_input_row: int = 0
 
     def __post_init__(self) -> None:
         extract_workers = _positive_int(self.extract_workers, "extract_workers")
@@ -179,6 +181,14 @@ class SchedulerSettings:
         # that even one complete trading day fits inside the memory envelope.
         if float(self.estimated_day_gib) > self.quota.memory_gib * 0.8:
             raise ValueError("one-day estimate exceeds 80% of the memory quota")
+        budget = self.streaming_memory_budget_bytes
+        row_bytes = self.streaming_memory_bytes_per_input_row
+        if any(int(value) != value or value < 0 for value in (budget, row_bytes)):
+            raise ValueError("streaming memory estimates must be non-negative integers")
+        if bool(budget) != bool(row_bytes):
+            raise ValueError("streaming memory budget and row estimate must be set together")
+        if budget > self.quota.memory_gib * 0.8 * 1024**3:
+            raise ValueError("streaming compute budget exceeds 80% of the memory quota")
 
         object.__setattr__(self, "extract_workers", extract_workers)
         object.__setattr__(self, "parser_threads_per_stream", parser_threads)
@@ -216,6 +226,8 @@ class SchedulerSettings:
         worker_internal_threads: int = DEFAULT_WORKER_INTERNAL_THREADS,
         pure_extract: bool = False,
         streaming_priority_lookahead: int = 1,
+        streaming_memory_budget_bytes: int = 0,
+        streaming_memory_bytes_per_input_row: int = 0,
         environ: Mapping[str, str] | None = None,
     ) -> "SchedulerSettings":
         return cls(
@@ -232,6 +244,8 @@ class SchedulerSettings:
             worker_internal_threads=worker_internal_threads,
             pure_extract=pure_extract,
             streaming_priority_lookahead=streaming_priority_lookahead,
+            streaming_memory_budget_bytes=streaming_memory_budget_bytes,
+            streaming_memory_bytes_per_input_row=streaming_memory_bytes_per_input_row,
         )
 
 
@@ -847,6 +861,8 @@ class DailyScheduler:
                     retain_successful_payloads_on_failure
                 ),
             )
+        if self.settings.streaming_memory_budget_bytes:
+            raise ValueError("streaming memory admission requires explicit three-table streaming plans")
         with self.compute_executor_factory(
             max_workers=self.settings.compute_workers
         ) as compute_executor:
@@ -1501,7 +1517,30 @@ class DailyScheduler:
             nonlocal payload_peak
             fill_started = time.perf_counter()
             while buffered and len(pending) < max_pending:
-                _, _, _, retained, item = heapq.heappop(buffered)
+                held = []
+                selected = None
+                budget = self.settings.streaming_memory_budget_bytes
+                row_bytes = self.settings.streaming_memory_bytes_per_input_row
+                reserved = sum(item.input_rows for item in pending.values()) * row_bytes
+                # Reserve queued as well as running work. A smaller ready stock
+                # can use spare capacity while a large stock waits for a slot.
+                while buffered:
+                    entry = heapq.heappop(buffered)
+                    estimate = entry[-1].input_rows * row_bytes
+                    if budget and estimate > budget:
+                        raise ValueError(
+                            f"stock {entry[-1].code} estimated compute bytes {estimate} "
+                            f"exceed streaming memory budget {budget}"
+                        )
+                    if not budget or reserved + estimate <= budget:
+                        selected = entry
+                        break
+                    held.append(entry)
+                for entry in held:
+                    heapq.heappush(buffered, entry)
+                if selected is None:
+                    break
+                _, _, _, retained, item = selected
                 retained_current -= retained
                 if item.input_rows == 0:
                     outcomes.extend(
@@ -1589,9 +1628,7 @@ class DailyScheduler:
             while buffered or pending:
                 harvest_ready()
                 fill_pending()
-                if pending and (
-                    len(pending) >= max_pending or not buffered
-                ):
+                if pending:
                     finish_future(next(as_completed(tuple(pending))))
                 if progress_persistence is not None:
                     progress_persistence.publish_checkpoint()

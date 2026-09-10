@@ -438,6 +438,78 @@ def test_multi_day_stream_reuses_compute_pool_and_commits_each_day() -> None:
     assert all(record.payload is None for record in result.tasks)
 
 
+def test_streaming_memory_admission_overlaps_fitting_stocks_and_releases_failures():
+    small_started = threading.Event()
+    mutex = threading.Lock()
+    active_rows = peak_rows = 0
+    calls = []
+
+    def loader(plan, **kwargs):
+        for code, count in (("000001", 7), ("000002", 6), ("000003", 3), ("000004", 0)):
+            yield RawCodeFrames(date=plan.date, code=code,
+                order=pd.DataFrame({"seq": range(count)}), trade=pd.DataFrame(), cancel=pd.DataFrame())
+
+    def consumer(item):
+        nonlocal active_rows, peak_rows
+        with mutex:
+            calls.append(item.code)
+            active_rows += item.input_rows
+            peak_rows = max(peak_rows, active_rows)
+        try:
+            if item.code == "000001":
+                assert small_started.wait(3), "fitting stock must overlap the heavy stock"
+                raise RuntimeError("stock consumer failure")
+            if item.code == "000003":
+                small_started.set()
+            return ConsumerOutput()
+        finally:
+            with mutex:
+                active_rows -= item.input_rows
+
+    settings = SchedulerSettings(quota=ResourceQuota(cpu_cores=4, memory_gib=64),
+        compute_workers=3, compute_queue_depth=4, parser_threads_per_stream=1, streaming_priority_lookahead=3,
+        streaming_memory_budget_bytes=10, streaming_memory_bytes_per_input_row=1)
+    scheduler = DailyScheduler(settings, compute_executor_factory=ThreadPoolExecutor)
+    scheduler.streaming_loader = loader
+    scheduler.register("test", consumer)
+    outcome = scheduler.run([QueryPlan.create("2024-01-02", ["000001", "000002", "000003", "000004"], table_parallelism=3)])
+    assert calls == ["000001", "000003", "000002"]
+    assert peak_rows <= 10 and active_rows == 0
+    assert outcome.submitted_stock_frames == outcome.completed_stock_frames_released == 3
+    assert outcome.compute_payloads_in_flight == 0
+    assert len(outcome.tasks) == 4
+    assert sum(record.status == "failed" for record in outcome.tasks) == 1
+
+
+@pytest.mark.parametrize("budget,row_bytes", [(10, 0), (0, 1), (-1, 1), (10, .5), (60 * 1024**3, 1)])
+def test_streaming_memory_admission_rejects_incomplete_or_excessive_settings(budget, row_bytes):
+    with pytest.raises(ValueError):
+        SchedulerSettings(quota=ResourceQuota(cpu_cores=16, memory_gib=64),
+            streaming_memory_budget_bytes=budget, streaming_memory_bytes_per_input_row=row_bytes)
+
+
+def test_streaming_memory_admission_rejects_oversized_stock_before_submission():
+    settings = SchedulerSettings(quota=ResourceQuota(cpu_cores=4, memory_gib=64), compute_workers=1,
+        streaming_memory_budget_bytes=10, streaming_memory_bytes_per_input_row=2)
+    scheduler = DailyScheduler(settings, compute_executor_factory=ThreadPoolExecutor)
+    def loader(plan, **kwargs):
+        yield RawCodeFrames(date=plan.date, code="000001", order=pd.DataFrame({"seq": range(6)}),
+            trade=pd.DataFrame(), cancel=pd.DataFrame())
+    scheduler.streaming_loader = loader
+    scheduler.register("test", _Consumer("test"))
+    with ThreadPoolExecutor(max_workers=1) as executor, pytest.raises(ValueError, match="estimated compute bytes 12"):
+        scheduler._consume_code_stream(QueryPlan.create("2024-01-02", ["000001"]),
+            compute_executor=executor, failure_path=None, progress_path=None)
+
+
+def test_streaming_memory_admission_rejects_materialized_plan():
+    scheduler = DailyScheduler(SchedulerSettings(quota=ResourceQuota(cpu_cores=16, memory_gib=64),
+        streaming_memory_budget_bytes=10, streaming_memory_bytes_per_input_row=1))
+    scheduler.register("test", _Consumer("test"))
+    with pytest.raises(ValueError, match="explicit three-table streaming plans"):
+        scheduler.run([QueryPlan.create("2024-01-02", ["000001"])])
+
+
 def test_heavy_codes_are_submitted_first_but_results_remain_code_sorted() -> None:
     plan = QueryPlan.create(
         "2024-01-02",
