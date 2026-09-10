@@ -23,7 +23,7 @@ from .formal_structural_calibration import (
     StructuralCalibrationParameters, _f40_passive_trade_frame,
     _f40_passive_trade_frame_from_lifecycle, build_f40_trade_episodes,
     build_f40_candidates, best_positive_per_anchor, _global_positive_matching_pairs,
-    matching_path_lengths,
+    matching_path_lengths, unique_matching_edge_positions,
 )
 from .formal_calibration_quantiles import reduce_stock_day
 
@@ -226,17 +226,9 @@ def match_f40_candidates(candidates: pd.DataFrame, episodes: pd.DataFrame, order
         return candidates.iloc[:0].copy()
     if candidates.attrs.get("unique_pairs"):
         # 每个左节点最多匹配一个右节点，按块查找原边即可，避免全候选哈希连接。
-        right_by_left = np.full(len(episode_axis), -1, dtype=np.int64)
-        right_by_left[pairs.episode_id.to_numpy(dtype=np.int64)] = pairs.replacement_order_id.to_numpy(dtype=np.int64)
-        selected = []
-        for start in range(0, len(candidates), 1_000_000):
-            stop = min(start + 1_000_000, len(candidates))
-            positions = np.flatnonzero(right_by_left[left_codes[start:stop]] == right_codes[start:stop])
-            if len(positions):
-                selected.append(positions + start)
-        positions = np.concatenate(selected) if selected else np.empty(0, dtype=np.int64)
-        if len(positions) != len(pairs):
-            raise ValueError("F40 unique matching edges are incomplete or duplicated")
+        positions = unique_matching_edge_positions(left_codes, right_codes,
+            pairs.episode_id.to_numpy(dtype=np.int64), pairs.replacement_order_id.to_numpy(dtype=np.int64),
+            left_count=len(episode_axis))
         columns = ["episode_id", "replacement_order_id"] + [name for name in candidates.columns if name not in {"episode_id", "replacement_order_id"}]
         matches = candidates.iloc[positions].loc[:, columns]
         matches.attrs.clear()

@@ -1145,6 +1145,22 @@ def _global_positive_matching_pairs(
     ).sort_values([left, right], kind="mergesort").reset_index(drop=True)
 
 
+def unique_matching_edge_positions(left_codes, right_codes, matched_left, matched_right, *, left_count):
+    """Locate unique selected edges in bounded blocks on a nonnegative node axis."""
+    right_by_left = np.full(left_count, -1, dtype=np.int64)
+    right_by_left[matched_left] = matched_right
+    selected = []
+    for start in range(0, len(left_codes), 1_000_000):
+        stop = min(start + 1_000_000, len(left_codes))
+        positions = np.flatnonzero(right_by_left[left_codes[start:stop]] == right_codes[start:stop])
+        if len(positions):
+            selected.append(positions + start)
+    positions = np.concatenate(selected) if selected else np.empty(0, dtype=np.int64)
+    if len(positions) != len(matched_left):
+        raise ValueError("unique matching edges are incomplete or duplicated")
+    return positions
+
+
 def global_positive_matching(
     frame: pd.DataFrame,
     *,

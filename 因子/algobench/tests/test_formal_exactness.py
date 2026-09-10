@@ -51,6 +51,27 @@ def test_frame_exactness_identity_is_stable_and_detects_value_null_changes():
     )
 
 
+def test_object_hash_blocks_preserve_whole_column_v1_hash_and_null_packbits(monkeypatch):
+    from algobench import formal_exactness as exactness
+    size = 70001
+    cells = [None, pd.NA, float("nan"), "买", np.array([0., -0., np.nan]),
+        {"ids": [1, 2]}, (), np.array([], dtype=np.int64)]
+    frame = pd.DataFrame(dict(objects=[cells[i % len(cells)] for i in range(size)],
+        strings=pd.Series(["B" if i % 3 else None for i in range(size)], dtype="string"),
+        values=np.arange(size, dtype=float)))
+    with monkeypatch.context() as patch:
+        patch.setattr(exactness, "_OBJECT_HASH_BLOCK_ROWS", size+1)
+        expected = exactness.frame_exactness_identity(frame)
+    original, observed = exactness._hashable_series, []
+    def bounded(series):
+        if series.name != "values":
+            observed.append(len(series))
+        return original(series)
+    monkeypatch.setattr(exactness, "_hashable_series", bounded)
+    assert exactness.frame_exactness_identity(frame) == expected
+    assert max(observed) <= 32768 and sum(observed) == 2*size
+
+
 @pytest.mark.parametrize("dtype", ["int64", ">i8", "uint64", "int32", "bool", "float64", object])
 def test_compact_integer_evidence_preserves_exact_values_shape_and_byte_order(dtype):
     from algobench.formal_exactness import _canonical_cell, _canonical_value

@@ -11,7 +11,9 @@ try:
 except ImportError:
     njit = None
 
-from .formal_structural_calibration import _ragged_window_pairs, global_positive_matching
+from .formal_structural_calibration import (
+    _ragged_window_pairs, _global_positive_matching_pairs, unique_matching_edge_positions,
+)
 
 
 @dataclass(frozen=True)
@@ -264,11 +266,14 @@ class BboResponseCollector:
         self.best = np.zeros((2, len(self.ts)))
         self.edges = pd.DataFrame()
         self._edge_runs = []
+        self._finished = None
         self.positive_count = 0
         self.rejected_count = 0
         self.elapsed = 0.0
 
     def consume(self, arrays):
+        if self._finished is not None:
+            raise RuntimeError("BBO response collector is already complete")
         started = time.perf_counter()
         if not len(self.ts) or arrays.num_rows == 0:
             return
@@ -372,6 +377,8 @@ class BboResponseCollector:
         return frame.iloc[winners].reset_index(drop=True)
 
     def finish(self):
+        if self._finished is not None:
+            return self._finished
         started = time.perf_counter()
         runs = [run for run in self._edge_runs if run is not None]
         if runs:
@@ -385,13 +392,24 @@ class BboResponseCollector:
             frame["_left"] = pd.factorize(frame.event_id, sort=False)[0]
             actions = frame.sort_values(["action_ts", "action_seq", "cancel_order_id", "replacement_order_id"], kind="stable").drop_duplicates("replacement_order_id")
             frame["_right"] = pd.Index(actions.replacement_order_id).get_indexer(frame.replacement_order_id)
-            matches.append(global_positive_matching(frame, left="_left", right="_right", value="edge_score", penalty=self.penalty).drop(columns=["_left", "_right"]))
+            frame.attrs["unique_pairs"] = True
+            pairs = _global_positive_matching_pairs(frame, left="_left", right="_right", value="edge_score", penalty=self.penalty)
+            positions = unique_matching_edge_positions(frame["_left"].to_numpy(dtype=np.int64),
+                frame["_right"].to_numpy(dtype=np.int64), pairs["_left"].to_numpy(dtype=np.int64),
+                pairs["_right"].to_numpy(dtype=np.int64), left_count=int(frame["_left"].max())+1)
+            selected = frame.iloc[positions].sort_values(["episode_end_ts", "episode_end_seq",
+                "replacement_submit_ts", "replacement_submit_seq", "_right"], kind="stable")
+            selected.attrs.clear()
+            matches.append(selected.drop(columns=["_left", "_right"]))
         result = pd.concat(matches, ignore_index=True) if matches else self.edges.iloc[:0].copy()
-        return BboMatchingResult(result, self.best[self.best > 0], {
+        self._finished = BboMatchingResult(result, self.best[self.best > 0], {
             "single_side_bbo_events": len(self.ts), "observable_transition_candidates": self.event_count,
             "positive_response_candidates": self.positive_count, "penalty_rejected_candidates": self.rejected_count,
             "matching_graph_edges": len(self.edges), "matched_edges": len(result),
             "response_seconds": self.elapsed, "matching_seconds": time.perf_counter() - started})
+        # Later scorers need selected edges and event support, not the candidate graph.
+        self.edges = self.edges.iloc[:0].copy()
+        return self._finished
 
     def retained_bytes(self):
-        return self.best.nbytes + int(self.edges.memory_usage(index=True, deep=True).sum()) + sum(int(run.memory_usage(index=True, deep=True).sum()) for run in self._edge_runs if run is not None)
+        return self.best.nbytes + int(self.edges.memory_usage(index=True, deep=True).sum()) + sum(int(run.memory_usage(index=True, deep=True).sum()) for run in self._edge_runs if run is not None) + (0 if self._finished is None else int(self._finished.matches.memory_usage(index=True, deep=True).sum()) + self._finished.best_positive.nbytes)

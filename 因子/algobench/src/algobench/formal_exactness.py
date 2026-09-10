@@ -13,6 +13,7 @@ import pandas as pd
 
 
 EXACTNESS_IDENTITY_SCHEMA_VERSION = "formal-exactness-identity-v1"
+_OBJECT_HASH_BLOCK_ROWS = 32768
 
 
 def frame_exactness_identity(frame: pd.DataFrame) -> dict[str, object]:
@@ -42,13 +43,17 @@ def frame_exactness_identity(frame: pd.DataFrame) -> dict[str, object]:
         values_digest.update(b"\0")
         values_digest.update(str(series.dtype).encode("utf-8"))
         values_digest.update(b"\0")
-        normalized = _hashable_series(series)
-        hashes = pd.util.hash_pandas_object(
-            normalized,
-            index=False,
-            categorize=False,
-        ).to_numpy(dtype="<u8", copy=False)
-        values_digest.update(hashes.tobytes())
+        object_values = pd.api.types.is_object_dtype(series.dtype) or pd.api.types.is_string_dtype(series.dtype)
+        block_rows = _OBJECT_HASH_BLOCK_ROWS if object_values else max(1, len(series))
+        for start in range(0, len(series), block_rows):
+            normalized = _hashable_series(series.iloc[start:start+block_rows])
+            hashes = pd.util.hash_pandas_object(
+                normalized, index=False, categorize=False,
+            ).to_numpy(dtype="<u8", copy=False)
+            # Per-cell hashes are independent of block boundaries; only the
+            # bounded canonical strings remain live while updating the v1 digest.
+            values_digest.update(hashes.tobytes())
+            del normalized, hashes
         nulls = np.packbits(
             series.isna().to_numpy(dtype=np.uint8, copy=False),
             bitorder="little",

@@ -211,6 +211,38 @@ def test_compact_preserves_full_sort_winners_ties_and_all_column_dtypes():
         pd.testing.assert_frame_equal(combined, expected, check_exact=True)
 
 
+@pytest.mark.parametrize("dense_limit", [1, 256])
+@pytest.mark.parametrize("tied", [False, True])
+def test_unique_graph_matching_preserves_selected_rows_and_releases_candidates(monkeypatch, dense_limit, tied):
+    import algobench.formal_bbo_matching as bbo
+    import algobench.formal_structural_calibration as structural
+    monkeypatch.setattr(structural, "_DENSE_MATCHING_MAX_NODES", dense_limit)
+    rng = np.random.default_rng(725)
+    n = 6000
+    frame = pd.DataFrame(dict(event_id=rng.integers(0, 200, n), side=rng.choice(["B", "S"], n),
+        replacement_order_id=rng.integers(1000, 1200, n), cancel_order_id=rng.integers(0, 400, n),
+        episode_end_ts=rng.integers(0, 200, n), episode_end_seq=rng.integers(0, 200, n),
+        action_ts=rng.integers(200, 400, n), action_seq=rng.integers(200, 400, n),
+        replacement_submit_ts=rng.integers(200, 400, n), replacement_submit_seq=rng.integers(200, 400, n),
+        edge_score=rng.choice([.1, .3, .5], n) if tied else rng.uniform(.01, 1., n)))
+    collector = BboResponseCollector(_fixture(), PARAMS)
+    reference = BboResponseCollector(_fixture(), PARAMS)
+    collector._append_edges(collector._compact(frame))
+    reference._append_edges(reference._compact(frame))
+    before = collector.retained_bytes()
+    with monkeypatch.context() as patch:
+        patch.setattr(bbo, "_global_positive_matching_pairs", lambda data, **kw:
+            structural.global_positive_matching(data, **kw).loc[:, [kw["left"], kw["right"]]])
+        expected = reference.finish()
+    result = collector.finish()
+    pd.testing.assert_frame_equal(result.matches, expected.matches, check_exact=True)
+    assert result.telemetry["matching_graph_edges"] > len(result.matches)
+    assert collector.retained_bytes() < before / 2
+    assert collector.finish() is result
+    with pytest.raises(RuntimeError, match="already complete"):
+        collector.consume(_pairs())
+
+
 class ExhaustiveBboCollector(BboResponseCollector):
     """Enumerate every pair/event before response filtering as an independent oracle."""
 
