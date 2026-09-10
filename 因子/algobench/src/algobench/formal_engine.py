@@ -1259,6 +1259,9 @@ def _produce_pair_candidate_source(
         pair_horizon_seconds=max_wall_seconds,
         event_horizon=max_event_count,
     )
+    # A complete logical fingerprint consumes the full canonical candidate row.
+    if compute_logical_fingerprint or execution.create_parquet_sink:
+        projected_columns = None
     outcome = produce_pair_candidate_stream(
         lifecycle,
         event_prestate,

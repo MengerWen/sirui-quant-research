@@ -41,3 +41,11 @@
 启动核查时，local 与 origin/main 为 `94c27f205428e08e59e3bf069bf4aff56afe6823`；服务器为 `e2bad2fa824f71f89d14d0a3da17e1bcad3abd52` 且 clean，两者差异为文档和证据。未发现服务器 checkout 下既有计算进程。热目录所在 ext4 可用 334,713,311,232 字节；hdd-store 为 S3FS、`/tmp` 为 tmpfs，S3FS 显示容量不代表远端配额。
 
 原始核查和测试证据保存在 [执行证据目录](2026-09-10-old-factor-formal-execution-evidence/)。本任务保留其他任务的未提交修改，不以旧 scratch 路径作为恢复入口。
+
+## 真实评分与诊断证据
+
+首个真实股票日为 2026-04-22 / 000001，业务 revision `e6f414e2dcd5a6abb8772c4aaacac2035f7bf155`。该运行在候选流初始化阶段失败：完整候选指纹消费者要求的字段被 reducer 投影裁掉。业务 guard 墙钟 42.085 秒，峰值 976,039,936 字节，退出码 1；OOM、max、watchdog 均为零或未触发。运行未生成可验收面板，不能用于性能结论。证据位于 `canary-r01/`；退出审计未发现命名运行进程或 scratch 文件。
+
+完整指纹或 Parquet 消费者启用时，候选流保留全部 canonical 字段；无此依赖时继续使用调用方投影。回归测试用真实生产构造函数验证投影请求与全字段流的逻辑指纹和候选数量相同。`--execution-variant reference` 仅允许独立股票日诊断，使用现有 materialized pair、legacy replay 和 legacy response，并纳入运行身份；F40 仍沿共用精确求解实现，不能将这项比较称为独立 F40 算法验证。
+
+raw consensus 遥测使用有效新单公共分母掩码，分别记录买、卖及未知方向下的 canonical winner、完整并列成员集合计数、可观察成员数、最大/次强/差值分布与订单归属内容哈希。计数类别保存完整并列成员集合，不保存原始 L2 行。候选指纹、方向诊断及 CLI 传参回归共 29 项本地通过；真实评分复验待完成。

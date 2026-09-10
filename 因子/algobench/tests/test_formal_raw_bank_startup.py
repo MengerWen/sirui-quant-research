@@ -55,7 +55,8 @@ def test_cli_overrides_do_not_inherit_calibration_worker_environment(tmp_path, m
     assert values["quota"] == {"cpu_cores": 16, "memory_gib": 120}
 
 
-def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch):
+@pytest.mark.parametrize("variant", ["optimized", "reference"])
+def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, variant):
     import algobench.formal_panel as panel
     from test_formal_panel_runner import _MultiWindowEngine, _universe, DAY1
     from types import SimpleNamespace
@@ -63,7 +64,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch):
 
     monkeypatch.setenv("SIRUI_OUTPUT_ROOT", str(tmp_path / "accepted"))
     runner, args = arguments(tmp_path, monkeypatch,
-        ["--compute-workers", "3", "--compute-queue-depth", "6"])
+        ["--compute-workers", "3", "--compute-queue-depth", "6", "--execution-variant", variant])
     cfg = load_config(BASE)
     specs = load_formal_evaluation_specs(WINDOWS)
     window = specs.factor_windows["open5m_v1"]
@@ -108,9 +109,9 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch):
     assert consumer.window_spec == window
     assert consumer.output_root == args.output_root
     assert consumer.derived_scratch_root == args.scratch_root
-    assert consumer.event_replay_mode == "fused"
-    assert consumer.pair_scoring_mode == "stream"
-    assert consumer.response_execution_mode == "optimized"
+    assert consumer.event_replay_mode == ("legacy" if variant == "reference" else "fused")
+    assert consumer.pair_scoring_mode == ("store" if variant == "reference" else "stream")
+    assert consumer.response_execution_mode == ("legacy" if variant == "reference" else "optimized")
     assert consumer.capture_exactness_evidence is True
     assert consumer.frozen_parameters_path == args.runtime_parameters
 

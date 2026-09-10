@@ -417,6 +417,24 @@ def test_summary_matches_parquet_without_creating_an_artifact(tmp_path):
     store.close()
 
 
+def test_engine_stream_projection_preserves_complete_exactness_fingerprint():
+    from algobench.formal_engine import _produce_pair_candidate_source
+    from algobench.formal_pair_execution import plan_pair_execution
+    from algobench.formal_pair_reducers import PAIR_REDUCER_STREAM_COLUMNS
+    lifecycle, prestate = _inputs()
+    execution = plan_pair_execution(phase="score", train_artifact_mode="sufficient",
+        pair_scoring_mode="stream", has_active_pair_specs=True)
+    def run(columns):
+        return _produce_pair_candidate_source(lifecycle, prestate, execution=execution,
+            pair_scoring_mode="stream", pair_candidate_staging_path=None,
+            pair_candidate_sinks=(), date=DAY, code="000001", projected_columns=columns,
+            compute_logical_fingerprint=True)
+    reference = run(None)
+    projected = run(PAIR_REDUCER_STREAM_COLUMNS)
+    assert projected.logical_fingerprint == reference.logical_fingerprint
+    assert projected.stats.accepted_pair_count == reference.stats.accepted_pair_count > 0
+
+
 def test_v5_fingerprint_binds_policy_and_quote_metadata_identity(tmp_path):
     lifecycle, prestate = _inputs(replacements=1)
     store = build_pair_candidate_store(

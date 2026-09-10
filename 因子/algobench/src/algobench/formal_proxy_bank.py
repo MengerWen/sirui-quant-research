@@ -539,6 +539,27 @@ def build_formal_proxy_bank(
     base_mask = aggregation_context.count_base_mask
     denominator = float(aggregation_context.window_count)
     eligible = base_mask & mechanisms.observable
+    mechanism_audit = dict(mechanisms.audit)
+    if raw_bank:
+        from .formal_consensus import FORMAL_FAMILY_GROUPS, FORMAL_SCORER_MEMBER_ORDER
+        from .formal_raw_consensus_audit import maximum_audit
+        member_columns, member_observables = {}, {}
+        for name in FORMAL_SCORER_MEMBER_ORDER:
+            raw = scorer_scores[name]
+            raw = raw.reindex(aggregation_context.order_id).to_numpy(dtype=float) if hasattr(raw, "reindex") else np.asarray(raw, dtype=float)
+            member_columns[name] = raw
+            member_observables[name] = np.isfinite(raw)
+            if scorer_observable is not None and name in scorer_observable:
+                member_observables[name] &= _aligned_observable(scorer_observable[name], aggregation_context.order_id)
+        side_masks = {"buy": aggregation_context.buy_side_mask, "sell": aggregation_context.sell_side_mask,
+            "unknown": aggregation_context.unknown_side_mask}
+        groups = {"all": FORMAL_SCORER_MEMBER_ORDER, **{
+            family: tuple(member for group in FORMAL_FAMILY_GROUPS[family] for member in group.members)
+            for family in mechanisms.family_ids}}
+        mechanism_audit["directional_maxima"] = {
+            group: maximum_audit(aggregation_context.order_id, members, member_columns,
+                member_observables, base_mask, side_masks) for group, members in groups.items()}
+        mechanism_audit["audit_universe"] = "all_valid_deduplicated_new_orders_in_factor_window"
     if not raw_bank:
         if denominator:
             if registry.consensus_calibration is None:
@@ -679,7 +700,7 @@ def build_formal_proxy_bank(
         "mechanism_consensus_observable_share": (
             float(np.count_nonzero(eligible) / denominator) if denominator else math.nan
         ),
-        "mechanism_audit": dict(mechanisms.audit),
+        "mechanism_audit": mechanism_audit,
         "context_matrix_shape": list(order_contexts.values.shape),
         "window_state_shape": list(window_states.values.shape),
         "buy_sell_grouped_sum_passes": 2 if registry.schema_version == COUNT_PROXY_RAW_BANK_SCHEMA_VERSION else 1,

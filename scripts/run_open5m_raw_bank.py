@@ -50,6 +50,7 @@ def bind_run_identity(root, identity, *, resume):
 
 
 def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None):
+    reference = getattr(args, "execution_variant", "optimized") == "reference"
     cache = args.output_root / "f40_matches"
     cache.mkdir(parents=True, exist_ok=True)
     roots = [cache, *args.f40_reuse_root]
@@ -72,8 +73,10 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None):
                 frozen_parameters_by_window={window.window_id: args.runtime_parameters},
                 candidate_gate_configs_by_window={window.window_id: gate.gate},
                 frozen_gate_bundle_hashes_by_window={window.window_id: gate.bundle_sha256},
-                train_artifact_mode="sufficient", pair_scoring_mode="stream", event_replay_mode="fused",
-                response_execution_mode="optimized", emit_stock_day_progress=True,
+                train_artifact_mode="full" if reference else "sufficient",
+                pair_scoring_mode="store" if reference else "stream",
+                event_replay_mode="legacy" if reference else "fused",
+                response_execution_mode="legacy" if reference else "optimized", emit_stock_day_progress=True,
                 capture_exactness_evidence=True,
                 codes=[args.diagnostic_stock] if args.diagnostic_stock else None,
                 profile_code=args.diagnostic_stock or "", profile_date=args.date if args.diagnostic_stock else "",
@@ -108,6 +111,9 @@ def run(args):
     dates = [args.date] if args.date else runtime["kernel_calibration"]["dates"]
     if args.diagnostic_stock and not args.date:
         raise ValueError("stock profiling requires an explicit date")
+    variant = getattr(args, "execution_variant", "optimized")
+    if variant == "reference" and (not args.diagnostic_stock or args.f40_reuse_root or args.resume):
+        raise ValueError("reference validation requires a fresh explicit stock-day without matching reuse")
     if runtime["structural_benchmark_only"] and dates != runtime["structural_calibration"]["dates"]:
         raise ValueError("benchmark parameters cannot be used on other dates")
     registry_path = ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml"
@@ -129,6 +135,7 @@ def run(args):
         "resolved_base_config": effective["base_config"],
         "window_config": effective["window_config"],
         "l1_manifest": effective["l1_manifest"],
+        "execution_variant": variant,
         "diagnostic_stock": args.diagnostic_stock, "labels_built": args.build_labels}, resume=args.resume)
     atomic_write_json(args.output_root / "effective_config.json", effective)
     validate_matching_references(args.output_root / "f40_references")
@@ -136,6 +143,7 @@ def run(args):
         "dates": dates, "runtime_parameters": str(args.runtime_parameters.resolve()), "runtime_content_sha256": runtime["bundle_content_sha256"],
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(), "full_factor_bank_benchmark": bool(args.date and not args.diagnostic_stock),
         "diagnostic_stock": args.diagnostic_stock, "profile_instrumented": bool(args.diagnostic_stock),
+        "execution_variant": variant,
         "benchmark_parameters": runtime["structural_benchmark_only"], "formal_column_count": len(registry.formal_factor_ids),
         "diagnostic_column_count": len(registry.diagnostic_factor_ids),
         "labels_built": args.build_labels, "performance_limit_seconds": 300., "passed": False,
@@ -195,6 +203,8 @@ def main(argv=None):
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--date")
     parser.add_argument("--diagnostic-stock", help="Profile one stock; excluded from the full-day performance gate")
+    parser.add_argument("--execution-variant", choices=("optimized", "reference"), default="optimized",
+        help="Reference uses materialized pairs and legacy replay/response on one diagnostic stock-day")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--build-labels", action="store_true")
     parser.add_argument("--preflight-only", action="store_true", help="Validate and record launch inputs without L2 extraction or factor computation")

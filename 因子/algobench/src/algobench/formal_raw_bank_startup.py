@@ -72,6 +72,7 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
             "diagnostic_columns": list(registry.diagnostic_factor_ids),
             "formal_column_count": len(registry.formal_factor_ids),
             "diagnostic_column_count": len(registry.diagnostic_factor_ids)},
+        "execution_variant": getattr(args, "execution_variant", "optimized"),
         "window_config": {**file_identity(specs_path),
             "factor_window_id": binding.factor_window_id, "evaluation_id": binding.evaluation_id,
             "label_family_id": binding.label_family_id},

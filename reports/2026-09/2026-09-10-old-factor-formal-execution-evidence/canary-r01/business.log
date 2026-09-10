@@ -1,0 +1,65 @@
+Running as unit: guard-rawbank-canary-e6f414e2-0422-6857200a.scope; invocation ID: e888cba2012e49d98d4f41e10d71087d
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_panel.py", line 1700, in _consume
+    result = engine.run_stock_day(
+        events,
+    ...<8 lines>...
+        ),
+    )
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 2449, in run_stock_day
+    artifacts = build_shared_artifacts(
+        events,
+    ...<48 lines>...
+        pair_candidate_projected_columns=pair_projected_columns,
+    )
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 2031, in build_shared_artifacts
+    graph.build(selected)
+    ~~~~~~~~~~~^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_artifact_graph.py", line 99, in build
+    self.get(artifact)
+    ~~~~~~~~^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_artifact_graph.py", line 89, in get
+    value = self._builders[key](self)
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 1970, in build_pairs
+    value = _produce_pair_candidate_source(
+        lifecycle,
+    ...<27 lines>...
+        projected_columns=pair_candidate_projected_columns,
+    )
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 1262, in _produce_pair_candidate_source
+    outcome = produce_pair_candidate_stream(
+        lifecycle,
+    ...<19 lines>...
+        projected_columns=projected_columns,
+    )
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_pair_stream.py", line 1148, in produce_pair_candidate_stream
+    dispatcher.begin(
+    ~~~~~~~~~~~~~~~~^
+        schema=stream_schema,
+        ^^^^^^^^^^^^^^^^^^^^^
+        metadata=metadata,
+        ^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_pair_stream.py", line 389, in begin
+    sink.begin(
+    ~~~~~~~~~~^
+        schema=schema,
+        ^^^^^^^^^^^^^^
+        metadata=MappingProxyType(dict(metadata)),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_pair_stream.py", line 237, in begin
+    raise KeyError(f"pair stream is missing summary fields: {missing}")
+KeyError: "pair stream is missing summary fields: ['bbo_distance_ticks', 'cancel_ord_type', 'candidate_accepted_before_overlap', 'candidate_gate_config_hash', 'candidate_policy_hash', 'candidate_policy_schema_version', 'ordinary_price_distance_ticks', 'overlap_accepted', 'price_hard_gate_applied', 'qty_gate_distance_fraction', 'qty_reference_selected', 'quantity_distance_fraction', 'quantity_gate_fraction', 'quantity_selected_source', 'quote_tick_rule_hash', 'replacement_best_opponent_tick_pre', 'replacement_effective_price_tick_pre', 'replacement_ord_type', 'special_marketability_tick_gap']"
+[scheduler][consumer_failed] date=2026-04-22 code=000001 consumer=formal_panel_win0930_0935 pid=1243483 exception=KeyError: "pair stream is missing summary fields: ['bbo_distance_ticks', 'cancel_ord_type', 'candidate_accepted_before_overlap', 'candidate_gate_config_hash', 'candidate_policy_hash', 'candidate_policy_schema_version', 'ordinary_price_distance_ticks', 'overlap_accepted', 'price_hard_gate_applied', 'qty_gate_distance_fraction', 'qty_reference_selected', 'quantity_distance_fraction', 'quantity_gate_fraction', 'quantity_selected_source', 'quote_tick_rule_hash', 'replacement_best_opponent_tick_pre', 'replacem
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_open5m_raw_bank.py", line 213, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_open5m_raw_bank.py", line 209, in main
+    return run(parser.parse_args(argv))
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_open5m_raw_bank.py", line 152, in run
+    raise ValueError("factor panel has missing or failed dates")
+ValueError: factor panel has missing or failed dates
