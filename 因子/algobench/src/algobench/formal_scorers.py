@@ -256,11 +256,6 @@ FORMAL_SCORER_LOGICS = (
     "volatility_jump_response",
     "active_revision_cycle",
     "cost_improving_completed_cycle",
-    "ctrl_periodic_slicing",
-    "ctrl_fixed_clip",
-    "ctrl_volume_participation",
-    "ctrl_one_shot_taker",
-    "ctrl_random_cancel",
 )
 
 
@@ -1941,173 +1936,14 @@ def score_iceberg_like_replenishment(
     )
 
 
-def score_ctrl_periodic_slicing(
-    artifacts: SharedArtifacts, params: ScoreParameters
-) -> ScorerOutput:
-    """Control §5.1: clock periodicity discounted by market-state response."""
-
-    cluster_artifact = _aggressive_cluster_artifact(artifacts, params)
-    scores: dict[str, float] = {}
-    for cluster in cluster_artifact.clusters.itertuples(index=False):
-        cv = float(cluster.interval_cv)
-        periodicity = 0.0 if not math.isfinite(cv) else 1.0 / (1.0 + cv)
-        scores[str(cluster.cluster_id)] = (
-            sat(max(int(cluster.node_count) - 1, 0), c=params.theta_chain_length)
-            * periodicity
-            * (1.0 - float(cluster.state_response))
-        )
-    return _aggressive_cluster_output(
-        artifacts, "ctrl_periodic_slicing", cluster_artifact, scores
-    )
 
 
-def score_ctrl_fixed_clip(
-    artifacts: SharedArtifacts, params: ScoreParameters
-) -> ScorerOutput:
-    """Control §5.2: stable child quantity with weak state/repost evidence."""
-
-    cluster_artifact = _aggressive_cluster_artifact(artifacts, params)
-    repost_by_order = _best_pair_score_by_order(artifacts, params)
-    scores: dict[str, float] = {}
-    for cluster in cluster_artifact.clusters.itertuples(index=False):
-        repost = max((repost_by_order.get(int(value), 0.0) for value in cluster.order_ids), default=0.0)
-        scores[str(cluster.cluster_id)] = (
-            sat(max(int(cluster.node_count) - 1, 0), c=params.theta_chain_length)
-            * float(cluster.quantity_stability)
-            * (1.0 - float(cluster.state_response))
-            * (1.0 - repost)
-        )
-    return _aggressive_cluster_output(
-        artifacts, "ctrl_fixed_clip", cluster_artifact, scores
-    )
 
 
-def score_ctrl_volume_participation(
-    artifacts: SharedArtifacts, params: ScoreParameters
-) -> ScorerOutput:
-    """Control §5.3: child size/frequency aligned with recent market volume."""
-
-    cluster_artifact = _aggressive_cluster_artifact(artifacts, params)
-    scores = {
-        str(cluster.cluster_id): sat(
-            max(int(cluster.node_count) - 1, 0), c=params.theta_chain_length
-        )
-        * float(cluster.market_volume_alignment)
-        for cluster in cluster_artifact.clusters.itertuples(index=False)
-    }
-    return _aggressive_cluster_output(
-        artifacts, "ctrl_volume_participation", cluster_artifact, scores
-    )
 
 
-def score_ctrl_one_shot_taker(
-    artifacts: SharedArtifacts, params: ScoreParameters
-) -> pd.Series:
-    lifecycle = artifacts.lifecycle
-    sides = lifecycle["side"].astype(str)
-    one_submission = sides.map(sides.value_counts()).eq(1).to_numpy()
-    marketable = _mapping_values_for_lifecycle(
-        artifacts,
-        _marketability_by_order(artifacts, params),
-    )
-    speed = _mapping_values_for_lifecycle(
-        artifacts,
-        _execution_speed_by_order(artifacts, params),
-    )
-    execution_fraction, valid_execution = _fraction_values(
-        lifecycle["fill_ratio"]
-    )
-    cancel_fraction, valid_cancel = _fraction_values(
-        lifecycle["cancel_ratio"]
-    )
-    values = np.full(len(lifecycle), np.nan, dtype=np.float64)
-    valid = (
-        np.isfinite(marketable)
-        & np.isfinite(speed)
-        & valid_execution
-        & valid_cancel
-    )
-    values[valid] = 0.0
-    selected = (
-        valid
-        & one_submission
-        & (execution_fraction == 1.0)
-        & (cancel_fraction == 0.0)
-    )
-    values[selected] = (
-        marketable[selected] * np.minimum(1.0, speed[selected])
-    )
-    return _lifecycle_score_series(
-        artifacts,
-        "ctrl_one_shot_taker",
-        values,
-    )
 
 
-def score_ctrl_random_cancel(
-    artifacts: SharedArtifacts, params: ScoreParameters
-) -> pd.Series | ScorerOutput:
-    """Historical simple version or pairing-based ``C_i(1-max_j L_ij)``."""
-
-    lifecycle = artifacts.lifecycle
-
-    if params.matching != "match_na":
-        matched = _collect_local_best_pair_edges(
-            artifacts, params, include_price=True
-        )
-        best_by_cancel = {
-            (int(row.cancel_order_id), int(row.cancel_seq)): float(row.edge_score)
-            for row in matched.itertuples(index=False)
-        }
-        scores = {int(value): 0.0 for value in lifecycle["order_id"]}
-        anchors = {int(value): pd.NaT for value in lifecycle["order_id"]}
-        for row in lifecycle.itertuples(index=False):
-            order_id = int(row.order_id)
-            for cancel in _event_dicts(row.cancel_events):
-                seq = _optional_non_negative(cancel.get("seq"))
-                anchor = cancel.get("ts")
-                before = _optional_non_negative(cancel.get("remaining_before"))
-                after = _optional_non_negative(cancel.get("remaining_after"))
-                submitted = _optional_positive(row.submit_qty)
-                if (
-                    seq is None
-                    or pd.isna(anchor)
-                    or before is None
-                    or after is None
-                    or submitted is None
-                    or after > before
-                ):
-                    continue
-                cancel_fraction = (before - after) / submitted
-                random_score = cancel_fraction * (
-                    1.0 - best_by_cancel.get((order_id, int(seq)), 0.0)
-                )
-                if random_score >= scores[order_id]:
-                    scores[order_id] = random_score
-                    anchors[order_id] = pd.Timestamp(anchor)
-        return ScorerOutput(
-            scores=pd.Series(scores, name="ctrl_random_cancel", dtype="float64").rename_axis(
-                "order_id"
-            ),
-            horizon_anchors=pd.Series(anchors, name="last_cancel_ts").rename_axis(
-                "order_id"
-            ),
-        )
-
-    def score(row: object) -> float:
-        cancel_fraction = _fraction(row.cancel_ratio)
-        if math.isnan(cancel_fraction):
-            return math.nan
-        if cancel_fraction == 0.0:
-            return 0.0
-        if pd.isna(row.last_cancel_seq):
-            return math.nan
-        later_same_side = lifecycle["side"].astype(str).eq(str(row.side)) & pd.to_numeric(
-            lifecycle["submit_seq"], errors="coerce"
-        ).gt(int(row.last_cancel_seq))
-        return 0.0 if bool(later_same_side.any()) else cancel_fraction
-
-    return _row_scores(artifacts, "ctrl_random_cancel", score)
 
 
 def build_formal_scorer_registry() -> ScorerRegistry:
@@ -2412,38 +2248,6 @@ def build_formal_scorer_registry() -> ScorerRegistry:
             horizon_anchor_column="chain_end_ts",
             sequences=("seq_both",),
             matchings=("match_local_best",),
-        ),
-        ScorerRegistration(
-            "ctrl_periodic_slicing",
-            score_ctrl_periodic_slicing,
-            horizon_anchor_column="cluster_end_ts",
-            sequences=("seq_both",),
-            matchings=("match_local_best",),
-        ),
-        ScorerRegistration(
-            "ctrl_fixed_clip",
-            score_ctrl_fixed_clip,
-            horizon_anchor_column="cluster_end_ts",
-            sequences=("seq_both",),
-            matchings=("match_local_best",),
-        ),
-        ScorerRegistration(
-            "ctrl_volume_participation",
-            score_ctrl_volume_participation,
-            horizon_anchor_column="cluster_end_ts",
-            sequences=("seq_both",),
-            matchings=("match_local_best",),
-            calibrations=("calib_histmed_liqfallback",),
-            baseline_kinds=("activity",),
-        ),
-        ScorerRegistration("ctrl_one_shot_taker", score_ctrl_one_shot_taker),
-        ScorerRegistration(
-            "ctrl_random_cancel",
-            score_ctrl_random_cancel,
-            horizon_anchor_column="last_cancel_ts",
-            clocks=("clock_na", "clock_hybrid"),
-            sequences=("seq_cancel_first", "seq_both"),
-            matchings=("match_na", "match_local_best"),
         ),
     )
     return ScorerRegistry(

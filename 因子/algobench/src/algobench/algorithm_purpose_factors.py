@@ -284,7 +284,6 @@ def build_algorithm_purpose_factors(
             score("f27_childseq_c"),
             score("f32_reprice_c"),
             score("f36_escalate_c"),
-            *([] if raw_bank else [score("c03_volpart_c")]),
         ]
     )
     if retreat_scores is None:

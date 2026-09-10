@@ -1,14 +1,13 @@
 # 旧因子正式交付的库存验收
 
-源码核对基于 `938be782ea895fba380f194f29ddc5806a9f543c`。当前 raw-bank v5 注册表展开为 284 个正式列和 4 个诊断列，不包含控制 scorer；该入口的已完成单日数值比较不能代替 idea 第 23.7 节的全仓删除验收。
+当前 raw-bank v5 注册表展开为 284 个正式列和 4 个诊断列，不包含控制 scorer；该入口的已完成单日数值比较不能代替 idea 第 23.7 节的全仓删除验收。
+
+正式评分源码已删除五个控制 scorer 的实现、注册项和逻辑清单项；旧机制族不再包含 c01-c03，目的因子 child 分支也不再读取 c03。AST 对照确认保留的 51 个 `score_` 函数体未改变。评分器数学与注册测试 26 项通过，proxy-bank、目的因子和 raw-bank 相关测试另有 20 项通过；真实验证继续以精确部署 revision 为准。
 
 全仓删除验收仍未通过。以下保留项需按实际调用依赖清理，并与使用历史产物的读取路径区分；不得将共享聚类、配对或生命周期设施一并删除。
 
 | 位置 | 当前仍存在的内容 | 对交付的影响 |
 |---|---|---|
-| `因子/algobench/src/algobench/formal_scorers.py` | 五个 ctrl scorer 的函数、逻辑清单和注册项 | 通用评分入口仍可解析控制逻辑 |
-| `因子/algobench/src/algobench/formal_proxy_bank.py` | 旧机制族的 c01-c03 成员 | 旧注册表仍保留控制依赖 |
-| `因子/algobench/src/algobench/algorithm_purpose_factors.py` | 非 raw-bank 分支的 c03 child 输入 | 目的因子的旧分支仍有控制依赖 |
 | `PLAN/factor_preregister.yaml` 及旧窗口/可行性/count-proxy 注册表 | ctrl 正式记录、别名、Notebook 与计数 | 不能将 raw-bank 库存通过解释为全仓记录归零 |
 | `因子/algobench/src/algobench/ml/contracts.py`、`configs/intraday_ml_open5m_total127_v1.yaml` | 旧 490/5/495 输入身份和控制元数据断言 | 需核对历史产物读取和可执行生产入口，不能套用到新 284/4 库存 |
 | `因子/algobench/research/新factors/对照_ctrl` | 控制因子 Notebook | 尚未完成规定的删除和索引一致性检查 |

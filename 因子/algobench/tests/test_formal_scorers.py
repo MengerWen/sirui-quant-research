@@ -32,8 +32,6 @@ from algobench.formal_scorers import (
     score_cancel_fraction,
     score_cancel_urgency,
     score_conditional_lifetime_surprise,
-    score_ctrl_one_shot_taker,
-    score_ctrl_random_cancel,
     score_depth_consuming,
     score_fleeting_unfilled,
     score_instant_fill_fraction,
@@ -418,16 +416,6 @@ def _two_order_artifacts(historical_baselines=None):
     return build_shared_artifacts(events, historical_baselines=historical_baselines)
 
 
-def _one_shot_artifacts():
-    events = pd.DataFrame(
-        [
-            _event(1, "09:29:59.980", "order", order_id=901, qty=1000, price_tick=100, side="B", ord_type="L"),
-            _event(2, "09:29:59.990", "order", order_id=902, qty=100, price_tick=101, side="S", ord_type="L"),
-            _event(10, "09:30:00.000", "order", order_id=1, qty=100, price_tick=101, side="B", ord_type="L"),
-            _event(11, "09:30:00.100", "trade", bid_id=1, ask_id=902, qty=100, price_tick=101),
-        ]
-    )
-    return build_shared_artifacts(events)
 
 
 def _baseline_common() -> dict[str, object]:
@@ -521,7 +509,6 @@ LEVEL_SATURATION = 1.0 - math.exp(-1.0)
             X_ORDER_1 * LEVEL_SATURATION,
             0.0,
         ),
-        ("ctrl_random_cancel", score_ctrl_random_cancel, PARAMS, 0.0, 1.0),
     ],
 )
 def test_scorer_known_order_vectors_and_three_aggregation_answers(
@@ -556,27 +543,6 @@ def test_scorer_known_order_vectors_and_three_aggregation_answers(
     assert result.activity_amount == pytest.approx(10200.0 * score_1 + 20000.0 * score_2)
 
 
-def test_one_shot_taker_known_answer_and_three_aggregation_answers():
-    artifacts = _one_shot_artifacts()
-    scores = score_ctrl_one_shot_taker(artifacts, PARAMS)
-    expected = math.exp(-0.05)
-
-    assert scores.to_dict() == pytest.approx({1: expected}, rel=1e-12, abs=1e-12)
-    lifecycle = artifacts.lifecycle.copy()
-    lifecycle["observable_for_known_answer"] = True
-    result = aggregate_order_scores(
-        lifecycle,
-        scores,
-        observable_column="observable_for_known_answer",
-        coverage_thresholds=CoverageThresholds(count=0.0, qty=0.0, amount=0.0),
-        price_tick_scale=100.0,
-    )
-    assert result.share_count == pytest.approx(expected)
-    assert result.share_qty == pytest.approx(expected)
-    assert result.share_amount == pytest.approx(expected)
-    assert result.activity_count == pytest.approx(expected)
-    assert result.activity_qty == pytest.approx(100.0 * expected)
-    assert result.activity_amount == pytest.approx(10100.0 * expected)
 
 
 def test_cancel_burst_scores_only_positive_conditional_excess():
@@ -624,13 +590,12 @@ def test_active_scorers_register_expected_submit_cancel_chain_or_cluster_anchors
     registry = build_formal_scorer_registry()
 
     assert tuple(registry) == FORMAL_SCORER_LOGICS
-    assert len(registry) == 54
+    assert all(not name.startswith("ctrl_") for name in registry)
     assert "two_sided_quote_management" not in registry
     assert "unexpected_response" not in registry
     assert {registration.horizon_anchor_column for registration in registry.values()} == {
         "submit_ts",
         "pair_cancel_ts",
-        "last_cancel_ts",
         "chain_end_ts",
         "cluster_end_ts",
         "cancel_bucket_end_ts",

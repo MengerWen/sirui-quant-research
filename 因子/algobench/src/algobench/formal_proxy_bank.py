@@ -58,9 +58,6 @@ MECHANISM_FAMILY_ALIASES: Mapping[str, tuple[str, ...]] = MappingProxyType(
             "f38_adaptive_c",
             "f40_iceberg_c",
             "f41_reactive_c",
-            "c01_periodic_c",
-            "c02_fixed_c",
-            "c03_volpart_c",
         ),
         "R": (
             "f42_bq_own_c",
