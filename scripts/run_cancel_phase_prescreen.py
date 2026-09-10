@@ -10,6 +10,7 @@ import subprocess
 import sys
 import time
 import io
+import tempfile
 
 _AUDITED_TABLES={}
 
@@ -29,7 +30,14 @@ def write_json(path,data,*,atomic=True):
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
     content=json.dumps(data,ensure_ascii=False,indent=2,allow_nan=False)+'\n'
     if atomic:
-        temp=path.with_name(path.name+'.tmp');temp.write_text(content,encoding='utf-8');os.replace(temp,path)
+        # 每个写入者独占同目录临时文件，替换前关闭句柄，读者只看见完整 JSON。
+        fd,name=tempfile.mkstemp(prefix=path.name+'.',suffix='.tmp',dir=path.parent)
+        temp=Path(name)
+        try:
+            with os.fdopen(fd,'w',encoding='utf-8') as stream:stream.write(content)
+            os.replace(temp,path)
+        finally:
+            temp.unlink(missing_ok=True)
     else:
         with path.open('x',encoding='utf-8') as stream:stream.write(content)
 
@@ -633,7 +641,10 @@ def main():
     p.add_argument('--input-audit',type=Path,required=True);p.add_argument('--approval',type=Path)
     p.add_argument('--audit-only',action='store_true');p.add_argument('--business',action='store_true')
     p.add_argument('--history-day',action='store_true')
+    p.add_argument('--reuse-history',type=Path,help='校验并复用既有历史运行根目录中的完整日')
     args=p.parse_args()
+    if args.reuse_history and (args.mode!='history' or args.history_day or args.audit_only):
+        raise ValueError('history reuse requires the history controller')
     if args.audit_only:
         c=load_contract(args.config);write_json(args.input_audit,audit_inputs(c,args.date));return 0
     if not args.business:
@@ -670,6 +681,51 @@ def main():
     return 0
 
 
+def reusable_history_days(root,c,approval,dates):
+    """复用范围由批准记录绑定；失败日不在完整日期清单中。"""
+    if root is None:return {},None
+    root=Path(root).resolve()
+    if approval.get('reuse_history_root')!=str(root):raise ValueError('history reuse root is not approved')
+    revision=approval.get('reuse_history_revision')
+    source_approval=validate_approval(c,root/'history_approval.json',revision)
+    if source_approval['output_root']!=str(root):raise ValueError('source approval location mismatch')
+    records=read_json(root/'output/completed_days.json')
+    if [r['date'] for r in records]!=dates[:len(records)]:raise ValueError('reusable days must be a complete calendar prefix')
+    reusable={}
+    for record in records:
+        day=record['date'];day_run=root/'output/runs'/day
+        if Path(record['run_root']).resolve()!=day_run.resolve():raise ValueError('reusable day location mismatch')
+        reusable[day]=day_run
+    return reusable,revision
+
+
+def validate_history_day(day_run,day,c,identity,revision):
+    """完整输入身份、成功退出和所有必需产物共同决定日包能否进入汇总。"""
+    day_root=day_run/'output'/('day='+day)
+    completion=read_json(day_root/'completion.json')
+    if (completion.get('status')!='complete' or completion.get('date')!=day
+            or completion.get('codes')!=identity['codes'] or completion.get('contract_hash')!=c['contract_hash']):
+        raise ValueError('history completion identity mismatch')
+    manifest=read_json(day_run/'run_manifest.json')
+    if (manifest.get('business_complete') is not True or manifest.get('revision')!=revision
+            or manifest.get('input_identity')!=identity or manifest.get('contract')!=c):
+        raise ValueError('historical run identity mismatch')
+    timing=read_json(day_run/'timing.json')
+    if timing.get('exit_code')!=0:raise ValueError('historical business exit was not successful')
+    if read_json(day_run/'correctness.json').get('passed') is not True:raise ValueError('historical business invariants failed')
+    required={'factor_diagnostics.parquet','market_states.parquet','evaluation_labels.parquet',
+              'return_diagnostics.parquet','uncertainty.parquet','support_diagnostics.parquet',
+              'age_block_statistics.parquet','peak_statistics.parquet','descriptor_correlations.parquet',
+              'model_protocol.json','peak_shapes.svg','reduction_timing.json'}
+    if not required.issubset(completion['files']):raise ValueError('history completion lacks required files')
+    for relative,expected in completion['files'].items():
+        target=(day_root/relative).resolve()
+        if not target.is_relative_to(day_root.resolve()):raise ValueError('history completion path escapes day root')
+        if file_hash(target)!=expected:raise ValueError('history completion file mismatch')
+    return dict(date=day,run_root=str(day_run),stocks=len(identity['codes']),
+                full_day_wall_seconds=timing['full_day_wall_seconds'],revision=revision)
+
+
 def run_history(args,c):
     import pandas as pd
     from evaluate_cancel_phase_prescreen import summarize_history
@@ -678,15 +734,25 @@ def run_history(args,c):
     base=read_json(args.input_audit)
     from run_open5m_cancel_phase_panel import digest
     if len(base['dates'])!=c['history_days'] or base['dates_hash']!=c['dates_hash'] or digest(base['dates'])!=c['dates_hash']:raise ValueError('history calendar mismatch')
+    reusable,reuse_revision=reusable_history_days(args.reuse_history,c,read_json(args.approval),base['dates'])
     args.output.mkdir(parents=True,exist_ok=False)
     inventory=[]
     projection=HistoryProjectionStore(args.progress_hot_path.parent/'history-projections')
     with projection:
         for day in base['dates']:
+            write_json(args.progress_hot_path,dict(stage='validate_reusable_day' if day in reusable else 'audit_day',
+                date=day,completed_days=len(inventory),total_days=len(base['dates']),monotonic=time.monotonic()))
+            identity=audit_inputs(c,day,global_identity=base)
+            if day in reusable:
+                day_run=reusable[day]
+                record=validate_history_day(day_run,day,c,identity,reuse_revision)
+                projection.add_day(day_run/'output'/('day='+day))
+                inventory.append({**record,'reused':True})
+                write_json(args.output/'completed_days.json',inventory)
+                continue
             day_run=args.output/'runs'/day;day_run.mkdir(parents=True)
             hot=args.progress_hot_path.parent/'days'/day;hot.mkdir(parents=True,exist_ok=False)
             scratch=args.scratch/day;scratch.mkdir(parents=True,exist_ok=False)
-            identity=audit_inputs(c,day,global_identity=base)
             audit=day_run/'input_identities.json';write_json(audit,identity)
             command=[sys.executable,str(Path(__file__).resolve()),'--mode','history','--history-day',
                 '--date',day,'--config',str(args.config),'--expected-revision',args.expected_revision,
@@ -707,14 +773,9 @@ def run_history(args,c):
                     child.terminate();child.wait(timeout=30);raise
             if child.returncode:raise RuntimeError(f'history business failed on {day}; evidence retained at {day_run}')
             day_root=day_run/'output'/('day='+day)
-            completion=read_json(day_root/'completion.json')
-            if completion['date']!=day or completion['codes']!=identity['codes'] or completion['contract_hash']!=c['contract_hash']:raise ValueError('history completion identity mismatch')
-            for relative,digest in completion['files'].items():
-                if file_hash(day_root/relative)!=digest:raise ValueError('history completion file mismatch')
-            if not read_json(day_run/'correctness.json')['passed']:raise ValueError('historical business invariants failed')
+            record=validate_history_day(day_run,day,c,identity,args.expected_revision)
             projection.add_day(day_root)
-            inventory.append(dict(date=day,run_root=str(day_run),stocks=len(identity['codes']),
-                                  full_day_wall_seconds=read_json(day_run/'timing.json')['full_day_wall_seconds']))
+            inventory.append({**record,'reused':False})
             write_json(args.output/'completed_days.json',inventory)
             # 仅释放本轮新建、已完成持久核验的共享数组，日志和日包继续保留。
             shared=hot/'bootstrap.npy'
