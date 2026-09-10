@@ -32,12 +32,18 @@ def _trim_allocator():
     return int(trim(0))
 
 
-def reclaim_worker_memory():
+def reclaim_worker_memory(*, minimum_resident_bytes=0):
+    if minimum_resident_bytes < 0:
+        raise ValueError("worker reclaim threshold must be nonnegative")
     started = perf_counter()
     before = _resident_bytes()
+    if before is not None and before < minimum_resident_bytes:
+        return dict(resident_before_bytes=before, resident_after_bytes=before,
+            collected_objects=0, malloc_trim_result=0, reclaimed=False,
+            reclaim_seconds=perf_counter()-started)
     collected = gc.collect()
     _release_arrow()
     trimmed = _trim_allocator()
     return dict(resident_before_bytes=before, resident_after_bytes=_resident_bytes(),
-        collected_objects=collected, malloc_trim_result=trimmed,
+        collected_objects=collected, malloc_trim_result=trimmed, reclaimed=True,
         reclaim_seconds=perf_counter()-started)

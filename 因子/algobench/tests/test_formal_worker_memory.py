@@ -22,7 +22,8 @@ def test_worker_reclaims_after_stock_arrays_leave_scope(monkeypatch, failed):
             raise ValueError("stock failure")
         return output
 
-    def reclaim():
+    def reclaim(**kwargs):
+        assert kwargs == {"minimum_resident_bytes": 0}
         calls.append(True)
         if not failed:
             assert references[0]() is None
@@ -75,3 +76,21 @@ def test_real_allocator_reclaim_preserves_live_values_and_collects_dead_cycles()
     np.testing.assert_array_equal(values, np.arange(1000))
     assert table.column("value").to_pylist() == list(range(1000))
     assert result["reclaim_seconds"] >= 0
+
+
+def test_reclaim_threshold_releases_at_boundary_and_when_rss_is_unavailable(monkeypatch):
+    import algobench.formal_worker_memory as memory
+    calls = []
+    monkeypatch.setattr(memory.gc, "collect", lambda: calls.append("cycles") or 0)
+    monkeypatch.setattr(memory, "_release_arrow", lambda: None)
+    monkeypatch.setattr(memory, "_trim_allocator", lambda: 1)
+    monkeypatch.setattr(memory, "_resident_bytes", lambda: 1023)
+    assert memory.reclaim_worker_memory(minimum_resident_bytes=1024)["reclaimed"] is False
+    assert calls == []
+    monkeypatch.setattr(memory, "_resident_bytes", lambda: 1024)
+    assert memory.reclaim_worker_memory(minimum_resident_bytes=1024)["reclaimed"] is True
+    monkeypatch.setattr(memory, "_resident_bytes", lambda: None)
+    assert memory.reclaim_worker_memory(minimum_resident_bytes=1024)["reclaimed"] is True
+    assert calls == ["cycles", "cycles"]
+    with pytest.raises(ValueError, match="nonnegative"):
+        memory.reclaim_worker_memory(minimum_resident_bytes=-1)

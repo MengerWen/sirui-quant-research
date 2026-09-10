@@ -91,6 +91,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 derived_scratch_root=derived_root, build_labels=args.build_labels,
                 retain_full_day_manifests=False,
                 release_worker_memory=getattr(args, "release_worker_memory", False),
+                worker_reclaim_threshold_bytes=getattr(args, "worker_reclaim_threshold_mib", 0) * 1024**2,
                 require_quote_tick_daily_validation=True)
 
 
@@ -162,7 +163,8 @@ def run(args):
             "compute_queue_depth", "parser_threads", "materialized_day_limit",
             "compute_memory_budget_gib", "compute_memory_bytes_per_input_row")},
             "publication_workers": effective["scheduler_settings"]["derived_publication_workers"],
-            "release_worker_memory": getattr(args, "release_worker_memory", False)},
+            "release_worker_memory": getattr(args, "release_worker_memory", False),
+            "worker_reclaim_threshold_mib": getattr(args, "worker_reclaim_threshold_mib", 0)},
         "f40_reuse_roots": [str(p.resolve()) for p in args.f40_reuse_root],
         "f40_matching_cache": str((args.output_root / "f40_matches").resolve())}
     args.output_root.mkdir(parents=True, exist_ok=True)
@@ -233,6 +235,8 @@ def main(argv=None):
         help="Daily bucket publication threads, bounded by the CPU quota; default min(4, compute workers)")
     parser.add_argument("--release-worker-memory", action="store_true",
         help="Return unused allocator pages after each complete stock task inside business timing")
+    parser.add_argument("--worker-reclaim-threshold-mib", type=positive_int, default=0,
+        help="With worker memory release, skip reclaim below this resident size; default every stock")
     parser.add_argument("--compute-memory-budget-gib", type=positive_int, default=0,
         help="Optional estimated working-set admission budget; the 100 GiB guard remains authoritative")
     parser.add_argument("--compute-memory-bytes-per-input-row", type=positive_int, default=0,
@@ -242,7 +246,10 @@ def main(argv=None):
         help="Stage derived fragments in a run-owned local temporary directory before daily publication")
     parser.add_argument("--f40-reuse-root", type=Path, action="append", default=[],
         help="Read-only compatible f40_matches directory; may be repeated")
-    return run(parser.parse_args(argv))
+    args = parser.parse_args(argv)
+    if args.worker_reclaim_threshold_mib and not args.release_worker_memory:
+        parser.error("--worker-reclaim-threshold-mib requires --release-worker-memory")
+    return run(args)
 
 
 if __name__ == "__main__":

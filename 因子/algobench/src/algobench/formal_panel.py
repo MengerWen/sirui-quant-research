@@ -1473,8 +1473,11 @@ class FormalPanelConsumer:
     frozen_calibration_replay_through_date: str = ""
     f40_resources: F40Execution = field(default_factory=current_f40_execution)
     release_worker_memory: bool = False
+    worker_reclaim_threshold_bytes: int = 0
 
     def __post_init__(self) -> None:
+        if self.worker_reclaim_threshold_bytes < 0:
+            raise ValueError("worker reclaim threshold must be nonnegative")
         if not isinstance(self.window_spec, FactorWindowSpec):
             raise TypeError("window_spec must be a FactorWindowSpec")
         if not isinstance(self.candidate_gate_config, CandidateGateConfig):
@@ -1569,7 +1572,8 @@ class FormalPanelConsumer:
                 if self.release_worker_memory:
                     from .formal_worker_memory import reclaim_worker_memory
                     from snapshot.scheduler import update_worker_progress
-                    update_worker_progress(phase="worker_memory_reclaim", **reclaim_worker_memory())
+                    update_worker_progress(phase="worker_memory_reclaim", **reclaim_worker_memory(
+                        minimum_resident_bytes=self.worker_reclaim_threshold_bytes))
 
     def _consume(self, item):
         from snapshot.scheduler import ConsumerOutput, update_worker_progress
@@ -3343,6 +3347,7 @@ def run_formal_windows(
     build_labels: bool = False,
     retain_full_day_manifests: bool = True,
     release_worker_memory: bool = False,
+    worker_reclaim_threshold_bytes: int = 0,
     formal_label_price_batch: object | None = None,
     formal_label_config_path: str | Path = DEFAULT_FORMAL_LABEL_CONFIG,
     formal_label_audit_report: Mapping[str, object] | None = None,
@@ -4032,6 +4037,7 @@ def run_formal_windows(
             handler = FormalPanelConsumer(
                 cfg=cfg,
                 release_worker_memory=release_worker_memory,
+                worker_reclaim_threshold_bytes=worker_reclaim_threshold_bytes,
                 output_root=root,
                 preregister_path=Path(preregister_path),
                 frozen_parameters_path=Path(

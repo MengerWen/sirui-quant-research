@@ -39,6 +39,13 @@ def test_base_config_separates_l1_namespace_from_cli_output(tmp_path, monkeypatc
     assert "structural_calibration" not in cfg.raw
 
 
+def test_reclaim_threshold_requires_enabled_worker_release(tmp_path, monkeypatch, capsys):
+    with pytest.raises(SystemExit) as failure:
+        arguments(tmp_path, monkeypatch, ["--worker-reclaim-threshold-mib", "1024"])
+    assert failure.value.code == 2
+    assert "requires --release-worker-memory" in capsys.readouterr().err
+
+
 def test_cli_overrides_do_not_inherit_calibration_worker_environment(tmp_path, monkeypatch):
     monkeypatch.setenv("SIRUI_OUTPUT_ROOT", str(tmp_path / "accepted"))
     monkeypatch.setenv("SIRUI_COMPUTE_WORKERS", "16")
@@ -66,7 +73,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     runner, args = arguments(tmp_path, monkeypatch,
         ["--compute-workers", "3", "--compute-queue-depth", "6", "--execution-variant", variant,
          "--compute-memory-budget-gib", "64", "--compute-memory-bytes-per-input-row", "45000",
-         "--publication-workers", "8", "--release-worker-memory"])
+         "--publication-workers", "8", "--release-worker-memory", "--worker-reclaim-threshold-mib", "1024"])
     cfg = load_config(BASE)
     specs = load_formal_evaluation_specs(WINDOWS)
     window = specs.factor_windows["open5m_v1"]
@@ -121,6 +128,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     assert consumer.response_execution_mode == ("legacy" if variant == "reference" else "optimized")
     assert consumer.capture_exactness_evidence is True
     assert consumer.release_worker_memory is True
+    assert consumer.worker_reclaim_threshold_bytes == 1024**3
     assert consumer.frozen_parameters_path == args.runtime_parameters
 
 
