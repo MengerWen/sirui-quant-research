@@ -6120,7 +6120,7 @@ def _atomic_write_json(payload: Mapping[str, object], path: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f"{path.name}.tmp")
     temporary.write_text(
-        json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True),
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True),
         encoding="utf-8",
     )
     os.replace(temporary, path)
