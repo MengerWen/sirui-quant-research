@@ -66,7 +66,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     runner, args = arguments(tmp_path, monkeypatch,
         ["--compute-workers", "3", "--compute-queue-depth", "6", "--execution-variant", variant,
          "--compute-memory-budget-gib", "64", "--compute-memory-bytes-per-input-row", "45000",
-         "--publication-workers", "8"])
+         "--publication-workers", "8", "--release-worker-memory"])
     cfg = load_config(BASE)
     specs = load_formal_evaluation_specs(WINDOWS)
     window = specs.factor_windows["open5m_v1"]
@@ -120,6 +120,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     assert consumer.pair_scoring_mode == ("store" if variant == "reference" else "stream")
     assert consumer.response_execution_mode == ("legacy" if variant == "reference" else "optimized")
     assert consumer.capture_exactness_evidence is True
+    assert consumer.release_worker_memory is True
     assert consumer.frozen_parameters_path == args.runtime_parameters
 
 

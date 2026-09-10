@@ -90,6 +90,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 profile_output=args.output_root / "stock_profile.pstats" if args.diagnostic_stock else None,
                 derived_scratch_root=derived_root, build_labels=args.build_labels,
                 retain_full_day_manifests=False,
+                release_worker_memory=getattr(args, "release_worker_memory", False),
                 require_quote_tick_daily_validation=True)
 
 
@@ -160,7 +161,8 @@ def run(args):
         "resources": {**{name: getattr(args, name) for name in ("extract_workers", "compute_workers",
             "compute_queue_depth", "parser_threads", "materialized_day_limit",
             "compute_memory_budget_gib", "compute_memory_bytes_per_input_row")},
-            "publication_workers": effective["scheduler_settings"]["derived_publication_workers"]},
+            "publication_workers": effective["scheduler_settings"]["derived_publication_workers"],
+            "release_worker_memory": getattr(args, "release_worker_memory", False)},
         "f40_reuse_roots": [str(p.resolve()) for p in args.f40_reuse_root],
         "f40_matching_cache": str((args.output_root / "f40_matches").resolve())}
     args.output_root.mkdir(parents=True, exist_ok=True)
@@ -229,6 +231,8 @@ def main(argv=None):
     parser.add_argument("--materialized-day-limit", type=positive_int, default=1)
     parser.add_argument("--publication-workers", type=positive_int,
         help="Daily bucket publication threads, bounded by the CPU quota; default min(4, compute workers)")
+    parser.add_argument("--release-worker-memory", action="store_true",
+        help="Return unused allocator pages after each complete stock task inside business timing")
     parser.add_argument("--compute-memory-budget-gib", type=positive_int, default=0,
         help="Optional estimated working-set admission budget; the 100 GiB guard remains authoritative")
     parser.add_argument("--compute-memory-bytes-per-input-row", type=positive_int, default=0,

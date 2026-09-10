@@ -128,6 +128,7 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
             "staging_root": "effective_derived_scratch_root", "readback_sha256": True},
         "cli_resources": scheduler_arguments(args), "scheduler_settings": asdict(settings),
         "compute_process": {"start_method": "forkserver" if sys.platform == "linux" else "platform_default",
+            "release_worker_memory": getattr(args, "release_worker_memory", False),
             "preload_modules": ["algobench.formal_raw_bank_worker_startup"] if sys.platform == "linux" else [],
             "preparation_timing": "inside business guard wall time"},
         "f40_local_temp_root": str(args.local_temp_root.resolve()),
