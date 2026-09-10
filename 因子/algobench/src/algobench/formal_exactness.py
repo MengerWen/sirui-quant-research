@@ -94,13 +94,17 @@ def _hashable_series(series: pd.Series) -> pd.Series:
         and all(type(value) is str or value is None or value is pd.NA or
             (type(value) is float and math.isnan(value)) for value in raw)):
         codes, values = pd.factorize(series, sort=False)
-        dictionary = np.asarray([_canonical_cell(value) for value in values], dtype=object)
-        normalized = np.empty(len(raw), dtype=object)
-        present = codes >= 0
-        normalized[present] = dictionary[codes[present]]
+        dictionary = [_canonical_cell(value) for value in values]
         # pandas groups all missing sentinels together; the v1 value identity
         # distinguishes floating NaN from None/pd.NA, so encode them separately.
-        normalized[~present] = [_canonical_cell(value) for value in raw[~present]]
+        missing = codes < 0
+        if missing.any():
+            missing_codes, missing_values = pd.factorize(
+                np.asarray([_canonical_cell(value) for value in raw[missing]], dtype=object), sort=False)
+            codes[missing] = missing_codes + len(dictionary)
+            dictionary.extend(missing_values)
+        # 分类哈希只编码唯一 token，再按行恢复原 v1 哈希；空值也有显式 token。
+        normalized = pd.Categorical.from_codes(codes, categories=dictionary)
         return pd.Series(normalized, index=series.index, name=series.name)
     return series.map(_canonical_cell)
 
