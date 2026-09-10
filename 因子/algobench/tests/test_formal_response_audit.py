@@ -65,3 +65,34 @@ def test_response_winner_formula_and_causal_gate_are_independent_of_hash():
     summary["identity"] = frame_exactness_identity(frame)
     with pytest.raises(ValueError, match="causal"):
         verify_response_winners(frame, summary)
+
+
+@pytest.mark.parametrize("theta", [.01, .5, 3.11])
+def test_columnar_winner_validation_matches_scalar_libm_at_float_boundaries(theta):
+    import math
+    frame, _ = example()
+    rng = np.random.default_rng(1042)
+    size = 3000
+    values = frame.iloc[np.zeros(size, dtype=int)].reset_index(drop=True)
+    values["response_order_id"] = np.arange(size)+100000
+    values["old_order_id"] = np.arange(size)+200000
+    values["trigger_order_ids"] = [np.array([9999999], dtype=np.int64)]*size
+    values["wall_seconds"] = rng.uniform(0, 3.11, size)
+    values["event_distance"] = rng.integers(1, 1000, size)
+    values["pair_quality"] = rng.uniform(.01, 1, size)
+    values["profile_strength"] = rng.uniform(.01, 1, size)
+    values["score"] = [min(max(math.sqrt(math.exp(-row.wall_seconds/theta)*math.exp(-row.event_distance/50.))
+        *row.pair_quality*row.profile_strength, 0.), 1.) for row in values.itertuples(index=False)]
+    values = values.loc[values.score.gt(0)].reset_index(drop=True)
+    summary = response_winner_summary(values, theta, 50.)
+    verify_response_winners(values, summary)
+    corrupted = values.copy()
+    triggers = corrupted.trigger_order_ids.tolist()
+    triggers[0] = np.array([int(corrupted.at[0, "old_order_id"])])
+    corrupted["trigger_order_ids"] = triggers
+    with pytest.raises(ValueError, match="triggering"):
+        verify_response_winners(corrupted, summary, verify_identity=False)
+    corrupted = values.copy()
+    corrupted.loc[0, "score"] = np.nextafter(corrupted.loc[0, "score"], 1.)
+    with pytest.raises(ValueError, match="exactly"):
+        verify_response_winners(corrupted, summary, verify_identity=False)

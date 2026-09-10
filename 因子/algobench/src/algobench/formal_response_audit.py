@@ -4,6 +4,18 @@ import math
 import numpy as np
 import pandas as pd
 import pyarrow as pa
+from .formal_primitives import exponential_array_exact
+from .formal_response_templates import _response_event_is_triggered, njit
+
+
+def _any_triggered_impl(old_orders, response_orders, offsets, triggers):
+    for row in range(len(old_orders)):
+        if _response_event_is_triggered(row, old_orders[row], response_orders[row], offsets, triggers):
+            return True
+    return False
+
+
+_any_triggered = njit(cache=True)(_any_triggered_impl) if njit is not None else _any_triggered_impl
 
 
 RESPONSE_WINNER_SCHEMA = pa.schema([
@@ -158,16 +170,18 @@ def verify_response_winners(frame, summary, *, verify_identity=True):
         or not (frame.event_distance > 0).all() or not (frame.old_submit_seq < frame.event_seq).all()
         or ((frame.old_terminal_seq >= 0) & (frame.old_terminal_seq <= frame.event_seq)).any()):
         raise ValueError("response winner violates causal or lifetime eligibility")
-    for row in frame.itertuples(index=False):
-        if row.action_kind == "replace" and (
-            row.residual_log_quantity_distance > math.log1p(.1)
-            or row.symmetric_quantity_distance > .1
-            or row.pair_wall_seconds > RESPONSE_HARD_GATE_SECONDS):
-            raise ValueError("response winner violates an inner replacement gate")
-        if row.old_order_id in row.trigger_order_ids or row.response_order_id in row.trigger_order_ids:
-            raise ValueError("response winner includes its own triggering order")
-        kernel = math.sqrt(math.exp(-row.wall_seconds / summary["theta_wall_seconds"])
-                           * math.exp(-row.event_distance / summary["theta_events"]))
-        expected = min(max(kernel * row.pair_quality * row.profile_strength, 0.0), 1.0)
-        if expected != row.score:
-            raise ValueError("response winner does not reproduce its score exactly")
+    replacement = frame.action_kind.eq("replace").to_numpy()
+    invalid = ((frame.residual_log_quantity_distance.to_numpy() > math.log1p(.1))
+        | (frame.symmetric_quantity_distance.to_numpy() > .1)
+        | (frame.pair_wall_seconds.to_numpy() > RESPONSE_HARD_GATE_SECONDS))
+    if np.any(replacement & invalid):
+        raise ValueError("response winner violates an inner replacement gate")
+    triggers = pa.array(frame.trigger_order_ids, type=pa.list_(pa.int64()))
+    if triggers.null_count or triggers.values.null_count or _any_triggered(frame.old_order_id.to_numpy(dtype=np.int64),
+            frame.response_order_id.to_numpy(dtype=np.int64), triggers.offsets.to_numpy(), triggers.values.to_numpy()):
+        raise ValueError("response winner includes its own triggering order")
+    kernel = np.sqrt(exponential_array_exact(-frame.wall_seconds.to_numpy()/summary["theta_wall_seconds"])
+        * exponential_array_exact(-frame.event_distance.to_numpy()/summary["theta_events"]))
+    expected = np.clip(kernel * frame.pair_quality.to_numpy() * frame.profile_strength.to_numpy(), 0., 1.)
+    if not np.array_equal(expected, frame.score.to_numpy()):
+        raise ValueError("response winner does not reproduce its score exactly")
