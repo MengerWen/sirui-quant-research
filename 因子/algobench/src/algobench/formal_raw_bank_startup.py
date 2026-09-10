@@ -6,16 +6,13 @@ import json
 from pathlib import Path
 
 from .formal_reference import load_formal_dates
+from .ml.artifacts import sha256_file
 from .paths import ensure_reuse_paths, rqdata_batch_manifest_path, rqdata_raw_path
 
 
 def file_identity(path):
     path = Path(path).resolve()
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for block in iter(lambda: stream.read(1024 * 1024), b""):
-            digest.update(block)
-    return {"path": str(path), "file_sha256": digest.hexdigest()}
+    return {"path": str(path), "file_sha256": sha256_file(path)}
 
 
 def list_identity(values):
@@ -79,6 +76,7 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
         "formal_dates": {"count": len(dates), "first": dates[0], "last": dates[-1],
             "dates": dates, "list_sha256": list_identity(dates), "accepted_l1_equal": True},
         "selected_dates": {"dates": selected, "list_sha256": list_identity(selected)},
+        "day_manifest_retention": "full" if len(selected) == 1 else "verified_disk_reference",
         "cli_resources": scheduler_arguments(args), "scheduler_settings": asdict(settings),
         "f40_local_temp_root": str(args.local_temp_root.resolve()),
         "f40_reuse_roots": [str(path.resolve()) for path in args.f40_reuse_root],

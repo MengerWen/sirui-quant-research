@@ -12,8 +12,10 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq
 from algobench.formal_raw_bank_startup import file_identity
+from algobench.formal_panel import resolve_day_manifest
 from algobench.ml.artifacts import atomic_write_json
 from algobench.paths import intraday_label_shard_path, intraday_label_shard_manifest_path
+from validate_formal_response_single_day_acceptance import _validate_guard as validate_guard_evidence
 
 
 def guard_acceptance(result, guard):
@@ -67,6 +69,7 @@ def build(root):
     guard_pointer = root / "guard_manifest.path"
     guard_path = Path(guard_pointer.read_text().strip())
     guard = json.loads(guard_path.read_text())
+    verified_guard = validate_guard_evidence(guard_pointer, revision=result["business_revision"])
     acceptance = guard_acceptance(result, guard)
     acceptance.update(schema_version="open5m-raw-bank-post-exit-acceptance-v1",
         business_revision=result["business_revision"], dates=result["dates"],
@@ -74,6 +77,7 @@ def build(root):
         diagnostic_column_count=config["registry"]["diagnostic_column_count"],
         full_universe=not bool(result.get("diagnostic_stock")),
         guard_manifest=file_identity(guard_path),
+        guard_resource_evidence=verified_guard,
         timing_scope="guard cgroup wall time including business process startup; cold process does not imply cold OS page cache")
     manifests = {m["date"]: m for m in result.get("factor_manifests", [])}
     files = result.get("output_files", [])
@@ -89,7 +93,7 @@ def build(root):
         days = frame["date"].astype(str).unique()
         if len(days) != 1 or days[0] not in manifests:
             raise ValueError("invalid shard date identity")
-        manifest = manifests[days[0]]
+        manifest = resolve_day_manifest(manifests[days[0]])
         codes = sorted(frame["code"].astype(str).str.zfill(6))
         if codes != manifest["expected_codes"] or frame.duplicated(["date", "code"]).any():
             raise ValueError("factor stock-day universe is incomplete")

@@ -53,6 +53,8 @@ def test_spread_and_thinness_are_time_weighted_and_quantity_independent():
     result = calculate(full_path())
     assert result["z11_time_weighted_spread_wide"] == .5
     assert result["z12_time_weighted_two_sided_depth_thinness"] == .5
+    assert result.telemetry["time_weighted_spread_ticks"] == 2.
+    assert result.telemetry["time_weighted_two_sided_topn_depth_shares"] == 2000.
 
 
 def test_trade_impact_excludes_nontrade_quote_changes():

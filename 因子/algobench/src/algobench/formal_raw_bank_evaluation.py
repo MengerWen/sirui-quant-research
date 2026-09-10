@@ -2,6 +2,7 @@
 
 import numpy as np
 import pandas as pd
+from .interday_count_comparison import daily_cross_sectional_ics, newey_west_standard_error
 
 
 def mean_uncertainty(values, *, nw_lag=1):
@@ -11,14 +12,7 @@ def mean_uncertainty(values, *, nw_lag=1):
     n = len(x)
     mean = float(x.mean()) if n else np.nan
     se = float(x.std(ddof=1) / np.sqrt(n)) if n >= 2 else np.nan
-    nw = np.nan
-    if n >= 3:
-        e = x - mean
-        variance = float(e @ e) / n
-        for offset in range(1, min(nw_lag, n - 1) + 1):
-            variance += 2 * (1 - offset / (nw_lag + 1)) * float(e[offset:] @ e[:-offset]) / n
-        if variance >= 0:
-            nw = float(np.sqrt(variance / n))
+    nw = newey_west_standard_error(x, nw_lag)
     return dict(mean=mean, standard_error=se, newey_west_standard_error=nw,
         interval_low=mean - 2 * se, interval_high=mean + 2 * se, effective_date_count=n)
 
@@ -94,10 +88,11 @@ def evaluate_factor(frame, *, domain, nw_lag=1):
                     stock_count=0, raw_return=np.nan, excess_return=np.nan) for g in range(k))
             continue
         usable["excess"] = usable["return"] - usable["return"].mean()
-        unique = usable["value"].nunique() > 1 and usable["return"].nunique() > 1
-        daily_ic.append(dict(date=day, n=n,
-            pearson_ic=usable["value"].corr(usable["return"]) if n >= 30 and unique else np.nan,
-            rank_ic=usable["value"].corr(usable["return"], method="spearman") if n >= 30 and unique else np.nan))
+        ic = daily_cross_sectional_ics(usable[["date", "code", "value"]],
+            usable[["date", "code", "return"]], pd.DataFrame([dict(formal_column="value",
+                record_id="value", short_alias="value", aggregation="count")]),
+            min_names=30, label_columns=["return"]).iloc[0]
+        daily_ic.append(dict(date=day, n=n, pearson_ic=ic.pearson_ic, rank_ic=ic.rank_ic))
         for k in (10, 40):
             usable["group_id"] = quantile_groups(usable["value"], k)
             groups = usable.groupby("group_id").agg(stock_count=("code", "size"),

@@ -126,6 +126,7 @@ def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bi
         telemetry["spread_time_coverage"] = span / 300.
         if span / 300. >= MIN_PATH_COVERAGE:
             spreads_in_ticks = spread[quote_valid] / raw_units_per_tick
+            telemetry["time_weighted_spread_ticks"] = float(np.dot(spreads_in_ticks, duration[quote_valid]) / span)
             wide = np.maximum(spreads_in_ticks - 1., 0.) / np.maximum(spreads_in_ticks, 1.)
             publish("z11", float(np.dot(wide, duration[quote_valid]) / span))
         bid, ask = numeric("bid_depth_topn_pre"), numeric("ask_depth_topn_pre")
@@ -133,6 +134,7 @@ def build_window_states_v2(event_prestate: pd.DataFrame, *, lambda_rv: float, bi
         depth_span = float(duration[depth_valid].sum())
         telemetry["depth_time_coverage"] = depth_span / 300.
         if depth_span / 300. >= MIN_PATH_COVERAGE:
+            telemetry["time_weighted_two_sided_topn_depth_shares"] = float(np.dot(bid[depth_valid] + ask[depth_valid], duration[depth_valid]) / depth_span)
             thin = .5 * (bid_depth_scale / (bid_depth_scale + bid[depth_valid]) + ask_depth_scale / (ask_depth_scale + ask[depth_valid]))
             publish("z12", float(np.dot(thin, duration[depth_valid]) / depth_span))
     telemetry["coverage_by_state"] = dict(zip(ids, coverage.tolist()))

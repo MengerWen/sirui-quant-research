@@ -489,8 +489,10 @@ def summarise_daily_ics(
     ).drop(columns=["_period_order", "_label_order"]).reset_index(drop=True)
 
 
-def _nw_tstat(values: pd.Series, lag: int) -> float:
-    x = values.dropna().to_numpy(dtype=float)
+def newey_west_standard_error(values, lag: int) -> float:
+    """Bartlett HAC standard error under the registered daily-IC convention."""
+    x = np.asarray(values, dtype=float)
+    x = x[~np.isnan(x)]
     n = len(x)
     if n < 3:
         return float("nan")
@@ -500,9 +502,15 @@ def _nw_tstat(values: pd.Series, lag: int) -> float:
     for offset in range(1, min(lag, n - 1) + 1):
         covariance = float(residual[offset:] @ residual[:-offset]) / n
         variance += 2.0 * (1.0 - offset / (lag + 1.0)) * covariance
-    if variance <= 0:
+    if not np.isfinite(variance) or variance < 0:
         return float("nan")
-    return float(mean / np.sqrt(variance / n))
+    return float(np.sqrt(variance / n))
+
+
+def _nw_tstat(values: pd.Series, lag: int) -> float:
+    x = values.dropna().to_numpy(dtype=float)
+    se = newey_west_standard_error(x, lag)
+    return float(x.mean() / se) if se > 0 else float("nan")
 
 
 def _date_text(value: object) -> str:
@@ -531,6 +539,7 @@ __all__ = [
     "LABEL_D2_VWAP_3M",
     "assemble_interday_labels",
     "daily_cross_sectional_ics",
+    "newey_west_standard_error",
     "load_count_factor_metadata",
     "next_trading_date_map",
     "collapse_l1_boundary_snapshots",

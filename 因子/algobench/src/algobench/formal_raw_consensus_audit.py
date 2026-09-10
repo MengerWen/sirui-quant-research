@@ -6,7 +6,7 @@ import numpy as np
 
 def value_summary(values):
     values = np.asarray(values, dtype=float)
-    values = values[np.isfinite(values)]
+    values = np.sort(values[np.isfinite(values)])
     probabilities = (0., .25, .5, .75, .9, .99, 1.)
     return dict(count=len(values), total=float(values.sum()),
         quantiles=dict(zip(map(str, probabilities), np.quantile(values, probabilities).tolist())) if len(values) else {})

@@ -41,6 +41,14 @@ def _load_script():
     return module
 
 
+def test_raw_bank_inventory_compares_all_registered_columns():
+    module = _load_script()
+    registry = REPO_ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml"
+    inventory = module.study_exclusion_inventory(registry, window_token="win_0930_0935")
+    assert inventory["formal_columns"] == []
+    assert len(inventory["expected_factor_columns"]) == 288
+
+
 def _write_fixture(
     root: Path,
     *,

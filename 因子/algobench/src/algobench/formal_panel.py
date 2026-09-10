@@ -3289,6 +3289,27 @@ def run_formal_panel(
     )
 
 
+def resolve_day_manifest(record: Mapping[str, object]) -> Mapping[str, object]:
+    """Read a committed day manifest and verify its bound content identity."""
+    if "manifest_reference" not in record:
+        return record
+    reference = record["manifest_reference"]
+    path = Path(reference["path"])
+    if _sha256_file(path) != reference["sha256"]:
+        raise ValueError("committed day manifest hash differs from its reference")
+    manifest = _read_json(path)
+    if manifest["date"] != record["date"]:
+        raise ValueError("committed day manifest date differs from its reference")
+    return manifest
+
+
+def _day_manifest_record(manifest, path, retain_full):
+    if retain_full:
+        return manifest
+    return {"date": manifest["date"], "manifest_reference": {
+        "path": str(Path(path).resolve()), "sha256": _sha256_file(Path(path))}}
+
+
 def run_formal_windows(
     cfg: BenchConfig,
     *,
@@ -3300,6 +3321,7 @@ def run_formal_windows(
     evaluation_specs: Sequence[EvaluationBinding] | None = None,
     label_consumers: Sequence[tuple[str, object]] = (),
     build_labels: bool = False,
+    retain_full_day_manifests: bool = True,
     formal_label_price_batch: object | None = None,
     formal_label_config_path: str | Path = DEFAULT_FORMAL_LABEL_CONFIG,
     formal_label_audit_report: Mapping[str, object] | None = None,
@@ -3780,7 +3802,8 @@ def run_formal_windows(
             ):
                 skipped[window_id].append(day)
                 shard_paths[window_id].append(shard)
-                manifests[window_id].append(_read_json(telemetry))
+                manifests[window_id].append(_day_manifest_record(
+                    _read_json(telemetry), telemetry, retain_full_day_manifests))
                 continue
             contexts[window_id][day] = {
                 "expected_codes": expected_codes,
@@ -4143,7 +4166,8 @@ def run_formal_windows(
                 _atomic_write_json(manifest, context["telemetry"])
                 processed[window_id].append(day)
                 shard_paths[window_id].append(context["shard"])
-                manifests[window_id].append(manifest)
+                manifests[window_id].append(_day_manifest_record(
+                    manifest, context["telemetry"], retain_full_day_manifests))
                 finalized[window_id].add(day)
 
             for label_spec, consumer_name in zip(

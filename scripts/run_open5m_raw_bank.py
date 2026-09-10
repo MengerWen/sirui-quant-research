@@ -18,7 +18,7 @@ import pyarrow.parquet as pq
 from algobench.config import load_config
 from algobench.formal_engine import load_frozen_gate_bundle
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
-from algobench.formal_panel import run_formal_windows
+from algobench.formal_panel import run_formal_windows, resolve_day_manifest
 from algobench.formal_preregister_loader import load_count_proxy_registry, COUNT_PROXY_RAW_BANK_SCHEMA_VERSION
 from algobench.formal_structural_binding import validate_runtime_parameters
 from algobench.ml.artifacts import atomic_write_json
@@ -82,11 +82,13 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None):
                 profile_code=args.diagnostic_stock or "", profile_date=args.date if args.diagnostic_stock else "",
                 profile_output=args.output_root / "stock_profile.pstats" if args.diagnostic_stock else None,
                 derived_scratch_root=args.scratch_root, build_labels=args.build_labels,
+                retain_full_day_manifests=len(dates) == 1,
                 require_quote_tick_daily_validation=True)
 
 
 def validate_factor_statuses(manifests):
-    for manifest in manifests:
+    for record in manifests:
+        manifest = resolve_day_manifest(record)
         counts = manifest.get("factor_status_counts", {})
         missing = int(manifest.get("no_evidence_stock_count", 0))
         if not counts or manifest.get("pending_calibration_count", 0):

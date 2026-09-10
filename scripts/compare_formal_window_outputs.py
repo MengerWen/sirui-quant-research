@@ -26,6 +26,8 @@ from algobench.paths import (  # noqa: E402
 )
 from algobench.formal_preregister_loader import (  # noqa: E402
     load_preregister_document,
+    load_count_proxy_registry,
+    COUNT_PROXY_RAW_BANK_SCHEMA_VERSION,
     select_study_registry,
 )
 from algobench.formal_engine import render_formal_column_for_window  # noqa: E402
@@ -123,6 +125,12 @@ def compare_outputs(
         excluded_formal_columns=set(exclusions["formal_columns"]),
         excluded_specification_ids=set(exclusions["specification_ids"]),
     )
+    if "expected_factor_columns" in exclusions:
+        for evidence in (legacy, candidate):
+            if not set(exclusions["expected_factor_columns"]).issubset(evidence["panel_values"]["business_columns"]):
+                raise ValueError("raw-bank comparison panel lacks registered columns")
+            if not evidence["exactness"]:
+                raise ValueError("raw-bank comparison requires stock-day exactness evidence")
     category_names = (
         "panel_values",
         "funnel",
@@ -132,6 +140,7 @@ def compare_outputs(
         "query_identity",
         "path_structure",
         "label_boundary_counts",
+        "exactness",
     )
     report: dict[str, object] = {
         "schema_version": COMPARISON_SCHEMA_VERSION,
@@ -226,6 +235,7 @@ def collect_evidence(
             telemetry_path=telemetry_path,
         ),
         "label_boundary_counts": _label_boundary_counts(label_manifests),
+        "exactness": telemetry.get("stock_day_exactness_evidence", []),
         "performance_observations": _select(telemetry, PERFORMANCE_KEYS),
     }
 
@@ -236,6 +246,13 @@ def study_exclusion_inventory(
     window_token: str,
 ) -> dict[str, object]:
     document = load_preregister_document(registry_path)
+    if document.get("count_proxy_registry", {}).get("schema_version") == COUNT_PROXY_RAW_BANK_SCHEMA_VERSION:
+        registry = load_count_proxy_registry(registry_path)
+        if registry.factor_window_token != window_token:
+            raise ValueError("raw-bank comparison window differs from the registry")
+        return dict(base_factor_ids=[], record_ids=[], specification_ids=[], formal_columns=[],
+            reason="compare_every_registered_raw_bank_formal_and_diagnostic_column",
+            registry_hash=registry.registry_hash, expected_factor_columns=list(registry.factor_ids))
     selection = select_study_registry(document)
     if (
         len(selection.excluded_records) != 12

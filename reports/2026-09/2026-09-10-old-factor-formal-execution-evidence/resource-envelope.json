@@ -1,0 +1,28 @@
+{
+  "observed_date": "2026-09-10",
+  "host": "sirui-server",
+  "user": "wenjie",
+  "visible_logical_cpus": 128,
+  "user_cgroup": "/sys/fs/cgroup/user.slice/user-1005.slice",
+  "cpu_max": "1600000 100000",
+  "effective_cpu_cores": 16,
+  "user_memory_high_bytes": 128849018880,
+  "user_memory_max_bytes": 137438953472,
+  "business_memory_max_bytes": 107374182400,
+  "scheduler_worker_internal_threads": 1,
+  "extract_worker_hard_max": 16,
+  "compute_worker_hard_max": 16,
+  "materialized_day_limit_single_day": 1,
+  "production_materialized_day_limits_supported": [1, 2],
+  "selection_objective": "highest complete-business throughput with memory headroom and unchanged mathematical contract",
+  "measurement_inputs": ["guard.resource_usage", "scheduler queue and task records", "formal day phase and long-tail telemetry", "local disk capacity"],
+  "candidate_settings_are_unmeasured": true,
+  "candidate_settings": [
+    {"extract": 1, "compute": 2, "queue": 4, "parser": 2},
+    {"extract": 4, "compute": 8, "queue": 16, "parser": 2},
+    {"extract": 8, "compute": 12, "queue": 24, "parser": 2},
+    {"extract": 8, "compute": 16, "queue": 24, "parser": 1},
+    {"extract": 16, "compute": 16, "queue": 32, "parser": 1},
+    {"extract": 8, "compute": 16, "queue": 32, "parser": 2}
+  ]
+}

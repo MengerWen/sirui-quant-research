@@ -1035,6 +1035,7 @@ def _run_multiwindow(
     resume=False,
     fail_window="",
     build_labels=False,
+    retain_full_day_manifests=True,
 ):
     import algobench.formal_panel as panel_module
 
@@ -1074,6 +1075,7 @@ def _run_multiwindow(
         },
         derived_scratch_root=tmp_path / "derived-scratch",
         build_labels=build_labels,
+        retain_full_day_manifests=retain_full_day_manifests,
         formal_label_price_batch=(
             _formal_price_batch() if build_labels else None
         ),
@@ -1087,6 +1089,25 @@ def _run_multiwindow(
         ),
     )
     return result, finalizer_calls
+
+
+def test_committed_manifest_references_support_bounded_retention_and_resume(tmp_path, monkeypatch):
+    from algobench.formal_panel import resolve_day_manifest
+    result, _ = _run_multiwindow(tmp_path, monkeypatch, retain_full_day_manifests=False)
+    for run in result.window_runs.values():
+        record = run.manifests[0]
+        assert set(record) == {"date", "manifest_reference"}
+        assert resolve_day_manifest(record)["date"] == DAY1
+    monkeypatch.setattr("algobench.formal_panel._completed_day_matches", lambda *args, **kwargs: True)
+    resumed, _ = _run_multiwindow(tmp_path, monkeypatch, resume=True, retain_full_day_manifests=False)
+    for run in resumed.window_runs.values():
+        assert run.skipped_dates == (DAY1,)
+        record = run.manifests[0]
+        assert resolve_day_manifest(record)["date"] == DAY1
+    path = Path(record["manifest_reference"]["path"])
+    path.write_text(path.read_text() + " ", encoding="utf-8")
+    with pytest.raises(ValueError, match="manifest hash differs"):
+        resolve_day_manifest(record)
 
 
 def test_multiwindow_runner_shares_query_and_finalizes_in_config_order(
