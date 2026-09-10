@@ -4,13 +4,15 @@ import sys
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
-from build_open5m_raw_bank_acceptance import guard_acceptance
+from build_open5m_raw_bank_acceptance import guard_acceptance, panel_invariants
 
 
 def sample():
     return (dict(passed=True, business_revision="rev", full_factor_bank_benchmark=True,
                  runner_body_300s_pass=True),
         dict(exit_code=0, sentinel_exit_code=0, git_revision="rev", memory_max="100G", lock_name="heavy_task",
+             scope={"events_delta":{"oom":0,"oom_kill":0,"max":0}},
+             parent_slice={"events_delta":{"oom":0,"oom_kill":0,"max":0}},
              resource_usage=dict(wall_seconds=299., memory_peak_bytes=10*1024**3)))
 
 
@@ -37,3 +39,16 @@ def test_failed_guard_or_missing_peak_cannot_pass_correctness():
     guard.pop("scope")
     guard["resource_usage"].pop("memory_peak_bytes")
     assert not guard_acceptance(result, guard)["business_correctness_passed"]
+
+
+def test_nested_evidence_remains_ordered_under_common_denominator():
+    import pandas as pd
+    scores = {"f03_curg_hybrid_c": .6, "f05_fleet_c": .4, "f06_touchfleet_c": .2,
+        "f30_longrun_c": .7, "f31_hcrun_c": .3,
+        "f04_fastcancel_1s_c": .1, "f04_fastcancel_3s_c": .5}
+    frame = pd.DataFrame({f"{name}__side_{side}__den_all_orders__win_0930_0935": [value]
+        for name, value in scores.items() for side in ("buy", "sell")})
+    assert all(row["checked_stock_days"] == 1 for row in panel_invariants(frame))
+    frame["f31_hcrun_c__side_buy__den_all_orders__win_0930_0935"] = .8
+    with pytest.raises(ValueError, match="invariant failed"):
+        panel_invariants(frame)

@@ -16,7 +16,7 @@
 
 `build_open5m_raw_bank_acceptance.py` 在业务退出后核对 guard、全部面板分片哈希、日期/股票/列和 complete manifest，保存 `FACTOR_BANK_RESULT.json`、`universe_accounting.parquet` 与 `stage_metrics.parquet`。300 秒主门使用 guard 包含业务启动的墙钟，并排除诊断、标签、resume 和匹配复用运行。正式评分启用现有精确性证据，以保存输入、共享产物及响应 winner 的比较身份。
 
-日期等权统计实现为 `formal_raw_bank_evaluation.py`，覆盖 10/40 组平均秩、不拆 ties、100 固定等宽箱、raw/excess、普通及 NW 标准误、重叠矩阵、头尾和20%配对差。统计与退出验收的独立边界测试及更新后的传参测试共 16 项通过；实际面板读取、出图及全期执行仍待完成。
+日期等权统计实现为 `formal_raw_bank_evaluation.py`，覆盖 10/40 组平均秩、不拆 ties、100 固定等宽箱、raw/excess、普通及 NW 标准误、重叠矩阵、头尾和20%配对差。`evaluate_open5m_raw_bank.py` 核对 601 日因子及标签逐分片身份，按 date/code 一一关联，逐因子生成数据表、独立 PNG 与覆盖页面，并按完整评价身份恢复。独立边界、缺失、域元数据、图形导出与验收测试 15 项通过。尚未以正式全期面板执行评价。
 
 ## 因子、标签与评价衔接
 
@@ -28,7 +28,7 @@
 | 纯因子单日验收 | 同一入口，`--date`，不带 `--build-labels`；待运行 | 完整单日正式 universe；`RUN/panel_win0930_0935/shards`、日 telemetry、匹配及引用收据、result | 每个性能验收使用新目录、新进程，无 resume 或跨运行匹配复用 |
 | 601 日生产 | 同一入口，首次创建目录即固定 `--build-labels`；待单日验收 | 因子与标签共享调度；标签位于 `RUN/intraday_labels/intraday_vwap_0944_0945_from_0935_v1/shards` | 相同运行身份按日 resume；可显式引用兼容 F40 匹配缓存。R19 只复用参数，无完整匹配边 |
 | 已有纯因子补标签 | 可复用 `intraday_label_pipeline.run_intraday_label_build` 的 codes_by_date、consumer、归并与校验；raw-bank manifest 适配待补 | 独立标签目录，按 date/code 和源身份关联 | 保留源面板；不为补标签重算因子。当前撤单相位包装脚本不直接适用 |
-| 收益及形状 | 现有统计函数可复用；601 日 raw-bank 入口及完整输出验收待补 | 284 正式列与日内标签；IC/Rank IC，10/40组 raw/excess 日期等权收益、普通及 NW 标准误、重叠矩阵、头尾及20%配对差；固定定义域100箱分布和收益图 | 按源面板/标签/参数/registry/代码身份保存独立评价结果，禁止混用旧 count-proxy 期间 |
+| 收益及形状 | `scripts/evaluate_open5m_raw_bank.py`；已完成统计及图形 fixture，待正式输入验收 | 284 正式列与日内标签；IC/Rank IC，10/40组 raw/excess 日期等权收益、普通及 NW 标准误、重叠矩阵、头尾及20%配对差；固定定义域100箱分布和收益图 | 按源面板/标签/参数/registry/代码身份逐因子恢复，发布后逐文件读回校验 |
 | 覆盖及机制诊断 | 沿面板和 scorer telemetry 补齐评价汇总 | 机制族/方向 winner、代数支配、候选度数、coverage、活动度/价差/深度条件诊断及缺失计账 | 使用已保存的必要证据，缺失项单列；不将诊断列混入正式预测库存 |
 | 最终交付 | 完整性与来源核验通过后发布索引 | 全部日期/股票/列、标签 manifest、收益/形状/覆盖报告、guard 与耗时及文件哈希 | formal-results 仅保存指向验收结果的易读链接 |
 

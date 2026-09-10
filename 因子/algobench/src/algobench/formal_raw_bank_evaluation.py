@@ -85,6 +85,10 @@ def evaluate_factor(frame, *, domain, nw_lag=1):
             zero_count=int(source["value"].eq(0).sum()),
             unique_factor_count=source.loc[np.isfinite(source["value"]), "value"].nunique()))
         if not n:
+            daily_ic.append(dict(date=day, n=0, pearson_ic=np.nan, rank_ic=np.nan))
+            daily_pairs.extend(dict(date=day, group_count=k, comparison=name, value=np.nan)
+                for k, name in ((10, "top_minus_bottom"), (40, "top_minus_bottom"),
+                                (5, "top20_minus_bottom20")))
             for k in (10, 40):
                 daily_groups.extend(dict(date=day, group_count=k, group_id=g,
                     stock_count=0, raw_return=np.nan, excess_return=np.nan) for g in range(k))
@@ -139,6 +143,7 @@ def evaluate_factor(frame, *, domain, nw_lag=1):
             mean_daily_stock_count=selected["stock_count"].mean(),
             mean_forward_return_daily_equal=raw.pop("mean"),
             mean_excess_forward_return_daily_equal=excess["mean"],
+            low_coverage=raw["effective_date_count"] < 2,
             excess_standard_error=excess["standard_error"],
             excess_newey_west_standard_error=excess["newey_west_standard_error"],
             underflow_count=under, overflow_count=over, missing_factor_count=missing,
@@ -149,4 +154,4 @@ def evaluate_factor(frame, *, domain, nw_lag=1):
     return dict(group_daily=group_daily, group_summary=pd.DataFrame(group_summary),
         overlaps=pd.concat(overlaps, ignore_index=True), shape=pd.DataFrame(shape),
         shape_daily=bin_daily, pair_daily=pair_daily, pair_summary=pd.DataFrame(pair_summary),
-        coverage=pd.DataFrame(health), daily_ic=pd.DataFrame(daily_ic))
+        coverage=pd.DataFrame(health), daily_ic=pd.DataFrame(daily_ic, columns=["date", "n", "pearson_ic", "rank_ic"]))

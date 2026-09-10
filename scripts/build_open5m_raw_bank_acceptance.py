@@ -13,6 +13,7 @@ import pandas as pd
 import pyarrow.parquet as pq
 from algobench.formal_raw_bank_startup import file_identity
 from algobench.ml.artifacts import atomic_write_json
+from algobench.paths import intraday_label_shard_path, intraday_label_shard_manifest_path
 
 
 def guard_acceptance(result, guard):
@@ -24,7 +25,7 @@ def guard_acceptance(result, guard):
         and guard.get("sentinel_exit_code") == 0 and not guard.get("killed_by_guard")
         and guard.get("memory_max") == "100G" and guard.get("lock_name") == "heavy_task"
         and not guard.get("watchdog", {}).get("triggered")
-        and not guard.get("guard_error") and all(not event.get(key, 0) for event in events for key in ("oom", "oom_kill", "max"))
+        and not guard.get("guard_error") and all(key in event and event[key] == 0 for event in events for key in ("oom", "oom_kill", "max"))
         and peak is not None and 0 < peak <= 100 * 1024**3
         and guard.get("git_revision") == result.get("business_revision"))
     cold = bool(result.get("full_factor_bank_benchmark") and not result.get("diagnostic_stock")
@@ -36,10 +37,33 @@ def guard_acceptance(result, guard):
         memory_headroom_bytes=100*1024**3-peak if peak is not None else None)
 
 
+def panel_invariants(frame):
+    """Check subset inequalities under the common all-new-order denominator."""
+    rows = []
+    for lower, upper in (("f05_fleet_c", "f03_curg_hybrid_c"),
+                         ("f06_touchfleet_c", "f05_fleet_c"),
+                         ("f31_hcrun_c", "f30_longrun_c"),
+                         ("f04_fastcancel_1s_c", "f04_fastcancel_3s_c")):
+        for side in ("buy", "sell"):
+            suffix = f"__side_{side}__den_all_orders__win_0930_0935"
+            a, b = frame[lower + suffix].to_numpy(float), frame[upper + suffix].to_numpy(float)
+            finite = np.isfinite(a) & np.isfinite(b)
+            excess = a[finite] - b[finite]
+            row = dict(lower=lower, upper=upper, side=side,
+                checked_stock_days=int(finite.sum()), violation_count=int((excess > 1e-12).sum()),
+                maximum_excess=float(excess.max()) if len(excess) else None)
+            rows.append(row)
+    if any(row["violation_count"] for row in rows):
+        raise ValueError(f"common-denominator panel invariant failed: {rows}")
+    return rows
+
+
 def build(root):
     root = Path(root).resolve()
     result = json.loads((root / "result.json").read_text())
     config = json.loads((root / "effective_config.json").read_text())
+    if result["dates"] != config["selected_dates"]["dates"]:
+        raise ValueError("result dates differ from the resolved launch identity")
     guard_pointer = root / "guard_manifest.path"
     guard_path = Path(guard_pointer.read_text().strip())
     guard = json.loads(guard_path.read_text())
@@ -56,7 +80,7 @@ def build(root):
     if set(manifests) != set(result["dates"]) or len(files) != len(result["dates"]):
         raise ValueError("missing completed factor dates or shards")
     all_columns = config["registry"]["formal_columns"] + config["registry"]["diagnostic_columns"]
-    accounting, stages = [], []
+    accounting, stages, label_files, invariants = [], [], [], []
     for record in files:
         path = Path(record["path"])
         if file_identity(path)["file_sha256"] != record["sha256"]:
@@ -74,19 +98,50 @@ def build(root):
         values = frame[all_columns].to_numpy(float)
         if np.isinf(values).any() or (np.abs(values[np.isfinite(values)]) > 1 + 1e-12).any():
             raise ValueError("factor values violate the bounded bank contract")
+        invariants.extend(dict(date=days[0], **row) for row in panel_invariants(frame))
         accounting.append(dict(date=days[0], expected_stocks=len(codes), actual_stocks=len(frame),
             no_evidence_stocks=manifest["no_evidence_stock_count"],
             finite_factor_values=int(np.isfinite(values).sum())))
         stages.extend(dict(date=days[0], stage=name, seconds=seconds)
             for name, seconds in manifest.get("timing_seconds", {}).items())
+        if result.get("labels_built"):
+            family = config["window_config"]["label_family_id"]
+            label_path = intraday_label_shard_path(root, family, days[0])
+            label_manifest_path = intraday_label_shard_manifest_path(root, family, days[0])
+            label_manifest = json.loads(label_manifest_path.read_text())
+            label_file = file_identity(label_path)
+            if label_file["file_sha256"] != label_manifest["parquet_sha256"] or label_manifest["status"] != "success":
+                raise ValueError("label shard hash or completion status is invalid")
+            labels = pq.read_table(label_path).to_pandas()
+            if (labels.duplicated(["date", "code"]).any()
+                or sorted(labels["code"].astype(str).str.zfill(6)) != codes
+                or set(labels["date"].astype(str)) != {days[0]}
+                or label_manifest["expected_codes"] != codes):
+                raise ValueError("label coverage differs from factor stock-day universe")
+            if set(labels["label_family_id"]) != {family}:
+                raise ValueError("label family differs from the frozen evaluation binding")
+            for column, count in label_manifest["valid_label_counts"].items():
+                if np.isinf(labels[column].to_numpy(float)).any() or int(labels[column].notna().sum()) != count:
+                    raise ValueError("label validity counts differ from manifest")
+            label_files.append(dict(date=days[0], **label_file,
+                manifest=file_identity(label_manifest_path), valid_label_counts=label_manifest["valid_label_counts"]))
     complete = Path(result["complete_manifest_path"])
     if not complete.is_file():
         raise ValueError("complete multiwindow manifest is absent")
     acceptance["complete_manifest"] = file_identity(complete)
+    complete_data = json.loads(complete.read_text())
+    if result.get("labels_built"):
+        family = config["window_config"]["label_family_id"]
+        label_state = complete_data["labels"][family]
+        if sorted(label_state["processed_dates"] + label_state["skipped_dates"]) != result["dates"]:
+            raise ValueError("complete manifest has incomplete labels")
+    acceptance["label_files"] = label_files
     acceptance["factor_files"] = files
     acceptance["passed"] = acceptance["business_correctness_passed"]
     pd.DataFrame(accounting).to_parquet(root / "universe_accounting.parquet", index=False)
     pd.DataFrame(stages).to_parquet(root / "stage_metrics.parquet", index=False)
+    pd.DataFrame(invariants).to_parquet(root / "panel_invariants.parquet", index=False)
+    acceptance["panel_invariants"] = file_identity(root / "panel_invariants.parquet")
     atomic_write_json(root / "FACTOR_BANK_RESULT.json", acceptance)
     return acceptance
 

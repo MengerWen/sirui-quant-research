@@ -49,3 +49,30 @@ def test_missing_return_does_not_remove_factor_distribution_observations():
     assert shape.missing_factor_count.iloc[0] == 1
     assert shape.overflow_count.iloc[0] == 1
     assert shape.missing_return_count.iloc[0] == 1
+
+
+def test_all_missing_factor_keeps_empty_groups_and_ic_schema():
+    frame = pd.DataFrame(dict(date=["2024-01-02"],code=["000001"],value=[np.nan],**{"return":[.1]}))
+    tables = evaluate_factor(frame, domain=[0,1])
+    assert len(tables["group_daily"]) == 50
+    assert tables["group_summary"]["mean"].isna().all()
+    assert tables["group_summary"].empty_date_count.eq(1).all()
+    assert "rank_ic" in tables["daily_ic"]
+
+
+def test_registry_domains_and_scientific_plot_export(tmp_path):
+    import sys
+    from pathlib import Path
+    sys.path.insert(0,str(Path(__file__).resolve().parents[3]/"scripts"))
+    from evaluate_open5m_raw_bank import factor_metadata, render_plots
+    _, metadata = factor_metadata()
+    assert len(metadata) == 284
+    assert all(row["domain"] == [-1.,1.] for row in metadata if row["logical_factor_id"].startswith("f87_"))
+    assert all(row["domain"] == [-1.,1.] for row in metadata if row.get("component_id") == "p34_maker_minus_taker")
+    assert all(row["domain"] == [0.,1.] for row in metadata if row.get("component_id") == "p36_directional_taker_net")
+    frame=pd.DataFrame(dict(date=["2024-01-02"]*40+["2024-01-03"]*40,
+        code=[str(i) for i in range(40)]*2,value=list(np.linspace(-1,1,40))*2,**{"return":np.linspace(-.01,.01,80)}))
+    tables=evaluate_factor(frame,domain=[-1,1])
+    render_plots(tables,tmp_path,"test_signed_factor","test_return",["2024-01-02","2024-01-03"])
+    assert (tmp_path/"shape.png").stat().st_size > 1000
+    assert (tmp_path/"groups.png").stat().st_size > 1000
