@@ -19,6 +19,9 @@ def sample():
 def test_process_startup_is_included_in_performance_gate():
     result, guard = sample()
     assert guard_acceptance(result, guard)["performance_passed"]
+    profiled = guard_acceptance({**result, "profile_instrumented": True}, guard)
+    assert profiled["business_correctness_passed"]
+    assert not profiled["performance_passed"]
     guard["resource_usage"]["wall_seconds"] = 301.
     status = guard_acceptance(result, guard)
     assert status["business_correctness_passed"] and not status["performance_passed"]

@@ -35,6 +35,7 @@ def guard_acceptance(result, guard):
         and peak is not None and 0 < peak <= 100 * 1024**3
         and guard.get("git_revision") == result.get("business_revision"))
     cold = bool(result.get("full_factor_bank_benchmark") and not result.get("diagnostic_stock")
+        and not result.get("profile_instrumented")
         and not result.get("labels_built") and not result.get("f40_reuse_roots")
         and not result.get("reused_dates") and result.get("runner_body_300s_pass"))
     return dict(business_correctness_passed=correct,
@@ -93,6 +94,8 @@ def build(root):
     acceptance = guard_acceptance(result, guard)
     acceptance.update(schema_version="open5m-raw-bank-post-exit-acceptance-v1",
         business_revision=result["business_revision"], dates=result["dates"],
+        profile_instrumented=bool(result.get("profile_instrumented")),
+        profile_stock=result.get("profile_stock") or result.get("diagnostic_stock"),
         formal_column_count=config["registry"]["formal_column_count"],
         diagnostic_column_count=config["registry"]["diagnostic_column_count"],
         full_universe=not bool(result.get("diagnostic_stock")),

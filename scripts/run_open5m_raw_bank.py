@@ -51,6 +51,7 @@ def bind_run_identity(root, identity, *, resume):
 
 def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, effective_config=None):
     variant = getattr(args, "execution_variant", "optimized")
+    profile_stock = args.diagnostic_stock or getattr(args, "profile_stock", None)
     reference = variant == "reference"
     cache = args.output_root / "f40_matches"
     cache.mkdir(parents=True, exist_ok=True)
@@ -86,8 +87,8 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 response_execution_mode="legacy" if reference else "optimized", emit_stock_day_progress=True,
                 capture_exactness_evidence=True,
                 codes=[args.diagnostic_stock] if args.diagnostic_stock else None,
-                profile_code=args.diagnostic_stock or "", profile_date=args.date if args.diagnostic_stock else "",
-                profile_output=args.output_root / "stock_profile.pstats" if args.diagnostic_stock else None,
+                profile_code=profile_stock or "", profile_date=args.date if profile_stock else "",
+                profile_output=args.output_root / "stock_profile.pstats" if profile_stock else None,
                 derived_scratch_root=derived_root, build_labels=args.build_labels,
                 retain_full_day_manifests=False,
                 release_worker_memory=getattr(args, "release_worker_memory", False),
@@ -120,7 +121,7 @@ def run(args):
     window = specs.factor_windows["open5m_v1"]
     validate_runtime_parameters(runtime, window_spec=window)
     dates = [args.date] if args.date else runtime["kernel_calibration"]["dates"]
-    if args.diagnostic_stock and not args.date:
+    if (args.diagnostic_stock or getattr(args, "profile_stock", None)) and not args.date:
         raise ValueError("stock profiling requires an explicit date")
     variant = getattr(args, "execution_variant", "optimized")
     if variant != "optimized" and (not args.diagnostic_stock or args.f40_reuse_root or args.resume):
@@ -148,13 +149,15 @@ def run(args):
         "l1_manifest": effective["l1_manifest"],
         "python_runtime": effective["python_runtime"],
         "execution_variant": variant,
-        "diagnostic_stock": args.diagnostic_stock, "labels_built": args.build_labels}, resume=args.resume)
+        "diagnostic_stock": args.diagnostic_stock, "profile_stock": getattr(args, "profile_stock", None),
+        "labels_built": args.build_labels}, resume=args.resume)
     atomic_write_json(args.output_root / "effective_config.json", effective)
     validate_matching_references(args.output_root / "f40_references")
     result = {"schema_version": "open5m-raw-bank-run-v1", "business_revision": revision,
         "dates": dates, "runtime_parameters": str(args.runtime_parameters.resolve()), "runtime_content_sha256": runtime["bundle_content_sha256"],
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(), "full_factor_bank_benchmark": bool(args.date and not args.diagnostic_stock),
-        "diagnostic_stock": args.diagnostic_stock, "profile_instrumented": bool(args.diagnostic_stock),
+        "diagnostic_stock": args.diagnostic_stock, "profile_stock": getattr(args, "profile_stock", None),
+        "profile_instrumented": bool(args.diagnostic_stock or getattr(args, "profile_stock", None)),
         "execution_variant": variant,
         "benchmark_parameters": runtime["structural_benchmark_only"], "formal_column_count": len(registry.formal_factor_ids),
         "diagnostic_column_count": len(registry.diagnostic_factor_ids),
@@ -202,6 +205,7 @@ def run(args):
     finally:
         result["wall_seconds"] = time.perf_counter() - started
         result["runner_body_300s_pass"] = bool(args.date and not args.diagnostic_stock
+            and not result["profile_instrumented"]
             and not args.build_labels and not args.resume and not args.f40_reuse_root and result["passed"] and result["wall_seconds"] <= 300.)
         result["single_day_300s_pass"] = None
         result["timing_scope"] = "runner body; process startup/import and guard resource evidence require post-exit acceptance"
@@ -218,7 +222,9 @@ def main(argv=None):
     parser.add_argument("--scratch-root", type=Path, required=True)
     parser.add_argument("--expected-revision", required=True)
     parser.add_argument("--date")
-    parser.add_argument("--diagnostic-stock", help="Profile one stock; excluded from the full-day performance gate")
+    profiler = parser.add_mutually_exclusive_group()
+    profiler.add_argument("--diagnostic-stock", help="Profile one stock; excluded from the full-day performance gate")
+    profiler.add_argument("--profile-stock", help="Profile one worker stock while computing the full universe; excluded from the performance gate")
     parser.add_argument("--execution-variant", choices=("optimized", "reference", "shadow"), default="optimized",
         help="Reference uses materialized pairs and legacy replay/response on one diagnostic stock-day")
     parser.add_argument("--resume", action="store_true")

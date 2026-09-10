@@ -73,7 +73,8 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     runner, args = arguments(tmp_path, monkeypatch,
         ["--compute-workers", "3", "--compute-queue-depth", "6", "--execution-variant", variant,
          "--compute-memory-budget-gib", "64", "--compute-memory-bytes-per-input-row", "45000",
-         "--publication-workers", "8", "--release-worker-memory", "--worker-reclaim-threshold-mib", "1024"])
+         "--publication-workers", "8", "--release-worker-memory", "--worker-reclaim-threshold-mib", "1024",
+         "--profile-stock", "002808", "--date", DAY1])
     cfg = load_config(BASE)
     specs = load_formal_evaluation_specs(WINDOWS)
     window = specs.factor_windows["open5m_v1"]
@@ -99,6 +100,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
 
     def bounded(cfg_arg, **kwargs):
         assert kwargs["retain_full_day_manifests"] is False
+        assert kwargs["codes"] is None
         engine = _MultiWindowEngine(window)
         engine.config.candidate_gate_config = CandidateGateConfig()
         engine.config.frozen_gate_bundle_hash = "hash"
@@ -129,6 +131,9 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     assert consumer.capture_exactness_evidence is True
     assert consumer.release_worker_memory is True
     assert consumer.worker_reclaim_threshold_bytes == 1024**3
+    assert consumer.profile_code == "002808"
+    assert consumer.profile_date == DAY1
+    assert consumer.profile_output == args.output_root / "stock_profile.pstats"
     assert consumer.frozen_parameters_path == args.runtime_parameters
 
 
