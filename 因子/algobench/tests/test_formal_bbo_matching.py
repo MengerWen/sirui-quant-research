@@ -37,6 +37,38 @@ PARAMS = ScoreParameters(theta_wall_seconds=2, theta_events=100, contract_versio
     sequence="seq_both", matching="match_global1to1", registered_logic="best_quote_response_own_bbo", lambda42=.001)
 
 
+def test_fused_response_eligibility_preserves_boundaries_missing_and_event_order():
+    from algobench.formal_bbo_matching import _eligible_response_pairs
+    rng = np.random.default_rng(4271)
+    edge, event = (rng.integers(0, 19, 2001, dtype=np.int64) for _ in range(2))
+    bid_changed, buy = (rng.choice([True, False], 19) for _ in range(2))
+    bid, ask, old_price, submit_seq, terminal_seq = (rng.choice([np.nan, -np.inf, 0., 1., 2., 3., np.inf], 19) for _ in range(5))
+    ts, seq, submit_ts, terminal_ts, action_seq = (rng.integers(-1, 4, 19, dtype=np.int64) for _ in range(5))
+    for own in (False, True):
+        expected = ((bid_changed[event] == buy[edge]) == own)
+        expected &= np.where(buy[edge], old_price[edge] < ask[event], old_price[edge] > bid[event])
+        expected &= (submit_seq[edge] < seq[event]) & (seq[event] < action_seq[edge])
+        expected &= (submit_ts[edge] < ts[event]) & (ts[event] <= terminal_ts[edge])
+        expected &= (~np.isfinite(terminal_seq[edge])) | (seq[event] <= terminal_seq[edge])
+        actual = _eligible_response_pairs(edge, event, bid_changed, bid, ask, ts, seq, own,
+            buy, old_price, submit_seq, submit_ts, terminal_ts, terminal_seq, action_seq)
+        np.testing.assert_array_equal(actual, expected)
+
+
+def test_fused_best_updates_equal_repeated_numpy_maximum_at():
+    from algobench.formal_bbo_matching import _update_response_best
+    rng = np.random.default_rng(4242)
+    buy = rng.choice([True, False], 31)
+    edge, event = (rng.integers(0, 31, 10001, dtype=np.int64) for _ in range(2))
+    response = rng.choice([np.nan, np.inf, -np.inf, -.1, 0., -0., np.nextafter(0., 1.), .1, .9], len(edge))
+    actual, expected = np.zeros((2, 31)), np.zeros((2, 31))
+    for positions in np.array_split(np.arange(len(edge)), 7):
+        selected = positions[np.isfinite(response[positions]) & (response[positions] > 0)]
+        np.maximum.at(expected, ((~buy[edge[selected]]).astype(int), event[selected]), response[selected])
+        _update_response_best(actual, buy, edge[positions], event[positions], response[positions])
+    np.testing.assert_array_equal(actual, expected)
+
+
 @pytest.mark.parametrize("changes", [{"old_submit": 1}, {"terminal": .9}, {"old_price": 104},
     {"bid_after": 101, "ask_after": 105}, {"ask_after": np.nan}])
 def test_invalid_exposure_or_joint_bbo_is_excluded(changes):

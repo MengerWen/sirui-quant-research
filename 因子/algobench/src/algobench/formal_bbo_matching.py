@@ -68,6 +68,33 @@ def _product_counts(values, offsets, groups, kernels, penalty):
     return _product_ranges(values, offsets, groups, kernels, penalty)[:2]
 
 
+def _eligible_response_pairs_impl(edge, event, bid_changed, bid, ask, ts, seq, own,
+                                  buy, old_price, submit_seq, submit_ts, terminal_ts, terminal_seq, action_seq):
+    eligible = np.zeros(len(edge), dtype=np.bool_)
+    for i in range(len(edge)):
+        group, position = edge[i], event[i]
+        if ((bid_changed[position] == buy[group]) == own
+            and (old_price[group] < ask[position] if buy[group] else old_price[group] > bid[position])
+            and submit_seq[group] < seq[position] and seq[position] < action_seq[group]
+            and submit_ts[group] < ts[position] and ts[position] <= terminal_ts[group]
+            and (not np.isfinite(terminal_seq[group]) or seq[position] <= terminal_seq[group])):
+            eligible[i] = True
+    return eligible
+
+
+def _update_response_best_impl(best, buy, edge, event, response):
+    for i in range(len(response)):
+        value = response[i]
+        if np.isfinite(value) and value > 0.:
+            side = 0 if buy[edge[i]] else 1
+            if value > best[side, event[i]]:
+                best[side, event[i]] = value
+
+
+_eligible_response_pairs = njit(cache=True, nogil=True)(_eligible_response_pairs_impl) if njit else _eligible_response_pairs_impl
+_update_response_best = njit(cache=True, nogil=True)(_update_response_best_impl) if njit else _update_response_best_impl
+
+
 def _edge_winner_positions_impl(side, event, replacement, score, event_ts, event_seq,
                                 action_ts, action_seq, cancel):
     winners = {}
@@ -308,11 +335,9 @@ class BboResponseCollector:
         viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
         pieces = []
         for edge, event in self.inputs.support_windows(p, viable, own=self.own):
-            eligible = ((self.bid_changed[event] == p["buy"][edge]) == self.own)
-            eligible &= np.where(p["buy"][edge], p["old_price"][edge] < self.ask[event], p["old_price"][edge] > self.bid[event])
-            eligible &= (p["submit_seq"][edge] < self.seq[event]) & (self.seq[event] < p["action_seq"][edge])
-            eligible &= (p["submit_ts"][edge] < self.ts[event]) & (self.ts[event] <= p["terminal_ts"][edge])
-            eligible &= (~np.isfinite(p["terminal_seq"][edge])) | (self.seq[event] <= p["terminal_seq"][edge])
+            eligible = _eligible_response_pairs(edge, event, self.bid_changed, self.bid, self.ask,
+                self.ts, self.seq, self.own, p["buy"], p["old_price"], p["submit_seq"], p["submit_ts"],
+                p["terminal_ts"], p["terminal_seq"], p["action_seq"])
             edge, event = edge[eligible], event[eligible]
             chase = np.where(p["buy"][edge], 1, -1) * self.delta[event] > 0
             wall = (p["action_ts"][edge] - self.ts[event]) / 1e9
@@ -321,8 +346,7 @@ class BboResponseCollector:
                             -.5 * (gap / self.params.theta_events) ** self.params.p)
             weighted = self.strength[event] * kernel
             response = weighted * np.where(chase, amplitudes[0][2][edge], amplitudes[1][2][edge])
-            positive = np.isfinite(response) & (response > 0)
-            np.maximum.at(self.best, ((~p["buy"][edge[positive]]).astype(int), event[positive]), response[positive])
+            _update_response_best(self.best, p["buy"], edge, event, response)
             for wanted, (values, offsets, _, sources) in zip((True, False), amplitudes):
                 use = chase == wanted
                 positive_count, rejected_count, starts, stops = _product_ranges(values, offsets, edge[use], weighted[use], self.penalty)
