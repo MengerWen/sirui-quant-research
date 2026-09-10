@@ -3,6 +3,8 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 import shutil
+import json
+import hashlib
 
 import pytest
 
@@ -178,3 +180,21 @@ def test_parallel_verification_rechecks_final_inventory(tmp_path):
     with pytest.raises(contract.ContractError,match='changed while verifying'):
         contract.verify(source,hash_workers=4,progress=progress,write_marker=True)
     assert not (source/'_IMPORT_VERIFIED').exists()
+
+
+@pytest.mark.parametrize('ordering',['full_path','path_components','invalid'])
+def test_version_one_canonical_orders_with_directory_prefixes(tmp_path,ordering):
+    source=tmp_path/'source';source.mkdir()
+    for name in ['research','research-runner','review','review-runner']:
+        directory=source/name;directory.mkdir();(directory/'payload').write_bytes(name.encode())
+    contract.publish(source,producer='test',producer_host='host',git_revision='a'*40,hash_workers=4)
+    path=source/'TRANSFER_MANIFEST.json';manifest=json.loads(path.read_text())
+    assert [v['path'] for v in manifest['files']]==sorted(v['path'] for v in manifest['files'])
+    if ordering=='path_components':manifest['files'].sort(key=lambda v:tuple(v['path'].split('/')))
+    elif ordering=='invalid':manifest['files'].reverse()
+    content=contract._canonical_json(manifest);path.write_bytes(content)
+    marker=json.loads((source/'_SUCCESS').read_text());marker['manifest_sha256']=hashlib.sha256(content).hexdigest()
+    (source/'_SUCCESS').write_bytes(contract._canonical_json(marker))
+    if ordering=='invalid':
+        with pytest.raises(contract.ContractError,match='canonically ordered'):contract.verify(source,hash_workers=4)
+    else:assert contract.verify(source,hash_workers=4)['file_count']==4

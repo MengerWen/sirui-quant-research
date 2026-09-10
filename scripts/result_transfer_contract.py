@@ -120,6 +120,8 @@ def _scan_tree(
             files.append(item)
 
     visit(root)
+    directories.sort()
+    files.sort(key=lambda item: item['path'])
     return directories, files, signatures
 
 
@@ -262,8 +264,11 @@ def _manifest_inventory(
         if not isinstance(raw_path, str):
             raise ContractError("manifest directory path must be a string")
         directories.append(_validate_relative_path(raw_path))
-    if len(directories) != len(set(directories)) or directories != sorted(directories):
-        raise ContractError("manifest directories must be unique and sorted")
+    # Version 1 supports canonical full-path or path-component ordering.
+    def canonical_order(values):
+        return values == sorted(values) or values == sorted(values, key=lambda path: tuple(path.split('/')))
+    if len(directories) != len(set(directories)) or not canonical_order(directories):
+        raise ContractError("manifest directories must be unique and canonically ordered")
 
     files: dict[str, dict[str, Any]] = {}
     ordered_file_paths: list[str] = []
@@ -285,9 +290,9 @@ def _manifest_inventory(
             raise ContractError(f"duplicate manifest file: {path!r}")
         files[path] = {"bytes": size, "sha256": digest}
         ordered_file_paths.append(path)
-    if ordered_file_paths != sorted(ordered_file_paths):
-        raise ContractError("manifest files must be sorted")
-    return directories, files
+    if not canonical_order(ordered_file_paths):
+        raise ContractError("manifest files must be canonically ordered")
+    return sorted(directories), dict(sorted(files.items()))
 
 
 def verify(

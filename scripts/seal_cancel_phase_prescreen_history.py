@@ -24,17 +24,48 @@ def validate_completion(completion,day,summary,models,research,inventory):
         if proof['contract_hash']!=completion['contract_hash']:raise ValueError('review contract differs')
 
 
+def hash_progress(args,stage):
+    started=time.monotonic();last=[0.]
+    def update(files,total,completed_bytes,total_bytes):
+        now=time.monotonic()
+        if now-last[0]>=10 or files in (0,total):
+            write_json(args.hot/'progress.json',dict(stage=stage,files=files,total_files=total,bytes=completed_bytes,total_bytes=total_bytes,
+                hash_workers=args.hash_workers,hash_seconds=now-started));last[0]=now
+    return update
+
+
+def finish_delivery(args,head,publication,business_revision):
+    r=args.run_root.resolve(strict=True)
+    write_json(args.hot/'progress.json',dict(stage='verify_full_inventory'))
+    verification=verify(r,expected_producer='mechanical-cancel-prescreen-history',expected_host=socket.gethostname(),expected_revision=business_revision,expected_run_id=r.name,
+        hash_workers=args.hash_workers,progress=hash_progress(args,'verify_full_inventory'))
+    if publication['manifest_sha256']!=verification['manifest_sha256']:raise ValueError('publication and readback identities differ')
+    link=args.formal_link
+    if link.exists() or link.is_symlink():
+        if not link.is_symlink() or link.resolve()!=r:raise ValueError('formal link already targets another result')
+    else:link.symlink_to(r,target_is_directory=True)
+    write_json(args.receipt,dict(stage='complete',publication=publication,verification=verification,formal_link=str(link),verification_revision=head))
+    write_json(args.hot/'progress.json',dict(stage='sealed_and_verified',file_count=verification['file_count'],total_bytes=verification['total_bytes']))
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--run-root',type=Path,required=True);p.add_argument('--hot',type=Path,required=True)
     p.add_argument('--bundle',type=Path,required=True);p.add_argument('--expected-revision',required=True)
     p.add_argument('--receipt',type=Path,required=True);p.add_argument('--formal-link',type=Path,required=True)
     p.add_argument('--hash-workers',type=int,default=4)
+    p.add_argument('--verify-only',action='store_true');p.add_argument('--publication-receipt',type=Path)
     a=p.parse_args();r=a.run_root.resolve(strict=True)
     if a.receipt.resolve().is_relative_to(r) or a.hot.resolve().is_relative_to(r):raise ValueError('sealing telemetry must be outside immutable result')
-    if (r/'_SUCCESS').exists():raise ValueError('result already sealed')
     head=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     if head!=a.expected_revision or subprocess.check_output(['git','status','--porcelain=v1'],cwd=ROOT,text=True).strip():raise ValueError('seal checkout mismatch')
+    if a.verify_only:
+        if a.publication_receipt is None:raise ValueError('publication receipt required for readback')
+        result=read_json(r/'PRESCREEN_RESULT.json')
+        if not all(result.get(k) is True for k in ('business_complete','correctness_passed','performance_passed','review_ready','research_complete','history_authorized')):raise ValueError('published acceptance incomplete')
+        finish_delivery(a,head,read_json(a.publication_receipt)['publication'],result['business_revision'])
+        return
+    if (r/'_SUCCESS').exists():raise ValueError('result already sealed')
     completion=read_json(r/'output/history_completion.json');inventory=read_json(r/'acceptance/day_inventory.json')
     day=read_json(r/'acceptance/day_acceptance.json');summary=read_json(r/'review/cross_day_verification.json')
     models=read_json(r/'review/model_numeric_reference.json');research=read_json(r/'review/research_collection.json')
@@ -94,27 +125,11 @@ def main():
     files=['PRESCREEN_RESULT.json','correctness.json','timing.json','RUN_SEAL.json',*guards,*proof_paths,'research/report_bundle.json','evidence/single_day_result.json']
     (evidence/'SHA256SUMS').write_text(''.join(file_hash(r/name)+'  '+name+'\n' for name in files),encoding='utf-8')
     (r/'STATUS').write_text('ACCEPTANCE_COMPLETE\n',encoding='utf-8')
-    def progress(stage):
-        started=time.monotonic();last=[0.]
-        def update(files,total,completed_bytes,total_bytes):
-            now=time.monotonic()
-            if now-last[0]>=10 or files in (0,total):
-                write_json(a.hot/'progress.json',dict(stage=stage,files=files,total_files=total,bytes=completed_bytes,total_bytes=total_bytes,
-                    hash_workers=a.hash_workers,hash_seconds=now-started));last[0]=now
-        return update
     write_json(a.hot/'progress.json',dict(stage='publish_full_inventory'))
     publication=publish(r,producer='mechanical-cancel-prescreen-history',producer_host=socket.gethostname(),git_revision=completion['revision'],run_id=r.name,
-        hash_workers=a.hash_workers,progress=progress('publish_full_inventory'))
+        hash_workers=a.hash_workers,progress=hash_progress(a,'publish_full_inventory'))
     write_json(a.receipt,dict(stage='published_pending_readback',publication=publication))
-    write_json(a.hot/'progress.json',dict(stage='verify_full_inventory'))
-    verification=verify(r,expected_producer='mechanical-cancel-prescreen-history',expected_host=socket.gethostname(),expected_revision=completion['revision'],expected_run_id=r.name,
-        hash_workers=a.hash_workers,progress=progress('verify_full_inventory'))
-    link=a.formal_link
-    if link.exists() or link.is_symlink():
-        if not link.is_symlink() or link.resolve()!=r:raise ValueError('formal link already targets another result')
-    else:link.symlink_to(r,target_is_directory=True)
-    write_json(a.receipt,dict(stage='complete',publication=publication,verification=verification,formal_link=str(link),seal_revision=head))
-    write_json(a.hot/'progress.json',dict(stage='sealed_and_verified',file_count=verification['file_count'],total_bytes=verification['total_bytes']))
+    finish_delivery(a,head,publication,completion['revision'])
 
 
 if __name__=='__main__':main()
