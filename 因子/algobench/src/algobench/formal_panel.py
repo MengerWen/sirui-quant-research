@@ -4815,6 +4815,7 @@ def _finalize_formal_day(
             window_token=window_spec.output_token,
             window_id=window_spec.window_id,
             window_spec_hash=window_spec.spec_hash,
+            publication_workers=min(4, int(getattr(scheduler_settings, "compute_workers", 1))),
         )
         day_bucket_seconds = time.perf_counter() - day_bucket_started
     panel = pd.concat(rows, ignore_index=True)

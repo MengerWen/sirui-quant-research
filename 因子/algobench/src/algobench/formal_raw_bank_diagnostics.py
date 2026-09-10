@@ -20,6 +20,9 @@ def verify_published_order_audits(output_root, manifest):
     bucket_manifest = json.loads((root / "manifest.json").read_text())
     entries = bucket_manifest["metadata"]["entries"]
     components = resolve_artifact_components(root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION)
+    published_hashes = bucket_manifest["metadata"].get("component_file_sha256")
+    if published_hashes is not None and set(published_hashes) != set(components):
+        raise ValueError("published bucket hash inventory differs from components")
     stocks = {row["code"]: row for row in manifest["stock_proxy_bank_telemetry"]}
     totals = {}
     for kind in RAW_BANK_AUDIT_SCHEMAS:
@@ -27,6 +30,8 @@ def verify_published_order_audits(output_root, manifest):
         for name, path in components.items():
             if not name.startswith(kind + "__"):
                 continue
+            if published_hashes is not None and file_identity(path)["file_sha256"] != published_hashes[name]:
+                raise ValueError("published bucket content differs from its readback hash")
             frame = pq.ParquetFile(path).read().to_pandas()
             if len(frame) and set(frame["date"]) != {manifest["date"]}:
                 raise ValueError("order audit date differs from the committed factor day")

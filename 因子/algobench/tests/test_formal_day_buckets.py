@@ -91,13 +91,17 @@ def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(
         second.extend(write_raw_bank_audit_fragments(scratch, run_id="second-run", date=DAY,
             code=code, tables=tables, metadata=metadata))
     merge_day_fragments(second, output_root=second_root, scratch_root=scratch, date=DAY,
-        bucket_count=1, window_token="win_0930_0935")
+        bucket_count=1, window_token="win_0930_0935", publication_workers=4)
     identities = []
     for output in (root, second_root):
         components = resolve_artifact_components(formal_day_bucket_root(output, DAY, window_token="win_0930_0935"),
             expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION)
         identities.append({name: hashlib.sha256(path.read_bytes()).hexdigest() for name, path in components.items()})
     assert identities[0] == identities[1]
+    for output in (root, second_root):
+        saved = json.loads((formal_day_bucket_root(output, DAY, window_token="win_0930_0935") / "manifest.json").read_text())
+        assert saved["metadata"]["component_file_sha256"] == identities[0]
+    assert not list((scratch / "day-bucket-publication").rglob("*.parquet"))
     from algobench.formal_raw_bank_diagnostics import verify_published_order_audits
     stock = dict(code="000001", mechanism_audit=dict(order_audit_group_order=["all"],
         directional_maxima={"all": audit}), f40_matching=[dict(matched_edge_count=1)], f63_scale_comparison=scale_audit,
@@ -349,3 +353,26 @@ def test_bucket_failure_keeps_previous_day_visible_and_failed_fragments(
     )
     assert before.equals(after)
     assert all(Path(fragment.path).is_file() for fragment in second)
+
+
+def test_publication_readback_failure_preserves_committed_day_and_hot_evidence(short_tmp_path, monkeypatch):
+    import algobench.prescreen_runtime as publication
+    scratch, output = short_tmp_path / "s", short_tmp_path / "o"
+    first = _fragments(scratch, "first", "000001")
+    commit = merge_day_fragments(first, output_root=output, scratch_root=scratch, date=DAY)
+    original_manifest = commit.manifest_path.read_bytes()
+    second = _fragments(scratch, "second", "000002")
+    copy = publication.shutil.copyfile
+    def corrupt(source, target):
+        copy(source, target)
+        with Path(target).open("r+b") as stream:
+            first_byte = stream.read(1)
+            stream.seek(0)
+            stream.write(bytes([first_byte[0] ^ 1]))
+    monkeypatch.setattr(publication.shutil, "copyfile", corrupt)
+    with pytest.raises(ValueError, match="publication readback mismatch"):
+        merge_day_fragments(second, output_root=output, scratch_root=scratch, date=DAY,
+            publication_workers=2)
+    assert commit.manifest_path.read_bytes() == original_manifest
+    assert all(Path(fragment.path).exists() for fragment in second)
+    assert list((scratch / "day-bucket-publication").rglob("*.parquet"))

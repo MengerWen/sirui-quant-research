@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 from pathlib import Path
@@ -28,6 +29,7 @@ from .formal_derived_fragments import (
     validate_derived_scratch_root,
 )
 from .paths import DEFAULT_FORMAL_WINDOW_TOKEN, formal_derived_day_bucket_root
+from .prescreen_runtime import publish_file
 
 
 DEFAULT_DERIVED_BUCKET_COUNT = 64
@@ -148,11 +150,15 @@ def merge_day_fragments(
     window_token: str = DEFAULT_FORMAL_WINDOW_TOKEN,
     window_id: str | None = None,
     window_spec_hash: str | None = None,
+    publication_workers: int = 1,
 ) -> DayBucketCommit:
     day = pd.Timestamp(date).date().isoformat()
     count = int(bucket_count)
     if count <= 0:
         raise ValueError("bucket_count must be positive")
+    workers = int(publication_workers)
+    if workers < 1 or workers > 4:
+        raise ValueError("publication_workers must be between one and four")
     scratch = validate_derived_scratch_root(
         scratch_root, output_root=output_root
     )
@@ -201,70 +207,79 @@ def merge_day_fragments(
             "metadata": dict(fragment.metadata or {}),
         }
 
-    try:
-        for index, ((kind, bucket), values) in enumerate(
-            sorted(grouped.items()), start=1
+    staged_root = scratch / "day-bucket-publication" / generation.generation_id
+    def publish_component(job):
+        index, ((kind, bucket), values) = job
+        if fail_after_components is not None and index > int(
+            fail_after_components
         ):
-            if fail_after_components is not None and index > int(
-                fail_after_components
-            ):
-                raise RuntimeError("synthetic day bucket write failure")
-            tables = [pq.ParquetFile(value.path).read() for value in values]
-            expected_rows = sum(value.row_count for value in values)
-            table = (
-                pa.concat_tables(tables, promote_options="default")
-                if tables
-                else pa.table({})
+            raise RuntimeError("synthetic day bucket write failure")
+        tables = [pq.ParquetFile(value.path).read(use_threads=False) for value in values]
+        expected_rows = sum(value.row_count for value in values)
+        table = (
+            pa.concat_tables(tables, promote_options="default")
+            if tables
+            else pa.table({})
+        )
+        if table.num_rows != expected_rows:
+            raise ValueError(
+                f"fragment row count mismatch for {kind}/{bucket}"
             )
-            if table.num_rows != expected_rows:
-                raise ValueError(
-                    f"fragment row count mismatch for {kind}/{bucket}"
-                )
-            if kind in RAW_BANK_AUDIT_SCHEMAS:
-                table = table.replace_schema_metadata({b"raw_bank_audit_schema": f"{kind}_v1".encode()})
-            relative = f"{kind}/bucket={bucket:03d}.parquet"
-            target = generation.component_path(relative)
-            if kind == GATE_CALIBRATION_KIND:
-                source_identities = {
-                    value.code: dict(value.metadata or {})
-                    for value in values
+        if kind in RAW_BANK_AUDIT_SCHEMAS:
+            table = table.replace_schema_metadata({b"raw_bank_audit_schema": f"{kind}_v1".encode()})
+        relative = f"{kind}/bucket={bucket:03d}.parquet"
+        target = generation.component_path(relative)
+        if kind == GATE_CALIBRATION_KIND:
+            source_identities = {
+                value.code: dict(value.metadata or {})
+                for value in values
+            }
+            table = table.replace_schema_metadata(
+                {
+                    **dict(table.schema.metadata or {}),
+                    b"sirui_gate_source_identities": json.dumps(
+                        source_identities,
+                        ensure_ascii=False,
+                        sort_keys=True,
+                        separators=(",", ":"),
+                    ).encode("utf-8"),
                 }
-                table = table.replace_schema_metadata(
-                    {
-                        **dict(table.schema.metadata or {}),
-                        b"sirui_gate_source_identities": json.dumps(
-                            source_identities,
-                            ensure_ascii=False,
-                            sort_keys=True,
-                            separators=(",", ":"),
-                        ).encode("utf-8"),
-                    }
-                )
-            pq.write_table(table, target, compression="zstd")
-            logical_fingerprint = hashlib.sha256(
-                json.dumps(
-                    [
-                        {
-                            "code": value.code,
-                            "fingerprint": value.logical_fingerprint,
-                            "rows": value.row_count,
-                        }
-                        for value in values
-                    ],
-                    sort_keys=True,
-                    separators=(",", ":"),
-                ).encode("utf-8")
-            ).hexdigest()
-            components.append(
-                ArtifactComponent(
-                    name=f"{kind}__{bucket:03d}",
-                    relative_path=relative,
-                    row_count=table.num_rows,
-                    byte_size=int(target.stat().st_size),
-                    logical_fingerprint=logical_fingerprint,
-                )
             )
-            total_rows += table.num_rows
+        staged = staged_root / relative
+        staged.parent.mkdir(parents=True, exist_ok=True)
+        pq.write_table(table, staged, compression="zstd")
+        digest = publish_file(staged, target, prepare_parent=False)
+        logical_fingerprint = hashlib.sha256(
+            json.dumps(
+                [
+                    {
+                        "code": value.code,
+                        "fingerprint": value.logical_fingerprint,
+                        "rows": value.row_count,
+                    }
+                    for value in values
+                ],
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+        ).hexdigest()
+        component = (
+            ArtifactComponent(
+                name=f"{kind}__{bucket:03d}",
+                relative_path=relative,
+                row_count=table.num_rows,
+                byte_size=int(target.stat().st_size),
+                logical_fingerprint=logical_fingerprint,
+            )
+        )
+        return component, digest, staged
+
+    try:
+        jobs = list(enumerate(sorted(grouped.items()), start=1))
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            published = list(pool.map(publish_component, jobs))
+        components = [component for component, _, _ in published]
+        total_rows = sum(component.row_count for component in components)
         manifest = generation.commit(
             artifact_schema_version=DAY_BUCKET_SCHEMA_VERSION,
             components=components,
@@ -287,6 +302,9 @@ def merge_day_fragments(
                 "kinds": list(selected_kinds),
                 "source_fragment_count": len(ordered),
                 "source_fragment_bytes": scratch_fragment_bytes,
+                "publication_workers": workers,
+                "component_file_sha256": {component.name: digest
+                    for component, digest, _ in published},
                 "entries": entries,
             },
         )
@@ -294,6 +312,12 @@ def merge_day_fragments(
         # Preserve the exact owned generation and all fragments for diagnosis.
         raise
 
+    for _, _, staged in published:
+        staged.unlink()
+    for directory in sorted({staged.parent for _, _, staged in published}):
+        directory.rmdir()
+    if published:
+        staged_root.rmdir()
     for fragment in ordered:
         remove_owned_fragment(fragment, scratch_root=scratch)
     return DayBucketCommit(

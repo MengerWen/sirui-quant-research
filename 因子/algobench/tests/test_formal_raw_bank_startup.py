@@ -89,6 +89,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     monkeypatch.setattr(panel, "FormalPanelConsumer", Consumer)
 
     def bounded(cfg_arg, **kwargs):
+        assert kwargs["retain_full_day_manifests"] is False
         engine = _MultiWindowEngine(window)
         engine.config.candidate_gate_config = CandidateGateConfig()
         engine.config.frozen_gate_bundle_hash = "hash"

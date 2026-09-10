@@ -88,7 +88,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 profile_code=args.diagnostic_stock or "", profile_date=args.date if args.diagnostic_stock else "",
                 profile_output=args.output_root / "stock_profile.pstats" if args.diagnostic_stock else None,
                 derived_scratch_root=derived_root, build_labels=args.build_labels,
-                retain_full_day_manifests=len(dates) == 1,
+                retain_full_day_manifests=False,
                 require_quote_tick_daily_validation=True)
 
 
