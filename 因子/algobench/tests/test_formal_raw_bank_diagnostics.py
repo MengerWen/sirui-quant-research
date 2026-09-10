@@ -41,6 +41,13 @@ def example():
     stock["window_state_comparison"] = dict(**evidence, content_sha256=identities_sha256(evidence))
     from algobench.formal_purpose_version_comparison import empty_purpose_version_evidence
     stock["purposes"] = dict(version_comparison=empty_purpose_version_evidence())
+    from algobench.formal_context_version_comparison import CONTEXT_COMPARISON_PROTOCOL, CONTEXT_COMPARISON_TOKENS
+    evidence = dict(protocol=CONTEXT_COMPARISON_PROTOCOL, registry_hash="fixture", values=[
+        dict(version=version, token=token, context_id=token+"_fixture", side=side, value=.1,
+            public_orders=3, side_orders=count, context_observed_orders=count, joint_observed_orders=count)
+        for version in ("reference","current") for token in CONTEXT_COMPARISON_TOKENS
+        for side,count in (("buy",1),("sell",2))])
+    stock["context_version_comparison"] = dict(**evidence, content_sha256=identities_sha256(evidence))
     from algobench.formal_f40_streaming import candidate_margin_arrays, candidate_margin_summary, _top_two_edges
     margins = candidate_margin_arrays(2, 3)
     _top_two_edges(np.array([0, 0]), np.array([0, 1]), np.array([.9, .8]), *margins)

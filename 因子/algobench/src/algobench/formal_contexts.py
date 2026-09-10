@@ -99,6 +99,7 @@ class ContextMatrixResult:
     telemetry: Mapping[str, object]
     event_axis: object | None = None
     scale_comparison: Mapping[str, np.ndarray] | None = None
+    reference_contexts: ContextMatrixResult | None = None
 
     def __post_init__(self) -> None:
         values = np.asarray(self.values, dtype=np.float64)
@@ -216,6 +217,7 @@ def build_order_context_matrix(
     )
     prestates = _align_order_prestate(order_prestate, order_ids)
     count = len(order_ids)
+    reference_values, reference_coverage = {}, {}
     values = np.zeros((count, len(ORDER_CONTEXT_IDS)), dtype=np.float64)
     coverage = np.zeros_like(values, dtype=bool)
     column = {name: position for position, name in enumerate(ORDER_CONTEXT_IDS)}
@@ -259,6 +261,9 @@ def build_order_context_matrix(
     valid_book = np.isfinite(imbalance) & (side != 0.0)
     signed_book = side * np.clip(imbalance, -1.0, 1.0)
     if contract_v2:
+        reference_values["x04_book_align"] = np.where(valid_book, np.maximum(signed_book, 0.0), 0.0)
+        reference_values["x05_book_oppose"] = np.where(valid_book, np.maximum(-signed_book, 0.0), 0.0)
+        reference_coverage["x04_book_align"] = reference_coverage["x05_book_oppose"] = valid_book.copy()
         bid_depth = _numeric_column(prestates, "bid_depth_topn_pre")
         ask_depth = _numeric_column(prestates, "ask_depth_topn_pre")
         total_depth = bid_depth + ask_depth
@@ -304,6 +309,9 @@ def build_order_context_matrix(
             side, ord_type, price, opponent_best, same_best, tick, 1.0)
         if not np.array_equal(old_observed, marketable_coverage):
             raise ValueError("marketability scale changes order coverage")
+        reference_near = np.isfinite(price) & np.isfinite(same_best) & (np.abs(price-same_best) <= tick+EPSILON) & np.isin(ord_type,("L","U"))
+        reference_values["x06_passive_neartouch"] = np.where(old_observed & reference_near, 1.0-old_marketable, 0.0)
+        reference_coverage["x06_passive_neartouch"] = old_observed & np.isfinite(same_best)
         old_passive = np.where(old_observed & near_touch, 1.0 - old_marketable, 0.0)
         scale_comparison = dict(
             old_context=old_passive,
@@ -446,7 +454,11 @@ def build_order_context_matrix(
         (opp_prices, opp_qty, "x26_opponent_book_frontloaded"),
     ):
         target = column[context_id]
-        scores, observed = _frontloaded_vectors(prices, quantities, tick, decay_ticks=book_decay_ticks if contract_v2 else None)
+        old_scores = np.zeros(count) if contract_v2 else None
+        scores, observed = _frontloaded_vectors(prices, quantities, tick, decay_ticks=book_decay_ticks if contract_v2 else None,
+            reference_scores=old_scores)
+        if contract_v2:
+            reference_values[context_id], reference_coverage[context_id] = old_scores, observed.copy()
         values[:, target] = scores
         coverage[:, target] = observed
 
@@ -464,6 +476,8 @@ def build_order_context_matrix(
     coverage[:, column["x28_opponent_best_thickness"]] = valid_best
 
     if contract_v2:
+        for name in ("x27_same_best_thickness", "x28_opponent_best_thickness"):
+            reference_values[name], reference_coverage[name] = values[:, column[name]].copy(), coverage[:, column[name]].copy()
         own_at, opp_at = column["x25_same_book_frontloaded"], column["x26_opponent_book_frontloaded"]
         joint = coverage[:, own_at] & coverage[:, opp_at] & (side != 0)
         own, opp = values[:, own_at].copy(), values[:, opp_at].copy()
@@ -503,6 +517,10 @@ def build_order_context_matrix(
         telemetry=telemetry,
         event_axis=axis,
         scale_comparison=scale_comparison,
+        reference_contexts=(ContextMatrixResult(order_ids=order_ids, ids=tuple(reference_values),
+            values=np.clip(np.column_stack(list(reference_values.values())), 0., 1.),
+            coverage=np.column_stack([reference_coverage[name] for name in reference_values]),
+            telemetry={"input_contract":"same order prestate; historical context formulas"}) if contract_v2 else None),
     )
 
 
@@ -954,10 +972,13 @@ def _frontloaded_vectors(
     tick_size: float,
     *,
     decay_ticks: float | None = None,
+    reference_scores: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Vectorize the common fixed-depth list case with an exact fallback."""
 
     count = len(levels)
+    if reference_scores is not None and reference_scores.shape != (count,):
+        raise ValueError("reference frontload output must match the order axis")
     scores = np.zeros(count, dtype=np.float64)
     observed = np.zeros(count, dtype=bool)
     widths: dict[int, list[int]] = {}
@@ -1007,6 +1028,8 @@ def _frontloaded_vectors(
         )
         totals = np.sum(weights, axis=1)
         batch_scores = 1.0 - weighted_distance / (totals + EPSILON)
+        if reference_scores is not None:
+            reference_scores[positions] = np.where(row_observed, np.clip(batch_scores, 0., 1.), 0.)
         if decay_ticks is not None:
             batch_scores = np.divide(np.sum(weights * np.exp(-masked_distances / decay_ticks), axis=1), totals, out=np.zeros(len(positions)), where=totals > 0)
         scores[positions] = np.where(
@@ -1019,6 +1042,8 @@ def _frontloaded_vectors(
         scores[position], observed[position] = _frontloaded(
             levels[position], quantities[position], tick_size, decay_ticks
         )
+        if reference_scores is not None:
+            reference_scores[position] = _frontloaded(levels[position], quantities[position], tick_size)[0]
     return scores, observed
 
 

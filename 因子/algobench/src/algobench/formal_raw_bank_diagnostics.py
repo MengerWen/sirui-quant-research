@@ -91,6 +91,7 @@ def diagnostic_tables(manifest):
     matching_quality = []
     action_channels, action_maxima = [], []
     purpose_versions, purpose_coverage, purpose_activities = [], [], []
+    context_versions, context_coverage = [], []
     missing = []
     for code in manifest["expected_codes"]:
         stock = stock_records.get(code)
@@ -108,6 +109,14 @@ def diagnostic_tables(manifest):
             two_sided_depth_shares=states.get("time_weighted_two_sided_topn_depth_shares", np.nan),
             mechanism_coverage=stock["mechanism_consensus_observable_share"])
         conditions.append(condition)
+        context_evidence = stock.get("context_version_comparison")
+        if context_evidence is None:
+            missing.append(dict(**identity,evidence="context_version_comparison"))
+        else:
+            from .formal_context_version_comparison import context_version_rows
+            for row in context_version_rows(context_evidence,**identity):
+                context_versions.append({**row,"factor_id":row["token"]})
+                context_coverage.append({key:value for key,value in row.items() if key!="value"})
         purpose_evidence = stock.get("purposes", {}).get("version_comparison")
         if purpose_evidence is None:
             missing.append(dict(**identity, evidence="purpose_version_comparison"))
@@ -260,5 +269,7 @@ def diagnostic_tables(manifest):
         purpose_version_comparison=pd.DataFrame(purpose_versions),
         purpose_recovery_coverage=pd.DataFrame(purpose_coverage),
         purpose_activities=pd.DataFrame(purpose_activities),
+        context_version_comparison=pd.DataFrame(context_versions),
+        context_version_coverage=pd.DataFrame(context_coverage),
         component_coverage=pd.DataFrame(coverage), missing_evidence=pd.DataFrame(missing,
             columns=["date", "code", "evidence"]))

@@ -3182,6 +3182,9 @@ class FormalFactorEngine:
             }
             if self.raw_bank:
                 from .formal_window_state_comparison import build_state_version_evidence
+                from .formal_context_version_comparison import build_context_version_evidence
+                proxy_bank_telemetry["context_version_comparison"] = build_context_version_evidence(
+                    order_contexts, mechanisms, aggregation_context, self.count_proxy_registry.registry_hash)
                 proxy_bank_telemetry["window_state_comparison"] = build_state_version_evidence(
                     artifacts.lifecycle, artifacts.event_prestate, order_contexts, window_states,
                     proxy_result.telemetry["window_state_attention"], market_impacts=artifacts.market_impacts)

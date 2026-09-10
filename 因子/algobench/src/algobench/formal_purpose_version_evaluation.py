@@ -11,10 +11,11 @@ from .formal_raw_bank_startup import file_identity
 from .ml.artifacts import atomic_write_json
 
 
-def evaluate_purpose_versions(panel, registry, accepted, root, local_temp_root, *, nw_lag, publish_outputs):
+def evaluate_projection_versions(panel, registry, accepted, root, local_temp_root, *, nw_lag, publish_outputs,
+                                 table_name, destination_name, feature_count, domain_for, input_contract):
     frames, sources, metadata = [], [], {}
     for day in accepted["dates"]:
-        source = root/"diagnostics"/day/"purpose_version_comparison.parquet"
+        source = root/"diagnostics"/day/(table_name+".parquet")
         receipt = json.loads((source.parent/"receipt.json").read_text(encoding="utf-8"))
         expected = next(row for row in receipt["files"] if row["name"] == source.name)
         identity = file_identity(source)
@@ -26,8 +27,8 @@ def evaluate_purpose_versions(panel, registry, accepted, root, local_temp_root, 
         table["feature"] = table.version + ":" + table.factor_id + ":" + table.side
         current = {feature:dict(version=rows.version.iloc[0], factor_id=rows.factor_id.iloc[0], side=rows.side.iloc[0])
             for feature,rows in table.groupby("feature", sort=False)}
-        if len(current) != 20 or (metadata and current != metadata):
-            raise ValueError("purpose comparison needs the same twenty version/projection inputs on every date")
+        if len(current) != feature_count or (metadata and current != metadata):
+            raise ValueError("projection comparison feature inventory differs between dates")
         metadata = current
         frames.append(table.pivot(index=["date","code"], columns="feature", values="value").reset_index())
         sources.append(identity)
@@ -37,11 +38,9 @@ def evaluate_purpose_versions(panel, registry, accepted, root, local_temp_root, 
     if data._merge.eq("right_only").any():
         raise ValueError("purpose comparison contains nonformal stock-days")
     data = data.drop(columns="_merge")
-    destination = root/"purpose_versions"
+    destination = root/destination_name
     destination.mkdir(exist_ok=True)
-    domains = {feature:((-1.,1.) if item["factor_id"].startswith(("p34","p35")) or
-        (item["version"] == "reference" and item["factor_id"].startswith("p36")) else (0.,1.))
-        for feature,item in metadata.items()}
+    domains = {feature:domain_for(item) for feature,item in metadata.items()}
     summaries, years, receipts = evaluate_comparison_features(data, metadata, columns, registry.return_column,
         destination, local_temp_root, domains, nw_lag=nw_lag, publish_outputs=publish_outputs)
     differences = []
@@ -63,9 +62,21 @@ def evaluate_purpose_versions(panel, registry, accepted, root, local_temp_root, 
         for name,rows in (("ic_summary",summaries), ("yearly_sign_stability",years), ("paired_value_differences",differences)):
             pd.DataFrame(rows).sort_index(axis=1).to_parquet(hot/f"{name}.parquet",index=False)
         files = publish_outputs(hot,destination)
-    result = dict(passed=True, feature_count=20, dates=accepted["dates"], stock_day_count=len(data),
-        inputs="same frozen scoring inputs; only the stated L5 formulas differ",
+    result = dict(passed=True, feature_count=feature_count, dates=accepted["dates"], stock_day_count=len(data),
+        inputs=input_contract,
         labels=registry.return_column, group_counts=[10,40], nw_lag=nw_lag, source_files=sources, receipts=receipts,
-        files=files, recovery_and_activity="mechanism_diagnostics/purpose_recovery_coverage.parquet and purpose_activities.parquet")
-    atomic_write_json(destination/"comparison.json", result)
+        files=files)
+    return result, data, metadata
+
+
+def evaluate_purpose_versions(panel, registry, accepted, root, local_temp_root, *, nw_lag, publish_outputs):
+    def domain_for(item):
+        signed = item["factor_id"].startswith(("p34","p35")) or (item["version"] == "reference" and item["factor_id"].startswith("p36"))
+        return (-1.,1.) if signed else (0.,1.)
+    result, _, _ = evaluate_projection_versions(panel, registry, accepted, root, local_temp_root,
+        nw_lag=nw_lag, publish_outputs=publish_outputs, table_name="purpose_version_comparison",
+        destination_name="purpose_versions", feature_count=20, domain_for=domain_for,
+        input_contract="same frozen scoring inputs; only the stated L5 formulas differ")
+    result["recovery_and_activity"]="mechanism_diagnostics/purpose_recovery_coverage.parquet and purpose_activities.parquet"
+    atomic_write_json(root/"purpose_versions/comparison.json",result)
     return result

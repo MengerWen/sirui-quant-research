@@ -60,3 +60,22 @@ def test_v2_rejects_missing_frozen_book_scale():
     lifecycle, prestate, events, _ = _order_inputs()
     with pytest.raises(ValueError, match="frozen BBO"):
         build_order_context_matrix(lifecycle, prestate, events, depth_scale=900.)
+
+
+@pytest.mark.parametrize("case", ["regular","market","unpriced_u","missing_book","empty_levels"])
+def test_shared_reference_contexts_match_the_historical_builder_exactly(case):
+    lifecycle,prestate,events,_=_order_inputs()
+    if case=="market":lifecycle["ord_type"]="M"
+    if case=="unpriced_u":lifecycle["ord_type"],lifecycle["submit_price_tick"]="U",np.nan
+    if case=="missing_book":prestate["best_bid_tick_pre"],prestate["book_imbalance_pre"]=np.nan,np.nan
+    if case=="empty_levels":
+        prestate["bid_prices_topn_pre"]=prestate["bid_prices_topn_pre"].map(lambda _:[])
+        prestate["bid_qty_topn_pre"]=prestate["bid_qty_topn_pre"].map(lambda _:[])
+    expected=build_order_context_matrix(lifecycle,prestate,events)
+    current=calculate(lifecycle,prestate,events)
+    reference=current.reference_contexts
+    assert len(reference.ids)==7
+    for i,name in enumerate(reference.ids):
+        at=expected.ids.index(name)
+        np.testing.assert_array_equal(reference.values[:,i],expected.values[:,at])
+        np.testing.assert_array_equal(reference.coverage[:,i],expected.coverage[:,at])

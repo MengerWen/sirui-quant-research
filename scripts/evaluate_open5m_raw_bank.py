@@ -23,6 +23,7 @@ from algobench.formal_style_evaluation import STYLE_PROTOCOL, PREV_STYLE_COLUMNS
 from algobench.formal_state_version_evaluation import evaluate_state_versions
 from algobench.formal_mechanism_evaluation import evaluate_mechanisms
 from algobench.formal_purpose_version_evaluation import evaluate_purpose_versions
+from algobench.formal_context_version_evaluation import evaluate_context_versions
 from algobench.depth_match_run import json_safe
 from algobench.formal_preregister_loader import load_count_proxy_registry
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
@@ -217,6 +218,8 @@ def run(args):
         stock_metadata_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_structural_binding.py"),
         purpose_evaluation_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_purpose_version_evaluation.py"),
         purpose_comparison_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_purpose_version_comparison.py"),
+        context_evaluation_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_context_version_evaluation.py"),
+        context_comparison_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_context_version_comparison.py"),
         style_bars=file_identity(args.style_bars), style_flow=file_identity(args.style_flow), style_protocol=STYLE_PROTOCOL,
         runtime=effective["runtime"], dates=accepted["dates"], metadata=metadata,
         group_counts=[10,40], excess_universe="same finite factor/return daily cross-section",
@@ -281,12 +284,15 @@ def run(args):
         publish_outputs=publish_outputs)
     purpose_comparison = evaluate_purpose_versions(panel, registry, accepted, root, args.local_temp_root,
         nw_lag=identity["nw_lag"], publish_outputs=publish_outputs)
+    context_comparison = evaluate_context_versions(panel, registry, accepted, root, args.local_temp_root,
+        nw_lag=identity["nw_lag"], publish_outputs=publish_outputs)
     result=dict(schema_version=identity["schema_version"],passed=True,statistical_evaluation_passed=True,
         diagnostic_extraction=diagnostics,
         state_comparison=state_comparison,
         mechanism_evaluation=mechanisms,
         purpose_comparison=purpose_comparison,
-        final_delivery_passed=False, remaining=["L3 seven-context version comparison and f84/f85 dependence/conditional increment",
+        context_comparison=context_comparison,
+        final_delivery_passed=False, remaining=["f84/f85 development-window dependence and conditional increment",
             "annual mechanism distribution and source-weight audit",
             "final correctness/performance/resource report and formal-results index"],
         factor_count=len(index),date_count=601,stock_day_count=len(panel),elapsed_seconds=time.monotonic()-started,
