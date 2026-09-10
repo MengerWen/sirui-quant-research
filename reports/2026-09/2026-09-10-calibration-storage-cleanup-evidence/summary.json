@@ -1,0 +1,24 @@
+{
+  "deleted_s3_objects": 218,
+  "deleted_s3_bytes": 188929327,
+  "archive_bytes": 17788328,
+  "archive_key": "outputs/sirui/calibration-benchmarks/cleanup-storage-20260910/retired-scratch-logs.zip",
+  "deleted_tmp_files": 22074,
+  "deleted_tmp_bytes": 1677194172,
+  "protected_sha256": {
+    "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/runtime_parameters.json": "d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc",
+    "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/calibration_bundle.json": "0308d63f3030a9c4634d0a81b0f5c64cbbcac2afa4c25a6af9f1393fed7c9102",
+    "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/final_acceptance.json": "73074c339d46beeb6e62ac5d3d02defe34dbf80d25bc5e91f8420d86e8097ffb",
+    "/home/wenjie/hdd-store/outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FROZEN_KERNEL_SCALE_BUNDLE.json": "821ff7f2424f1bdaa52e7d4ffa3e75f8fff0dfe8b88c9034a898691a580791cd"
+  },
+  "formal_symlinks": {
+    "/home/wenjie/hdd-store/outputs/sirui/formal-results/l1-regime-calibration-dates-2024-2026q2": "/home/wenjie/hdd-store/outputs/sirui/calibration-date-selection/l1-regime-date-selection-20260904-2c7d768-r01",
+    "/home/wenjie/hdd-store/outputs/sirui/formal-results/new-factor-prescreen-full-history-2024-2026h1-080e910": "/home/wenjie/hdd-store/outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910",
+    "/home/wenjie/hdd-store/outputs/sirui/formal-results/open5m-kernel-calibration-2024-2026q2": "/home/wenjie/hdd-store/outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db"
+  },
+  "postcheck_passed": true,
+  "completed_epoch": 1789024479.9755113,
+  "evidence_objects_before_pack_bytes": 21345696,
+  "s3_net_reclaimed_before_evidence_pack_bytes": 167583631,
+  "preserved_quarterly_audit_bytes": 5113600000
+}
