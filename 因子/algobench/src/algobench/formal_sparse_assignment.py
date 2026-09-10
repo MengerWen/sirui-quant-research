@@ -1,8 +1,8 @@
 """Rectangular LAPJVsp with generation-tagged search workspaces.
 
 Adapted from SciPy 1.18.0 scipy/sparse/csgraph/_matching.pyx.
-The augmenting-path order and floating-point operations follow that implementation;
-only clearing the entire column workspace is replaced by generation tags.
+The augmenting-path order and floating-point operations follow that implementation.
+Generation tags and reached-column scans avoid visiting untouched workspace entries.
 
 Copyright (c) 2001-2002 Enthought, Inc. 2003, SciPy Developers.
 Copyright A. Volgenant/Amsterdam School of Economics, University of Amsterdam.
@@ -56,14 +56,18 @@ def _rectangular_assignment(first, columns, costs, nr, nc):
     distance = np.empty(nc)
     seen, settled = np.zeros(nc,np.int64), np.zeros(nc,np.int64)
     todo, lab = np.empty(nc,np.int64), np.empty(nc,np.int64)
+    reached = np.empty(nc, np.int64)
     for i0 in range(nr):
         epoch = i0+1
+        reached_count = 0
         minimum = np.inf
         head = -1
         for t in range(first[i0], first[i0+1]):
             j = columns[t]
             value = costs[t]-v[j]
             distance[j], seen[j], lab[j] = value, epoch, i0
+            reached[reached_count] = j
+            reached_count += 1
             if value <= minimum:
                 if value < minimum:
                     head, minimum = -1, value
@@ -98,6 +102,9 @@ def _rectangular_assignment(first, columns, costs, nr, nc):
                     value = costs[t]-v[j]-offset
                     old = distance[j] if seen[j] == epoch else np.inf
                     if value < old:
+                        if seen[j] != epoch:
+                            reached[reached_count] = j
+                            reached_count += 1
                         distance[j], seen[j], lab[j] = value, epoch, i
                         if value == minimum:
                             if y[j] == -1:
@@ -114,12 +121,21 @@ def _rectangular_assignment(first, columns, costs, nr, nc):
                 break
             if head == -1:
                 minimum, last = np.inf, tail+1
-                for j in range(nc):
-                    if seen[j] == epoch and distance[j] != np.inf and distance[j] <= minimum and settled[j] != epoch:
+                first_minimum_column = nc
+                for reached_position in range(reached_count):
+                    j = reached[reached_position]
+                    if distance[j] != np.inf and distance[j] <= minimum and settled[j] != epoch:
                         if distance[j] < minimum:
                             head, minimum = -1, distance[j]
+                            first_minimum_column = j
+                        elif j < first_minimum_column:
+                            # Equal signed zeros retain the lowest-column value,
+                            # exactly as the ascending full-column scan does.
+                            minimum, first_minimum_column = distance[j], j
                         head += 1
                         todo[head] = j
+                if head > 0:
+                    todo[:head+1].sort()
                 for position in range(head+1):
                     j = todo[position]
                     if y[j] == -1:

@@ -55,3 +55,16 @@ def test_column_workspace_preserves_ties_across_displaced_rows(dtype):
     actual = _rectangular_assignment(graph.indptr.astype(dtype),
         graph.indices.astype(dtype), -graph.data, *graph.shape)
     np.testing.assert_array_equal(actual, expected)
+
+
+def test_reached_column_search_preserves_repeated_augmenting_paths():
+    n, right = 180, 4000
+    rows = np.repeat(np.arange(n), 4)
+    columns = np.column_stack([np.zeros(n, dtype=int), np.ones(n, dtype=int),
+        np.full(n, 2), right+np.arange(n)]).ravel()
+    values = np.column_stack([3.+np.arange(n)/10000, 2.+np.arange(n)/10000,
+        1.+np.arange(n)/10000, np.full(n, np.nextafter(0., 1.))]).ravel()
+    graph = sparse.csr_matrix((values, (rows, columns)), shape=(n, n+right))
+    expected = min_weight_full_bipartite_matching(graph, maximize=True)
+    actual = rectangular_sparse_assignment(graph, maximize=True)
+    np.testing.assert_array_equal(actual[1], expected[1])
