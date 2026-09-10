@@ -42,6 +42,12 @@ def main():
     guards=['guard_manifest.json','acceptance/attempts/r02/guard_manifest.json','review-runner/guard_manifest.json',
             'model-reference-runner/guard_manifest.json','research-runner/guard_manifest.json']
     for path in guards:check_guard(read_json(r/path))
+    benchmark=r.parent/'day-20260630-2c7fb65a-r16-20260910T010554Z'
+    performance=read_json(benchmark/'PRESCREEN_RESULT.json')
+    marker=read_json(benchmark/'_SUCCESS');transfer=read_json(benchmark/'TRANSFER_MANIFEST.json')
+    benchmark_hash=file_hash(benchmark/'PRESCREEN_RESULT.json')
+    if marker['manifest_sha256']!=file_hash(benchmark/'TRANSFER_MANIFEST.json') or not any(v['path']=='PRESCREEN_RESULT.json' and v['sha256']==benchmark_hash for v in transfer['files']):raise ValueError('single-day performance seal mismatch')
+    if not all(performance.get(k) is True for k in ('business_complete','correctness_passed','performance_passed','review_ready')) or performance['contract_hash']!=completion['contract_hash'] or performance['full_day_wall_seconds']>30:raise ValueError('single-day performance acceptance missing')
     for row in inventory:
         proof=read_json(r/'acceptance/days'/f"{row['date']}.json")
         artifact=(r/row['artifact_root']).resolve(strict=True)
@@ -63,18 +69,30 @@ def main():
     if projection.exists():shutil.rmtree(projection)
     write_json(r/'acceptance/final_cleanup.json',dict(reference_projection_removed=not projection.exists(),projection_root=str(projection),
         daily_scratch_checked_by='acceptance/days',completed_guards=guards))
-    result=dict(schema_version=1,business_complete=True,correctness_passed=True,research_complete=True,history_authorized=True,
+    result=dict(schema_version=1,business_complete=True,correctness_passed=True,performance_passed=True,review_ready=True,
+        performance_scope='approved_single_complete_day_benchmark',failure_reasons=[],research_complete=True,history_authorized=True,
         dates=completion['dates'],dates_hash=completion['dates_hash'],contract_hash=completion['contract_hash'],
         business_revision=completion['revision'],acceptance_revision=day['audit_revision'],summary_revision=summary['revision'],
         model_reference_revision=models['revision'],research_revision=research['revision'],seal_revision=head,
         days=601,stock_days=day['stocks'],original_factor_columns=72,descriptors_per_direction=106,
         research_report='research/'+manifest['report'],report_bundle_sha256=file_hash(target/'report_bundle.json'),
-        single_day_performance_acceptance='2026-09-10-mechanical-cancel-optimization-review.md; r16 23.971386s',
+        single_day_performance_acceptance=dict(run_root=str(benchmark),result_sha256=benchmark_hash,full_day_wall_seconds=performance['full_day_wall_seconds']),
         full_history_per_day_performance_claim=False,scope='historical diagnostic; no new formal factor or trading deployment',
         sync_to_wenjie='not_requested',sealed_marker='_SUCCESS')
     write_json(r/'PRESCREEN_RESULT.json',result)
+    proof_paths=['acceptance/day_acceptance.json','review/cross_day_verification.json','review/model_numeric_reference.json','review/research_collection.json','acceptance/final_cleanup.json']
+    write_json(r/'correctness.json',dict(passed=True,days=601,stock_days=day['stocks'],reference_comparisons=day['reference_comparisons'],
+        model_transforms=5088,reference_models=480,proofs={v:file_hash(r/v) for v in proof_paths}))
+    write_json(r/'timing.json',dict(single_day_benchmark_seconds=performance['full_day_wall_seconds'],
+        history_recovery_guard_seconds=read_json(r/'guard_manifest.json')['resource_usage']['wall_seconds'],
+        day_audit_seconds=day['seconds'],summary_review_seconds=summary['seconds'],model_reference_seconds=models['seconds'],
+        research_collection_seconds=research['seconds'],sealing_timing='external finalization guard manifest'))
+    evidence=r/'evidence';evidence.mkdir(exist_ok=True)
+    shutil.copyfile(benchmark/'PRESCREEN_RESULT.json',evidence/'single_day_result.json')
     write_json(r/'RUN_SEAL.json',dict(status='sealed',revision=completion['revision'],seal_revision=head,
         result_sha256=file_hash(r/'PRESCREEN_RESULT.json'),final_marker='_SUCCESS',created_at=datetime.now(timezone.utc).isoformat()))
+    files=['PRESCREEN_RESULT.json','correctness.json','timing.json','RUN_SEAL.json',*guards,*proof_paths,'research/report_bundle.json','evidence/single_day_result.json']
+    (evidence/'SHA256SUMS').write_text(''.join(file_hash(r/name)+'  '+name+'\n' for name in files),encoding='utf-8')
     (r/'STATUS').write_text('ACCEPTANCE_COMPLETE\n',encoding='utf-8')
     def progress(stage):
         started=time.monotonic();last=[0.]
