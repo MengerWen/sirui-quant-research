@@ -157,9 +157,10 @@ def run(args):
         "benchmark_parameters": runtime["structural_benchmark_only"], "formal_column_count": len(registry.formal_factor_ids),
         "diagnostic_column_count": len(registry.diagnostic_factor_ids),
         "labels_built": args.build_labels, "performance_limit_seconds": 300., "passed": False,
-        "resources": {name: getattr(args, name) for name in ("extract_workers", "compute_workers",
+        "resources": {**{name: getattr(args, name) for name in ("extract_workers", "compute_workers",
             "compute_queue_depth", "parser_threads", "materialized_day_limit",
             "compute_memory_budget_gib", "compute_memory_bytes_per_input_row")},
+            "publication_workers": effective["scheduler_settings"]["derived_publication_workers"]},
         "f40_reuse_roots": [str(p.resolve()) for p in args.f40_reuse_root],
         "f40_matching_cache": str((args.output_root / "f40_matches").resolve())}
     args.output_root.mkdir(parents=True, exist_ok=True)
@@ -226,6 +227,8 @@ def main(argv=None):
     parser.add_argument("--compute-queue-depth", type=positive_int, default=4)
     parser.add_argument("--parser-threads", type=positive_int, default=2)
     parser.add_argument("--materialized-day-limit", type=positive_int, default=1)
+    parser.add_argument("--publication-workers", type=positive_int,
+        help="Daily bucket publication threads, bounded by the CPU quota; default min(4, compute workers)")
     parser.add_argument("--compute-memory-budget-gib", type=positive_int, default=0,
         help="Optional estimated working-set admission budget; the 100 GiB guard remains authoritative")
     parser.add_argument("--compute-memory-bytes-per-input-row", type=positive_int, default=0,

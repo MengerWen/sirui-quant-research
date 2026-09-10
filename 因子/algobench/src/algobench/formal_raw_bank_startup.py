@@ -26,7 +26,7 @@ def scheduler_arguments(args):
         compute_workers=args.compute_workers, compute_queue_depth=args.compute_queue_depth,
         parser_threads_per_stream=args.parser_threads,
         materialized_day_limit=args.materialized_day_limit, worker_internal_threads=1,
-        **streaming_memory_arguments(args))
+        **raw_bank_settings_overrides(args))
 
 
 def streaming_memory_arguments(args):
@@ -40,7 +40,12 @@ def streaming_memory_arguments(args):
 def raw_bank_settings_factory(args):
     from functools import partial
     from snapshot.scheduler import SchedulerSettings
-    return partial(SchedulerSettings.from_env, **streaming_memory_arguments(args))
+    return partial(SchedulerSettings.from_env, **raw_bank_settings_overrides(args))
+
+
+def raw_bank_settings_overrides(args):
+    return dict(**streaming_memory_arguments(args),
+        derived_publication_workers=getattr(args, "publication_workers", None))
 
 
 def python_runtime_identity(manifest=None):
@@ -119,7 +124,7 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
             "dates": dates, "list_sha256": list_identity(dates), "accepted_l1_equal": True},
         "selected_dates": {"dates": selected, "list_sha256": list_identity(selected)},
         "day_manifest_retention": "verified_disk_reference",
-        "day_bucket_publication": {"workers": min(4, settings.compute_workers),
+        "day_bucket_publication": {"workers": settings.derived_publication_workers,
             "staging_root": "effective_derived_scratch_root", "readback_sha256": True},
         "cli_resources": scheduler_arguments(args), "scheduler_settings": asdict(settings),
         "compute_process": {"start_method": "forkserver" if sys.platform == "linux" else "platform_default",

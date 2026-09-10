@@ -146,3 +146,20 @@ def test_dictionary_string_normalization_preserves_original_frame_hash(monkeypat
     actual = exactness.frame_exactness_identity(frame)
     monkeypatch.setattr(exactness, "_hashable_series", lambda series: series.map(exactness._canonical_cell))
     assert actual == exactness.frame_exactness_identity(frame)
+
+
+def test_builtin_fast_paths_preserve_subclasses_and_numpy_scalar_tokens():
+    from algobench.formal_exactness import _canonical_cell, _canonical_value
+    class Integer(int):
+        pass
+    class Real(float):
+        pass
+    class Sequence(list):
+        pass
+    values = [Integer(3), Real(-0.), Sequence([np.int64(1), np.float32(.1)]),
+        True, False, np.bool_(True), np.uint64(2**64-1), float('nan'), float('-inf'),
+        {"int": 4, "float": .1, "items":[1, 2, None], "quoted":'"中文\\\n'},
+        {1: "numeric key", "1": "string key"}, "long"*2000]
+    for value in values:
+        assert _canonical_cell(value) == json.dumps(_canonical_value(value),
+            ensure_ascii=False, sort_keys=True, separators=(",", ":"))

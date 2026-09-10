@@ -544,6 +544,18 @@ def test_streaming_memory_admission_reserves_capacity_for_waiting_heavy_stock():
     assert len(result.consume.records) == 5
 
 
+def test_publication_workers_resolve_defaults_and_respect_resource_quota():
+    defaults = SchedulerSettings(quota=ResourceQuota(cpu_cores=4, memory_gib=64), compute_workers=2)
+    assert defaults.derived_publication_workers == 2
+    explicit = SchedulerSettings(quota=ResourceQuota(cpu_cores=16, memory_gib=64), compute_workers=2,
+        derived_publication_workers=8)
+    assert explicit.derived_publication_workers == 8
+    for cores, workers in ((4, 8), (32, 17)):
+        with pytest.raises(ValueError, match="publication workers exceed"):
+            SchedulerSettings(quota=ResourceQuota(cpu_cores=cores, memory_gib=64), compute_workers=2,
+                derived_publication_workers=workers)
+
+
 def test_heavy_codes_are_submitted_first_but_results_remain_code_sorted() -> None:
     plan = QueryPlan.create(
         "2024-01-02",

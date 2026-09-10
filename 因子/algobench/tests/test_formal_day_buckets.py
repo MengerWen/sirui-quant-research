@@ -43,7 +43,8 @@ from algobench.paths import (
 DAY = "2024-01-02"
 
 
-def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(short_tmp_path):
+@pytest.mark.parametrize("publication_workers", [4, 8, 16])
+def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(short_tmp_path, publication_workers):
     from test_formal_f63_scale_audit import example as scale_example
     scale_frame, scale_audit = scale_example("U")
     from test_formal_response_audit import example as response_example
@@ -91,7 +92,7 @@ def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(
         second.extend(write_raw_bank_audit_fragments(scratch, run_id="second-run", date=DAY,
             code=code, tables=tables, metadata=metadata))
     merge_day_fragments(second, output_root=second_root, scratch_root=scratch, date=DAY,
-        bucket_count=1, window_token="win_0930_0935", publication_workers=4)
+        bucket_count=1, window_token="win_0930_0935", publication_workers=publication_workers)
     identities = []
     for output in (root, second_root):
         components = resolve_artifact_components(formal_day_bucket_root(output, DAY, window_token="win_0930_0935"),

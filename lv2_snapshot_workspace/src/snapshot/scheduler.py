@@ -105,6 +105,7 @@ class SchedulerSettings:
     streaming_priority_lookahead: int = 1
     streaming_memory_budget_bytes: int = 0
     streaming_memory_bytes_per_input_row: int = 0
+    derived_publication_workers: int | None = None
 
     def __post_init__(self) -> None:
         extract_workers = _positive_int(self.extract_workers, "extract_workers")
@@ -189,6 +190,11 @@ class SchedulerSettings:
             raise ValueError("streaming memory budget and row estimate must be set together")
         if budget > self.quota.memory_gib * 0.8 * 1024**3:
             raise ValueError("streaming compute budget exceeds 80% of the memory quota")
+        publication_workers = (min(4, compute_workers) if self.derived_publication_workers is None
+            else _positive_int(self.derived_publication_workers, "derived_publication_workers"))
+        if publication_workers > min(16, self.quota.cpu_cores):
+            raise ValueError("derived publication workers exceed the CPU quota or hard limit 16")
+        object.__setattr__(self, "derived_publication_workers", publication_workers)
 
         object.__setattr__(self, "extract_workers", extract_workers)
         object.__setattr__(self, "parser_threads_per_stream", parser_threads)
@@ -228,6 +234,7 @@ class SchedulerSettings:
         streaming_priority_lookahead: int = 1,
         streaming_memory_budget_bytes: int = 0,
         streaming_memory_bytes_per_input_row: int = 0,
+        derived_publication_workers: int | None = None,
         environ: Mapping[str, str] | None = None,
     ) -> "SchedulerSettings":
         return cls(
@@ -246,6 +253,7 @@ class SchedulerSettings:
             streaming_priority_lookahead=streaming_priority_lookahead,
             streaming_memory_budget_bytes=streaming_memory_budget_bytes,
             streaming_memory_bytes_per_input_row=streaming_memory_bytes_per_input_row,
+            derived_publication_workers=derived_publication_workers,
         )
 
 

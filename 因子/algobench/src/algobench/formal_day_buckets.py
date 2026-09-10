@@ -157,8 +157,8 @@ def merge_day_fragments(
     if count <= 0:
         raise ValueError("bucket_count must be positive")
     workers = int(publication_workers)
-    if workers < 1 or workers > 4:
-        raise ValueError("publication_workers must be between one and four")
+    if workers < 1 or workers > 16:
+        raise ValueError("publication_workers must be between one and sixteen")
     scratch = validate_derived_scratch_root(
         scratch_root, output_root=output_root
     )
