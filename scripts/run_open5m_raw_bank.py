@@ -24,7 +24,7 @@ from algobench.formal_structural_binding import validate_runtime_parameters
 from algobench.ml.artifacts import atomic_write_json
 from algobench.formal_f40_execution import F40Execution, f40_execution
 from algobench.formal_f40_cache import index_matching_cache, validate_matching_references
-from algobench.formal_raw_bank_startup import startup_record
+from algobench.formal_raw_bank_startup import startup_record, raw_bank_scheduler_factory
 
 
 def positive_int(value):
@@ -70,6 +70,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
             reference_root=str((args.output_root / "f40_references").resolve()), cache_index_path=str(index))
         with f40_execution(resources):
             return run_formal_windows(cfg or load_config(args.config), evaluation_config=specs,
+                scheduler_factory=raw_bank_scheduler_factory(),
                 evaluation_ids=["intraday_open5m_vwap0944_0945_v1"], start=dates[0], end=dates[-1], dates=dates,
                 workers=args.extract_workers, compute_workers=args.compute_workers,
                 compute_queue_depth=args.compute_queue_depth, parser_threads_per_stream=args.parser_threads,

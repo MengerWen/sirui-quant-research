@@ -127,17 +127,17 @@ def response_winner_summary(frame, theta_wall_seconds, theta_events):
     replacement = frame.loc[frame.action_kind.eq("replace")]
     summary["quantity_gate_unverifiable"] = int((~np.isfinite(replacement[[
         "residual_log_quantity_distance", "symmetric_quantity_distance"]].to_numpy()).all(axis=1)).sum())
-    verify_response_winners(frame, summary)
+    verify_response_winners(frame, summary, verify_identity=False)
     return summary
 
 
-def verify_response_winners(frame, summary):
+def verify_response_winners(frame, summary, *, verify_identity=True):
     from .formal_response_templates import RESPONSE_HARD_GATE_SECONDS, RESPONSE_TEMPLATE_SPECS, RESPONSE_REGISTRY_HASH
     from .formal_exactness import frame_exactness_identity
     frame = frame.drop(columns=["date", "code"], errors="ignore").reset_index(drop=True)
     if len(frame) != summary["order_count"] or frame.duplicated(["factor_id", "response_order_id"]).any():
         raise ValueError("response winner coverage is not one row per positive order score")
-    if frame_exactness_identity(frame) != summary["identity"]:
+    if verify_identity and frame_exactness_identity(frame) != summary["identity"]:
         raise ValueError("response winning-event evidence identity differs")
     if frame.empty:
         return

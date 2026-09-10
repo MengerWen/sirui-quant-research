@@ -11,6 +11,14 @@ from algobench.formal_exactness import (
 )
 
 
+@pytest.mark.parametrize("value", [[], (), np.array([], dtype=np.int64), np.empty((2, 0)),
+    np.array([], dtype=object), np.array([], dtype="datetime64[ns]"), [1], np.array([1])])
+def test_cached_empty_evidence_preserves_canonical_type_shape_and_dtype(value):
+    from algobench.formal_exactness import _canonical_cell, _canonical_value
+    expected = json.dumps(_canonical_value(value), ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    assert _canonical_cell(value) == expected
+
+
 def test_frame_exactness_identity_is_stable_and_detects_value_null_changes():
     first = pd.DataFrame(
         {

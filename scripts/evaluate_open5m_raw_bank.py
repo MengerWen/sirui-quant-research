@@ -19,6 +19,7 @@ import pyarrow.parquet as pq
 import yaml
 from algobench.formal_raw_bank_evaluation import evaluate_factor, mean_uncertainty
 from algobench.formal_raw_bank_diagnostics import diagnostic_tables
+from algobench.formal_style_evaluation import STYLE_PROTOCOL, PREV_STYLE_COLUMNS, load_style_controls, daily_style_ics
 from algobench.formal_preregister_loader import load_count_proxy_registry
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
 from algobench.formal_raw_bank_startup import file_identity
@@ -75,7 +76,8 @@ def load_accepted_panel(source):
         label_entry = labels_by_day[day]
         if file_identity(label_entry["path"])["file_sha256"] != label_entry["file_sha256"]:
             raise ValueError("label shard changed after acceptance")
-        labels = pq.read_table(label_entry["path"], columns=["date", "code", registry.return_column]).to_pandas()
+        labels = pq.read_table(label_entry["path"], columns=["date", "code", registry.return_column,
+            "price_d1_0935_last_raw"]).to_pandas()
         for table in (factor, labels):
             table["date"] = table["date"].astype(str)
             table["code"] = table["code"].astype(str).str.zfill(6)
@@ -198,10 +200,14 @@ def run(args):
     root = args.output_root.resolve()
     root.mkdir(parents=True, exist_ok=True)
     panel, registry, metadata, label, accepted, effective = load_accepted_panel(args.panel_root)
-    identity = dict(schema_version="open5m-raw-bank-evaluation-v1", source_acceptance=file_identity(args.panel_root/"FACTOR_BANK_RESULT.json"),
+    controls = load_style_controls(args.style_bars, args.style_flow, accepted["dates"])
+    panel = panel.merge(controls, on=["date", "code"], how="left", validate="one_to_one")
+    identity = dict(schema_version="open5m-raw-bank-evaluation-v2", source_acceptance=file_identity(args.panel_root/"FACTOR_BANK_RESULT.json"),
         registry=file_identity(REGISTRY), window_config=file_identity(WINDOWS),
         evaluation_code=file_identity(Path(__file__)), statistics_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_raw_bank_evaluation.py"),
         diagnostics_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_raw_bank_diagnostics.py"),
+        style_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_style_evaluation.py"),
+        style_bars=file_identity(args.style_bars), style_flow=file_identity(args.style_flow), style_protocol=STYLE_PROTOCOL,
         runtime=effective["runtime"], dates=accepted["dates"], metadata=metadata,
         group_counts=[10,40], excess_universe="same finite factor/return daily cross-section",
         nw_lag=label.nw_lags[registry.return_column])
@@ -228,8 +234,13 @@ def run(args):
         else:
             frame = panel[["date", "code", factor_id, registry.return_column]].rename(columns={factor_id:"value",registry.return_column:"return"})
             tables = evaluate_factor(frame, domain=item["domain"], nw_lag=identity["nw_lag"])
-            ic_summary = [dict(factor_id=factor_id, statistic=name,
-                **mean_uncertainty(tables["daily_ic"][name], nw_lag=identity["nw_lag"])) for name in ("rank_ic", "pearson_ic")]
+            style_frame = panel[["date", "code", factor_id, registry.return_column, "price_d1_0935_last_raw",
+                "window_order_messages", *PREV_STYLE_COLUMNS]].rename(columns={factor_id:"value", registry.return_column:"return"})
+            tables["style_neutral_daily_ic"], tables["style_control_coverage"] = daily_style_ics(style_frame)
+            ic_summary = [dict(factor_id=factor_id, statistic=name, variant=variant,
+                **mean_uncertainty(tables[table][name], nw_lag=identity["nw_lag"]))
+                for variant, table in (("raw", "daily_ic"), ("style_neutral", "style_neutral_daily_ic"))
+                for name in ("rank_ic", "pearson_ic")]
             for row in ic_summary:
                 std = row["standard_error"] * np.sqrt(row["effective_date_count"])
                 row["icir_raw"] = row["mean"] / std if std > 0 else np.nan
@@ -266,6 +277,8 @@ if __name__ == "__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--panel-root",type=Path,required=True)
     parser.add_argument("--output-root",type=Path,required=True)
+    parser.add_argument("--style-bars",type=Path,required=True,help="Company daily-bar/share cache including the preceding trading day")
+    parser.add_argument("--style-flow",type=Path,required=True,help="Company Open5m raw order-message counts covering the 601 formal dates")
     parser.add_argument("--local-temp-root",type=Path,default=Path.home()/".cache/sirui-f40")
     parser.add_argument("--resume",action="store_true")
     print(json.dumps(run(parser.parse_args()),ensure_ascii=False))

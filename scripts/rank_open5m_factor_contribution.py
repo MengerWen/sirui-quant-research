@@ -44,6 +44,10 @@ if _ALGOBENCH_SRC not in sys.path:
 
 from algobench.formal_preregister_loader import load_count_proxy_registry  # noqa: E402
 
+from algobench.formal_style_evaluation import (
+    STYLE_COLUMNS, PREV_STYLE_COLUMNS, _uniform_rank, _standardise, _residualise, _prepare_style,
+)
+
 REGISTRY_PATH = REPO_ROOT / "PLAN" / "factor_preregister_intraday_open5m_count_proxy_v2.yaml"
 LABEL_COLUMN = "ret_intraday_vwap_0944_0945_from_d1_0935_last"
 ANCHOR_PRICE_COLUMN = "price_d1_0935_last_raw"
@@ -52,56 +56,14 @@ MIN_NAMES = 30
 DEV_END = "2026-03-31"
 Q2_START = "2026-04-01"
 Q2_END = "2026-06-30"
-STYLE_COLUMNS = (
-    "log_price_anchor",
-    "log_amount_prev",
-    "turnover_prev",
-    "log_cap_prev",
-    "log_num_trades_prev",
-    "log_ordinary_flow",
-    "chinext",
-)
+
 GREEDY_STEPS = 20
 CV_BLOCKS = 6
-PREV_STYLE_COLUMNS = (
-    "log_amount_prev",
-    "turnover_prev",
-    "log_cap_prev",
-    "log_num_trades_prev",
-)
 
 
 # --------------------------------------------------------------------------
 # per-day kernel
 # --------------------------------------------------------------------------
-
-
-def _uniform_rank(matrix: np.ndarray) -> np.ndarray:
-    """Column-wise cross-sectional rank mapped to (0, 1); NaN preserved."""
-
-    frame = pd.DataFrame(np.where(np.isfinite(matrix), matrix, np.nan))
-    ranks = frame.rank(axis=0, method="average", na_option="keep").to_numpy(np.float64)
-    counts = np.isfinite(ranks).sum(axis=0).astype(np.float64)
-    counts[counts < 2] = np.nan
-    return (ranks - 0.5) / counts
-
-
-def _standardise(matrix: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    centred = matrix - matrix.mean(axis=0, keepdims=True)
-    scale = np.sqrt((centred**2).mean(axis=0))
-    ok = scale > 1e-12
-    scaled = np.zeros_like(centred)
-    scaled[:, ok] = centred[:, ok] / scale[ok]
-    return scaled, ok
-
-
-def _residualise(target: np.ndarray, design: np.ndarray) -> np.ndarray:
-    """OLS residual of ``target`` columns on centred ``design`` (no intercept)."""
-
-    if design.shape[1] == 0:
-        return target
-    coef, *_ = np.linalg.lstsq(design, target, rcond=None)
-    return target - design @ coef
 
 
 def _day_payload(job):
@@ -349,30 +311,6 @@ def _dated_shards(root: Path) -> dict[str, Path]:
     for path in root.glob("date=*.parquet"):
         found[path.name[len("date=") : -len(".parquet")]] = path
     return dict(sorted(found.items()))
-
-
-def _prepare_style(bars_path: Path) -> dict[str, pd.DataFrame]:
-    raw = pd.read_parquet(bars_path)
-    bars = raw.copy()
-    bars["code"] = bars["order_book_id"].astype(str).str.slice(0, 6).str.zfill(6)
-    bars["date"] = bars["date"].astype(str)
-    for column in ("close", "total_turnover", "volume", "num_trades", "circulation_a"):
-        bars[column] = pd.to_numeric(bars[column], errors="coerce")
-    positive = lambda value: value.where(value.gt(0))
-    bars["log_amount"] = np.log1p(bars["total_turnover"].clip(lower=0))
-    bars["log_num_trades"] = np.log1p(bars["num_trades"].clip(lower=0))
-    bars["turnover"] = bars["volume"] / positive(bars["circulation_a"])
-    bars["log_cap"] = np.log(positive(bars["close"] * bars["circulation_a"]))
-    bars = bars.sort_values(["code", "date"], kind="mergesort").reset_index(drop=True)
-    shifted = bars.groupby("code", sort=False)[
-        ["log_amount", "turnover", "log_cap", "log_num_trades"]
-    ].shift(1)
-    shifted.columns = list(PREV_STYLE_COLUMNS)
-    prev = pd.concat([bars[["code", "date"]], shifted], axis=1)
-    return {
-        day: frame.drop(columns=["date"]).reset_index(drop=True)
-        for day, frame in prev.groupby("date", sort=False)
-    }
 
 
 def _period_masks(dates: np.ndarray) -> dict[str, np.ndarray]:

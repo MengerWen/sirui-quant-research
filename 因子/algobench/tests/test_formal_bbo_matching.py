@@ -199,3 +199,7 @@ def test_compact_preserves_full_sort_winners_ties_and_all_column_dtypes():
             ascending=[False, True, True, True, True, True, True], kind="stable").drop_duplicates(
                 ["side", "event_id", "replacement_order_id"]).reset_index(drop=True)
         pd.testing.assert_frame_equal(BboResponseCollector._compact(source), expected, check_exact=True)
+        chunks = [BboResponseCollector._compact(source.iloc[positions], ordered=False)
+            for positions in np.array_split(np.arange(len(source)), 7)]
+        combined = BboResponseCollector._compact(pd.concat(chunks, ignore_index=True))
+        pd.testing.assert_frame_equal(combined, expected, check_exact=True)

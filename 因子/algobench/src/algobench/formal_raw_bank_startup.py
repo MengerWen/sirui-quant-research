@@ -4,6 +4,7 @@ from dataclasses import asdict
 import hashlib
 import json
 from pathlib import Path
+import sys
 
 from .formal_reference import load_formal_dates
 from .ml.artifacts import sha256_file
@@ -31,6 +32,19 @@ def resolve_scheduler_settings(cfg, args):
     ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
     from snapshot.scheduler import SchedulerSettings
     return SchedulerSettings.from_env(**scheduler_arguments(args))
+
+
+def raw_bank_scheduler_factory():
+    """Use the existing scheduler with Linux forkserver kernel inheritance."""
+    from snapshot.scheduler import DailyScheduler
+    if sys.platform != "linux":
+        return DailyScheduler
+    import multiprocessing
+    from concurrent.futures import ProcessPoolExecutor
+    from functools import partial
+    multiprocessing.set_forkserver_preload(["algobench.formal_raw_bank_worker_startup"])
+    return partial(DailyScheduler, compute_executor_factory=partial(
+        ProcessPoolExecutor, mp_context=multiprocessing.get_context("forkserver")))
 
 
 def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_path):
@@ -78,6 +92,9 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
         "selected_dates": {"dates": selected, "list_sha256": list_identity(selected)},
         "day_manifest_retention": "full" if len(selected) == 1 else "verified_disk_reference",
         "cli_resources": scheduler_arguments(args), "scheduler_settings": asdict(settings),
+        "compute_process": {"start_method": "forkserver" if sys.platform == "linux" else "platform_default",
+            "preload_modules": ["algobench.formal_raw_bank_worker_startup"] if sys.platform == "linux" else [],
+            "preparation_timing": "inside business guard wall time"},
         "f40_local_temp_root": str(args.local_temp_root.resolve()),
         "local_derived_scratch": getattr(args, "local_derived_scratch", False),
         "effective_derived_scratch_root": None if getattr(args, "local_derived_scratch", False) else str(args.scratch_root.resolve()),

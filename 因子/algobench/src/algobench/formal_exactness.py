@@ -95,6 +95,10 @@ def _hashable_series(series: pd.Series) -> pd.Series:
 def _canonical_cell(value: object) -> str:
     if type(value) is str and len(value) <= 4096:
         return _canonical_string(value)
+    if isinstance(value, (list, tuple)) and not value:
+        return _canonical_empty_sequence()
+    if isinstance(value, np.ndarray) and value.size == 0:
+        return _canonical_empty_array(str(value.dtype), tuple(value.shape))
     return json.dumps(
         _canonical_value(value),
         ensure_ascii=False,
@@ -107,6 +111,18 @@ def _canonical_cell(value: object) -> str:
 def _canonical_string(value: str) -> str:
     return json.dumps({"kind": "str", "value": value}, ensure_ascii=False,
         sort_keys=True, separators=(",", ":"))
+
+
+@lru_cache(maxsize=1)
+def _canonical_empty_sequence() -> str:
+    return json.dumps({"kind": "sequence", "value": []}, ensure_ascii=False,
+        sort_keys=True, separators=(",", ":"))
+
+
+@lru_cache(maxsize=32)
+def _canonical_empty_array(dtype, shape) -> str:
+    return json.dumps({"kind": "array", "dtype": dtype, "shape": list(shape), "value": []},
+        ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
 def _canonical_value(value: object) -> object:

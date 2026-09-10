@@ -288,7 +288,7 @@ class BboResponseCollector:
                 "cancel_order_id": old_id[src], "replacement_order_id": new_id[src],
                 "replacement_submit_ts": new_ts[edge], "replacement_submit_seq": new_seq[edge], "edge_score": response}))
         if pieces:
-            self._append_edges(self._compact(pd.concat(pieces, ignore_index=True)))
+            self._append_edges(self._compact(pd.concat(pieces, ignore_index=True), ordered=False))
         if self._owns_inputs:
             self.inputs.clear_batch()
         self.elapsed += time.perf_counter() - started
@@ -328,7 +328,7 @@ class BboResponseCollector:
         """Merge equal-generation runs so old edges are not sorted every batch."""
         level = 0
         while level < len(self._edge_runs) and self._edge_runs[level] is not None:
-            run = self._compact(pd.concat([self._edge_runs[level], run], ignore_index=True))
+            run = self._compact(pd.concat([self._edge_runs[level], run], ignore_index=True), ordered=False)
             self._edge_runs[level] = None
             level += 1
         if level == len(self._edge_runs):
@@ -337,7 +337,7 @@ class BboResponseCollector:
             self._edge_runs[level] = run
 
     @staticmethod
-    def _compact(frame):
+    def _compact(frame, *, ordered=True):
         if frame.empty:
             return frame.reset_index(drop=True)
         side = frame["side"].to_numpy()
@@ -354,7 +354,8 @@ class BboResponseCollector:
         # ties retain their first source row; only the winners need sorting.
         winners = _edge_winner_positions(side_code, event, replacement, -priority[-1],
             priority[-2], priority[-3], priority[-4], priority[-5], priority[-6])
-        winners = winners[np.lexsort((winners, *(values[winners] for values in priority)))]
+        if ordered:
+            winners = winners[np.lexsort((winners, *(values[winners] for values in priority)))]
         return frame.iloc[winners].reset_index(drop=True)
 
     def finish(self):
