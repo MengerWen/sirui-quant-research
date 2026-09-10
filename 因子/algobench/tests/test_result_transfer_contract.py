@@ -144,3 +144,37 @@ def test_transfer_accepts_nested_ascii_run_path() -> None:
         transfer._validate_relative_run("project/2026-09-04-run_01").as_posix()
         == "project/2026-09-04-run_01"
     )
+
+
+@pytest.mark.parametrize('workers',[1,4])
+def test_bounded_hashing_matches_exact_inventory(tmp_path,workers):
+    source=tmp_path/'source';source.mkdir()
+    for i in range(40):(source/f'{i:02}.bin').write_bytes(bytes([i])*100)
+    progress=[]
+    published=contract.publish(source,producer='test',producer_host='host',git_revision='a'*40,
+        hash_workers=workers,progress=lambda *row:progress.append(row))
+    result=contract.verify(source,hash_workers=workers)
+    assert result['manifest_sha256']==published['manifest_sha256']
+    assert progress[-1]==(40,40,4000,4000)
+    (source/'00.bin').write_bytes(b'x'*100)
+    with pytest.raises(contract.ContractError,match='SHA-256 mismatch'):contract.verify(source,hash_workers=workers)
+
+
+def test_parallel_publication_rejects_file_change_during_hash(tmp_path,monkeypatch):
+    source=tmp_path/'source';source.mkdir();(source/'payload').write_bytes(b'original')
+    original=contract._sha256_file
+    def changing(path):
+        digest=original(path);path.write_bytes(b'changed content');return digest
+    monkeypatch.setattr(contract,'_sha256_file',changing)
+    with pytest.raises(contract.ContractError,match='changed while hashing'):
+        contract.publish(source,producer='test',producer_host='host',git_revision='a'*40,hash_workers=4)
+    assert not (source/'_SUCCESS').exists()
+
+
+def test_parallel_verification_rechecks_final_inventory(tmp_path):
+    source=_published_run(tmp_path)
+    def progress(files,total,*unused):
+        if files==total:(source/'added').write_bytes(b'extra')
+    with pytest.raises(contract.ContractError,match='changed while verifying'):
+        contract.verify(source,hash_workers=4,progress=progress,write_marker=True)
+    assert not (source/'_IMPORT_VERIFIED').exists()

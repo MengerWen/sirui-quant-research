@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -11,7 +12,7 @@ import os
 from pathlib import Path, PurePosixPath
 import stat
 import sys
-from typing import Any, Sequence
+from typing import Any, Callable, Sequence
 
 
 SCHEMA_VERSION = 1
@@ -129,6 +130,33 @@ def _validate_identity(value: str, field: str) -> str:
     return stripped
 
 
+def _parallel_hashes(root, files, signatures, workers, progress):
+    """Bound both readers and queued files; validate each file against the scan."""
+    if not 1 <= workers <= 32:
+        raise ContractError('hash_workers must be between 1 and 32')
+    def one(item):
+        path = root / item['path']
+        try:
+            digest = _sha256_file(path)
+            after = path.stat(follow_symlinks=False)
+        except OSError as exc:
+            raise ContractError(f"cannot hash {item['path']!r}: {exc}") from exc
+        if not stat.S_ISREG(after.st_mode) or (after.st_size, after.st_mtime_ns) != signatures[item['path']]:
+            raise ContractError(f"file changed while hashing: {item['path']!r}")
+        return item['path'], digest, item['bytes']
+    total_bytes = sum(item['bytes'] for item in files)
+    hashes = {}; completed_bytes = 0
+    if progress: progress(0, len(files), 0, total_bytes)
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for start in range(0, len(files), workers * 8):
+            futures = [pool.submit(one, item) for item in files[start:start + workers * 8]]
+            for future in as_completed(futures):
+                path, digest, size = future.result()
+                hashes[path] = digest; completed_bytes += size
+                if progress: progress(len(hashes), len(files), completed_bytes, total_bytes)
+    return hashes
+
+
 def publish(
     run_root: Path,
     *,
@@ -136,6 +164,8 @@ def publish(
     producer_host: str,
     git_revision: str,
     run_id: str | None = None,
+    hash_workers: int = 1,
+    progress: Callable[[int, int, int, int], None] | None = None,
 ) -> dict[str, Any]:
     root = run_root.resolve(strict=True)
     if not root.is_dir():
@@ -146,7 +176,12 @@ def publish(
         raise ContractError(f"source contains reserved marker {TARGET_MARKER_NAME}")
 
     effective_run_id = _validate_identity(run_id or root.name, "run_id")
-    directories, files, signatures = _scan_tree(root, calculate_hashes=True)
+    if not 1 <= hash_workers <= 32:
+        raise ContractError('hash_workers must be between 1 and 32')
+    directories, files, signatures = _scan_tree(root, calculate_hashes=hash_workers == 1 and progress is None)
+    if hash_workers != 1 or progress is not None:
+        hashes = _parallel_hashes(root, files, signatures, hash_workers, progress)
+        for item in files: item['sha256'] = hashes[item['path']]
     manifest = {
         "schema_version": SCHEMA_VERSION,
         "run_id": effective_run_id,
@@ -263,6 +298,8 @@ def verify(
     expected_revision: str | None = None,
     expected_run_id: str | None = None,
     write_marker: bool = False,
+    hash_workers: int = 1,
+    progress: Callable[[int, int, int, int], None] | None = None,
 ) -> dict[str, Any]:
     root = run_root.resolve(strict=True)
     if not root.is_dir():
@@ -296,7 +333,7 @@ def verify(
             )
 
     expected_directories, expected_files = _manifest_inventory(manifest)
-    actual_directories, actual_file_items, _ = _scan_tree(
+    actual_directories, actual_file_items, signatures = _scan_tree(
         root, calculate_hashes=False
     )
     actual_files = {item["path"]: item for item in actual_file_items}
@@ -313,8 +350,13 @@ def verify(
         actual = actual_files[relative]
         if actual["bytes"] != expected["bytes"]:
             raise ContractError(f"size mismatch: {relative!r}")
-        if _sha256_file(root / Path(relative)) != expected["sha256"]:
+    hashes = _parallel_hashes(root, actual_file_items, signatures, hash_workers, progress)
+    for relative, expected in expected_files.items():
+        if hashes[relative] != expected["sha256"]:
             raise ContractError(f"SHA-256 mismatch: {relative!r}")
+    final_directories, final_files, final_signatures = _scan_tree(root, calculate_hashes=False)
+    if final_directories != actual_directories or [v['path'] for v in final_files] != list(actual_files) or final_signatures != signatures:
+        raise ContractError('file tree or metadata changed while verifying')
 
     result = {
         "status": "verified",

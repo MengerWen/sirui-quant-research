@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import socket
 import subprocess
+import time
 from run_cancel_phase_prescreen import ROOT,read_json,write_json,file_hash
 from verify_cancel_phase_prescreen import check_guard
 from result_transfer_contract import publish,verify
@@ -28,6 +29,7 @@ def main():
     p.add_argument('--run-root',type=Path,required=True);p.add_argument('--hot',type=Path,required=True)
     p.add_argument('--bundle',type=Path,required=True);p.add_argument('--expected-revision',required=True)
     p.add_argument('--receipt',type=Path,required=True);p.add_argument('--formal-link',type=Path,required=True)
+    p.add_argument('--hash-workers',type=int,default=4)
     a=p.parse_args();r=a.run_root.resolve(strict=True)
     if a.receipt.resolve().is_relative_to(r) or a.hot.resolve().is_relative_to(r):raise ValueError('sealing telemetry must be outside immutable result')
     if (r/'_SUCCESS').exists():raise ValueError('result already sealed')
@@ -74,11 +76,21 @@ def main():
     write_json(r/'RUN_SEAL.json',dict(status='sealed',revision=completion['revision'],seal_revision=head,
         result_sha256=file_hash(r/'PRESCREEN_RESULT.json'),final_marker='_SUCCESS',created_at=datetime.now(timezone.utc).isoformat()))
     (r/'STATUS').write_text('ACCEPTANCE_COMPLETE\n',encoding='utf-8')
+    def progress(stage):
+        started=time.monotonic();last=[0.]
+        def update(files,total,completed_bytes,total_bytes):
+            now=time.monotonic()
+            if now-last[0]>=10 or files in (0,total):
+                write_json(a.hot/'progress.json',dict(stage=stage,files=files,total_files=total,bytes=completed_bytes,total_bytes=total_bytes,
+                    hash_workers=a.hash_workers,hash_seconds=now-started));last[0]=now
+        return update
     write_json(a.hot/'progress.json',dict(stage='publish_full_inventory'))
-    publication=publish(r,producer='mechanical-cancel-prescreen-history',producer_host=socket.gethostname(),git_revision=completion['revision'],run_id=r.name)
+    publication=publish(r,producer='mechanical-cancel-prescreen-history',producer_host=socket.gethostname(),git_revision=completion['revision'],run_id=r.name,
+        hash_workers=a.hash_workers,progress=progress('publish_full_inventory'))
     write_json(a.receipt,dict(stage='published_pending_readback',publication=publication))
     write_json(a.hot/'progress.json',dict(stage='verify_full_inventory'))
-    verification=verify(r,expected_producer='mechanical-cancel-prescreen-history',expected_host=socket.gethostname(),expected_revision=completion['revision'],expected_run_id=r.name)
+    verification=verify(r,expected_producer='mechanical-cancel-prescreen-history',expected_host=socket.gethostname(),expected_revision=completion['revision'],expected_run_id=r.name,
+        hash_workers=a.hash_workers,progress=progress('verify_full_inventory'))
     link=a.formal_link
     if link.exists() or link.is_symlink():
         if not link.is_symlink() or link.resolve()!=r:raise ValueError('formal link already targets another result')
