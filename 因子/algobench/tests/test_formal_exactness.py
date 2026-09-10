@@ -80,6 +80,23 @@ def test_repeated_string_encoding_preserves_v1_identity(monkeypatch):
     assert exactness._canonical_string.cache_info().currsize <= 1024
 
 
+@pytest.mark.parametrize("dtype", ["float16", "float32", "float64", ">f8"])
+def test_depth_array_cache_preserves_v1_float_bits_and_mutable_snapshots(dtype, monkeypatch):
+    from algobench import formal_exactness as exactness
+    values = np.array([0., -0., np.nan, np.inf, -np.inf, 1., -3.5, .01, 99., 2.], dtype=dtype)
+    arrays = [values.copy(), values.reshape(2, 5), values[::-1], values[::2],
+        np.array(np.nextafter(np.float64(0), np.float64(1)), dtype=dtype)]
+    frame = pd.DataFrame({"depth": arrays * 20})
+    actual = exactness.frame_exactness_identity(frame)
+    with monkeypatch.context() as context:
+        context.setattr(exactness, "_canonical_cell", lambda value: json.dumps(
+            exactness._canonical_value(value), ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+        assert exactness.frame_exactness_identity(frame) == actual
+    arrays[0][0] = 7.
+    assert exactness.frame_exactness_identity(frame) != actual
+    assert exactness._canonical_small_numeric_array.cache_info().currsize <= 32768
+
+
 @pytest.mark.parametrize("dtype", [object, "string", "str"])
 @pytest.mark.parametrize("values", [["B", "S", "B", "中文"],
     ["B", None, "S", pd.NA], ["B", None, pd.NA, float("nan"), "S"],
