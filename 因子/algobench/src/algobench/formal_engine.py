@@ -2633,6 +2633,7 @@ class FormalFactorEngine:
         }
         telemetry: list[FactorTelemetry] = []
         proxy_scores: dict[str, np.ndarray] = {}
+        fast_cancel_raw_scores: dict[str, np.ndarray] = {}
         proxy_observable: dict[str, np.ndarray] = {}
         proxy_bank_telemetry: dict[str, object] = {}
         audit_tables: dict[str, pd.DataFrame] = {}
@@ -2875,6 +2876,8 @@ class FormalFactorEngine:
                 )
                 proxy_score.setflags(write=False)
                 proxy_scores[alias] = proxy_score
+                if self.raw_bank and alias in ("f04_fastcancel_1s_c", "f04_fastcancel_3s_c"):
+                    fast_cancel_raw_scores[alias] = score_by_order
                 proxy_observable_value = np.asarray(available, dtype=bool)
                 proxy_observable_value.setflags(write=False)
                 proxy_observable[alias] = proxy_observable_value
@@ -3178,6 +3181,9 @@ class FormalFactorEngine:
                 ),
             }
             if self.raw_bank:
+                from .formal_scale_invariants import fast_cancel_scale_invariant
+                proxy_bank_telemetry["fast_cancel_scale_invariant"] = fast_cancel_scale_invariant(
+                    fast_cancel_raw_scores, proxy_observable, aggregation_context)
                 audit_tables["raw_consensus_orders"] = pd.DataFrame(proxy_result.order_audit)
                 from .formal_f63_scale_audit import build_scale_audit
                 f63_specification = next(record for record in self.catalog._document["count_proxy_registry"]["contexts"]

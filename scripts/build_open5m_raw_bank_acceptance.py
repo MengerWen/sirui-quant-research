@@ -43,7 +43,7 @@ def guard_acceptance(result, guard):
         memory_headroom_bytes=100*1024**3-peak if peak is not None else None)
 
 
-def panel_invariants(frame):
+def panel_invariants(frame, stock_telemetry=None):
     """Check subset inequalities under the common all-new-order denominator."""
     rows = []
     for lower, upper in (("f05_fleet_c", "f03_curg_hybrid_c"),
@@ -54,10 +54,26 @@ def panel_invariants(frame):
             suffix = f"__side_{side}__den_all_orders__win_0930_0935"
             a, b = frame[lower + suffix].to_numpy(float), frame[upper + suffix].to_numpy(float)
             finite = np.isfinite(a) & np.isfinite(b)
-            excess = a[finite] - b[finite]
+            bound = np.zeros(len(frame))
+            if lower == "f04_fastcancel_1s_c" and stock_telemetry is not None:
+                stocks = {row["code"]: row for row in stock_telemetry}
+                for position, code in enumerate(frame["code"].astype(str)):
+                    if not finite[position]:
+                        continue
+                    audit = stocks[code]["fast_cancel_scale_invariant"]
+                    item = audit["by_side"][side]
+                    if (not audit["raw_order_inequality_passed"]
+                        or not np.isfinite([item["lower_mean"], item["upper_mean"], item["lower_only_contribution"]]).all()
+                        or item["lower_only_contribution"] < 0
+                        or abs(a[position] - item["lower_mean"]) > 1e-12
+                        or abs(b[position] - item["upper_mean"]) > 1e-12):
+                        raise ValueError("fast cancellation panel differs from its order-level audit")
+                    bound[position] = item["lower_only_contribution"]
+            excess = a[finite] - b[finite] - bound[finite]
             row = dict(lower=lower, upper=upper, side=side,
                 checked_stock_days=int(finite.sum()), violation_count=int((excess > 1e-12).sum()),
-                maximum_excess=float(excess.max()) if len(excess) else None)
+                maximum_excess=float(excess.max()) if len(excess) else None,
+                coverage_bound_stock_days=int(np.count_nonzero(bound)))
             rows.append(row)
     if any(row["violation_count"] for row in rows):
         raise ValueError(f"common-denominator panel invariant failed: {rows}")
@@ -115,7 +131,7 @@ def build(root):
         values = frame[all_columns].to_numpy(float)
         if np.isinf(values).any() or (np.abs(values[np.isfinite(values)]) > 1 + 1e-12).any():
             raise ValueError("factor values violate the bounded bank contract")
-        invariants.extend(dict(date=days[0], **row) for row in panel_invariants(frame))
+        invariants.extend(dict(date=days[0], **row) for row in panel_invariants(frame, manifest["stock_proxy_bank_telemetry"]))
         accounting.append(dict(date=days[0], expected_stocks=len(codes), actual_stocks=len(frame),
             no_evidence_stocks=manifest["no_evidence_stock_count"],
             finite_factor_values=int(np.isfinite(values).sum())))

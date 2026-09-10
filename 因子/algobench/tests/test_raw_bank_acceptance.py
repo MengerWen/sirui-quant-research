@@ -52,3 +52,26 @@ def test_nested_evidence_remains_ordered_under_common_denominator():
     frame["f31_hcrun_c__side_buy__den_all_orders__win_0930_0935"] = .8
     with pytest.raises(ValueError, match="invariant failed"):
         panel_invariants(frame)
+
+
+def test_panel_scale_bound_requires_matching_order_audit():
+    import pandas as pd
+    from test_formal_scale_invariants import example
+    from algobench.formal_scale_invariants import fast_cancel_scale_invariant
+    scores, observed, context = example()
+    audit = fast_cancel_scale_invariant(scores, observed, context)
+    values = {"code": ["000001"]}
+    for side in ("buy", "sell"):
+        suffix = f"__side_{side}__den_all_orders__win_0930_0935"
+        for name in ("f03_curg_hybrid_c", "f05_fleet_c", "f06_touchfleet_c", "f30_longrun_c", "f31_hcrun_c"):
+            values[name + suffix] = [0.]
+        values["f04_fastcancel_1s_c" + suffix] = [audit["by_side"][side]["lower_mean"]]
+        values["f04_fastcancel_3s_c" + suffix] = [audit["by_side"][side]["upper_mean"]]
+    frame = pd.DataFrame(values)
+    with pytest.raises(ValueError, match="invariant failed"):
+        panel_invariants(frame)
+    telemetry = [dict(code="000001", fast_cancel_scale_invariant=audit)]
+    assert all(row["violation_count"] == 0 for row in panel_invariants(frame, telemetry))
+    audit["by_side"]["buy"]["lower_mean"] = 0
+    with pytest.raises(ValueError, match="order-level audit"):
+        panel_invariants(frame, telemetry)
