@@ -21,6 +21,7 @@ from algobench.formal_raw_bank_evaluation import evaluate_factor, mean_uncertain
 from algobench.formal_raw_bank_diagnostics import diagnostic_tables
 from algobench.formal_style_evaluation import STYLE_PROTOCOL, PREV_STYLE_COLUMNS, load_style_controls, daily_style_ics
 from algobench.formal_state_version_evaluation import evaluate_state_versions
+from algobench.formal_mechanism_evaluation import evaluate_mechanisms
 from algobench.depth_match_run import json_safe
 from algobench.formal_preregister_loader import load_count_proxy_registry
 from algobench.formal_evaluation_specs import load_formal_evaluation_specs
@@ -211,6 +212,8 @@ def run(args):
         style_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_style_evaluation.py"),
         state_evaluation_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_state_version_evaluation.py"),
         state_comparison_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_window_state_comparison.py"),
+        mechanism_evaluation_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_mechanism_evaluation.py"),
+        stock_metadata_code=file_identity(ROOT/"因子/algobench/src/algobench/formal_structural_binding.py"),
         style_bars=file_identity(args.style_bars), style_flow=file_identity(args.style_flow), style_protocol=STYLE_PROTOCOL,
         runtime=effective["runtime"], dates=accepted["dates"], metadata=metadata,
         group_counts=[10,40], excess_universe="same finite factor/return daily cross-section",
@@ -271,10 +274,13 @@ def run(args):
     diagnostics = export_diagnostics(accepted, root, args.local_temp_root)
     state_comparison = evaluate_state_versions(panel, registry, accepted, root, args.local_temp_root,
         nw_lag=identity["nw_lag"], publish_outputs=publish_outputs)
+    mechanisms = evaluate_mechanisms(panel, accepted, effective, root, args.local_temp_root,
+        publish_outputs=publish_outputs)
     result=dict(schema_version=identity["schema_version"],passed=True,statistical_evaluation_passed=True,
         diagnostic_extraction=diagnostics,
         state_comparison=state_comparison,
-        final_delivery_passed=False, remaining=["mechanism winner/dominance and activity/spread/depth diagnostics"],
+        mechanism_evaluation=mechanisms,
+        final_delivery_passed=False, remaining=["final correctness/performance/resource report and formal-results index"],
         factor_count=len(index),date_count=601,stock_day_count=len(panel),elapsed_seconds=time.monotonic()-started,
         identity=file_identity(identity_path),factors=index)
     atomic_write_json(root/"evaluation_result.json",result)
