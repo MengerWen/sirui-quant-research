@@ -1,0 +1,130 @@
+from dataclasses import asdict
+import importlib
+from pathlib import Path
+import sys
+
+import pytest
+
+from algobench.config import load_config
+from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+from algobench.formal_raw_bank_startup import resolve_scheduler_settings
+
+ROOT = Path(__file__).resolve().parents[3]
+BASE = ROOT / "因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml"
+WINDOWS = ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
+
+
+def arguments(tmp_path, monkeypatch, extra=()):
+    sys.path.insert(0, str(ROOT / "scripts"))
+    runner = importlib.import_module("run_open5m_raw_bank")
+    with monkeypatch.context() as patch:
+        patch.setattr(runner, "run", lambda args: args)
+        args = runner.main(["--config", str(BASE), "--runtime-parameters", "runtime.json",
+            "--output-root", str(tmp_path / "run"), "--scratch-root", str(tmp_path / "scratch"),
+            "--local-temp-root", str(tmp_path / "hot"), "--expected-revision", "test",
+            *extra])
+    return runner, args
+
+
+def test_base_config_separates_l1_namespace_from_cli_output(tmp_path, monkeypatch):
+    monkeypatch.setenv("SIRUI_OUTPUT_ROOT", str(tmp_path / "accepted"))
+    _, args = arguments(tmp_path, monkeypatch)
+    cfg = load_config(BASE)
+    assert cfg.output_root == tmp_path / "accepted" / "algobench"
+    assert cfg.output_root != args.output_root
+    assert cfg.lowlat_src == ROOT / "因子/lowlat/src"
+    assert cfg.snapshot_src == ROOT / "lv2_snapshot_workspace/src"
+    assert cfg.raw["runtime"] == {"price_scale": 10000, "time_bucket_s": 1}
+    assert cfg.stocks == cfg.dates == []
+    assert "structural_calibration" not in cfg.raw
+
+
+def test_cli_overrides_do_not_inherit_calibration_worker_environment(tmp_path, monkeypatch):
+    monkeypatch.setenv("SIRUI_OUTPUT_ROOT", str(tmp_path / "accepted"))
+    monkeypatch.setenv("SIRUI_COMPUTE_WORKERS", "16")
+    monkeypatch.setenv("SIRUI_CPU_QUOTA", "16")
+    monkeypatch.setenv("SIRUI_MEM_QUOTA_GIB", "120")
+    _, args = arguments(tmp_path, monkeypatch)
+    values = asdict(resolve_scheduler_settings(load_config(BASE), args))
+    assert values["extract_workers"] == 1
+    assert values["compute_workers"] == 2
+    assert values["compute_queue_depth"] == 4
+    assert values["parser_threads_per_stream"] == 2
+    assert values["materialized_day_limit"] == 1
+    assert values["worker_internal_threads"] == 1
+    assert values["quota"] == {"cpu_cores": 16, "memory_gib": 120}
+
+
+def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch):
+    import algobench.formal_panel as panel
+    from test_formal_panel_runner import _MultiWindowEngine, _universe, DAY1
+    from types import SimpleNamespace
+    from algobench.formal_candidate_gates import CandidateGateConfig
+
+    monkeypatch.setenv("SIRUI_OUTPUT_ROOT", str(tmp_path / "accepted"))
+    runner, args = arguments(tmp_path, monkeypatch,
+        ["--compute-workers", "3", "--compute-queue-depth", "6"])
+    cfg = load_config(BASE)
+    specs = load_formal_evaluation_specs(WINDOWS)
+    window = specs.factor_windows["open5m_v1"]
+    seen = {}
+
+    class Captured(Exception):
+        pass
+
+    class Scheduler:
+        def __init__(self, settings, **kwargs):
+            seen["settings"] = asdict(settings)
+
+        def register(self, name, consumer, **kwargs):
+            seen["consumer"] = consumer.handler
+            raise Captured
+
+    class Consumer:
+        def __init__(self, **kwargs):
+            self.__dict__.update(kwargs)
+
+    actual = panel.run_formal_windows
+    monkeypatch.setattr(panel, "FormalPanelConsumer", Consumer)
+
+    def bounded(cfg_arg, **kwargs):
+        engine = _MultiWindowEngine(window)
+        engine.config.candidate_gate_config = CandidateGateConfig()
+        engine.config.frozen_gate_bundle_hash = "hash"
+        kwargs.update(universe_loader=_universe, scheduler_factory=Scheduler,
+            engines={window.window_id: engine},
+            require_quote_tick_daily_validation=False)
+        return actual(cfg_arg, **kwargs)
+
+    monkeypatch.setattr(runner, "run_formal_windows", bounded)
+    with pytest.raises(Captured):
+        runner.compute_panel(args, specs, window, [DAY1], ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml",
+            SimpleNamespace(gate=CandidateGateConfig(), bundle_sha256="hash"), cfg=cfg)
+    assert seen["settings"]["compute_workers"] == 3
+    assert seen["settings"]["compute_queue_depth"] == 6
+    assert seen["settings"]["worker_internal_threads"] == 1
+    consumer = seen["consumer"]
+    assert consumer.cfg is cfg
+    assert consumer.window_spec == window
+    assert consumer.output_root == args.output_root
+    assert consumer.derived_scratch_root == args.scratch_root
+    assert consumer.event_replay_mode == "fused"
+    assert consumer.pair_scoring_mode == "stream"
+    assert consumer.response_execution_mode == "optimized"
+    assert consumer.frozen_parameters_path == args.runtime_parameters
+
+
+def test_events_converter_receives_configured_scale_and_explicit_continuous_policy(tmp_path, monkeypatch):
+    import algobench.data as data
+    import lowlat.events as events
+    import pandas as pd
+    monkeypatch.setenv("SIRUI_OUTPUT_ROOT", str(tmp_path / "accepted"))
+    seen = {}
+    def convert(*args, **kwargs):
+        seen.update(kwargs)
+        return pd.DataFrame()
+    monkeypatch.setattr(events, "events_from_tables", convert)
+    data.events_from_tables(pd.DataFrame(), pd.DataFrame(), pd.DataFrame(),
+        load_config(BASE), continuous_only=False)
+    assert seen["price_scale"] == 10000
+    assert seen["continuous_only"] is False

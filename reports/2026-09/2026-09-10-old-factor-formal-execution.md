@@ -1,0 +1,37 @@
+# 旧因子正式评分执行记录
+
+正式范围为冻结清单中的 601 日（2024-01-02 至 2026-06-30），使用 R19 runtime。因子计算、标签生成、收益与形状评价分别验收。完整单日性能和全期交付尚未通过。
+
+## 基础配置及启动检查
+
+基础配置为 `因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml`。`paths.lowlat_src`、`paths.snapshot_src`、`paths.output_root` 和 `runtime.price_scale=10000` 复用已核实的基础字段。前两项用于依赖导入，output_root 指向 `${SIRUI_OUTPUT_ROOT}/algobench` 下已验收的 L1 缓存，price_scale 传入事件转换。因子结果目录由 CLI `--output-root` 单独指定。
+
+`runtime.time_bucket_s` 与 `universe/attention/labels/evaluation/methods/eval` 仅满足基础 loader 的结构要求；它们不决定这次评分的日期、股票池、标签和资源。实际日期来自 runtime，股票池来自正式 L1 loader，consumer 显式使用 `continuous_only=False`，证据时间由 `open5m_v1` 限制。CLI 资源初值为 extract=1、compute=2、queue=4、parser=2、materialized_day_limit=1、worker_internal_threads=1。
+
+入口的 `--preflight-only` 校验 runtime、registry、601 日与正式 L1 日历一致性、依赖路径和实际 SchedulerSettings，不查询 L2、不计算因子。输出 `startup_preflight.json`。正式运行在业务计时内重复校验并保存 `effective_config.json`；其中区分配置文件 SHA-256、loader config_hash、runtime 文件 SHA-256 和内容身份，列明全部正式和诊断列、窗口及标签绑定、CLI 资源和环境解析后的调度值、热目录及恢复来源。
+
+当前本地配置/传参/F40 相关回归为 24 passed、1 skipped（Windows 无 forkserver）。传参测试经实际 `run_formal_windows` 和 `SchedulerSettings.from_env` 到 consumer 注册点；以有界测试调度器阻止数据提取。Linux 部署及真实启动检查待记录。该测试不替代真实评分验收。
+
+## 因子、标签与评价衔接
+
+以下 RUN 表示实际运行时由 CLI 固定的独立 output 目录，均不直接写入 formal-results。
+
+| 阶段 | 入口及当前状态 | 输入及产物 | 恢复与复用 |
+|---|---|---|---|
+| 启动检查 | `scripts/run_open5m_raw_bank.py --preflight-only` | R19 runtime、基础配置、raw-bank v5 registry、窗口配置、正式 L1；保存解析后的配置身份 | 不建立评分身份、不生成面板 |
+| 纯因子单日验收 | 同一入口，`--date`，不带 `--build-labels`；待运行 | 完整单日正式 universe；`RUN/panel_win0930_0935/shards`、日 telemetry、匹配及引用收据、result | 每个性能验收使用新目录、新进程，无 resume 或跨运行匹配复用 |
+| 601 日生产 | 同一入口，首次创建目录即固定 `--build-labels`；待单日验收 | 因子与标签共享调度；标签位于 `RUN/intraday_labels/intraday_vwap_0944_0945_from_0935_v1/shards` | 相同运行身份按日 resume；可显式引用兼容 F40 匹配缓存。R19 只复用参数，无完整匹配边 |
+| 已有纯因子补标签 | 可复用 `intraday_label_pipeline.run_intraday_label_build` 的 codes_by_date、consumer、归并与校验；raw-bank manifest 适配待补 | 独立标签目录，按 date/code 和源身份关联 | 保留源面板；不为补标签重算因子。当前撤单相位包装脚本不直接适用 |
+| 收益及形状 | 现有统计函数可复用；601 日 raw-bank 入口及完整输出验收待补 | 284 正式列与日内标签；IC/Rank IC，10/40组 raw/excess 日期等权收益、普通及 NW 标准误、重叠矩阵、头尾及20%配对差；固定定义域100箱分布和收益图 | 按源面板/标签/参数/registry/代码身份保存独立评价结果，禁止混用旧 count-proxy 期间 |
+| 覆盖及机制诊断 | 沿面板和 scorer telemetry 补齐评价汇总 | 机制族/方向 winner、代数支配、候选度数、coverage、活动度/价差/深度条件诊断及缺失计账 | 使用已保存的必要证据，缺失项单列；不将诊断列混入正式预测库存 |
+| 最终交付 | 完整性与来源核验通过后发布索引 | 全部日期/股票/列、标签 manifest、收益/形状/覆盖报告、guard 与耗时及文件哈希 | formal-results 仅保存指向验收结果的易读链接 |
+
+## 已核实来源
+
+实时读取 R19 的六类验收及运行文件，最终验收、参数一致性、业务正确性和确定性均为 passed。runtime 内容身份为 `40513893b34f31abf82ea5c7e54aa5d3be15456169e05ef0a52cd84f68826f27`，文件 SHA-256 为 `d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc`。
+
+正式 L1 日历与 runtime 的 601 日逐项相同。正式 universe 数为：2026-04-22：2889；2026-01-13：2883；2024-11-01：2841。股票数量不能代替压力日事件量证据。
+
+启动核查时，local 与 origin/main 为 `94c27f205428e08e59e3bf069bf4aff56afe6823`；服务器为 `e2bad2fa824f71f89d14d0a3da17e1bcad3abd52` 且 clean，两者差异为文档和证据。未发现服务器 checkout 下既有计算进程。热目录所在 ext4 可用 334,713,311,232 字节；hdd-store 为 S3FS、`/tmp` 为 tmpfs，S3FS 显示容量不代表远端配额。
+
+原始核查和测试证据保存在 [执行证据目录](2026-09-10-old-factor-formal-execution-evidence/)。本任务保留其他任务的未提交修改，不以旧 scratch 路径作为恢复入口。

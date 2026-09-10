@@ -24,6 +24,7 @@ from algobench.formal_structural_binding import validate_runtime_parameters
 from algobench.ml.artifacts import atomic_write_json
 from algobench.formal_f40_execution import F40Execution, f40_execution
 from algobench.formal_f40_cache import index_matching_cache, validate_matching_references
+from algobench.formal_raw_bank_startup import startup_record
 
 
 def positive_int(value):
@@ -48,7 +49,7 @@ def bind_run_identity(root, identity, *, resume):
         atomic_write_json(path, identity)
 
 
-def compute_panel(args, specs, window, dates, registry_path, gate):
+def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None):
     cache = args.output_root / "f40_matches"
     cache.mkdir(parents=True, exist_ok=True)
     roots = [cache, *args.f40_reuse_root]
@@ -62,7 +63,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate):
             cache_root=str(cache.resolve()), reuse_roots=tuple(str(p.resolve()) for p in roots[1:]),
             reference_root=str((args.output_root / "f40_references").resolve()), cache_index_path=str(index))
         with f40_execution(resources):
-            return run_formal_windows(load_config(args.config), evaluation_config=specs,
+            return run_formal_windows(cfg or load_config(args.config), evaluation_config=specs,
                 evaluation_ids=["intraday_open5m_vwap0944_0945_v1"], start=dates[0], end=dates[-1], dates=dates,
                 workers=args.extract_workers, compute_workers=args.compute_workers,
                 compute_queue_depth=args.compute_queue_depth, parser_threads_per_stream=args.parser_threads,
@@ -99,7 +100,8 @@ def run(args):
     if "formal-results" in args.output_root.resolve().parts or args.output_root.resolve() == args.scratch_root.resolve():
         raise ValueError("output and scratch must be separate physical run roots")
     runtime = json.loads(args.runtime_parameters.read_text(encoding="utf-8"))
-    specs = load_formal_evaluation_specs(ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml")
+    specs_path = ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
+    specs = load_formal_evaluation_specs(specs_path)
     window = specs.factor_windows["open5m_v1"]
     validate_runtime_parameters(runtime, window_spec=window)
     dates = [args.date] if args.date else runtime["kernel_calibration"]["dates"]
@@ -112,18 +114,29 @@ def run(args):
     if registry.schema_version != COUNT_PROXY_RAW_BANK_SCHEMA_VERSION:
         raise ValueError("raw-bank registry is required")
     gate = load_frozen_gate_bundle(args.runtime_parameters, window_spec=window)
-    bind_run_identity(args.output_root, {"schema_version": "open5m-raw-bank-resume-v1",
+    cfg = load_config(args.config)
+    effective = startup_record(cfg, args, runtime, registry, registry_path, specs, specs_path)
+    args.output_root.mkdir(parents=True, exist_ok=True)
+    if args.preflight_only:
+        atomic_write_json(args.output_root / "startup_preflight.json", effective)
+        return 0
+    bind_run_identity(args.output_root, {"schema_version": "open5m-raw-bank-resume-v2",
         "business_revision": revision,
         "dates": dates, "runtime_content_sha256": runtime["bundle_content_sha256"],
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(),
         "config_sha256": hashlib.sha256(args.config.read_bytes()).hexdigest(),
+        "resolved_base_config": effective["base_config"],
+        "window_config": effective["window_config"],
+        "l1_manifest": effective["l1_manifest"],
         "diagnostic_stock": args.diagnostic_stock, "labels_built": args.build_labels}, resume=args.resume)
+    atomic_write_json(args.output_root / "effective_config.json", effective)
     validate_matching_references(args.output_root / "f40_references")
     result = {"schema_version": "open5m-raw-bank-run-v1", "business_revision": revision,
         "dates": dates, "runtime_parameters": str(args.runtime_parameters.resolve()), "runtime_content_sha256": runtime["bundle_content_sha256"],
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(), "full_factor_bank_benchmark": bool(args.date and not args.diagnostic_stock),
         "diagnostic_stock": args.diagnostic_stock, "profile_instrumented": bool(args.diagnostic_stock),
-        "benchmark_parameters": runtime["structural_benchmark_only"], "formal_column_count": len(registry.factor_ids),
+        "benchmark_parameters": runtime["structural_benchmark_only"], "formal_column_count": len(registry.formal_factor_ids),
+        "diagnostic_column_count": len(registry.diagnostic_factor_ids),
         "labels_built": args.build_labels, "performance_limit_seconds": 300., "passed": False,
         "resources": {name: getattr(args, name) for name in ("extract_workers", "compute_workers",
             "compute_queue_depth", "parser_threads", "materialized_day_limit")},
@@ -132,10 +145,15 @@ def run(args):
     args.output_root.mkdir(parents=True, exist_ok=True)
     atomic_write_json(args.output_root / "progress.json", {"phase": "raw_bank_start", "dates": dates})
     try:
-        outcome = compute_panel(args, specs, window, dates, registry_path, gate)
+        outcome = compute_panel(args, specs, window, dates, registry_path, gate, cfg=cfg)
         run_result = outcome.window_runs[window.window_id]
         if run_result.failed_dates or sorted((*run_result.processed_dates, *run_result.skipped_dates)) != dates:
             raise ValueError("factor panel has missing or failed dates")
+        if args.build_labels:
+            label_runs = outcome.label_runs
+            label_run = label_runs[registry.label_family_id]
+            if label_run.failed_dates or sorted((*label_run.processed_dates, *label_run.skipped_dates)) != dates:
+                raise ValueError("intraday labels have missing or failed dates")
         files = []
         for path in run_result.shard_paths:
             frame = pq.read_table(path).to_pandas()
@@ -159,7 +177,7 @@ def run(args):
     finally:
         result["wall_seconds"] = time.perf_counter() - started
         result["runner_body_300s_pass"] = bool(args.date and not args.diagnostic_stock
-            and not args.resume and not args.f40_reuse_root and result["passed"] and result["wall_seconds"] <= 300.)
+            and not args.build_labels and not args.resume and not args.f40_reuse_root and result["passed"] and result["wall_seconds"] <= 300.)
         result["single_day_300s_pass"] = None
         result["timing_scope"] = "runner body; process startup/import and guard resource evidence require post-exit acceptance"
         atomic_write_json(args.output_root / "result.json", result)
@@ -178,6 +196,7 @@ def main(argv=None):
     parser.add_argument("--diagnostic-stock", help="Profile one stock; excluded from the full-day performance gate")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--build-labels", action="store_true")
+    parser.add_argument("--preflight-only", action="store_true", help="Validate and record launch inputs without L2 extraction or factor computation")
     parser.add_argument("--extract-workers", type=positive_int, default=1)
     parser.add_argument("--compute-workers", type=positive_int, default=2)
     parser.add_argument("--compute-queue-depth", type=positive_int, default=4)

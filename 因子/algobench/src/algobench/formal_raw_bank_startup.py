@@ -1,0 +1,87 @@
+"""Resolve and record the inputs consumed by the formal raw-bank runner."""
+
+from dataclasses import asdict
+import hashlib
+import json
+from pathlib import Path
+
+from .formal_reference import load_formal_dates
+from .paths import ensure_reuse_paths, rqdata_batch_manifest_path, rqdata_raw_path
+
+
+def file_identity(path):
+    path = Path(path).resolve()
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return {"path": str(path), "file_sha256": digest.hexdigest()}
+
+
+def list_identity(values):
+    return hashlib.sha256(json.dumps(list(values), ensure_ascii=False,
+        separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+def scheduler_arguments(args):
+    return dict(extract_workers=args.extract_workers,
+        compute_workers=args.compute_workers, compute_queue_depth=args.compute_queue_depth,
+        parser_threads_per_stream=args.parser_threads,
+        materialized_day_limit=args.materialized_day_limit, worker_internal_threads=1)
+
+
+def resolve_scheduler_settings(cfg, args):
+    ensure_reuse_paths(lowlat_src=cfg.lowlat_src, snapshot_src=cfg.snapshot_src)
+    from snapshot.scheduler import SchedulerSettings
+    return SchedulerSettings.from_env(**scheduler_arguments(args))
+
+
+def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_path):
+    """Validate the complete calendar and separate file and loader identities."""
+    dates = list(runtime["kernel_calibration"]["dates"])
+    if len(dates) != 601 or dates != sorted(set(dates)) or (
+        dates[0], dates[-1]) != ("2024-01-02", "2026-06-30"):
+        raise ValueError("frozen formal calendar must contain the contracted 601 dates")
+    accepted = load_formal_dates(cfg, start_date=dates[0], end_date=dates[-1])
+    if accepted != dates:
+        raise ValueError("runtime dates differ from accepted L1 calendar: "
+            f"missing={sorted(set(dates)-set(accepted))}; extra={sorted(set(accepted)-set(dates))}")
+    if args.date and args.date not in dates:
+        raise ValueError("single-day selection is outside the frozen formal calendar")
+    if cfg.output_root.resolve() == args.output_root.resolve():
+        raise ValueError("accepted L1 cache root must differ from factor run output")
+    price_scale = float(cfg.raw["runtime"]["price_scale"])
+    if price_scale != 10000:
+        raise ValueError("raw-bank base price_scale must match the accepted 10000 conversion")
+    settings = resolve_scheduler_settings(cfg, args)
+    binding = specs.evaluation("intraday_open5m_vwap0944_0945_v1")
+    selected = [args.date] if args.date else dates
+    return {
+        "schema_version": "open5m-raw-bank-startup-v1",
+        "base_config": {**file_identity(cfg.path), "loader_config_hash": cfg.config_hash,
+            "resolved_lowlat_src": str(cfg.lowlat_src), "resolved_snapshot_src": str(cfg.snapshot_src),
+            "l1_cache_root": str(cfg.output_root), "price_scale": price_scale,
+            "loader_only_sections": ["universe", "attention", "labels", "evaluation", "methods", "eval"],
+            "loader_only_runtime_fields": ["time_bucket_s"],
+            "consumer_continuous_only": False},
+        "l1_manifest": file_identity(rqdata_batch_manifest_path(cfg.output_root)),
+        "l1_reference_root": str(rqdata_raw_path(cfg.output_root)),
+        "runtime": {**file_identity(args.runtime_parameters),
+            "content_sha256": runtime["bundle_content_sha256"]},
+        "registry": {**file_identity(registry_path), "formal_columns": list(registry.formal_factor_ids),
+            "diagnostic_columns": list(registry.diagnostic_factor_ids),
+            "formal_column_count": len(registry.formal_factor_ids),
+            "diagnostic_column_count": len(registry.diagnostic_factor_ids)},
+        "window_config": {**file_identity(specs_path),
+            "factor_window_id": binding.factor_window_id, "evaluation_id": binding.evaluation_id,
+            "label_family_id": binding.label_family_id},
+        "formal_dates": {"count": len(dates), "first": dates[0], "last": dates[-1],
+            "dates": dates, "list_sha256": list_identity(dates), "accepted_l1_equal": True},
+        "selected_dates": {"dates": selected, "list_sha256": list_identity(selected)},
+        "cli_resources": scheduler_arguments(args), "scheduler_settings": asdict(settings),
+        "f40_local_temp_root": str(args.local_temp_root.resolve()),
+        "f40_reuse_roots": [str(path.resolve()) for path in args.f40_reuse_root],
+        "build_labels": args.build_labels, "resume": args.resume,
+        "output_root": str(args.output_root.resolve()), "scratch_root": str(args.scratch_root.resolve()),
+        "business_revision": args.expected_revision,
+    }

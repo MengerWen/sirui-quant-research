@@ -1,0 +1,24 @@
+# Base configuration for scripts/run_open5m_raw_bank.py.
+# paths.output_root is the accepted L1 cache namespace; CLI --output-root
+# independently selects the factor and label run directory.
+paths:
+  output_root: "${SIRUI_OUTPUT_ROOT}/algobench"
+  lowlat_src: ../lowlat/src
+  snapshot_src: ../../lv2_snapshot_workspace/src
+
+runtime:
+  price_scale: 10000
+  # Required by load_config; the factor window defines the scoring grid.
+  time_bucket_s: 1
+
+# load_config's attention-mode structural sections. Formal L1 loaders select
+# the universe; runtime.kernel_calibration.dates selects the complete period.
+universe:
+  stocks: []
+  dates: []
+attention: {}
+labels: {}
+evaluation: {}
+methods:
+  enabled: []
+eval: {}
