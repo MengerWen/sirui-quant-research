@@ -61,6 +61,15 @@ RAW_BANK_AUDIT_SCHEMAS = {
         ("episode_id", pa.int64()), ("replacement_order_id", pa.int64()), ("W", pa.float64()),
         ("episode_end_seq", pa.int64()), ("replacement_submit_seq", pa.int64()),
         ("source_order_id", pa.int64())]),
+    "f63_scale_comparison": pa.schema([
+        ("date", pa.string()), ("code", pa.string()),
+        ("order_id", pa.int64()), ("side_code", pa.int8()),
+        ("old_context", pa.float64()), ("new_context", pa.float64()),
+        ("old_marketability", pa.float64()), ("new_marketability", pa.float64()),
+        ("old_coverage", pa.bool_()), ("new_coverage", pa.bool_()), ("near_touch", pa.bool_()),
+        ("signed_gap_ticks", pa.float64()), ("order_type_code", pa.int8()),
+        ("mechanism", pa.float64()), ("mechanism_observed", pa.bool_()),
+        ("old_contribution", pa.float64()), ("new_contribution", pa.float64())]),
 }
 HIST_OBSERVATION_FRAGMENT_KINDS = (
     HIST_ACTIVITY_KIND,

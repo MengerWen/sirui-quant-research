@@ -1780,6 +1780,8 @@ class FormalPanelConsumer:
                 tables=result.audit_tables, metadata={"factor_window_id": self.window_spec.window_id,
                     "factor_window_token": self.window_spec.output_token, "return_labels_read": False,
                     "input_status": "available",
+                    "f63_scale_specifications": {key: result.proxy_bank_telemetry["f63_scale_comparison"][key]
+                        for key in ("reference", "current", "reference_spec_hash", "current_spec_hash")},
                     "consensus_groups": result.proxy_bank_telemetry.get("mechanism_audit", {}).get("order_audit_group_order", []),
                     "canonical_members": {group: row["canonical_members"] for group, row in
                         result.proxy_bank_telemetry.get("mechanism_audit", {}).get("directional_maxima", {}).items()}}))

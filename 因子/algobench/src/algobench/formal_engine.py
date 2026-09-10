@@ -3179,6 +3179,12 @@ class FormalFactorEngine:
             }
             if self.raw_bank:
                 audit_tables["raw_consensus_orders"] = pd.DataFrame(proxy_result.order_audit)
+                from .formal_f63_scale_audit import build_scale_audit
+                f63_specification = next(record for record in self.catalog._document["count_proxy_registry"]["contexts"]
+                    if record["id"] == "x06_passive_neartouch")
+                audit_tables["f63_scale_comparison"], proxy_bank_telemetry["f63_scale_comparison"] = build_scale_audit(
+                    order_contexts, mechanisms, aggregation_context, f63_specification,
+                    common_params.theta_marketability_ticks)
                 matches = workspace.cached_values("f40_matching_edges")
                 if len(matches) != 1:
                     raise RuntimeError("raw-bank scoring requires one shared F40 matching result")

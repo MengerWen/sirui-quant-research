@@ -11,6 +11,8 @@ def verify_published_order_audits(output_root, manifest):
     from .formal_artifact_commit import resolve_artifact_components
     from .formal_day_buckets import formal_day_bucket_root, DAY_BUCKET_SCHEMA_VERSION
     from .formal_raw_consensus_audit import verify_order_audit
+    from .formal_f63_scale_audit import verify_scale_audit
+    from .formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
     from .formal_raw_bank_startup import file_identity
 
     root = formal_day_bucket_root(output_root, manifest["date"], window_token=manifest["factor_window_token"])
@@ -19,7 +21,7 @@ def verify_published_order_audits(output_root, manifest):
     components = resolve_artifact_components(root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION)
     stocks = {row["code"]: row for row in manifest["stock_proxy_bank_telemetry"]}
     totals = {}
-    for kind in ("raw_consensus_orders", "f40_matching_edges"):
+    for kind in RAW_BANK_AUDIT_SCHEMAS:
         seen, total = set(), 0
         for name, path in components.items():
             if not name.startswith(kind + "__"):
@@ -35,6 +37,8 @@ def verify_published_order_audits(output_root, manifest):
                 stock = stocks[code]
                 if kind == "raw_consensus_orders":
                     verify_order_audit(rows, stock["mechanism_audit"])
+                elif kind == "f63_scale_comparison":
+                    verify_scale_audit(rows, stock["f63_scale_comparison"])
                 elif (len(stock["f40_matching"]) != 1
                       or len(rows) != stock["f40_matching"][0]["matched_edge_count"]
                       or rows["episode_id"].duplicated().any()
@@ -48,6 +52,7 @@ def verify_published_order_audits(output_root, manifest):
                 stock = stocks[code]
                 expected = (sum(row["order_count"] for audit in stock["mechanism_audit"]["directional_maxima"].values()
                                 for row in audit["by_side"].values()) if kind == "raw_consensus_orders"
+                            else stock["f63_scale_comparison"]["order_count"] if kind == "f63_scale_comparison"
                             else sum(row["matched_edge_count"] for row in stock["f40_matching"]))
                 if expected:
                     raise ValueError("an available stock has an empty required order audit")
@@ -71,6 +76,7 @@ def diagnostic_tables(manifest):
     if len(stock_records) != len(manifest["stock_proxy_bank_telemetry"]) or set(stock_records) != set(manifest["available_codes"]):
         raise ValueError("stock diagnostics differ from available factor inputs")
     conditions, maxima, winners, ties, degrees, templates, coverage = [], [], [], [], [], [], []
+    f63_scales = []
     missing = []
     for code in manifest["expected_codes"]:
         stock = stock_records.get(code)
@@ -88,6 +94,24 @@ def diagnostic_tables(manifest):
             two_sided_depth_shares=states.get("time_weighted_two_sided_topn_depth_shares", np.nan),
             mechanism_coverage=stock["mechanism_consensus_observable_share"])
         conditions.append(condition)
+        scale_audit = stock.get("f63_scale_comparison")
+        if scale_audit is None:
+            missing.append(dict(**identity, evidence="f63_scale_comparison"))
+        else:
+            if sum(row["order_count"] for row in scale_audit["by_side"].values()) != stock["all_order_denominator"]:
+                raise ValueError("F63 scale diagnostics do not conserve the public order denominator")
+            for side, row in scale_audit["by_side"].items():
+                summary = dict(**identity, side=side,
+                    reference_spec_hash=scale_audit["reference_spec_hash"], current_spec_hash=scale_audit["current_spec_hash"],
+                    reference_scale=scale_audit["reference"]["scale_ticks"], current_scale=scale_audit["current"]["scale_ticks"])
+                for key, value in row.items():
+                    if isinstance(value, dict):
+                        summary[key + "_count"] = value["count"]
+                        summary[key + "_sum"] = value["total"]
+                        summary[key + "_stock_quantiles"] = json.dumps(value["quantiles"], sort_keys=True)
+                    else:
+                        summary[key] = value
+                f63_scales.append(summary)
         for kind, values in (("context", stock["order_contexts"]["coverage_by_context"]),
                              ("window_state", states["coverage_by_state"])):
             coverage.extend(dict(**identity, kind=kind, component=name, observable_share=float(value))
@@ -142,5 +166,6 @@ def diagnostic_tables(manifest):
     return dict(stock_conditions=conditions, mechanism_maxima=pd.DataFrame(maxima),
         mechanism_winners=pd.DataFrame(winners), mechanism_ties=pd.DataFrame(ties),
         candidate_degrees=pd.DataFrame(degrees), response_templates=pd.DataFrame(templates),
+        f63_scale_comparison=pd.DataFrame(f63_scales),
         component_coverage=pd.DataFrame(coverage), missing_evidence=pd.DataFrame(missing,
             columns=["date", "code", "evidence"]))

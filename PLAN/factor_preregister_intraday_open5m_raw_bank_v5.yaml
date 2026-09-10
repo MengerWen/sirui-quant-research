@@ -3561,6 +3561,17 @@ count_proxy_registry:
     layer: L3
     formula: x06_passive_neartouch
     signed: false
+    specification_id: f63_algo_passive_neartouch_score_v2
+    score_version: score_v2
+    marketability_scale_binding: theta_marketability_ticks
+    scale_comparison:
+      reference_specification_id: f63_algo_passive_neartouch_score_v2_marketability_1tick
+      reference_scale_ticks: 1.0
+      effective_price: {L: submit_price, U: same_side_bbo_before_submit, M: not_applicable}
+      marketability: exp_minus_positive_opponent_gap_over_frozen_scale
+      near_touch: absolute_effective_price_minus_same_bbo_at_most_one_tick
+      coverage: L_U_require_valid_effective_price_and_bbo_M_is_observed_zero
+      purpose: same_input_same_algorithm_evidence_scale_comparison_only
   - id: x07_stale_quote_250ms
     factor_id: f64_algo_stale_quote_250ms
     layer: L3

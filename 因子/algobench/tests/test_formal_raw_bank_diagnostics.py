@@ -15,6 +15,9 @@ def example():
         dict(a=[True]*3, b=[True]*3), [True]*3,
         dict(buy=[True, False, False], sell=[False, True, True]))
     stock = dict(code="000001", all_order_denominator=3,
+        f63_scale_comparison=dict(reference_spec_hash="old", current_spec_hash="new",
+            reference=dict(scale_ticks=1.), current=dict(scale_ticks=2.885),
+            by_side=dict(buy=dict(order_count=1), sell=dict(order_count=2))),
         mechanism_consensus_observable_share=2/3,
         window_states=dict(time_weighted_spread_ticks=2.,
             time_weighted_two_sided_topn_depth_shares=1000., coverage_by_state={"z1": True}),

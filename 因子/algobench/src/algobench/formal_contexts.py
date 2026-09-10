@@ -98,6 +98,7 @@ class ContextMatrixResult:
     coverage: np.ndarray
     telemetry: Mapping[str, object]
     event_axis: object | None = None
+    scale_comparison: Mapping[str, np.ndarray] | None = None
 
     def __post_init__(self) -> None:
         values = np.asarray(self.values, dtype=np.float64)
@@ -297,6 +298,25 @@ def build_order_context_matrix(
     coverage[:, column["x06_passive_neartouch"]] = marketable_coverage & np.isfinite(same_best)
     if contract_v2:
         coverage[:, column["x06_passive_neartouch"]] |= (ord_type == "M") & (side != 0)
+    scale_comparison = None
+    if contract_v2:
+        old_marketable, old_observed = _marketability_vector(
+            side, ord_type, price, opponent_best, same_best, tick, 1.0)
+        if not np.array_equal(old_observed, marketable_coverage):
+            raise ValueError("marketability scale changes order coverage")
+        old_passive = np.where(old_observed & near_touch, 1.0 - old_marketable, 0.0)
+        scale_comparison = dict(
+            old_context=old_passive,
+            new_context=values[:, column["x06_passive_neartouch"]].copy(),
+            old_marketability=np.where(old_observed, old_marketable, np.nan),
+            new_marketability=np.where(marketable_coverage, marketable, np.nan),
+            old_coverage=(old_observed & np.isfinite(same_best)) | ((ord_type == "M") & (side != 0)),
+            new_coverage=coverage[:, column["x06_passive_neartouch"]].copy(),
+            near_touch=near_touch,
+            signed_gap_ticks=np.where(np.isin(ord_type, ("L", "U")),
+                side * (opponent_best - effective_price) / tick, np.nan),
+            order_type_code=np.select([ord_type == "L", ord_type == "U", ord_type == "M"], [1, 2, 3], default=0).astype(np.int8),
+        )
     values[:, column["x15_aggressive"]] = marketable
     coverage[:, column["x15_aggressive"]] = marketable_coverage
 
@@ -482,6 +502,7 @@ def build_order_context_matrix(
         coverage=coverage,
         telemetry=telemetry,
         event_axis=axis,
+        scale_comparison=scale_comparison,
     )
 
 
