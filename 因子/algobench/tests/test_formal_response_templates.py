@@ -259,13 +259,18 @@ def test_encoded_response_bank_matches_reference_exactly(repeated_order_action) 
         actions = pd.concat([first, second], ignore_index=True)
     kwargs = {"theta_wall_seconds": 1.0, "theta_events": 10.0}
 
+    expected_evidence, actual_evidence = [], []
     expected, expected_telemetry = _score_response_factor_bank_reference(
-        lifecycle, events, actions, **kwargs
+        lifecycle, events, actions, evidence_sink=expected_evidence.append, **kwargs
     )
     actual, actual_telemetry = score_response_factor_bank(
-        lifecycle, events, actions, **kwargs
+        lifecycle, events, actions, evidence_sink=actual_evidence.append, **kwargs
     )
 
+    pd.testing.assert_frame_equal(actual_evidence[0], expected_evidence[0], check_exact=True)
+    from algobench.formal_response_audit import response_winner_summary, verify_response_winners
+    summary = response_winner_summary(actual_evidence[0], **kwargs)
+    verify_response_winners(actual_evidence[0], summary)
     assert actual_telemetry == expected_telemetry
     for specification in RESPONSE_TEMPLATE_SPECS:
         assert actual_telemetry["nonzero_order_count"][specification.factor_id] == int(
@@ -449,13 +454,15 @@ def test_indexed_response_bank_matches_reference_on_random_causal_streams() -> N
         actions = pd.DataFrame(action_rows)
         kwargs = {"theta_wall_seconds": 1.7, "theta_events": 23.0}
 
+        expected_evidence, actual_evidence = [], []
         expected, expected_telemetry = _score_response_factor_bank_reference(
-            lifecycle, events, actions, **kwargs
+            lifecycle, events, actions, evidence_sink=expected_evidence.append, **kwargs
         )
         actual, actual_telemetry = score_response_factor_bank(
-            lifecycle, events, actions, **kwargs
+            lifecycle, events, actions, evidence_sink=actual_evidence.append, **kwargs
         )
 
+        pd.testing.assert_frame_equal(actual_evidence[0], expected_evidence[0], check_exact=True)
         assert actual_telemetry == expected_telemetry
         for specification in RESPONSE_TEMPLATE_SPECS:
             np.testing.assert_array_equal(

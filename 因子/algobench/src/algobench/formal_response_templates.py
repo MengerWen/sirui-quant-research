@@ -89,6 +89,8 @@ class _EncodedResponseEvents:
     event_sides: np.ndarray
     trigger_offsets: np.ndarray
     trigger_values: np.ndarray
+    event_types: np.ndarray | None = None
+    event_branches: np.ndarray | None = None
 
     def __len__(self) -> int:
         return len(self.event_sides)
@@ -97,6 +99,7 @@ class _EncodedResponseEvents:
 @dataclass(frozen=True)
 class _EncodedResponseActions:
     action_arrays: tuple[np.ndarray, ...]
+    audit_columns: Mapping[str, np.ndarray] | None = None
 
     def __len__(self) -> int:
         return len(self.action_arrays[0])
@@ -481,6 +484,7 @@ def _empty_encoded_response_events() -> _EncodedResponseEvents:
         event_sides=np.empty(0, dtype=np.int8),
         trigger_offsets=np.zeros(1, dtype=np.int64),
         trigger_values=empty_int.copy(),
+        event_types=np.empty(0, dtype=object),
     )
 
 
@@ -595,7 +599,7 @@ def build_response_event_table(
         ]
     pieces: list[pd.DataFrame] = []
     encoded_pieces: list[
-        tuple[np.ndarray, int, tuple[tuple[int, int], ...]]
+        tuple[np.ndarray, int, tuple[tuple[int, int], ...], str]
     ] = []
     if not encoded_only:
         state_columns = (
@@ -633,7 +637,7 @@ def build_response_event_table(
                 and branch in specification.branch_to_action_profile
             )
             encoded_pieces.append(
-                (positions, 0 if side == "B" else 1, assignments)
+                (positions, 0 if side == "B" else 1, assignments, branch)
             )
             return
         event_ids = np.char.add(
@@ -846,7 +850,8 @@ def build_response_event_table(
             (len(source_positions), slots), dtype=np.int8
         )
         cursor = 0
-        for positions, _, assignments in encoded_pieces:
+        event_branches = np.concatenate([np.full(len(piece[0]), piece[3], dtype=object) for piece in encoded_pieces])
+        for positions, _, assignments, _ in encoded_pieces:
             stop = cursor + len(positions)
             for slot, (specification, profile) in enumerate(assignments):
                 event_specifications[cursor:stop, slot] = specification
@@ -907,6 +912,8 @@ def build_response_event_table(
             event_sides=event_sides,
             trigger_offsets=trigger_offsets,
             trigger_values=trigger_values,
+            event_types=event_type[source_positions],
+            event_branches=event_branches[event_order],
         )
     result = (
         pd.concat(pieces, ignore_index=True)
@@ -1097,6 +1104,7 @@ def build_response_action_table(
                     "profile_values": {
                         "retreat": shrink.value if shrink.observed else None,
                     },
+                    "channel_shrink": shrink.value if shrink.observed else None,
                     "pair_quality": 1.0,
                     "observable": shrink.observed,
                     "unobservable_reason": shrink.reason,
@@ -1169,6 +1177,12 @@ def build_response_action_table(
                     "retreat": retreat.value if retreat.observed else None,
                 },
                 "pair_quality": pair.value if pair.observed else None,
+                "channel_active": active.value if active.observed else None,
+                "pair_wall_seconds": wall,
+                "pair_event_distance": events,
+                "replacement_quantity": getattr(edge, "replacement_submit_qty", None),
+                "remaining_quantity": getattr(edge, "cancel_remaining_before", None),
+                "residual_log_quantity_distance": getattr(edge, "abs_log_qty_ratio_residual", None),
                 "observable": observed,
                 "unobservable_reason": "|".join(reasons),
                 "old_submit_seq": int(old.submit_seq),
@@ -1279,7 +1293,13 @@ def build_response_action_table(
                 strengths("chase"),
                 strengths("active_priority"),
                 strengths("retreat"),
-            )
+            ),
+            audit_columns={
+                **{name: numbers(name) for name in ("pair_wall_seconds", "pair_event_distance",
+                    "replacement_quantity", "remaining_quantity", "residual_log_quantity_distance")},
+                "channel_active": numbers("channel_active"), "channel_shrink": numbers("channel_shrink"),
+                "unobservable_reason": np.asarray([row["unobservable_reason"] for row in rows], dtype=object),
+            },
         )
     result = pd.DataFrame(rows)
     if result.empty:
@@ -1300,6 +1320,7 @@ def _score_response_factor_bank_reference(
     *,
     theta_wall_seconds: float,
     theta_events: float,
+    evidence_sink: Callable[[pd.DataFrame], None] | None = None,
 ) -> tuple[dict[str, pd.Series], dict[str, object]]:
     """Apply the shared causal join and max reducer to every template."""
 
@@ -1310,6 +1331,12 @@ def _score_response_factor_bank_reference(
         for spec in RESPONSE_TEMPLATE_SPECS
     }
     id_to_position = {int(value): position for position, value in enumerate(axis)}
+    trace = _empty_response_trace(len(axis)) if evidence_sink is not None else None
+    events = pd.concat([events.loc[events["response_side"].astype(str).eq(side)].sort_values(
+        ["ts_ns", "seq"], kind="mergesort") for side in ("B", "S")], ignore_index=True)
+    events["trace_event_index"] = np.arange(len(events))
+    specification_positions = {spec.factor_id: i for i, spec in enumerate(RESPONSE_TEMPLATE_SPECS)}
+    global_keys = {}
     event_rows_by_side: dict[str, tuple[list[object], np.ndarray]] = {}
     for side in ("B", "S"):
         side_rows = list(
@@ -1338,7 +1365,7 @@ def _score_response_factor_bank_reference(
             )
     nonzero = {spec.factor_id: 0 for spec in RESPONSE_TEMPLATE_SPECS}
     candidate_count = {spec.factor_id: 0 for spec in RESPONSE_TEMPLATE_SPECS}
-    for action in actions.itertuples(index=False):
+    for action_index, action in enumerate(actions.itertuples(index=False)):
         action_order_id = int(action.action_order_id)
         old_order_id = int(action.old_order_id)
         if action_order_id not in id_to_position:
@@ -1349,6 +1376,7 @@ def _score_response_factor_bank_reference(
         if pair_quality is None:
             continue
         best: dict[str, tuple[float, int, int, int]] = {}
+        best_evidence = {}
         event_rows, event_timestamps = event_rows_by_side.get(
             side, ([], np.asarray([], dtype=np.int64))
         )
@@ -1398,13 +1426,27 @@ def _score_response_factor_bank_reference(
                 key = (score, int(event.seq), -int(action.seq), -action_order_id)
                 if spec.factor_id not in best or key > best[spec.factor_id]:
                     best[spec.factor_id] = key
+                    best_evidence[spec.factor_id] = (int(event.trace_event_index), _PROFILE_CODE[profile_id], strength.value)
         for factor_id, key in best.items():
             position = id_to_position[action_order_id]
             score = key[0]
-            if score > results[factor_id][position]:
+            if score > results[factor_id][position] or (trace is not None and score > 0
+                    and key > global_keys.get((factor_id, position), (-1, -1, 0, 0))):
                 if results[factor_id][position] == 0.0:
                     nonzero[factor_id] += 1
                 results[factor_id][position] = score
+                if trace is not None:
+                    index = specification_positions[factor_id]
+                    event_index, profile, strength = best_evidence[factor_id]
+                    trace[0][index, position] = event_index
+                    trace[1][index, position] = action_index
+                    trace[2][index, position] = profile
+                    trace[3][index, position] = strength
+                    global_keys[factor_id, position] = key
+    if evidence_sink is not None:
+        from .formal_response_audit import gather_response_winners
+        evidence_sink(gather_response_winners(lifecycle, events, actions, trace,
+            np.stack([results[spec.factor_id] for spec in RESPONSE_TEMPLATE_SPECS])))
     series = {
         factor_id: pd.Series(values, index=axis, name=factor_id, dtype="float64")
         for factor_id, values in results.items()
@@ -1462,6 +1504,7 @@ def _score_response_factor_bank_kernel(
     order_count: int,
     theta_wall_seconds: float,
     theta_events: float,
+    winner_trace=None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     (
         event_ts,
@@ -1499,6 +1542,9 @@ def _score_response_factor_bank_kernel(
     nonzero_count = np.zeros(specification_count, dtype=np.int64)
     best_score = np.empty(specification_count, dtype=np.float64)
     best_sequence = np.empty(specification_count, dtype=np.int64)
+    best_event = np.full(specification_count, -1, dtype=np.int64)
+    best_profile = np.zeros(specification_count, dtype=np.int8)
+    best_strength = np.zeros(specification_count, dtype=np.float64)
     hard_gate_ns = 3_110_000_000
 
     for action_index in range(len(action_position)):
@@ -1512,6 +1558,7 @@ def _score_response_factor_bank_kernel(
         for specification in range(specification_count):
             best_score[specification] = -1.0
             best_sequence[specification] = np.iinfo(np.int64).min
+            best_event[specification] = -1
 
         side_start = int(side_offsets[side])
         side_stop = int(side_offsets[side + 1])
@@ -1673,17 +1720,41 @@ def _score_response_factor_bank_kernel(
                 ):
                     best_score[specification] = score
                     best_sequence[specification] = sequence
+                    best_event[specification] = event_index
+                    best_profile[specification] = profile
+                    best_strength[specification] = strength
 
         for specification in range(specification_count):
             score = best_score[specification]
-            if score >= 0.0 and score > results[specification, position]:
+            replace_winner = score > results[specification, position]
+            if winner_trace is not None and score > 0 and score == results[specification, position]:
+                previous_event = winner_trace[0][specification, position]
+                previous_action = winner_trace[1][specification, position]
+                replace_winner = _response_trace_precedes(best_event[specification], action_index,
+                    previous_event, previous_action, event_seq, action_seq, action_order_id)
+            if score >= 0.0 and replace_winner:
                 if results[specification, position] == 0.0:
                     nonzero_count[specification] += 1
                 results[specification, position] = score
+                if winner_trace is not None:
+                    winner_trace[0][specification, position] = best_event[specification]
+                    winner_trace[1][specification, position] = action_index
+                    winner_trace[2][specification, position] = best_profile[specification]
+                    winner_trace[3][specification, position] = best_strength[specification]
     return results, candidate_count, nonzero_count
 
 
 _RESPONSE_INDEX_BLOCK_SIZE = 64
+
+
+def _response_trace_precedes(event, action, previous_event, previous_action, event_seq, action_seq, action_order_id):
+    if previous_event < 0:
+        return True
+    if event_seq[event] != event_seq[previous_event]:
+        return event_seq[event] > event_seq[previous_event]
+    if action_seq[action] != action_seq[previous_action]:
+        return action_seq[action] < action_seq[previous_action]
+    return action_order_id[action] < action_order_id[previous_action]
 
 
 def _response_group_bounds(
@@ -1893,6 +1964,7 @@ def _score_response_factor_bank_indexed_kernel(
     order_count: int,
     theta_wall_seconds: float,
     theta_events: float,
+    winner_trace=None,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     (
         event_ts,
@@ -1929,6 +2001,9 @@ def _score_response_factor_bank_indexed_kernel(
     candidate_count = np.zeros(specification_count, dtype=np.int64)
     nonzero_count = np.zeros(specification_count, dtype=np.int64)
     best_score = np.empty(specification_count, dtype=np.float64)
+    best_event = np.full(specification_count, -1, dtype=np.int64)
+    best_profile = np.zeros(specification_count, dtype=np.int8)
+    best_strength = np.zeros(specification_count, dtype=np.float64)
 
     for action_index in range(len(action_position)):
         position = int(action_position[action_index])
@@ -1948,6 +2023,7 @@ def _score_response_factor_bank_indexed_kernel(
         old_price = float(action_old_price[action_index])
         for specification in range(specification_count):
             best_score[specification] = -1.0
+            best_event[specification] = -1
 
         for group in range(len(group_specifications)):
             if int(group_sides[group]) != side:
@@ -2023,8 +2099,12 @@ def _score_response_factor_bank_indexed_kernel(
                     score = min(
                         max(kernel * pair_quality * strength, 0.0), 1.0
                     )
-                    if score > best_score[specification]:
+                    if score > best_score[specification] or (score == best_score[specification]
+                        and int(event_seq[event_index]) > int(event_seq[best_event[specification]])):
                         best_score[specification] = score
+                        best_event[specification] = event_index
+                        best_profile[specification] = profile
+                        best_strength[specification] = strength
                 continue
 
             for group_position in range(lower, upper):
@@ -2133,8 +2213,12 @@ def _score_response_factor_bank_indexed_kernel(
                     )
                 )
                 score = min(max(kernel * pair_quality * strength, 0.0), 1.0)
-                if score > best_score[specification]:
+                if score > best_score[specification] or (score == best_score[specification]
+                    and int(event_seq[event_index]) > int(event_seq[best_event[specification]])):
                     best_score[specification] = score
+                    best_event[specification] = event_index
+                    best_profile[specification] = profile
+                    best_strength[specification] = strength
 
         # Full blocks count trigger events. Remove them once per event and
         # specification after all constant-profile group queries are complete.
@@ -2208,14 +2292,26 @@ def _score_response_factor_bank_indexed_kernel(
 
         for specification in range(specification_count):
             score = best_score[specification]
-            if score >= 0.0 and score > results[specification, position]:
+            replace_winner = score > results[specification, position]
+            if winner_trace is not None and score > 0 and score == results[specification, position]:
+                previous_event = winner_trace[0][specification, position]
+                previous_action = winner_trace[1][specification, position]
+                replace_winner = _response_trace_precedes(best_event[specification], action_index,
+                    previous_event, previous_action, event_seq, action_seq, action_order_id)
+            if score >= 0.0 and replace_winner:
                 if results[specification, position] == 0.0:
                     nonzero_count[specification] += 1
                 results[specification, position] = score
+                if winner_trace is not None:
+                    winner_trace[0][specification, position] = best_event[specification]
+                    winner_trace[1][specification, position] = action_index
+                    winner_trace[2][specification, position] = best_profile[specification]
+                    winner_trace[3][specification, position] = best_strength[specification]
     return results, candidate_count, nonzero_count
 
 
 if njit is not None:
+    _response_trace_precedes = njit(cache=True)(_response_trace_precedes)
     _bounded_search = njit(cache=True)(_bounded_search)
     _score_response_factor_bank_kernel = njit(cache=True)(
         _score_response_factor_bank_kernel
@@ -2407,6 +2503,12 @@ def _prepare_response_event_arrays(
     )
 
 
+def _empty_response_trace(order_count):
+    shape = (len(RESPONSE_TEMPLATE_SPECS), order_count)
+    return (np.full(shape, -1, dtype=np.int64), np.full(shape, -1, dtype=np.int64),
+            np.zeros(shape, dtype=np.int8), np.zeros(shape, dtype=np.float64))
+
+
 def score_response_factor_bank(
     lifecycle: pd.DataFrame,
     events: pd.DataFrame | _EncodedResponseEvents,
@@ -2414,6 +2516,7 @@ def score_response_factor_bank(
     *,
     theta_wall_seconds: float,
     theta_events: float,
+    evidence_sink: Callable[[pd.DataFrame], None] | None = None,
 ) -> tuple[dict[str, pd.Series], dict[str, object]]:
     """Apply all 21 templates with one encoded causal range scan."""
 
@@ -2428,6 +2531,7 @@ def score_response_factor_bank(
             actions,
             theta_wall_seconds=theta_wall_seconds,
             theta_events=theta_events,
+            evidence_sink=evidence_sink,
         )
     order_ids = pd.to_numeric(lifecycle["order_id"], errors="raise").to_numpy(
         dtype=np.int64
@@ -2571,6 +2675,7 @@ def score_response_factor_bank(
         [specification.ownership == "new" for specification in RESPONSE_TEMPLATE_SPECS],
         dtype=bool,
     )
+    winner_trace = _empty_response_trace(len(axis)) if evidence_sink is not None else None
     raw_results, candidate_counts, nonzero_counts = (
         (
             _score_response_factor_bank_indexed_kernel(
@@ -2599,6 +2704,7 @@ def score_response_factor_bank(
                 len(axis),
                 float(theta_wall_seconds),
                 float(theta_events),
+                winner_trace,
             )
             if monotone_groups
             else _score_response_factor_bank_kernel(
@@ -2613,9 +2719,13 @@ def score_response_factor_bank(
                 len(axis),
                 float(theta_wall_seconds),
                 float(theta_events),
+                winner_trace,
             )
         )
     )
+    if evidence_sink is not None:
+        from .formal_response_audit import gather_response_winners
+        evidence_sink(gather_response_winners(lifecycle, events, actions, winner_trace, raw_results))
     series = {
         specification.factor_id: pd.Series(
             raw_results[index],
@@ -2713,6 +2823,7 @@ def prewarm_response_factor_bank_kernel() -> None:
         actions,
         theta_wall_seconds=1.0,
         theta_events=10.0,
+        evidence_sink=lambda frame: None,
     )
     _RESPONSE_KERNEL_PREWARMED = True
 

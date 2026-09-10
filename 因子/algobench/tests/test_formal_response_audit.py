@@ -1,0 +1,51 @@
+import numpy as np
+import pandas as pd
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+
+from algobench.formal_response_templates import score_response_factor_bank, _score_response_factor_bank_reference
+from algobench.formal_response_audit import RESPONSE_WINNER_SCHEMA, response_winner_summary, verify_response_winners
+
+
+def example():
+    lifecycle = pd.DataFrame(dict(order_id=[10, 20]))
+    events = pd.DataFrame(dict(seq=[2], ts_ns=[100_000_000], event_type=["order"],
+        predicate_id=["own_bbo_single_side_tick_change_v1"], branch=["aggressive"],
+        response_side=["B"], trigger_order_ids=[(99,)],
+        prestate=[dict(best_bid_tick_pre=100., best_ask_tick_pre=102., action_side="B", price_tick=101., qty=10.)],
+        poststate=[dict(best_bid_tick_pre=101., best_ask_tick_pre=102.)]))
+    actions = pd.DataFrame(dict(action_order_id=[20], old_order_id=[10], side=["B"], seq=[3], ts_ns=[200_000_000],
+        action_kind=["replace"], profile_values=[dict(chase=.8, active_priority=.7, retreat=0.)], pair_quality=[.9],
+        old_submit_seq=[1], old_terminal_seq=[10], old_effective_price=[100.], new_effective_price=[101.],
+        new_qty_ahead=[0.], new_is_market=[False], pair_wall_seconds=[.1], pair_event_distance=[1.],
+        replacement_quantity=[100.], remaining_quantity=[100.], residual_log_quantity_distance=[0.]))
+    evidence, reference = [], []
+    kwargs = dict(theta_wall_seconds=1., theta_events=10.)
+    score_response_factor_bank(lifecycle, events, actions, evidence_sink=evidence.append, **kwargs)
+    _score_response_factor_bank_reference(lifecycle, events, actions, evidence_sink=reference.append, **kwargs)
+    pd.testing.assert_frame_equal(evidence[0], reference[0], check_exact=True)
+    return evidence[0], response_winner_summary(evidence[0], **kwargs)
+
+
+def test_response_winners_roundtrip_and_corruption(tmp_path):
+    frame, summary = example()
+    assert summary["quantity_gate_unverifiable"] == 0
+    table = pa.Table.from_pandas(frame.assign(date="2026-04-22", code="000001").loc[:, RESPONSE_WINNER_SCHEMA.names],
+        schema=RESPONSE_WINNER_SCHEMA, preserve_index=False)
+    path = tmp_path / "winners.parquet"
+    pq.write_table(table, path)
+    recovered = pq.read_table(path).to_pandas()
+    verify_response_winners(recovered, summary)
+    recovered.loc[0, "score"] = np.nextafter(recovered.loc[0, "score"], 1.)
+    with pytest.raises(ValueError, match="identity"):
+        verify_response_winners(recovered, summary)
+
+
+def test_response_winner_formula_and_causal_gate_are_independent_of_hash():
+    frame, summary = example()
+    from algobench.formal_exactness import frame_exactness_identity
+    frame.loc[0, "event_distance"] = 0
+    summary["identity"] = frame_exactness_identity(frame)
+    with pytest.raises(ValueError, match="causal"):
+        verify_response_winners(frame, summary)

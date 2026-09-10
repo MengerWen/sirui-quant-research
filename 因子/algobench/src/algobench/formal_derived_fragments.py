@@ -28,6 +28,7 @@ from .formal_calibration_sufficient import (
     CalibrationSufficientResult,
 )
 from .formal_pair_stream import PairCandidateSink
+from .formal_response_audit import RESPONSE_WINNER_SCHEMA
 from .formal_pairing import (
     PAIR_CANDIDATE_ARROW_SCHEMA_V5,
     PAIR_CANDIDATE_FINGERPRINT_VERSION_V5,
@@ -51,6 +52,7 @@ HIST_CANCEL_KIND = "hist_cancel_observations"
 HIST_LIFETIME_KIND = "hist_lifetime_observations"
 HIST_RESPONSE_KIND = "hist_response_observations"
 RAW_BANK_AUDIT_SCHEMAS = {
+    "response_template_winners": RESPONSE_WINNER_SCHEMA,
     "raw_consensus_orders": pa.schema([
         ("date", pa.string()), ("code", pa.string()),
         ("mechanism_group", pa.int8()), ("order_id", pa.int64()), ("side_code", pa.int8()),

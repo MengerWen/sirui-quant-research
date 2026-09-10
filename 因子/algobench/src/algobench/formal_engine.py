@@ -3195,6 +3195,20 @@ class FormalFactorEngine:
                 if len(matches) != 1:
                     raise RuntimeError("raw-bank scoring requires one shared F40 matching result")
                 audit_tables["f40_matching_edges"] = matches[0]
+                from .formal_response_audit import response_winner_summary
+                response_evidence = workspace.cached_values("response_template_order_evidence")
+                if len(response_evidence) != 1:
+                    raise RuntimeError("raw-bank scoring requires one shared response winner table")
+                audit_tables["response_template_winners"] = response_evidence[0]
+                response_audit = response_winner_summary(response_evidence[0],
+                    common_params.theta_wall_seconds, common_params.theta_events)
+                if response_audit["quantity_gate_unverifiable"]:
+                    raise ValueError("response winner is missing the inner quantity-gate evidence")
+                response_banks = workspace.cached_values("response_factor_bank_telemetry_v1")
+                if len(response_banks) != 1 or any(response_audit["nonzero_order_count"].get(factor, 0) != count
+                    for factor, count in response_banks[0]["nonzero_order_count"].items()):
+                    raise ValueError("response winner table does not cover every positive template score")
+                proxy_bank_telemetry["response_template_winners"] = response_audit
             phase_seconds["aggregation_total"] += time.perf_counter() - proxy_started
 
         formal_columns = self.formal_columns

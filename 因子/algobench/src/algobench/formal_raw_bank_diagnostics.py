@@ -12,6 +12,7 @@ def verify_published_order_audits(output_root, manifest):
     from .formal_day_buckets import formal_day_bucket_root, DAY_BUCKET_SCHEMA_VERSION
     from .formal_raw_consensus_audit import verify_order_audit
     from .formal_f63_scale_audit import verify_scale_audit
+    from .formal_response_audit import verify_response_winners
     from .formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
     from .formal_raw_bank_startup import file_identity
 
@@ -39,6 +40,8 @@ def verify_published_order_audits(output_root, manifest):
                     verify_order_audit(rows, stock["mechanism_audit"])
                 elif kind == "f63_scale_comparison":
                     verify_scale_audit(rows, stock["f63_scale_comparison"])
+                elif kind == "response_template_winners":
+                    verify_response_winners(rows, stock["response_template_winners"])
                 elif (len(stock["f40_matching"]) != 1
                       or len(rows) != stock["f40_matching"][0]["matched_edge_count"]
                       or rows["episode_id"].duplicated().any()
@@ -53,6 +56,7 @@ def verify_published_order_audits(output_root, manifest):
                 expected = (sum(row["order_count"] for audit in stock["mechanism_audit"]["directional_maxima"].values()
                                 for row in audit["by_side"].values()) if kind == "raw_consensus_orders"
                             else stock["f63_scale_comparison"]["order_count"] if kind == "f63_scale_comparison"
+                            else stock["response_template_winners"]["order_count"] if kind == "response_template_winners"
                             else sum(row["matched_edge_count"] for row in stock["f40_matching"]))
                 if expected:
                     raise ValueError("an available stock has an empty required order audit")
@@ -77,6 +81,7 @@ def diagnostic_tables(manifest):
         raise ValueError("stock diagnostics differ from available factor inputs")
     conditions, maxima, winners, ties, degrees, templates, coverage = [], [], [], [], [], [], []
     f63_scales = []
+    response_channels = []
     missing = []
     for code in manifest["expected_codes"]:
         stock = stock_records.get(code)
@@ -155,6 +160,17 @@ def diagnostic_tables(manifest):
                         for item in histogram)
         if not stock.get("response_templates"):
             missing.append(dict(**identity, evidence="response_template_candidate_counts"))
+        response_audit = stock.get("response_template_winners")
+        if response_audit is None:
+            missing.append(dict(**identity, evidence="response_template_winners"))
+        else:
+            for row in response_audit["by_factor_side"]:
+                for channel, values in row.items():
+                    if isinstance(values, dict):
+                        response_channels.append(dict(**identity, factor_id=row["factor_id"],
+                            side_code=row["side_code"], channel=channel, positive_orders=row["order_count"],
+                            observed_count=values["count"], total=values["total"],
+                            stock_quantiles=json.dumps(values["quantiles"], sort_keys=True)))
         for bank in stock.get("response_templates", []):
             templates.extend(dict(**identity, factor_id=factor, candidate_count=count,
                 nonzero_order_count=bank["nonzero_order_count"][factor],
@@ -167,5 +183,6 @@ def diagnostic_tables(manifest):
         mechanism_winners=pd.DataFrame(winners), mechanism_ties=pd.DataFrame(ties),
         candidate_degrees=pd.DataFrame(degrees), response_templates=pd.DataFrame(templates),
         f63_scale_comparison=pd.DataFrame(f63_scales),
+        response_channels=pd.DataFrame(response_channels),
         component_coverage=pd.DataFrame(coverage), missing_evidence=pd.DataFrame(missing,
             columns=["date", "code", "evidence"]))

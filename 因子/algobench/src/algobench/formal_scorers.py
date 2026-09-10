@@ -780,12 +780,14 @@ def score_response_template(
                 time.perf_counter() - action_started,
             )
         bank_started = time.perf_counter()
+        evidence = []
         bank, telemetry = score_response_factor_bank(
             artifacts.lifecycle,
             events,
             actions,
             theta_wall_seconds=params.theta_wall_seconds,
             theta_events=params.theta_events,
+            evidence_sink=evidence.append if workspace is not None else None,
         )
         if workspace is not None:
             workspace.add_phase(
@@ -794,6 +796,7 @@ def score_response_template(
             )
             workspace.store("response_factor_bank_v1", cache_key, bank)
             workspace.store("response_factor_bank_telemetry_v1", cache_key, telemetry)
+            workspace.store("response_template_order_evidence", cache_key, evidence[0])
     return ScorerOutput(scores=bank[spec.factor_id])
 
 

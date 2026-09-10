@@ -59,6 +59,31 @@ def _product_counts_impl(values, offsets, groups, kernels, penalty):
 _product_counts = njit(cache=True)(_product_counts_impl) if njit else _product_counts_impl
 
 
+def _edge_winner_positions_impl(side, event, replacement, score, event_ts, event_seq,
+                                action_ts, action_seq, cancel):
+    winners = {}
+    for i in range(len(event)):
+        key = (int(side[i]), int(event[i]), int(replacement[i]))
+        if key not in winners:
+            winners[key] = i
+            continue
+        previous = winners[key]
+        if (
+            -score[i], event_ts[i], event_seq[i], action_ts[i], action_seq[i], cancel[i]
+        ) < (
+            -score[previous], event_ts[previous], event_seq[previous],
+            action_ts[previous], action_seq[previous], cancel[previous]
+        ):
+            winners[key] = i
+    result = np.empty(len(winners), dtype=np.int64)
+    for i, value in enumerate(winners.values()):
+        result[i] = value
+    return result
+
+
+_edge_winner_positions = njit(cache=True)(_edge_winner_positions_impl) if njit else _edge_winner_positions_impl
+
+
 def _group_amplitudes(values, group, count):
     positive = np.isfinite(values) & (values > 0)
     group, values = group[positive], values[positive]
@@ -325,14 +350,10 @@ class BboResponseCollector:
             frame["action_seq"].to_numpy(dtype=np.int64), frame["action_ts"].to_numpy(dtype=np.int64),
             frame["episode_end_seq"].to_numpy(dtype=np.int64), frame["episode_end_ts"].to_numpy(dtype=np.int64),
             -frame["edge_score"].to_numpy(dtype=np.float64))
-        # Select the contractual winner within each graph edge before copying
-        # rows. Stable sorting also preserves the first row for complete ties.
-        order = np.lexsort((*priority, replacement, event, side_code))
-        keep = np.ones(len(order), dtype=bool)
-        keep[1:] = ((side_code[order[1:]] != side_code[order[:-1]])
-            | (event[order[1:]] != event[order[:-1]])
-            | (replacement[order[1:]] != replacement[order[:-1]]))
-        winners = order[keep]
+        # Hash reduction keeps one contractual winner per graph edge. Complete
+        # ties retain their first source row; only the winners need sorting.
+        winners = _edge_winner_positions(side_code, event, replacement, -priority[-1],
+            priority[-2], priority[-3], priority[-4], priority[-5], priority[-6])
         winners = winners[np.lexsort((winners, *(values[winners] for values in priority)))]
         return frame.iloc[winners].reset_index(drop=True)
 

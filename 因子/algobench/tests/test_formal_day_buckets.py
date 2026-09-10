@@ -46,6 +46,8 @@ DAY = "2024-01-02"
 def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(short_tmp_path):
     from test_formal_f63_scale_audit import example as scale_example
     scale_frame, scale_audit = scale_example("U")
+    from test_formal_response_audit import example as response_example
+    response_frame, response_audit = response_example()
     from algobench.formal_raw_consensus_audit import maximum_audit
     from algobench.formal_derived_fragments import write_raw_bank_audit_fragments, RAW_BANK_AUDIT_SCHEMAS
     from algobench.formal_day_buckets import day_bucket_committed
@@ -60,7 +62,8 @@ def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(
     scratch, root = short_tmp_path / "hot", short_tmp_path / "output"
     metadata = dict(consensus_groups=["all"], canonical_members={"all":["a", "b"]}, return_labels_read=False)
     fragments = []
-    tables_available = dict(raw_consensus_orders=consensus, f40_matching_edges=matches, f63_scale_comparison=scale_frame)
+    tables_available = dict(raw_consensus_orders=consensus, f40_matching_edges=matches, f63_scale_comparison=scale_frame,
+        response_template_winners=response_frame)
     for code, tables in (("000001", tables_available), ("000002", {})):
         fragments.extend(write_raw_bank_audit_fragments(scratch, run_id="raw-audit", date=DAY,
             code=code, tables=tables, metadata=metadata))
@@ -97,10 +100,12 @@ def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(
     assert identities[0] == identities[1]
     from algobench.formal_raw_bank_diagnostics import verify_published_order_audits
     stock = dict(code="000001", mechanism_audit=dict(order_audit_group_order=["all"],
-        directional_maxima={"all": audit}), f40_matching=[dict(matched_edge_count=1)], f63_scale_comparison=scale_audit)
+        directional_maxima={"all": audit}), f40_matching=[dict(matched_edge_count=1)], f63_scale_comparison=scale_audit,
+        response_template_winners=response_audit)
     manifest = dict(date=DAY, factor_window_token="win_0930_0935", stock_proxy_bank_telemetry=[stock])
     verified = verify_published_order_audits(root, manifest)
-    assert verified["row_counts"] == dict(raw_consensus_orders=3, f40_matching_edges=1, f63_scale_comparison=2)
+    assert verified["row_counts"] == dict(raw_consensus_orders=3, f40_matching_edges=1, f63_scale_comparison=2,
+        response_template_winners=len(response_frame))
     stock["f40_matching"][0]["matched_edge_count"] = 2
     with pytest.raises(ValueError, match="one-to-one matching"):
         verify_published_order_audits(root, manifest)
