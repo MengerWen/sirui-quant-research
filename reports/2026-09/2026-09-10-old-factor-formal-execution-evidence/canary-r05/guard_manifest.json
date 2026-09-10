@@ -1,0 +1,217 @@
+{
+  "argv": [
+    "python",
+    "scripts/run_open5m_raw_bank.py",
+    "--config",
+    "/home/wenjie/src/sirui-quant-research/因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml",
+    "--runtime-parameters",
+    "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/runtime_parameters.json",
+    "--output-root",
+    "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-563cbaf0-20260422-000001-shadow-r05",
+    "--scratch-root",
+    "/home/wenjie/hdd-store/scratch/sirui/old-factor-bank/canary-563cbaf0-20260422-000001-shadow-r05",
+    "--expected-revision",
+    "563cbaf0536c34d2914c3829999878f64ec6e0eb",
+    "--date",
+    "2026-04-22",
+    "--diagnostic-stock",
+    "000001",
+    "--local-temp-root",
+    "/tmp/sirui-raw-bank-563cbaf0",
+    "--extract-workers",
+    "1",
+    "--compute-workers",
+    "2",
+    "--compute-queue-depth",
+    "4",
+    "--parser-threads",
+    "2",
+    "--materialized-day-limit",
+    "1",
+    "--execution-variant",
+    "shadow",
+    "--local-derived-scratch"
+  ],
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": null,
+  "end_ts": "2026-09-10T09:43:44.951696Z",
+  "exit_code": 1,
+  "git_revision": "563cbaf0536c34d2914c3829999878f64ec6e0eb",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "rawbank-shadow-563cbaf0-r05",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 18154079,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 18154079,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 2171805696
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=2751229333\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=2713886477",
+    "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=2751176558\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=2713834330"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "alternative": "root_cgroup_upper_bound",
+      "source": "cgroup_v2_root_cpu.stat",
+      "status": "observed_upper_bound"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.643809671031021,
+    "cpu_system_seconds": 0.880584,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 28.600857,
+    "cpu_user_seconds": 27.720274,
+    "io_read_bytes": 245760,
+    "io_read_operations": 15846,
+    "io_write_bytes": 2337314,
+    "io_write_operations": 5151,
+    "memory_current_end_bytes": 383193088,
+    "memory_peak_bytes": 986865664,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 44.42439790349454
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 986865664,
+  "scope_unit": "guard-rawbank-shadow-563cbaf0-r05-14a3dd91.scope",
+  "sentinel_exit_code": 1,
+  "start_ts": "2026-09-10T09:42:59.572013Z",
+  "termination_reason": "command_nonzero_exit",
+  "watchdog": {
+    "check_interval_seconds": 30.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 18181627,
+      "marks": 1,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 18215182
+    },
+    "enabled": true,
+    "idle_seconds": 0.7020670743659139,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-09-10T09:43:44.232290Z",
+    "paths": [
+      "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-563cbaf0-20260422-000001-shadow-r05/progress.json"
+    ],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

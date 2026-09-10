@@ -1,0 +1,66 @@
+Running as unit: guard-rawbank-shadow-563cbaf0-r05-14a3dd91.scope; invocation ID: b127702d700949c381b390612a154d7b
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scorers.py", line 2717, in _collect_local_best_pair_edges
+    pd.testing.assert_frame_equal(
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^
+        result.reset_index(drop=True),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        check_dtype=False,
+        ^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pandas/_testing/asserters.py", line 1242, in assert_frame_equal
+    raise_assert_detail(
+    ~~~~~~~~~~~~~~~~~~~^
+        obj, f"{obj} shape mismatch", f"{repr(left.shape)}", f"{repr(right.shape)}"
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    )
+    ^
+  File "/home/wenjie/hdd-store/.venvs/sirui/lib/python3.14/site-packages/pandas/_testing/asserters.py", line 620, in raise_assert_detail
+    raise AssertionError(msg)
+AssertionError: DataFrame are different
+
+DataFrame shape mismatch
+[left]:  (306, 45)
+[right]: (306, 46)
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_panel.py", line 1702, in _consume
+    result = engine.run_stock_day(
+        events,
+    ...<8 lines>...
+        ),
+    )
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 2724, in run_stock_day
+    raw_output = workspace.scorer_output(
+        scorer_cache_plan,
+        scorer_key,
+        compute_scorer_output,
+    )
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scoring_workspace.py", line 248, in scorer_output
+    return compute()
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_engine.py", line 2722, in compute_scorer_output
+    return registration.scorer(artifacts, params)
+           ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scorers.py", line 535, in score_soft_repost
+    edges = _collect_local_best_pair_edges(
+        artifacts, params, include_price=True
+    )
+  File "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_scorers.py", line 2724, in _collect_local_best_pair_edges
+    raise ValueError(
+        f"pair local-best stream shadow mismatch: {transform_logic or 'base'}"
+    ) from exc
+ValueError: pair local-best stream shadow mismatch: base
+[scheduler][consumer_failed] date=2026-04-22 code=000001 consumer=formal_panel_win0930_0935 pid=1559805 exception=ValueError: pair local-best stream shadow mismatch: base
+Traceback (most recent call last):
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_open5m_raw_bank.py", line 232, in <module>
+    raise SystemExit(main())
+                     ~~~~^^
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_open5m_raw_bank.py", line 228, in main
+    return run(parser.parse_args(argv))
+  File "/home/wenjie/src/sirui-quant-research/scripts/run_open5m_raw_bank.py", line 167, in run
+    raise ValueError("factor panel has missing or failed dates")
+ValueError: factor panel has missing or failed dates

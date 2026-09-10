@@ -2714,12 +2714,12 @@ def _collect_local_best_pair_edges(
         workspace.store("matching", cache_key, result.copy(deep=True))
     if streamed is not None and scoring_mode == "shadow":
         try:
-                pd.testing.assert_frame_equal(
-                    result.reset_index(drop=True),
-                    streamed.reset_index(drop=True),
-                    check_exact=True,
-                    check_dtype=False,
-                )
+            pd.testing.assert_frame_equal(
+                result.reset_index(drop=True),
+                streamed.reset_index(drop=True),
+                check_exact=True,
+                check_dtype=False,
+            )
         except AssertionError as exc:
             raise ValueError(
                 f"pair local-best stream shadow mismatch: {transform_logic or 'base'}"

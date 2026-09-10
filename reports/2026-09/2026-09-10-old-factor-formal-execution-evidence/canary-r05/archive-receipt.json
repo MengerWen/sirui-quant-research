@@ -1,0 +1,37 @@
+[
+  {
+    "name": "launcher_identity.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-563cbaf0-20260422-000001-shadow-r05/launcher_identity.json",
+    "sha256": "39a0149194cc2b09e6bfa0c9ac46834da962cd5b5baba47baab6021ea8941399"
+  },
+  {
+    "name": "launcher_result.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-563cbaf0-20260422-000001-shadow-r05/launcher_result.json",
+    "sha256": "2f36e2d27568dc73fce75eda025554e55f7941fc44216eb6c107ea7a137462b5"
+  },
+  {
+    "name": "guard_manifest.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-563cbaf0-20260422-000001-shadow-r05/guard_manifest.json",
+    "sha256": "ca08e5e757ecfd99723066b142bdc079ae73258c0c7755ecea39f4f036d36f66"
+  },
+  {
+    "name": "result.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-563cbaf0-20260422-000001-shadow-r05/result.json",
+    "sha256": "6b9037b50c04ae176ef66e8d5dc6cdf9ee9089f99f438609762a78042b400965"
+  },
+  {
+    "name": "effective_config.json",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-563cbaf0-20260422-000001-shadow-r05/effective_config.json",
+    "sha256": "269a5b35e898e8c3aaa2e2c81dc52b50434bf3f5ea92af465324b4fe2a7efa1b"
+  },
+  {
+    "name": "business.log",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/canary-563cbaf0-20260422-000001-shadow-r05/business.log",
+    "sha256": "d82ea2b401046c29a908e0ceb2910667a533cb537aee5d77d30bc4d6f1297627"
+  },
+  {
+    "name": "linux-response-tests-563cbaf0.log",
+    "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/linux-response-tests-563cbaf0.log",
+    "sha256": "f1da8eeca27d63a6f1f8e506a1542ed5e5492eecf4d8d4560e95213dbe98d0fa"
+  }
+]

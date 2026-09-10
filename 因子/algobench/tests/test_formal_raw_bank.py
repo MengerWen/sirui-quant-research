@@ -8,6 +8,31 @@ from algobench.formal_proxy_bank import build_mechanism_evidence
 from algobench.formal_preregister_loader import load_count_proxy_registry
 
 
+def test_registry_parse_reuses_content_without_mutating_cached_documents(tmp_path, monkeypatch):
+    import yaml
+    import algobench.formal_preregister_loader as loader
+    root = Path(__file__).resolve().parents[3]
+    registry = root / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml"
+    expected = loader.load_preregister_document(registry)
+    loader._parsed_yaml.cache_clear()
+    with monkeypatch.context() as context:
+        context.setattr(loader, "_parsed_yaml", yaml.safe_load)
+        reference = loader.load_preregister_document(registry)
+    assert expected == reference
+    first = loader.load_preregister_document(registry)
+    first["records"].clear()
+    assert loader.load_preregister_document(registry) == reference
+    assert loader._parsed_yaml.cache_info().hits > 0
+    changed = tmp_path / "registry.yaml"
+    changed.write_text("value: 1\n", encoding="utf-8")
+    assert loader.load_preregister_document(changed) == {"value": 1}
+    changed.write_text("value: 2\n", encoding="utf-8")
+    assert loader.load_preregister_document(changed) == {"value": 2}
+    changed.write_text("value: !!python/object/apply:os.system ['invalid']\n", encoding="utf-8")
+    with pytest.raises(yaml.constructor.ConstructorError):
+        loader.load_preregister_document(changed)
+
+
 def test_raw_max_uses_any_observable_member_and_keeps_missing_separate_from_zero():
     scores = {name: np.array([np.nan, np.nan, 0.]) for name in FORMAL_SCORER_MEMBER_ORDER}
     scores["f03_curg_hybrid_c"][0] = .2

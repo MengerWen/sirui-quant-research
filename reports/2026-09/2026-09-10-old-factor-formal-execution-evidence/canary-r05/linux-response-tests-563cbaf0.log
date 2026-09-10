@@ -1,0 +1,18 @@
+..........F..................F.................                          [100%]
+=================================== FAILURES ===================================
+_________ test_response_chunk_scan_matches_scalar_formal_order_bitwise _________
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_formal_response_engine.py:520: in test_response_chunk_scan_matches_scalar_formal_order_bitwise
+    compare_response_batches_exact(
+/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_response_engine.py:7160: in compare_response_batches_exact
+    raise ValueError(
+E   ValueError: response exactness mismatch code=000001 date=2024-01-02 output="('response-test-output',)" edge=7:3 fields=('edge_score',)
+__________ test_response_exact_kernel_batch_matches_scalar_randomized __________
+/home/wenjie/src/sirui-quant-research/因子/algobench/tests/test_formal_response_engine.py:1393: in test_response_exact_kernel_batch_matches_scalar_randomized
+    assert np.array_equal(actual, expected)
+E   assert False
+E    +  where False = <function array_equal at 0x7d569c370870>(array([3.84206651e-017, 0.00000000e+000, 9.64647315e-137, 0.00000000e+000,\n       2.78705706e-110, 1.54818374e-044, 2....887e-118, 2.75251636e-030, 1.73734916e-089,\n       0.00000000e+000, 4.88614002e-072, 2.63004919e-074, 0.00000000e+000]), array([3.84206651e-017, 0.00000000e+000, 9.64647315e-137, 0.00000000e+000,\n       2.78705706e-110, 1.54818374e-044, 2....887e-118, 2.75251636e-030, 1.73734916e-089,\n       0.00000000e+000, 4.88614002e-072, 2.63004919e-074, 0.00000000e+000]))
+E    +    where <function array_equal at 0x7d569c370870> = np.array_equal
+=========================== short test summary info ============================
+FAILED 因子/algobench/tests/test_formal_response_engine.py::test_response_chunk_scan_matches_scalar_formal_order_bitwise
+FAILED 因子/algobench/tests/test_formal_response_engine.py::test_response_exact_kernel_batch_matches_scalar_randomized
+2 failed, 45 passed in 10.95s

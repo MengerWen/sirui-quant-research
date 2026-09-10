@@ -2735,6 +2735,11 @@ class PairReducerSink:
             else projected_columns
         )
         columns = dict(projection)
+        # Each score signature retains its selected quantity distance, matching
+        # the materialized scorer schema. The shared projection keeps both.
+        for name in ("abs_log_qty_ratio_cancelled", "abs_log_qty_ratio_residual"):
+            if name != quantity_column:
+                columns.pop(name, None)
         wall_distance = np.asarray(
             columns["abs_delta_t_seconds"], dtype=np.float64
         )

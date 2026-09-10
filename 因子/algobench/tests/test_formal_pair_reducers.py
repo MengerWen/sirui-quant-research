@@ -20,6 +20,7 @@ from algobench.formal_pair_reducers import (
     _bounded_state_update_impl,
 )
 from algobench.formal_pairing import (
+    PAIR_CANDIDATE_BASE_COLUMNS,
     PairCandidateBatchConfig,
     PairCandidateBatchView,
     build_pair_candidate_store,
@@ -514,7 +515,8 @@ def test_response_plan_keeps_rule_and_kernel_semantics_distinct():
 
 
 @pytest.mark.parametrize("quantity_gate", [-1., .1])
-def test_response_pair_scoring_arrays_match_dataframe_projection(tmp_path, quantity_gate):
+@pytest.mark.parametrize("quantity_component", ["cancelled", "residual", "best_of_cancelled_or_residual"])
+def test_response_pair_scoring_arrays_match_dataframe_projection(tmp_path, quantity_gate, quantity_component):
     _, _, store, _ = _store(
         tmp_path,
         replacements=5,
@@ -524,7 +526,7 @@ def test_response_pair_scoring_arrays_match_dataframe_projection(tmp_path, quant
         PARAMS,
         include_price=False,
     )
-    signature = replace(signature, quantity_component="residual", quantity_gate_fraction=quantity_gate)
+    signature = replace(signature, quantity_component=quantity_component, quantity_gate_fraction=quantity_gate)
     sink = PairReducerSink(
         PairReductionPlan(signatures=(signature,)),
         response_execution_mode="optimized",
@@ -534,29 +536,14 @@ def test_response_pair_scoring_arrays_match_dataframe_projection(tmp_path, quant
     base = pd.DataFrame(
         {
             column: view.array(column)
-            for column in (
-                "channel_no",
-                "cancel_order_id",
-                "cancel_seq",
-                "cancel_ts",
-                "replacement_order_id",
-                "replacement_submit_seq",
-                "replacement_submit_ts",
-                "side",
-                "sequence_mode",
-                "cancel_event_qty",
-                "cancel_remaining_before",
-                "replacement_submit_qty",
-                "old_price_tick",
-                "directed_price_change_ticks",
-                "cancel_spread_ticks_pre",
-            )
+            for column in PAIR_CANDIDATE_BASE_COLUMNS
         }
     )
 
     expected = sink._score_view_signature(view, base, signature)
     actual = sink._score_view_signature_arrays(view, signature)
 
+    assert_frame_equal(pd.DataFrame(dict(actual.columns)), expected, check_exact=True, check_dtype=False)
     assert actual.num_rows == len(expected)
     for column in (
         "cancel_order_id",

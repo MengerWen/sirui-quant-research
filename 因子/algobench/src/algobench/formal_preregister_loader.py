@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import dataclass
+from functools import lru_cache
 import hashlib
 from pathlib import Path
 import re
@@ -31,6 +32,12 @@ COUNT_PROXY_SCHEMA_VERSION = "open5m-count-proxy-registry-v2"
 COUNT_PROXY_REAL_DATA_SCHEMA_VERSION = "open5m-count-proxy-registry-v4"
 COUNT_PROXY_RAW_BANK_SCHEMA_VERSION = "open5m-count-proxy-registry-v5"
 COUNT_PROXY_PROJECTIONS = ("total", "buy", "sell", "net", "absnet")
+
+
+@lru_cache(maxsize=16)
+def _parsed_yaml(content: str):
+    """按内容复用解析；调用方复制后再合并，文件更新不会命中旧配置。"""
+    return yaml.load(content, Loader=getattr(yaml, "CSafeLoader", yaml.SafeLoader))
 
 
 @dataclass(frozen=True)
@@ -85,7 +92,7 @@ class FrozenConsensusCalibrationBinding:
         actual_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
         if actual_sha256 != self.bundle_sha256:
             raise ValueError("approved consensus calibration bundle hash mismatch")
-        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        raw = deepcopy(_parsed_yaml(path.read_text(encoding="utf-8")))
         if not isinstance(raw, Mapping):
             raise ValueError("approved consensus calibration bundle must be a mapping")
         return FrozenConsensusCalibration.from_mapping(
@@ -906,7 +913,7 @@ def _annotated_source_factor_id(alias: str, base_factor_id: str) -> str:
 def _load(path: Path, *, seen: frozenset[Path]) -> dict[str, object]:
     if path in seen:
         raise ValueError(f"formal preregister overlay cycle: {path}")
-    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    raw = _parsed_yaml(path.read_text(encoding="utf-8"))
     if not isinstance(raw, Mapping):
         raise ValueError("formal preregister root must be a mapping")
     overlay = deepcopy(dict(raw))

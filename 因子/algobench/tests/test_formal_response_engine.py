@@ -1336,7 +1336,8 @@ def test_response_fast_time_kernel_is_bitwise_formal_exact(
     assert float(batch_actual[0]).hex() == actual.hex()
 
 
-def test_response_exact_kernel_batch_matches_scalar_randomized():
+@pytest.mark.parametrize("power", [0.5, 1.0, 2.0])
+def test_response_exact_kernel_batch_matches_scalar_randomized(power):
     rng = np.random.default_rng(20260728)
     size = 500
     boundary_start = pd.Timestamp("2026-03-25 09:30:00").value
@@ -1362,7 +1363,7 @@ def test_response_exact_kernel_batch_matches_scalar_randomized():
         action_sequences=action_sequences,
         theta_wall_seconds=2.063053908471218,
         theta_events=38195.35120753531,
-        p=1.0,
+        p=power,
         boundary_start_ts_ns=boundary_start,
         boundary_end_ts_ns=boundary_end,
     )
@@ -1375,7 +1376,7 @@ def test_response_exact_kernel_batch_matches_scalar_randomized():
                 action_seq=int(action_seq),
                 theta_wall_seconds=2.063053908471218,
                 theta_events=38195.35120753531,
-                p=1.0,
+                p=power,
                 boundary_start_ts_ns=boundary_start,
                 boundary_end_ts_ns=boundary_end,
             )

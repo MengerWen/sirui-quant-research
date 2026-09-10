@@ -2515,7 +2515,6 @@ def upward_score_product_bound(*values: float) -> float:
 
 
 def _response_time_kernel_hybrid_exact(
-    *,
     shock_ts_ns: int,
     action_ts_ns: int,
     shock_seq: int,
@@ -2562,6 +2561,38 @@ def _response_time_kernel_hybrid_exact(
     return math.sqrt(wall * event)
 
 
+if njit is not None:
+    from numba.extending import register_jitable
+
+    register_jitable(_response_time_kernel_hybrid_exact)
+
+
+def _response_time_kernel_hybrid_batch_impl(
+    shocks_ns, actions_ns, shocks_seq, actions_seq,
+    wall_scale, event_scale, power, boundary_start, boundary_end,
+):
+    result = np.empty(len(shocks_ns), dtype=np.float64)
+    for position in range(len(result)):
+        result[position] = _response_time_kernel_hybrid_exact(
+            shock_ts_ns=int(shocks_ns[position]),
+            action_ts_ns=int(actions_ns[position]),
+            shock_seq=int(shocks_seq[position]),
+            action_seq=int(actions_seq[position]),
+            theta_wall_seconds=wall_scale,
+            theta_events=event_scale,
+            p=power,
+            boundary_start_ts_ns=boundary_start,
+            boundary_end_ts_ns=boundary_end,
+        )
+    return result
+
+
+_response_time_kernel_hybrid_batch = (
+    njit(cache=True)(_response_time_kernel_hybrid_batch_impl)
+    if njit is not None else _response_time_kernel_hybrid_batch_impl
+)
+
+
 def _response_time_kernel_hybrid_exact_array(
     *,
     shock_timestamps_ns: np.ndarray,
@@ -2587,59 +2618,12 @@ def _response_time_kernel_hybrid_exact_array(
         == actions_seq.shape
     ):
         raise ValueError("response kernel batch arrays have different shapes")
-    result = np.zeros(shocks_ns.shape, dtype=np.float64)
-    boundary_start = int(boundary_start_ts_ns)
-    boundary_end = int(boundary_end_ts_ns)
-    wall_scale = float(theta_wall_seconds)
-    event_scale = float(theta_events)
-    power = float(p)
-    if power == 1.0:
-        valid = (
-            (shocks_ns >= boundary_start)
-            & (shocks_ns < boundary_end)
-            & (actions_ns >= boundary_start)
-            & (actions_ns < boundary_end)
-        )
-        if not np.any(valid):
-            return result
-        wall_distance = (
-            np.abs(actions_ns[valid] - shocks_ns[valid]) // 1_000
-        ) / 1_000_000.0
-        event_distance = np.maximum(
-            np.abs(actions_seq[valid] - shocks_seq[valid]) - 1,
-            0,
-        ).astype(np.float64)
-        wall = np.exp(-(wall_distance / wall_scale))
-        event = np.exp(-(event_distance / event_scale))
-        result[valid] = np.sqrt(wall * event)
-        return result
-    exp = math.exp
-    sqrt = math.sqrt
-    for position in range(len(result)):
-        shock_timestamp = int(shocks_ns[position])
-        action_timestamp = int(actions_ns[position])
-        if not (
-            boundary_start <= shock_timestamp < boundary_end
-            and boundary_start <= action_timestamp < boundary_end
-        ):
-            continue
-        wall_distance = (
-            abs(action_timestamp - shock_timestamp) // 1_000
-        ) / 1_000_000.0
-        event_distance = float(
-            max(
-                abs(
-                    int(actions_seq[position])
-                    - int(shocks_seq[position])
-                )
-                - 1,
-                0,
-            )
-        )
-        wall = exp(-((wall_distance / wall_scale) ** power))
-        event = exp(-((event_distance / event_scale) ** power))
-        result[position] = sqrt(wall * event)
-    return result
+    return _response_time_kernel_hybrid_batch(
+        shocks_ns.ravel(), actions_ns.ravel(),
+        shocks_seq.ravel(), actions_seq.ravel(),
+        float(theta_wall_seconds), float(theta_events), float(p),
+        int(boundary_start_ts_ns), int(boundary_end_ts_ns),
+    ).reshape(shocks_ns.shape)
 
 
 def _next_power_of_two(value: int) -> int:
