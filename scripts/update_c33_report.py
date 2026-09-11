@@ -17,7 +17,7 @@ def _one(pattern, replacement, text):
     return result
 
 
-def render_update(source, visual, result):
+def render_update(source, visual, result, comparison=None):
     if not all(result.get(k) is True for k in ('complete_business_run', 'correctness_passed', 'performance_passed', 'sealed')):
         raise ValueError('HTML integration requires a complete correct performance-passed sealed run')
     if set(visual.get('modules', {})) != set('Q T L A W R'.split()):
@@ -31,6 +31,10 @@ def render_update(source, visual, result):
     summary = ''.join(f'<tr><td>{module}</td><td>{html.escape(value["table"])}</td><td>{value.get("rows", len(value.get("display_records", []))):,}</td></tr>'
                       for module, value in visual['modules'].items())
     detail = []
+    def record_table(records, columns):
+        header = ''.join('<th>' + html.escape(label) + '</th>' for _, label in columns)
+        body = ''.join('<tr>' + ''.join('<td>' + html.escape(str(row.get(key, ''))) + '</td>' for key, _ in columns) + '</tr>' for row in records)
+        return '<div style="overflow:auto;max-height:40vh"><table><thead><tr>' + header + '</tr></thead><tbody>' + body + '</tbody></table></div>'
     for module, value in visual['modules'].items():
         columns = value.get('display_columns', list(value.get('display_records', [{}])[0]) if value.get('display_records') else [])
         records = value.get('display_records', [])
@@ -48,17 +52,42 @@ def render_update(source, visual, result):
         bars.append(f'<rect x="{x}" y="{205-height}" width="40" height="{height}" fill="{color}"/>'
                     f'<text x="{x+20}" y="{195-height}" text-anchor="middle" font-size="10">{count:,}</text>'
                     f'<text x="{x+20}" y="225" text-anchor="middle" font-size="10">{row["time_tolerance_ms"]}ms {row["side_relation"]}</text>'
-                    f'<text x="{x+20}" y="241" text-anchor="middle" font-size="10">{html.escape(str(row.get("quantity_group", "全部股数")))}</text>')
+                    f'<text x="{x+20}" y="241" text-anchor="middle" font-size="10">{html.escape({"100": "100股", "non100": "其他股数"}.get(row.get("quantity_group"), "全部股数"))}</text>')
     chart = f'<svg id="c33-single-day" viewBox="0 0 {max(700, 75 + len(records) * 67)} 260" role="img" aria-label="单日配对数：时间容差、买卖方向和股数组别">' + ''.join(bars) + '</svg>'
+    relation_rows = []
+    for module in ('T', 'W'):
+        grouped = {}
+        for row in visual['modules'][module].get('display_records', []):
+            if row.get('statistic') in ('eligible_relations', 'positive_relations', 'eligible_zero_relations', 'ineligible_relations'):
+                key = row.get('coordinate'), row.get('side_relation')
+                grouped.setdefault(key, dict(module=module, coordinate=key[0], side_relation=key[1]))[row['statistic']] = row.get('integer_sum')
+        relation_rows.extend(grouped.values())
+    relations = record_table(relation_rows, [('module', '模块'), ('coordinate', '坐标'), ('side_relation', '方向'),
+        ('eligible_relations', '有效关系'), ('positive_relations', '命中关系'), ('eligible_zero_relations', '有效但零命中'), ('ineligible_relations', '无有效分母')])
+    coverage = record_table(visual.get('relation_coverage', []), [('module', '模块'), ('coordinate', '坐标'),
+        ('theoretical_pair_count', '理论股票对数'), ('covered_pair_count', '已核对股票对数'), ('complete', '完整覆盖')])
+    differences = record_table(visual.get('cross_section_summary', []), [('mechanism', '模块'), ('coordinate', '坐标'),
+        ('time_tolerance_ms', '容差ms'), ('side_relation', '方向'), ('activity_group', '活跃度组（-1为全体）'),
+        ('effective_stocks', '有效股票数'), ('zero_rate_fraction', '零参与率股票比例'), ('p10', '参与率P10'), ('p50', '参与率中位数'), ('p90', '参与率P90')])
+    engineering = ''
+    if comparison is not None:
+        candidates = [dict(root=row['root'], seconds=row['result'].get('business_wall_seconds'),
+            correct=row.get('logically_equal'), resource=row['result'].get('resource_limits_passed'),
+            passed=row['result'].get('performance_passed'), selected=row['root'] == comparison.get('selected_root')) for row in comparison['candidates']]
+        engineering = '<details><summary>完整单日配置比较</summary>' + record_table(candidates,
+            [('root', '运行'), ('seconds', '完整业务秒数'), ('correct', '逻辑结果一致'), ('resource', '资源合规'), ('passed', '时限达标'), ('selected', '选中')]) + '</details>'
     figure = (f'<section class="slide" data-label="C3.3"><div class="slide-inner">'
               f'<header class="slide-head"><span class="figure-no">FIGURE 04 · SINGLE DAY</span>'
               f'<div><h2>C3.3：跨股票同步订单行为</h2><p class="dek">{status}</p></div></header>'
               '<div class="chart-card">' + chart + '<table><thead><tr><th>模块</th><th>派生表</th><th>结果行数</th></tr></thead>'
               f'<tbody>{summary}</tbody></table><p>时间容差：20ms / 100ms / 1s；方向：BB / SS / BS；全部正整数股数。</p>'
               '<p>每对跨股票订单只计一次，每张订单可以参与多对。100 股和其他股数均保留。</p>'
+              f'<p>日期 {day}，范围为完整 PIT 股票池（{visual.get("universe_count", "见覆盖表")} 只）；研究订单 {visual.get("input_order_count", "见输入质量表")} 张。参与率分母为对应方向及坐标下的有效订单数；配对数为计数。</p>'
               f'<p>完整业务进程实测 {seconds:.6f} 秒。只完成一次达标运行，未验证多次运行稳定性。</p>'
               '<p>旧版 10ms / 20ms 历史结果在后续独立图页保留，与本次合同不同。</p></div>'
               + ''.join(detail) +
+              '<details><summary>T/W 有效与零命中关系</summary><p>基于全部跨股票关系；股票端点分别计数，市场关系只计一次。</p>' + relations + coverage + '</details>'
+              '<details><summary>股票参与率差异</summary>' + differences + '</details>' + engineering +
               f'<div class="caption"><span>{status}</span><span>C3.3 · Q / T / L / A / W / R</span></div></div></section>')
     target_pattern = r'<section\b[^>]*data-label="C3\.3"[^>]*>.*?</section>'
     original = re.findall(target_pattern, source, flags=re.S)
@@ -105,7 +134,9 @@ def main():
     visual = json.loads((root / 'report' / visual_name).read_text(encoding='utf-8'))
     result = json.loads((root / 'RESULT.json').read_text(encoding='utf-8'))
     source = args.html.read_bytes()
-    updated = render_update(source.decode('utf-8'), visual, result)
+    comparison_path = root / 'performance/resource_comparison.json'
+    comparison = json.loads(comparison_path.read_text(encoding='utf-8')) if comparison_path.exists() else None
+    updated = render_update(source.decode('utf-8'), visual, result, comparison)
     args.html.write_bytes(updated.encode('utf-8'))
     print(json.dumps({'target': str(args.html.resolve()), 'before_sha256': hashlib.sha256(source).hexdigest(),
                       'after_sha256': hashlib.sha256(updated.encode('utf-8')).hexdigest()}))

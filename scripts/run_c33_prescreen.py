@@ -555,10 +555,12 @@ def _complete_market_business(args, config, runtime, frame, grids, quality, code
     write_json(root / 'performance/output.json', dict(compressed_table_bytes=total_bytes,
         target_bytes=1024**3, output_target_met=total_bytes <= 1024**3, table_rows=dict(sink.rows)))
     visual = dict(date=args.date, schema=config.schema_version, scope='full_market', contract_hash=config.fingerprint,
+        universe_count=len(codes), input_order_count=len(frame),
         full_history_executed=False, modules={module: dict(table=table, rows=int(sink.rows[table]),
             display_records=[row for row in display.get(table, []) if module not in ('L', 'A') or row.get('mechanism') == module])
             for module, table in zip('QTLAWR', ('quantity_summary', 'recurrence_summary', 'continuous_summary', 'continuous_summary', 'ratio_summary', 'state_summary'))},
-        relation_coverage=relation_receipts, runtime_config=asdict(runtime))
+        relation_coverage=relation_receipts, runtime_config=asdict(runtime),
+        cross_section_summary=display.get('cross_section_summary', []), wave_summary=display.get('wave_summary', []))
     write_json(root / 'report/visualization.json', visual)
     import html
     sections = []

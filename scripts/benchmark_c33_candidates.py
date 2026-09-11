@@ -22,7 +22,19 @@ def compare_complete_runs(roots):
         result = json.loads((root / 'RESULT.json').read_text(encoding='utf-8'))
         manifest = json.loads((root / 'run_manifest.json').read_text(encoding='utf-8'))
         record = dict(root=str(root), result=result, runtime_config=manifest.get('runtime_config'),
-                      runtime_config_hash=manifest.get('runtime_config_hash'), logically_equal=None)
+                      runtime_config_hash=manifest.get('runtime_config_hash'), revision=manifest.get('revision'),
+                      resource_snapshot=manifest.get('resource_snapshot'), cache_policy=manifest.get('initialization'),
+                      logically_equal=None)
+        admission_path = root / 'performance/admission.json'
+        if admission_path.exists():
+            admission = json.loads(admission_path.read_text(encoding='utf-8'))
+            record['actual_admission'] = {stage: dict(requested=sorted({e['requested'] for e in events}),
+                admitted=sorted({e['admitted'] for e in events}), observations=len(events)) for stage, events in admission.items()}
+        guard_path = root / 'guard_manifest.json'
+        if guard_path.exists():
+            guard = json.loads(Path(guard_path.read_text(encoding='utf-8').strip()).read_text(encoding='utf-8'))
+            record['guard_resources'] = dict(usage=guard.get('resource_usage'), memory_peak_bytes=guard.get('scope_memory_peak_bytes'),
+                cpu_quota=guard.get('cpu_quota'), memory_max=guard.get('memory_max'), terminal_exit_code=guard.get('exit_code'))
         runs.append(record)
         if not all(result.get(key) is True for key in ('complete_business_run', 'correctness_passed', 'relation_coverage_passed', 'resource_limits_passed')):
             continue
@@ -58,7 +70,31 @@ def compare_complete_runs(roots):
     selected = min(accepted, key=lambda row: row['result']['business_wall_seconds']) if accepted else None
     return dict(schema='c33-runtime-comparison-v2', candidates=runs, selected_root=selected['root'] if selected else None,
                 performance_target_seconds=60., complete_candidates=len(accepted),
+                acceptance_ready=bool(selected and selected['result'].get('performance_passed')),
+                controlled_comparison=False,
                 unmeasured_space='candidate inventory only; no claim of global optimum')
+
+
+def write_selection(comparison, reuse_inventory):
+    from run_c33_prescreen import write_json
+    if not comparison.get('acceptance_ready'):
+        raise ValueError('selection requires complete performance-passed comparison')
+    selected = next(row for row in comparison['candidates'] if row['root'] == comparison['selected_root'])
+    root = Path(selected['root'])
+    if (root / 'SEALED.json').exists():
+        raise ValueError('sealed selection is immutable')
+    directory = root / 'performance'
+    directory.mkdir(parents=True, exist_ok=True)
+    write_json(directory / 'resource_comparison.json', comparison)
+    write_json(directory / 'execution_candidates.json', dict(candidates=[{
+        key: row.get(key) for key in ('root', 'revision', 'runtime_config_hash', 'runtime_config', 'actual_admission', 'cache_policy')}
+        for row in comparison['candidates']], selected_root=selected['root']))
+    write_json(directory / 'runtime_config.json', selected['runtime_config'])
+    write_json(directory / 'resource_snapshot.json', dict(start=selected['resource_snapshot'], terminal=selected.get('guard_resources')))
+    (directory / 'reuse_inventory.md').write_bytes(Path(reuse_inventory).read_bytes())
+    result = json.loads((root / 'RESULT.json').read_text(encoding='utf-8'))
+    result['resource_search_complete'] = True
+    write_json(root / 'RESULT.json', result)
 
 
 def benchmark(n=12000):
@@ -103,8 +139,15 @@ if __name__ == '__main__':
     parser.add_argument('--orders', type=int, default=12000)
     parser.add_argument('--output-json', type=Path)
     parser.add_argument('--compare-runs', nargs='+', type=Path)
+    parser.add_argument('--write-selection', action='store_true')
+    parser.add_argument('--reuse-inventory', type=Path)
     args = parser.parse_args()
-    payload = json.dumps(compare_complete_runs(args.compare_runs) if args.compare_runs else benchmark(args.orders), indent=2)
+    result = compare_complete_runs(args.compare_runs) if args.compare_runs else benchmark(args.orders)
+    if args.write_selection:
+        if not args.compare_runs or args.reuse_inventory is None:
+            parser.error('write-selection requires compare-runs and reuse-inventory')
+        write_selection(result, args.reuse_inventory)
+    payload = json.dumps(result, indent=2)
     if args.output_json:
         args.output_json.parent.mkdir(parents=True, exist_ok=True)
         args.output_json.write_text(payload + '\n', encoding='utf-8')

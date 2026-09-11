@@ -23,12 +23,13 @@ def module(name):
 
 
 def test_complete_candidate_comparison_checks_input_and_exact_integers(tmp_path):
-    compare = module('benchmark_c33_candidates').compare_complete_runs
+    tool = module('benchmark_c33_candidates')
+    compare = tool.compare_complete_runs
     roots = [tmp_path / 'baseline', tmp_path / 'candidate']
     result = dict(complete_business_run=True, correctness_passed=True, relation_coverage_passed=True,
                   resource_limits_passed=True, timing_complete=True, business_wall_seconds=80.)
     manifest = dict(schema='c33-full-market-summary-v2', contract_hash='contract', date='2026-04-01',
-                    universe_hash='universe', input_hash='input', runtime_config_hash='runtime')
+                    universe_hash='universe', input_hash='input', runtime_config_hash='runtime', runtime_config={'cpu_limit': 16})
     for i, root in enumerate(roots):
         (root / 'tables').mkdir(parents=True)
         for name, value in [('RESULT.json', dict(result, business_wall_seconds=80. - 10 * i)),
@@ -39,6 +40,15 @@ def test_complete_candidate_comparison_checks_input_and_exact_integers(tmp_path)
     compared = compare(roots)
     assert compared['complete_candidates'] == 2
     assert compared['selected_root'] == str(roots[1])
+    inventory = tmp_path / 'reuse.md'
+    inventory.write_text('Shared replay and publication.', encoding='utf-8')
+    with pytest.raises(ValueError, match='performance-passed'):
+        tool.write_selection(compared, inventory)
+    (roots[1] / 'RESULT.json').write_text(json.dumps(dict(result, business_wall_seconds=58., performance_passed=True)), encoding='utf-8')
+    tool.write_selection(compare(roots), inventory)
+    assert json.loads((roots[1] / 'RESULT.json').read_text())['resource_search_complete'] is True
+    assert json.loads((roots[1] / 'performance/runtime_config.json').read_text()) == {'cpu_limit': 16}
+    assert (roots[1] / 'performance/reuse_inventory.md').read_bytes() == inventory.read_bytes()
     changed = pd.read_parquet(roots[1] / 'tables/input_quality.parquet')
     changed.loc[changed.code.eq('A'), 'pairs'] += 1
     changed.to_parquet(roots[1] / 'tables/input_quality.parquet')
