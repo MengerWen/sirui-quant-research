@@ -35,7 +35,7 @@ test -z "\$(git status --porcelain=v1)"
 set +e
 python scripts/run_guarded.py --name "$run_id" --memory-max 100G \\
   --cpu-quota "$cpu_quota" \\
-  --manifest-out "$root/guard_manifest.json" --log "$root/formal.log" \\
+  --manifest-out "$root/guard_manifest.json" --log "$hot/formal.log" \\
   --lock-name heavy_task --watchdog-timeout 300 --watchdog-check-interval 30 \\
   --watchdog-path "$hot/work/progress.json" --watchdog-cpu-progress \\
   -- python scripts/run_c33_prescreen.py --date 2026-04-01 \\
@@ -43,11 +43,13 @@ python scripts/run_guarded.py --name "$run_id" --memory-max 100G \\
   --expected-revision "$expected_revision" --output-root "$root" \\
   --scratch-root "$scratch" --hot-root "$hot" --workers 16
 guard_exit=\$?
-set -e
-python scripts/reconcile_c33_failure.py --run-root "$root" --hot-root "$hot"
+reconcile_output=\$(python scripts/reconcile_c33_failure.py --run-root "$root" --hot-root "$hot" 2>&1)
+reconcile_exit=\$?
+if [ -n "\$reconcile_output" ]; then printf '%s\n' "\$reconcile_output" >> "$root/launcher.log"; fi
+if [ "\$reconcile_exit" -ne 0 ]; then exit "\$reconcile_exit"; fi
 exit \$guard_exit
 EOF
-nohup bash "$root/launcher.sh" > "$root/launcher.log" 2>&1 < /dev/null &
+nohup bash "$root/launcher.sh" > "$hot/launcher.log" 2>&1 < /dev/null &
 pid=$!
 printf '%s\n' "$pid" > "$root/launcher.pid"
 printf 'PID=%s\nRUN_ROOT=%s\nSCRATCH=%s\nREVISION=%s\n' "$pid" "$root" "$scratch" "$expected_revision"

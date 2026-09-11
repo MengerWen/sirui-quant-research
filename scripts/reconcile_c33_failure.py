@@ -6,7 +6,7 @@ import json
 import time
 from pathlib import Path
 from run_c33_prescreen import write_json
-from c33_run_storage import finish_hot_run
+from c33_run_storage import finish_hot_run, validate_hot_root
 
 
 def complete_v2_timing(root, guard, manifest, result):
@@ -56,6 +56,14 @@ def reconcile(root, hot_root=None):
             raise ValueError('guard identity differs from local cleanup paths')
         if not inspect_scope(guard.get('scope_unit')).get('empty'):
             raise ValueError('local cleanup requires an empty guard scope')
+        from prescreen_runtime import publish_file
+        hot = validate_hot_root(hot_root)
+        for name in ('formal.log', 'launcher.log'):
+            log = hot / name
+            if log.is_symlink():
+                raise ValueError('run log must remain in the owned hot directory')
+            if log.is_file():
+                publish_file(log, root / name)
         result = json.loads((root / 'RESULT.json').read_text()) if (root / 'RESULT.json').exists() else {}
         work_manifest = Path(hot_root) / 'work/run_manifest.json'
         local_manifest = json.loads(work_manifest.read_text()) if work_manifest.exists() else {}

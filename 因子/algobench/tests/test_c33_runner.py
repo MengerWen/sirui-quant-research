@@ -80,6 +80,27 @@ def test_seal_queries_launcher_liveness_without_signals(tmp_path, monkeypatch):
         seal.seal(tmp_path)
 
 
+def test_terminal_failure_publishes_local_logs_and_preserves_blocks(tmp_path, monkeypatch):
+    import importlib
+    reconcile = module('reconcile_c33_failure')
+    hot, root = tmp_path / 'hot', tmp_path / 'published'
+    (hot / 'work').mkdir(parents=True)
+    root.mkdir()
+    (hot / 'work/run_manifest.json').write_text(json.dumps(dict(schema='c33-full-market-summary-v2')), encoding='utf-8')
+    for name in ('formal.log', 'launcher.log'):
+        (hot / name).write_text('terminal output\n', encoding='utf-8')
+    guard = dict(end_ts='terminal', argv=[str(root), str(hot)], scope_unit='guard-c33-test.scope', exit_code=1, git_revision='revision')
+    guard_path = root / 'canonical-guard.json'
+    guard_path.write_text(json.dumps(guard), encoding='utf-8')
+    (root / 'guard_manifest.json').write_text(str(guard_path), encoding='utf-8')
+    monkeypatch.setattr(reconcile, 'validate_hot_root', lambda path: hot)
+    monkeypatch.setattr(importlib.import_module('seal_c33_run'), 'inspect_scope', lambda unit: {'empty': True})
+    reconcile.reconcile(root, hot)
+    for name in ('formal.log', 'launcher.log'):
+        assert (root / name).read_bytes() == (hot / name).read_bytes()
+    assert (root / 'PRESERVE_PROGRESS.json').exists() and hot.exists()
+
+
 def stock_inputs():
     common = dict(channel_no=1, code='000001')
     orders = pd.DataFrame([
