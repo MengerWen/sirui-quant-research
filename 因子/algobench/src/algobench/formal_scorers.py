@@ -1783,20 +1783,22 @@ def _score_f40_staged_paths(artifacts, params):
 def _compute_f40_path_score(artifacts, parameters, theta_length):
     from .formal_structural_calibration import build_f40_trade_episodes
     from .formal_f40_stages import match_f40_sources, score_f40_paths
+    started = time.perf_counter()
     episodes, _, _ = build_f40_trade_episodes(artifacts.lifecycle, canonical_events=artifacts.canonical_events,
         episode_wall_seconds=parameters.f40_episode_wall_seconds, episode_event_gap=parameters.f40_episode_event_gap)
+    episode_finished = time.perf_counter()
     matches, matching_telemetry = match_f40_sources(episodes, artifacts.lifecycle, parameters,
         raw_units_per_tick=_raw_units_per_tick(artifacts))
+    matching_finished = time.perf_counter()
     workspace = current_scoring_workspace()
     if workspace is not None:
-        workspace.store("f40_matching_telemetry", id(artifacts), {
-            **matching_telemetry, "matched_edge_count": len(matches), "episode_count": len(episodes)})
         edges = matches.loc[:, ["episode_id", "replacement_order_id", "W",
             "episode_end_seq", "replacement_submit_seq"]].copy()
         edges["source_order_id"] = episodes.set_index("episode_id").order_id.reindex(matches.episode_id).to_numpy(dtype=np.int64)
         workspace.store("f40_matching_edges", id(artifacts), edges)
     order_ids, _ = _order_axis(artifacts)
     scores, evidence = score_f40_paths(matches, episodes, order_ids, theta_length=theta_length)
+    path_finished = time.perf_counter()
     lifecycle = artifacts.lifecycle.set_index("order_id").reindex(order_ids)
     anchors = pd.to_datetime(lifecycle.submit_ts).copy()
     if not evidence.empty:
@@ -1805,6 +1807,13 @@ def _compute_f40_path_score(artifacts, parameters, theta_length):
         for column in ("source_order_id", "replacement_order_id"):
             membership = evidence[["path_id", column]].drop_duplicates(column)
             anchors.loc[membership[column]] = path_ends.reindex(membership.path_id).to_numpy()
+    if workspace is not None:
+        workspace.store("f40_matching_telemetry", id(artifacts), {
+            **matching_telemetry, "matched_edge_count": len(matches), "episode_count": len(episodes),
+            "phase_seconds": {"episodes": episode_finished - started,
+                "matching_and_cache": matching_finished - episode_finished,
+                "paths_and_edge_audit": path_finished - matching_finished,
+                "horizon_anchors": time.perf_counter() - path_finished}})
     return ScorerOutput(pd.Series(scores, index=pd.Index(order_ids, name="order_id"), name="iceberg_like_replenishment"),
         anchors.rename("chain_end_ts"))
 

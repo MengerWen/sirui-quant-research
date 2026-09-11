@@ -5,6 +5,33 @@ import pytest
 from algobench.formal_raw_consensus_audit import maximum_audit, verify_order_audit
 
 
+@pytest.mark.parametrize("size", [0, 1, 2, 7, 101, 1000, 65537])
+@pytest.mark.parametrize("kind", ["random", "ties", "signed_zero", "extreme"])
+def test_sorted_summary_matches_numpy_quantile_bits_and_all_histogram_edges(size, kind):
+    from algobench.formal_raw_consensus_audit import value_summary
+    rng = np.random.default_rng(191)
+    edges = np.linspace(-1., 1., 101)
+    choices = dict(ties=np.array([0., .1, .5, .9, 1., np.nan, np.inf, -np.inf]),
+        signed_zero=np.array([-0., 0., np.nextafter(0., 1.), -np.nextafter(0., 1.)]),
+        extreme=np.array([-1.e308, 1.e308, 1.e-308, -1.e-308, 0.]))
+    values = rng.uniform(-2., 2., size) if kind == "random" else rng.choice(choices[kind], size)
+    if kind == "random" and size > 1000:
+        values = np.r_[values, edges, np.nextafter(edges, -np.inf), np.nextafter(edges, np.inf)]
+    finite = np.sort(values[np.isfinite(values)])
+    with np.errstate(over="ignore", invalid="ignore"):
+        actual = value_summary(values, histogram_domain=(-1., 1.))
+        expected = np.quantile(finite, (0., .25, .5, .75, .9, .99, 1.)) if len(finite) else np.empty(0)
+        total = float(finite.sum())
+    obtained = np.asarray(list(actual["quantiles"].values()), dtype=np.float64)
+    np.testing.assert_array_equal(obtained.view(np.uint64), expected.view(np.uint64))
+    assert actual["count"] == len(finite)
+    assert actual["total"].hex() == total.hex()
+    histogram = actual["fixed_histogram"]
+    assert histogram["counts"] == np.histogram(finite, bins=edges)[0].tolist()
+    assert sum(histogram["counts"]) + histogram["underflow_count"] + histogram["overflow_count"] == len(finite)
+    assert histogram["missing_count"] == len(values) - len(finite)
+
+
 def test_observed_zero_ties_and_directional_common_universe():
     ids = np.array([1, 2, 3, 4])
     columns = {"a": np.array([.8, 0., .4, .9]), "b": np.array([.8, 0., .7, 1.])}

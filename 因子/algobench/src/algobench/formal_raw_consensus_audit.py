@@ -1,7 +1,37 @@
 """Direction-aware sufficient telemetry for the frozen observable raw maximum."""
 
 import hashlib
+from functools import lru_cache
 import numpy as np
+
+_SUMMARY_PROBABILITIES = (0., .25, .5, .75, .9, .99, 1.)
+_SUMMARY_QUANTILE_NAMES = tuple(map(str, _SUMMARY_PROBABILITIES))
+
+
+@lru_cache(maxsize=512)
+def _summary_quantile_positions(count):
+    virtual = (count - 1) * np.asarray(_SUMMARY_PROBABILITIES)
+    previous = np.floor(virtual).astype(np.intp)
+    following = previous + 1
+    previous[virtual >= count - 1] = -1
+    following[virtual >= count - 1] = -1
+    fraction = virtual - previous
+    for values in (previous, following, fraction):
+        values.setflags(write=False)
+    return previous, following, fraction
+
+
+def _sorted_summary_quantiles(values):
+    # 保持 NumPy linear 分位数的运算顺序；已排序数据无需再次 partition。
+    # partition 可能交换同值的正负零，其符号交回原入口处理。
+    if np.signbit(values[values == 0]).any():
+        return np.quantile(values, _SUMMARY_PROBABILITIES)
+    previous, following, fraction = _summary_quantile_positions(len(values))
+    left, right = values[previous], values[following]
+    difference = right - left
+    result = left + difference * fraction
+    np.subtract(right, difference * (1 - fraction), out=result, where=fraction >= .5)
+    return result
 
 
 def verify_order_audit(frame, audit):
@@ -52,18 +82,24 @@ def value_summary(values, *, histogram_domain=None):
     values = np.asarray(values, dtype=float)
     population = len(values)
     values = np.sort(values[np.isfinite(values)])
-    probabilities = (0., .25, .5, .75, .9, .99, 1.)
     result = dict(count=len(values), total=float(values.sum()),
-        quantiles=dict(zip(map(str, probabilities), np.quantile(values, probabilities).tolist())) if len(values) else {})
+        quantiles=dict(zip(_SUMMARY_QUANTILE_NAMES, _sorted_summary_quantiles(values).tolist())) if len(values) else {})
     if histogram_domain is not None:
         left, right = map(float, histogram_domain)
         if not np.isfinite([left, right]).all() or left >= right:
             raise ValueError("histogram domain must have ordered finite bounds")
         edges = np.linspace(left, right, 101)
-        counts, _ = np.histogram(values, bins=edges)
+        if np.isfinite(edges).all():
+            positions = np.searchsorted(values, edges, side="left")
+            positions[-1] = np.searchsorted(values, edges[-1], side="right")
+            counts = np.diff(positions)
+            underflow, overflow = int(positions[0]), len(values)-int(positions[-1])
+        else:
+            counts, _ = np.histogram(values, bins=edges)
+            underflow, overflow = int(np.sum(values < left)), int(np.sum(values > right))
         result["fixed_histogram"] = dict(domain=[left, right], bin_count=100, counts=counts.tolist(),
-            missing_count=population-len(values), underflow_count=int(np.sum(values < left)),
-            overflow_count=int(np.sum(values > right)))
+            missing_count=population-len(values), underflow_count=underflow,
+            overflow_count=overflow)
     return result
 
 

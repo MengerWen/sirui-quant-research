@@ -3207,19 +3207,27 @@ class FormalFactorEngine:
             if self.raw_bank:
                 from .formal_window_state_comparison import build_state_version_evidence
                 from .formal_context_version_comparison import build_context_version_evidence
-                proxy_bank_telemetry["context_version_comparison"] = build_context_version_evidence(
+                audit_seconds: dict[str, float] = {}
+                def timed_audit(name, function, *args, **kwargs):
+                    started = time.perf_counter()
+                    try:
+                        return function(*args, **kwargs)
+                    finally:
+                        audit_seconds[name] = time.perf_counter() - started
+                proxy_bank_telemetry["audit_phase_seconds"] = audit_seconds
+                proxy_bank_telemetry["context_version_comparison"] = timed_audit("context_comparison", build_context_version_evidence,
                     order_contexts, mechanisms, aggregation_context, self.count_proxy_registry.registry_hash)
-                proxy_bank_telemetry["window_state_comparison"] = build_state_version_evidence(
+                proxy_bank_telemetry["window_state_comparison"] = timed_audit("window_comparison", build_state_version_evidence,
                     artifacts.lifecycle, artifacts.event_prestate, order_contexts, window_states,
                     proxy_result.telemetry["window_state_attention"], market_impacts=artifacts.market_impacts)
                 from .formal_scale_invariants import fast_cancel_scale_invariant
-                proxy_bank_telemetry["fast_cancel_scale_invariant"] = fast_cancel_scale_invariant(
+                proxy_bank_telemetry["fast_cancel_scale_invariant"] = timed_audit("fast_cancel_scale", fast_cancel_scale_invariant,
                     fast_cancel_raw_scores, proxy_observable, aggregation_context)
-                audit_tables["raw_consensus_orders"] = pd.DataFrame(proxy_result.order_audit)
+                audit_tables["raw_consensus_orders"] = timed_audit("consensus_order_frame", pd.DataFrame, proxy_result.order_audit)
                 from .formal_f63_scale_audit import build_scale_audit
                 f63_specification = next(record for record in self.catalog._document["count_proxy_registry"]["contexts"]
                     if record["id"] == "x06_passive_neartouch")
-                audit_tables["f63_scale_comparison"], proxy_bank_telemetry["f63_scale_comparison"] = build_scale_audit(
+                audit_tables["f63_scale_comparison"], proxy_bank_telemetry["f63_scale_comparison"] = timed_audit("f63_scale_comparison", build_scale_audit,
                     order_contexts, mechanisms, aggregation_context, f63_specification,
                     common_params.theta_marketability_ticks)
                 matches = workspace.cached_values("f40_matching_edges")
@@ -3230,7 +3238,7 @@ class FormalFactorEngine:
                 response_evidence = workspace.cached_values("response_template_order_evidence")
                 if len(response_evidence) != 1:
                     raise RuntimeError("raw-bank scoring requires one shared response winner table")
-                audit_tables["response_template_winners"], response_audit = prepare_response_winner_audit(response_evidence[0],
+                audit_tables["response_template_winners"], response_audit = timed_audit("response_winner_audit", prepare_response_winner_audit, response_evidence[0],
                     common_params.theta_wall_seconds, common_params.theta_events,
                     date=artifacts.date, code=artifacts.code)
                 if response_audit["quantity_gate_unverifiable"]:
