@@ -1,16 +1,80 @@
-"""按原候选公式重放两遍，直接建立精确匹配的 CSR 图。"""
+"""分批统计和回放完整候选，直接建立精确匹配的 CSR 图。"""
 
 import numpy as np
 import pandas as pd
 import json
 import os
 import time
+import tempfile
+import hashlib
 from pathlib import Path
 from contextlib import contextmanager
 from scipy import sparse, optimize
 
 from .formal_structural_calibration import njit
 from .formal_sparse_assignment import rectangular_sparse_assignment
+
+_CANDIDATE_REPLAY_MIN_ORDERS = 20_000
+
+
+class _CandidateReplay:
+    """只暂存已过冻结门的候选，回读前核对完整文件身份。"""
+
+    def __init__(self, builder, path):
+        self.builder, self.path = builder, path
+        self.result = None
+        self.digest = None
+        self.bound_call = None
+
+    def __call__(self, episodes, orders, parameters, **kwargs):
+        import pyarrow as pa
+        sink = kwargs.pop("candidate_sink", None)
+        identity = (id(episodes), id(orders), parameters, kwargs)
+        if self.result is None:
+            self.bound_call = identity
+            with self.path.open("wb") as handle:
+                writer = None
+                def collect(batch):
+                    nonlocal writer
+                    record = pa.record_batch(batch)
+                    if writer is None:
+                        writer = pa.ipc.new_stream(handle, record.schema)
+                    writer.write_batch(record)
+                    if sink is not None:
+                        sink(batch)
+                try:
+                    self.result = self.builder(episodes, orders, parameters, candidate_sink=collect, **kwargs)
+                finally:
+                    if writer is not None:
+                        writer.close()
+            from .formal_f40_stages import file_sha256
+            self.digest = file_sha256(self.path, release_cache=True)
+            return self.result
+        if identity != self.bound_call:
+            raise ValueError("F40 candidate replay input identity changed")
+        from .formal_f40_stages import _archive_reader
+        frames = []
+        count = 0
+        with _archive_reader(self.path) as handle:
+            if hashlib.file_digest(handle, "sha256").hexdigest() != self.digest:
+                raise ValueError("F40 candidate replay file hash mismatch")
+            handle.seek(0)
+            if self.result[0].attrs["streamed_candidate_count"]:
+                for batch in pa.ipc.open_stream(handle):
+                    batch.validate(full=True)
+                    count += batch.num_rows
+                    if sink is None:
+                        frames.append(batch)
+                    else:
+                        sink({name: batch.column(i).to_numpy(zero_copy_only=True)
+                            for i, name in enumerate(batch.schema.names)})
+        if count != self.result[0].attrs["streamed_candidate_count"]:
+            raise ValueError("F40 candidate replay row count changed")
+        if sink is None and frames:
+            frame = pa.Table.from_batches(frames).to_pandas()
+            frame.attrs.update(self.result[0].attrs)
+            return frame, self.result[1]
+        return self.result
 
 
 def _observe(phase, **details):
@@ -145,6 +209,18 @@ def _solve_component(graph, penalty, allow_dense):
 
 
 def match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, builder):
+    from .formal_f40_execution import current_f40_execution
+    spool = current_f40_execution().candidate_spool_root
+    if spool and len(orders) >= _CANDIDATE_REPLAY_MIN_ORDERS:
+        root = Path(spool)
+        root.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="f40-candidates-", dir=root) as local:
+            return _match_streamed_f40(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
+                builder=_CandidateReplay(builder, Path(local)/"candidates.arrow"))
+    return _match_streamed_f40(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick, builder=builder)
+
+
+def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, builder):
     """节点轴和 CSR 列序与完整图一致；候选权重保留原始 float64。"""
     from . import formal_structural_calibration as structural
 

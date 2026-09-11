@@ -60,12 +60,15 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
     args.local_temp_root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="raw-bank-", dir=args.local_temp_root) as local:
         derived_root = Path(local) / "derived" if getattr(args, "local_derived_scratch", False) else args.scratch_root
+        candidate_root = Path(local) / "f40-candidates" if getattr(args, "f40_candidate_spool", False) else None
         if effective_config is not None:
             atomic_write_json(args.output_root / "effective_config.json", {
-                **effective_config, "effective_derived_scratch_root": str(derived_root.resolve())})
+                **effective_config, "effective_derived_scratch_root": str(derived_root.resolve()),
+                "effective_f40_candidate_spool_root": str(candidate_root.resolve()) if candidate_root else None})
         index = Path(local) / "matching-index.json"
         atomic_write_json(index, entries)
         resources = F40Execution(matching_lock=str(Path(local) / "matching.lock"),
+            candidate_spool_root=str(candidate_root) if candidate_root else None,
             business_revision=args.expected_revision,
             cache_root=str(cache.resolve()), reuse_roots=tuple(str(p.resolve()) for p in roots[1:]),
             reference_root=str((args.output_root / "f40_references").resolve()), cache_index_path=str(index))
@@ -252,6 +255,8 @@ def main(argv=None):
         help="Stage derived fragments in a run-owned local temporary directory before daily publication")
     parser.add_argument("--f40-reuse-root", type=Path, action="append", default=[],
         help="Read-only compatible f40_matches directory; may be repeated")
+    parser.add_argument("--f40-candidate-spool", action="store_true",
+        help="Replay exact large-graph candidates from run-owned local disk instead of recomputing them")
     args = parser.parse_args(argv)
     if args.worker_reclaim_threshold_mib and not args.release_worker_memory:
         parser.error("--worker-reclaim-threshold-mib requires --release-worker-memory")

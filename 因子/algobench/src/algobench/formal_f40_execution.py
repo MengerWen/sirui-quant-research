@@ -12,6 +12,7 @@ import time
 @dataclass(frozen=True)
 class F40Execution:
     matching_lock: str | None = None
+    candidate_spool_root: str | None = None
     cache_root: str | None = None
     reuse_roots: tuple[str, ...] = ()
     stock: str = ""

@@ -136,6 +136,8 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
             "preload_modules": ["algobench.formal_raw_bank_worker_startup"] if sys.platform == "linux" else [],
             "preparation_timing": "inside business guard wall time"},
         "f40_local_temp_root": str(args.local_temp_root.resolve()),
+        "f40_candidate_spool": getattr(args, "f40_candidate_spool", False),
+        "effective_f40_candidate_spool_root": None,
         "local_derived_scratch": getattr(args, "local_derived_scratch", False),
         "effective_derived_scratch_root": None if getattr(args, "local_derived_scratch", False) else str(args.scratch_root.resolve()),
         "f40_reuse_roots": [str(path.resolve()) for path in args.f40_reuse_root],

@@ -102,6 +102,45 @@ def test_streaming_fill_rejects_inconsistent_replay_capacity():
             np.array([0]), np.array([0]), np.array([1]), indices, values)
 
 
+@pytest.mark.parametrize("tied,active", [(False, 300), (True, 300), (True, 10), (False, 0)])
+def test_disk_candidate_replay_preserves_matching_and_releases_temporary_files(tmp_path, monkeypatch, tied, active):
+    from algobench.formal_f40_execution import F40Execution, f40_execution
+    from algobench import formal_f40_streaming as streaming
+    episodes, orders, params = graph_case(300, tied=tied)
+    episodes.loc[active:, "consumed_qty"] = 0.
+    expected, expected_counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    from algobench import formal_structural_calibration as structural
+    ragged = structural._ragged_window_pairs
+    monkeypatch.setattr(structural, "_ragged_window_pairs", lambda starts, stops: ragged(starts, stops, max_pairs=4096))
+    original = stages.build_f40_candidates
+    calls = []
+    def counted(*args, **kwargs):
+        calls.append(1)
+        return original(*args, **kwargs)
+    monkeypatch.setattr(stages, "build_f40_candidates", counted)
+    monkeypatch.setattr(streaming, "_CANDIDATE_REPLAY_MIN_ORDERS", 1)
+    with f40_execution(F40Execution(candidate_spool_root=str(tmp_path))):
+        actual, counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+    assert counts == expected_counts
+    assert len(calls) == 1
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_candidate_replay_rejects_file_corruption_and_changed_parameters(tmp_path):
+    from algobench.formal_f40_streaming import _CandidateReplay
+    episodes, orders, params = graph_case(10)
+    replay = _CandidateReplay(build_f40_candidates, tmp_path/'edges.arrow')
+    kwargs = dict(raw_units_per_tick=1., minimum_weight=params.lambda40, candidate_sink=lambda batch: None)
+    replay(episodes, orders, params, **kwargs)
+    with pytest.raises(ValueError, match="input identity changed"):
+        replay(episodes, orders, replace(params, theta_qty=params.theta_qty*2), **kwargs)
+    with replay.path.open('ab') as handle:
+        handle.write(b'changed')
+    with pytest.raises(ValueError, match="file hash mismatch"):
+        replay(episodes, orders, params, **kwargs)
+
+
 def test_candidate_margins_preserve_ties_zero_degree_and_batch_order():
     from algobench.formal_f40_streaming import candidate_margin_arrays, candidate_margin_summary, _top_two_edges
     rows = np.array([0, 0, 0, 1, 2, 2])

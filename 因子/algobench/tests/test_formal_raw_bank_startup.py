@@ -74,7 +74,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
         ["--compute-workers", "3", "--compute-queue-depth", "6", "--execution-variant", variant,
          "--compute-memory-budget-gib", "64", "--compute-memory-bytes-per-input-row", "45000",
          "--publication-workers", "8", "--release-worker-memory", "--worker-reclaim-threshold-mib", "1024",
-         "--profile-stock", "002808", "--date", DAY1])
+         "--profile-stock", "002808", "--date", DAY1, "--f40-candidate-spool"])
     cfg = load_config(BASE)
     specs = load_formal_evaluation_specs(WINDOWS)
     window = specs.factor_windows["open5m_v1"]
@@ -99,6 +99,8 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     monkeypatch.setattr(panel, "FormalPanelConsumer", Consumer)
 
     def bounded(cfg_arg, **kwargs):
+        from algobench.formal_f40_execution import current_f40_execution
+        seen["candidate_spool_root"] = current_f40_execution().candidate_spool_root
         assert kwargs["retain_full_day_manifests"] is False
         assert kwargs["codes"] is None
         engine = _MultiWindowEngine(window)
@@ -135,6 +137,10 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     assert consumer.profile_date == DAY1
     assert consumer.profile_output == args.output_root / "stock_profile.pstats"
     assert consumer.frozen_parameters_path == args.runtime_parameters
+    spool = Path(seen["candidate_spool_root"])
+    assert spool.name == "f40-candidates"
+    assert spool.parent.parent == args.local_temp_root
+    assert not spool.parent.exists()
 
 
 def test_events_converter_receives_configured_scale_and_explicit_continuous_policy(tmp_path, monkeypatch):
