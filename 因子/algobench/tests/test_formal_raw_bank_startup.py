@@ -14,6 +14,38 @@ BASE = ROOT / "因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml"
 WINDOWS = ROOT / "因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
 
 
+def test_preloaded_core_preserves_business_gc_and_full_bank(tmp_path):
+    import os
+    import subprocess
+    code = '''
+import gc, sys, weakref
+from pathlib import Path
+import pytest
+enabled = gc.isenabled()
+from algobench import formal_raw_bank_worker_startup as prepared
+assert gc.isenabled() == enabled
+assert prepared.startup_profile['frozen_core_objects'] > 0
+class Node: pass
+node = Node()
+node.cycle = node
+reference = weakref.ref(node)
+del node
+gc.collect()
+assert reference() is None
+from test_formal_structural_binding import test_full_raw_bank_runs_with_frozen_structural_binding
+with pytest.MonkeyPatch.context() as patch:
+    test_full_raw_bank_runs_with_frozen_structural_binding(Path(sys.argv[1]), patch)
+print('PRELOADED_CORE_FULL_BANK_PASSED')
+'''
+    env = os.environ.copy()
+    env['PYTHONPATH'] = os.pathsep.join([str(Path(__file__).parent), *sys.path])
+    result = subprocess.run([sys.executable, '-c', code, str(tmp_path)],
+        env=env, capture_output=True, text=True, timeout=90,
+        creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert 'PRELOADED_CORE_FULL_BANK_PASSED' in result.stdout
+
+
 def arguments(tmp_path, monkeypatch, extra=()):
     sys.path.insert(0, str(ROOT / "scripts"))
     runner = importlib.import_module("run_open5m_raw_bank")
