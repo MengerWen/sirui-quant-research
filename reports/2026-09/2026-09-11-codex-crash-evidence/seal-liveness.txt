@@ -1,0 +1,11 @@
+{"console_isolated": true, "console_pids": [46108], "pid": 46108, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.1.1, pluggy-1.6.0 -- C:\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+collecting ... collected 1 item
+
+因子\algobench\tests\test_c33_runner.py::test_seal_queries_launcher_liveness_without_signals PASSED [100%]
+
+============================== 1 passed in 1.68s ==============================

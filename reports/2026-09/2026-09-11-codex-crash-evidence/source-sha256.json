@@ -1,0 +1,30 @@
+[
+  {
+    "Path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\AGENTS.md",
+    "Hash": "7734B67CE9087D9A58CEF1C12EEC796CA13D01E98C5BE93F0A6346542F4367A4"
+  },
+  {
+    "Path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "Hash": "83CAB098C12F0D2DDA2365C8FD54945C9932F39C65EA4398CED68BD4DE69CD9C"
+  },
+  {
+    "Path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\seal_c33_run.py",
+    "Hash": "26129362A1A4DD2F97652632801443C404BB6540B2BB3D1616180F1C95C67349"
+  },
+  {
+    "Path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\src\\algobench\\ml\\resource_scheduler.py",
+    "Hash": "865F97F4365C365A9A06A1AB2BA937E8B5DD5AAFCE4F957C6FC61360F7D48767"
+  },
+  {
+    "Path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\tests\\test_intraday_ml_resource_scheduler.py",
+    "Hash": "99E190256667BE691426E3DF20FF6B64D4A337349E05E69A65658B1428B2CFD9"
+  },
+  {
+    "Path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\tests\\test_c33_runner.py",
+    "Hash": "2B8D60FE404FA3E18C42DDE55FA0D28F58D0C9A9ED74FCB96AC9F4FDDF011EDC"
+  },
+  {
+    "Path": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\因子\\algobench\\tests\\test_windows_pytest_runner.py",
+    "Hash": "4C251288C3D4EA76A6A035371A998CD3BDB74F5B7F084F757ABF5A64A987D5F9"
+  }
+]

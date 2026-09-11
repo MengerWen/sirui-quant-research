@@ -14,6 +14,8 @@ import tempfile
 import time
 from typing import Any, Callable, Mapping, Sequence
 
+import psutil
+
 from .contracts import ContractError
 from .execution_contracts import ResourceRequest, TaskSpec, family_resource_policy
 from .stage_runtime import resolve_runtime_compute
@@ -704,9 +706,8 @@ class ResourceScheduler:
                         dead_since.pop(future, None)
                         continue
                     pid = int(marker.read_text(encoding="ascii"))
-                    try:
-                        os.kill(pid, 0)
-                    except ProcessLookupError:
+                    # Windows 将 os.kill(pid, 0) 解释为 CTRL_C_EVENT；存活检查必须只读。
+                    if not psutil.pid_exists(pid):
                         first_seen = dead_since.setdefault(future, now)
                         if now - first_seen >= self.worker_death_grace_seconds:
                             for candidate, (*_, lease) in active.items():
@@ -716,10 +717,6 @@ class ResourceScheduler:
                                 "native worker exited without resolving its task: "
                                 f"task_id={task.task_id}, family={task.family}, pid={pid}"
                             )
-                    except PermissionError as exc:  # pragma: no cover - formal workers share a UID.
-                        raise ContractError(
-                            f"cannot audit worker liveness for pid={pid}"
-                        ) from exc
                     else:
                         dead_since.pop(future, None)
                 done, _ = wait(active, timeout=self.poll_seconds, return_when=FIRST_COMPLETED)

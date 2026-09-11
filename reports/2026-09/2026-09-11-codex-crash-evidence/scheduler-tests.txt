@@ -1,0 +1,30 @@
+{"console_isolated": true, "console_pids": [58160], "pid": 58160, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.1.1, pluggy-1.6.0 -- C:\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+collecting ... collected 20 items
+
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_worker_liveness_is_a_read_only_process_query PASSED [  5%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_unresolved_dead_worker_releases_leases_after_grace PASSED [ 10%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_production_cohorts_preserve_ae_reuse_and_resource_classes PASSED [ 15%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_production_predictive_wrapper_schedules_and_merges_in_frozen_order PASSED [ 20%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_three_token_scheduler_preserves_input_order_and_exact_task_identity PASSED [ 25%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_scheduler_restores_exact_result_and_unblocks_dependency_without_dispatch PASSED [ 30%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_scheduler_treats_task_ids_as_opaque_not_filesystem_paths PASSED [ 35%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_gpu_tasks_persist_safe_backends_and_recycle_lightgbm PASSED [ 40%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_ready_gpu_lane_reserves_host_tokens_before_higher_cost_cpu_lpt PASSED [ 45%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_dependency_unlocking_reducer_uses_upward_critical_path_priority PASSED [ 50%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_worker_read_only_context_is_initialized_once_per_process PASSED [ 55%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_worker_failure_retries_same_task_without_losing_completed_work PASSED [ 60%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_transient_retry_waits_for_the_frozen_backoff_without_changing_task_identity PASSED [ 65%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_memory_down_throttle_only_changes_dispatch_timing PASSED [ 70%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_cross_stage_kernel_lease_blocks_and_releases_all_three_tokens SKIPPED [ 75%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_cross_stage_lease_can_reject_before_executor_submission SKIPPED [ 80%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_cross_stage_lease_skips_zero_request_dimensions SKIPPED [ 85%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_cross_stage_gpu_waiter_reserves_host_capacity SKIPPED [ 90%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_scheduler_memoizes_same_request_global_miss_per_pass PASSED [ 95%]
+因子\algobench\tests\test_intraday_ml_resource_scheduler.py::test_direct_family_lease_is_reentrant_and_scheduler_execution_suppresses_it PASSED [100%]
+
+================== 16 passed, 4 skipped in 84.44s (0:01:24) ===================

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from concurrent.futures import Future
 import multiprocessing
 import os
 import json
@@ -45,6 +46,81 @@ def _initialize_worker_value(value: int) -> None:
 
 def _worker_value() -> int:
     return _WORKER_INITIALIZED_VALUE
+
+
+def _liveness_probe_task() -> int:
+    time.sleep(.8)
+    return 7
+
+
+def test_worker_liveness_is_a_read_only_process_query(monkeypatch) -> None:
+    import algobench.ml.resource_scheduler as scheduler_module
+
+    queried = []
+    pid_exists = scheduler_module.psutil.pid_exists
+
+    def query(pid):
+        queried.append(pid)
+        return pid_exists(pid)
+
+    def forbidden_signal(pid, sig):
+        raise AssertionError(f'process liveness must not send os.kill(pid={pid}, sig={sig})')
+    if os.name == 'nt':
+        monkeypatch.setattr(os, 'kill', forbidden_signal)
+    monkeypatch.setattr(scheduler_module.psutil, 'pid_exists', query)
+    scheduler = ResourceScheduler(_contract(), memory_reader=lambda: 0, poll_seconds=.01)
+    result = scheduler.run((ScheduledTask(
+        'liveness-probe', 'raw_ridge', ResourceRequest(1, 1024**2), _liveness_probe_task,
+    ),))
+    assert result[0].value == 7
+    assert queried
+
+
+def test_unresolved_dead_worker_releases_leases_after_grace(monkeypatch) -> None:
+    import algobench.ml.resource_scheduler as scheduler_module
+
+    future = Future()
+    released = []
+
+    class Executor:
+        def __init__(self, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def submit(self, function, task_function, args, kwargs, marker):
+            Path(marker).write_text('12345', encoding='ascii')
+            return future
+
+    class Lease:
+        def __init__(self, request):
+            pass
+
+        def try_acquire(self):
+            return True
+
+        def __exit__(self, *args):
+            released.append(True)
+
+    def forbidden_signal(pid, sig):
+        raise AssertionError('process liveness must not send a signal')
+
+    monkeypatch.setattr(os, 'kill', forbidden_signal)
+    monkeypatch.setattr(scheduler_module, 'ProcessPoolExecutor', Executor)
+    monkeypatch.setattr(scheduler_module, '_GlobalTokenLease', Lease)
+    monkeypatch.setattr(scheduler_module.psutil, 'pid_exists', lambda pid: False)
+    scheduler = ResourceScheduler(_contract(), memory_reader=lambda: 0, poll_seconds=.005)
+    scheduler.worker_death_grace_seconds = .01
+    with pytest.raises(scheduler_module.ContractError, match='native worker exited.*task_id=dead-worker'):
+        scheduler.run((ScheduledTask(
+            'dead-worker', 'raw_ridge', ResourceRequest(1, 1024**2), _square, (2,),
+        ),))
+    assert future.cancelled()
+    assert released == [True]
 
 
 def _fail_once(marker: str, value: int) -> int:
