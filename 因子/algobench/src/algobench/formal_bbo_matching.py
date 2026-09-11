@@ -214,13 +214,17 @@ def _accumulate_ranges_impl(slots, data, scores, count, starts, stops, events, k
             if candidate < len(starts):
                 amplitude = starts[candidate]
             continue
-        original = sources[amplitude]
-        source = positions[original]
-        count = _put_edge(slots, data, scores, count, events[candidate], 0 if buy[original] else 1,
-            new_id[source], kernels[candidate]*values[amplitude], action_ts[original], action_seq[original],
-            old_id[source], new_ts[original], new_seq[original], source_offset+consumed)
-        consumed += 1
-        amplitude += 1
+        event, kernel = events[candidate], kernels[candidate]
+        stop = min(stops[candidate], amplitude + limit - consumed)
+        ordinal_offset = source_offset + consumed - amplitude
+        consumed += stop - amplitude
+        while amplitude < stop:
+            original = sources[amplitude]
+            source = positions[original]
+            count = _put_edge(slots, data, scores, count, event, 0 if buy[original] else 1,
+                new_id[source], kernel*values[amplitude], action_ts[original], action_seq[original],
+                old_id[source], new_ts[original], new_seq[original], ordinal_offset+amplitude)
+            amplitude += 1
     return count, candidate, amplitude, consumed
 
 
@@ -247,7 +251,7 @@ _flush_event_edges = njit(cache=True, inline="always")(_flush_event_edges_impl) 
 
 def _accumulate_event_ranges_impl(slots, data, scores, count, starts, stops, events, kernels,
         values, sources, positions, buy, new_id, action_ts, action_seq, old_id, new_ts, new_seq,
-        new_codes, order, offsets, local, local_scores, ordinals, touched, present,
+        row_codes, order, offsets, local, local_scores, ordinals, touched, present,
         candidate, amplitude, limit, source_offset, current_event, used):
     consumed = 0
     while candidate < len(order) and consumed < limit:
@@ -263,26 +267,28 @@ def _accumulate_event_ranges_impl(slots, data, scores, count, starts, stops, eve
                 touched, used, present, positions, buy, new_id, action_ts, action_seq, old_id, new_ts, new_seq)
             used = 0
             current_event = event
-        original = sources[amplitude]
-        source = positions[original]
-        side = 0 if buy[original] else 1
-        row = new_codes[source] * 2 + side
-        score = kernels[original_candidate] * values[amplitude]
-        wins = not present[row] or score > local_scores[row]
-        if not wins and score == local_scores[row]:
-            previous = local[row]
-            wins = (action_ts[original], action_seq[original], old_id[source]) < (
-                action_ts[previous], action_seq[previous], old_id[positions[previous]])
-        if wins:
-            if not present[row]:
-                present[row] = True
-                touched[used] = row
-                used += 1
-            local_scores[row] = score
-            local[row] = original
-            ordinals[row] = source_offset + offsets[original_candidate] + amplitude - starts[original_candidate]
-        consumed += 1
-        amplitude += 1
+        kernel = kernels[original_candidate]
+        stop = min(stops[original_candidate], amplitude + limit - consumed)
+        ordinal_offset = source_offset + offsets[original_candidate] - starts[original_candidate]
+        consumed += stop - amplitude
+        while amplitude < stop:
+            original = sources[amplitude]
+            row = row_codes[original]
+            score = kernel * values[amplitude]
+            wins = not present[row] or score > local_scores[row]
+            if not wins and score == local_scores[row]:
+                previous = local[row]
+                wins = (action_ts[original], action_seq[original], old_id[positions[original]]) < (
+                    action_ts[previous], action_seq[previous], old_id[positions[previous]])
+            if wins:
+                if not present[row]:
+                    present[row] = True
+                    touched[used] = row
+                    used += 1
+                local_scores[row] = score
+                local[row] = original
+                ordinals[row] = ordinal_offset + amplitude
+            amplitude += 1
     return count, candidate, amplitude, consumed, current_event, used
 
 
@@ -354,6 +360,7 @@ class BboEdgeAccumulator:
         new_codes, unique = (pd.factorize(prepared["new_id"], sort=False)
             if replacement_encoding is None else replacement_encoding)
         capacity = 2 * len(unique)
+        row_codes = new_codes[prepared["positions"]] * 2 + (~prepared["buy"]).astype(np.int64)
         if self._event_workspace is None or len(self._event_workspace[-1]) < capacity:
             self._event_workspace = (np.empty(capacity, dtype=np.int64),
                 np.empty(capacity, dtype=np.float64), np.empty(capacity, dtype=np.int64), np.empty(capacity, dtype=np.int64),
@@ -370,7 +377,7 @@ class BboEdgeAccumulator:
             self._reserve(limit + used)
             self.count, candidate, amplitude, consumed, current_event, used = _accumulate_event_ranges(
                 self.slots, self.data, self.scores, self.count, starts, stops, events, kernels,
-                values, sources, *arrays, new_codes, order, offsets, local, local_scores, ordinals, touched, present,
+                values, sources, *arrays, row_codes, order, offsets, local, local_scores, ordinals, touched, present,
                 candidate, amplitude, limit, self.source_count, current_event, used)
             if consumed != limit:
                 raise RuntimeError("BBO event traversal did not cover its declared candidates")
