@@ -77,6 +77,29 @@ def test_wave_logarithms_include_unit_and_fractional_scales():
         np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=1e-12)
 
 
+@pytest.mark.parametrize('sparse_limit', [-1., 24., np.inf])
+def test_fused_five_coordinate_recurrence_matches_separate_exact_reducers(sparse_limit):
+    from algobench.c33_prepared import RelationUniverse
+    from algobench.c33_recurrence import (fused_recurrence_layout, fused_recurrence_block,
+                                         relation_count_layout, recurrence_relation_block)
+    rng = np.random.default_rng(814)
+    n, ns = 300, 6
+    times = rng.choice([0, 100, 101, 60000, 120000, 299999], n).astype(np.int64)
+    stocks, sides = rng.integers(0, ns - 1, n), rng.choice([-1, 0, 1], n)
+    qty = rng.choice(np.array([100, 200, 2**53 + 1, 2**53 + 2]), n)
+    coordinates = rng.choice([0., np.nan, .001, 100., 105., np.nextafter(105., np.inf)], (n, 4))
+    coordinates[stocks == 0, 2] = np.nan
+    layout = fused_recurrence_layout(times, stocks, sides, qty, coordinates, ns, 100, sparse_limit)
+    for _, _, aa, bb in RelationUniverse(tuple('ABCDEF')).blocks(4):
+        result = fused_recurrence_block(times, sides, qty, coordinates, layout, aa, bb, 100, 60000, sparse_limit)
+        for k in range(5):
+            values = qty if k == 0 else coordinates[:, k - 1]
+            separate = recurrence_relation_block(times, sides, values, *relation_count_layout(times, stocks, sides, values, ns),
+                                                  aa, bb, 100, 60000, k == 0, -1.)
+            for actual, expected in zip(result, separate):
+                np.testing.assert_allclose(actual[:, k], expected, rtol=1e-12, atol=1e-9)
+
+
 def test_six_module_market_summary_preserves_zero_members_and_block_independence():
     import pandas as pd
     from algobench.c33_contract import C33SummaryConfig

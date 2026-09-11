@@ -9,16 +9,148 @@ ANCHOR_AMOUNT_COLUMNS = [f'{measure}_anchor_{coordinate}_{suffix}'
 STATE_CHANGE_COLUMNS = ['state', 'left_bin', 'right_bin', 'changed_occurrence_count', 'comparable_occurrence_count']
 
 
-def relation_count_layout(times, stocks, sides, values, stock_count):
+def relation_count_layout(times, stocks, sides, values, stock_count, stock_time_order=None, included_stocks=None):
     valid = (sides != 0) & np.isfinite(values) & (values > 0)
+    if included_stocks is not None:
+        valid &= included_stocks[stocks]
     ids = np.flatnonzero(valid)
-    time_order = ids[np.lexsort((ids, times[ids], stocks[ids]))]
+    time_order = ids[np.lexsort((ids, times[ids], stocks[ids]))] if stock_time_order is None else stock_time_order[valid[stock_time_order]]
     value_order = ids[np.lexsort((values[ids], stocks[ids]))]
     starts = np.r_[0, np.cumsum(np.bincount(stocks[ids], minlength=stock_count))].astype(np.int64)
     ranks = np.zeros(len(times), dtype=np.int64)
     ranks[value_order] = np.arange(len(ids)) - np.repeat(starts[:-1], np.diff(starts))
     has_orders = np.bincount(stocks[ids] * 2 + (sides[ids] == -1), minlength=stock_count * 2).reshape(stock_count, 2) > 0
     return time_order, value_order, starts, ranks, has_orders
+
+
+def fused_recurrence_layout(times, stocks, sides, qty, coordinates, stock_count, delta, sparse_limit=24.):
+    known = np.flatnonzero(sides != 0)
+    order = known[np.lexsort((known, times[known], stocks[known]))]
+    starts = np.r_[0, np.cumsum(np.bincount(stocks[known], minlength=stock_count))].astype(np.int64)
+    sizes = np.diff(starts)
+    spans = np.ones(stock_count, dtype=np.int64)
+    present = np.flatnonzero(sizes)
+    spans[present] = np.maximum(1, times[order[starts[present + 1] - 1]] - times[order[starts[present]]])
+    dense_stocks = sizes * float(delta) / spans > sparse_limit / 2
+    has_orders = np.zeros((stock_count, 5, 2), dtype=bool)
+    layouts = []
+    for k in range(5):
+        values = qty if k == 0 else coordinates[:, k - 1]
+        valid = (sides != 0) & np.isfinite(values) & (values > 0)
+        has_orders[:, k] = np.bincount(stocks[valid] * 2 + (sides[valid] == -1), minlength=stock_count * 2).reshape(stock_count, 2) > 0
+        layouts.append(relation_count_layout(times, stocks, sides, values, stock_count, order, dense_stocks)
+                       if dense_stocks.sum() >= 2 else None)
+    return order, starts, spans, has_orders, layouts
+
+
+@njit(cache=True, nogil=True)
+def _fused_sparse_recurrence(times, sides, qty, coordinates, order, starts, has_orders,
+                              stock_a, stock_b, delta, minute_units):
+    integers = np.zeros((len(stock_a), 5, 3, 5), dtype=np.int64)
+    floating = np.full((len(stock_a), 5, 3, 3), np.nan)
+    eligibility = np.zeros((len(stock_a), 5, 3), dtype=np.bool_)
+    bounds, ends = np.empty(2, dtype=np.int64), np.empty(2, dtype=np.int64)
+    seen, left = np.empty(2, dtype=np.int64), np.empty(2, dtype=np.int64)
+    anchor = np.empty((5, 3), dtype=np.int64)
+    mass, masks = np.empty((5, 3), dtype=np.int64), np.empty((5, 3), dtype=np.int64)
+    gap_mean, gap_m2 = np.empty((5, 3)), np.empty((5, 3))
+    matches = np.empty((5, 2), dtype=np.int64)
+    for pair in range(len(stock_a)):
+        a, b = stock_a[pair], stock_b[pair]
+        bounds[0], bounds[1] = starts[a], starts[b]
+        ends[0], ends[1] = starts[a + 1], starts[b + 1]
+        for k in range(5):
+            eligibility[pair, k, 0] = has_orders[a, k, 0] and has_orders[b, k, 0]
+            eligibility[pair, k, 1] = has_orders[a, k, 1] and has_orders[b, k, 1]
+            eligibility[pair, k, 2] = ((has_orders[a, k, 0] and has_orders[b, k, 1]) or
+                                      (has_orders[a, k, 1] and has_orders[b, k, 0]))
+        if bounds[0] == ends[0] or bounds[1] == ends[1]:
+            continue
+        seen[:], left[:] = bounds, bounds
+        anchor[:] = -1
+        mass[:], masks[:] = 0, 0
+        gap_mean[:], gap_m2[:] = 0., 0.
+        while seen[0] < ends[0] or seen[1] < ends[1]:
+            if seen[0] == ends[0]:
+                source = 1
+            elif seen[1] == ends[1]:
+                source = 0
+            else:
+                ia, ib = order[seen[0]], order[seen[1]]
+                source = 0 if times[ia] < times[ib] or (times[ia] == times[ib] and ia < ib) else 1
+            other = 1 - source
+            i = order[seen[source]]
+            while left[other] < seen[other] and times[order[left[other]]] < times[i] - delta:
+                left[other] += 1
+            matches[:] = 0
+            for position in range(left[other], seen[other]):
+                j = order[position]
+                side = int(sides[j] == -1)
+                if qty[i] == qty[j]:
+                    matches[0, side] += 1
+                for k in range(4):
+                    x, y = coordinates[i, k], coordinates[j, k]
+                    if np.isfinite(x) and np.isfinite(y) and x > 0 and y > 0 and _within_scale_relation(x, y, 500):
+                        matches[k + 1, side] += 1
+            own_side = int(sides[i] == -1)
+            for k in range(5):
+                for side in range(2):
+                    count = matches[k, side]
+                    if not count:
+                        continue
+                    d = side if side == own_side else 2
+                    row = integers[pair, k, d]
+                    if anchor[k, d] < 0 or times[i] - anchor[k, d] > delta:
+                        if row[1]:
+                            gap = float(times[i] - anchor[k, d])
+                            deviation = gap - gap_mean[k, d]
+                            gap_mean[k, d] += deviation / row[1]
+                            gap_m2[k, d] += deviation * (gap - gap_mean[k, d])
+                        anchor[k, d] = times[i]
+                        row[1] += 1
+                        mass[k, d] = 0
+                        masks[k, d] |= 1 << (times[i] // minute_units)
+                    row[0] += count
+                    mass[k, d] += count
+                    row[3] = max(row[3], mass[k, d])
+            seen[source] += 1
+        for k in range(5):
+            for d in range(3):
+                row = integers[pair, k, d]
+                for minute in range(5):
+                    row[2] += (masks[k, d] >> minute) & 1
+                row[4] = int(row[1] >= 2 and row[2] >= 2)
+                if row[1] >= 2:
+                    floating[pair, k, d, 0] = gap_mean[k, d]
+                    floating[pair, k, d, 1] = np.sqrt(max(0., gap_m2[k, d] / (row[1] - 1)))
+                    if gap_mean[k, d] > 0:
+                        floating[pair, k, d, 2] = floating[pair, k, d, 1] / gap_mean[k, d]
+    return integers, floating, eligibility
+
+
+def fused_recurrence_block(times, sides, qty, coordinates, layout, stock_a, stock_b, delta, minute_units, sparse_limit=24.):
+    order, starts, spans, has_orders, dense_layouts = layout
+    sizes = np.diff(starts)
+    a, b = sizes[stock_a], sizes[stock_b]
+    density = np.divide(2. * a * b * delta, np.maximum(1, a + b) * np.maximum(spans[stock_a], spans[stock_b]))
+    sparse = density <= sparse_limit
+    result = [np.zeros((len(stock_a), 5, 3, 5), dtype=np.int64), np.full((len(stock_a), 5, 3, 3), np.nan),
+              np.zeros((len(stock_a), 5, 3), dtype=bool)]
+    if sparse.any():
+        values = _fused_sparse_recurrence(times, sides, qty, coordinates, order, starts, has_orders,
+                                         stock_a[sparse], stock_b[sparse], delta, minute_units)
+        for target, values in zip(result, values):
+            target[sparse] = values
+    if (~sparse).any():
+        for k in range(5):
+            values = qty if k == 0 else coordinates[:, k - 1]
+            if dense_layouts[k] is None:
+                raise ValueError('dense relation layout is unavailable')
+            reduced = recurrence_relation_block(times, sides, values, *dense_layouts[k], stock_a[~sparse],
+                                                stock_b[~sparse], delta, minute_units, k == 0, -1.)
+            for target, values in zip(result, reduced):
+                target[~sparse, k] = values
+    return tuple(result)
 
 
 @njit(cache=True, nogil=True)

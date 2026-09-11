@@ -337,7 +337,7 @@ def analyze_market_day(frame, config, *, codes, workers=1, block_size=4096,
     from .c33_prepared import RelationUniverse, prepare_c33, validate_relation_receipts
     from .c33_quantity_windows import full_market_quantity_counts, count_group_layout
     from .c33_continuous_accel import full_market_scale_counts
-    from .c33_recurrence import relation_count_layout, recurrence_relation_block
+    from .c33_recurrence import fused_recurrence_layout, fused_recurrence_block
     from .c33_wave_accel import full_market_wave_layout, wave_relation_block
     from .c33_table_sink import value_digest
     import pyarrow as pa
@@ -486,17 +486,18 @@ def analyze_market_day(frame, config, *, codes, workers=1, block_size=4096,
                     break
                 start, stop, a, b, future = pending.popleft()
                 yield start, stop, a, b, future.result()
-    for coordinate in ('qty', *coordinates):
-        values = p.qty if coordinate == 'qty' else frame[coordinate].to_numpy(float)
-        layout = relation_count_layout(p.times, p.stocks, p.sides, values, len(codes))
-        reducers = [RelationDistribution(len(codes)) for _ in range(3)]
-        receipts = []
-        def compute(a, b):
-            return recurrence_relation_block(p.times, p.sides, values, *layout, a, b,
-                100_000_000 // p.time_unit_ns, 60_000_000_000 // p.time_unit_ns, coordinate == 'qty')
-        for start, stop, a, b, result in execute_blocks(compute, 'T_' + coordinate):
-            recurrence_distribution_update(reducers, *result, a, b, p.time_unit_ns)
-            receipts.append(dict(identity, start=start, stop=stop, complete=True))
+    coordinate_values = np.ascontiguousarray(frame[list(coordinates)].to_numpy(float))
+    delta = 100_000_000 // p.time_unit_ns
+    layout = fused_recurrence_layout(p.times, p.stocks, p.sides, p.qty, coordinate_values, len(codes), delta)
+    all_reducers = [[RelationDistribution(len(codes)) for _ in range(3)] for _ in range(5)]
+    receipts = []
+    def compute(a, b):
+        return fused_recurrence_block(p.times, p.sides, p.qty, coordinate_values, layout, a, b, delta, minute_units)
+    for start, stop, a, b, result in execute_blocks(compute, 'T_all'):
+        for k, reducers in enumerate(all_reducers):
+            recurrence_distribution_update(reducers, *(array[:, k] for array in result), a, b, p.time_unit_ns)
+        receipts.append(dict(identity, start=start, stop=stop, complete=True))
+    for coordinate, reducers in zip(('qty', *coordinates), all_reducers):
         coverage_receipts.append(dict(validate_relation_receipts(universe, receipts, identity), module='T', coordinate=coordinate))
         actual_pairs = np.array([reducer.totals['pair_count'][0][0] if 'pair_count' in reducer.totals else 0
                                  for reducer in reducers], dtype=np.int64)
@@ -504,7 +505,8 @@ def analyze_market_day(frame, config, *, codes, workers=1, block_size=4096,
             raise ValueError(f'complete relation pair counts differ from market counts: {coordinate}')
         for direction, reducer in zip(('BB', 'SS', 'BS'), reducers):
             emit('recurrence_summary', reducer.frame(universe.codes, dict(mechanism='T', coordinate=coordinate, side_relation=direction)))
-        checkpoint('T_' + coordinate)
+    checkpoint('T_full_market')
+    del all_reducers, layout, coordinate_values
     counts, quantities, scales = full_market_wave_layout(p.times, p.stocks, p.sides, p.qty, p.amounts,
                                                          len(codes), 1_000_000_000 // p.time_unit_ns)
     wave_rows = []
