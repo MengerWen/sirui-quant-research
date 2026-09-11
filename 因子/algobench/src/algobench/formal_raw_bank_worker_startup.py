@@ -38,6 +38,8 @@ for readonly in (False, True):
     range_inputs.update(old_id=order_ids, new_id=order_ids)
     accumulator.append_ranges(integer, np.ones(1, dtype=np.int64), integer,
         np.ones(1), np.ones(1), integer, range_inputs)
+    accumulator.append_event_ranges(integer, np.ones(1, dtype=np.int64), integer,
+        np.ones(1), np.ones(1), integer, range_inputs)
 del range_inputs, order_ids
 del accumulator, edge_keys
 _eligible_response_pairs(integer, integer, boolean, floating, floating, integer, integer, True,

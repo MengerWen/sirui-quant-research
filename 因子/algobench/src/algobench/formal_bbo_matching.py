@@ -15,6 +15,8 @@ from .formal_structural_calibration import (
     _ragged_window_pairs, _global_positive_matching_pairs, unique_matching_edge_positions,
 )
 
+_EVENT_GROUP_MIN_CANDIDATES = 65536
+
 
 @dataclass(frozen=True)
 class BboMatchingResult:
@@ -223,6 +225,62 @@ _accumulate_edges = njit(cache=True, nogil=True)(_accumulate_edges_impl) if njit
 _accumulate_ranges = njit(cache=True, nogil=True)(_accumulate_ranges_impl) if njit else _accumulate_ranges_impl
 
 
+def _flush_event_edges_impl(slots, data, scores, count, local, local_scores, touched, used, present):
+    for i in range(used):
+        row = touched[i]
+        count = _put_edge(slots, data, scores, count, local[0, row], local[1, row], local[2, row],
+            local_scores[row], local[3, row], local[4, row], local[5, row], local[6, row],
+            local[7, row], local[8, row])
+        present[row] = False
+    return count
+
+
+_flush_event_edges = njit(cache=True, inline="always")(_flush_event_edges_impl) if njit else _flush_event_edges_impl
+
+
+def _accumulate_event_ranges_impl(slots, data, scores, count, starts, stops, events, kernels,
+        values, sources, positions, buy, new_id, action_ts, action_seq, old_id, new_ts, new_seq,
+        new_codes, order, offsets, local, local_scores, touched, present,
+        candidate, amplitude, limit, source_offset):
+    consumed = used = 0
+    current_event = -1
+    while candidate < len(order) and consumed < limit:
+        original_candidate = order[candidate]
+        if amplitude >= stops[original_candidate]:
+            candidate += 1
+            if candidate < len(order):
+                amplitude = starts[order[candidate]]
+            continue
+        event = events[original_candidate]
+        if event != current_event:
+            count = _flush_event_edges(slots, data, scores, count, local, local_scores, touched, used, present)
+            used = 0
+            current_event = event
+        original = sources[amplitude]
+        source = positions[original]
+        side = 0 if buy[original] else 1
+        row = new_codes[source] * 2 + side
+        score = kernels[original_candidate] * values[amplitude]
+        if not present[row] or (-score, action_ts[original], action_seq[original], old_id[source]) < (
+                -local_scores[row], local[3, row], local[4, row], local[5, row]):
+            if not present[row]:
+                present[row] = True
+                touched[used] = row
+                used += 1
+            local_scores[row] = score
+            local[0, row], local[1, row], local[2, row] = event, side, new_id[source]
+            local[3, row], local[4, row], local[5, row] = action_ts[original], action_seq[original], old_id[source]
+            local[6, row], local[7, row] = new_ts[original], new_seq[original]
+            local[8, row] = source_offset + offsets[original_candidate] + amplitude - starts[original_candidate]
+        consumed += 1
+        amplitude += 1
+    count = _flush_event_edges(slots, data, scores, count, local, local_scores, touched, used, present)
+    return count, candidate, amplitude, consumed
+
+
+_accumulate_event_ranges = njit(cache=True, nogil=True)(_accumulate_event_ranges_impl) if njit else _accumulate_event_ranges_impl
+
+
 class BboEdgeAccumulator:
     """逐批保留完整图的唯一边，使用原始整数键核对哈希碰撞。"""
 
@@ -232,6 +290,7 @@ class BboEdgeAccumulator:
         self.data = np.empty((9, 0), dtype=np.int64)
         self.scores = np.empty(0, dtype=np.float64)
         self.slots = np.full(16, -1, dtype=np.int64)
+        self._event_workspace = None
 
     def append(self, event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq):
         self._reserve(len(event))
@@ -270,6 +329,43 @@ class BboEdgeAccumulator:
                 raise RuntimeError("BBO range traversal did not cover its declared candidates")
             self.source_count += consumed
             remaining -= consumed
+
+    def append_event_ranges(self, starts, stops, events, kernels, values, sources, prepared, *,
+            block_size=250000, replacement_encoding=None):
+        """先归并同一事件内的重复边，再交给原全图累加器；保持来源序号。"""
+        if block_size <= 0 or np.any(stops < starts):
+            raise ValueError("invalid BBO candidate ranges or block size")
+        lengths = stops - starts
+        remaining = int(np.sum(lengths, dtype=np.int64))
+        if not remaining:
+            return
+        offsets = np.empty(len(starts), dtype=np.int64)
+        offsets[0] = 0
+        np.cumsum(lengths[:-1], out=offsets[1:])
+        order = np.argsort(events, kind="stable")
+        new_codes, unique = (pd.factorize(prepared["new_id"], sort=False)
+            if replacement_encoding is None else replacement_encoding)
+        capacity = 2 * len(unique)
+        if self._event_workspace is None or len(self._event_workspace[-1]) < capacity:
+            self._event_workspace = (np.empty((9, capacity), dtype=np.int64),
+                np.empty(capacity, dtype=np.float64), np.empty(capacity, dtype=np.int64),
+                np.zeros(capacity, dtype=np.bool_))
+        local, local_scores, touched, present = self._event_workspace
+        arrays = tuple(prepared[name] for name in (
+            "positions", "buy", "new_id", "action_ts", "action_seq", "old_id", "new_ts", "new_seq"))
+        candidate, amplitude = 0, int(starts[order[0]])
+        total = remaining
+        while remaining:
+            limit = min(block_size, remaining)
+            self._reserve(limit)
+            self.count, candidate, amplitude, consumed = _accumulate_event_ranges(
+                self.slots, self.data, self.scores, self.count, starts, stops, events, kernels,
+                values, sources, *arrays, new_codes, order, offsets, local, local_scores, touched, present,
+                candidate, amplitude, limit, self.source_count)
+            if consumed != limit:
+                raise RuntimeError("BBO event traversal did not cover its declared candidates")
+            remaining -= consumed
+        self.source_count += total
 
     def frame(self, ts, seq):
         order = np.argsort(self.data[8, :self.count], kind="stable")
@@ -314,7 +410,8 @@ class BboEdgeAccumulator:
             replacement_submit_seq=selected[7], edge_score=scores[order]))
 
     def retained_bytes(self):
-        return self.data.nbytes + self.scores.nbytes + self.slots.nbytes
+        return (self.data.nbytes + self.scores.nbytes + self.slots.nbytes
+            + sum(array.nbytes for array in self._event_workspace or ()))
 
 
 def _packed_edge_winner_positions(keys, score, event_ts, event_seq, action_ts, action_seq, cancel, *, positions=None):
@@ -371,12 +468,19 @@ class BboResponseInputs:
         self._cached_profile = None
         self._cached_projection = None
         self._cached_support = None
+        self._cached_replacement_encoding = None
 
     def clear_batch(self):
         self._cached_batch = None
         self._cached_profile = None
         self._cached_projection = None
         self._cached_support = None
+        self._cached_replacement_encoding = None
+
+    def replacement_encoding(self, prepared):
+        if self._cached_replacement_encoding is None:
+            self._cached_replacement_encoding = pd.factorize(prepared["new_id"], sort=False)
+        return self._cached_replacement_encoding
 
     def prepare_support(self, prepared):
         if self._cached_support is not None:
@@ -440,6 +544,7 @@ class BboResponseInputs:
         projection = {name: value for name, value in locals().items() if name in ('scores', 'old_id', 'new_id', 'positions', 'submit_seq', 'submit_ts', 'terminal_ts', 'terminal_seq', 'old_price', 'is_limit', 'buy', 'cancel_ts', 'new_ts', 'cancel_seq', 'new_seq', 'action_ts', 'action_seq', 'directed', 'aggressive', 'retreat', 'starts', 'stops')}
         self._cached_batch, self._cached_profile, self._cached_projection = arrays, profile, projection
         self._cached_support = None
+        self._cached_replacement_encoding = None
         return projection
 
     def support_windows(self, prepared, viable, *, own):
@@ -527,7 +632,11 @@ class BboResponseCollector:
                 if self.support_only:
                     continue
                 events, kernels = event[use], weighted[use]
-                self._accumulator.append_ranges(starts, stops, events, kernels, values, sources, prepared)
+                if int(positive_count) - int(rejected_count) >= _EVENT_GROUP_MIN_CANDIDATES:
+                    self._accumulator.append_event_ranges(starts, stops, events, kernels, values, sources, prepared,
+                        replacement_encoding=self.inputs.replacement_encoding(prepared))
+                else:
+                    self._accumulator.append_ranges(starts, stops, events, kernels, values, sources, prepared)
 
     def _candidate_frame(self, prepared, pieces):
         """Reduce graph edges on source indices before expanding repeated row fields."""

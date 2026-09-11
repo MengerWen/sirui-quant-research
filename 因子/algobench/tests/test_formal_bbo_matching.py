@@ -216,7 +216,10 @@ def test_response_candidate_merge_is_invariant_to_batches_and_input_order():
 @pytest.mark.parametrize("logic", ["best_quote_response_own_bbo", "best_quote_response_opposite_bbo"])
 @pytest.mark.parametrize("theta", [2., .00001])
 @pytest.mark.parametrize("axis", ["bid", "ask", "mixed"])
-def test_action_groups_match_exhaustive_responses_bitwise(logic, theta, axis, support_only):
+@pytest.mark.parametrize("event_group_threshold", [0, 65536])
+def test_action_groups_match_exhaustive_responses_bitwise(logic, theta, axis, support_only, event_group_threshold, monkeypatch):
+    import algobench.formal_bbo_matching as matching
+    monkeypatch.setattr(matching, "_EVENT_GROUP_MIN_CANDIDATES", event_group_threshold)
     rng = np.random.default_rng(9231)
     artifacts = _fixture()
     rows = pd.concat([artifacts.event_prestate.iloc[:1]] * 41, ignore_index=True)
@@ -387,7 +390,8 @@ def test_unique_graph_matching_preserves_selected_rows_and_releases_candidates(m
 
 @pytest.mark.parametrize("block_size", [1, 17, 250000])
 @pytest.mark.parametrize("readonly", [False, True])
-def test_ragged_accumulator_preserves_every_candidate_and_winning_source(block_size, readonly):
+@pytest.mark.parametrize("method", ["append_ranges", "append_event_ranges"])
+def test_ragged_accumulator_preserves_every_candidate_and_winning_source(block_size, readonly, method):
     from algobench.formal_bbo_matching import BboEdgeAccumulator
     from algobench.formal_structural_calibration import _ragged_window_pairs
     rng = np.random.default_rng(291)
@@ -407,7 +411,7 @@ def test_ragged_accumulator_preserves_every_candidate_and_winning_source(block_s
         prepared[name].setflags(write=not readonly)
     actual, reference = BboEdgeAccumulator(), BboEdgeAccumulator()
     for _ in range(2):
-        actual.append_ranges(starts, stops, events, kernels, values, sources, prepared, block_size=block_size)
+        getattr(actual, method)(starts, stops, events, kernels, values, sources, prepared, block_size=block_size)
         for candidate, amplitude in _ragged_window_pairs(starts, stops, max_pairs=31):
             original = sources[amplitude]
             source = prepared["positions"][original]
