@@ -1,0 +1,512 @@
+{
+  "wenjie": {
+    "local_files_scanned": 124482,
+    "local_logical_bytes_scanned": 13539941283,
+    "object_entries_scanned": 164187,
+    "object_logical_bytes_scanned": 287224636210,
+    "object_top": [
+      [
+        "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16",
+        110771165571
+      ],
+      [
+        "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443",
+        45219747687
+      ],
+      [
+        "outputs/sirui/calibration-benchmarks/calibration-nine-l1regime200-d4ab0ca-r01",
+        29712661498
+      ],
+      [
+        "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260803T093900Z_a429f9f9_405cfc8c",
+        19353819117
+      ],
+      [
+        "outputs/sirui/open3m-directional/open3m_directional_20260105_20260731_20260805T164201Z_6a9a06c",
+        9384339816
+      ],
+      [
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9",
+        8709843792
+      ],
+      [
+        ".venvs/sirui/lib/python3.14",
+        5701824945
+      ],
+      [
+        "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260802T171303Z_a429f9f9_aec963cc",
+        5339871745
+      ],
+      [
+        "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319",
+        5113600000
+      ],
+      [
+        "outputs/sirui/ml-norf-performance-v2/real_dataset",
+        4367781858
+      ],
+      [
+        "outputs/sirui/old-factor-bank/full-55289d47-20260113-e8c16q24p1-m64k50-r02",
+        4150047839
+      ],
+      [
+        "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169",
+        3447691453
+      ],
+      [
+        "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155",
+        2771982414
+      ],
+      [
+        "outputs/sirui/old-factor-bank/full-c54c066c-20260422-e8c16q24p1-m64k50-spool-r01",
+        2686629242
+      ],
+      [
+        "outputs/sirui/old-factor-bank/full-bb832b7e-20260422-e8c16q24p1-m64k50-pub8-reclaim-r09",
+        2686571311
+      ],
+      [
+        "outputs/sirui/old-factor-bank/full-55289d47-20260422-e8c16q24p1-m64k50-r07",
+        2671624223
+      ],
+      [
+        "outputs/sirui/old-factor-bank/full-72ea3daf-20260422-e8c16q24p1-r04",
+        2033939180
+      ],
+      [
+        "outputs/sirui/old-factor-bank/full-30ac0fe0-20260422-e8c16q24p1-r06",
+        2033908527
+      ],
+      [
+        "outputs/sirui/old-factor-bank/full-1d69206e-20260422-e8c16q24p1-r05",
+        2033854838
+      ],
+      [
+        "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9",
+        1571785534
+      ],
+      [
+        "outputs/sirui/algobench/.pair-candidate-staging",
+        1507439015
+      ],
+      [
+        "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/scheduler_progress.jsonl",
+        1469540641
+      ],
+      [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae",
+        1283166826
+      ],
+      [
+        "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260803T032516Z_a429f9f9_38d65485",
+        1228767629
+      ],
+      [
+        "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/stock_day_medians",
+        1196967657
+      ],
+      [
+        "outputs/sirui/old-factor-bank/cleanup-storage-20260911",
+        1057189671
+      ],
+      [
+        "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/scheduler_manifest.jsonl",
+        971449246
+      ],
+      [
+        "outputs/sirui/old-factor-bank/full-4e227220-20260422-e8c16q24p1-r02",
+        883341201
+      ],
+      [
+        "outputs/sirui/old-factor-bank/full-d324c55c-20260422-e4c8q16p2-r01",
+        647085055
+      ],
+      [
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1",
+        418717281
+      ],
+      [
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2",
+        418717281
+      ],
+      [
+        "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260804T093315Z_a429f9f9_5952f3e4",
+        336755464
+      ],
+      [
+        "outputs/sirui/algobench/placebo_sufficient",
+        294000171
+      ],
+      [
+        "outputs/sirui/open3m-interval-extension/open3m_interval_20260330_20260716_20260731T063604Z_a429f9f9_9fa7ed90",
+        287657604
+      ],
+      [
+        "outputs/sirui/ml-norf-performance-v2/lightgbm-build",
+        271549532
+      ]
+    ],
+    "file_cleanup": {
+      "passed": true,
+      "user": "wenjie",
+      "revision_before": "4a69de0aecb3f8558de8e7f3146c87293c1163d7",
+      "revision_after": "4a69de0aecb3f8558de8e7f3146c87293c1163d7",
+      "status_after": "",
+      "files_deleted": 206,
+      "logical_bytes_deleted": 624089934,
+      "allocated_bytes_deleted": 624562176,
+      "tmpfs_logical_bytes_deleted": 0,
+      "ext4_logical_bytes_deleted": 624089934,
+      "seconds": 11.077202715910971,
+      "df_after": "Filesystem     Type     1B-blocks         Used    Available Use% Mounted on\n/dev/sdi2      ext4  469771632640 113305030656 332528295936  26% /\ntmpfs          tmpfs 403259772928   4284006400 398975766528   2% /tmp\n",
+      "guard_evidence_unchanged": true,
+      "outputs_and_scratch_deleted": false
+    },
+    "object_cleanup": {
+      "passed": true,
+      "user": "wenjie",
+      "revision_before": "4a69de0aecb3f8558de8e7f3146c87293c1163d7",
+      "revision_after": "4a69de0aecb3f8558de8e7f3146c87293c1163d7",
+      "status_after": "",
+      "deleted_objects": 740,
+      "deleted_logical_bytes": 1408284574,
+      "retained_objects": 36,
+      "retained_object_changes": [],
+      "remaining_deleted_keys": 0,
+      "retained_examples": [],
+      "seconds": 43.93648378737271,
+      "versioning": "quota/wenjie is un-versioned\n",
+      "evidence_root": "/home/wenjie/hdd-store/outputs/sirui/storage-cleanup/cleanup-20260911-r01/objects"
+    },
+    "formal_links_unchanged": 45,
+    "paused_hot": {
+      "path": "/tmp/sirui-raw-bank-full-bb832b7e-20260113-e8c16q24p1-m64k50-pub8-reclaim-r03/",
+      "files": 11574,
+      "bytes": 3829902314,
+      "unchanged": true,
+      "verification": "size,mtime,inode; no full content rehash"
+    },
+    "receipt_files_bytes": 1634256,
+    "object_net_before_final_archive": 1406650318,
+    "final_verification": {
+      "user": "wenjie",
+      "utc": "2026-09-11T09:31:17.448354+00:00",
+      "head": "4a69de0aecb3f8558de8e7f3146c87293c1163d7",
+      "status": "",
+      "origin_main": "4a69de0aecb3f8558de8e7f3146c87293c1163d7\trefs/heads/main",
+      "deleted_file_paths_remaining": [],
+      "evidence_hash_checks": [
+        {
+          "path": "/home/wenjie/.cache/sirui-storage-cleanup-20260911-r01/deletion-plan.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-storage-cleanup-20260911-r01/preflight.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-storage-cleanup-20260911-r01/deletion-receipts.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-storage-cleanup-20260911-r01/summary.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-storage-cleanup-20260911-r01/objects/deletion-plan.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-storage-cleanup-20260911-r01/objects/objects-before.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-storage-cleanup-20260911-r01/objects/preflight.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-storage-cleanup-20260911-r01/objects/dry-run.jsonl",
+          "valid": true
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-storage-cleanup-20260911-r01/objects/delete-result.jsonl",
+          "valid": true
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-storage-cleanup-20260911-r01/objects/objects-after.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wenjie/.cache/sirui-storage-cleanup-20260911-r01/objects/summary.json",
+          "valid": true
+        }
+      ]
+    },
+    "final_processes": [
+      {
+        "kind": "process",
+        "pid": 1210035,
+        "cmd": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/bin/python scripts/run_guarded.py --memory-max 100G --lock-name heavy_task --watchdog-timeout 600 --watchdog-check-interval 30 --watchdog-cpu-progress --watchdog-path /home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-4a69de0a-20260422-e8c16q24p1-profile002361-r01/progress.json --name rawbank-full-4a69de0a-20260422-e8c16q24p1-profile002361- --manifest-out /home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-4a69de0a-20260422-e8c16q24p1-profile002361-r01/guard_manifest.path --log /home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-4a69de0a-20260422-e8c16q24p1-profile002361-r01/business.log -- /home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/bin/python scripts/run_open5m_raw_bank.py --config /home/wenjie/src/sirui-quant-research/因子/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml --runtime-parameters /home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/runtime_parameters.json --output-root /home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-4a69de0a-20260422-e8c16q24p1-profile002361-r01 --scratch-root /home/wenjie/hdd-store/scratch/sirui/old-factor-bank/full-4a69de0a-20260422-e8c16q24p1-profile002361-r01 --expected-revision 4a69de0aecb3f8558de8e7f3146c87293c1163d7 --date 2026-04-22 --local-temp-root /home/wenjie/.cache/sirui-f40/full-4a69de0a-20260422-e8c16q24p1-profile002361-r01 --extract-workers 8 --local-spool-root /tmp/sirui-raw-bank-full-4a69de0a-20260422-e8c16q24p1-profile002361-r01 --compute-workers 16 --compute-queue-depth 24 --parser-threads 1 --materialized-day-limit 1 --execution-variant optimized --local-derived-scratch --compute-memory-budget-gib 64 --compute-memory-bytes-per-input-row 50000 --publication-workers 8 --python-runtime-manifest /home/wenjie/hdd-store/outputs/sirui/old-factor-bank/python-runtime-stage-r02/result.json --release-worker-memory --worker-reclaim-threshold-mib 1536 --f40-candidate-spool --profile-stock 002361 ",
+        "paths": [
+          "/dev/null",
+          "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-4a69de0a-20260422-e8c16q24p1-profile002361-r01/business.log",
+          "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-4a69de0a-20260422-e8c16q24p1-profile002361-r01/launcher.log",
+          "/home/wenjie/hdd-store/scratch/sirui/locks/heavy_task.lock",
+          "/home/wenjie/src/sirui-quant-research",
+          "/usr/bin/python3.14",
+          "pipe:[3086757040]",
+          "pipe:[3086757041]"
+        ]
+      }
+    ]
+  },
+  "wangly": {
+    "local_files_scanned": 37749,
+    "local_logical_bytes_scanned": 53223137450,
+    "object_entries_scanned": 96183,
+    "object_logical_bytes_scanned": 132946315057,
+    "object_top": [
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-5c17a7db6b54-20260910T031937Z",
+        71990873535
+      ],
+      [
+        "outputs/sirui/published/c33-cross-stock-prescreen/c33-20260909-r07-144519",
+        35446814388
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/history-20240102-20260630-8e448a69d12c-20260910T012642Z",
+        13003949916
+      ],
+      [
+        ".venvs/sirui/lib/python3.14",
+        5701389248
+      ],
+      [
+        "outputs/sirui/published/open5m-depth-match/20260908T100452Z-full-history-i01-147ab55",
+        1835112089
+      ],
+      [
+        "outputs/sirui/published/open5m-cancel-phase-directions/cancel-phase-bs-63e21702470e-20260909T033315Z",
+        1057863124
+      ],
+      [
+        "outputs/sirui/published/open5m-cancel-phase-2024-2026q2/open5m-cancel-phase-2024-2026q2-e4f11f940374-20260905T122117Z",
+        952724350
+      ],
+      [
+        "outputs/sirui/published/c7-exact-depth-pattern/c7-exact-depth-pattern-full-20240101-20260630-20260904T191612Z",
+        428188733
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-2c7fb65a-r16-20260910T010554Z",
+        141416537
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-ade15bc9-r15-20260909T195759Z",
+        140871090
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-ade15bc9-r14-20260909T195449Z",
+        140814578
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-cfa69099-r13-20260909T194841Z",
+        140814203
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-92c5df91-r12-20260909T194350Z",
+        140814001
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-65ecd273-r11-20260909T193833Z",
+        140813820
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-085fc8b0-r10-20260909T193033Z",
+        138027446
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-2409a8a0-r09-20260909T192450Z",
+        137707890
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-5af762f1-r08-20260909T190522Z",
+        131304794
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-8e1b11eb-r07-20260909T185709Z",
+        131304511
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-42f41c4f-r06-20260909T184904Z",
+        131302991
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-a3e1aa35-r05-20260909T183935Z",
+        131302541
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-67b182d0-r04-20260909T183248Z",
+        131302422
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-b0f69a12-r02-20260909T181209Z",
+        131301908
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-eb2ec0fb-r03-20260909T182330Z",
+        131290685
+      ],
+      [
+        "outputs/sirui/published/mechanical-cancel-prescreen/day-20260630-b9acce81-r01-20260909T174746Z",
+        130875416
+      ],
+      [
+        "outputs/sirui/algobench/anchors",
+        117712645
+      ],
+      [
+        "outputs/sirui/algobench/attention",
+        65653131
+      ],
+      [
+        "outputs/sirui/published/open5m-order-qty-distribution/open5m-order-qty-distribution-szse-2024-2026q2-20260904-ea60f4d53482",
+        58627523
+      ],
+      [
+        "outputs/sirui/published/c7-exact-depth-pattern/c7-exact-depth-pattern-gate-20260401-20260904T181801Z",
+        35307775
+      ],
+      [
+        "scratch/sirui/open5m-order-qty-distribution/report-font",
+        17774135
+      ],
+      [
+        "outputs/sirui/published/c7-exact-depth-pattern/c7-exact-depth-pattern-gate-20260401-20260904T184026Z",
+        6233054
+      ],
+      [
+        "outputs/sirui/published/c7-exact-depth-pattern/c7-exact-depth-pattern-gate-20260401-20260904T183555Z",
+        6233048
+      ],
+      [
+        "outputs/sirui/published/c7-exact-depth-pattern/c7-exact-depth-pattern-gate-20260401-20260904T182720Z",
+        6233047
+      ],
+      [
+        "outputs/sirui/environment/shared-py314",
+        5001419
+      ],
+      [
+        "outputs/sirui/published/c7-exact-depth-pattern/c7-exact-depth-pattern-gate-20260401-20260904T191453Z",
+        3514662
+      ],
+      [
+        "outputs/sirui/published/c7-exact-depth-pattern/c7-exact-depth-pattern-gate-20260401-20260904T191127Z",
+        3514623
+      ]
+    ],
+    "file_cleanup": {
+      "passed": true,
+      "user": "wangly",
+      "revision_before": "931697771c6e5ec0b95a662a08d40b319e192abc",
+      "revision_after": "931697771c6e5ec0b95a662a08d40b319e192abc",
+      "status_after": "",
+      "files_deleted": 54,
+      "logical_bytes_deleted": 47099820814,
+      "allocated_bytes_deleted": 47099977728,
+      "tmpfs_logical_bytes_deleted": 47020855344,
+      "ext4_logical_bytes_deleted": 78965470,
+      "seconds": 12.361797688528895,
+      "df_after": "Filesystem     Type     1B-blocks         Used    Available Use% Mounted on\n/dev/sdi2      ext4  469771632640 122779668480 323053658112  28% /\ntmpfs          tmpfs 403259760640  48341786624 354917974016  12% /tmp\n",
+      "guard_evidence_unchanged": true,
+      "outputs_and_scratch_deleted": false
+    },
+    "object_cleanup": {
+      "passed": true,
+      "user": "wangly",
+      "revision_before": "931697771c6e5ec0b95a662a08d40b319e192abc",
+      "revision_after": "931697771c6e5ec0b95a662a08d40b319e192abc",
+      "status_after": "",
+      "deleted_objects": 508,
+      "deleted_logical_bytes": 35307593824,
+      "retained_objects": 18,
+      "retained_object_changes": [],
+      "remaining_deleted_keys": 0,
+      "retained_examples": [
+        "outputs/sirui/published/c33-cross-stock-prescreen/c33-20260909-r07-144519/tables/pair_recurrence.parquet/part-00001-000000.parquet",
+        "outputs/sirui/published/c33-cross-stock-prescreen/c33-20260909-r07-144519/tables/recurrence_gaps.parquet/part-00001-000000.parquet"
+      ],
+      "seconds": 38.9903168650344,
+      "versioning": "audit/wangly is un-versioned\n",
+      "evidence_root": "/home/wangly/hdd-store/outputs/sirui/storage-cleanup/cleanup-20260911-r01/objects"
+    },
+    "formal_links_unchanged": 7,
+    "paused_hot": null,
+    "receipt_files_bytes": 880723,
+    "object_net_before_final_archive": 35306713101,
+    "final_verification": {
+      "user": "wangly",
+      "utc": "2026-09-11T09:31:18.521045+00:00",
+      "head": "931697771c6e5ec0b95a662a08d40b319e192abc",
+      "status": "",
+      "origin_main": "4a69de0aecb3f8558de8e7f3146c87293c1163d7\trefs/heads/main",
+      "deleted_file_paths_remaining": [],
+      "evidence_hash_checks": [
+        {
+          "path": "/home/wangly/.cache/sirui-storage-cleanup-20260911-r01/deletion-plan.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wangly/.cache/sirui-storage-cleanup-20260911-r01/preflight.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wangly/.cache/sirui-storage-cleanup-20260911-r01/deletion-receipts.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wangly/.cache/sirui-storage-cleanup-20260911-r01/summary.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wangly/.cache/sirui-storage-cleanup-20260911-r01/objects/deletion-plan.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wangly/.cache/sirui-storage-cleanup-20260911-r01/objects/objects-before.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wangly/.cache/sirui-storage-cleanup-20260911-r01/objects/preflight.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wangly/.cache/sirui-storage-cleanup-20260911-r01/objects/dry-run.jsonl",
+          "valid": true
+        },
+        {
+          "path": "/home/wangly/.cache/sirui-storage-cleanup-20260911-r01/objects/delete-result.jsonl",
+          "valid": true
+        },
+        {
+          "path": "/home/wangly/.cache/sirui-storage-cleanup-20260911-r01/objects/objects-after.json",
+          "valid": true
+        },
+        {
+          "path": "/home/wangly/.cache/sirui-storage-cleanup-20260911-r01/objects/summary.json",
+          "valid": true
+        }
+      ]
+    },
+    "final_processes": []
+  },
+  "totals": {
+    "deleted_existing_bytes": 84439789146,
+    "object_deleted_bytes": 36715878398,
+    "tmpfs_deleted_bytes": 47020855344,
+    "ext4_deleted_bytes": 703055404,
+    "deleted_entries": 1508
+  }
+}

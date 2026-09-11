@@ -1,0 +1,43 @@
+{
+  "gross_deleted_bytes": 84439789146,
+  "storage_accounting": {
+    "wenjie": {
+      "object_gross_deleted_bytes": 1408284574,
+      "object_evidence_added_bytes": 13301511,
+      "object_net_released_bytes": 1394983063,
+      "tmpfs_deleted_bytes": 0,
+      "ext4_gross_deleted_bytes": 624089934,
+      "ext4_retained_receipts_bytes": 1634256,
+      "ext4_net_before_system_activity_bytes": 622455678,
+      "complete_scan_archive": {
+        "path": "wenjie-evidence.zip",
+        "bytes": 11666692,
+        "sha256": "0b940cf3e1252012205e40554295cf2f97b1de5c8ad5a16f8c675e316d5284f8",
+        "files": 28
+      },
+      "scan_archive_uploaded_to_account": true
+    },
+    "wangly": {
+      "object_gross_deleted_bytes": 35307593824,
+      "object_evidence_added_bytes": 882183,
+      "object_net_released_bytes": 35306711641,
+      "tmpfs_deleted_bytes": 47020855344,
+      "ext4_gross_deleted_bytes": 78965470,
+      "ext4_retained_receipts_bytes": 881453,
+      "ext4_net_before_system_activity_bytes": 78084017,
+      "complete_scan_archive": {
+        "path": "wangly-evidence.zip",
+        "bytes": 5494726,
+        "sha256": "131d268ab3ff942d5a97a31410316fc7154b02e86b235d3794da8353f093f2ea",
+        "files": 37
+      },
+      "scan_archive_uploaded_to_account": false
+    }
+  },
+  "wangly_final_checkout": "dirty; all further server writes stopped",
+  "business_deployment_performed": false,
+  "cross_account_result_sync_performed": false,
+  "object_net_released_bytes": 36701694704,
+  "tmpfs_released_bytes": 47020855344,
+  "ext4_net_before_system_activity_bytes": 700539695
+}
