@@ -162,34 +162,65 @@ def _rehash_edges_impl(slots, data, count):
         slots[slot] = row
 
 
+def _put_edge_impl(slots, data, scores, count, event, side, replacement, score,
+                   action_ts, action_seq, cancel, new_ts, new_seq, ordinal):
+    mask = len(slots) - 1
+    slot = _edge_slot(event, side, replacement, mask)
+    row = slots[slot]
+    while row >= 0 and (data[0, row] != event or data[1, row] != side
+                        or data[2, row] != replacement):
+        slot = (slot + 1) & mask
+        row = slots[slot]
+    if row < 0:
+        row = count
+        count += 1
+        slots[slot] = row
+        data[0, row], data[1, row], data[2, row] = event, side, replacement
+    elif (-score, action_ts, action_seq, cancel) >= (
+            -scores[row], data[3, row], data[4, row], data[5, row]):
+        return count
+    # 同一事件的时间与序号固定；完全同分保留第一条来源记录。
+    scores[row] = score
+    data[3, row], data[4, row], data[5, row] = action_ts, action_seq, cancel
+    data[6, row], data[7, row] = new_ts, new_seq
+    data[8, row] = ordinal
+    return count
+
+
+_put_edge = njit(cache=True, inline="always")(_put_edge_impl) if njit else _put_edge_impl
+
+
 def _accumulate_edges_impl(slots, data, scores, count, event, side, replacement, score,
                            action_ts, action_seq, cancel, new_ts, new_seq, source_offset):
-    mask = len(slots) - 1
     for i in range(len(event)):
-        slot = _edge_slot(event[i], side[i], replacement[i], mask)
-        row = slots[slot]
-        while row >= 0 and (data[0, row] != event[i] or data[1, row] != side[i]
-                            or data[2, row] != replacement[i]):
-            slot = (slot + 1) & mask
-            row = slots[slot]
-        if row < 0:
-            row = count
-            count += 1
-            slots[slot] = row
-            data[0, row], data[1, row], data[2, row] = event[i], side[i], replacement[i]
-        elif (-score[i], action_ts[i], action_seq[i], cancel[i]) >= (
-                -scores[row], data[3, row], data[4, row], data[5, row]):
-            continue
-        # 同一事件的时间与序号固定；完全同分保留第一条来源记录。
-        scores[row] = score[i]
-        data[3, row], data[4, row], data[5, row] = action_ts[i], action_seq[i], cancel[i]
-        data[6, row], data[7, row] = new_ts[i], new_seq[i]
-        data[8, row] = source_offset + i
+        count = _put_edge(slots, data, scores, count, event[i], side[i], replacement[i], score[i],
+            action_ts[i], action_seq[i], cancel[i], new_ts[i], new_seq[i], source_offset+i)
     return count
+
+
+def _accumulate_ranges_impl(slots, data, scores, count, starts, stops, events, kernels,
+        values, sources, positions, buy, new_id, action_ts, action_seq, old_id, new_ts, new_seq,
+        candidate, amplitude, limit, source_offset):
+    consumed = 0
+    while candidate < len(starts) and consumed < limit:
+        if amplitude >= stops[candidate]:
+            candidate += 1
+            if candidate < len(starts):
+                amplitude = starts[candidate]
+            continue
+        original = sources[amplitude]
+        source = positions[original]
+        count = _put_edge(slots, data, scores, count, events[candidate], 0 if buy[original] else 1,
+            new_id[source], kernels[candidate]*values[amplitude], action_ts[original], action_seq[original],
+            old_id[source], new_ts[original], new_seq[original], source_offset+consumed)
+        consumed += 1
+        amplitude += 1
+    return count, candidate, amplitude, consumed
 
 
 _rehash_edges = njit(cache=True, nogil=True)(_rehash_edges_impl) if njit else _rehash_edges_impl
 _accumulate_edges = njit(cache=True, nogil=True)(_accumulate_edges_impl) if njit else _accumulate_edges_impl
+_accumulate_ranges = njit(cache=True, nogil=True)(_accumulate_ranges_impl) if njit else _accumulate_ranges_impl
 
 
 class BboEdgeAccumulator:
@@ -203,7 +234,13 @@ class BboEdgeAccumulator:
         self.slots = np.full(16, -1, dtype=np.int64)
 
     def append(self, event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq):
-        needed = self.count + len(event)
+        self._reserve(len(event))
+        self.count = _accumulate_edges(self.slots, self.data, self.scores, self.count,
+            event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq, self.source_count)
+        self.source_count += len(event)
+
+    def _reserve(self, incoming):
+        needed = self.count + incoming
         if needed > len(self.scores):
             capacity = max(16, len(self.scores) * 2, needed)
             data = np.empty((9, capacity), dtype=np.int64)
@@ -214,9 +251,25 @@ class BboEdgeAccumulator:
             capacity = 1 << (max(16, needed * 2) - 1).bit_length()
             self.slots = np.full(capacity, -1, dtype=np.int64)
             _rehash_edges(self.slots, self.data, self.count)
-        self.count = _accumulate_edges(self.slots, self.data, self.scores, self.count,
-            event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq, self.source_count)
-        self.source_count += len(event)
+
+    def append_ranges(self, starts, stops, events, kernels, values, sources, prepared, *, block_size=250000):
+        """Traverse every ragged candidate directly into the complete unique graph."""
+        if block_size <= 0 or np.any(stops < starts):
+            raise ValueError("invalid BBO candidate ranges or block size")
+        remaining = int(np.sum(stops-starts, dtype=np.int64))
+        candidate, amplitude = 0, int(starts[0]) if len(starts) else 0
+        arrays = tuple(prepared[name] for name in (
+            "positions", "buy", "new_id", "action_ts", "action_seq", "old_id", "new_ts", "new_seq"))
+        while remaining:
+            limit = min(block_size, remaining)
+            self._reserve(limit)
+            self.count, candidate, amplitude, consumed = _accumulate_ranges(
+                self.slots, self.data, self.scores, self.count, starts, stops, events, kernels,
+                values, sources, *arrays, candidate, amplitude, limit, self.source_count)
+            if consumed != limit:
+                raise RuntimeError("BBO range traversal did not cover its declared candidates")
+            self.source_count += consumed
+            remaining -= consumed
 
     def frame(self, ts, seq):
         order = np.argsort(self.data[8, :self.count], kind="stable")
@@ -225,6 +278,40 @@ class BboEdgeAccumulator:
             episode_end_ts=ts[d[0]], episode_end_seq=seq[d[0]], action_ts=d[3], action_seq=d[4],
             cancel_order_id=d[5], replacement_order_id=d[2], replacement_submit_ts=d[6],
             replacement_submit_seq=d[7], edge_score=self.scores[order]))
+
+    def match(self, ts, seq, penalty):
+        """Rank the complete graph on numeric columns and expand matched rows only."""
+        d = self.data[:, :self.count]
+        scores = self.scores[:self.count]
+        selections = []
+        for side in (0, 1):
+            positions = np.flatnonzero(d[1] == side)
+            if not len(positions):
+                continue
+            # Equivalent to the stable score-priority compact followed by the
+            # contractual event/action sort, including complete timestamp ties.
+            order = np.lexsort((d[8, positions], -scores[positions], d[2, positions],
+                d[5, positions], d[4, positions], d[3, positions], seq[d[0, positions]], ts[d[0, positions]]))
+            positions = positions[order]
+            left = pd.factorize(d[0, positions], sort=False)[0]
+            action_order = np.lexsort((d[2, positions], d[5, positions], d[4, positions], d[3, positions]))
+            right = np.empty(len(positions), dtype=np.int64)
+            right[action_order] = pd.factorize(d[2, positions[action_order]], sort=False)[0]
+            graph = pd.DataFrame(dict(_left=left, _right=right, edge_score=scores[positions]))
+            graph.attrs["unique_pairs"] = True
+            matched = _global_positive_matching_pairs(graph, left="_left", right="_right", value="edge_score", penalty=penalty)
+            selected = unique_matching_edge_positions(left, right, matched["_left"].to_numpy(dtype=np.int64),
+                matched["_right"].to_numpy(dtype=np.int64), left_count=int(left.max())+1)
+            winners = positions[selected]
+            order = np.lexsort((right[selected], d[7, winners], d[6, winners],
+                seq[d[0, winners]], ts[d[0, winners]]))
+            selections.append(winners[order])
+        order = np.concatenate(selections) if selections else np.empty(0, dtype=np.int64)
+        selected = d[:, order]
+        return pd.DataFrame(dict(event_id=selected[0], side=np.where(selected[1] == 0, "B", "S"),
+            episode_end_ts=ts[selected[0]], episode_end_seq=seq[selected[0]], action_ts=selected[3], action_seq=selected[4],
+            cancel_order_id=selected[5], replacement_order_id=selected[2], replacement_submit_ts=selected[6],
+            replacement_submit_seq=selected[7], edge_score=scores[order]))
 
     def retained_bytes(self):
         return self.data.nbytes + self.scores.nbytes + self.slots.nbytes
@@ -440,14 +527,7 @@ class BboResponseCollector:
                 if self.support_only:
                     continue
                 events, kernels = event[use], weighted[use]
-                for candidate, amplitude in _ragged_window_pairs(starts, stops):
-                    original = sources[amplitude]
-                    selected_event = events[candidate]
-                    source = prepared["positions"][original]
-                    self._accumulator.append(selected_event, (~prepared["buy"][original]).astype(np.int64),
-                        prepared["new_id"][source], kernels[candidate] * values[amplitude],
-                        prepared["action_ts"][original], prepared["action_seq"][original],
-                        prepared["old_id"][source], prepared["new_ts"][original], prepared["new_seq"][original])
+                self._accumulator.append_ranges(starts, stops, events, kernels, values, sources, prepared)
 
     def _candidate_frame(self, prepared, pieces):
         """Reduce graph edges on source indices before expanding repeated row fields."""
@@ -525,12 +605,16 @@ class BboResponseCollector:
             return self._finished
         started = time.perf_counter()
         runs = [run for run in self._edge_runs if run is not None]
-        unique = not runs and bool(self._accumulator.count)
+        if not runs and self._accumulator.count:
+            graph_edges = self._accumulator.count
+            result = self._accumulator.match(self.ts, self.seq, self.penalty)
+            self._accumulator = BboEdgeAccumulator()
+            return self._finish_result(result, graph_edges, started)
         if self._accumulator.count:
             runs.append(self._accumulator.frame(self.ts, self.seq))
         self._accumulator = BboEdgeAccumulator()
         if runs:
-            self.edges = self._compact(runs[0] if len(runs) == 1 else pd.concat(runs, ignore_index=True), unique=unique)
+            self.edges = self._compact(runs[0] if len(runs) == 1 else pd.concat(runs, ignore_index=True))
             self._edge_runs.clear()
             del runs
         matches = []
@@ -550,10 +634,13 @@ class BboResponseCollector:
             selected.attrs.clear()
             matches.append(selected.drop(columns=["_left", "_right"]))
         result = pd.concat(matches, ignore_index=True) if matches else self.edges.iloc[:0].copy()
+        return self._finish_result(result, len(self.edges), started)
+
+    def _finish_result(self, result, graph_edges, started):
         self._finished = BboMatchingResult(result, self.best[self.best > 0], {
             "single_side_bbo_events": len(self.ts), "observable_transition_candidates": self.event_count,
             "positive_response_candidates": self.positive_count, "penalty_rejected_candidates": self.rejected_count,
-            "matching_graph_edges": len(self.edges), "matched_edges": len(result),
+            "matching_graph_edges": graph_edges, "matched_edges": len(result),
             "response_seconds": self.elapsed, "matching_seconds": time.perf_counter() - started})
         # Later scorers need selected edges and event support, not the candidate graph.
         self.edges = self.edges.iloc[:0].copy()

@@ -1,6 +1,7 @@
 """Prepare existing numeric kernels once inside the business forkserver."""
 
 import os
+import json
 from time import perf_counter
 import numpy as np
 
@@ -29,6 +30,15 @@ floating = np.zeros(1, dtype=np.float64)
 accumulator = BboEdgeAccumulator()
 edge_keys = np.zeros(17, dtype=np.int64)
 accumulator.append(edge_keys, edge_keys, edge_keys, np.ones(17), edge_keys, edge_keys, edge_keys, edge_keys, edge_keys)
+range_inputs = dict(positions=integer, buy=boolean, new_id=integer, action_ts=integer,
+    action_seq=integer, old_id=integer, new_ts=integer, new_seq=integer)
+for readonly in (False, True):
+    order_ids = integer.copy()
+    order_ids.setflags(write=not readonly)
+    range_inputs.update(old_id=order_ids, new_id=order_ids)
+    accumulator.append_ranges(integer, np.ones(1, dtype=np.int64), integer,
+        np.ones(1), np.ones(1), integer, range_inputs)
+del range_inputs, order_ids
 del accumulator, edge_keys
 _eligible_response_pairs(integer, integer, boolean, floating, floating, integer, integer, True,
     boolean, floating, floating, integer, integer, floating, integer)
@@ -62,4 +72,6 @@ for dtype in (np.int32, np.int64):
     _rectangular_assignment(np.array([0, 2], dtype=dtype), np.array([0, 1], dtype=dtype),
         np.array([-1., -np.nextafter(0., 1.)]), 1, 2)
 startup_profile = dict(prepared_pid=os.getpid(), book_seconds=book_seconds,
-    preparation_seconds=perf_counter()-started)
+    preparation_seconds=perf_counter()-started, started_monotonic=started,
+    finished_monotonic=perf_counter())
+print("[raw-bank][kernel-startup] " + json.dumps(startup_profile), flush=True)

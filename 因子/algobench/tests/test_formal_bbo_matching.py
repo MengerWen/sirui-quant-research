@@ -385,6 +385,62 @@ def test_unique_graph_matching_preserves_selected_rows_and_releases_candidates(m
         collector.consume(_pairs())
 
 
+@pytest.mark.parametrize("block_size", [1, 17, 250000])
+@pytest.mark.parametrize("readonly", [False, True])
+def test_ragged_accumulator_preserves_every_candidate_and_winning_source(block_size, readonly):
+    from algobench.formal_bbo_matching import BboEdgeAccumulator
+    from algobench.formal_structural_calibration import _ragged_window_pairs
+    rng = np.random.default_rng(291)
+    n = 103
+    starts = rng.integers(0, n, 57, dtype=np.int64)
+    stops = starts + rng.integers(0, 50, len(starts), dtype=np.int64)
+    sources = rng.integers(0, n, 160, dtype=np.int64)
+    values = rng.choice(np.array([.1, .5, 1., np.nextafter(.5, 1.)]), len(sources))
+    events = rng.integers(0, 17, len(starts), dtype=np.int64)
+    kernels = rng.choice(np.array([.1, .5, 1.]), len(starts))
+    prepared = dict(positions=rng.permutation(n), buy=rng.integers(0, 2, n).astype(bool),
+        new_id=rng.choice(np.array([-(2**63), 2**63-1, 7, 23], dtype=np.int64), n),
+        old_id=rng.integers(0, 17, n, dtype=np.int64))
+    for name in ("action_ts", "action_seq", "new_ts", "new_seq"):
+        prepared[name] = rng.integers(0, 31, n, dtype=np.int64)
+    for name in ("new_id", "old_id"):
+        prepared[name].setflags(write=not readonly)
+    actual, reference = BboEdgeAccumulator(), BboEdgeAccumulator()
+    for _ in range(2):
+        actual.append_ranges(starts, stops, events, kernels, values, sources, prepared, block_size=block_size)
+        for candidate, amplitude in _ragged_window_pairs(starts, stops, max_pairs=31):
+            original = sources[amplitude]
+            source = prepared["positions"][original]
+            reference.append(events[candidate], (~prepared["buy"][original]).astype(np.int64),
+                prepared["new_id"][source], kernels[candidate]*values[amplitude],
+                prepared["action_ts"][original], prepared["action_seq"][original],
+                prepared["old_id"][source], prepared["new_ts"][original], prepared["new_seq"][original])
+    assert actual.source_count == reference.source_count == 2*int(np.sum(stops-starts))
+    pd.testing.assert_frame_equal(actual.frame(np.arange(17)*7, np.arange(17)*11),
+        reference.frame(np.arange(17)*7, np.arange(17)*11), check_exact=True)
+
+
+@pytest.mark.parametrize("dense_limit", [1, 256])
+@pytest.mark.parametrize("tied", [False, True])
+def test_numeric_accumulator_matching_matches_complete_sorted_graph(monkeypatch, dense_limit, tied):
+    from algobench.formal_bbo_matching import BboEdgeAccumulator
+    import algobench.formal_structural_calibration as structural
+    monkeypatch.setattr(structural, "_DENSE_MATCHING_MAX_NODES", dense_limit)
+    rng = np.random.default_rng(5230)
+    n = 6000
+    ts, seq = rng.integers(0, 25, (2, 200), dtype=np.int64)
+    accumulator = BboEdgeAccumulator()
+    accumulator.append(rng.integers(0, 200, n, dtype=np.int64), rng.integers(0, 2, n, dtype=np.int64),
+        rng.integers(1000, 1200, n, dtype=np.int64),
+        rng.choice([.1, .3, .5], n) if tied else rng.uniform(.01, 1., n),
+        *(rng.integers(0, 25, n, dtype=np.int64) for _ in range(5)))
+    reference = BboResponseCollector(_fixture(), PARAMS)
+    reference._append_edges(reference._compact(accumulator.frame(ts, seq)))
+    expected = reference.finish()
+    actual = accumulator.match(ts, seq, PARAMS.lambda42)
+    pd.testing.assert_frame_equal(actual, expected.matches, check_exact=True)
+
+
 class ExhaustiveBboCollector(BboResponseCollector):
     """Enumerate every pair/event before response filtering as an independent oracle."""
 

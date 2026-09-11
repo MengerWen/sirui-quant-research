@@ -102,6 +102,10 @@ def raw_bank_scheduler_factory():
     from concurrent.futures import ProcessPoolExecutor
     from functools import partial
     multiprocessing.set_forkserver_preload(["algobench.formal_raw_bank_worker_startup"])
+    # Start the same forkserver inside business timing while reference loading
+    # and extraction proceed. First submit still waits for complete preload.
+    from multiprocessing import forkserver
+    forkserver.ensure_running()
     return partial(DailyScheduler, compute_executor_factory=partial(
         ProcessPoolExecutor, mp_context=multiprocessing.get_context("forkserver")))
 
@@ -162,6 +166,7 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
             "release_worker_memory": getattr(args, "release_worker_memory", False),
             "worker_reclaim_threshold_bytes": getattr(args, "worker_reclaim_threshold_mib", 0) * 1024**2,
             "preload_modules": ["algobench.formal_raw_bank_worker_startup"] if sys.platform == "linux" else [],
+            "preload_start": "business_scheduler_factory_before_extraction",
             "preparation_timing": "inside business guard wall time"},
         "f40_local_temp_root": str(args.local_temp_root.resolve()),
         "local_spool_root": str(args.local_spool_root.resolve()) if getattr(args, "local_spool_root", None) else None,
