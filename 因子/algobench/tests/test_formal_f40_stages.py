@@ -45,6 +45,51 @@ def test_target_scorer_assigns_completed_path_time_to_all_members():
     assert result.horizon_anchors.eq(orders.submit_ts.max()).all()
 
 
+@pytest.mark.parametrize("theta_length", [.001, 1., 17.3])
+def test_path_scores_keep_component_edge_order_with_one_lifecycle_lookup(monkeypatch, theta_length):
+    rng = np.random.default_rng(402)
+    lengths = rng.integers(1, 9, size=300)
+    nodes = [np.arange(int(length)+1, dtype=np.int64) + (i-150)*20
+        for i, length in enumerate(lengths)]
+    sources = np.concatenate([path[:-1] for path in nodes])
+    targets = np.concatenate([path[1:] for path in nodes])
+    component = np.repeat(np.arange(len(lengths)), lengths)
+    weights = rng.uniform(.01, 1., len(sources))
+    permutation = rng.permutation(len(sources))
+    episodes = pd.DataFrame({"episode_id": np.arange(len(sources)), "order_id": sources})
+    matches = pd.DataFrame({"episode_id": permutation, "replacement_order_id": targets[permutation],
+        "W": weights[permutation]})
+    order_ids = np.concatenate(nodes)[::-1]
+    expected = np.zeros(len(order_ids))
+    rows = []
+    encountered = component[permutation]
+    for group in dict.fromkeys(encountered):
+        positions = np.flatnonzero(encountered == group)
+        original = permutation[positions]
+        value = float(np.exp(np.mean(np.log(weights[original]))) * -np.expm1(-len(positions)/theta_length))
+        expected[np.isin(order_ids, nodes[group])] = value
+        rows.extend(dict(path_id=int(nodes[group].min()), source_order_id=int(sources[i]),
+            replacement_order_id=int(targets[i]), W=float(weights[i]), path_score=value) for i in original)
+    original_get_indexer = pd.Index.get_indexer
+    calls = []
+    def get_indexer(index, target, *args, **kwargs):
+        if np.array_equal(index.to_numpy(), order_ids):
+            calls.append(len(target))
+        return original_get_indexer(index, target, *args, **kwargs)
+    monkeypatch.setattr(pd.Index, "get_indexer", get_indexer)
+    actual, evidence = score_f40_paths(matches, episodes, order_ids, theta_length=theta_length)
+    np.testing.assert_array_equal(actual.view(np.uint64), expected.view(np.uint64))
+    pd.testing.assert_frame_equal(evidence, pd.DataFrame(rows), check_exact=True)
+    assert calls == [sum(len(path) for path in nodes)]
+
+
+def test_path_scores_reject_missing_lifecycle_members():
+    matches = pd.DataFrame({"episode_id": [0], "replacement_order_id": [12], "W": [.8]})
+    episodes = pd.DataFrame({"episode_id": [0], "order_id": [10]})
+    with pytest.raises(ValueError, match="absent lifecycle order"):
+        score_f40_paths(matches, episodes, np.array([10]), theta_length=1.)
+
+
 def test_compact_source_roundtrip_and_tamper_rejection(tmp_path):
     path, receipt = write_source(tmp_path)
     orders, trades, tick = read_f40_source(path, receipt)

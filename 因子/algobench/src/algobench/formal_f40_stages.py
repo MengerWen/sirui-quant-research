@@ -412,9 +412,15 @@ def f40_path_components(matches: pd.DataFrame, episodes: pd.DataFrame):
     all_quality = matches.W.to_numpy(dtype=float)
     for positions in groups.values():
         sources, targets = source[positions], target[positions]
-        nodes = np.unique(np.r_[sources, targets])
-        if len(positions) != len(nodes)-1 or len(np.unique(sources)) != len(positions) or len(np.unique(targets)) != len(positions):
-            continue
+        if len(positions) == 1:
+            a, b = sources[0], targets[0]
+            if a == b:
+                continue
+            nodes = np.array([a, b] if a < b else [b, a], dtype=np.int64)
+        else:
+            nodes = np.unique(np.concatenate((sources, targets)))
+            if len(positions) != len(nodes)-1 or len(np.unique(sources)) != len(positions) or len(np.unique(targets)) != len(positions):
+                continue
         quality = all_quality[positions]
         paths.append((np.asarray(positions), nodes, sources, targets, float(np.exp(np.mean(np.log(quality))))))
     return paths
@@ -424,19 +430,36 @@ def score_f40_paths(matches: pd.DataFrame, episodes: pd.DataFrame, order_ids: np
     if not math.isfinite(theta_length) or theta_length <= 0:
         raise ValueError("F40 path scale must be positive")
     scores = np.zeros(len(order_ids))
-    evidence = []
+    columns = ["path_id", "source_order_id", "replacement_order_id", "W", "path_score"]
+    paths = f40_path_components(matches, episodes)
+    if not paths:
+        return scores, pd.DataFrame(columns=columns)
     index = pd.Index(order_ids)
-    all_quality = matches.W.to_numpy(dtype=float) if not matches.empty else np.empty(0)
-    for positions, nodes, sources, targets, quality in f40_path_components(matches, episodes):
+    all_quality = matches.W.to_numpy(dtype=float)
+    node_count = sum(len(path[1]) for path in paths)
+    edge_count = sum(len(path[0]) for path in paths)
+    path_nodes = np.empty(node_count, dtype=np.int64)
+    node_values = np.empty(node_count, dtype=float)
+    evidence = {name: np.empty(edge_count, dtype=np.int64 if name in columns[:3] else float)
+        for name in columns}
+    node_start = edge_start = 0
+    for positions, nodes, sources, targets, quality in paths:
         value = float(quality * -np.expm1(-len(positions)/theta_length))
-        offsets = index.get_indexer(nodes)
-        if (offsets < 0).any():
-            raise ValueError("F40 path references an absent lifecycle order")
-        scores[offsets] = np.maximum(scores[offsets], value)
-        path_id = int(nodes.min())
-        for i, source, target in zip(positions, sources, targets):
-            evidence.append({"path_id": path_id, "source_order_id": int(source), "replacement_order_id": int(target), "W": float(all_quality[i]), "path_score": value})
-    return scores, pd.DataFrame(evidence, columns=["path_id", "source_order_id", "replacement_order_id", "W", "path_score"])
+        node_stop, edge_stop = node_start + len(nodes), edge_start + len(positions)
+        path_nodes[node_start:node_stop] = nodes
+        node_values[node_start:node_stop] = value
+        evidence["path_id"][edge_start:edge_stop] = nodes.min()
+        evidence["source_order_id"][edge_start:edge_stop] = sources
+        evidence["replacement_order_id"][edge_start:edge_stop] = targets
+        evidence["W"][edge_start:edge_stop] = all_quality[positions]
+        evidence["path_score"][edge_start:edge_stop] = value
+        node_start, edge_start = node_stop, edge_stop
+    # 共用组件次序和路径内原始边次序，一次查找全部生命周期位置。
+    offsets = index.get_indexer(path_nodes)
+    if (offsets < 0).any():
+        raise ValueError("F40 path references an absent lifecycle order")
+    np.maximum.at(scores, offsets, node_values)
+    return scores, pd.DataFrame(evidence, columns=columns)
 
 
 def collect_f40_stage(task):
