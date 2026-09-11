@@ -152,6 +152,7 @@ def merge_day_fragments(
     window_id: str | None = None,
     window_spec_hash: str | None = None,
     publication_workers: int = 1,
+    object_publication=None,
 ) -> DayBucketCommit:
     day = pd.Timestamp(date).date().isoformat()
     count = int(bucket_count)
@@ -255,7 +256,8 @@ def merge_day_fragments(
         encoded = perf_counter()
         timings = dict(fragment_read_concat_seconds=read_finished-started,
             encode_seconds=encoded-read_finished)
-        digest = publish_file(staged, target, prepare_parent=False, timings=timings)
+        digest = publish_file(staged, target, prepare_parent=False, timings=timings,
+            object_publication=object_publication)
         logical_fingerprint = hashlib.sha256(
             json.dumps(
                 [

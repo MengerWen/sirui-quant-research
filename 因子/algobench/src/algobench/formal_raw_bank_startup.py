@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import sys
+import shutil
 
 from .formal_reference import load_formal_dates
 from .ml.artifacts import sha256_file
@@ -46,6 +47,32 @@ def raw_bank_settings_factory(args):
 def raw_bank_settings_overrides(args):
     return dict(**streaming_memory_arguments(args),
         derived_publication_workers=getattr(args, "publication_workers", None))
+
+
+def object_publication_settings(args):
+    from .prescreen_runtime import ObjectPublication
+    prefix = getattr(args, "object_publication_prefix", None)
+    mount = getattr(args, "object_publication_mount", None)
+    if bool(prefix) != bool(mount):
+        raise ValueError("object publication prefix and mount must be supplied together")
+    if not prefix:
+        return None
+    executable = shutil.which("mc")
+    if not executable or sys.platform != "linux":
+        raise ValueError("direct object publication requires the company Linux mc client")
+    return ObjectPublication(str(Path(mount).resolve()), prefix, str(Path(executable).resolve()))
+
+
+def object_publication_identity(cfg, args):
+    publisher = object_publication_settings(args)
+    if publisher is None:
+        return None
+    reference = file_identity(rqdata_batch_manifest_path(cfg.output_root))
+    publisher.target(args.output_root / "publication-mapping-check")
+    if publisher.readback_sha256(reference["path"]) != reference["file_sha256"]:
+        raise ValueError("object publication mount mapping differs from the accepted L1 manifest")
+    return dict(settings=asdict(publisher), mapping_reference=reference,
+        client=file_identity(publisher.executable), remote_mapping_verified=True)
 
 
 def python_runtime_identity(manifest=None):
@@ -128,7 +155,8 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
         "selected_dates": {"dates": selected, "list_sha256": list_identity(selected)},
         "day_manifest_retention": "verified_disk_reference",
         "day_bucket_publication": {"workers": settings.derived_publication_workers,
-            "staging_root": "effective_derived_scratch_root", "readback_sha256": True},
+            "staging_root": "effective_derived_scratch_root", "readback_sha256": True,
+            "object_publication": object_publication_identity(cfg, args)},
         "cli_resources": scheduler_arguments(args), "scheduler_settings": asdict(settings),
         "compute_process": {"start_method": "forkserver" if sys.platform == "linux" else "platform_default",
             "release_worker_memory": getattr(args, "release_worker_memory", False),

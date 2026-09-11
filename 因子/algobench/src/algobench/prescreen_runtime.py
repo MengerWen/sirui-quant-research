@@ -5,6 +5,9 @@ import json
 import os
 import subprocess
 import shutil
+import stat
+import re
+from dataclasses import dataclass
 from time import perf_counter
 
 
@@ -32,7 +35,44 @@ def git_revision(repo) -> str:
     ).strip()
 
 
-def publish_file(source: Path, target: Path, *, expected_sha256=None, remove_source=False, prepare_parent=True, timings=None) -> str:
+@dataclass(frozen=True)
+class ObjectPublication:
+    mount_root: str
+    prefix: str
+    executable: str = "mc"
+
+    def __post_init__(self):
+        if not Path(self.mount_root).is_absolute() or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*/[A-Za-z0-9][A-Za-z0-9._-]*", self.prefix):
+            raise ValueError("object publication requires an absolute mount and alias/bucket prefix")
+
+    def target(self, path):
+        relative = Path(path).resolve().relative_to(Path(self.mount_root).resolve())
+        if not relative.parts:
+            raise ValueError("object publication requires a file below the mount")
+        return self.prefix + "/" + relative.as_posix()
+
+    def readback_sha256(self, path):
+        digest = hashlib.sha256()
+        # stderr is discarded here: a client error can include configured
+        # endpoint credentials; callers receive only the exit status and path.
+        with subprocess.Popen([self.executable, "cat", self.target(path)],
+                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as process:
+            for block in iter(lambda: process.stdout.read(1024*1024), b""):
+                digest.update(block)
+            if process.wait():
+                raise RuntimeError(f"object publication readback failed: {path}")
+        return digest.hexdigest()
+
+    def upload(self, source, target):
+        attributes = f"uid={os.getuid()};gid={os.getgid()};mode={stat.S_IFREG | 0o600}"
+        with Path(source).open("rb") as stream:
+            result = subprocess.run([self.executable, "pipe", "--quiet", "--attr", attributes,
+                self.target(target)], stdin=stream, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if result.returncode:
+            raise RuntimeError(f"object publication upload failed: {target}")
+
+
+def publish_file(source: Path, target: Path, *, expected_sha256=None, remove_source=False, prepare_parent=True, timings=None, object_publication=None) -> str:
     """复制已关闭的派生文件；校验目标成功后才可释放本地暂存。"""
     source, target = Path(source), Path(target)
     if source.resolve() == target.resolve():
@@ -42,9 +82,13 @@ def publish_file(source: Path, target: Path, *, expected_sha256=None, remove_sou
     hashed = perf_counter()
     if prepare_parent:
         target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(source, target)
+    if object_publication is None:
+        shutil.copyfile(source, target)
+    else:
+        object_publication.upload(source, target)
     copied = perf_counter()
-    if sha256(target) != digest:
+    readback = sha256(target) if object_publication is None else object_publication.readback_sha256(target)
+    if readback != digest:
         raise ValueError(f'publication readback mismatch: {target}')
     if timings is not None:
         timings.update(source_hash_seconds=hashed-started, copy_seconds=copied-hashed,

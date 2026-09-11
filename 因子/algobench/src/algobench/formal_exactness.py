@@ -21,28 +21,35 @@ def frame_exactness_identity(frame: pd.DataFrame) -> dict[str, object]:
 
     if not isinstance(frame, pd.DataFrame):
         raise TypeError("frame exactness identity requires a pandas DataFrame")
-    values_digest = hashlib.sha256()
-    null_digest = hashlib.sha256()
-    columns = [str(column) for column in frame.columns]
-    values_digest.update(
-        json.dumps(columns, ensure_ascii=False, separators=(",", ":")).encode(
-            "utf-8"
-        )
-    )
-    null_digest.update(
-        json.dumps(columns, ensure_ascii=False, separators=(",", ":")).encode(
-            "utf-8"
-        )
-    )
-    dtypes: dict[str, str] = {}
+    return frame_exactness_identities(frame, {"frame": tuple(frame.columns)})["frame"]
+
+
+def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping) -> dict:
+    """Compute ordered column projections in one bounded v1 normalization pass."""
+    if not isinstance(frame, pd.DataFrame) or not frame.columns.is_unique:
+        raise ValueError("exactness projections require a dataframe with unique columns")
+    states = {}
+    consumers = {column: [] for column in frame.columns}
+    for name, selected in projections.items():
+        selected = tuple(selected)
+        if len(set(selected)) != len(selected) or tuple(c for c in frame.columns if c in selected) != selected:
+            raise ValueError("exactness projection must preserve existing column order")
+        columns = [str(column) for column in selected]
+        header = json.dumps(columns, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        state = (hashlib.sha256(header), hashlib.sha256(header), columns, {})
+        states[name] = state
+        for column in selected:
+            consumers[column].append(state)
     for column in frame.columns:
+        targets = consumers[column]
+        if not targets:
+            continue
         label = str(column)
         series = frame[column]
-        dtypes[label] = str(series.dtype)
-        values_digest.update(label.encode("utf-8"))
-        values_digest.update(b"\0")
-        values_digest.update(str(series.dtype).encode("utf-8"))
-        values_digest.update(b"\0")
+        header = label.encode("utf-8") + b"\0" + str(series.dtype).encode("utf-8") + b"\0"
+        for values_digest, _, _, dtypes in targets:
+            dtypes[label] = str(series.dtype)
+            values_digest.update(header)
         object_values = pd.api.types.is_object_dtype(series.dtype) or pd.api.types.is_string_dtype(series.dtype)
         block_rows = _OBJECT_HASH_BLOCK_ROWS if object_values else max(1, len(series))
         for start in range(0, len(series), block_rows):
@@ -52,23 +59,25 @@ def frame_exactness_identity(frame: pd.DataFrame) -> dict[str, object]:
             ).to_numpy(dtype="<u8", copy=False)
             # Per-cell hashes are independent of block boundaries; only the
             # bounded canonical strings remain live while updating the v1 digest.
-            values_digest.update(hashes.tobytes())
+            payload = hashes.tobytes()
+            for values_digest, _, _, _ in targets:
+                values_digest.update(payload)
             del normalized, hashes
         nulls = np.packbits(
             series.isna().to_numpy(dtype=np.uint8, copy=False),
             bitorder="little",
         )
-        null_digest.update(label.encode("utf-8"))
-        null_digest.update(b"\0")
-        null_digest.update(nulls.tobytes())
-    return {
+        payload = label.encode("utf-8") + b"\0" + nulls.tobytes()
+        for _, null_digest, _, _ in targets:
+            null_digest.update(payload)
+    return {name: {
         "schema_version": EXACTNESS_IDENTITY_SCHEMA_VERSION,
         "rows": int(len(frame)),
         "columns": columns,
         "dtypes": dtypes,
         "values_sha256": values_digest.hexdigest(),
         "null_mask_sha256": null_digest.hexdigest(),
-    }
+    } for name, (values_digest, null_digest, columns, dtypes) in states.items()}
 
 
 def identities_sha256(values: Mapping[str, object]) -> str:

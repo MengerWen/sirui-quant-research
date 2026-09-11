@@ -1182,7 +1182,7 @@ class FormalStockDayResult:
     pair_reduction_telemetry: Mapping[str, object] = field(default_factory=dict)
     exactness_evidence: Mapping[str, object] = field(default_factory=dict)
     proxy_bank_telemetry: Mapping[str, object] = field(default_factory=dict)
-    audit_tables: Mapping[str, pd.DataFrame] = field(default_factory=dict)
+    audit_tables: Mapping[str, object] = field(default_factory=dict)
     order_ids: np.ndarray | None = None
     order_scores: Mapping[str, np.ndarray] = field(default_factory=dict)
     order_observable: Mapping[str, np.ndarray] = field(default_factory=dict)
@@ -2636,7 +2636,7 @@ class FormalFactorEngine:
         fast_cancel_raw_scores: dict[str, np.ndarray] = {}
         proxy_observable: dict[str, np.ndarray] = {}
         proxy_bank_telemetry: dict[str, object] = {}
-        audit_tables: dict[str, pd.DataFrame] = {}
+        audit_tables: dict[str, object] = {}
         execution_specifications = (
             active_specifications
             if self.config.capture_order_scores
@@ -3202,13 +3202,13 @@ class FormalFactorEngine:
                 if len(matches) != 1:
                     raise RuntimeError("raw-bank scoring requires one shared F40 matching result")
                 audit_tables["f40_matching_edges"] = matches[0]
-                from .formal_response_audit import response_winner_summary
+                from .formal_response_audit import prepare_response_winner_audit
                 response_evidence = workspace.cached_values("response_template_order_evidence")
                 if len(response_evidence) != 1:
                     raise RuntimeError("raw-bank scoring requires one shared response winner table")
-                audit_tables["response_template_winners"] = response_evidence[0]
-                response_audit = response_winner_summary(response_evidence[0],
-                    common_params.theta_wall_seconds, common_params.theta_events)
+                audit_tables["response_template_winners"], response_audit = prepare_response_winner_audit(response_evidence[0],
+                    common_params.theta_wall_seconds, common_params.theta_events,
+                    date=artifacts.date, code=artifacts.code)
                 if response_audit["quantity_gate_unverifiable"]:
                     raise ValueError("response winner is missing the inner quantity-gate evidence")
                 response_banks = workspace.cached_values("response_factor_bank_telemetry_v1")

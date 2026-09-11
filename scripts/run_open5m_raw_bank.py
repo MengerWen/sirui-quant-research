@@ -25,7 +25,7 @@ from algobench.formal_structural_binding import validate_runtime_parameters
 from algobench.ml.artifacts import atomic_write_json
 from algobench.formal_f40_execution import F40Execution, f40_execution
 from algobench.formal_f40_cache import index_matching_cache, validate_matching_references
-from algobench.formal_raw_bank_startup import startup_record, raw_bank_scheduler_factory, raw_bank_settings_factory
+from algobench.formal_raw_bank_startup import startup_record, raw_bank_scheduler_factory, raw_bank_settings_factory, object_publication_settings
 
 
 def positive_int(value):
@@ -100,6 +100,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 profile_output=args.output_root / "stock_profile.pstats" if profile_stock else None,
                 derived_scratch_root=derived_root, build_labels=args.build_labels,
                 retain_full_day_manifests=False,
+                object_publication=object_publication_settings(args),
                 release_worker_memory=getattr(args, "release_worker_memory", False),
                 worker_reclaim_threshold_bytes=getattr(args, "worker_reclaim_threshold_mib", 0) * 1024**2,
                 require_quote_tick_daily_validation=True)
@@ -157,6 +158,7 @@ def run(args):
         "window_config": effective["window_config"],
         "l1_manifest": effective["l1_manifest"],
         "python_runtime": effective["python_runtime"],
+        "object_publication": effective["day_bucket_publication"]["object_publication"],
         "execution_variant": variant,
         "diagnostic_stock": args.diagnostic_stock, "profile_stock": getattr(args, "profile_stock", None),
         "labels_built": args.build_labels}, resume=args.resume)
@@ -181,8 +183,12 @@ def run(args):
         "f40_matching_cache": str((args.output_root / "f40_matches").resolve())}
     args.output_root.mkdir(parents=True, exist_ok=True)
     atomic_write_json(args.output_root / "progress.json", {"phase": "raw_bank_start", "dates": dates})
+    phase_started = time.perf_counter()
+    result["runner_phase_seconds"] = {"startup_validation": phase_started-started}
     try:
         outcome = compute_panel(args, specs, window, dates, registry_path, gate, cfg=cfg, effective_config=effective)
+        result["runner_phase_seconds"]["compute_panel"] = time.perf_counter()-phase_started
+        phase_started = time.perf_counter()
         run_result = outcome.window_runs[window.window_id]
         if run_result.failed_dates or sorted((*run_result.processed_dates, *run_result.skipped_dates)) != dates:
             raise ValueError("factor panel has missing or failed dates")
@@ -205,6 +211,7 @@ def run(args):
                 "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "finite_values": int(np.isfinite(values).sum())})
         validate_factor_statuses(run_result.manifests)
         result["f40_matching_references_checked"] = validate_matching_references(args.output_root / "f40_references")
+        result["runner_phase_seconds"]["post_compute_validation"] = time.perf_counter()-phase_started
         result.update(passed=True, output_files=files, processed_dates=list(run_result.processed_dates),
             reused_dates=list(run_result.skipped_dates), complete_manifest_path=str(outcome.complete_manifest_path),
             factor_manifests=run_result.manifests)
@@ -248,6 +255,8 @@ def main(argv=None):
     parser.add_argument("--materialized-day-limit", type=positive_int, default=1)
     parser.add_argument("--publication-workers", type=positive_int,
         help="Daily bucket publication threads, bounded by the CPU quota; default min(4, compute workers)")
+    parser.add_argument("--object-publication-prefix", help="Verified company mc alias/bucket mapped to the mounted result filesystem")
+    parser.add_argument("--object-publication-mount", type=Path, help="Filesystem mount corresponding to the object publication prefix")
     parser.add_argument("--release-worker-memory", action="store_true",
         help="Return unused allocator pages after each complete stock task inside business timing")
     parser.add_argument("--worker-reclaim-threshold-mib", type=positive_int, default=0,

@@ -104,6 +104,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
         seen["candidate_spool_root"] = current_f40_execution().candidate_spool_root
         seen["matching_lock"] = current_f40_execution().matching_lock
         assert kwargs["retain_full_day_manifests"] is False
+        assert kwargs["object_publication"] is None
         assert kwargs["codes"] is None
         engine = _MultiWindowEngine(window)
         engine.config.candidate_gate_config = CandidateGateConfig()

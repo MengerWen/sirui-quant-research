@@ -175,12 +175,24 @@ def gather_response_winners(lifecycle, events, actions, trace, results):
 
 def response_winner_summary(frame, theta_wall_seconds, theta_events):
     from .formal_exactness import frame_exactness_identity
+    return _response_winner_summary(frame, theta_wall_seconds, theta_events,
+        frame_exactness_identity(frame))
+
+
+def prepare_response_winner_audit(frame, theta_wall_seconds, theta_events, *, date, code):
+    from .formal_derived_fragments import prepare_raw_bank_audit
+    prepared, canonical, identity = prepare_raw_bank_audit(
+        "response_template_winners", frame, date=date, code=code)
+    return prepared, _response_winner_summary(canonical, theta_wall_seconds, theta_events, identity)
+
+
+def _response_winner_summary(frame, theta_wall_seconds, theta_events, identity):
     counts = frame.groupby("factor_id", sort=True).size().to_dict()
     summary = dict(schema_version="response_template_winners_v1", order_count=len(frame),
         nonzero_order_count={key: int(value) for key, value in counts.items()},
         theta_wall_seconds=float(theta_wall_seconds), theta_events=float(theta_events),
         tie_order=["score_desc", "event_seq_desc", "action_seq_asc", "action_order_id_asc"],
-        identity=frame_exactness_identity(frame))
+        identity=identity)
     from .formal_raw_consensus_audit import value_summary
     summary["by_factor_side"] = [dict(factor_id=factor, side_code=int(side), order_count=len(rows),
         **{name: value_summary(rows[name]) for name in ("wall_seconds", "event_distance", "pair_quality",

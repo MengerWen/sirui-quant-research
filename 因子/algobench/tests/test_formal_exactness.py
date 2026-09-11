@@ -182,3 +182,26 @@ def test_dictionary_hashing_preserves_uncategorized_v1_nested_value_identity(mon
     monkeypatch.setattr(exactness, "_hashable_series", lambda series:
         series.map(exactness._canonical_cell) if series.dtype == object else series)
     assert exactness.frame_exactness_identity(frame) == actual
+
+
+@pytest.mark.parametrize("size", [0, 7, 32771])
+def test_shared_projection_hashes_match_independent_v1_frames(size, monkeypatch):
+    from algobench import formal_exactness as exactness
+    frame = pd.DataFrame(dict(date=["2026-04-22"]*size,
+        number=np.arange(size, dtype=np.int64),
+        nested=[np.array([1, 2], dtype=np.int64)]*size,
+        value=np.resize(np.array([0., -0., np.nan]), size)))
+    projections = dict(full=tuple(frame.columns), evidence=tuple(frame.columns[1:]),
+        sparse=("date", "nested"), empty=())
+    expected = {name: frame_exactness_identity(frame.loc[:, columns]) for name, columns in projections.items()}
+    normalized = []
+    original = exactness._hashable_series
+    def observe(series):
+        normalized.append((series.name, len(series)))
+        return original(series)
+    monkeypatch.setattr(exactness, "_hashable_series", observe)
+    assert exactness.frame_exactness_identities(frame, projections) == expected
+    assert sum(length for _, length in normalized) == size*len(frame.columns)
+    for invalid in [("value", "date"), ("missing",), ("date", "date")]:
+        with pytest.raises(ValueError, match="column order"):
+            exactness.frame_exactness_identities(frame, dict(invalid=invalid))
