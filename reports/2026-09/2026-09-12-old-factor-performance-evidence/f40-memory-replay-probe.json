@@ -1,0 +1,90 @@
+{
+  "scope": "complete synthetic F40 construction and matching; warmed local diagnostic; not business acceptance",
+  "all_matches_and_counts_exact": true,
+  "rows": [
+    {
+      "nodes_per_axis": 300,
+      "mode": "regenerate",
+      "budget_bytes": 0,
+      "candidates": 25050,
+      "retained": 25050,
+      "matches": 300,
+      "seconds": [
+        0.02540739999676589,
+        0.02533850001054816,
+        0.024556000003940426
+      ],
+      "median_seconds": 0.02533850001054816
+    },
+    {
+      "nodes_per_axis": 300,
+      "mode": "memory_replay",
+      "budget_bytes": 16777216,
+      "candidates": 25050,
+      "retained": 25050,
+      "matches": 300,
+      "seconds": [
+        0.019832900012261234,
+        0.019320500010508113,
+        0.019717500006663613
+      ],
+      "median_seconds": 0.019717500006663613
+    },
+    {
+      "nodes_per_axis": 2000,
+      "mode": "regenerate",
+      "budget_bytes": 0,
+      "candidates": 195050,
+      "retained": 195050,
+      "matches": 2000,
+      "seconds": [
+        0.1174522000073921,
+        0.11643639999965671,
+        0.11799290000635665
+      ],
+      "median_seconds": 0.1174522000073921
+    },
+    {
+      "nodes_per_axis": 2000,
+      "mode": "memory_replay",
+      "budget_bytes": 16777216,
+      "candidates": 195050,
+      "retained": 195050,
+      "matches": 2000,
+      "seconds": [
+        0.10405449999962002,
+        0.10276290000183508,
+        0.10315819999959785
+      ],
+      "median_seconds": 0.10315819999959785
+    },
+    {
+      "nodes_per_axis": 10000,
+      "mode": "regenerate",
+      "budget_bytes": 0,
+      "candidates": 995050,
+      "retained": 995050,
+      "matches": 10000,
+      "seconds": [
+        0.5144691000023158,
+        0.5176657999982126,
+        0.5278391000028932
+      ],
+      "median_seconds": 0.5176657999982126
+    },
+    {
+      "nodes_per_axis": 10000,
+      "mode": "memory_replay",
+      "budget_bytes": 16777216,
+      "candidates": 995050,
+      "retained": 995050,
+      "matches": 10000,
+      "seconds": [
+        0.4639106999966316,
+        0.4638987999933306,
+        0.46334200000273995
+      ],
+      "median_seconds": 0.4638987999933306
+    }
+  ]
+}

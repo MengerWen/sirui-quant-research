@@ -204,3 +204,51 @@ def test_indexed_candidate_replay_rejects_inconsistent_source_sequence(tmp_path)
     replay.bind_node_axes(episodes, orders)
     with pytest.raises(ValueError, match="bound node axes"):
         replay(episodes, orders, params, minimum_weight=params.lambda40, candidate_sink=lambda batch: None)
+
+
+@pytest.mark.parametrize("budget", [1, 16 * 1024 * 1024])
+@pytest.mark.parametrize("tied,active", [(False, 300), (True, 300), (True, 10), (False, 0)])
+def test_memory_candidate_replay_preserves_full_matching_and_fallback(budget, tied, active, monkeypatch):
+    import algobench.formal_f40_streaming as streaming
+    episodes, orders, params = graph_case(300, tied=tied)
+    episodes.loc[active:, "consumed_qty"] = 0.
+    orders.loc[active:, "submit_qty"] = 0.
+    monkeypatch.setattr(streaming, "_CANDIDATE_MEMORY_BYTES", 0)
+    expected, expected_counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    monkeypatch.setattr(streaming, "_CANDIDATE_MEMORY_BYTES", budget)
+    actual, counts = stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+    assert counts == expected_counts
+
+
+def test_memory_candidate_replay_has_owned_immutable_buffers_and_exact_graph():
+    from algobench.formal_f40_streaming import _CandidateMemoryReplay
+    episodes, orders, params = graph_case(300)
+    expected, anchors = build_f40_candidates(episodes, orders, params, minimum_weight=params.lambda40)
+    calls = []
+    def builder(*args, candidate_sink, **kwargs):
+        calls.append(True)
+        def collect(batch):
+            candidate_sink(batch)
+            batch["W"][:] = -1.
+        return build_f40_candidates(*args, candidate_sink=collect, **kwargs)
+    replay = _CandidateMemoryReplay(builder, 16 * 1024 * 1024)
+    replay.bind_node_axes(episodes, orders)
+    options = dict(raw_units_per_tick=1., minimum_weight=params.lambda40)
+    replay(episodes, orders, params, candidate_sink=lambda batch: None, **options)
+    assert 0 < replay.retained_bytes <= replay.max_bytes
+    for batch in replay.batches:
+        for value in batch.values():
+            assert not value.flags.writeable
+            with pytest.raises(ValueError):
+                value.setflags(write=True)
+    actual, actual_anchors = replay(episodes, orders, params, **options)
+    assert len(calls) == 1
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+    for key in anchors:
+        np.testing.assert_array_equal(actual_anchors[key], anchors[key])
+    with pytest.raises(ValueError, match="input identity changed"):
+        replay(episodes, orders, replace(params, theta_qty=params.theta_qty * 2), **options)
+    replay.batches.clear()
+    with pytest.raises(ValueError, match="row count changed"):
+        replay(episodes, orders, params, **options)

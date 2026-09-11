@@ -3953,6 +3953,11 @@ class ResponseBatchEvaluator:
                 "response trigger exclusion arrays have different shapes"
             )
         excluded = np.zeros(selected.shape, dtype=bool)
+        if njit is not None and selected.ndim == 1:
+            from .formal_response_batch_arrays import trigger_exclusions
+            response = self.context.response
+            return trigger_exclusions(selected, cancel, replacement,
+                response.trigger_offsets, response.trigger_order_ids)
         available = selected >= 0
         if not np.any(available):
             return excluded
@@ -5612,43 +5617,10 @@ class ResponseBatchEvaluator:
         self._telemetry["response_batch_action_profile_seconds"] = float(
             self._telemetry["response_batch_action_profile_seconds"]
         ) + (time.perf_counter() - action_profile_started)
-        action_mode_positions = {
-            "aggressive": 0,
-            "retreat": 1,
-            "queue": 2,
-        }
         consistency_started = time.perf_counter()
-        batch_consistencies: dict[int, tuple[np.ndarray, ...]] = {}
-        for group_position in group_positions:
-            group = self.compute_groups[group_position]
-            profile_arrays = batch_profiles[
-                group.action_profile_signature
-            ]
-            group_consistencies = []
-            for rule in group.rule_specs:
-                mode_position = action_mode_positions.get(
-                    rule.action_mode
-                )
-                if mode_position is None:
-                    raise ValueError(
-                        "unknown response action mode: "
-                        f"{rule.action_mode!r}"
-                    )
-                group_consistencies.append(
-                    np.minimum(
-                        np.maximum(
-                            np.multiply(
-                                link_scores,
-                                profile_arrays[mode_position],
-                            ),
-                            0.0,
-                        ),
-                        1.0,
-                    )
-                )
-            batch_consistencies[group_position] = tuple(
-                group_consistencies
-            )
+        from .formal_response_batch_arrays import batch_action_consistencies
+        batch_consistencies = batch_action_consistencies(
+            self.compute_groups, group_positions, batch_profiles, link_scores)
         self._telemetry["response_batch_consistency_seconds"] = float(
             self._telemetry["response_batch_consistency_seconds"]
         ) + (time.perf_counter() - consistency_started)

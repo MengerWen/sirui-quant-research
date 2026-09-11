@@ -1,0 +1,54 @@
+{
+  "scope": "complete synthetic batch arrays; warmed local diagnostic; not business acceptance",
+  "exact": true,
+  "rows": [
+    {
+      "stage": "trigger_exclusion",
+      "mode": "vector_trigger_scan",
+      "rows": 600000,
+      "seconds": [
+        0.06736529999761842,
+        0.06726320000598207,
+        0.06739119999110699
+      ],
+      "median_seconds": 0.06736529999761842
+    },
+    {
+      "stage": "trigger_exclusion",
+      "mode": "csr_trigger_scan",
+      "rows": 600000,
+      "seconds": [
+        0.009352599998237565,
+        0.008759599993936718,
+        0.008546800003387034
+      ],
+      "median_seconds": 0.008759599993936718
+    },
+    {
+      "stage": "complete_action_channels",
+      "mode": "independent_channels",
+      "rows": 300000,
+      "groups": 21,
+      "retained_bytes": 84000000,
+      "seconds": [
+        0.03886289999354631,
+        0.043706000011297874,
+        0.041190200005075894
+      ],
+      "median_seconds": 0.041190200005075894
+    },
+    {
+      "stage": "complete_action_channels",
+      "mode": "shared_channels",
+      "rows": 300000,
+      "groups": 21,
+      "retained_bytes": 14400000,
+      "seconds": [
+        0.00701689999550581,
+        0.007026599996606819,
+        0.007388300000457093
+      ],
+      "median_seconds": 0.007026599996606819
+    }
+  ]
+}

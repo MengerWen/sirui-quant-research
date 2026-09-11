@@ -1,0 +1,262 @@
+{
+  "argv": [
+    "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/bin/python",
+    "-m",
+    "pytest",
+    "因子/algobench/tests/test_formal_bbo_range_index.py",
+    "因子/algobench/tests/test_formal_bbo_matching.py",
+    "因子/algobench/tests/test_formal_pair_reducers.py",
+    "因子/algobench/tests/test_formal_structural_binding.py",
+    "因子/algobench/tests/test_formal_exactness.py",
+    "因子/algobench/tests/test_formal_scoring_workspace.py",
+    "因子/algobench/tests/test_formal_chains.py",
+    "因子/algobench/tests/test_formal_chain_scorers.py",
+    "因子/algobench/tests/test_formal_response_templates.py",
+    "因子/algobench/tests/test_formal_response_audit.py",
+    "因子/algobench/tests/test_formal_raw_bank_startup.py",
+    "因子/algobench/tests/test_raw_bank_acceptance.py",
+    "因子/algobench/tests/test_formal_structural_calibration.py",
+    "因子/algobench/tests/test_f40_streaming_matching.py",
+    "因子/algobench/tests/test_formal_f40_stages.py",
+    "因子/algobench/tests/test_formal_raw_consensus_audit.py",
+    "因子/algobench/tests/test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact",
+    "因子/algobench/tests/test_event_standardization.py",
+    "因子/algobench/tests/test_event_windows.py",
+    "因子/algobench/tests/test_formal_lifecycle.py",
+    "因子/algobench/tests/test_formal_event_replay.py",
+    "lv2_snapshot_workspace/tests/test_scheduler.py::test_single_day_stream_prioritizes_heavy_items_within_lookahead",
+    "lv2_snapshot_workspace/tests/test_scheduler.py::test_streaming_memory_admission_overlaps_fitting_stocks_and_releases_failures",
+    "lv2_snapshot_workspace/tests/test_scheduler.py::test_streaming_memory_admission_reserves_capacity_for_waiting_heavy_stock",
+    "因子/algobench/tests/test_formal_numeric_hash.py",
+    "因子/algobench/tests/test_formal_pairing.py",
+    "因子/algobench/tests/test_formal_pair_stream.py",
+    "因子/algobench/tests/test_raw_bank_benchmark_launcher.py",
+    "因子/algobench/tests/test_formal_bbo_interval.py",
+    "因子/algobench/tests/test_event_prestate.py",
+    "因子/algobench/tests/test_formal_lifecycle_accel.py",
+    "因子/algobench/tests/test_formal_f40_candidates.py",
+    "因子/algobench/tests/test_formal_datetime.py",
+    "因子/algobench/tests/test_formal_aggregation.py",
+    "因子/algobench/tests/test_formal_contexts.py",
+    "因子/algobench/tests/test_formal_sparse_assignment.py",
+    "因子/algobench/tests/test_formal_evaluation_specs.py",
+    "因子/algobench/tests/test_formal_price_units.py",
+    "因子/algobench/tests/test_formal_audit_fragments.py",
+    "因子/algobench/tests/test_formal_day_buckets.py",
+    "因子/algobench/tests/test_formal_calibration_sufficient.py",
+    "因子/algobench/tests/test_formal_response_actions.py",
+    "因子/algobench/tests/test_formal_bbo_node_axes.py",
+    "因子/algobench/tests/test_formal_context_event_axes.py",
+    "因子/algobench/tests/test_formal_contexts_v2.py",
+    "因子/algobench/tests/test_algorithm_purpose_factors.py",
+    "因子/algobench/tests/test_formal_window_contexts.py",
+    "因子/algobench/tests/test_formal_window_states_v2.py",
+    "因子/algobench/tests/test_formal_bbo_response_features.py",
+    "因子/algobench/tests/test_formal_panel_runner.py",
+    "因子/algobench/tests/test_formal_pair_counts.py",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_frozen_reference_preserves_closed_wall_and_event_boundaries",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_prepare_order_columns_is_stable_and_uses_fixed_numpy_dtypes",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_prepare_order_columns_rejects_duplicate_identity",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_flatten_cancel_columns_keeps_event_order_and_drops_invalid_cancels",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_child_event_csr_preserves_sorted_overlap_semantics",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_child_event_lookup_vectorizes_many_unique_replacements",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_structured_segment_and_spread_lookup_rejects_conflicts",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_searchsorted_windows_intersect_non_monotonic_time_and_event_ranges",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_time_only_searchsorted_window_ignores_event_distance_when_cap_is_none",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_time_only_searchsorted_window_keeps_exact_311_second_edges",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_single_cancel_window_is_sliced_at_hard_pair_bound",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_generation_pair_store_publishes_without_component_rename",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_uncommitted_generation_owned_by_store_is_removed_on_close",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_columnar_builder_records_segment_and_replace_first_audit_counts",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_build_time_replacement_ids_do_not_read_back_parquet",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_quantity_and_price_gates_run_before_overlap_lookup",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_vector_gate_keeps_observable_special_marketability_underflow",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_market_order_vendor_price_payload_does_not_enter_tick_distance",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_deleted_v1_fields_are_exactly_reconstructible_from_v2_base",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_iter_scored_pair_frames_never_exceeds_store_batch_bound",
+    "因子/algobench/tests/test_formal_pairing_columnar.py::test_reduce_local_best_preserves_cross_batch_tie_break_order",
+    "因子/algobench/tests/test_formal_numeric_cell_hash.py",
+    "-q",
+    "--tb=short"
+  ],
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": null,
+  "end_ts": "2026-09-11T22:29:59.305654Z",
+  "exit_code": 0,
+  "git_revision": "5e5863f015d38caf4d0454fb880081cf351e9f1a",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "regression-5e5863f0",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 18154079,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 18154079,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 7258050560
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.00 avg300=0.00 total=2893835912\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=2855653386",
+    "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=2893835912\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=2855653386"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "alternative": "root_cgroup_upper_bound",
+      "source": "cgroup_v2_root_cpu.stat",
+      "status": "observed_upper_bound"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.964104667753589,
+    "cpu_system_seconds": 1.702811,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 64.182174,
+    "cpu_user_seconds": 62.479363,
+    "io_read_bytes": 28364800,
+    "io_read_operations": 42332,
+    "io_write_bytes": 39473154,
+    "io_write_operations": 59771,
+    "memory_current_end_bytes": 40411136,
+    "memory_peak_bytes": 943349760,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 66.57179053965956
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 943349760,
+  "scope_unit": "guard-regression-5e5863f0-de7d91c0.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-09-11T22:28:42.233992Z",
+  "termination_reason": null,
+  "watchdog": {
+    "check_interval_seconds": 30.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 31040839,
+      "marks": 2,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 61091965
+    },
+    "enabled": true,
+    "idle_seconds": 7.010724497027695,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-09-11T22:29:52.241083Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

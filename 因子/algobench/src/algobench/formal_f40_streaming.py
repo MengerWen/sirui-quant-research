@@ -15,6 +15,7 @@ from .formal_structural_calibration import njit
 from .formal_sparse_assignment import rectangular_sparse_assignment
 
 _CANDIDATE_REPLAY_MIN_ORDERS = 20_000
+_CANDIDATE_MEMORY_BYTES = 16 * 1024 * 1024
 
 
 class _CandidateReplay:
@@ -107,6 +108,60 @@ class _CandidateReplay:
             raise ValueError("F40 candidate replay row count changed")
         if sink is None and frames:
             frame = pa.Table.from_batches(frames).to_pandas()
+            frame.attrs.update(self.result[0].attrs)
+            return frame, self.result[1]
+        return self.result
+
+
+class _CandidateMemoryReplay(_CandidateReplay):
+    """在固定字节预算内复用只读候选，超出预算时按原规则重新生成。"""
+
+    def __init__(self, builder, max_bytes):
+        super().__init__(builder, None)
+        self.max_bytes = int(max_bytes)
+        self.retained_bytes = 0
+        self.batches = []
+        self.available = self.max_bytes > 0
+
+    def __call__(self, episodes, orders, parameters, **kwargs):
+        sink = kwargs.pop("candidate_sink", None)
+        identity = (id(episodes), id(orders), parameters, kwargs)
+        if self.result is None:
+            self.bound_call = identity
+
+            def collect(batch):
+                if self.available:
+                    batch = self._encode(batch)
+                    size = sum(value.nbytes for value in batch.values())
+                    if self.retained_bytes + size <= self.max_bytes:
+                        # bytes 持有独立且不可修改的快照，生成器和消费者均不能改写缓存。
+                        batch = {name: np.frombuffer(value.tobytes(), dtype=value.dtype).reshape(value.shape)
+                            for name, value in batch.items()}
+                        self.batches.append(batch)
+                        self.retained_bytes += size
+                    else:
+                        self.batches.clear()
+                        self.retained_bytes = 0
+                        self.available = False
+                if sink is not None:
+                    sink(batch)
+
+            self.result = self.builder(episodes, orders, parameters, candidate_sink=collect, **kwargs)
+            return self.result
+        if identity != self.bound_call:
+            raise ValueError("F40 candidate replay input identity changed")
+        if not self.available:
+            return self.builder(episodes, orders, parameters, candidate_sink=sink, **kwargs)
+        count = sum(len(batch["W"]) for batch in self.batches)
+        if count != self.result[0].attrs["streamed_candidate_count"]:
+            raise ValueError("F40 candidate replay row count changed")
+        if sink is not None:
+            for batch in self.batches:
+                sink(batch)
+            return self.result
+        if self.batches:
+            import pyarrow as pa
+            frame = pa.Table.from_batches([pa.record_batch(self._decode(batch)) for batch in self.batches]).to_pandas()
             frame.attrs.update(self.result[0].attrs)
             return frame, self.result[1]
         return self.result
@@ -252,7 +307,9 @@ def match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, buil
         with tempfile.TemporaryDirectory(prefix="f40-candidates-", dir=root) as local:
             return _match_streamed_f40(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick,
                 builder=_CandidateReplay(builder, Path(local)/"candidates.arrow"))
-    return _match_streamed_f40(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick, builder=builder)
+    replay = (_CandidateMemoryReplay(builder, _CANDIDATE_MEMORY_BYTES)
+        if _CANDIDATE_MEMORY_BYTES > 0 else builder)
+    return _match_streamed_f40(episodes, orders, parameters, raw_units_per_tick=raw_units_per_tick, builder=replay)
 
 
 def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, builder):

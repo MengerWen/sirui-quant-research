@@ -14,6 +14,7 @@ from .formal_response_actions import prepare_response_action_kernel
 from .formal_bbo_response_features import prepare_bbo_response_kernel
 from .formal_pair_counts import prepare_pair_count_kernel
 from .formal_numeric_cell_hash import prepare_numeric_cell_hash_kernel
+from .formal_response_batch_arrays import prepare_response_batch_array_kernel
 from .formal_primitives import exponential_array_exact
 from .formal_bbo_matching import (
     _edge_winner_positions, _packed_edge_winner_positions, _product_ranges,
@@ -40,6 +41,7 @@ prepare_bbo_node_kernel()
 prepare_bbo_response_kernel()
 prepare_pair_count_kernel()
 prepare_numeric_cell_hash_kernel()
+prepare_response_batch_array_kernel()
 book_seconds = perf_counter() - started
 prewarm_response_factor_bank_kernel()
 exponential_array_exact(np.zeros(1, dtype=np.float64))
@@ -98,6 +100,13 @@ for dtype in (np.int32, np.int64):
     _count_edges(endpoint, endpoint, integer.copy(), integer.copy(), np.arange(2, dtype=np.int64), 1)
     _top_two_edges(endpoint, endpoint, np.ones(1), *candidate_margin_arrays(1, 1))
     _fill_edges(endpoint, endpoint, np.ones(1), integer, integer, integer.copy(),
+        np.ones(1, dtype=dtype), np.empty(1, dtype=dtype), np.empty(1))
+    endpoint.setflags(write=False)
+    read_weights = np.ones(1)
+    read_weights.setflags(write=False)
+    _count_edges(endpoint, endpoint, integer.copy(), integer.copy(), np.arange(2, dtype=np.int64), 1)
+    _top_two_edges(endpoint, endpoint, read_weights, *candidate_margin_arrays(1, 1))
+    _fill_edges(endpoint, endpoint, read_weights, integer, integer, integer.copy(),
         np.ones(1, dtype=dtype), np.empty(1, dtype=dtype), np.empty(1))
     indptr = np.array([0, 1], dtype=dtype)
     indices = np.zeros(1, dtype=dtype)
