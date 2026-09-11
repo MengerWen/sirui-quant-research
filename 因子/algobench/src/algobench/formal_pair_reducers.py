@@ -2110,6 +2110,12 @@ class PairReducerSink:
                 time.perf_counter() - started
             )
         for spec, collector in self._bbo_collectors.items():
+            _emit_pair_progress(immediate=False, phase="bbo_response",
+                batch_index=self._accepted_batch_count,
+                accepted_pairs_total=int(self._accepted_pair_rows),
+                registered_logic=collector.params.registered_logic,
+                completed_response_seconds=collector.elapsed,
+                traversal_diagnostics=dict(collector.traversal_diagnostics))
             collector.consume(scored_arrays_by_signature[spec.signature])
         if self._bbo_inputs is not None:
             self._bbo_inputs.clear_batch()

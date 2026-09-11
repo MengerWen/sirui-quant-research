@@ -16,6 +16,15 @@ def save(path, value):
     path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + '\n')
 
 
+def diagnostic_reference_panel(current, previous, code):
+    previous = previous.loc[previous.code.eq(code)].reset_index(drop=True)
+    omitted = previous.columns.difference(current.columns)
+    # 全日无证据股票可引入全空 diag__ 列，单个有证据股票不会生成这些列。
+    if any(not name.startswith('diag__') for name in omitted) or not previous[omitted].isna().all().all():
+        raise ValueError('diagnostic comparison cannot omit formal or populated columns')
+    return previous.loc[:, current.columns]
+
+
 def acceptance(root, reference, *, comparison_only=False):
     sys.path[:0] = [str(REPO/'scripts'), str(REPO/'因子/algobench/src')]
     from build_open5m_raw_bank_acceptance import build
@@ -35,7 +44,7 @@ def acceptance(root, reference, *, comparison_only=False):
         if diagnostic_stock:
             assert not current['full_factor_bank_benchmark'] and not result['performance_passed']
             assert current_frame.code.tolist() == [diagnostic_stock]
-            previous_frame = previous_frame.loc[previous_frame.code.eq(diagnostic_stock)].reset_index(drop=True)
+            previous_frame = diagnostic_reference_panel(current_frame, previous_frame, diagnostic_stock)
         pd.testing.assert_frame_equal(current_frame, previous_frame, check_exact=True)
         date = current['dates'][0]
         current_manifest = resolve_day_manifest(current['factor_manifests'][0])

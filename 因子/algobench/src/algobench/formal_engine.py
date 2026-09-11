@@ -3177,6 +3177,7 @@ class FormalFactorEngine:
                 "scorer_execution_seconds": scorer_execution_seconds,
                 "response_templates": list(workspace.cached_values("response_factor_bank_telemetry_v1")),
                 "f40_matching": list(workspace.cached_values("f40_matching_telemetry")),
+                "bbo_matching": list(workspace.cached_values("bbo_matching_telemetry_v2")),
                 "order_contexts": dict(order_contexts.telemetry),
                 "window_states": dict(window_states.telemetry),
                 "purposes": dict(purpose_result.telemetry),

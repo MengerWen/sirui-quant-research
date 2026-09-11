@@ -1,0 +1,29 @@
+{
+  "scope": "500000 rows and 35 columns; exact pandas hashes; not business gate",
+  "rows": [
+    {
+      "phase": "pair_row_hash",
+      "implementation": "pandas",
+      "median_seconds": 0.19414115000108723
+    },
+    {
+      "phase": "pair_row_hash",
+      "implementation": "compiled",
+      "median_seconds": 0.00727164999989327
+    },
+    {
+      "phase": "frame_identity",
+      "implementation": "pandas",
+      "median_seconds": 0.2577182000022731,
+      "values_sha256": "187616edc16073aca65b093a8d1a39621ab9448f46b6ca82013b8a6b991aece7",
+      "null_mask_sha256": "abd0b1169550551184ec58e6755918c08d416b6b2cfb177b90e1ffa156fe8b4c"
+    },
+    {
+      "phase": "frame_identity",
+      "implementation": "compiled",
+      "median_seconds": 0.1595162999947206,
+      "values_sha256": "187616edc16073aca65b093a8d1a39621ab9448f46b6ca82013b8a6b991aece7",
+      "null_mask_sha256": "abd0b1169550551184ec58e6755918c08d416b6b2cfb177b90e1ffa156fe8b4c"
+    }
+  ]
+}

@@ -280,6 +280,30 @@ def test_response_count_binary_search_keeps_subnormal_and_penalty_boundaries():
             np.testing.assert_array_equal(np.arange(starts[0], stops[0]), np.flatnonzero((response > 0) & (response > penalty)))
 
 
+def test_dense_active_groups_use_index_when_other_batch_groups_have_no_events(monkeypatch):
+    import algobench.formal_bbo_matching as matching
+    monkeypatch.setattr(matching, "_INDEXED_MIN_CANDIDATES", 0)
+    pieces = []
+    for group in range(256):
+        action = 2. + group * .001 if group < 32 else 20. + group * .001
+        for replacement in range(4):
+            pieces.append(_pairs(replacement_order_id=[100 + replacement],
+                cancel_ts=[_ts(action)], replacement_submit_ts=[_ts(action + .01)],
+                cancel_seq=[100 + group * 2], replacement_submit_seq=[101 + group * 2]))
+    arrays = ScoredPairArrays({name: np.concatenate([part.array(name) for part in pieces])
+        for name in pieces[0].columns})
+    reference = ExhaustiveBboCollector(_fixture(), PARAMS)
+    actual = BboResponseCollector(_fixture(), PARAMS)
+    reference.consume(arrays)
+    actual.consume(arrays)
+    expected, observed = reference.finish(), actual.finish()
+    pd.testing.assert_frame_equal(observed.matches, expected.matches, check_exact=True)
+    np.testing.assert_array_equal(observed.best_positive, expected.best_positive)
+    count = observed.telemetry["traversal_diagnostics"]["indexed_candidates"]
+    assert 0 < count < matching._INDEXED_MIN_DENSITY * arrays.num_rows
+    assert observed.telemetry["positive_response_candidates"] == expected.telemetry["positive_response_candidates"]
+
+
 def test_source_index_reduction_preserves_expanded_edge_winners():
     rng = np.random.default_rng(195)
     collector = BboResponseCollector(_fixture(), PARAMS)

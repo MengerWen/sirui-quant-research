@@ -752,19 +752,16 @@ class BboResponseCollector:
                 candidate_count = int(positive_count) - int(rejected_count)
                 indexed = False
                 if candidate_count >= _INDEXED_MIN_CANDIDATES:
-                    dense = candidate_count >= _INDEXED_MIN_DENSITY * len(values)
-                    if dense:
-                        indexed = _ranges_have_monotone_kernels(starts, stops, events, kernels,
-                            edge[use], self.inputs.group_priority(prepared)[1])
-                        if indexed:
-                            index = self.inputs.range_index(prepared, kind)
-                            nonempty = stops > starts
-                            dense = candidate_count >= _INDEXED_MIN_DENSITY * index.query_row_upper_bound(
-                                edge[use][nonempty], events[nonempty])
-                            indexed = dense
+                    monotone = _ranges_have_monotone_kernels(starts, stops, events, kernels,
+                        edge[use], self.inputs.group_priority(prepared)[1])
+                    if monotone:
+                        index = self.inputs.range_index(prepared, kind)
+                        nonempty = stops > starts
+                        indexed = candidate_count >= _INDEXED_MIN_DENSITY * index.query_row_upper_bound(
+                            edge[use][nonempty], events[nonempty])
                     if not indexed:
-                        self.traversal_diagnostics["nonmonotone_candidates" if dense else
-                            "low_density_candidates"] += candidate_count
+                        self.traversal_diagnostics["low_density_candidates" if monotone else
+                            "nonmonotone_candidates"] += candidate_count
                 if indexed:
                     self.traversal_diagnostics["indexed_candidates"] += candidate_count
                     self._accumulator.append_indexed_event_ranges(starts, stops, events, kernels, edge[use],
@@ -888,6 +885,7 @@ class BboResponseCollector:
 
     def _finish_result(self, result, graph_edges, started):
         self._finished = BboMatchingResult(result, self.best[self.best > 0], {
+            "registered_logic": self.params.registered_logic,
             "single_side_bbo_events": len(self.ts), "observable_transition_candidates": self.event_count,
             "positive_response_candidates": self.positive_count, "penalty_rejected_candidates": self.rejected_count,
             "matching_graph_edges": graph_edges, "matched_edges": len(result),

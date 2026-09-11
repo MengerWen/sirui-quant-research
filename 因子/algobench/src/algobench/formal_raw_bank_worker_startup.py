@@ -16,6 +16,7 @@ from .formal_bbo_matching import (
 )
 from .formal_response_audit import _any_triggered
 from .formal_bbo_range_index import BboRangeIndex
+from .formal_numeric_hash import ConstantObjectArray, combined_array_hashes, hash_array
 from .formal_sparse_assignment import _rectangular_assignment
 from .formal_structural_calibration import _f40_eligible_pairs
 from .formal_f40_streaming import (
@@ -82,12 +83,23 @@ for dtype in (np.int32, np.int64):
         np.empty(2, dtype=dtype), np.empty(2))
     _rectangular_assignment(np.array([0, 2], dtype=dtype), np.array([0, 1], dtype=dtype),
         np.array([-1., -np.nextafter(0., 1.)]), 1, 2)
+hash_started = perf_counter()
+for width in (1, 2, 4, 8):
+    for readonly in (False, True):
+        hash_values = np.arange(2, dtype="u" + str(width))
+        hash_values.setflags(write=not readonly)
+        hash_array(hash_values)
+        combined_array_hashes(iter((hash_values, ConstantObjectArray("B", 2),
+            np.array(["B", "S"], dtype=object))), 3)
+del hash_values
+numeric_hash_seconds = perf_counter() - hash_started
 freeze_started = perf_counter()
 # 此模块只由业务 forkserver 预载，此时尚无股票任务数据。
 # 冻结常驻模块和已编译内核，子进程仍正常回收之后创建的业务对象。
 gc.collect()
 gc.freeze()
 startup_profile = dict(prepared_pid=os.getpid(), book_seconds=book_seconds,
+    numeric_hash_seconds=numeric_hash_seconds,
     frozen_core_objects=gc.get_freeze_count(), core_freeze_seconds=perf_counter()-freeze_started,
     preparation_seconds=perf_counter()-started, started_monotonic=started,
     finished_monotonic=perf_counter())

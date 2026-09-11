@@ -201,14 +201,28 @@ def test_candidate_fingerprint_reuses_complete_immutable_projection(monkeypatch,
     view = PairCandidateBatchView.from_arrays(arrays, metadata={})
     frame = pd.DataFrame(arrays)
     expected = pd.util.hash_pandas_object(frame if mask is None else frame.loc[mask], index=False).to_numpy(dtype="<u8").tobytes()
-    original, observed = pd.util.hash_array, []
-    def record(values, **kwargs):
-        observed.append(any(values is item for item in arrays.values()))
-        return original(values, **kwargs)
-    monkeypatch.setattr(pd.util, "hash_array", record)
+    import algobench.formal_numeric_hash as hashing
+    original, observed = hashing.combined_array_hashes, []
+    def record(values, num_items):
+        columns = list(values)
+        observed.extend(any(value is item for item in arrays.values()) for value in columns)
+        return original(iter(columns), num_items)
+    monkeypatch.setattr(hashing, "combined_array_hashes", record)
     assert view.pandas_row_hash_bytes(tuple(arrays), mask=mask) == expected
     assert observed == [mask is None or all(mask)] * len(arrays)
     assert all(not value.flags.writeable for value in arrays.values())
+
+
+@pytest.mark.parametrize("mask", [None, [True, False, True], [False, False, False]])
+def test_candidate_metadata_hash_covers_every_selected_row_without_expanding_strings(mask):
+    metadata = dict(date=DAY, code="000001", schema_version=PAIR_CANDIDATE_SCHEMA_VERSION)
+    values = np.array([1, -2, 2**60], dtype=np.int64)
+    view = PairCandidateBatchView.from_arrays({"integer": values}, metadata=metadata)
+    frame = pd.DataFrame(dict(integer=values, **metadata))
+    selected = frame if mask is None else frame.loc[mask]
+    expected = pd.util.hash_pandas_object(selected, index=False).to_numpy(dtype="<u8").tobytes()
+    assert view.pandas_row_hash_bytes(tuple(frame.columns), mask=mask) == expected
+    assert not any(column in view._arrays for column in metadata)
 
 
 def test_cancel_first_and_replace_first_legality_uses_overlap_state():

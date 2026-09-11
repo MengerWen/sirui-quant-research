@@ -12,6 +12,8 @@ from typing import Mapping
 import numpy as np
 import pandas as pd
 
+from .formal_numeric_hash import hash_array
+
 
 EXACTNESS_IDENTITY_SCHEMA_VERSION = "formal-exactness-identity-v1"
 _OBJECT_HASH_BLOCK_ROWS = 32768
@@ -65,7 +67,7 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
         block_rows = _OBJECT_HASH_BLOCK_ROWS if object_values else max(1, len(series))
         for start in range(0, len(series), block_rows):
             normalized = _hashable_series(series.iloc[start:start+block_rows])
-            hashes = pd.util.hash_array(normalized._values, categorize=True).astype("<u8", copy=False)
+            hashes = hash_array(normalized._values).astype("<u8", copy=False)
             # Per-cell hashes are independent of block boundaries; only the
             # bounded canonical strings remain live while updating the v1 digest.
             payload = hashes.tobytes()

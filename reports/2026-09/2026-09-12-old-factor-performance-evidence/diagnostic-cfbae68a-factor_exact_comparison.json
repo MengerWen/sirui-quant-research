@@ -1,0 +1,6 @@
+{
+  "passed": false,
+  "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-6482b8a2-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+  "error_type": "AssertionError",
+  "error": "DataFrame are different\n\nDataFrame shape mismatch\n[left]:  (1, 294)\n[right]: (1, 2226)"
+}

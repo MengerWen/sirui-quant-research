@@ -20,7 +20,6 @@ from uuid import uuid4
 
 import numpy as np
 import pandas as pd
-from pandas.core.util.hashing import combine_hash_arrays
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -2466,14 +2465,13 @@ class PairCandidateBatchView:
             raise ValueError("pair candidate hash mask has invalid shape")
         if selected is not None and selected.all():
             selected = None
-        hashes = (
-            pd.util.hash_array(
-                self.array(column) if selected is None else self.array(column)[selected],
-                categorize=True,
-            )
-            for column in requested
-        )
-        combined = combine_hash_arrays(hashes, len(requested))
+        from .formal_numeric_hash import ConstantObjectArray, combined_array_hashes
+        row_count = self.num_rows if selected is None else int(selected.sum())
+        arrays = (ConstantObjectArray(str(self.metadata.get(column, "")), row_count)
+            if column in PAIR_CANDIDATE_FILE_METADATA_KEYS and column not in self._arrays
+            else self.array(column) if selected is None else self.array(column)[selected]
+            for column in requested)
+        combined = combined_array_hashes(arrays, len(requested))
         return combined.astype("<u8", copy=False).tobytes()
 
 
