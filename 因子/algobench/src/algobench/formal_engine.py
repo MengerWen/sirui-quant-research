@@ -1808,6 +1808,7 @@ def build_shared_artifacts(
     pair_stock_context: object | None = None
     direct_pair_inputs: PreparedPairCandidateInputs | None = None
     order_prestate_positions: np.ndarray | None = None
+    prestate_column_hashes = {} if capture_exactness_evidence else None
 
     def resolved_quote_metadata() -> QuoteTickMetadata:
         value = quote_tick_metadata or resolve_quote_tick_metadata(
@@ -1830,6 +1831,7 @@ def build_shared_artifacts(
                 trade_lookback_ms=trade_lookback_ms,
                 projected_columns=event_prestate_projected_columns,
                 emitted_event_legs=event_prestate_emitted_legs,
+                _column_hashes=prestate_column_hashes,
             )
             phase_seconds.update(replay_result.phase_seconds)
         return replay_result
@@ -1846,6 +1848,7 @@ def build_shared_artifacts(
             trade_lookback_ms=trade_lookback_ms,
             projected_columns=event_prestate_projected_columns,
             emitted_event_legs=event_prestate_emitted_legs,
+            _column_hashes=prestate_column_hashes,
         )
         phase_seconds["event_prestate_build"] = time.perf_counter() - started
         return value
@@ -2074,6 +2077,7 @@ def build_shared_artifacts(
         if order_prestate_positions is not None:
             prestate_projections["order_prestate"] = tuple(event_prestate.columns)
         prestate_identities = frame_exactness_identities(event_prestate, prestate_projections,
+            _column_hashes=prestate_column_hashes,
             row_positions=({"order_prestate": order_prestate_positions}
                 if order_prestate_positions is not None else None))
         if order_prestate_positions is None:
@@ -3266,7 +3270,8 @@ class FormalFactorEngine:
         cache_counts = dict(workspace.cache_counts)
         retained_bytes = dict(workspace.retained_bytes_by_cache())
         pair_reduction_telemetry = (
-            reduction_sink.telemetry_details() if reduction_sink is not None else {}
+            dict(reduction_sink.result.telemetry_details)
+            if reduction_sink is not None and reduction_sink.result is not None else {}
         )
         pair_reduction_counts = (
             {

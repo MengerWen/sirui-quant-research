@@ -11,6 +11,27 @@ from algobench.formal_exactness import (
 )
 
 
+@pytest.mark.parametrize("metadata", [False, True])
+@pytest.mark.parametrize("length", [0, 11, 32779])
+def test_arrow_identity_matches_canonical_pandas_across_chunks_nulls_and_types(metadata, length):
+    import pyarrow as pa
+    from algobench.formal_exactness import table_exactness_identities, frame_exactness_identities
+    selection = np.arange(length) % 7
+    frame = pd.DataFrame(dict(
+        text=np.asarray([None, "买\n\\\"", "", "abc", "abc", "é", "nan"], dtype=object)[selection],
+        values=np.asarray([0., -0., np.nan, np.inf, -np.inf, np.nextafter(0., 1.), .1])[selection],
+        integer=np.asarray([0, 1, 2, -1, 2**53+1, 2**63-1, -2**63], dtype=np.int64)[selection],
+        trigger=[np.array([int(i)], dtype=np.int64) if i % 2 else np.empty(0, dtype=np.int64) for i in selection]))
+    table = pa.Table.from_pandas(frame, preserve_index=False)
+    if not metadata:
+        table = table.replace_schema_metadata(None)
+    table = pa.concat_tables([table.slice(0, length//2), table.slice(length//2)])
+    projections = dict(full=tuple(frame.columns), text_only=("text",), numeric=("values", "integer"))
+    canonical, identities = table_exactness_identities(table, projections)
+    pd.testing.assert_frame_equal(canonical, table.to_pandas(), check_exact=True)
+    assert identities == frame_exactness_identities(canonical, projections)
+
+
 def test_recursive_evidence_tokens_preserve_v1_types_escaping_and_mutation():
     from algobench.formal_exactness import _canonical_cell, _canonical_value
     values = [True, np.bool_(False), 2**100, np.uint64(2**64-1), np.float32(.1),
@@ -293,3 +314,35 @@ def test_numeric_depth_dictionary_matches_canonical_tokens_with_nan_payloads(wid
         assert exactness.frame_exactness_identity(frame) == actual
     frame.at[0, "depth"].append(42.)
     assert exactness.frame_exactness_identity(frame) != actual
+
+
+@pytest.mark.parametrize("dtype", ["int64", "float64"])
+@pytest.mark.parametrize("width", [0, 1, 5, 21])
+def test_native_depth_prefix_hashes_preserve_list_identity_bits_and_row_projections(dtype, width):
+    from algobench import formal_exactness as exactness
+    rng = np.random.default_rng(817)
+    size = 32779
+    values = rng.integers(-20, 20, size=(size, width)).astype(dtype)
+    if width:
+        if dtype == "float64":
+            values[:7, 0] = [0., -0., np.nan, np.inf, -np.inf, np.nextafter(0., 1.),
+                np.array([0x7ff8000000000001], dtype=np.uint64).view(np.float64)[0]]
+        else:
+            values[:2, 0] = [np.iinfo(np.int64).min, np.iinfo(np.int64).max]
+    lengths = rng.integers(0, width + 1, size=size)
+    lengths[:7] = width
+    # Strides and untouched numeric padding cannot change persisted list values.
+    backing = np.zeros((size, width * 2), dtype=dtype)
+    backing[:, ::2] = values
+    values = backing[:, ::2]
+    values.setflags(write=False)
+    hashes = exactness.numeric_sequence_column_hashes(values, lengths)
+    frame = pd.DataFrame(dict(depth=[row[:count].tolist() for row, count in zip(values, lengths)]))
+    expected_hashes = exactness.hash_array(frame.depth.map(exactness._canonical_cell)._values)
+    np.testing.assert_array_equal(hashes, expected_hashes)
+    assert not hashes.flags.writeable
+    selected = np.arange(1, size, 7)
+    actual = exactness.frame_exactness_identities(frame, {"all": ("depth",), "subset": ("depth",)},
+        row_positions={"subset": selected}, _column_hashes={"depth": hashes})
+    assert actual == {"all": exactness.frame_exactness_identity(frame),
+        "subset": exactness.frame_exactness_identity(frame.iloc[selected])}

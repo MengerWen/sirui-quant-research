@@ -1,0 +1,32 @@
+{
+  "scope": "200000 complete response audit rows; preparation and exact identities; prebuilt input; local diagnostic only",
+  "reference_revision": "c6929c117379adef176bb14709ece2d439783475",
+  "trigger_event_hash_construction_seconds": 0.0022661999973934144,
+  "persisted_fingerprint": "3f7a5f4184a664dd706c1369931778a4bdca6a6977637a02cf48ee0238cc1a60",
+  "rows": [
+    {
+      "mode": "dataframe_reference",
+      "median_seconds": 0.4782240999993519,
+      "seconds": [
+        0.4764807999963523,
+        0.4799674000023515
+      ]
+    },
+    {
+      "mode": "owned_arrow",
+      "median_seconds": 0.455407199999172,
+      "seconds": [
+        0.459752099995967,
+        0.451062300002377
+      ]
+    },
+    {
+      "mode": "owned_arrow_event_hashes",
+      "median_seconds": 0.19172040000194102,
+      "seconds": [
+        0.19532210000033956,
+        0.18811870000354247
+      ]
+    }
+  ]
+}

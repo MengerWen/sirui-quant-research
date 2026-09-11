@@ -27,7 +27,8 @@ def frame_exactness_identity(frame: pd.DataFrame) -> dict[str, object]:
     return frame_exactness_identities(frame, {"frame": tuple(frame.columns)})["frame"]
 
 
-def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row_positions: Mapping | None = None) -> dict:
+def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row_positions: Mapping | None = None,
+        _column_hashes=None) -> dict:
     """Compute ordered column projections in one bounded v1 normalization pass."""
     if not isinstance(frame, pd.DataFrame) or not frame.columns.is_unique:
         raise ValueError("exactness projections require a dataframe with unique columns")
@@ -66,8 +67,12 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
         object_values = pd.api.types.is_object_dtype(series.dtype) or pd.api.types.is_string_dtype(series.dtype)
         block_rows = _OBJECT_HASH_BLOCK_ROWS if object_values else max(1, len(series))
         for start in range(0, len(series), block_rows):
-            normalized = _hashable_series(series.iloc[start:start+block_rows])
-            hashes = hash_array(normalized._values).astype("<u8", copy=False)
+            hashes = None if _column_hashes is None or column not in _column_hashes else _column_hashes[column][start:start+block_rows]
+            if hashes is None:
+                normalized = _hashable_series(series.iloc[start:start+block_rows])
+                hashes = hash_array(normalized._values)
+                del normalized
+            hashes = hashes.astype("<u8", copy=False)
             # Per-cell hashes are independent of block boundaries; only the
             # bounded canonical strings remain live while updating the v1 digest.
             payload = hashes.tobytes()
@@ -77,7 +82,7 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
                 else:
                     left, right = np.searchsorted(positions, (start, start + len(hashes)))
                     values_digest.update(hashes[positions[left:right] - start].tobytes())
-            del normalized, hashes
+            del hashes
         nulls = series.isna().to_numpy(dtype=np.uint8, copy=False)
         for _, null_digest, _, _, positions in targets:
             selected_nulls = nulls if positions is None else nulls[positions]
@@ -91,6 +96,48 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row
         "values_sha256": values_digest.hexdigest(),
         "null_mask_sha256": null_digest.hexdigest(),
     } for name, (values_digest, null_digest, columns, dtypes, positions) in states.items()}
+
+
+def table_exactness_identities(table, projections: Mapping, *, column_hashes=None):
+    """Return the canonical pandas view and v1 identities of the same Arrow buffers."""
+    canonical = table.to_pandas()
+    if column_hashes is not None:
+        for name, values in column_hashes.items():
+            if (name not in table.column_names or not isinstance(values, np.ndarray)
+                or values.shape != (len(table),) or values.dtype != np.dtype("uint64")):
+                raise ValueError("owned canonical column hashes differ from the Arrow column axis")
+    return canonical, frame_exactness_identities(canonical, projections, _column_hashes=column_hashes)
+
+
+def numeric_sequence_column_hashes(values: np.ndarray, lengths: np.ndarray) -> np.ndarray:
+    """Hash native depth prefixes as the exact v1 Python-list cell values."""
+    if (values.ndim != 2 or values.dtype not in (np.dtype("int64"), np.dtype("float64"))
+        or lengths.shape != (len(values),) or lengths.dtype.kind not in "iu"
+        or np.any(lengths < 0) or np.any(lengths > values.shape[1])):
+        raise ValueError("numeric sequence hashes require int64/float64 rows and valid lengths")
+    result = np.empty(len(values), dtype=np.uint64)
+    width = values.shape[1]
+    token_type = "d" if values.dtype.kind == "f" else "q"
+    for start in range(0, len(values), _OBJECT_HASH_BLOCK_ROWS):
+        block = values[start:start + _OBJECT_HASH_BLOCK_ROWS]
+        counts = lengths[start:start + len(block)]
+        # Include length and erase unused cells before grouping fixed-width bytes.
+        # This preserves numeric bits while ignoring replay-buffer padding.
+        records = np.zeros((len(block), width + 1), dtype="<i8")
+        records[:, 0] = counts
+        payload = block.astype("<f8" if token_type == "d" else "<i8", copy=False).view("<i8")
+        records[:, 1:] = np.where(np.arange(width)[None, :] < counts[:, None], payload, 0)
+        record_bytes = records.dtype.itemsize * records.shape[1]
+        codes, unique = pd.factorize(records.view("S" + str(record_bytes)).reshape(-1), sort=False)
+        tokens = []
+        for item in unique:
+            raw = bytes(item).ljust(record_bytes, b"\0")
+            count = int.from_bytes(raw[:8], "little", signed=True)
+            tokens.append(_canonical_empty_sequence() if count == 0 else
+                _canonical_numeric_sequence(token_type, raw[8:8 + count * 8]))
+        result[start:start + len(block)] = hash_array(np.asarray(tokens, dtype=object))[codes]
+    result.setflags(write=False)
+    return result
 
 
 def identities_sha256(values: Mapping[str, object]) -> str:

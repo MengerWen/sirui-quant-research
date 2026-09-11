@@ -787,6 +787,7 @@ def score_response_template(
             theta_wall_seconds=params.theta_wall_seconds,
             theta_events=params.theta_events,
             evidence_sink=evidence.append if workspace is not None else None,
+            evidence_as_arrow=True,
         )
         if workspace is not None:
             workspace.add_phase(

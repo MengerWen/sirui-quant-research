@@ -12,6 +12,7 @@ from typing import Mapping
 from uuid import uuid4
 
 import pandas as pd
+import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -166,6 +167,15 @@ def validate_derived_scratch_root(
 
 
 @dataclass(frozen=True)
+class OwnedRawBankAuditInput:
+    """Audit buffers constructed from private gathers, with no mutable source aliases."""
+
+    kind: str
+    table: pa.Table
+    column_hashes: Mapping[str, np.ndarray] | None = None
+
+
+@dataclass(frozen=True)
 class PreparedRawBankAudit:
     """Owned Arrow snapshot and its complete persisted-value identity."""
 
@@ -177,16 +187,23 @@ class PreparedRawBankAudit:
 
 
 def prepare_raw_bank_audit(kind, frame, *, date, code):
-    from .formal_exactness import frame_exactness_identities, identities_sha256
+    from .formal_exactness import table_exactness_identities, identities_sha256
     schema = RAW_BANK_AUDIT_SCHEMAS[kind]
-    # Arrow owns string/list buffers; deep copy isolates numeric buffers from
-    # subsequent mutation of the caller's dataframe.
-    owned = frame.copy(deep=True).assign(date=str(date), code=str(code).zfill(6))
-    table = pa.Table.from_pandas(owned.loc[:, schema.names], schema=schema, preserve_index=False)
-    canonical = table.to_pandas()
+    if isinstance(frame, OwnedRawBankAuditInput):
+        evidence_schema = pa.schema([field for field in schema if field.name not in ("date", "code")])
+        if frame.kind != kind or not frame.table.schema.equals(evidence_schema, check_metadata=False):
+            raise ValueError("owned raw-bank audit kind or schema differs")
+        columns = {name: frame.table[name] for name in frame.table.column_names}
+        columns.update(date=pa.repeat(str(date), len(frame.table)), code=pa.repeat(str(code).zfill(6), len(frame.table)))
+        table = pa.Table.from_pydict(columns, schema=schema)
+    else:
+        # 隔离外部 DataFrame 的可变数值缓冲区；Arrow 自有输入已在构造时隔离。
+        owned = frame.copy(deep=True).assign(date=str(date), code=str(code).zfill(6))
+        table = pa.Table.from_pandas(owned.loc[:, schema.names], schema=schema, preserve_index=False)
     evidence_columns = tuple(name for name in schema.names if name not in ("date", "code"))
-    identities = frame_exactness_identities(canonical, dict(
-        persisted=tuple(schema.names), evidence=evidence_columns))
+    canonical, identities = table_exactness_identities(table, dict(
+        persisted=tuple(schema.names), evidence=evidence_columns),
+        column_hashes=frame.column_hashes if isinstance(frame, OwnedRawBankAuditInput) else None)
     return (PreparedRawBankAudit(kind, str(date), str(code).zfill(6), table,
             identities_sha256(identities["persisted"])),
         canonical.loc[:, evidence_columns], identities["evidence"])

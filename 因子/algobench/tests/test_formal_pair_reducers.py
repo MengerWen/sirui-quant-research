@@ -673,3 +673,18 @@ def test_gated_price_component_fails_closed_when_unobservable():
             theta_qty=1.0,
             theta_price_ticks=1.0,
         )
+@pytest.mark.parametrize("reverse_columns", [False, True])
+def test_response_winner_identity_projections_match_independent_frames(reverse_columns):
+    from algobench.formal_exactness import frame_exactness_identity
+    from algobench.formal_pair_reducers import _response_winner_exactness_evidence
+    frame = pd.DataFrame(dict(channel_no=[1, 1], cancel_order_id=[1, 2], cancel_seq=[4, 5],
+        replacement_order_id=[3, 4], replacement_submit_seq=[6, 7], sequence_mode=["after", "after"],
+        arbitrary=[np.nan, -0.], edge_score=[0., -0.],
+        response_action_ts=pd.to_datetime(["2026-01-13", None]), response_source=["own", "opponent"]))
+    if reverse_columns:
+        frame = frame.loc[:, frame.columns[::-1]]
+    keys = ["channel_no", "cancel_order_id", "cancel_seq", "replacement_order_id", "replacement_submit_seq", "sequence_mode"]
+    assert _response_winner_exactness_evidence(frame) == {
+        "all_winner_values": frame_exactness_identity(frame),
+        "local_best_identity": frame_exactness_identity(frame.loc[:, keys]),
+        "response_source_anchor_score": frame_exactness_identity(frame.loc[:, keys + ["edge_score", "response_action_ts", "response_source"]])}

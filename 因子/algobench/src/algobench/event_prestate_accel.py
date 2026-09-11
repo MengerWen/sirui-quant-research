@@ -171,6 +171,7 @@ def build_event_prestate_accelerated(
         "trade_ask",
         "cancel",
     ),
+    _column_hashes: dict | None = None,
 ) -> pd.DataFrame | None:
     """Return an exact accelerated prestate, or ``None`` for safe fallback."""
 
@@ -245,6 +246,7 @@ def build_event_prestate_accelerated(
         top_n=int(top_n),
         trade_lookback_ms=int(trade_lookback_ms),
         columns=event_prestate_columns,
+        _column_hashes=_column_hashes,
     )
 
 
@@ -1402,6 +1404,7 @@ def _materialize(
     top_n: int,
     trade_lookback_ms: int,
     columns: tuple[str, ...],
+    _column_hashes: dict | None = None,
 ) -> pd.DataFrame:
     (
         source,
@@ -1449,16 +1452,22 @@ def _materialize(
         ]
 
     def nullable_int(values: np.ndarray) -> pd.arrays.IntegerArray:
-        return pd.array(
-            [pd.NA if int(value) == _NA_INT else int(value) for value in values],
-            dtype="Int64",
-        )
+        return pd.arrays.IntegerArray(values.copy(), values == _NA_INT)
 
     def nullable_bool(values: np.ndarray) -> pd.arrays.BooleanArray:
-        return pd.array(
-            [pd.NA if int(value) < 0 else bool(value) for value in values],
-            dtype="boolean",
-        )
+        return pd.arrays.BooleanArray(values.astype(bool), values < 0)
+
+    if _column_hashes is not None:
+        from .formal_exactness import numeric_sequence_column_hashes
+
+        for name, values, lengths in (
+            ("bid_prices_topn_pre", bid_top_prices, bid_top_count),
+            ("bid_qty_topn_pre", bid_top_qty, bid_top_count),
+            ("ask_prices_topn_pre", ask_top_prices, ask_top_count),
+            ("ask_qty_topn_pre", ask_top_qty, ask_top_count),
+        ):
+            if name in columns:
+                _column_hashes[name] = numeric_sequence_column_hashes(values, lengths)
 
     factories = {
         "date": lambda: [day] * row_count,

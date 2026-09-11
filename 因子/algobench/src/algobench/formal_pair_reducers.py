@@ -18,7 +18,7 @@ try:  # Optional locally; installed in the formal server runtime.
 except ImportError:  # pragma: no cover - no-Numba developer environments.
     njit = None
 
-from .formal_exactness import frame_exactness_identity, identities_sha256
+from .formal_exactness import frame_exactness_identity, frame_exactness_identities, identities_sha256
 from .formal_pairing import (
     PAIR_CANDIDATE_BASE_COLUMNS,
     PAIR_CANDIDATE_DERIVED_COLUMNS,
@@ -3054,6 +3054,12 @@ def _response_winner_exactness_evidence(
         )
         if column in frame.columns
     ]
+    projections = {"all_winner_values": tuple(frame.columns),
+        "local_best_identity": tuple(identity_columns),
+        "response_source_anchor_score": tuple(response_columns)}
+    if all(tuple(column for column in frame.columns if column in selected) == selected
+        for selected in projections.values()):
+        return frame_exactness_identities(frame, projections)
     return {
         "all_winner_values": frame_exactness_identity(frame),
         "local_best_identity": frame_exactness_identity(

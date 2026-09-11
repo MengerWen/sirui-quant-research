@@ -120,6 +120,73 @@ def test_prepared_response_audit_preserves_summary_publication_and_snapshot(tmp_
             tables={"response_template_winners": prepared}, metadata={})
 
 
+@pytest.mark.parametrize("encoded", [False, True])
+def test_arrow_winners_preserve_persisted_identity_summary_and_source_isolation(monkeypatch, tmp_path, encoded):
+    import algobench.formal_response_audit as audit
+    from algobench.formal_response_templates import _prepare_response_event_arrays, _EncodedResponseEvents
+    from algobench.formal_derived_fragments import write_raw_bank_audit_fragments
+    gather = audit.gather_response_winners
+    captured = []
+    def capture(*args, **kwargs):
+        captured.append(args)
+        return gather(*args, **kwargs)
+    monkeypatch.setattr(audit, "gather_response_winners", capture)
+    frame, expected = example()
+    lifecycle, events, actions, trace, results = captured[-1]
+    if encoded:
+        arrays, specs, profiles, sides, _, offsets, triggers, _ = _prepare_response_event_arrays(events)
+        events = _EncodedResponseEvents(arrays, specs, profiles, sides, offsets, triggers,
+            np.array(["order"], dtype=object), np.array(["aggressive"], dtype=object))
+    owned = gather(lifecycle, events, actions, trace, results, as_arrow=True)
+    pd.testing.assert_frame_equal(owned.table.to_pandas(), frame, check_exact=True)
+    prepared, actual = audit.prepare_response_winner_audit(owned, 1., 10., date="2026-04-22", code="1")
+    reference, _ = audit.prepare_response_winner_audit(frame, 1., 10., date="2026-04-22", code="1")
+    assert actual == expected
+    assert prepared.logical_fingerprint == reference.logical_fingerprint
+    pd.testing.assert_frame_equal(prepared.table.to_pandas(), reference.table.to_pandas(), check_exact=True)
+    results[:] = 0
+    lifecycle.loc[:, "order_id"] = -1
+    actions.loc[:, "pair_quality"] = 0
+    if encoded:
+        events.trigger_values[:] = -1
+        events.event_types[:] = "changed"
+    pd.testing.assert_frame_equal(owned.table.to_pandas(), frame, check_exact=True)
+    fragments = write_raw_bank_audit_fragments(tmp_path, run_id="arrow", date="2026-04-22", code="000001",
+        tables={"response_template_winners": prepared}, metadata={})
+    fragment = next(item for item in fragments if item.kind == "response_template_winners")
+    recovered = pq.ParquetFile(fragment.path).read().to_pandas()
+    verify_response_winners(recovered, actual)
+    assert fragment.logical_fingerprint == reference.logical_fingerprint
+
+
+def test_empty_arrow_winners_keep_complete_schema_and_identity():
+    from algobench.formal_response_audit import gather_response_winners, prepare_response_winner_audit
+    from algobench.formal_response_templates import RESPONSE_TEMPLATE_SPECS
+    results = np.zeros((len(RESPONSE_TEMPLATE_SPECS), 4))
+    frame = gather_response_winners(None, None, None, None, results)
+    owned = gather_response_winners(None, None, None, None, results, as_arrow=True)
+    expected, e_summary = prepare_response_winner_audit(frame, 1., 10., date="2026-04-22", code="1")
+    actual, a_summary = prepare_response_winner_audit(owned, 1., 10., date="2026-04-22", code="1")
+    assert actual.logical_fingerprint == expected.logical_fingerprint
+    assert a_summary == e_summary
+
+
+def test_trigger_event_hash_gather_matches_persisted_arrays_for_repeated_and_long_lists():
+    from types import SimpleNamespace
+    from algobench.formal_response_audit import _gather_trigger_hashes
+    from algobench.formal_exactness import _hashable_series
+    payloads = [[], [0], [2**63-1, -2**63], list(range(21)), [99, 2**54+1, 99]]
+    offsets = np.r_[0, np.cumsum(list(map(len, payloads)))].astype(np.int32)
+    values = np.asarray([item for row in payloads for item in row], dtype=np.int64)
+    selected = np.random.default_rng(391).integers(0, len(payloads), 33001, dtype=np.int64)
+    events = SimpleNamespace(trigger_offsets=offsets, trigger_values=values)
+    actual = _gather_trigger_hashes(events, selected)
+    table = pa.table({"trigger_order_ids": pa.ListArray.from_arrays(offsets, values).take(pa.array(selected))})
+    canonical = _hashable_series(table.to_pandas().trigger_order_ids)
+    np.testing.assert_array_equal(actual, pd.util.hash_array(canonical._values, categorize=True))
+    assert not actual.flags.writeable
+
+
 def test_response_winner_formula_and_causal_gate_are_independent_of_hash():
     frame, summary = example()
     from algobench.formal_exactness import frame_exactness_identity

@@ -425,6 +425,7 @@ def build_event_prestate(
     accelerated: bool = True,
     projected_columns: Sequence[str] | None = None,
     emitted_event_legs: Sequence[str] | None = None,
+    _column_hashes: dict | None = None,
 ) -> pd.DataFrame:
     """Capture one causal pre-state row per evidence action.
 
@@ -511,6 +512,7 @@ def build_event_prestate(
             trade_lookback_ms=int(trade_lookback_ms),
             event_prestate_columns=columns,
             emitted_event_legs=legs,
+            _column_hashes=_column_hashes,
         )
         if accelerated is not None:
             return accelerated

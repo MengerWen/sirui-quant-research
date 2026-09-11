@@ -25,6 +25,39 @@ class _CandidateReplay:
         self.result = None
         self.digest = None
         self.bound_call = None
+        self.node_axes = None
+
+    def bind_node_axes(self, episode_axis, order_axis):
+        if self.result is not None:
+            raise ValueError("F40 replay node axes must be bound before candidate construction")
+        self.node_axes = (
+            pd.Index(episode_axis.episode_id), pd.Index(order_axis.order_id),
+            episode_axis.end_seq.to_numpy(dtype=np.int64, copy=True),
+            order_axis.submit_seq.to_numpy(dtype=np.float64, copy=True).astype(np.int64),
+        )
+        if not self.node_axes[0].is_unique or not self.node_axes[1].is_unique:
+            raise ValueError("F40 replay node axes must be unique")
+
+    def _encode(self, batch):
+        if self.node_axes is None:
+            return batch
+        left, right, end_seq, submit_seq = self.node_axes
+        rows, columns = left.get_indexer(batch["episode_id"]), right.get_indexer(batch["replacement_order_id"])
+        if (np.any(rows < 0) or np.any(columns < 0)
+            or not np.array_equal(end_seq[rows], batch["episode_end_seq"])
+            or not np.array_equal(submit_seq[columns], batch["replacement_submit_seq"])):
+            raise ValueError("F40 replay candidates differ from the bound node axes")
+        dtype = np.int32 if max(len(left), len(right)) <= np.iinfo(np.int32).max else np.int64
+        return {"_left": rows.astype(dtype), "_right": columns.astype(dtype), "W": batch["W"]}
+
+    def _decode(self, batch):
+        if self.node_axes is None:
+            return batch
+        left, right, end_seq, submit_seq = self.node_axes
+        rows, columns = batch["_left"], batch["_right"]
+        return {"episode_id": left.to_numpy(dtype=np.int64)[rows], "episode_end_seq": end_seq[rows],
+            "replacement_order_id": right.to_numpy(dtype=np.int64)[columns],
+            "replacement_submit_seq": submit_seq[columns], "W": batch["W"]}
 
     def __call__(self, episodes, orders, parameters, **kwargs):
         import pyarrow as pa
@@ -36,6 +69,7 @@ class _CandidateReplay:
                 writer = None
                 def collect(batch):
                     nonlocal writer
+                    batch = self._encode(batch)
                     record = pa.record_batch(batch)
                     if writer is None:
                         writer = pa.ipc.new_stream(handle, record.schema)
@@ -63,11 +97,12 @@ class _CandidateReplay:
                 for batch in pa.ipc.open_stream(handle):
                     batch.validate(full=True)
                     count += batch.num_rows
+                    values = {name: batch.column(i).to_numpy(zero_copy_only=True)
+                        for i, name in enumerate(batch.schema.names)}
                     if sink is None:
-                        frames.append(batch)
+                        frames.append(pa.record_batch(self._decode(values)))
                     else:
-                        sink({name: batch.column(i).to_numpy(zero_copy_only=True)
-                            for i, name in enumerate(batch.schema.names)})
+                        sink(values)
         if count != self.result[0].attrs["streamed_candidate_count"]:
             raise ValueError("F40 candidate replay row count changed")
         if sink is None and frames:
@@ -228,6 +263,8 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
     order_axis = orders.sort_values(["submit_ts", "submit_seq", "order_id"], kind="stable")
     left_ids = pd.Index(episode_axis.episode_id)
     right_ids = pd.Index(order_axis.order_id)
+    if isinstance(builder, _CandidateReplay):
+        builder.bind_node_axes(episode_axis, order_axis)
     left_count, right_count = len(left_ids), len(right_ids)
     counts = np.zeros(left_count, dtype=np.int64)
     right_degrees = np.zeros(right_count, dtype=np.int64)
@@ -235,6 +272,8 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
     parent = np.arange(left_count+right_count, dtype=np.int64)
 
     def endpoints(batch):
+        if "_left" in batch and "_right" in batch:
+            return batch["_left"], batch["_right"]
         rows = left_ids.get_indexer(batch["episode_id"])
         columns = right_ids.get_indexer(batch["replacement_order_id"])
         if (rows < 0).any() or (columns < 0).any():

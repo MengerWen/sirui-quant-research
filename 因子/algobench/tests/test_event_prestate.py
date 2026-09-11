@@ -45,6 +45,28 @@ def test_compiled_event_prestate_is_frame_exact() -> None:
     assert expected.attrs == actual.attrs
 
 
+@pytest.mark.skipif(not acceleration_available(), reason="Numba event-prestate accelerator is not installed")
+@pytest.mark.parametrize("projected", [False, True])
+def test_native_prestate_hashes_match_independent_rows_and_keep_snapshot_ownership(projected):
+    from algobench.formal_exactness import frame_exactness_identity, frame_exactness_identities
+    windows = _causal_windows()
+    columns = ("seq", "bid_prices_topn_pre", "ask_qty_topn_pre") if projected else None
+    hashes = {}
+    actual = build_event_prestate(windows, projected_columns=columns, _column_hashes=hashes)
+    expected = build_event_prestate(windows, projected_columns=columns, accelerated=False)
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+    assert actual.attrs == expected.attrs
+    assert len(hashes) == (2 if projected else 4)
+    identity = frame_exactness_identities(actual, {"full": tuple(actual.columns)}, _column_hashes=hashes)["full"]
+    assert identity == frame_exactness_identity(expected)
+    assert all(not value.flags.writeable for value in hashes.values())
+    before = {name: value.copy() for name, value in hashes.items()}
+    actual.at[0, "bid_prices_topn_pre"].append(42)
+    assert frame_exactness_identity(actual) != identity
+    for name, value in hashes.items():
+        np.testing.assert_array_equal(value, before[name])
+
+
 @pytest.mark.skipif(
     not acceleration_available(),
     reason="Numba event-prestate accelerator is not installed",

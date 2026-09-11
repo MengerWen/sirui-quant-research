@@ -80,6 +80,11 @@ parent = np.arange(2, dtype=np.int64)
 _count_edges(integer, integer, np.zeros(1, dtype=np.int64), np.zeros(1, dtype=np.int64), parent, 1)
 _roots(parent)
 for dtype in (np.int32, np.int64):
+    endpoint = np.zeros(1, dtype=dtype)
+    _count_edges(endpoint, endpoint, integer.copy(), integer.copy(), np.arange(2, dtype=np.int64), 1)
+    _top_two_edges(endpoint, endpoint, np.ones(1), *candidate_margin_arrays(1, 1))
+    _fill_edges(endpoint, endpoint, np.ones(1), integer, integer, integer.copy(),
+        np.ones(1, dtype=dtype), np.empty(1, dtype=dtype), np.empty(1))
     indptr = np.array([0, 1], dtype=dtype)
     indices = np.zeros(1, dtype=dtype)
     weights = np.ones(1)

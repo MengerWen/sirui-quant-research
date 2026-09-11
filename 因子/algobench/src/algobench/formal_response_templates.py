@@ -1325,6 +1325,7 @@ def _score_response_factor_bank_reference(
     theta_wall_seconds: float,
     theta_events: float,
     evidence_sink: Callable[[pd.DataFrame], None] | None = None,
+    evidence_as_arrow: bool = False,
 ) -> tuple[dict[str, pd.Series], dict[str, object]]:
     """Apply the shared causal join and max reducer to every template."""
 
@@ -1450,7 +1451,7 @@ def _score_response_factor_bank_reference(
     if evidence_sink is not None:
         from .formal_response_audit import gather_response_winners
         evidence_sink(gather_response_winners(lifecycle, events, actions, trace,
-            np.stack([results[spec.factor_id] for spec in RESPONSE_TEMPLATE_SPECS])))
+            np.stack([results[spec.factor_id] for spec in RESPONSE_TEMPLATE_SPECS]), as_arrow=evidence_as_arrow))
     series = {
         factor_id: pd.Series(values, index=axis, name=factor_id, dtype="float64")
         for factor_id, values in results.items()
@@ -2521,6 +2522,7 @@ def score_response_factor_bank(
     theta_wall_seconds: float,
     theta_events: float,
     evidence_sink: Callable[[pd.DataFrame], None] | None = None,
+    evidence_as_arrow: bool = False,
 ) -> tuple[dict[str, pd.Series], dict[str, object]]:
     """Apply all 21 templates with one encoded causal range scan."""
 
@@ -2536,6 +2538,7 @@ def score_response_factor_bank(
             theta_wall_seconds=theta_wall_seconds,
             theta_events=theta_events,
             evidence_sink=evidence_sink,
+            evidence_as_arrow=evidence_as_arrow,
         )
     order_ids = pd.to_numeric(lifecycle["order_id"], errors="raise").to_numpy(
         dtype=np.int64
@@ -2729,7 +2732,7 @@ def score_response_factor_bank(
     )
     if evidence_sink is not None:
         from .formal_response_audit import gather_response_winners
-        evidence_sink(gather_response_winners(lifecycle, events, actions, winner_trace, raw_results))
+        evidence_sink(gather_response_winners(lifecycle, events, actions, winner_trace, raw_results, as_arrow=evidence_as_arrow))
     series = {
         specification.factor_id: pd.Series(
             raw_results[index],

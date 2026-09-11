@@ -1,0 +1,49 @@
+{
+  "scope": "100000 rows, four depth columns, complete and order-only v1 identities; includes native hash construction; local diagnostic only",
+  "rows": [
+    {
+      "unique_snapshots": 100,
+      "mode": "list_reference",
+      "median_seconds": 0.3940992499992717,
+      "seconds": [
+        0.394671299996844,
+        0.3935272000016994
+      ],
+      "values_sha256": "61dc9806e6d03118635138d23d69d2f6624d1c19889f4d07c9df95aa8cdb34a6",
+      "order_values_sha256": "8da45938889eda904261c8607a9b2e9a9b935ddf8bb97a01afc52b98cdfefad3"
+    },
+    {
+      "unique_snapshots": 100,
+      "mode": "native_buffers",
+      "median_seconds": 0.06249229999957606,
+      "seconds": [
+        0.062362900003790855,
+        0.06262169999536127
+      ],
+      "values_sha256": "61dc9806e6d03118635138d23d69d2f6624d1c19889f4d07c9df95aa8cdb34a6",
+      "order_values_sha256": "8da45938889eda904261c8607a9b2e9a9b935ddf8bb97a01afc52b98cdfefad3"
+    },
+    {
+      "unique_snapshots": 10000,
+      "mode": "list_reference",
+      "median_seconds": 0.6440867999954207,
+      "seconds": [
+        0.6451794999957201,
+        0.6429940999951214
+      ],
+      "values_sha256": "95d2ddf5fbd262bb5ea5a7cffaa675ccec35810352624438672481e84e02df37",
+      "order_values_sha256": "f4ddf0d73d0df8a666105385de8e4f57d25df2c818e6a3b053cfd6f5d2b26467"
+    },
+    {
+      "unique_snapshots": 10000,
+      "mode": "native_buffers",
+      "median_seconds": 0.35953840000365744,
+      "seconds": [
+        0.3595138000018778,
+        0.35956300000543706
+      ],
+      "values_sha256": "95d2ddf5fbd262bb5ea5a7cffaa675ccec35810352624438672481e84e02df37",
+      "order_values_sha256": "f4ddf0d73d0df8a666105385de8e4f57d25df2c818e6a3b053cfd6f5d2b26467"
+    }
+  ]
+}

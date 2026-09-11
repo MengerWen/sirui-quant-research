@@ -157,3 +157,49 @@ def test_candidate_margins_preserve_ties_zero_degree_and_batch_order():
     assert observed[0]["episode"]["gap"]["count"] == 2
     assert observed[0]["episode"]["tied_best_nodes"] == 1
     assert observed[0]["episode"]["gap"]["total"] == .6 - .4
+
+
+def test_indexed_candidate_replay_preserves_every_edge_and_weight_bit(tmp_path):
+    import pyarrow as pa
+    from algobench.formal_f40_streaming import _CandidateReplay
+    episodes, orders, params = graph_case(100)
+    episodes = episodes.sample(frac=1, random_state=11)
+    orders = orders.sample(frac=1, random_state=12)
+    expected, anchors = build_f40_candidates(episodes, orders, params, minimum_weight=params.lambda40)
+    left = episodes.sort_values(["end_ts", "end_seq", "order_id", "episode_id"], kind="stable")
+    right = orders.sort_values(["submit_ts", "submit_seq", "order_id"], kind="stable")
+    replay = _CandidateReplay(build_f40_candidates, tmp_path / "compact.arrow")
+    replay.bind_node_axes(left, right)
+    first, second = [], []
+    options = dict(raw_units_per_tick=1., minimum_weight=params.lambda40)
+    replay(episodes, orders, params, candidate_sink=lambda batch: first.append({name: value.copy() for name, value in batch.items()}), **options)
+    replay(episodes, orders, params, candidate_sink=lambda batch: second.append({name: value.copy() for name, value in batch.items()}), **options)
+    assert len(first) == len(second)
+    for a, b in zip(first, second):
+        assert set(a) == set(b) == {"_left", "_right", "W"}
+        assert a["_left"].dtype == a["_right"].dtype == np.dtype("int32")
+        for name in a:
+            np.testing.assert_array_equal(a[name].view(np.uint64) if name == "W" else a[name],
+                b[name].view(np.uint64) if name == "W" else b[name])
+    actual, actual_anchors = replay(episodes, orders, params, **options)
+    pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+    for name in anchors:
+        np.testing.assert_array_equal(anchors[name], actual_anchors[name])
+    with pa.ipc.open_stream(replay.path) as reader:
+        assert reader.schema.names == ["_left", "_right", "W"]
+        assert sum(batch.num_rows for batch in reader) == len(expected)
+    assert replay.path.stat().st_size < len(expected) * 17
+
+
+def test_indexed_candidate_replay_rejects_inconsistent_source_sequence(tmp_path):
+    from algobench.formal_f40_streaming import _CandidateReplay
+    episodes, orders, params = graph_case(10)
+    def altered(*args, candidate_sink, **kwargs):
+        def change(batch):
+            batch["episode_end_seq"] = batch["episode_end_seq"] + 1
+            candidate_sink(batch)
+        return build_f40_candidates(*args, candidate_sink=change, **kwargs)
+    replay = _CandidateReplay(altered, tmp_path / "invalid.arrow")
+    replay.bind_node_axes(episodes, orders)
+    with pytest.raises(ValueError, match="bound node axes"):
+        replay(episodes, orders, params, minimum_weight=params.lambda40, candidate_sink=lambda batch: None)

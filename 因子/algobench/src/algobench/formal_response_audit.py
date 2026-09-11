@@ -89,7 +89,7 @@ RESPONSE_WINNER_SCHEMA = pa.schema([
 ])
 
 
-def gather_response_winners(lifecycle, events, actions, trace, results):
+def gather_response_winners(lifecycle, events, actions, trace, results, *, as_arrow=False):
     from .formal_response_templates import (
         _EncodedResponseEvents, _EncodedResponseActions, _PROFILE_CODE,
         RESPONSE_TEMPLATE_SPECS, RESPONSE_REGISTRY_HASH,
@@ -97,13 +97,18 @@ def gather_response_winners(lifecycle, events, actions, trace, results):
     specification, position = np.nonzero(results > 0)
     schema = pa.schema([field for field in RESPONSE_WINNER_SCHEMA if field.name not in ("date", "code")])
     if not len(position):
-        return pa.Table.from_batches([], schema=schema).to_pandas()
+        table = pa.Table.from_batches([], schema=schema)
+        if as_arrow:
+            from .formal_derived_fragments import OwnedRawBankAuditInput
+            return OwnedRawBankAuditInput("response_template_winners", table)
+        return table.to_pandas()
     selected_event = trace[0][specification, position]
     selected_action = trace[1][specification, position]
     if np.any(selected_event < 0) or np.any(selected_action < 0):
         raise ValueError("a positive response score has no winning event/action")
     count = len(position)
     profiles = {value: key for key, value in _PROFILE_CODE.items()}
+    column_hashes = None
     if isinstance(events, _EncodedResponseEvents):
         event_ts, event_seq = (values[selected_event] for values in events.event_arrays[:2])
         event_type = (events.event_types[selected_event] if events.event_types is not None
@@ -111,8 +116,13 @@ def gather_response_winners(lifecycle, events, actions, trace, results):
         event_branch = (events.event_branches[selected_event] if events.event_branches is not None
                         else np.full(count, "", dtype=object))
         trigger_quantity = events.event_arrays[8][selected_event]
-        triggers = [events.trigger_values[events.trigger_offsets[i]:events.trigger_offsets[i + 1]].tolist()
-                    for i in selected_event]
+        if as_arrow:
+            triggers = pa.ListArray.from_arrays(pa.array(events.trigger_offsets, type=pa.int32()),
+                pa.array(events.trigger_values, type=pa.int64())).take(pa.array(selected_event))
+            column_hashes = {"trigger_order_ids": _gather_trigger_hashes(events, selected_event)}
+        else:
+            triggers = [events.trigger_values[events.trigger_offsets[i]:events.trigger_offsets[i + 1]].tolist()
+                        for i in selected_event]
     else:
         ordered = pd.concat([events.loc[events.response_side.astype(str).eq(side)].sort_values(
             ["ts_ns", "seq"], kind="mergesort") for side in ("B", "S")], ignore_index=True)
@@ -151,26 +161,49 @@ def gather_response_winners(lifecycle, events, actions, trace, results):
     with np.errstate(divide="ignore", invalid="ignore"):
         symmetric = np.maximum(quantity, remaining) / np.minimum(quantity, remaining) - 1.0
     profile_codes = trace[2][specification, position]
+    known_profiles = np.isin(profile_codes, tuple(profiles))
+    if not known_profiles.all():
+        raise KeyError(int(profile_codes[~known_profiles][0]))
     old_ahead = new_ahead + trigger_quantity
     channel_queue = np.where(profile_codes == 2, np.clip((old_ahead - new_ahead) / np.maximum(old_ahead, 1.), 0, 1), np.nan)
-    frame = pd.DataFrame(dict(
-        factor_id=[RESPONSE_TEMPLATE_SPECS[i].factor_id for i in specification],
-        specification_id=[RESPONSE_TEMPLATE_SPECS[i].specification_id for i in specification],
-        response_registry_hash=RESPONSE_REGISTRY_HASH,
-        event_predicate_id=[RESPONSE_TEMPLATE_SPECS[i].event_predicate_id for i in specification],
+    values = dict(
+        factor_id=np.asarray([spec.factor_id for spec in RESPONSE_TEMPLATE_SPECS], dtype=object)[specification],
+        specification_id=np.asarray([spec.specification_id for spec in RESPONSE_TEMPLATE_SPECS], dtype=object)[specification],
+        response_registry_hash=np.broadcast_to(np.asarray(RESPONSE_REGISTRY_HASH, dtype=object), (count,)),
+        event_predicate_id=np.asarray([spec.event_predicate_id for spec in RESPONSE_TEMPLATE_SPECS], dtype=object)[specification],
         response_order_id=lifecycle.order_id.to_numpy(dtype=np.int64)[position], old_order_id=old_id,
         side_code=np.where(side == 0, 1, -1).astype(np.int8), event_seq=event_seq, event_ts_ns=event_ts, event_type=event_type,
         event_branch=event_branch, channel_queue=channel_queue,
         channel_target_repair=np.where(np.isin(profile_codes, [5, 6]), trace[3][specification, position], np.nan),
         trigger_order_ids=triggers, action_seq=action_seq, action_ts_ns=action_ts,
         action_kind=np.where(replace, "replace", "cancel"),
-        action_profile=[profiles[int(value)] for value in trace[2][specification, position]],
+        action_profile=np.asarray([profiles.get(i, "") for i in range(max(profiles) + 1)], dtype=object)[profile_codes],
         wall_seconds=(action_ts - event_ts) / 1e9, event_distance=action_seq - event_seq,
         pair_quality=pair, profile_strength=trace[3][specification, position], score=results[specification, position],
         old_submit_seq=submit, old_terminal_seq=terminal, symmetric_quantity_distance=symmetric,
         **channels, **numeric_extras,
-    ))
+    )
+    if as_arrow:
+        from .formal_derived_fragments import OwnedRawBankAuditInput
+        return OwnedRawBankAuditInput("response_template_winners", pa.Table.from_pydict(values, schema=schema), column_hashes)
+    frame = pd.DataFrame(values)
     return pa.Table.from_pandas(frame.loc[:, schema.names], schema=schema, preserve_index=False).to_pandas()
+
+
+def _gather_trigger_hashes(events, selected):
+    from .formal_exactness import _canonical_small_numeric_array, _canonical_cell
+    from .formal_numeric_hash import hash_array
+    codes, unique = pd.factorize(selected, sort=False)
+    tokens = []
+    for event in unique:
+        start, stop = events.trigger_offsets[event:event+2]
+        # Arrow list<int64> 的 pandas 单元格是 int64 ndarray；按该持久化类型编码。
+        values = np.asarray(events.trigger_values[start:stop], dtype=np.int64)
+        tokens.append(_canonical_small_numeric_array(values.dtype.str, values.shape, values.tobytes())
+            if len(values) <= 20 else _canonical_cell(values))
+    hashes = hash_array(np.asarray(tokens, dtype=object))[codes]
+    hashes.setflags(write=False)
+    return hashes
 
 
 def response_winner_summary(frame, theta_wall_seconds, theta_events):
