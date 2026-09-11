@@ -92,7 +92,7 @@ def test_response_event_builder_materializes_trade_threshold_events() -> None:
         np.testing.assert_equal(
             encoded_arrays[position], materialized_arrays[position]
         )
-    assert encoded_arrays[7] == materialized_arrays[7]
+    np.testing.assert_equal(encoded_arrays[7], materialized_arrays[7])
 
 
 def test_final_v4_registry_is_exactly_the_63_member_consensus_inventory() -> None:

@@ -604,7 +604,8 @@ class BboResponseInputs:
             "old_price": _number(self.orders, "submit_price_tick"),
             "is_limit": self.orders["ord_type"].astype(str).to_numpy() == "L",
         }
-        rows = artifacts.event_prestate.sort_values(["event_pos", "seq"], kind="stable").drop_duplicates(["channel_no", "seq"])
+        event_columns = ("event_pos", "seq", "channel_no", "ts", "best_bid_tick_pre", "best_ask_tick_pre")
+        rows = artifacts.event_prestate.loc[:, event_columns].sort_values(["event_pos", "seq"], kind="stable").drop_duplicates(["channel_no", "seq"])
         before, after = rows.iloc[:-1], rows.iloc[1:]
         bid, ask = _number(before, "best_bid_tick_pre"), _number(before, "best_ask_tick_pre")
         next_bid, next_ask = _number(after, "best_bid_tick_pre"), _number(after, "best_ask_tick_pre")

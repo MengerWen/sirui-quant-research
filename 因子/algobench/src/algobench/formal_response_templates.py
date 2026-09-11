@@ -514,7 +514,7 @@ def build_response_event_table(
         result = pd.DataFrame(columns=tuple(RESPONSE_EVENT_SCHEMA["fields"]))
         result.attrs.update(_response_event_attrs())
         return result
-    ordered = event_prestate.sort_values(
+    ordered = event_prestate.loc[:, [name for name in event_prestate.columns if name in required]].sort_values(
         ["event_pos", "seq", "event_leg", "action_order_id"], kind="mergesort"
     )
     if ordered.duplicated(["seq", "event_leg", "action_order_id"]).any():
@@ -2373,7 +2373,7 @@ def _prepare_response_event_arrays(
     np.ndarray,
     np.ndarray,
     np.ndarray,
-    dict[tuple[int, int, int], list[int]],
+    dict[tuple[int, int, int], np.ndarray],
 ]:
     if isinstance(events, _EncodedResponseEvents):
         event_arrays = events.event_arrays
@@ -2489,27 +2489,22 @@ def _prepare_response_event_arrays(
             state_array(prestate_frame, "price_tick"),
             state_array(prestate_frame, "qty"),
         )
-    group_values: dict[tuple[int, int, int], list[int]] = {}
+    group_pieces: dict[tuple[int, int, int], list[np.ndarray]] = {}
     for slot in range(event_specifications.shape[1]):
         valid = event_specifications[:, slot] >= 0
         for side in (0, 1):
             selected = np.flatnonzero(valid & (event_sides == side))
             if len(selected) == 0:
                 continue
-            pairs = np.column_stack(
-                (
-                    event_specifications[selected, slot],
-                    event_profiles[selected, slot],
-                )
-            )
-            for specification, profile in np.unique(pairs, axis=0):
-                positions = selected[
-                    (pairs[:, 0] == specification)
-                    & (pairs[:, 1] == profile)
-                ]
-                group_values.setdefault(
-                    (int(specification), int(profile), side), []
-                ).extend(positions.tolist())
+            specifications = event_specifications[selected, slot]
+            profiles = event_profiles[selected, slot]
+            for specification in np.unique(specifications):
+                matching = specifications == specification
+                for profile in np.unique(profiles[matching]):
+                    positions = selected[matching & (profiles == profile)]
+                    group_pieces.setdefault((int(specification), int(profile), side), []).append(positions)
+    group_values = {key: parts[0] if len(parts) == 1 else np.concatenate(parts)
+                    for key, parts in group_pieces.items()}
     return (
         event_arrays,
         event_specifications,
@@ -2624,12 +2619,12 @@ def score_response_factor_bank(
     group_keys = sorted(group_values)
     group_offsets = [0]
     group_block_offsets = [0]
-    group_event_values: list[int] = []
+    group_event_values: list[np.ndarray] = []
     block_sorted_values: list[np.ndarray] = []
-    block_valid_values: list[int] = []
+    block_valid_values: list[np.ndarray] = []
     monotone_groups = True
     for key in group_keys:
-        indices = np.asarray(sorted(set(group_values[key])), dtype=np.int64)
+        indices = np.unique(group_values[key])
         timestamps = event_arrays[0][indices]
         sequences = event_arrays[1][indices]
         if (
@@ -2637,8 +2632,8 @@ def score_response_factor_bank(
             or np.any(np.diff(sequences) < 0)
         ):
             monotone_groups = False
-        group_event_values.extend(indices.tolist())
-        group_offsets.append(len(group_event_values))
+        group_event_values.append(indices)
+        group_offsets.append(group_offsets[-1] + len(indices))
         block_count = (
             len(indices) + _RESPONSE_INDEX_BLOCK_SIZE - 1
         ) // _RESPONSE_INDEX_BLOCK_SIZE
@@ -2656,11 +2651,11 @@ def score_response_factor_bank(
                 block_count, _RESPONSE_INDEX_BLOCK_SIZE
             )
             price_blocks.sort(axis=1)
-            block_sorted_values.extend(price_blocks)
-            block_valid_values.extend(
-                np.count_nonzero(np.isfinite(price_blocks), axis=1).tolist()
+            block_sorted_values.append(price_blocks)
+            block_valid_values.append(
+                np.count_nonzero(np.isfinite(price_blocks), axis=1).astype(np.int16)
             )
-        group_block_offsets.append(len(block_sorted_values))
+        group_block_offsets.append(group_block_offsets[-1] + block_count)
 
     trigger_event_occurrences = np.repeat(
         np.arange(len(event_sides), dtype=np.int64), trigger_lengths
@@ -2688,10 +2683,9 @@ def score_response_factor_bank(
         trigger_id_offsets_array = np.zeros(1, dtype=np.int64)
         trigger_event_values_array = np.empty(0, dtype=np.int64)
 
-    group_event_indices = np.asarray(group_event_values, dtype=np.int64)
-    block_sorted_prices = np.asarray(
-        block_sorted_values, dtype=np.float64
-    ).reshape((-1, _RESPONSE_INDEX_BLOCK_SIZE))
+    group_event_indices = np.concatenate(group_event_values) if group_event_values else np.empty(0, dtype=np.int64)
+    block_sorted_prices = np.concatenate(block_sorted_values) if block_sorted_values else np.empty((0, _RESPONSE_INDEX_BLOCK_SIZE), dtype=np.float64)
+    block_valid_counts = np.concatenate(block_valid_values) if block_valid_values else np.empty(0, dtype=np.int16)
     spec_new_only = np.asarray(
         [specification.ownership == "new" for specification in RESPONSE_TEMPLATE_SPECS],
         dtype=bool,
@@ -2718,7 +2712,7 @@ def score_response_factor_bank(
                 np.asarray([value[2] for value in group_keys], dtype=np.int8),
                 np.asarray(group_block_offsets, dtype=np.int64),
                 block_sorted_prices,
-                np.asarray(block_valid_values, dtype=np.int16),
+                block_valid_counts,
                 trigger_unique_values_array,
                 trigger_id_offsets_array,
                 trigger_event_values_array,

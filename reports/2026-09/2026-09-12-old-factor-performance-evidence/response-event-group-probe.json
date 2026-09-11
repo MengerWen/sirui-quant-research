@@ -1,0 +1,75 @@
+{
+  "scope": "synthetic complete event preparation, grouping, 21 response outputs, complete winner audit and BBO input preparation; warmed kernels; no business acceptance",
+  "reference_revision": "0b7a8dbda0c3dfcaf2fc054d2a6bacf4492e3f2e",
+  "prestate_rows": 77819,
+  "prestate_columns": 47,
+  "prestate_time_dtype": "datetime64[ns]",
+  "event_rows": 358209,
+  "action_rows": 22818,
+  "winner_rows": 5990,
+  "exact": true,
+  "rows": [
+    {
+      "mode": "table_groups",
+      "seconds": {
+        "event_table": [
+          0.17012359999353066,
+          0.16724930000782479,
+          0.1711388999974588
+        ],
+        "event_group_arrays": [
+          0.21744259999832138,
+          0.23484500001359265,
+          0.22127910000563134
+        ],
+        "complete_bank_and_audit": [
+          0.3643001999880653,
+          0.3604151999898022,
+          0.3602341000078013
+        ],
+        "complete_bbo_inputs": [
+          0.04157859999395441,
+          0.046411300005274825,
+          0.043888999993214384
+        ]
+      },
+      "median_seconds": {
+        "event_table": 0.17012359999353066,
+        "event_group_arrays": 0.22127910000563134,
+        "complete_bank_and_audit": 0.3604151999898022,
+        "complete_bbo_inputs": 0.043888999993214384
+      }
+    },
+    {
+      "mode": "array_groups",
+      "seconds": {
+        "event_table": [
+          0.15362420000019483,
+          0.15255579999939073,
+          0.15101240000512917
+        ],
+        "event_group_arrays": [
+          0.018605099990963936,
+          0.018657200009329244,
+          0.018976400009705685
+        ],
+        "complete_bank_and_audit": [
+          0.13623229999211617,
+          0.13549300000886433,
+          0.13163499999791384
+        ],
+        "complete_bbo_inputs": [
+          0.028897700001834892,
+          0.02912560000550002,
+          0.029303100003744476
+        ]
+      },
+      "median_seconds": {
+        "event_table": 0.15255579999939073,
+        "event_group_arrays": 0.018657200009329244,
+        "complete_bank_and_audit": 0.13549300000886433,
+        "complete_bbo_inputs": 0.02912560000550002
+      }
+    }
+  ]
+}
