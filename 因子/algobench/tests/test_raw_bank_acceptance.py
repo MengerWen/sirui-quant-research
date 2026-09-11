@@ -7,6 +7,42 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from build_open5m_raw_bank_acceptance import guard_acceptance, panel_invariants
 
 
+@pytest.mark.parametrize("compression", [None, "gzip"])
+def test_acceptance_binds_diagnostics_path_hash_and_launch_compression(tmp_path, compression):
+    import gzip
+    import hashlib
+    import json
+    from build_open5m_raw_bank_acceptance import factor_diagnostics_identity
+    from algobench.paths import formal_panel_telemetry_path
+    date = "2026-04-22"
+    manifest = dict(date=date, factor_window_token="win_0930_0935", status="success")
+    path = formal_panel_telemetry_path(tmp_path, date, window_token=manifest["factor_window_token"])
+    payload = json.dumps(manifest).encode()
+    if compression:
+        path = path.with_suffix(path.suffix + ".gz")
+        payload = gzip.compress(payload)
+    path.parent.mkdir(parents=True)
+    path.write_bytes(payload)
+    reference = dict(path=str(path), sha256=hashlib.sha256(payload).hexdigest())
+    if compression:
+        reference["compression"] = compression
+    record = dict(date=date, manifest_reference=reference)
+    actual, identity = factor_diagnostics_identity(tmp_path, date, record, compression=compression)
+    assert actual == manifest and identity["file_sha256"] == reference["sha256"]
+    if not compression:
+        assert factor_diagnostics_identity(tmp_path, date, manifest)[0] == manifest
+    with pytest.raises(ValueError, match="path or compression"):
+        factor_diagnostics_identity(tmp_path, date, record, compression=None if compression else "gzip")
+    other = path.with_name("foreign" + path.name)
+    other.write_bytes(payload)
+    with pytest.raises(ValueError, match="path or compression"):
+        factor_diagnostics_identity(tmp_path, date, dict(date=date,
+            manifest_reference={**reference, "path":str(other)}), compression=compression)
+    path.write_bytes(payload + b"corrupt")
+    with pytest.raises(ValueError, match="hash differs"):
+        factor_diagnostics_identity(tmp_path, date, record, compression=compression)
+
+
 def sample():
     return (dict(passed=True, business_revision="rev", full_factor_bank_benchmark=True,
                  runner_body_300s_pass=True),

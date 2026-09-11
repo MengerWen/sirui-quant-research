@@ -81,6 +81,29 @@ def panel_invariants(frame, stock_telemetry=None):
     return rows
 
 
+def factor_diagnostics_identity(root, date, record, *, compression=None):
+    manifest = resolve_day_manifest(record)
+    path = formal_panel_telemetry_path(root, date, window_token=manifest["factor_window_token"])
+    if compression == "gzip":
+        path = path.with_suffix(path.suffix + ".gz")
+    elif compression is not None:
+        raise ValueError("unsupported committed factor diagnostics compression")
+    reference = record.get("manifest_reference")
+    if reference is not None:
+        if reference.get("compression") != compression or Path(reference["path"]).resolve() != path.resolve():
+            raise ValueError("committed factor diagnostics path or compression differs from the launch identity")
+        identity = dict(date=date, path=str(path.resolve()), file_sha256=reference["sha256"])
+        if compression is not None:
+            identity["compression"] = compression
+    else:
+        if compression is not None:
+            raise ValueError("compressed factor diagnostics require a bound file reference")
+        if identities_sha256(json.loads(path.read_text())) != identities_sha256(manifest):
+            raise ValueError("committed factor diagnostics differ from the result manifest")
+        identity = dict(date=date, **file_identity(path))
+    return manifest, identity
+
+
 def build(root):
     root = Path(root).resolve()
     result = json.loads((root / "result.json").read_text())
@@ -124,19 +147,9 @@ def build(root):
         days = frame["date"].astype(str).unique()
         if len(days) != 1 or days[0] not in manifests:
             raise ValueError("invalid shard date identity")
-        manifest = resolve_day_manifest(manifests[days[0]])
-        manifest_path = formal_panel_telemetry_path(root, days[0], window_token=manifest["factor_window_token"])
-        reference = manifests[days[0]].get("manifest_reference")
-        if reference is not None:
-            # resolve_day_manifest 已在同一次读取中核验文件字节及日期身份。
-            if Path(reference["path"]).resolve() != manifest_path.resolve():
-                raise ValueError("committed factor diagnostics path differs from the result manifest")
-            manifest_files.append(dict(date=days[0], path=str(manifest_path.resolve()),
-                file_sha256=reference["sha256"]))
-        else:
-            if identities_sha256(json.loads(manifest_path.read_text())) != identities_sha256(manifest):
-                raise ValueError("committed factor diagnostics differ from the result manifest")
-            manifest_files.append(dict(date=days[0], **file_identity(manifest_path)))
+        manifest, manifest_identity = factor_diagnostics_identity(root, days[0], manifests[days[0]],
+            compression=config.get("day_manifest_compression"))
+        manifest_files.append(manifest_identity)
         codes = sorted(frame["code"].astype(str).str.zfill(6))
         if codes != manifest["expected_codes"] or frame.duplicated(["date", "code"]).any():
             raise ValueError("factor stock-day universe is incomplete")
