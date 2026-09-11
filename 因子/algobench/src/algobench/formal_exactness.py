@@ -48,7 +48,7 @@ def frame_exactness_identity(frame: pd.DataFrame) -> dict[str, object]:
         for start in range(0, len(series), block_rows):
             normalized = _hashable_series(series.iloc[start:start+block_rows])
             hashes = pd.util.hash_pandas_object(
-                normalized, index=False, categorize=False,
+                normalized, index=False, categorize=True,
             ).to_numpy(dtype="<u8", copy=False)
             # Per-cell hashes are independent of block boundaries; only the
             # bounded canonical strings remain live while updating the v1 digest.

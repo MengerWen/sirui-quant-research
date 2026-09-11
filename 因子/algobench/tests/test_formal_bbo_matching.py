@@ -37,6 +37,33 @@ PARAMS = ScoreParameters(theta_wall_seconds=2, theta_events=100, contract_versio
     sequence="seq_both", matching="match_global1to1", registered_logic="best_quote_response_own_bbo", lambda42=.001)
 
 
+def test_streaming_edge_accumulator_preserves_sort_oracle_across_growth_and_ties():
+    from algobench.formal_bbo_matching import BboEdgeAccumulator
+    rng = np.random.default_rng(911195)
+    n = 12001
+    frame = pd.DataFrame(dict(event_id=rng.integers(0, 17, n), side=rng.choice(["B", "S"], n),
+        episode_end_ts=np.zeros(n, dtype=np.int64), episode_end_seq=np.zeros(n, dtype=np.int64),
+        action_ts=rng.integers(30, 40, n), action_seq=rng.integers(50, 60, n),
+        cancel_order_id=rng.integers(1, 20, n),
+        replacement_order_id=rng.choice([-(2**63), 2**63-1, 3, 4, 2**53+1], n),
+        replacement_submit_ts=np.arange(n, dtype=np.int64),
+        replacement_submit_seq=np.arange(n, dtype=np.int64),
+        edge_score=rng.choice([.1, np.nextafter(.1, 1.), .5], n)))
+    frame.episode_end_ts = frame.event_id * 7
+    frame.episode_end_seq = frame.event_id * 11
+    for source in (frame, frame.iloc[::-1], frame.iloc[:0]):
+        accumulator = BboEdgeAccumulator()
+        for ids in np.array_split(np.arange(len(source)), 89):
+            rows = source.iloc[ids]
+            accumulator.append(rows.event_id.to_numpy(), (rows.side == "S").to_numpy(dtype=np.int64),
+                rows.replacement_order_id.to_numpy(), rows.edge_score.to_numpy(),
+                rows.action_ts.to_numpy(), rows.action_seq.to_numpy(), rows.cancel_order_id.to_numpy(),
+                rows.replacement_submit_ts.to_numpy(), rows.replacement_submit_seq.to_numpy())
+        actual = BboResponseCollector._compact(accumulator.frame(np.arange(17)*7, np.arange(17)*11))
+        expected = BboResponseCollector._compact(source)
+        pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+
+
 def test_fused_response_eligibility_preserves_boundaries_missing_and_event_order():
     from algobench.formal_bbo_matching import _eligible_response_pairs
     rng = np.random.default_rng(4271)

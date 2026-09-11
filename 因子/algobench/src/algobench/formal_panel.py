@@ -1621,11 +1621,6 @@ class FormalPanelConsumer:
                 label="post-extraction formal events",
             )
         event_seconds = time.perf_counter() - event_started
-        event_exactness = (
-            frame_exactness_identity(events)
-            if self.capture_exactness_evidence
-            else {}
-        )
         update_worker_progress(
             event_type="consumer_progress",
             immediate=True,
@@ -1894,15 +1889,18 @@ class FormalPanelConsumer:
         )
         exactness_evidence: dict[str, object] = {}
         if self.capture_exactness_evidence:
+            # 引擎接收同一 events 对象，完整工件已绑定其输入身份。
+            shared_exactness = dict(getattr(result, "exactness_evidence", {}))
+            event_exactness = shared_exactness.get("artifacts", {}).get("input_events")
+            if event_exactness is None:
+                event_exactness = frame_exactness_identity(events)
             exactness_payload = {
                 "input_tables": input_exactness,
                 "input_tables_sha256": identities_sha256(
                     input_exactness
                 ),
                 "factor_events": event_exactness,
-                "shared_artifacts": dict(
-                    getattr(result, "exactness_evidence", {})
-                ),
+                "shared_artifacts": shared_exactness,
                 "response_winners": pair_reduction_telemetry.get(
                     "response_winner_exactness_evidence", {}
                 ),
@@ -3319,9 +3317,10 @@ def resolve_day_manifest(record: Mapping[str, object]) -> Mapping[str, object]:
         return record
     reference = record["manifest_reference"]
     path = Path(reference["path"])
-    if _sha256_file(path) != reference["sha256"]:
+    payload = path.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != reference["sha256"]:
         raise ValueError("committed day manifest hash differs from its reference")
-    manifest = _read_json(path)
+    manifest = json.loads(payload)
     if manifest["date"] != record["date"]:
         raise ValueError("committed day manifest date differs from its reference")
     return manifest

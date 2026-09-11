@@ -145,6 +145,91 @@ def _dense_edge_winner_positions_impl(codes, count, score, event_ts, event_seq, 
 _dense_edge_winner_positions = njit(cache=True)(_dense_edge_winner_positions_impl) if njit else _dense_edge_winner_positions_impl
 
 
+def _edge_slot(event, side, replacement, mask):
+    return ((replacement & 0xffffffff) ^ (replacement >> 32)
+            ^ (event * 2654435761) ^ (side * 2246822519)) & mask
+
+
+_edge_slot = njit(cache=True, inline="always")(_edge_slot) if njit else _edge_slot
+
+
+def _rehash_edges_impl(slots, data, count):
+    mask = len(slots) - 1
+    for row in range(count):
+        slot = _edge_slot(data[0, row], data[1, row], data[2, row], mask)
+        while slots[slot] >= 0:
+            slot = (slot + 1) & mask
+        slots[slot] = row
+
+
+def _accumulate_edges_impl(slots, data, scores, count, event, side, replacement, score,
+                           action_ts, action_seq, cancel, new_ts, new_seq, source_offset):
+    mask = len(slots) - 1
+    for i in range(len(event)):
+        slot = _edge_slot(event[i], side[i], replacement[i], mask)
+        row = slots[slot]
+        while row >= 0 and (data[0, row] != event[i] or data[1, row] != side[i]
+                            or data[2, row] != replacement[i]):
+            slot = (slot + 1) & mask
+            row = slots[slot]
+        if row < 0:
+            row = count
+            count += 1
+            slots[slot] = row
+            data[0, row], data[1, row], data[2, row] = event[i], side[i], replacement[i]
+        elif (-score[i], action_ts[i], action_seq[i], cancel[i]) >= (
+                -scores[row], data[3, row], data[4, row], data[5, row]):
+            continue
+        # 同一事件的时间与序号固定；完全同分保留第一条来源记录。
+        scores[row] = score[i]
+        data[3, row], data[4, row], data[5, row] = action_ts[i], action_seq[i], cancel[i]
+        data[6, row], data[7, row] = new_ts[i], new_seq[i]
+        data[8, row] = source_offset + i
+    return count
+
+
+_rehash_edges = njit(cache=True, nogil=True)(_rehash_edges_impl) if njit else _rehash_edges_impl
+_accumulate_edges = njit(cache=True, nogil=True)(_accumulate_edges_impl) if njit else _accumulate_edges_impl
+
+
+class BboEdgeAccumulator:
+    """逐批保留完整图的唯一边，使用原始整数键核对哈希碰撞。"""
+
+    def __init__(self):
+        self.count = 0
+        self.source_count = 0
+        self.data = np.empty((9, 0), dtype=np.int64)
+        self.scores = np.empty(0, dtype=np.float64)
+        self.slots = np.full(16, -1, dtype=np.int64)
+
+    def append(self, event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq):
+        needed = self.count + len(event)
+        if needed > len(self.scores):
+            capacity = max(16, len(self.scores) * 2, needed)
+            data = np.empty((9, capacity), dtype=np.int64)
+            scores = np.empty(capacity, dtype=np.float64)
+            data[:, :self.count], scores[:self.count] = self.data[:, :self.count], self.scores[:self.count]
+            self.data, self.scores = data, scores
+        if needed * 2 > len(self.slots):
+            capacity = 1 << (max(16, needed * 2) - 1).bit_length()
+            self.slots = np.full(capacity, -1, dtype=np.int64)
+            _rehash_edges(self.slots, self.data, self.count)
+        self.count = _accumulate_edges(self.slots, self.data, self.scores, self.count,
+            event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq, self.source_count)
+        self.source_count += len(event)
+
+    def frame(self, ts, seq):
+        order = np.argsort(self.data[8, :self.count], kind="stable")
+        d = self.data[:, order]
+        return pd.DataFrame(dict(event_id=d[0], side=np.where(d[1] == 0, "B", "S"),
+            episode_end_ts=ts[d[0]], episode_end_seq=seq[d[0]], action_ts=d[3], action_seq=d[4],
+            cancel_order_id=d[5], replacement_order_id=d[2], replacement_submit_ts=d[6],
+            replacement_submit_seq=d[7], edge_score=self.scores[order]))
+
+    def retained_bytes(self):
+        return self.data.nbytes + self.scores.nbytes + self.slots.nbytes
+
+
 def _packed_edge_winner_positions(keys, score, event_ts, event_seq, action_ts, action_seq, cancel, *, positions=None):
     # pandas supplies dense codes in first-occurrence order. The scoring loop
     # then uses an array lookup while retaining the contractual source order.
@@ -305,6 +390,7 @@ class BboResponseCollector:
         self.best = np.zeros((2, len(self.ts)))
         self.edges = pd.DataFrame()
         self._edge_runs = []
+        self._accumulator = BboEdgeAccumulator()
         self._finished = None
         self.positive_count = 0
         self.rejected_count = 0
@@ -333,7 +419,6 @@ class BboResponseCollector:
             "buy", "action_ts", "action_seq", "starts", "stops")}
         viable = p["is_limit"] & (p["old_price"] > 0) & (p["submit_ts"] != np.iinfo(np.int64).min)
         viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
-        pieces = []
         for edge, event in self.inputs.support_windows(p, viable, own=self.own):
             eligible = _eligible_response_pairs(edge, event, self.bid_changed, self.bid, self.ask,
                 self.ts, self.seq, self.own, p["buy"], p["old_price"], p["submit_seq"], p["submit_ts"],
@@ -358,9 +443,11 @@ class BboResponseCollector:
                 for candidate, amplitude in _ragged_window_pairs(starts, stops):
                     original = sources[amplitude]
                     selected_event = events[candidate]
-                    pieces.append((selected_event, original, kernels[candidate] * values[amplitude]))
-        if pieces:
-            self._append_edges(self._candidate_frame(prepared, pieces))
+                    source = prepared["positions"][original]
+                    self._accumulator.append(selected_event, (~prepared["buy"][original]).astype(np.int64),
+                        prepared["new_id"][source], kernels[candidate] * values[amplitude],
+                        prepared["action_ts"][original], prepared["action_seq"][original],
+                        prepared["old_id"][source], prepared["new_ts"][original], prepared["new_seq"][original])
 
     def _candidate_frame(self, prepared, pieces):
         """Reduce graph edges on source indices before expanding repeated row fields."""
@@ -435,6 +522,9 @@ class BboResponseCollector:
             return self._finished
         started = time.perf_counter()
         runs = [run for run in self._edge_runs if run is not None]
+        if self._accumulator.count:
+            runs.append(self._accumulator.frame(self.ts, self.seq))
+        self._accumulator = BboEdgeAccumulator()
         if runs:
             self.edges = self._compact(pd.concat(runs, ignore_index=True))
             self._edge_runs.clear()
@@ -466,4 +556,4 @@ class BboResponseCollector:
         return self._finished
 
     def retained_bytes(self):
-        return self.best.nbytes + int(self.edges.memory_usage(index=True, deep=True).sum()) + sum(int(run.memory_usage(index=True, deep=True).sum()) for run in self._edge_runs if run is not None) + (0 if self._finished is None else int(self._finished.matches.memory_usage(index=True, deep=True).sum()) + self._finished.best_positive.nbytes)
+        return self.best.nbytes + self._accumulator.retained_bytes() + int(self.edges.memory_usage(index=True, deep=True).sum()) + sum(int(run.memory_usage(index=True, deep=True).sum()) for run in self._edge_runs if run is not None) + (0 if self._finished is None else int(self._finished.matches.memory_usage(index=True, deep=True).sum()) + self._finished.best_positive.nbytes)

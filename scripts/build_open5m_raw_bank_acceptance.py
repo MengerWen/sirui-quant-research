@@ -126,9 +126,17 @@ def build(root):
             raise ValueError("invalid shard date identity")
         manifest = resolve_day_manifest(manifests[days[0]])
         manifest_path = formal_panel_telemetry_path(root, days[0], window_token=manifest["factor_window_token"])
-        if identities_sha256(json.loads(manifest_path.read_text())) != identities_sha256(manifest):
-            raise ValueError("committed factor diagnostics differ from the result manifest")
-        manifest_files.append(dict(date=days[0], **file_identity(manifest_path)))
+        reference = manifests[days[0]].get("manifest_reference")
+        if reference is not None:
+            # resolve_day_manifest 已在同一次读取中核验文件字节及日期身份。
+            if Path(reference["path"]).resolve() != manifest_path.resolve():
+                raise ValueError("committed factor diagnostics path differs from the result manifest")
+            manifest_files.append(dict(date=days[0], path=str(manifest_path.resolve()),
+                file_sha256=reference["sha256"]))
+        else:
+            if identities_sha256(json.loads(manifest_path.read_text())) != identities_sha256(manifest):
+                raise ValueError("committed factor diagnostics differ from the result manifest")
+            manifest_files.append(dict(date=days[0], **file_identity(manifest_path)))
         codes = sorted(frame["code"].astype(str).str.zfill(6))
         if codes != manifest["expected_codes"] or frame.duplicated(["date", "code"]).any():
             raise ValueError("factor stock-day universe is incomplete")

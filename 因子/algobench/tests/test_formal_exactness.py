@@ -163,3 +163,22 @@ def test_builtin_fast_paths_preserve_subclasses_and_numpy_scalar_tokens():
     for value in values:
         assert _canonical_cell(value) == json.dumps(_canonical_value(value),
             ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+def test_dictionary_hashing_preserves_uncategorized_v1_nested_value_identity(monkeypatch):
+    from algobench import formal_exactness as exactness
+    cells = [None, pd.NA, float("nan"), [], (), {"ids": [1, 2], "side": "B"},
+        np.array([0., -0., np.nan, np.inf]), np.array([1, 2], dtype="int64"),
+        pd.Timestamp("2026-01-13"), b"\x00\xff", "中文"]
+    frame = pd.DataFrame(dict(evidence=cells*100,
+        number=np.arange(len(cells)*100, dtype=np.int64),
+        nullable=pd.array([1, None]*550, dtype="Int64")))
+    actual = exactness.frame_exactness_identity(frame)
+    hash_object = pd.util.hash_pandas_object
+    def original_hash(obj, **kwargs):
+        kwargs["categorize"] = False
+        return hash_object(obj, **kwargs)
+    monkeypatch.setattr(pd.util, "hash_pandas_object", original_hash)
+    monkeypatch.setattr(exactness, "_hashable_series", lambda series:
+        series.map(exactness._canonical_cell) if series.dtype == object else series)
+    assert exactness.frame_exactness_identity(frame) == actual
