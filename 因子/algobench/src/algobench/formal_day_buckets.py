@@ -154,6 +154,7 @@ def merge_day_fragments(
     window_spec_hash: str | None = None,
     publication_workers: int = 1,
     object_publication=None,
+    scratch_hard_limit_bytes: int | None = None,
 ) -> DayBucketCommit:
     day = pd.Timestamp(date).date().isoformat()
     count = int(bucket_count)
@@ -183,6 +184,9 @@ def merge_day_fragments(
         if not path.is_file():
             raise FileNotFoundError(path)
 
+    scratch_fragment_bytes = sum(int(Path(fragment.path).stat().st_size) for fragment in ordered)
+    if scratch_hard_limit_bytes is not None and scratch_fragment_bytes > int(scratch_hard_limit_bytes):
+        raise ValueError("derived scratch peak exceeds configured hot scratch hard limit")
     root = formal_day_bucket_root(
         output_root,
         day,
@@ -195,9 +199,6 @@ def merge_day_fragments(
         kind: {} for kind in selected_kinds
     }
     total_rows = 0
-    scratch_fragment_bytes = sum(
-        int(Path(fragment.path).stat().st_size) for fragment in ordered
-    )
     grouped: dict[tuple[str, int], list[DerivedFragment]] = {}
     for fragment in ordered:
         bucket = artifact_bucket(fragment.code, bucket_count=count)

@@ -1,0 +1,179 @@
+{
+  "scope": "failed business run; factor file and audit fingerprint inventory only; shared-artifact and complete independent acceptance unavailable",
+  "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-12660d94-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+  "baseline": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-6482b8a2-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+  "source_fragment_bytes": 10124955240,
+  "hard_limit_bytes": 8589934592,
+  "audits": {
+    "f40_matching_edges": {
+      "equal": true,
+      "stocks": 2883,
+      "rows": 5981870
+    },
+    "f63_scale_comparison": {
+      "equal": true,
+      "stocks": 2883,
+      "rows": 19087636
+    },
+    "raw_consensus_orders": {
+      "equal": true,
+      "stocks": 2883,
+      "rows": 95438180
+    },
+    "response_template_winners": {
+      "equal": true,
+      "stocks": 2883,
+      "rows": 68672186
+    }
+  },
+  "panel_sha256": "1f351d0ca0b0de3ca0970cf707fb8dd689cc7c15360c0ad82e5d92744c98e0c6",
+  "completed_data_stocks": 2871,
+  "stock_phase_sums": {
+    "worker": 8699.043,
+    "shared": 3662.036,
+    "scorer": 3259.777,
+    "aggregation": 1030.246
+  },
+  "top_stocks": [
+    {
+      "code": "002202",
+      "worker": 485.888,
+      "shared": 315.157,
+      "scorer": 144.62,
+      "aggregation": 14.267
+    },
+    {
+      "code": "002195",
+      "worker": 476.499,
+      "shared": 299.049,
+      "scorer": 151.176,
+      "aggregation": 17.159
+    },
+    {
+      "code": "300058",
+      "worker": 302.549,
+      "shared": 178.613,
+      "scorer": 104.605,
+      "aggregation": 12.363
+    },
+    {
+      "code": "000547",
+      "worker": 297.023,
+      "shared": 187.227,
+      "scorer": 93.242,
+      "aggregation": 10.364
+    },
+    {
+      "code": "002413",
+      "worker": 123.547,
+      "shared": 65.343,
+      "scorer": 42.921,
+      "aggregation": 10.352
+    },
+    {
+      "code": "000981",
+      "worker": 99.677,
+      "shared": 36.453,
+      "scorer": 51.557,
+      "aggregation": 7.142
+    },
+    {
+      "code": "300136",
+      "worker": 69.273,
+      "shared": 31.224,
+      "scorer": 31.227,
+      "aggregation": 4.568
+    },
+    {
+      "code": "300059",
+      "worker": 64.247,
+      "shared": 27.515,
+      "scorer": 31.034,
+      "aggregation": 2.945
+    },
+    {
+      "code": "002173",
+      "worker": 63.801,
+      "shared": 29.93,
+      "scorer": 29.085,
+      "aggregation": 3.299
+    },
+    {
+      "code": "300418",
+      "worker": 59.535,
+      "shared": 19.895,
+      "scorer": 33.487,
+      "aggregation": 4.412
+    },
+    {
+      "code": "300364",
+      "worker": 55.865,
+      "shared": 15.487,
+      "scorer": 33.283,
+      "aggregation": 3.42
+    },
+    {
+      "code": "002471",
+      "worker": 55.785,
+      "shared": 25.656,
+      "scorer": 23.682,
+      "aggregation": 4.616
+    },
+    {
+      "code": "002792",
+      "worker": 55.027,
+      "shared": 26.538,
+      "scorer": 22.958,
+      "aggregation": 3.832
+    },
+    {
+      "code": "002342",
+      "worker": 53.799,
+      "shared": 22.585,
+      "scorer": 25.208,
+      "aggregation": 4.26
+    },
+    {
+      "code": "002151",
+      "worker": 53.324,
+      "shared": 17.508,
+      "scorer": 31.865,
+      "aggregation": 2.698
+    },
+    {
+      "code": "002519",
+      "worker": 52.621,
+      "shared": 20.596,
+      "scorer": 25.791,
+      "aggregation": 4.218
+    },
+    {
+      "code": "002600",
+      "worker": 52.193,
+      "shared": 16.988,
+      "scorer": 25.052,
+      "aggregation": 4.187
+    },
+    {
+      "code": "002361",
+      "worker": 50.661,
+      "shared": 18.083,
+      "scorer": 27.203,
+      "aggregation": 3.574
+    },
+    {
+      "code": "002050",
+      "worker": 49.733,
+      "shared": 14.262,
+      "scorer": 31.603,
+      "aggregation": 2.794
+    },
+    {
+      "code": "002230",
+      "worker": 49.398,
+      "shared": 21.616,
+      "scorer": 22.648,
+      "aggregation": 3.509
+    }
+  ]
+}

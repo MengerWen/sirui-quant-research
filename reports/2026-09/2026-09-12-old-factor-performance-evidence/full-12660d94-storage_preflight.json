@@ -1,0 +1,7 @@
+{
+  "local_hot": "/home/wenjie/.cache/sirui-f40/full-12660d94-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+  "bulk_spool": "/tmp/sirui-raw-bank-full-12660d94-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+  "filesystems": "Filesystem      Size  Used Avail Use% Mounted on\n/dev/sdi2       438G  106G  310G  26% /\ntmpfs           376G  502M  376G   1% /tmp\ns3fs             64P     0   64P   0% /home/wenjie/hdd-store\n",
+  "quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem   space   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2   8769M   9766M   9766M            133k       0       0        \n /dev/nvme0n1p1      0K      0K      0K               0       0       0        \n",
+  "bulk_spool_charged_to_100_gib_guard": true
+}

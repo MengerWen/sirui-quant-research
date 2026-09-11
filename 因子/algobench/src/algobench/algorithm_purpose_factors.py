@@ -616,8 +616,11 @@ def _cancel_price_association(
     missing = sorted(required.difference(event_prestate.columns))
     if missing:
         raise KeyError(f"event prestate is missing cancel-impact columns: {missing}")
+    columns = ("event_pos", "seq", "ts", "microprice_tick_pre", "spread_ticks_pre",
+        "event_leg", "action_order_id")
+    source = pd.DataFrame(event_prestate, copy=False)
     events = (
-        event_prestate.sort_values(["event_pos", "seq"], kind="mergesort")
+        source.loc[:, [name for name in columns if name in source]].sort_values(["event_pos", "seq"], kind="mergesort")
         .drop_duplicates("event_pos", keep="first")
         .reset_index(drop=True)
     )
@@ -658,8 +661,9 @@ def _cancel_price_association(
             events["event_leg"].astype("string").eq("cancel")
         ]
         exact_offsets = {
-            (int(row.action_order_id), int(row.seq)): int(position)
-            for position, row in cancel_events.iterrows()
+            (int(order_id), int(sequence)): int(position)
+            for position, order_id, sequence in zip(cancel_events.index,
+                cancel_events["action_order_id"].to_numpy(), cancel_events["seq"].to_numpy(), strict=True)
         }
         first_sequences = pd.to_numeric(
             lifecycle["first_cancel_seq"], errors="coerce"

@@ -16,6 +16,7 @@ from .formal_structural_calibration import (
     _ragged_window_pairs, _global_positive_matching_pairs, unique_matching_edge_positions,
     _solve_matching_codes, _DENSE_MATCHING_MAX_NODES,
 )
+from .formal_bbo_response_features import _linear_features as _linear_response_features
 
 _EVENT_GROUP_MIN_CANDIDATES = 65536
 _INDEXED_MIN_CANDIDATES = 1000000
@@ -821,15 +822,23 @@ class BboResponseCollector:
         viable = p["is_limit"] & (p["old_price"] > 0) & (p["submit_ts"] != np.iinfo(np.int64).min)
         viable &= (amplitudes[0][2] > 0) | (amplitudes[1][2] > 0)
         for edge, event in self.inputs.support_windows(p, viable, own=self.own):
-            eligible = _eligible_response_pairs(edge, event, self.bid_changed, self.bid, self.ask,
-                self.ts, self.seq, self.own, p["buy"], p["old_price"], p["submit_seq"], p["submit_ts"],
-                p["terminal_ts"], p["terminal_seq"], p["action_seq"])
-            edge, event = edge[eligible], event[eligible]
-            chase = np.where(p["buy"][edge], 1, -1) * self.delta[event] > 0
-            wall = (p["action_ts"][edge] - self.ts[event]) / 1e9
-            gap = np.maximum(p["action_seq"][edge] - self.seq[event] - 1, 0)
-            kernel = np.exp(-.5 * (wall / self.params.theta_wall_seconds) ** self.params.p
-                            -.5 * (gap / self.params.theta_events) ** self.params.p)
+            if njit is not None and self.params.p == 1:
+                edge, event, chase, exponent = _linear_response_features(edge, event,
+                    self.bid_changed, self.bid, self.ask, self.ts, self.seq, self.own,
+                    p["buy"], p["old_price"], p["submit_seq"], p["submit_ts"], p["terminal_ts"],
+                    p["terminal_seq"], p["action_seq"], p["action_ts"], self.delta,
+                    float(self.params.theta_wall_seconds), float(self.params.theta_events))
+                kernel = np.exp(exponent)
+            else:
+                eligible = _eligible_response_pairs(edge, event, self.bid_changed, self.bid, self.ask,
+                    self.ts, self.seq, self.own, p["buy"], p["old_price"], p["submit_seq"], p["submit_ts"],
+                    p["terminal_ts"], p["terminal_seq"], p["action_seq"])
+                edge, event = edge[eligible], event[eligible]
+                chase = np.where(p["buy"][edge], 1, -1) * self.delta[event] > 0
+                wall = (p["action_ts"][edge] - self.ts[event]) / 1e9
+                gap = np.maximum(p["action_seq"][edge] - self.seq[event] - 1, 0)
+                kernel = np.exp(-.5 * (wall / self.params.theta_wall_seconds) ** self.params.p
+                                -.5 * (gap / self.params.theta_events) ** self.params.p)
             weighted = self.strength[event] * kernel
             response = weighted * np.where(chase, amplitudes[0][2][edge], amplitudes[1][2][edge])
             _update_response_best(self.best, p["buy"], edge, event, response)

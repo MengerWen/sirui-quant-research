@@ -1,0 +1,36 @@
+{
+  "scope": "complete synthetic BBO response preparation",
+  "candidates": 2000000,
+  "reference": {
+    "median_seconds": 0.06238035000569653,
+    "seconds": [
+      0.06471049999527168,
+      0.06265390000771731,
+      0.062106800003675744,
+      0.06169960000261199
+    ],
+    "eligible": 998910,
+    "identities": [
+      "cef12920f2a0cb3eaa7085327f919a9a535c5f2eb3f9bf05790cb295cac8599e",
+      "08abb385a14ca7c90b2e4fa9ccce435743cd4dfb456dc1149250eb54294fae7d",
+      "ac16426043dea0010d65a6409f8a9cf38bd43f39de6de639ef75d2830ca4c69c",
+      "f6af05899b4a578ab85372bdd4b69cdf043794a9fe5c475dde5526c09d6ebfa5"
+    ]
+  },
+  "native": {
+    "median_seconds": 0.026574000003165565,
+    "seconds": [
+      0.026516199999605305,
+      0.026631800006725825,
+      0.026472199999261647,
+      0.02672840000013821
+    ],
+    "eligible": 998910,
+    "identities": [
+      "cef12920f2a0cb3eaa7085327f919a9a535c5f2eb3f9bf05790cb295cac8599e",
+      "08abb385a14ca7c90b2e4fa9ccce435743cd4dfb456dc1149250eb54294fae7d",
+      "ac16426043dea0010d65a6409f8a9cf38bd43f39de6de639ef75d2830ca4c69c",
+      "f6af05899b4a578ab85372bdd4b69cdf043794a9fe5c475dde5526c09d6ebfa5"
+    ]
+  }
+}

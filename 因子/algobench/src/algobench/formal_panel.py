@@ -4844,6 +4844,7 @@ def _finalize_formal_day(
             object_publication=object_publication,
             publication_workers=int(getattr(scheduler_settings, "derived_publication_workers",
                 min(4, int(getattr(scheduler_settings, "compute_workers", 1))))),
+            scratch_hard_limit_bytes=_hot_scratch_limits()[1],
         )
         day_bucket_seconds = time.perf_counter() - day_bucket_started
     panel = pd.concat(rows, ignore_index=True)

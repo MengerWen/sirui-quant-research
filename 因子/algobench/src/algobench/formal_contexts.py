@@ -168,6 +168,8 @@ class _EventAxis:
     microprice: np.ndarray
     ofi_prefix: np.ndarray
     trade_prefix: np.ndarray
+    trade_mask: np.ndarray
+    trade_sign: np.ndarray
     bid_age_seconds: np.ndarray
     ask_age_seconds: np.ndarray
     jump_strength: np.ndarray
@@ -610,7 +612,7 @@ def build_window_state_vector(
             )
             coverage[at["z09_jump_variation_share"]] = True
 
-    trade_mask = axis.frame["event_leg"].astype("string").str.startswith("trade").to_numpy()
+    trade_mask = axis.trade_mask
     trade_prices = _numeric(axis.frame.loc[trade_mask, "price_tick"])
     trade_prices = trade_prices[np.isfinite(trade_prices)]
     trade_count = int(len(trade_prices))
@@ -625,7 +627,7 @@ def build_window_state_vector(
         values[at["z06_trade_price_concentration"]] = concentration
         coverage[at["z06_trade_price_concentration"]] = True
 
-        trade_sign = _event_trade_signs(axis.frame)[trade_mask]
+        trade_sign = axis.trade_sign[trade_mask]
         price_changes = np.diff(trade_prices)
         usable = min(len(price_changes), max(len(trade_sign) - 1, 0))
         if usable:
@@ -703,7 +705,13 @@ def _build_event_axis(
         ),
         "event_prestate",
     )
-    ordered = event_prestate.sort_values(["event_pos", "seq"], kind="mergesort")
+    # 事件轴只保留上下文与窗口状态实际使用的列，盘口列表仍由订单上下文读取。
+    columns = ("event_pos", "seq", "ts", "event_leg", "action_side", "price_tick",
+        "spread_ticks_pre", "microprice_tick_pre", "best_bid_tick_pre", "best_ask_tick_pre",
+        "best_bid_qty_pre", "best_ask_qty_pre", "trade_direction", "last_trade_direction_pre")
+    source = pd.DataFrame(event_prestate, copy=False)
+    ordered = source.loc[:, [name for name in columns if name in source]].sort_values(
+        ["event_pos", "seq"], kind="mergesort")
     frame = ordered.drop_duplicates("event_pos", keep="first").reset_index(drop=True)
     positions = pd.to_numeric(frame["event_pos"], errors="raise").to_numpy(
         dtype=np.int64, copy=True
@@ -743,7 +751,8 @@ def _build_event_axis(
         ofi[1:] = np.where(valid, contribution, 0.0)
     ofi_prefix = np.concatenate(([0.0], np.cumsum(ofi, dtype=np.float64)))
 
-    trade_sign = _event_trade_signs(frame)
+    trade_mask = frame["event_leg"].astype("string").str.startswith("trade").to_numpy()
+    trade_sign = _event_trade_signs(frame, trade_mask=trade_mask)
     trade_prefix = np.concatenate(([0.0], np.cumsum(trade_sign, dtype=np.float64)))
     bid_age = _quote_age_seconds(best_bid, timestamps_ns)
     ask_age = _quote_age_seconds(best_ask, timestamps_ns)
@@ -774,6 +783,8 @@ def _build_event_axis(
         microprice,
         ofi_prefix,
         trade_prefix,
+        trade_mask,
+        trade_sign,
         bid_age,
         ask_age,
         jump,
@@ -792,6 +803,8 @@ def _build_event_axis(
         microprice=microprice,
         ofi_prefix=ofi_prefix,
         trade_prefix=trade_prefix,
+        trade_mask=trade_mask,
+        trade_sign=trade_sign,
         bid_age_seconds=bid_age,
         ask_age_seconds=ask_age,
         jump_strength=jump,
@@ -801,8 +814,9 @@ def _build_event_axis(
     )
 
 
-def _event_trade_signs(frame: pd.DataFrame) -> np.ndarray:
-    leg = frame["event_leg"].astype("string").str.startswith("trade").to_numpy()
+def _event_trade_signs(frame: pd.DataFrame, *, trade_mask: np.ndarray | None = None) -> np.ndarray:
+    leg = (frame["event_leg"].astype("string").str.startswith("trade").to_numpy()
+        if trade_mask is None else trade_mask)
     result = np.zeros(len(frame), dtype=np.float64)
     if "trade_direction" in frame:
         candidate = _numeric(frame["trade_direction"])
@@ -819,20 +833,14 @@ def _event_trade_signs(frame: pd.DataFrame) -> np.ndarray:
 
 
 def _quote_age_seconds(values: np.ndarray, timestamps_ns: np.ndarray) -> np.ndarray:
-    result = np.zeros(len(values), dtype=np.float64)
-    last_change = 0
-    for position in range(1, len(values)):
-        if not (
-            math.isfinite(float(values[position]))
-            and math.isfinite(float(values[position - 1]))
-            and values[position] == values[position - 1]
-        ):
-            last_change = position
-        result[position] = max(
-            float(timestamps_ns[position] - timestamps_ns[last_change]) / 1.0e9,
-            0.0,
-        )
-    return result
+    if not len(values):
+        return np.zeros(0, dtype=np.float64)
+    unchanged = np.isfinite(values[1:]) & np.isfinite(values[:-1]) & (values[1:] == values[:-1])
+    last_change = np.zeros(len(values), dtype=np.int64)
+    last_change[1:] = np.where(unchanged, 0, np.arange(1, len(values), dtype=np.int64))
+    np.maximum.accumulate(last_change, out=last_change)
+    # 保持 int64 时间差后再转 float64，包含原实现的时间戳回退和溢出语义。
+    return np.maximum((timestamps_ns - timestamps_ns[last_change]).astype(np.float64) / 1.0e9, 0.0)
 
 
 def _align_order_prestate(frame: pd.DataFrame, order_ids: np.ndarray) -> pd.DataFrame:

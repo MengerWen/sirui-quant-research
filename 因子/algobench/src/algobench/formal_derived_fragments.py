@@ -580,7 +580,7 @@ def write_derived_fragment(
         persisted = table.replace_schema_metadata(schema_metadata)
         if suffix == ".arrow":
             # 日桶才做 Parquet 编码；中间文件保留完整 Arrow 列和空值位图。
-            options = ipc.IpcWriteOptions(compression="lz4", use_threads=False)
+            options = ipc.IpcWriteOptions(compression=pa.Codec("zstd", compression_level=1), use_threads=False)
             with pa.OSFile(str(temporary), "wb") as stream:
                 with ipc.new_file(stream, persisted.schema, options=options) as writer:
                     writer.write_table(persisted, max_chunksize=65536)

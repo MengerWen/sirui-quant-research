@@ -92,6 +92,26 @@ def test_audit_publication_failure_retains_complete_ipc_and_committed_generation
     assert read_derived_fragment(second.path).equals(table, check_metadata=False)
 
 
+def test_scratch_limit_is_checked_before_publication_and_source_cleanup(tmp_path):
+    kind = "raw_consensus_orders"
+    table = audit_table(kind)
+    hot, output = tmp_path / "hot", tmp_path / "out"
+    first = fragment(hot, kind, table, "committed")
+    committed = merge_day_fragments([first], output_root=output, scratch_root=hot, date=DAY)
+    before = committed.manifest_path.read_bytes()
+    second = fragment(hot, kind, table, "pending")
+    size = Path(second.path).stat().st_size
+    with pytest.raises(ValueError, match="scratch peak"):
+        merge_day_fragments([second], output_root=output, scratch_root=hot,
+            date=DAY, scratch_hard_limit_bytes=size - 1)
+    assert committed.manifest_path.read_bytes() == before
+    assert read_derived_fragment(second.path).equals(table, check_metadata=False)
+    actual = merge_day_fragments([second], output_root=output, scratch_root=hot,
+        date=DAY, scratch_hard_limit_bytes=size)
+    assert actual.scratch_fragment_bytes == size
+    assert not Path(second.path).exists()
+
+
 def test_corrupt_ipc_fragment_fails_without_publication_or_cleanup(tmp_path):
     kind = "f40_matching_edges"
     source = fragment(tmp_path / "hot", kind, audit_table(kind))
