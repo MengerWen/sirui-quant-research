@@ -27,8 +27,9 @@ integer = np.zeros(1, dtype=np.int64)
 boolean = np.zeros(1, dtype=np.bool_)
 floating = np.zeros(1, dtype=np.float64)
 accumulator = BboEdgeAccumulator()
-accumulator.append(integer, integer, integer, np.ones(1), integer, integer, integer, integer, integer)
-del accumulator
+edge_keys = np.zeros(17, dtype=np.int64)
+accumulator.append(edge_keys, edge_keys, edge_keys, np.ones(17), edge_keys, edge_keys, edge_keys, edge_keys, edge_keys)
+del accumulator, edge_keys
 _eligible_response_pairs(integer, integer, boolean, floating, floating, integer, integer, True,
     boolean, floating, floating, integer, integer, floating, integer)
 _update_response_best(np.zeros((2, 1)), boolean, integer, integer, floating)
