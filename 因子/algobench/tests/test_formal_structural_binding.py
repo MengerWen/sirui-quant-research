@@ -80,7 +80,7 @@ def test_runtime_file_binds_both_calibrations_and_execution_gate(tmp_path):
     assert json.loads((tmp_path / "parameter_conformance.json").read_text())["passed"] is True
 
 
-def test_full_raw_bank_runs_with_frozen_structural_binding(tmp_path):
+def test_full_raw_bank_runs_with_frozen_structural_binding(tmp_path, monkeypatch):
     from test_formal_engine import _synthetic_events
     from algobench.formal_engine import FormalFactorEngine, EngineConfig, PreregisterCatalog
     from algobench.formal_evaluation_specs import load_formal_evaluation_specs
@@ -109,7 +109,15 @@ def test_full_raw_bank_runs_with_frozen_structural_binding(tmp_path):
     baselines = load_hist_baseline_bundle(tmp_path, date="2024-01-02", code="000001",
         window_spec=window, required_kinds=_engine_historical_baseline_kinds(engine))
     assert baselines == {}
+    import algobench.formal_structural_calibration as structural
+    original = structural.build_f16_priority_primitives
+    calls = []
+    def counted(*args, **kwargs):
+        calls.append(1)
+        return original(*args, **kwargs)
+    monkeypatch.setattr(structural, "build_f16_priority_primitives", counted)
     result = engine.run_stock_day(_synthetic_events(), historical_baselines=baselines)
+    assert len(calls) == 1
     assert len(engine.formal_columns) == 288
     assert set(engine.formal_columns).issubset(result.row)
     assert result.telemetry

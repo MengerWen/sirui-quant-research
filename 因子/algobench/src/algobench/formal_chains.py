@@ -192,7 +192,10 @@ def build_order_chains(
         matched["chain_id"] = pd.Series(dtype="string")
         return ChainArtifact(edges=matched, chains=_empty_chains())
 
-    life = lifecycle.copy()
+    life = lifecycle.loc[:, [name for name in lifecycle.columns if name in {
+        "date", "code", "order_id", "submit_seq", "submit_ts", "side", "submit_price_tick",
+        "submit_qty", "traded_qty", "terminal_ts", "last_cancel_ts",
+    }]].copy()
     life["order_id"] = pd.to_numeric(life["order_id"], errors="raise").astype("int64")
     by_order = {int(row.order_id): row for row in life.itertuples(index=False)}
     referenced = set(pd.to_numeric(matched["cancel_order_id"], errors="raise").astype(int))
@@ -217,8 +220,8 @@ def build_order_chains(
         if root_left != root_right:
             parent[max(root_left, root_right)] = min(root_left, root_right)
 
-    for row in matched.itertuples(index=False):
-        union(int(row.cancel_order_id), int(row.replacement_order_id))
+    for old_id, new_id in zip(matched["cancel_order_id"], matched["replacement_order_id"]):
+        union(int(old_id), int(new_id))
 
     components: dict[int, set[int]] = {}
     for order_id in sorted(referenced):
@@ -418,7 +421,10 @@ def build_aggressive_clusters(
     )
 
     node_rows: list[dict[str, object]] = []
-    for row in lifecycle.itertuples(index=False):
+    node_lifecycle = lifecycle.loc[:, [name for name in lifecycle.columns if name in {
+        "date", "code", "order_id", "submit_seq", "submit_ts", "side", "submit_qty", "trade_events",
+    }]]
+    for row in node_lifecycle.itertuples(index=False):
         order_id = int(row.order_id)
         active_trades = [
             event

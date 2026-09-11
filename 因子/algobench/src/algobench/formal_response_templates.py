@@ -1076,16 +1076,20 @@ def build_response_action_table(
     missing = sorted(required_lifecycle.difference(lifecycle.columns))
     if missing:
         raise KeyError(f"lifecycle missing response columns: {missing}")
+    lifecycle_rows = lifecycle.loc[:, [name for name in lifecycle.columns
+        if name in required_lifecycle and name != "submit_ts"]]
+    prestate_rows = order_prestate.loc[:, [name for name in order_prestate.columns
+        if name in {"action_order_id", "event_leg", "best_ask_tick_pre", "best_bid_tick_pre", "qty_ahead_pre"}]]
     order_rows = {
-        int(row.order_id): row for row in lifecycle.itertuples(index=False)
+        int(row.order_id): row for row in lifecycle_rows.itertuples(index=False)
     }
     prestates = {
         int(row.action_order_id): row
-        for row in order_prestate.itertuples(index=False)
+        for row in prestate_rows.itertuples(index=False)
         if str(getattr(row, "event_leg", "order")) == "order"
     }
     rows: list[dict[str, object]] = []
-    for old in lifecycle.itertuples(index=False):
+    for old in lifecycle_rows.itertuples(index=False):
         for offset, cancel in enumerate(getattr(old, "cancel_events", ()) or ()):
             if not isinstance(cancel, Mapping):
                 continue

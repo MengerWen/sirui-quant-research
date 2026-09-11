@@ -417,7 +417,7 @@ def score_cancel_burst_membership(
 
     scores: dict[int, float] = {}
     anchors: dict[int, object] = {}
-    for row in artifacts.lifecycle.itertuples(index=False):
+    for row in _lifecycle_rows(artifacts):
         order_id = int(row.order_id)
         events = _event_dicts(row.cancel_events)
         anchors[order_id] = row.submit_ts
@@ -659,13 +659,17 @@ def score_queue_priority_component(
     )
     from .formal_structural_calibration import build_f16_priority_primitives
 
-    primitives = build_f16_priority_primitives(
-        edges,
-        artifacts.event_prestate.loc[
-            artifacts.event_prestate["event_leg"].astype(str).eq("cancel")
-        ],
-        artifacts.order_prestate,
-    )
+    def build_priority_primitives():
+        return build_f16_priority_primitives(
+            edges,
+            artifacts.event_prestate.loc[
+                artifacts.event_prestate["event_leg"].astype(str).eq("cancel")
+            ],
+            artifacts.order_prestate,
+        )
+
+    primitives = (build_priority_primitives() if workspace is None else workspace.get_or_compute(
+        "f16_priority_primitives", cache_key, build_priority_primitives))
     old_ahead = primitives.old_ahead
     new_ahead = primitives.new_ahead
     directed = primitives.directed_price_ticks
@@ -2630,7 +2634,7 @@ def _build_evidence_chain_artifact(
     traded_quantities: list[float] = []
     terminal_timestamps: list[pd.Timestamp] = []
     terminal_sequences: list[int] = []
-    for row in artifacts.lifecycle.itertuples(index=False):
+    for row in _lifecycle_rows(artifacts):
         day = pd.Timestamp(row.submit_ts).normalize()
         end = pd.Timestamp.combine(day.date(), evidence_end_time)
         trades = [
@@ -2706,7 +2710,7 @@ def _chain_artifact_fits_evidence_window(
         artifacts.lifecycle,
         artifacts.factor_window_spec,
     ):
-        for row in artifacts.lifecycle.itertuples(index=False):
+        for row in _lifecycle_rows(artifacts):
             day = pd.Timestamp(row.submit_ts).normalize()
             end = pd.Timestamp.combine(day.date(), end_time)
             for event in (
@@ -2929,7 +2933,7 @@ def _chain_horizon_anchors(
 
     def build() -> pd.Series:
         anchors: dict[int, pd.Timestamp | pd.NaT] = {}
-        for row in artifacts.lifecycle.itertuples(index=False):
+        for row in _lifecycle_rows(artifacts):
             order_id = int(row.order_id)
             if not pd.isna(getattr(row, "last_cancel_ts", pd.NaT)):
                 anchors[order_id] = pd.Timestamp(row.last_cancel_ts)
@@ -3079,7 +3083,7 @@ def _cluster_horizon_anchors(
     def build() -> pd.Series:
         anchors = {
             int(row.order_id): pd.Timestamp(row.submit_ts)
-            for row in artifacts.lifecycle.itertuples(index=False)
+            for row in _lifecycle_rows(artifacts)
         }
         for cluster in artifact.clusters.itertuples(index=False):
             end = pd.Timestamp(cluster.cluster_end_ts)
@@ -4662,7 +4666,7 @@ def _lifecycle_by_order(
     if isinstance(context, PairStockContext):
         return context.lifecycle
     return {
-        int(row.order_id): row for row in artifacts.lifecycle.itertuples(index=False)
+        int(row.order_id): row for row in _lifecycle_rows(artifacts)
     }
 
 
@@ -6818,7 +6822,7 @@ def _lifecycle_rows(artifacts: SharedArtifacts) -> tuple[object, ...]:
         if isinstance(artifacts.pair_stock_context, PairStockContext)
         else artifacts
     )
-    key = ("lifecycle_namedtuples_v1", id(identity))
+    key = ("lifecycle_namedtuples_v1", id(identity), id(artifacts.lifecycle))
 
     def build() -> tuple[object, ...]:
         return tuple(artifacts.lifecycle.itertuples(index=False))

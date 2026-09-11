@@ -3920,7 +3920,8 @@ def _validated_horizon_anchors(anchors: pd.Series | None) -> pd.Series | None:
     if anchors.index.duplicated().any():
         raise ValueError("horizon anchor index must contain unique order_ids")
     result = pd.to_datetime(anchors, errors="coerce")
-    result.index = pd.Index([int(value) for value in anchors.index], name="order_id")
+    result.index = (anchors.index.rename("order_id") if anchors.index.dtype == np.dtype("int64")
+        else pd.Index([int(value) for value in anchors.index], name="order_id"))
     return result
 
 

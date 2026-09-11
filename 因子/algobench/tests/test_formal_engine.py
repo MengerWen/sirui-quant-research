@@ -743,6 +743,16 @@ def test_stock_day_shared_phase_telemetry_is_attributable():
     result.pair_candidates.close()
 
 
+@pytest.mark.parametrize("index", [pd.Index([7, 3], dtype="int64"), pd.RangeIndex(2),
+    pd.Index([7, 3], dtype="int32"), pd.Index(["7", "3"]), pd.Index([7., 3.])])
+def test_horizon_anchor_validation_preserves_integer_axis_and_datetime_values(index):
+    from algobench.formal_engine import _validated_horizon_anchors
+    values = pd.Series([pd.Timestamp("2024-01-02 09:30:01"), pd.NaT], index=index)
+    expected = pd.to_datetime(values, errors="coerce")
+    expected.index = pd.Index([int(value) for value in index], name="order_id")
+    pd.testing.assert_series_equal(_validated_horizon_anchors(values), expected)
+
+
 def test_pending_and_blocked_specs_are_not_scored_and_are_telemetried():
     document = _synthetically_calibrated_document()
     supported = PreregisterCatalog.from_document(document).supported_specifications(
