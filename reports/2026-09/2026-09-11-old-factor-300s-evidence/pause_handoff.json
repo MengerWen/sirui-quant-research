@@ -1,0 +1,30 @@
+{
+  "status": "paused",
+  "business_revision": "d3950ebf3e5d12f20ffbc1f9b1326ba91c359f0c",
+  "company_seal": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/optimization-audit-20260911/pause-d3950ebf",
+  "linux_tests_passed": 345,
+  "linux_test_seconds": 40.39,
+  "business_processes_remaining": 0,
+  "final_300s_gate_passed": false,
+  "production_601_started": false,
+  "cleanup_files": 5886,
+  "cleanup_logical_bytes": 33271254722,
+  "deployment_bundle_bytes_each_location": 17343592,
+  "diagnostic_scoped_comparison": "passed; full-day auxiliary columns for this stock are all null; initial comparator failure retained",
+  "latest_complete_revision": "6482b8a2571a2dd5e7154a5d9b57e3d18c4d019c",
+  "latest_complete_ordinary_seconds": 480.60288208536804,
+  "latest_complete_pressure_seconds": 1149.5922951297835,
+  "actual_company_cpu_quota_cores": 16,
+  "guard_gib": 100,
+  "windows_validation_hashes": {
+    "bbo-event-continuity-tests.log": "4e123e192a08363b5b044b51344df252ebeb7d20ede4dd715ab923008f41cd69",
+    "retired-local-bundles.json": "4482d619fe566f55b72193d981b6f61a7d91b471bb3dde6c8311b157727732eb",
+    "bbo-event-continuity-one-event.json": "06dfd012f23bddb369f061ff1885f3615bb108a966d3ebedbce9e3d1c8d75293",
+    "bbo-loop-hoisting-final-tests.log.json": "848f5b3f3a7dfefed1e5f94972316d9b9fa274fd4da323e443806345de1a1507",
+    "bbo-event-hoisted-one-event.json": "454a8da044526d931140eb43d30f631c2d3ed3bfe506d0331a9304bcc6a58a0a",
+    "bbo-loop-hoisting-final-tests.log": "819905e52175047c1aa0b6842823ca50814e15226503483e5bf25a7b66ccbbde",
+    "bbo_compact_probe.py": "e8b74d18d09ca646c661e7659d32ec0bb72a634ce41bc59d2b48e0b2177919f2",
+    "bbo-event-hoisted-many-events.json": "98702a05b89d176f968b195197d6f1f499682254d6f31318258b028605b8933b",
+    "bbo-event-continuity-tests.log.json": "6829758465e81133b9ea9aa5b6d2af1b4322cba6159ec9f324809b8b1f6a7ff6"
+  }
+}

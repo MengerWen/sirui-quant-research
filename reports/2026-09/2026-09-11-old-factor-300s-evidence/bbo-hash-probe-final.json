@@ -1,0 +1,49 @@
+{
+  "scope": "complete synthetic BBO candidates, warmed JIT, not business acceptance",
+  "rows": [
+    {
+      "replacements": 1000,
+      "implementation": "reference",
+      "seconds": 0.19639900000038324,
+      "candidates": 5120000,
+      "edges": 399969,
+      "retained_bytes": 96955216,
+      "sampled_probe_displacement_mean": 93.20657348632812,
+      "sampled_probe_displacement_max": 1984,
+      "sha256": "08258ad57280b1bb8929cfc7607e0f36d04ba1dfebafeb5f1a24a303e98cda81"
+    },
+    {
+      "replacements": 1000,
+      "implementation": "current",
+      "seconds": 0.11745359999622451,
+      "candidates": 5120000,
+      "edges": 399969,
+      "retained_bytes": 96843216,
+      "sampled_probe_displacement_mean": 0.1220550537109375,
+      "sampled_probe_displacement_max": 11,
+      "sha256": "08258ad57280b1bb8929cfc7607e0f36d04ba1dfebafeb5f1a24a303e98cda81"
+    },
+    {
+      "replacements": 20000,
+      "implementation": "reference",
+      "seconds": 19.18956810000236,
+      "candidates": 5120000,
+      "edges": 3010544,
+      "retained_bytes": 390186840,
+      "sampled_probe_displacement_mean": 81.88523864746094,
+      "sampled_probe_displacement_max": 11548,
+      "sha256": "010781c2975de4d30777cf7afa4b93f454a1058b2fba2179fd4413c047a6df81"
+    },
+    {
+      "replacements": 20000,
+      "implementation": "current",
+      "seconds": 0.7464106000043103,
+      "candidates": 5120000,
+      "edges": 3010544,
+      "retained_bytes": 388250136,
+      "sampled_probe_displacement_mean": 0.28082275390625,
+      "sampled_probe_displacement_max": 15,
+      "sha256": "010781c2975de4d30777cf7afa4b93f454a1058b2fba2179fd4413c047a6df81"
+    }
+  ]
+}

@@ -1,0 +1,92 @@
+[
+  {
+    "name": "deploy-269cbcff.bundle",
+    "bytes": 20382,
+    "sha256": "9896344b10fe6fcd998df58007bbb4a2b8d9205faa396f285e52ebf36f9be9b2",
+    "reason": "committed and pushed source; redundant deployment transport"
+  },
+  {
+    "name": "deploy-2ce90e75.bundle",
+    "bytes": 6837,
+    "sha256": "e6b77966e7cdb1fec098f687bc44dd8f9788f5418e733bf9d51b17d42d6c7eb4",
+    "reason": "committed and pushed source; redundant deployment transport"
+  },
+  {
+    "name": "deploy-6482b8a2.bundle",
+    "bytes": 31379,
+    "sha256": "21061cfff4c7a23c38397e7191f128cca79f6e2c4d78f7939476838f08e64387",
+    "reason": "committed and pushed source; redundant deployment transport"
+  },
+  {
+    "name": "deploy-70517cc1.bundle",
+    "bytes": 4792,
+    "sha256": "41fb13505278c51e1e3875a929ee8fd3ef757562b10e4802dac917a0ef6f87d0",
+    "reason": "committed and pushed source; redundant deployment transport"
+  },
+  {
+    "name": "deploy-acceptance-gzip.bundle",
+    "bytes": 12237,
+    "sha256": "cc94eccc2e6ac6f90e3d36febacaeaa628799f32b0925cf04bee44d4581543b6",
+    "reason": "committed and pushed source; redundant deployment transport"
+  },
+  {
+    "name": "deploy-af942ee3.bundle",
+    "bytes": 13019,
+    "sha256": "ba067ac43a71208ed1c054626e783a5d7bd4f39e62ea98e29bd9d7b8c147ff6e",
+    "reason": "committed and pushed source; redundant deployment transport"
+  },
+  {
+    "name": "deploy-b93ae245.bundle",
+    "bytes": 18990,
+    "sha256": "d3f638b4829f389dfdd3430476a942c957ea84e26a5129c61086ba0a15081b0e",
+    "reason": "committed and pushed source; redundant deployment transport"
+  },
+  {
+    "name": "deploy-d0d92148.bundle",
+    "bytes": 9186,
+    "sha256": "581f40101bdb0fcce28a8acb1c606dbd9948acd6cdcebfdaed0e9da585a5bf29",
+    "reason": "committed and pushed source; redundant deployment transport"
+  },
+  {
+    "name": "deploy-d3950ebf.bundle",
+    "bytes": 1233,
+    "sha256": "90c0a3f72462d591a6ad17ace5fd62fcbde69e20389e286a294d58831823cafe",
+    "reason": "committed and pushed source; redundant deployment transport"
+  },
+  {
+    "name": "deploy-e2086068.bundle",
+    "bytes": 26820,
+    "sha256": "3b71b858dc4159bface78b75823ac0795839576282f0505b212fee085852567c",
+    "reason": "committed and pushed source; redundant deployment transport"
+  },
+  {
+    "name": "deploy-event-bbo.bundle",
+    "bytes": 28851,
+    "sha256": "ad56e3ce7a59b4e95249a377aae260f4f5250b260dd25d9dca66e1b6fd8fa74d",
+    "reason": "committed and pushed source; redundant deployment transport"
+  },
+  {
+    "name": "deploy-event-continuity.bundle",
+    "bytes": 15900,
+    "sha256": "feb9d6b5fa701cea6c106f9a4733ab259bb8527485a145a6ec4e01bf7e4c32bb",
+    "reason": "committed and pushed source; redundant deployment transport"
+  },
+  {
+    "name": "deploy-f40-eligibility.bundle",
+    "bytes": 9098,
+    "sha256": "6b31493aab2f7c36edec8e5123b0aee6ebdddc0594487ff674cdb7142304e03a",
+    "reason": "committed and pushed source; redundant deployment transport"
+  },
+  {
+    "name": "deploy-f8e08cbf.bundle",
+    "bytes": 12747,
+    "sha256": "38b777c1e9f3df7734f2ec37f492449bbb4b3710d7c985f88eeb61396cc38f18",
+    "reason": "committed and pushed source; redundant deployment transport"
+  },
+  {
+    "name": "deploy-fa266e9e.bundle",
+    "bytes": 17132121,
+    "sha256": "511be9227687a2c75d6849a02c86b6c3dab5c2f815725beed45443c768d1b009",
+    "reason": "committed and pushed source; redundant deployment transport"
+  }
+]

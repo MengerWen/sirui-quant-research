@@ -1,0 +1,20 @@
+{
+  "edges": 30000,
+  "nonzero_scores": 60000,
+  "evidence_rows": 30000,
+  "profiled_seconds": 0.6548664000001736,
+  "profile": "         993185 function calls (993109 primitive calls) in 0.643 seconds\n\n   Ordered by: cumulative time\n   List reduced from 362 to 25 due to restriction <25>\n\n   ncalls  tottime  percall  cumtime  percall filename:lineno(function)\n        1    0.120    0.120    0.643    0.643 D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_f40_stages.py:429(score_f40_paths)\n        1    0.213    0.213    0.457    0.457 D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_f40_stages.py:392(f40_path_components)\n    30000    0.024    0.000    0.159    0.000 C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\fromnumeric.py:3737(mean)\n    30000    0.052    0.000    0.135    0.000 C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\_methods.py:115(_mean)\n    60010    0.043    0.000    0.043    0.000 {method 'reduce' of 'numpy.ufunc' objects}\n    30000    0.039    0.000    0.043    0.000 C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\_methods.py:73(_count_reduce_items)\n    30001    0.009    0.000    0.035    0.000 {method 'min' of 'numpy.ndarray' objects}\n    90000    0.018    0.000    0.028    0.000 D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_f40_stages.py:400(find)\n    30001    0.005    0.000    0.026    0.000 C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\_methods.py:43(_amin)\n    30006    0.021    0.000    0.021    0.000 {built-in method numpy.array}\n180167/180107    0.021    0.000    0.021    0.000 {built-in method builtins.len}\n        2    0.004    0.002    0.020    0.010 {built-in method builtins.sum}\n   120000    0.015    0.000    0.015    0.000 {method 'setdefault' of 'dict' objects}\n30027/30026    0.014    0.000    0.014    0.000 {built-in method numpy.asarray}\n    60015    0.008    0.000    0.008    0.000 {method 'append' of 'list' objects}\n    30001    0.004    0.000    0.008    0.000 D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_f40_stages.py:439(<genexpr>)\n    30001    0.004    0.000    0.008    0.000 D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_f40_stages.py:440(<genexpr>)\n    60080    0.007    0.000    0.007    0.000 {built-in method builtins.issubclass}\n    30057    0.005    0.000    0.005    0.000 {built-in method builtins.hasattr}\n30769/30766    0.004    0.000    0.004    0.000 {built-in method builtins.isinstance}\n    30000    0.004    0.000    0.004    0.000 {built-in method numpy.lib.array_utils.normalize_axis_index}\n    30003    0.003    0.000    0.003    0.000 {built-in method numpy.asanyarray}\n    30000    0.003    0.000    0.003    0.000 C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\numpy\\_core\\fromnumeric.py:3732(_mean_dispatcher)\n        1    0.000    0.000    0.001    0.001 C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\frame.py:6823(set_index)\n        1    0.000    0.000    0.001    0.001 C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\frame.py:702(__init__)\n\n\n",
+  "timings": {
+    "reference": [
+      1.2590666000032797,
+      1.2231505000017933,
+      1.2384467000010773
+    ],
+    "current": [
+      0.41052510000008624,
+      0.38151819999620784,
+      0.39066180000372697
+    ]
+  },
+  "exact": true
+}

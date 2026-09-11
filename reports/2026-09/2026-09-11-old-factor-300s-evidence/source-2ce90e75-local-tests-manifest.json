@@ -1,0 +1,13 @@
+{
+  "scope": "Local synthetic diagnostics and regressions; no company full-day acceptance",
+  "revision": "2ce90e75fb03839a3e0b7574e7f345c5f6e55467",
+  "hashes": {
+    "summary-timing-final-tests.log.json": "12755a3ef6045161e9bb33f469e4ae081c294d4fabc95c1a84fb20c9548afea4",
+    "summary-timing-final-tests.log": "363c3d73a43fdcc8b15d09de424065d2ff3c90250365c492941c971c13773c42",
+    "f40-bulk-path-final-tests.log.json": "ded1a9731762d932c244477608f9eecf2b9af8e110fd1dd22a828b0a12c54379",
+    "f40-bulk-path-final-tests.log": "352c27fd72162779a6a04c24548e93c0b81dad9e67b34ee4d894ad7528387960",
+    "sorted-summary-probe.json": "74b50513911bddb5ddaa8d48186512732c7f317fa4bdca28bf5f571d9b2461ae",
+    "f40-path-final-probe.json": "0dff9ab72251c0fbffb61f90de0f0c0b0ec389bc5c7546875197263e603d8f08",
+    "f40_path_probe.py": "32962adf249a00a97474aa5ee6b5c5aad28067111afcd8c25389a8248578f610"
+  }
+}
