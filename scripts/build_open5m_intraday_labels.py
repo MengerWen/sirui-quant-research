@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""构建与已完成撤单相位面板严格对齐、可按日恢复的日内标签。"""
+"""构建与已验收因子面板严格对齐、可按日恢复的独立日内标签。"""
 from __future__ import annotations
 
 import argparse
@@ -62,19 +62,90 @@ def validate_label(shard, *, day, codes, spec, source_identity=None):
     return frame, meta
 
 
+def raw_bank_label_source(panel_root, *, only_date=None):
+    import pandas as pd
+    from algobench.formal_evaluation_specs import load_formal_evaluation_specs
+    from algobench.formal_raw_bank_startup import list_identity
+    from algobench.paths import formal_panel_shard_path
+
+    root = Path(panel_root).resolve()
+    paths = {name: root/name for name in ("FACTOR_BANK_RESULT.json", "run_identity.json", "effective_config.json")}
+    accepted, identity, effective = (json.loads(paths[name].read_text()) for name in paths)
+    dates = tuple(accepted["dates"])
+    calendar = effective["formal_dates"]["dates"]
+    if (not accepted.get("passed") or not accepted.get("full_universe")
+            or identity["business_revision"] != accepted["business_revision"]
+            or identity["dates"] != list(dates) or effective["selected_dates"]["dates"] != list(dates)
+            or dates != tuple(sorted(set(dates))) or not dates
+            or len(calendar) != 601 or calendar != sorted(set(calendar))
+            or (calendar[0], calendar[-1]) != ("2024-01-02", "2026-06-30")
+            or effective["formal_dates"]["list_sha256"] != list_identity(calendar)
+            or not effective["formal_dates"]["accepted_l1_equal"]
+            or effective["selected_dates"]["list_sha256"] != list_identity(dates)
+            or not set(dates).issubset(calendar)):
+        raise ValueError("raw-bank labels require an accepted complete universe and matching source dates")
+    if identity["labels_built"]:
+        raise ValueError("raw-bank source already includes labels; reuse its accepted label shards")
+    window = load_formal_evaluation_specs(SPEC_CONFIG).factor_windows["open5m_v1"]
+    if (effective["window_config"]["factor_window_id"] != window.window_id
+            or effective["window_config"]["label_family_id"] != load_spec().family_id
+            or effective["window_config"]["file_sha256"] != file_hash(SPEC_CONFIG)):
+        raise ValueError("raw-bank factor and label window identities differ")
+    selected = dates if only_date is None else (only_date,)
+    if not set(selected).issubset(dates):
+        raise ValueError("label date outside factor contract")
+    files = {str(Path(row["path"]).resolve()): row for row in accepted["factor_files"]}
+    expected_paths = {day: formal_panel_shard_path(root, day, window_token=window.output_token).resolve()
+                      for day in dates}
+    if len(accepted["factor_files"]) != len(dates) or set(files) != {str(p) for p in expected_paths.values()}:
+        raise ValueError("raw-bank source has missing or duplicate factor shards")
+    codes_by_date = {}
+    for day in selected:
+        path = expected_paths[day]
+        record = files.get(str(path))
+        if record is None or file_hash(path) != record["sha256"]:
+            raise ValueError("raw-bank source factor shard is missing or changed")
+        keys = pd.read_parquet(path, columns=["date", "code"])
+        if (keys.empty or keys.duplicated(["date", "code"]).any()
+                or set(keys.date.astype(str)) != {day}):
+            raise ValueError("raw-bank factor shard keys differ from its accepted date")
+        codes = tuple(sorted(keys.code.astype(str)))
+        if any(len(code) != 6 or not code.isdigit() for code in codes):
+            raise ValueError("raw-bank factor codes are not canonical")
+        codes_by_date[day] = codes
+    run = dict(dates=list(dates), dates_hash=list_identity(dates), revision=accepted["business_revision"])
+    provenance = dict(panel_format="raw_bank", factor_source_files={name: file_hash(path) for name, path in paths.items()},
+        factor_shards={day: {"path": str(path), "sha256": files[str(path)]["sha256"]}
+                       for day, path in expected_paths.items()},
+        runtime_content_sha256=effective["runtime"]["content_sha256"])
+    return run, codes_by_date, provenance
+
+
 def build_labels(panel_root, output_root, *, revision, only_date=None, loader=None,
                  scheduler_factory=None, hot_root=None, extract_workers=2,
-                 compute_workers=12, parser_threads=2, preserve_workdir=False):
+                 compute_workers=12, parser_threads=2, preserve_workdir=False,
+                 panel_format="cancel_phase"):
     ensure_reuse_paths()
     from snapshot.scheduler import DailyScheduler, SchedulerSettings
     from snapshot.query_plan import QueryPlan, append_query_telemetry
     from snapshot.io import DataTimeInterval
     panel_root, output_root = Path(panel_root), Path(output_root)
-    run = json.loads((panel_root / "run_manifest.json").read_text())
-    full_history = bool(run.get("full_history")) or len(run["dates"]) == 601
-    dates = validate_dates(run["dates"], full_history=full_history)
-    if run["status"] != "complete" or run["benchmark"]:
-        raise ValueError("labels require a complete factor run")
+    provenance = {}
+    if panel_format == "raw_bank":
+        if output_root.resolve() == panel_root.resolve() or panel_root.resolve() in output_root.resolve().parents:
+            raise ValueError("independent raw-bank labels require a separate output directory")
+        run, codes_by_date, provenance = raw_bank_label_source(panel_root, only_date=only_date)
+        dates = tuple(run["dates"])
+    elif panel_format == "cancel_phase":
+        run = json.loads((panel_root / "run_manifest.json").read_text())
+        full_history = bool(run.get("full_history")) or len(run["dates"]) == 601
+        dates = validate_dates(run["dates"], full_history=full_history)
+        if run["status"] != "complete" or run["benchmark"]:
+            raise ValueError("labels require a complete factor run")
+        codes_by_date = {day: tuple(json.loads((panel_root/"days"/day/"manifest.json").read_text())["identity"]["codes"])
+            for day in dates if only_date is None or day == only_date}
+    else:
+        raise ValueError("unknown factor panel format")
     if only_date is not None:
         if only_date not in dates:
             raise ValueError("label date outside factor contract")
@@ -87,12 +158,11 @@ def build_labels(panel_root, output_root, *, revision, only_date=None, loader=No
         "entrypoint_hash": file_hash(Path(__file__)),
         "factor_dates_hash": run["dates_hash"],
         "factor_revision": run["revision"],
+        **provenance,
     }
-    codes_by_date, pending, completed = {}, [], []
+    pending, completed = [], []
     for day in dates:
-        manifest = json.loads((panel_root / "days" / day / "manifest.json").read_text())
-        codes = tuple(manifest["identity"]["codes"])
-        codes_by_date[day] = codes
+        codes = codes_by_date[day]
         shard = intraday_label_shard_path(output_root, spec.family_id, day)
         if shard.exists() and shard.with_suffix(".complete.json").exists():
             validate_label(shard, day=day, codes=codes, spec=spec, source_identity=source_identity)
@@ -187,5 +257,10 @@ if __name__ == "__main__":
     p.add_argument("--output-root", required=True)
     p.add_argument("--revision", required=True)
     p.add_argument("--only-date")
+    p.add_argument("--panel-format", choices=("cancel_phase", "raw_bank"), default="cancel_phase")
+    p.add_argument("--hot-root")
+    p.add_argument("--extract-workers", type=int, default=2)
+    p.add_argument("--compute-workers", type=int, default=12)
+    p.add_argument("--parser-threads", type=int, default=2)
     args = vars(p.parse_args())
     print(json.dumps(build_labels(**args)), flush=True)
