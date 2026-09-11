@@ -261,6 +261,10 @@ def test_action_groups_match_exhaustive_responses_bitwise(logic, theta, axis, su
         np.testing.assert_array_equal(actual.best_positive.view(np.uint64), expected.best_positive.view(np.uint64))
         for name in ("positive_response_candidates", "penalty_rejected_candidates"):
             assert actual.telemetry[name] == expected.telemetry[name]
+        if not support_only:
+            traversal = actual.telemetry["traversal_diagnostics"]
+            assert sum(traversal[name] for name in ("indexed_candidates", "event_candidates", "direct_candidates")) == (
+                actual.telemetry["positive_response_candidates"] - actual.telemetry["penalty_rejected_candidates"])
 
 
 def test_response_count_binary_search_keeps_subnormal_and_penalty_boundaries():

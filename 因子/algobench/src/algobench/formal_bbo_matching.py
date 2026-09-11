@@ -424,11 +424,11 @@ class BboEdgeAccumulator:
         if not total:
             return
         offsets = np.r_[0, np.cumsum(lengths[:-1])].astype(np.int64)
-        order = np.lexsort((groups, events))
+        active_ranges = np.flatnonzero(lengths > 0)
+        order = active_ranges[np.lexsort((groups[active_ranges], events[active_ranges]))]
         if len(order) > 1 and np.any((events[order[1:]] == events[order[:-1]])
                 & (groups[order[1:]] == groups[order[:-1]])):
-            raise ValueError("indexed BBO ranges require unique event/action groups")
-        order = order[lengths[order] > 0]
+            raise ValueError("indexed BBO ranges require unique nonempty event/action groups")
         boundaries = np.r_[0, np.flatnonzero(events[order[1:]] != events[order[:-1]]) + 1, len(order)]
         group_kernels = np.zeros(len(index.priority), dtype=np.float64)
         group_bases = np.empty(len(index.priority), dtype=np.int64)
@@ -440,7 +440,7 @@ class BboEdgeAccumulator:
             active = groups[candidates]
             group_kernels[active] = kernels[candidates]
             group_bases[active] = self.source_count + offsets[candidates] - starts[candidates]
-            winners, scores, ordinals, visits, evaluated = index.query(group_kernels, group_bases, penalty, maxima=maxima)
+            winners, scores, ordinals, visits, evaluated = index.query(group_kernels, group_bases, penalty, maxima=maxima, compact=True)
             self._reserve(int(np.count_nonzero(winners >= 0)))
             self.count = _accumulate_indexed_edges(self.slots, self.data, self.scores, self.count,
                 events[candidates[0]], winners, scores, ordinals, index.sources, *arrays)
@@ -699,6 +699,10 @@ class BboResponseCollector:
         self._finished = None
         self.positive_count = 0
         self.rejected_count = 0
+        self.traversal_diagnostics = {name: 0 for name in (
+            "indexed_candidates", "event_candidates", "direct_candidates",
+            "low_density_candidates", "nonmonotone_candidates",
+            "indexed_nodes_visited", "indexed_candidates_evaluated")}
         self.elapsed = 0.0
 
     def consume(self, arrays):
@@ -746,16 +750,33 @@ class BboResponseCollector:
                     continue
                 events, kernels = event[use], weighted[use]
                 candidate_count = int(positive_count) - int(rejected_count)
-                if candidate_count >= _INDEXED_MIN_CANDIDATES and candidate_count >= (
-                        _INDEXED_MIN_DENSITY * len(np.unique(events)) * 2
-                        * len(self.inputs.replacement_encoding(prepared)[1])) and _ranges_have_monotone_kernels(
-                            starts, stops, events, kernels, edge[use], self.inputs.group_priority(prepared)[1]):
+                indexed = False
+                if candidate_count >= _INDEXED_MIN_CANDIDATES:
+                    dense = candidate_count >= _INDEXED_MIN_DENSITY * len(values)
+                    if dense:
+                        indexed = _ranges_have_monotone_kernels(starts, stops, events, kernels,
+                            edge[use], self.inputs.group_priority(prepared)[1])
+                        if indexed:
+                            index = self.inputs.range_index(prepared, kind)
+                            nonempty = stops > starts
+                            dense = candidate_count >= _INDEXED_MIN_DENSITY * index.query_row_upper_bound(
+                                edge[use][nonempty], events[nonempty])
+                            indexed = dense
+                    if not indexed:
+                        self.traversal_diagnostics["nonmonotone_candidates" if dense else
+                            "low_density_candidates"] += candidate_count
+                if indexed:
+                    self.traversal_diagnostics["indexed_candidates"] += candidate_count
                     self._accumulator.append_indexed_event_ranges(starts, stops, events, kernels, edge[use],
                         self.inputs.range_index(prepared, kind), prepared, self.penalty)
+                    self.traversal_diagnostics["indexed_nodes_visited"] = self._accumulator.indexed_nodes_visited
+                    self.traversal_diagnostics["indexed_candidates_evaluated"] = self._accumulator.indexed_candidates_evaluated
                 elif candidate_count >= _EVENT_GROUP_MIN_CANDIDATES:
+                    self.traversal_diagnostics["event_candidates"] += candidate_count
                     self._accumulator.append_event_ranges(starts, stops, events, kernels, values, sources, prepared,
                         replacement_encoding=self.inputs.replacement_encoding(prepared))
                 else:
+                    self.traversal_diagnostics["direct_candidates"] += candidate_count
                     self._accumulator.append_ranges(starts, stops, events, kernels, values, sources, prepared)
 
     def _candidate_frame(self, prepared, pieces):
@@ -870,6 +891,7 @@ class BboResponseCollector:
             "single_side_bbo_events": len(self.ts), "observable_transition_candidates": self.event_count,
             "positive_response_candidates": self.positive_count, "penalty_rejected_candidates": self.rejected_count,
             "matching_graph_edges": graph_edges, "matched_edges": len(result),
+            "traversal_diagnostics": dict(self.traversal_diagnostics),
             "response_seconds": self.elapsed, "matching_seconds": time.perf_counter() - started})
         # Later scorers need selected edges and event support, not the candidate graph.
         self.edges = self.edges.iloc[:0].copy()

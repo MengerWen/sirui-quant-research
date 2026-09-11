@@ -107,6 +107,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
          "--compute-memory-budget-gib", "64", "--compute-memory-bytes-per-input-row", "45000",
          "--publication-workers", "8", "--release-worker-memory", "--worker-reclaim-threshold-mib", "1024",
          "--profile-stock", "002808", "--date", DAY1, "--f40-candidate-spool",
+         "--streaming-dispatch-after-extraction",
          "--local-spool-root", str(tmp_path / "bulk")])
     cfg = load_config(BASE)
     specs = load_formal_evaluation_specs(WINDOWS)
@@ -156,6 +157,7 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     assert seen["settings"]["streaming_memory_budget_bytes"] == 64 * 1024**3
     assert seen["settings"]["streaming_memory_bytes_per_input_row"] == 45000
     assert seen["settings"]["derived_publication_workers"] == 8
+    assert seen["settings"]["streaming_dispatch_after_extraction"] is True
     assert seen["settings"] == asdict(resolve_scheduler_settings(cfg, args))
     consumer = seen["consumer"]
     assert consumer.cfg is cfg

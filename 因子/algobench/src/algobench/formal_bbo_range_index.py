@@ -84,14 +84,14 @@ def _bound(node, first_group, last_group, maximum, maxima, logs):
 
 @_compile
 def _query_nodes(roots, lower, upper, left, right, first_group, last_group, maximum,
-        first_priority, order, groups, values, priority, kernels, bases, maxima, logs, penalty):
-    winners = np.full(len(roots), -1, dtype=np.int64)
-    scores = np.zeros(len(roots), dtype=np.float64)
-    ordinals = np.zeros(len(roots), dtype=np.int64)
+        first_priority, order, groups, values, priority, kernels, bases, maxima, logs, penalty, rows):
+    winners = np.full(len(rows), -1, dtype=np.int64)
+    scores = np.zeros(len(rows), dtype=np.float64)
+    ordinals = np.zeros(len(rows), dtype=np.int64)
     stack = np.empty(64, dtype=np.int64)
     visits = evaluated = 0
-    for row in range(len(roots)):
-        node = roots[row]
+    for row in range(len(rows)):
+        node = roots[rows[row]]
         if node < 0:
             continue
         stack[0] = node
@@ -134,6 +134,27 @@ def _query_nodes(roots, lower, upper, left, right, first_group, last_group, maxi
     return winners, scores, ordinals, visits, evaluated
 
 
+@_compile
+def _active_rows(kernels, bin_offsets, bin_rows, row_count, bin_width):
+    present = np.zeros(row_count, dtype=np.bool_)
+    rows = np.empty(row_count, dtype=np.int64)
+    count = 0
+    for bucket in range(len(bin_offsets) - 1):
+        active = False
+        for group in range(bucket * bin_width, min((bucket + 1) * bin_width, len(kernels))):
+            if kernels[group] > 0.0:
+                active = True
+                break
+        if active:
+            for pos in range(bin_offsets[bucket], bin_offsets[bucket + 1]):
+                row = bin_rows[pos]
+                if not present[row]:
+                    present[row] = True
+                    rows[count] = row
+                    count += 1
+    return rows[:count]
+
+
 @dataclass(frozen=True)
 class BboRangeIndex:
     values: np.ndarray
@@ -144,6 +165,10 @@ class BboRangeIndex:
     nodes: tuple
     logs: np.ndarray
     group_order: np.ndarray
+    group_codes: np.ndarray
+    bin_offsets: np.ndarray
+    bin_rows: np.ndarray
+    bin_width: int = 16
 
     @classmethod
     def build(cls, values, offsets, sources, row_codes, priority, *, group_order=None):
@@ -159,12 +184,29 @@ class BboRangeIndex:
         logs = np.zeros(len(offsets), dtype=np.int64)
         for length in range(2, len(logs)):
             logs[length] = logs[length // 2] + 1
-        return cls(values, sources, groups, priority, order, nodes, logs, group_order)
+        bins = groups // 16
+        distinct = np.ones(len(order), dtype=bool)
+        distinct[1:] = (bins[order[1:]] != bins[order[:-1]]) | (row_codes[order[1:]] != row_codes[order[:-1]])
+        selected = order[distinct]
+        selected = selected[np.argsort(bins[selected], kind="stable")]
+        bin_offsets = np.r_[0, np.cumsum(np.bincount(bins[selected], minlength=(len(group_order) + 15) // 16))].astype(np.int64)
+        return cls(values, sources, groups, priority, order, nodes, logs, group_order,
+            group_codes, bin_offsets, row_codes[selected])
 
-    def query(self, kernels, bases, penalty, *, maxima=None):
+    def query_row_upper_bound(self, groups, events):
+        """Count only row roots in active action bins, allowing duplicates as an upper bound."""
+        bins = self.group_codes[groups] // self.bin_width
+        order = np.lexsort((bins, events))
+        distinct = np.ones(len(order), dtype=bool)
+        distinct[1:] = (events[order[1:]] != events[order[:-1]]) | (bins[order[1:]] != bins[order[:-1]])
+        return int(np.diff(self.bin_offsets)[bins[order[distinct]]].sum())
+
+    def query(self, kernels, bases, penalty, *, maxima=None, compact=False):
         kernels, bases = kernels[self.group_order], bases[self.group_order]
+        rows = (_active_rows(kernels, self.bin_offsets, self.bin_rows, len(self.nodes[0]), self.bin_width)
+            if compact else np.arange(len(self.nodes[0]), dtype=np.int64))
         if maxima is None:
             maxima = np.empty((int(self.logs[-1]) + 1, len(kernels)), dtype=np.float64)
         _kernel_range_maxima(kernels, maxima)
         return _query_nodes(*self.nodes, self.order, self.groups, self.values, self.priority,
-            kernels, bases, maxima, self.logs, penalty)
+            kernels, bases, maxima, self.logs, penalty, rows)

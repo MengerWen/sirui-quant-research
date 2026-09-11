@@ -156,6 +156,7 @@ def run(args):
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(),
         "config_sha256": hashlib.sha256(args.config.read_bytes()).hexdigest(),
         "resolved_base_config": effective["base_config"],
+        "scheduler_settings": effective["scheduler_settings"],
         "window_config": effective["window_config"],
         "l1_manifest": effective["l1_manifest"],
         "python_runtime": effective["python_runtime"],
@@ -179,6 +180,7 @@ def run(args):
             "compute_queue_depth", "parser_threads", "materialized_day_limit",
             "compute_memory_budget_gib", "compute_memory_bytes_per_input_row")},
             "publication_workers": effective["scheduler_settings"]["derived_publication_workers"],
+            "streaming_dispatch_after_extraction": getattr(args, "streaming_dispatch_after_extraction", False),
             "release_worker_memory": getattr(args, "release_worker_memory", False),
             "worker_reclaim_threshold_mib": getattr(args, "worker_reclaim_threshold_mib", 0)},
         "f40_reuse_roots": [str(p.resolve()) for p in args.f40_reuse_root],
@@ -255,6 +257,8 @@ def main(argv=None):
     parser.add_argument("--compute-queue-depth", type=positive_int, default=4)
     parser.add_argument("--parser-threads", type=positive_int, default=2)
     parser.add_argument("--materialized-day-limit", type=positive_int, default=1)
+    parser.add_argument("--streaming-dispatch-after-extraction", action="store_true",
+        help="Prioritize stocks by complete input row counts after the three projected streams finish")
     parser.add_argument("--publication-workers", type=positive_int,
         help="Daily bucket publication threads, bounded by the CPU quota; default min(4, compute workers)")
     parser.add_argument("--object-publication-prefix", help="Verified company mc alias/bucket mapped to the mounted result filesystem")

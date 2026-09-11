@@ -1,0 +1,43 @@
+{
+  "scope": "200000 synthetic event rows; exact frame/null/value identities; not business gate",
+  "rows": [
+    {
+      "pattern": "sorted",
+      "implementation": "reference",
+      "median_seconds": 0.12825159999920288,
+      "values_sha256": "3799fb928b54c06a17422e1ecfbe7abb69a7f551bea039458dfeec55a3d4c2f9",
+      "null_mask_sha256": "e5b2c238a3c7bf436c3e4eb211aaf0d79058a32c78e0bc0ad560d79d32eb948b"
+    },
+    {
+      "pattern": "sorted",
+      "implementation": "optimized",
+      "median_seconds": 0.048405100002128165,
+      "values_sha256": "3799fb928b54c06a17422e1ecfbe7abb69a7f551bea039458dfeec55a3d4c2f9",
+      "null_mask_sha256": "e5b2c238a3c7bf436c3e4eb211aaf0d79058a32c78e0bc0ad560d79d32eb948b"
+    },
+    {
+      "pattern": "shuffled",
+      "implementation": "reference",
+      "median_seconds": 0.19515769999998156,
+      "values_sha256": "3799fb928b54c06a17422e1ecfbe7abb69a7f551bea039458dfeec55a3d4c2f9",
+      "null_mask_sha256": "e5b2c238a3c7bf436c3e4eb211aaf0d79058a32c78e0bc0ad560d79d32eb948b"
+    },
+    {
+      "pattern": "shuffled",
+      "implementation": "optimized",
+      "median_seconds": 0.12442700000246987,
+      "values_sha256": "3799fb928b54c06a17422e1ecfbe7abb69a7f551bea039458dfeec55a3d4c2f9",
+      "null_mask_sha256": "e5b2c238a3c7bf436c3e4eb211aaf0d79058a32c78e0bc0ad560d79d32eb948b"
+    },
+    {
+      "pattern": "vendor_join",
+      "implementation": "reference",
+      "median_seconds": 0.5199377999961143
+    },
+    {
+      "pattern": "vendor_join",
+      "implementation": "optimized",
+      "median_seconds": 0.02069620000111172
+    }
+  ]
+}

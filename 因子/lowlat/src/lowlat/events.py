@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Literal
 
+import numpy as np
 import pandas as pd
 
 from .paths import ensure_snapshot_on_path
@@ -64,21 +65,39 @@ def standardize_events(
     if missing:
         raise ValueError(f"events missing required columns: {sorted(missing)}")
     out["etype"] = out["etype"].astype(str)
-    out["code"] = out["code"].map(normalize_code)
-    out["side"] = out["side"].fillna("").astype(str).str.upper()
-    out["ord_type"] = out["ord_type"].fillna("").astype(str).str.upper().str[:1]
+    out["code"] = _normalize_string_dictionary(out["code"], lambda values: values.map(normalize_code))
+    out["side"] = _normalize_string_dictionary(out["side"], lambda values: values.fillna("").astype(str).str.upper())
+    out["ord_type"] = _normalize_string_dictionary(out["ord_type"], lambda values: values.fillna("").astype(str).str.upper().str[:1])
     if passthrough_vendor_side:
         _normalize_vendor_side_columns(out)
     else:
         out = out.drop(columns=list(VENDOR_SIDE_COLUMNS), errors="ignore")
     for col in ["channel_no", "seq", "qty", "price_tick", "order_id", "bid_id", "ask_id"]:
-        out[col] = pd.to_numeric(out[col], errors="coerce").fillna(0).astype("int64")
-    out["ts"] = pd.to_datetime(out["ts"])
+        if out[col].dtype != np.dtype("int64"):
+            out[col] = pd.to_numeric(out[col], errors="coerce").fillna(0).astype("int64")
+    if not pd.api.types.is_datetime64_any_dtype(out["ts"].dtype):
+        out["ts"] = pd.to_datetime(out["ts"])
     if "phase" not in out.columns:
         out["phase"] = classify_phase(out["ts"])
-    out = out.sort_values(["channel_no", "seq"], kind="mergesort").reset_index(drop=True)
+    channel = out["channel_no"].to_numpy(copy=False)
+    sequence = out["seq"].to_numpy(copy=False)
+    ordered = np.all((channel[1:] > channel[:-1])
+        | ((channel[1:] == channel[:-1]) & (sequence[1:] >= sequence[:-1])))
+    if not ordered:
+        out = out.sort_values(["channel_no", "seq"], kind="mergesort")
+    out = out.reset_index(drop=True)
     out["event_pos"] = range(len(out))
     return out
+
+
+def _normalize_string_dictionary(series: pd.Series, normalize) -> pd.Series:
+    # Only native strings are eligible: object keys such as 1/True or distinct
+    # missing sentinels must keep their original per-value conversion rules.
+    if len(series) < 1024 or not isinstance(series.dtype, pd.StringDtype) or series.hasnans:
+        return normalize(series)
+    codes, unique = pd.factorize(series, sort=False)
+    dictionary = normalize(pd.Series(unique, name=series.name))
+    return pd.Series(dictionary.array.take(codes), index=series.index, name=series.name)
 
 
 def classify_phase(ts: pd.Series) -> pd.Series:
@@ -217,29 +236,29 @@ def _vendor_side_for_events(
     if missing:
         raise ValueError(f"{event_kind} rows missing vendor-side keys: {missing}")
 
-    lookup: dict[tuple[str, int, int], object] = {}
-    for row in source.loc[:, ["code", "channel_no", "seq", "side"]].itertuples(
-        index=False
-    ):
-        key = (
-            normalize_code(_decode_scalar(row.code)),
-            int(row.channel_no),
-            int(row.seq),
-        )
-        if key in lookup:
-            raise ValueError(f"duplicate {event_kind} vendor-side key: {key}")
-        lookup[key] = row.side
-
-    values: list[object] = []
-    for row in events.loc[:, ["evtype", "code", "channel_no", "seq"]].itertuples(
-        index=False
-    ):
-        if str(row.evtype) != event_kind:
-            values.append(pd.NA)
-            continue
-        key = (normalize_code(str(row.code)), int(row.channel_no), int(row.seq))
-        values.append(lookup.get(key, pd.NA))
+    source_codes = _normalize_string_dictionary(source["code"],
+        lambda values: values.map(lambda value: normalize_code(_decode_scalar(value))))
+    lookup = pd.MultiIndex.from_arrays([source_codes,
+        _integer_key_values(source["channel_no"]), _integer_key_values(source["seq"])])
+    duplicate = lookup.duplicated()
+    if duplicate.any():
+        key = lookup[np.flatnonzero(duplicate)[0]]
+        raise ValueError(f"duplicate {event_kind} vendor-side key: {key}")
+    selected = np.flatnonzero(events["evtype"].astype(str).eq(event_kind).to_numpy())
+    event_codes = _normalize_string_dictionary(events["code"].iloc[selected],
+        lambda values: values.map(lambda value: normalize_code(str(value))))
+    keys = pd.MultiIndex.from_arrays([event_codes,
+        _integer_key_values(events["channel_no"].iloc[selected]),
+        _integer_key_values(events["seq"].iloc[selected])])
+    locations = lookup.get_indexer(keys)
+    values = np.full(len(events), pd.NA, dtype=object)
+    present = locations >= 0
+    values[selected[present]] = source["side"].to_numpy(dtype=object, copy=False)[locations[present]]
     return pd.Series(values, index=events.index, dtype="object")
+
+
+def _integer_key_values(series: pd.Series) -> pd.Series:
+    return series if series.dtype == np.dtype("int64") else series.map(int)
 
 
 def _normalize_vendor_side_value(value: object) -> object:

@@ -315,7 +315,8 @@ def test_single_day_stream_overlaps_query_drain_and_compute() -> None:
     assert result.compute_payloads_in_flight == 0
 
 
-def test_single_day_stream_prioritizes_heavy_items_within_lookahead() -> None:
+@pytest.mark.parametrize("lookahead,after_extraction", [(3, False), (1, True)])
+def test_single_day_stream_prioritizes_heavy_items_within_lookahead(lookahead, after_extraction) -> None:
     calls: list[str] = []
 
     def frame(code: str, rows: int) -> pd.DataFrame:
@@ -342,7 +343,8 @@ def test_single_day_stream_prioritizes_heavy_items_within_lookahead() -> None:
         compute_workers=1,
         compute_queue_depth=1,
         parser_threads_per_stream=1,
-        streaming_priority_lookahead=3,
+        streaming_priority_lookahead=lookahead,
+        streaming_dispatch_after_extraction=after_extraction,
     )
     scheduler = DailyScheduler(
         settings,

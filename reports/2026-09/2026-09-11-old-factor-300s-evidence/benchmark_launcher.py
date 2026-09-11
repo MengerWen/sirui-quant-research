@@ -105,6 +105,8 @@ def run(args):
         '--release-worker-memory', '--worker-reclaim-threshold-mib', str(args.reclaim_threshold_mib)]
     if args.candidate_spool:
         command += ['--f40-candidate-spool']
+    if args.streaming_dispatch_after_extraction:
+        command += ['--streaming-dispatch-after-extraction']
     if args.profile_stock:
         command += ['--profile-stock', args.profile_stock]
     if args.diagnostic_stock:
@@ -153,6 +155,7 @@ if __name__ == '__main__':
     parser.add_argument('--diagnostic-stock')
     parser.add_argument('--direct-object-publication', action='store_true')
     parser.add_argument('--compress-day-manifests', action='store_true')
+    parser.add_argument('--streaming-dispatch-after-extraction', action='store_true')
     parser.add_argument('--memory-budget', type=int, default=64)
     parser.add_argument('--row-bytes', type=int, default=50000)
     parser.add_argument('--extract-workers', type=int, default=8)

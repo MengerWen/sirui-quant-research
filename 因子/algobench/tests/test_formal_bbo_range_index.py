@@ -39,6 +39,11 @@ def test_indexed_winners_equal_complete_float64_candidate_comparison(seed, penal
             assert winners[row] == amplitude
             assert scores[row].view(np.uint64) == np.float64(-key[0]).view(np.uint64)
             assert ordinals[row] == key[2]
+        compact, compact_scores, compact_ordinals, _, _ = index.query(kernels, bases, penalty, compact=True)
+        observed = {int(row_codes[winner]): (int(winner), score.view(np.uint64), int(ordinal))
+            for winner, score, ordinal in zip(compact, compact_scores, compact_ordinals) if winner >= 0}
+        assert observed == {row: (int(winners[row]), scores[row].view(np.uint64), int(ordinals[row]))
+            for row in expected}
 
 
 def test_monotone_product_bound_reduces_visits_without_changing_any_graph_winner():
@@ -71,3 +76,20 @@ def test_range_index_admission_uses_actual_event_kernels_and_action_priority():
     assert not _ranges_have_monotone_kernels(starts, stops, events, kernels, groups, priority)
     stops[1] = 0
     assert _ranges_have_monotone_kernels(starts, stops, events, kernels, groups, priority)
+
+
+def test_active_action_bins_visit_only_rows_that_can_have_eligible_sources():
+    groups = np.repeat(np.arange(256, dtype=np.int64), 32)
+    rows = (groups // 16) * 32 + np.tile(np.arange(32, dtype=np.int64), 256)
+    offsets = np.arange(257, dtype=np.int64) * 32
+    values = np.ones(len(rows))
+    index = BboRangeIndex.build(values, offsets, np.arange(len(rows), dtype=np.int64), rows,
+        np.arange(256, dtype=np.int64))
+    kernels = np.zeros(256)
+    kernels[64:80] = 1.
+    compact, scores, _, visits, _ = index.query(kernels, offsets[:-1], 0., compact=True)
+    assert len(compact) == 32
+    assert np.array_equal(rows[compact], np.arange(128, 160))
+    assert np.all(scores == 1.)
+    assert visits < 128
+    assert index.query_row_upper_bound(np.arange(64, 80), np.zeros(16, dtype=np.int64)) == 32

@@ -20,12 +20,16 @@ reference = types.ModuleType("algobench._indexed_probe_reference")
 sys.modules[reference.__name__] = reference
 exec(compile(source.replace("cache=True", "cache=False"), "<reference>", "exec"), reference.__dict__)
 rows = []
-for pattern in ("constant", "monotone", "random"):
+for pattern in ("constant", "monotone", "random", "sparse_windows"):
     rng = np.random.default_rng(20260912)
     group_count, new_count, event_count = 1024, 256, 128
+    if pattern == "sparse_windows":
+        group_count, event_count = 4096, 1024
     size = group_count * new_count
     groups0 = np.repeat(np.arange(group_count, dtype=np.int64), new_count)
     new = np.tile(np.arange(new_count, dtype=np.int64), group_count)
+    if pattern == "sparse_windows":
+        new += (groups0 // 256) * new_count
     amplitude = rng.uniform(.1, 1., size)
     sources = np.lexsort((amplitude, groups0))
     values = amplitude[sources]
@@ -36,7 +40,8 @@ for pattern in ("constant", "monotone", "random"):
         new_ts=new+10**18+10**9, new_seq=new+group_count*10)
     groups = np.repeat(np.arange(group_count, dtype=np.int64), event_count)
     events = np.tile(np.arange(event_count, dtype=np.int64), group_count)
-    kernels = (np.ones(len(groups)) if pattern == "constant" else
+    kernels = (np.exp(-(groups % 256)*.0003) * (groups // 256 == events % 16)
+        if pattern == "sparse_windows" else np.ones(len(groups)) if pattern == "constant" else
         np.exp(-(groups + events % 10)*.003) if pattern == "monotone" else
         rng.uniform(.1, 1., len(groups)))
     _, _, starts, stops = current._product_ranges(values, group_offsets, groups, kernels, .01)
