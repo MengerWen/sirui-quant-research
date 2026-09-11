@@ -691,6 +691,25 @@ def _ragged_window_pairs(
         yield episode_positions, order_positions
 
 
+def _f40_eligible_pairs_impl(episode_positions, order_positions, sequence, price, quantity,
+        order_id, end_sequence, episode_price, consumed_quantity, raw_units_per_tick,
+        event_limit, price_limit):
+    keep = np.empty(len(episode_positions), dtype=np.bool_)
+    for position in range(len(keep)):
+        episode, order = episode_positions[position], order_positions[position]
+        gap = sequence[order] - float(end_sequence[episode])
+        keep[position] = (np.isfinite(gap) and gap > 0 and gap <= event_limit
+            and np.isfinite(price[order]) and np.isfinite(quantity[order])
+            and np.isfinite(order_id[order]) and np.isfinite(episode_price[episode])
+            and np.isfinite(consumed_quantity[episode]) and consumed_quantity[episode] > 0
+            and abs(price[order] - episode_price[episode]) / raw_units_per_tick <= price_limit)
+    return keep
+
+
+_f40_eligible_pairs = (njit(cache=True, nogil=True)(_f40_eligible_pairs_impl)
+    if njit is not None else _f40_eligible_pairs_impl)
+
+
 def build_f40_candidates(
     episodes: pd.DataFrame,
     lifecycle: pd.DataFrame,
@@ -810,50 +829,25 @@ def build_f40_candidates(
             anchors["event"][output_positions] = side_index["sequence"][found] - episode_end_seq[existing]
             anchors["price"][output_positions] = np.abs(side_index["price"][found] - episode_price[existing]) / raw_units_per_tick
         for episode_positions, order_positions in _ragged_window_pairs(starts, stops):
+            keep = _f40_eligible_pairs(episode_positions, order_positions, side_index["sequence"],
+                side_index["price"], side_index["quantity"], side_index["order_id"], episode_end_seq,
+                episode_price, consumed_qty, float(raw_units_per_tick), float(parameters.f40_search_event_gap),
+                float(parameters.f40_price_upper_ticks))
+            if not np.any(keep):
+                continue
+            episode_positions = episode_positions[keep]
+            order_positions = order_positions[keep]
             submit_sequence = side_index["sequence"][order_positions]
             submit_price = side_index["price"][order_positions]
             submit_qty = side_index["quantity"][order_positions]
             replacement_order_id = side_index["order_id"][order_positions]
             event_gap = submit_sequence - episode_end_seq[episode_positions]
-            valid = (
-                np.isfinite(event_gap)
-                & (event_gap > 0.0)
-                & np.isfinite(submit_price)
-                & np.isfinite(submit_qty)
-                & np.isfinite(replacement_order_id)
-                & np.isfinite(episode_price[episode_positions])
-                & np.isfinite(consumed_qty[episode_positions])
-                & (consumed_qty[episode_positions] > 0.0)
-            )
-            if not np.any(valid):
-                continue
-            episode_positions = episode_positions[valid]
-            order_positions = order_positions[valid]
-            submit_sequence = submit_sequence[valid]
-            submit_price = submit_price[valid]
-            submit_qty = submit_qty[valid]
-            replacement_order_id = replacement_order_id[valid]
-            event_gap = event_gap[valid]
             wall_nanoseconds = (
                 order_timestamp_ns[order_positions]
                 - end_timestamp_ns[episode_positions]
             )
             wall = wall_nanoseconds / 1e9
             price_gap = np.abs(submit_price - episode_price[episode_positions]) / raw_units_per_tick
-            keep = (
-                (event_gap <= parameters.f40_search_event_gap)
-                & (price_gap <= parameters.f40_price_upper_ticks)
-            )
-            if not np.any(keep):
-                continue
-            episode_positions = episode_positions[keep]
-            order_positions = order_positions[keep]
-            submit_sequence = submit_sequence[keep]
-            submit_qty = submit_qty[keep]
-            replacement_order_id = replacement_order_id[keep]
-            wall = wall[keep]
-            event_gap = event_gap[keep]
-            price_gap = price_gap[keep]
             weight = np.exp(
                 (
                     -0.5 * (wall / parameters.theta_wall_seconds) ** parameters.p

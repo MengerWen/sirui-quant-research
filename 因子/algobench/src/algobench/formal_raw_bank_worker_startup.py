@@ -15,6 +15,7 @@ from .formal_bbo_matching import (
 )
 from .formal_response_audit import _any_triggered
 from .formal_sparse_assignment import _rectangular_assignment
+from .formal_structural_calibration import _f40_eligible_pairs
 from .formal_f40_streaming import (
     candidate_margin_arrays, _top_two_edges, _count_edges, _roots, _fill_edges, _objective_data,
 )
@@ -27,6 +28,8 @@ exponential_array_exact(np.zeros(1, dtype=np.float64))
 integer = np.zeros(1, dtype=np.int64)
 boolean = np.zeros(1, dtype=np.bool_)
 floating = np.zeros(1, dtype=np.float64)
+_f40_eligible_pairs(integer, integer, floating, floating, floating, floating,
+    integer, floating, floating, 1., 1., 1.)
 accumulator = BboEdgeAccumulator()
 edge_keys = np.zeros(17, dtype=np.int64)
 accumulator.append(edge_keys, edge_keys, edge_keys, np.ones(17), edge_keys, edge_keys, edge_keys, edge_keys, edge_keys)

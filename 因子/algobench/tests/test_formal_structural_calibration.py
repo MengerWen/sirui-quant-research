@@ -287,6 +287,37 @@ def test_f40_canonical_event_projection_matches_full_lifecycle() -> None:
     np.testing.assert_array_equal(actual[2], expected[2])
 
 
+def test_f40_candidate_eligibility_matches_vectorized_contract():
+    from algobench.formal_structural_calibration import _f40_eligible_pairs
+    rng = np.random.default_rng(83117)
+    size = 2000
+    sequence = rng.integers(0, 10000, size).astype(float)
+    price = rng.normal(100, 20, size)
+    qty = rng.uniform(1, 1000, size)
+    ids = np.arange(size, dtype=float)
+    end_seq = rng.integers(0, 10000, size)
+    episode_price = rng.normal(100, 20, size)
+    consumed = rng.uniform(-10, 1000, size)
+    sequence[:7] = [np.nan, np.inf, -np.inf, 0, 1, 2**53, 2**63]
+    price[:6] = [np.nan, np.inf, -np.inf, 0, -0., np.nextafter(100., np.inf)]
+    qty[:3] = [np.nan, np.inf, -np.inf]
+    ids[:3] = [np.nan, np.inf, -np.inf]
+    consumed[3:7] = [np.nan, np.inf, 0, -1]
+    ep = np.r_[np.arange(size), rng.integers(0, size, 10000)]
+    op = np.r_[np.arange(size), rng.integers(0, size, 10000)]
+    for unit, event_limit, price_limit in ((1., 100., 2.), (.01, 10000., 500.), (2., 0., 0.)):
+        with np.errstate(invalid="ignore", over="ignore"):
+            gap = sequence[op] - end_seq[ep]
+            distance = np.abs(price[op] - episode_price[ep]) / unit
+            expected = (np.isfinite(gap) & (gap > 0) & np.isfinite(price[op])
+                & np.isfinite(qty[op]) & np.isfinite(ids[op]) & np.isfinite(episode_price[ep])
+                & np.isfinite(consumed[ep]) & (consumed[ep] > 0)
+                & (gap <= event_limit) & (distance <= price_limit))
+        actual = _f40_eligible_pairs(ep, op, sequence, price, qty, ids, end_seq,
+            episode_price, consumed, unit, event_limit, price_limit)
+        np.testing.assert_array_equal(actual, expected)
+
+
 def test_ragged_window_pairs_preserve_each_bounded_interval() -> None:
     batches = list(
         _ragged_window_pairs(
