@@ -248,9 +248,8 @@ _flush_event_edges = njit(cache=True, inline="always")(_flush_event_edges_impl) 
 def _accumulate_event_ranges_impl(slots, data, scores, count, starts, stops, events, kernels,
         values, sources, positions, buy, new_id, action_ts, action_seq, old_id, new_ts, new_seq,
         new_codes, order, offsets, local, local_scores, ordinals, touched, present,
-        candidate, amplitude, limit, source_offset):
-    consumed = used = 0
-    current_event = -1
+        candidate, amplitude, limit, source_offset, current_event, used):
+    consumed = 0
     while candidate < len(order) and consumed < limit:
         original_candidate = order[candidate]
         if amplitude >= stops[original_candidate]:
@@ -284,9 +283,7 @@ def _accumulate_event_ranges_impl(slots, data, scores, count, starts, stops, eve
             ordinals[row] = source_offset + offsets[original_candidate] + amplitude - starts[original_candidate]
         consumed += 1
         amplitude += 1
-    count = _flush_event_edges(slots, data, scores, count, current_event, local, local_scores, ordinals,
-        touched, used, present, positions, buy, new_id, action_ts, action_seq, old_id, new_ts, new_seq)
-    return count, candidate, amplitude, consumed
+    return count, candidate, amplitude, consumed, current_event, used
 
 
 _accumulate_event_ranges = njit(cache=True, nogil=True)(_accumulate_event_ranges_impl) if njit else _accumulate_event_ranges_impl
@@ -366,16 +363,20 @@ class BboEdgeAccumulator:
             "positions", "buy", "new_id", "action_ts", "action_seq", "old_id", "new_ts", "new_seq"))
         candidate, amplitude = 0, int(starts[order[0]])
         total = remaining
+        current_event, used = -1, 0
         while remaining:
             limit = min(block_size, remaining)
-            self._reserve(limit)
-            self.count, candidate, amplitude, consumed = _accumulate_event_ranges(
+            # 当前事件的唯一边跨块保留；预留其全部待归并边及本块最大新增量。
+            self._reserve(limit + used)
+            self.count, candidate, amplitude, consumed, current_event, used = _accumulate_event_ranges(
                 self.slots, self.data, self.scores, self.count, starts, stops, events, kernels,
                 values, sources, *arrays, new_codes, order, offsets, local, local_scores, ordinals, touched, present,
-                candidate, amplitude, limit, self.source_count)
+                candidate, amplitude, limit, self.source_count, current_event, used)
             if consumed != limit:
                 raise RuntimeError("BBO event traversal did not cover its declared candidates")
             remaining -= consumed
+        self.count = _flush_event_edges(self.slots, self.data, self.scores, self.count, current_event,
+            local, local_scores, ordinals, touched, used, present, *arrays)
         self.source_count += total
 
     def frame(self, ts, seq):

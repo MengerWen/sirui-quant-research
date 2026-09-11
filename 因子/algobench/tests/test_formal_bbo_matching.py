@@ -513,3 +513,25 @@ def test_contiguous_order_ids_have_bounded_hash_probe_work_and_complete_keys():
         dtype=np.int64, count=n)
     displacement = (buckets - homes) & mask
     assert displacement.mean() < 2 and displacement.max() < 128
+
+
+def test_event_winners_span_candidate_blocks_before_global_insertion():
+    from algobench.formal_bbo_matching import BboEdgeAccumulator
+    class ObservedAccumulator(BboEdgeAccumulator):
+        def __init__(self):
+            super().__init__()
+            self.global_counts_at_reservation = []
+        def _reserve(self, count):
+            self.global_counts_at_reservation.append(self.count)
+            super()._reserve(count)
+    prepared = dict(positions=np.arange(4), buy=np.ones(4, dtype=bool), new_id=np.arange(4),
+        old_id=np.arange(4), action_ts=np.arange(4), action_seq=np.arange(4),
+        new_ts=np.arange(4), new_seq=np.arange(4))
+    accumulator = ObservedAccumulator()
+    accumulator.append_event_ranges(np.zeros(31, dtype=np.int64), np.full(31, 4, dtype=np.int64),
+        np.zeros(31, dtype=np.int64), np.ones(31), np.ones(4), np.arange(4), prepared,
+        block_size=1)
+    assert accumulator.source_count == 124 and accumulator.count == 4
+    assert accumulator.global_counts_at_reservation == [0] * 124
+    assert not accumulator._event_workspace[-1].any()
+    np.testing.assert_array_equal(accumulator.data[8, :4], np.arange(4))
