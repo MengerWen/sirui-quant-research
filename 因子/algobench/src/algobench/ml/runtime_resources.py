@@ -120,42 +120,11 @@ def runtime_memory_down_throttle(
     ):
         raise ContractError("resource calibration cannot drive memory adaptation")
 
-    unified = None
-    for line in proc_cgroup_path.read_text(encoding="ascii").splitlines():
-        fields = line.split(":", 2)
-        if len(fields) == 3 and fields[0] == "0" and fields[1] == "":
-            unified = fields[2]
-            break
-    if unified is None or not unified.startswith("/"):
-        raise ContractError("unified cgroup path is absent")
-
-    current = cgroup_root / unified.lstrip("/")
-    observations: list[dict[str, Any]] = []
-    while current == cgroup_root or cgroup_root in current.parents:
-        current_path = current / "memory.current"
-        if current_path.is_file():
-            observed_current = int(current_path.read_text(encoding="ascii").strip())
-            for kind in ("high", "max"):
-                limit_path = current / f"memory.{kind}"
-                if not limit_path.is_file():
-                    continue
-                raw_limit = limit_path.read_text(encoding="ascii").strip()
-                if raw_limit == "max":
-                    continue
-                limit = int(raw_limit)
-                observations.append({
-                    "cgroup_path": (
-                        "/" if current == cgroup_root else
-                        "/" + str(current.relative_to(cgroup_root)).replace("\\", "/")
-                    ),
-                    "limit_kind": f"memory.{kind}",
-                    "memory_current_bytes": observed_current,
-                    "memory_limit_bytes": limit,
-                    "headroom_bytes": max(0, limit - observed_current),
-                })
-        if current == cgroup_root:
-            break
-        current = current.parent
+    from ..runtime_resources import ancestor_memory_observations
+    try:
+        observations = ancestor_memory_observations(cgroup_root, proc_cgroup_path)
+    except ValueError as exc:
+        raise ContractError(str(exc)) from exc
 
     binding = min(
         observations,

@@ -8,6 +8,22 @@ from algobench.c33_day_state import REQUIRED_TABLES, commit_day, day_identity, r
 from algobench.new_factor_prescreen_history import DayShardValidationError, _sha256
 
 
+def test_relation_checkpoint_reuses_only_complete_identical_inputs(tmp_path):
+    import numpy as np
+    from algobench.c33_day_state import reusable_relation_block, commit_relation_block
+    identity = dict(schema='v2', config_hash='c', date='2026-04-01', input_hash='i', universe_hash='u', computation='T_qty')
+    arrays = (np.ones((2, 3, 5), dtype=np.int64), np.full((2, 3, 3), np.nan), np.ones((2, 3), dtype=bool))
+    assert reusable_relation_block(tmp_path, identity=identity, start=0, stop=2) is None
+    commit_relation_block(tmp_path, identity=identity, start=0, stop=2, arrays=arrays)
+    for a, b in zip(arrays, reusable_relation_block(tmp_path, identity=identity, start=0, stop=2)):
+        np.testing.assert_array_equal(a, b)
+    with pytest.raises(ValueError):
+        reusable_relation_block(tmp_path, identity=dict(identity, input_hash='other'), start=0, stop=2)
+    (tmp_path / '0-2.npz').write_bytes(b'corrupt')
+    with pytest.raises(ValueError):
+        reusable_relation_block(tmp_path, identity=identity, start=0, stop=2)
+
+
 @pytest.fixture
 def package(tmp_path):
     root = tmp_path / 'source'

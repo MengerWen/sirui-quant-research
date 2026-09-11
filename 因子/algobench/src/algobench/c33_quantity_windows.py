@@ -6,6 +6,54 @@ from numba import njit
 from .c33_recurrence import record_anchor_amounts
 
 
+@njit(cache=True, nogil=True)
+def _time_group_counts(times, sides, order, starts, delta, sign, degree, prior):
+    for g in range(len(starts) - 1):
+        begin, end = starts[g], starts[g + 1]
+        counts = np.zeros(2, dtype=np.int64)
+        left = begin
+        for p in range(begin, end):
+            i = order[p]
+            while left < p and times[order[left]] < times[i] - delta:
+                counts[int(sides[order[left]] == -1)] -= 1
+                left += 1
+            for d in range(2):
+                degree[i, d] += sign * counts[d]
+                prior[i, d] += sign * counts[d]
+            counts[int(sides[i] == -1)] += 1
+        counts[:] = 0
+        right = end - 1
+        for p in range(end - 1, begin - 1, -1):
+            i = order[p]
+            while right > p and times[order[right]] > times[i] + delta:
+                counts[int(sides[order[right]] == -1)] -= 1
+                right -= 1
+            for d in range(2):
+                degree[i, d] += sign * counts[d]
+            counts[int(sides[i] == -1)] += 1
+
+
+def count_group_layout(times, keys, eligible):
+    indices = np.flatnonzero(eligible)
+    order = indices[np.lexsort((indices, times[indices], keys[indices]))]
+    starts = np.r_[0, np.flatnonzero(np.diff(keys[order]) != 0) + 1, len(order)].astype(np.int64)
+    return order, starts
+
+
+def full_market_quantity_counts(times, stocks, quantities, sides, delta, *, layouts=None):
+    """Exact per-order degrees and later-endpoint counts, independent of pair density."""
+    if layouts is None:
+        _, qids = np.unique(quantities, return_inverse=True)
+        stock_count = int(np.max(stocks)) + 1 if len(stocks) else 0
+        layouts = [count_group_layout(times, key, sides != 0)
+                   for key in (qids, qids * max(1, stock_count) + stocks)]
+    degree = np.zeros((len(times), 2), dtype=np.int64)
+    prior = np.zeros_like(degree)
+    for sign, (order, starts) in zip((1, -1), layouts):
+        _time_group_counts(times, sides, order, starts, delta, sign, degree, prior)
+    return degree, prior
+
+
 def quantity_window_layout(times, stocks, quantities, sides, *, groups=None, time_unit_ns=1):
     from .cross_stock_prescreen import prepare_pair_groups
     groups = groups or prepare_pair_groups(quantities, stocks, times)

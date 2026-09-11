@@ -5,9 +5,10 @@ from __future__ import annotations
 import argparse
 from datetime import datetime, timezone
 import json
-import os
 from pathlib import Path
 import subprocess
+
+import psutil
 
 from run_c33_prescreen import revision, sha256, write_json
 
@@ -20,8 +21,18 @@ def validate_terminal(result, business, guard, manifest, scope_termination=None)
         raise ValueError('single-day correctness and performance must pass')
     if not all(business.get(key) is True for key in ('complete_business_run', 'correctness_passed')):
         raise ValueError('business correctness is unverified')
-    if not 0 < result['business_wall_seconds'] <= 30:
+    target = manifest.get('performance_target_seconds', 30)
+    if not isinstance(target, (int, float)) or target <= 0 or not 0 < result['business_wall_seconds'] <= target:
         raise ValueError('business timing is outside the performance contract')
+    if manifest.get('schema') == 'c33-full-market-summary-v2':
+        if target != 60 or manifest.get('scope') != 'full_market':
+            raise ValueError('v2 performance or scope contract differs')
+        if (business.get('relation_coverage_passed') is not True or result.get('resource_limits_passed') is not True
+                or result.get('timing_complete') is not True):
+            raise ValueError('v2 relation or resource verification missing')
+        requested = manifest.get('runtime_config', {}).get('cpu_limit')
+        if requested is None or guard.get('cpu_quota') != f'{int(requested * 100)}%':
+            raise ValueError('v2 child CPU quota differs from requested boundary')
     if not guard.get('end_ts') or guard.get('exit_code') != 0 or guard.get('killed_by_guard'):
         raise ValueError('guard did not finish successfully')
     if guard.get('memory_max') != '100G' or guard.get('lock_name') != 'heavy_task':
@@ -76,11 +87,7 @@ def seal(root):
     write_json(root / 'evidence/scope-termination.json', scope_termination)
     validate_terminal(result, business, guard, manifest, scope_termination)
     pid = int((root / 'launcher.pid').read_text().strip())
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        pass
-    else:
+    if psutil.pid_exists(pid):
         raise ValueError('launcher/guard PID still exists')
     if revision() != manifest['revision']:
         raise ValueError('server checkout differs from business revision')

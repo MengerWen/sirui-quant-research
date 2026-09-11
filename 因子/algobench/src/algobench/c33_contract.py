@@ -45,10 +45,104 @@ class C33Config:
         return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
+@dataclass(frozen=True)
+class C33SummaryConfig:
+    schema_version: str = 'c33-full-market-summary-v2'
+    modules: tuple[str, ...] = ('Q', 'T', 'L', 'A', 'W', 'R')
+    benchmark_date: str = '2026-04-01'
+    scope: str = 'full_market'
+    mode: str = 'actual_only'
+    interpretation: str = 'descriptive_only'
+    randomizations: int = 0
+    time_tolerances_ms: tuple[int, ...] = (20, 100, 1000)
+    scale_tolerances_bps: tuple[int, ...] = (500,)
+    state_lags_ms: tuple[int, ...] = (0,)
+    trade_windows_ms: tuple[int, ...] = (10000,)
+    volatility_windows_s: tuple[int, ...] = ()
+    relation_time_ms: int = 100
+    wave_ms: int = 1000
+    performance_target_seconds: float = 60.
+
+    def __post_init__(self):
+        for name, field in self.__dataclass_fields__.items():
+            if getattr(self, name) != field.default:
+                raise ValueError(f'C33 v2 frozen contract differs: {name}')
+
+    @property
+    def fingerprint(self):
+        return hashlib.sha256(json.dumps(asdict(self), sort_keys=True).encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class C33RuntimeConfig:
+    schema_version: str = 'c33-runtime-v2'
+    cpu_limit: float = 16.
+    query_threads: int = 3
+    replay_workers: int = 13
+    market_workers: int = 16
+    relation_workers: int = 16
+    wave_workers: int = 16
+    internal_threads: int = 1
+    relation_block_size: int = 4096
+    input_queue_stocks: int = 4
+    input_queue_bytes: int = 2147483648
+    publication_workers: int = 4
+    publication_pending_bytes: int = 1073741824
+    parquet_part_bytes: int = 67108864
+    row_group_size: int = 131072
+    admission_limit_bytes: int = 96636764160
+    worker_workspace_bytes: int = 536870912
+
+    def __post_init__(self):
+        import math
+        if self.schema_version != 'c33-runtime-v2' or self.internal_threads != 1:
+            raise ValueError('unsupported C33 runtime or internal thread mode')
+        if not math.isfinite(self.cpu_limit) or self.cpu_limit <= 0:
+            raise ValueError('positive finite CPU limit required')
+        for key in self.__dataclass_fields__:
+            if key not in ('schema_version', 'cpu_limit') and (type(getattr(self, key)) is not int or getattr(self, key) < 1):
+                raise ValueError(f'positive integer runtime field required: {key}')
+        capacity = max(1, int(self.cpu_limit))
+        # 单核或分数 quota 由 guard 统一限速，查询与一个回放进程交替使用 CPU。
+        input_demand = max(self.replay_workers, self.query_threads) if capacity == 1 else self.replay_workers + self.query_threads
+        if self.query_threads not in (1, 2, 3) or max(self.market_workers, self.relation_workers, self.wave_workers, input_demand) > capacity:
+            raise ValueError('stage CPU demand exceeds configured boundary')
+        if self.admission_limit_bytes > 90 * 1024**3:
+            raise ValueError('admission limit must retain at least 10 GiB inside guard')
+        if (2 * self.publication_pending_bytes + self.parquet_part_bytes + self.input_queue_bytes
+                + self.worker_workspace_bytes * max(self.relation_workers, self.wave_workers, self.replay_workers) >= self.admission_limit_bytes):
+            raise ValueError('runtime buffers exceed memory admission')
+
+    @property
+    def fingerprint(self):
+        return hashlib.sha256(json.dumps(asdict(self), sort_keys=True).encode()).hexdigest()
+
+
+def load_c33_runtime_config(path):
+    import yaml
+    from pathlib import Path
+    value = yaml.safe_load(Path(path).read_text(encoding='utf-8'))
+    if not isinstance(value, dict) or set(value) != set(C33RuntimeConfig.__dataclass_fields__):
+        raise ValueError('C33 runtime configuration fields differ')
+    return C33RuntimeConfig(**value)
+
+
 def load_c33_config(path):
     import yaml
     from pathlib import Path
     value = yaml.safe_load(Path(path).read_text(encoding='utf-8'))
+    if not isinstance(value, dict):
+        raise ValueError('C33 configuration must be a mapping')
+    if value.get('schema_version') == 'c33-full-market-summary-v2':
+        fields = C33SummaryConfig.__dataclass_fields__
+        if set(value) != set(fields):
+            raise ValueError('C33 v2 configuration fields differ')
+        for key, field in fields.items():
+            if isinstance(field.default, tuple):
+                value[key] = tuple(value[key])
+        return C33SummaryConfig(**value)
+    if value.get('schema_version') != 'c33-complete-prescreen-v1':
+        raise ValueError('unknown C33 schema version')
     keys = ('modules', 'time_tolerances_ms', 'scale_tolerances_bps', 'state_lags_ms',
             'trade_windows_ms', 'volatility_windows_s')
     config = C33Config(**{key: tuple(value[key]) for key in keys},

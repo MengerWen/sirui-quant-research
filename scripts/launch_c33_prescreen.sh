@@ -3,12 +3,15 @@ set -euo pipefail
 
 expected_revision=${1:?expected revision required}
 run_id=${2:?run id required}
+config=${3:?research config required}
+runtime_config=${4:?runtime config required}
 [[ "$expected_revision" =~ ^[0-9a-f]{40}$ ]]
 [[ "$run_id" =~ ^c33-[a-zA-Z0-9_-]+$ ]]
 cd /home/wangly/src/sirui-quant-research
 test "$(git rev-parse HEAD)" = "$expected_revision"
 test -z "$(git status --porcelain=v1)"
 source scripts/server-env.sh
+cpu_quota=$(python -c 'import sys; sys.path.insert(0,"因子/algobench/src"); from algobench.c33_contract import load_c33_config,load_c33_runtime_config; from algobench.runtime_resources import resource_snapshot; load_c33_config(sys.argv[1]); c=load_c33_runtime_config(sys.argv[2]); s=resource_snapshot(task_cpu_limit=c.cpu_limit); assert s["effective_cpu_cores"] >= c.cpu_limit; print(str(int(c.cpu_limit*100))+"%")' "$config" "$runtime_config")
 test "$SIRUI_VENV" = /home/wangly/hdd-store/.venvs/sirui
 test "$SIRUI_OUTPUT_ROOT" = /home/wangly/hdd-store/outputs/sirui
 test "$SIRUI_SCRATCH_ROOT" = /home/wangly/hdd-store/scratch/sirui
@@ -31,18 +34,17 @@ test "\$(git rev-parse HEAD)" = "$expected_revision"
 test -z "\$(git status --porcelain=v1)"
 set +e
 python scripts/run_guarded.py --name "$run_id" --memory-max 100G \\
+  --cpu-quota "$cpu_quota" \\
   --manifest-out "$root/guard_manifest.json" --log "$root/formal.log" \\
   --lock-name heavy_task --watchdog-timeout 300 --watchdog-check-interval 30 \\
   --watchdog-path "$hot/work/progress.json" --watchdog-cpu-progress \\
   -- python scripts/run_c33_prescreen.py --date 2026-04-01 \\
+  --config "$config" --runtime-config "$runtime_config" \\
   --expected-revision "$expected_revision" --output-root "$root" \\
   --scratch-root "$scratch" --hot-root "$hot" --workers 16
 guard_exit=\$?
 set -e
 python scripts/reconcile_c33_failure.py --run-root "$root" --hot-root "$hot"
-if (( guard_exit != 0 )); then
-  python scripts/cleanup_c33_failed_run.py --run-root "$root"
-fi
 exit \$guard_exit
 EOF
 nohup bash "$root/launcher.sh" > "$root/launcher.log" 2>&1 < /dev/null &

@@ -9,7 +9,8 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import os
-from queue import Queue
+from queue import Queue, Full
+from threading import Event
 from pathlib import Path
 import subprocess
 import sys
@@ -35,7 +36,7 @@ def prescreen_worker_ready():
     return len(_compiled_replay.signatures)
 
 
-def build_stock(raw_frames, day, window_spec, verify_reference=False):
+def build_stock(raw_frames, day, window_spec, verify_reference=False, config=None):
     import numpy as np
     import pandas as pd
     from algobench.c33_contract import validate_orders
@@ -45,6 +46,8 @@ def build_stock(raw_frames, day, window_spec, verify_reference=False):
     from algobench.prescreen_inputs import _canonical_prescreen_channel_block
     from snapshot.events import build_event_stream
     started, cpu = time.monotonic(), time.thread_time()
+    summary = config is not None and config.schema_version == 'c33-full-market-summary-v2'
+    checkpoint_width = 10 if summary else 8
     normalized_inputs = []
     invalid_events, first_invalid, first_invalid_time = 0, {}, {}
     for raw in raw_frames:
@@ -99,12 +102,13 @@ def build_stock(raw_frames, day, window_spec, verify_reference=False):
         frame, q = validate_orders(frame)
         quality['invalid_qty'] += q['invalid_qty']
         replay = build_event_prestate_with_depth_accelerated(windows, top_n=5,
-            event_prestate_columns=(), emitted_event_legs=(), include_future=False, checkpoint_top_n=5)
+            event_prestate_columns=(), emitted_event_legs=(), include_future=False, checkpoint_top_n=5,
+            checkpoint_level_counts=summary)
         if replay is None:
             # A channel without a usable order/price cannot establish a book.
             if not len(frame) or not channel.loc[channel.evtype.eq('order'), 'price_i'].gt(0).any():
                 checkpoints = CompactDepthCheckpoints(channel.ts.to_numpy(dtype='datetime64[ns]').astype(np.int64),
-                    channel.seq.to_numpy(np.int64), np.full((len(channel), 8), -1, dtype=np.int64))
+                    channel.seq.to_numpy(np.int64), np.full((len(channel), checkpoint_width), -1, dtype=np.int64))
                 replay = (None, checkpoints)
             else:
                 raise ValueError('input does not satisfy the verified shared replay contract')
@@ -133,13 +137,17 @@ def build_stock(raw_frames, day, window_spec, verify_reference=False):
                 checkpoints = CompactDepthCheckpoints(
                     np.insert(checkpoints.ts_ns, position, first_invalid_time[channel_key]),
                     np.insert(checkpoints.seq, position, invalid_key),
-                    np.insert(checkpoints.values, position, np.full(8, -1, dtype=np.int64), axis=0))
+                    np.insert(checkpoints.values, position, np.full(checkpoint_width, -1, dtype=np.int64), axis=0))
         state, frequency = attach_c33_state(frame, checkpoints,
-            block.frame.loc[block.frame.etype.eq('trade')], day=day)
+            block.frame.loc[block.frame.etype.eq('trade')], day=day, config=config)
         frequency['code'] = str(channel.code.iloc[0])
         required = ['date', 'code', 'channel_no', 'order_id', 'seq', 'ts', 'qty', 'side',
                     'spread_0ms', 'depth_0ms', 'volume_1000ms', 'volume_10000ms']
         required += [name for name in state if name.startswith(('q_volume_', 'q_depth_', 'amount_', 'rv_', 'history_'))]
+        if summary:
+            required = ['date', 'code', 'channel_no', 'order_id', 'seq', 'ts', 'qty', 'side',
+                        'spread_bps', 'q_opposite_depth5', 'q_volume_10s', 'amount_limit', 'amount_mid',
+                        'volume_10000ms', 'history_10000ms', 'depth_invalid_reason', 'volume_invalid_reason']
         parts.append(state.loc[:, required])
         grids.append(frequency)
     result = pd.concat(parts, ignore_index=True)
@@ -221,8 +229,23 @@ def business(args):
     from algobench.c33_table_sink import C33TableSink
     from algobench.prescreen_inputs import _load_day_universe, build_prescreen_query_plan
     from snapshot.query_plan import iter_raw_day_by_code
-    config_path = REPO / '因子/algobench/configs/c33_cross_stock_prescreen_v1.yaml'
+    config_path = args.config.resolve()
     config = load_c33_config(config_path)
+    summary = config.schema_version == 'c33-full-market-summary-v2'
+    runtime = None
+    if summary:
+        from algobench.c33_contract import load_c33_runtime_config
+        from algobench.runtime_resources import resource_snapshot, StageAdmission, GIB
+        runtime = load_c33_runtime_config(args.runtime_config)
+        snapshot_reader = partial(resource_snapshot, task_cpu_limit=runtime.cpu_limit)
+        resources = snapshot_reader()
+        if resources['effective_cpu_cores'] < runtime.cpu_limit:
+            raise ValueError('requested runtime exceeds verified effective CPU boundary')
+        args.workers = runtime.replay_workers
+        admission = StageAdmission(snapshot_reader, task_limit_bytes=runtime.admission_limit_bytes,
+            reserve_bytes=8 * GIB, per_worker_bytes=runtime.worker_workspace_bytes,
+            fixed_bytes=2 * runtime.publication_pending_bytes + runtime.parquet_part_bytes + runtime.input_queue_bytes)
+        args.workers = admission(args.workers)
     if args.date != config.benchmark_date:
         raise ValueError('benchmark date must remain 2026-04-01; history requires reviewed authorization')
     if revision() != args.expected_revision:
@@ -266,54 +289,84 @@ def business(args):
                     parquet_part_bytes=256 * 1024**2, flush_relation_tables_between_coordinates=True,
                     compilation_overlap='single-threaded forkserver compiles replay while parent streams inputs inside business timing')
     write_json(root / 'run_manifest.json', manifest)
+    if summary:
+        from algobench.c33_prepared import RelationUniverse
+        universe_hash = RelationUniverse(tuple(codes)).fingerprint
+        manifest.update(scope=config.scope, universe_hash=universe_hash, runtime_config=asdict(runtime),
+                        runtime_config_hash=runtime.fingerprint, performance_target_seconds=config.performance_target_seconds,
+                        resource_snapshot=resources, actual_replay_workers=args.workers)
+        write_json(root / 'run_manifest.json', manifest)
+        write_json(root / 'performance/resource-start.json', resources)
     stage('accepted_universe', started, len(codes))
-    plan = build_prescreen_query_plan(day=args.date, codes=codes, table_parallelism=3,
+    plan = build_prescreen_query_plan(day=args.date, codes=codes, table_parallelism=runtime.query_threads if summary else 3,
                                       stream_query_shards_by_table={'order': 2, 'trade': 2})
     telemetry, parts, grids, quality = [], [], [], []
     started = time.monotonic()
-    prefetched = Queue(maxsize=2 * args.workers)
+    prefetched = Queue(maxsize=runtime.input_queue_stocks if summary else 2 * args.workers)
+    stopped = Event()
+    def offer(item):
+        while not stopped.is_set():
+            try:
+                prefetched.put(item, timeout=.2)
+                return True
+            except Full:
+                pass
+        return False
     def load_input():
         try:
             for index, raw in enumerate(iter_raw_day_by_code(plan, backend='pandas', arrow_threads=1, telemetry_sink=telemetry.append)):
                 if index >= len(codes):
                     raise ValueError('input produced more stock tasks than the accepted universe')
-                prefetched.put((index, raw))
+                if summary:
+                    raw_bytes = sum(int(v.memory_usage(deep=True).sum()) for v in (raw.order, raw.trade, raw.cancel))
+                    if raw_bytes * runtime.input_queue_stocks > runtime.input_queue_bytes:
+                        raise MemoryError('raw stock exceeds configured input queue budget')
+                if not offer((index, raw)):
+                    break
         except BaseException as error:
-            prefetched.put(error)
+            offer(error)
         finally:
-            prefetched.put(None)
+            offer(None)
     input_pool = ThreadPoolExecutor(max_workers=1)
     input_future = input_pool.submit(load_input)
     import multiprocessing
     multiprocessing.set_forkserver_preload(['__main__', 'algobench.prescreen_worker_startup'])
     compile_started = time.monotonic()
-    with ProcessPoolExecutor(max_workers=args.workers, mp_context=multiprocessing.get_context('forkserver')) as pool:
-        if pool.submit(prescreen_worker_ready).result() != 1:
-            raise ValueError('forkserver did not inherit the prepared replay specialization')
-        stage('shared_worker_startup', compile_started)
-        pending = set()
-        raw = None
-        def collect(completed):
-            for future in completed:
-                frame, frequency, q = future.result()
-                parts.append(frame)
-                grids.append(frequency)
-                quality.append(q)
-        while True:
-            item = prefetched.get()
-            if item is None:
-                break
-            if isinstance(item, BaseException):
-                raise item
-            stock_index, raw = item
-            pending.add(pool.submit(build_stock, (raw.order, raw.trade, raw.cancel), args.date,
-                                    specs.factor_windows['open5m_v1'], stock_index == 0))
-            if len(pending) >= 2 * args.workers:
-                completed, pending = wait(pending, return_when=FIRST_COMPLETED)
-                collect(completed)
-        collect(pending)
-    input_future.result()
-    input_pool.shutdown()
+    try:
+        with ProcessPoolExecutor(max_workers=args.workers, mp_context=multiprocessing.get_context('forkserver')) as pool:
+            if pool.submit(prescreen_worker_ready).result() != 1:
+                raise ValueError('forkserver did not inherit the prepared replay specialization')
+            stage('shared_worker_startup', compile_started)
+            pending = set()
+            raw = None
+            def collect(completed):
+                for future in completed:
+                    frame, frequency, q = future.result()
+                    parts.append(frame)
+                    grids.append(frequency)
+                    quality.append(q)
+            while True:
+                item = prefetched.get()
+                if item is None:
+                    break
+                if isinstance(item, BaseException):
+                    raise item
+                stock_index, raw = item
+                if summary:
+                    permitted = admission(args.workers)
+                    while len(pending) >= permitted:
+                        completed, pending = wait(pending, return_when=FIRST_COMPLETED)
+                        collect(completed)
+                pending.add(pool.submit(build_stock, (raw.order, raw.trade, raw.cancel), args.date,
+                                        specs.factor_windows['open5m_v1'], stock_index == 0, config if summary else None))
+                if len(pending) >= 2 * args.workers:
+                    completed, pending = wait(pending, return_when=FIRST_COMPLETED)
+                    collect(completed)
+            collect(pending)
+        input_future.result()
+    finally:
+        stopped.set()
+        input_pool.shutdown(wait=True)
     del prefetched, input_future, raw, item
     parts.sort(key=lambda part: str(part.code.iloc[0]) if len(part) else '')
     frame = pd.concat(parts, ignore_index=True)
@@ -338,6 +391,10 @@ def business(args):
     stage('query_normalize_shared_state', started, len(frame))
     write_json(root / 'quality/query.json', [asdict(t) if hasattr(t, '__dataclass_fields__') else str(t) for t in telemetry])
     pd.DataFrame(quality).to_parquet(root / 'quality/stocks.parquet', index=False)
+    if summary:
+        _complete_market_business(args, config, runtime, frame, grids, quality, codes, root, durable, hot,
+                                  manifest, metrics, stage, admission)
+        return
     expected_coordinates = {'amount_limit', 'amount_mid', 'q_volume_1000ms', 'q_volume_10000ms'}
     expected_coordinates |= {f'q_depth_{kind}_{lag}ms' for kind in ('opponent_best', 'opponent_top5', 'same_best') for lag in (0, 20, 100)}
     if not expected_coordinates.issubset(frame.columns):
@@ -407,9 +464,125 @@ def business(args):
     publish_work_files(root, durable, workers=min(8, args.workers))
 
 
+def _complete_market_business(args, config, runtime, frame, grids, quality, codes, root, durable, hot,
+                              manifest, metrics, stage, input_admission):
+    import pandas as pd
+    import numpy as np
+    from algobench.c33_analysis import analyze_market_day, verify_market_actual_subset
+    from algobench.c33_table_sink import C33TableSink
+    from algobench.runtime_resources import StageAdmission, resource_snapshot, GIB
+    started = time.monotonic()
+    write_json(root / 'quality/real-reference.json', verify_market_actual_subset(frame))
+    stage('independent_actual_subset', started)
+    admission = StageAdmission(partial(resource_snapshot, task_cpu_limit=runtime.cpu_limit),
+        task_limit_bytes=runtime.admission_limit_bytes, reserve_bytes=8 * GIB,
+        per_worker_bytes=runtime.worker_workspace_bytes,
+        fixed_bytes=2 * runtime.publication_pending_bytes + runtime.parquet_part_bytes)
+    display, relation_receipts = {}, []
+    last_stage = [time.monotonic()]
+    def progress(name):
+        sink.flush_progress()
+        stage(name, last_stage[0], sum(sink.rows.values()))
+        last_stage[0] = time.monotonic()
+        write_json(root / 'performance/admission.json', dict(input=input_admission.events, calculation=admission.events))
+        print(name, flush=True)
+    def table_progress(rows):
+        write_json(root / 'progress.json', dict(stage='summary_table_write', table_rows=rows,
+                   timings=sink.timing_snapshot(), utc=datetime.now(timezone.utc).isoformat()))
+    with C33TableSink(durable / 'tables', on_progress=table_progress, workers=runtime.relation_workers,
+        publication_workers=runtime.publication_workers, max_pending_bytes=runtime.publication_pending_bytes,
+        part_bytes=runtime.parquet_part_bytes, row_group_size=runtime.row_group_size, spool_root=hot / 'spool') as sink:
+        def emit(name, table):
+            table['business_revision'] = args.expected_revision
+            sink(name, table)
+            if name == 'relation_coverage':
+                relation_receipts.extend(json.loads(table.to_json(orient='records')))
+            if name in ('quantity_summary', 'continuous_summary', 'cross_section_summary', 'state_summary',
+                        'recurrence_summary', 'ratio_summary', 'wave_summary'):
+                selected = table
+                if name == 'quantity_summary':
+                    selected = table.loc[table.quantity_group.isin(['100', 'non100'])]
+                if 'code' in selected:
+                    selected = selected.loc[selected.code.eq('__market__')]
+                display.setdefault(name, []).extend(json.loads(selected.to_json(orient='records')))
+        analyze_market_day(frame, config, codes=codes, workers=runtime.relation_workers,
+            wave_workers=runtime.wave_workers, block_size=runtime.relation_block_size, table_sink=emit,
+            progress=progress, validated_input=True, admission=admission, checkpoint_root=hot / 'checkpoints',
+            market_workers=runtime.market_workers)
+        dimensions = dict(date=args.date, schema=config.schema_version, config_hash=config.fingerprint,
+                          scope='full_market', business_revision=args.expected_revision)
+        input_quality = pd.DataFrame(quality)
+        for key, value in dimensions.items():
+            input_quality[key] = value
+        emit('input_quality', input_quality)
+        reasons = []
+        for column in ('depth_invalid_reason', 'volume_invalid_reason'):
+            for reason, count in frame[column].value_counts(dropna=False).items():
+                reasons.append(dict(dimension=column, reason=str(reason), order_count=int(count), **dimensions))
+        emit('state_validity', pd.DataFrame(reasons))
+        frequency = pd.concat(grids, ignore_index=True)
+        for key, value in dimensions.items():
+            frequency[key] = value
+        emit('liquidity_frequency', frequency)
+        frequency['volume_bin'] = np.searchsorted([0, 1000, 10000, 100000], frequency.prior_volume, side='left')
+        frequency.loc[frequency.history_s.lt(10), 'volume_bin'] = -1
+        summaries = []
+        for (side, bucket), group in frequency.groupby(['side', 'volume_bin'], sort=True):
+            for variable in ('order_count', 'qty_sum', 'mean_qty'):
+                observed = group[variable].dropna()
+                summaries.append(dict(side=side, volume_bin=int(bucket), variable=variable,
+                    valid_grid_count=len(observed), grid_count=len(group), mean=float(observed.mean()),
+                    **{f'p{int(q * 100)}': float(observed.quantile(q)) for q in (.1, .25, .5, .75, .9)}, **dimensions))
+        emit('liquidity_frequency_summary', pd.DataFrame(summaries))
+        receipts = sink.close_and_verify()
+    write_json(root / 'quality/table-readback.json', receipts)
+    write_json(root / 'quality/relation-coverage.json', relation_receipts)
+    manifest['input_hash'] = relation_receipts[0]['input_hash']
+    write_json(root / 'run_manifest.json', manifest)
+    write_json(root / 'performance/stream_metrics.json', sink.timing_snapshot())
+    write_json(root / 'quality/table_contracts.json', {name: dict(dimensions,
+        columns={column: str(schema.field(column).type) for column in schema.names},
+        omitted_frequency_rows='zero', relation_distributions='market once and each stock endpoint once')
+        for name, schema in sink.schemas.items()})
+    total_bytes = sum(p.stat().st_size for p in sink.verified_file_hashes)
+    write_json(root / 'performance/output.json', dict(compressed_table_bytes=total_bytes,
+        target_bytes=1024**3, output_target_met=total_bytes <= 1024**3, table_rows=dict(sink.rows)))
+    visual = dict(date=args.date, schema=config.schema_version, scope='full_market', contract_hash=config.fingerprint,
+        full_history_executed=False, modules={module: dict(table=table, rows=int(sink.rows[table]),
+            display_records=[row for row in display.get(table, []) if module not in ('L', 'A') or row.get('mechanism') == module])
+            for module, table in zip('QTLAWR', ('quantity_summary', 'recurrence_summary', 'continuous_summary', 'continuous_summary', 'ratio_summary', 'state_summary'))},
+        relation_coverage=relation_receipts, runtime_config=asdict(runtime))
+    write_json(root / 'report/visualization.json', visual)
+    import html
+    sections = []
+    for module, value in visual['modules'].items():
+        view = pd.DataFrame(value['display_records'])
+        sections.append(f'<section data-c33-module="{module}"><h2>{module}</h2>' + view.head(100).to_html(index=False) + '</section>')
+    (root / 'report/c33.html').write_text('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>C3.3 单日全市场预检</title>'
+        '<h1>2026-04-01 C3.3 全市场预检</h1><p>完整 accepted PIT 股票池，09:30—09:35。表中方向、坐标与分母分别保留；仅作真实分布描述。</p>'
+        + ''.join(sections) + '</html>', encoding='utf-8')
+    pd.DataFrame(metrics).to_parquet(root / 'performance/stage_metrics.parquet', index=False)
+    coverage_pass = len(relation_receipts) == 6 and all(r['complete'] and r['covered_pair_count'] == r['theoretical_pair_count'] for r in relation_receipts)
+    if not coverage_pass:
+        raise ValueError('six-module full-market relation coverage is incomplete')
+    write_json(root / 'business_result.json', dict(complete_business_run=True, correctness_passed=True,
+        relation_coverage_passed=True, resource_limits_passed=None, resource_search_complete=False,
+        output_target_met=total_bytes <= 1024**3, modules=list(config.modules), revision=args.expected_revision,
+        contract_hash=config.fingerprint, runtime_config_hash=runtime.fingerprint, date=args.date,
+        universe_hash=manifest['universe_hash'], input_hash=manifest['input_hash'], tables=dict(sink.rows)))
+    files = sorted(p for name in ('quality', 'report', 'performance') for p in (root / name).rglob('*') if p.is_file())
+    files += [root / 'run_manifest.json', root / 'business_result.json']
+    hashes = {p.relative_to(root).as_posix(): sha256(p) for p in files}
+    hashes.update({p.relative_to(durable).as_posix(): digest for p, digest in sink.verified_file_hashes.items()})
+    write_json(root / 'evidence/business-sha256.json', hashes)
+    publish_work_files(root, durable, workers=runtime.publication_workers)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--date', default='2026-04-01')
+    parser.add_argument('--config', type=Path, required=True)
+    parser.add_argument('--runtime-config', type=Path, required=True)
     parser.add_argument('--expected-revision', required=True)
     parser.add_argument('--output-root', type=Path, required=True)
     parser.add_argument('--scratch-root', type=Path, required=True)
@@ -432,6 +605,13 @@ def main():
     if any(scratch.iterdir()):
         raise FileExistsError('fresh single-day scratch required')
     environment = os.environ.copy()
+    from algobench.c33_contract import load_c33_config, load_c33_runtime_config
+    config = load_c33_config(args.config)
+    target_seconds = config.performance_target_seconds if hasattr(config, 'performance_target_seconds') else 30.
+    if config.schema_version == 'c33-full-market-summary-v2':
+        runtime = load_c33_runtime_config(args.runtime_config)
+        for name in ('OMP_NUM_THREADS', 'OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'NUMBA_NUM_THREADS'):
+            environment[name] = str(runtime.internal_threads)
     hot = validate_hot_root(args.hot_root)
     if any((hot / name).exists() for name in ('work', 'numba-cache', 'spool')):
         raise FileExistsError('fresh local business scratch required')
@@ -439,6 +619,7 @@ def main():
     environment['TMPDIR'] = str(hot / 'tmp')
     (hot / 'tmp').mkdir(exist_ok=True)
     started = time.monotonic()
+    business_start_ns = time.monotonic_ns()
     completed = subprocess.run([sys.executable, str(Path(__file__).resolve()), *sys.argv[1:], '--business'], check=False, env=environment)
     elapsed = time.monotonic() - started
     if completed.returncode != 0:
@@ -452,8 +633,16 @@ def main():
     status = {'business_revision': args.expected_revision, 'date': args.date, 'business_wall_seconds': elapsed,
               'business_exit_code': completed.returncode, 'complete_business_run': success,
               'contract_hash': payload.get('contract_hash', identity.get('contract_hash')), 'universe_hash': payload.get('universe_hash', identity.get('universe_hash')),
-              'correctness_passed': success, 'performance_passed': success and elapsed <= 30.,
+              'correctness_passed': success, 'performance_passed': success and elapsed <= target_seconds,
+              'performance_target_seconds': target_seconds,
               'awaiting_human_approval': False, 'full_history_authorized': False, 'sealed': False}
+    if config.schema_version == 'c33-full-market-summary-v2':
+        status.update({key: bool(success and payload.get(key)) for key in ('relation_coverage_passed', 'resource_limits_passed', 'output_target_met')})
+        status.update(runtime_config_hash=runtime.fingerprint, resource_search_complete=False,
+                      input_hash=payload.get('input_hash'),
+                      business_start_monotonic_ns=business_start_ns, compute_publish_wall_seconds=elapsed,
+                      business_wall_seconds=None, performance_passed=None, resource_limits_passed=None,
+                      timing_complete=False)
     write_json(root / 'RESULT.json', status)
     print(json.dumps(status), flush=True)
     return 0 if success else (completed.returncode or 1)

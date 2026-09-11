@@ -3,9 +3,43 @@
 from __future__ import annotations
 import argparse
 import json
+import time
 from pathlib import Path
 from run_c33_prescreen import write_json
 from c33_run_storage import finish_hot_run
+
+
+def complete_v2_timing(root, guard, manifest, result):
+    if result.get('timing_complete') or not result.get('complete_business_run'):
+        return result
+    cleanup_path = root / 'hot_cleanup.json'
+    if not cleanup_path.exists() or not json.loads(cleanup_path.read_text()).get('removed'):
+        raise ValueError('complete business timing requires local cleanup evidence')
+    start = result.get('business_start_monotonic_ns')
+    if not isinstance(start, int) or start <= 0:
+        raise ValueError('missing complete-business monotonic clock')
+    elapsed = (time.monotonic_ns() - start) / 1e9
+    if elapsed < result['compute_publish_wall_seconds']:
+        raise ValueError('business clock predates compute completion')
+    expected_quota = f"{int(manifest['runtime_config']['cpu_limit'] * 100)}%"
+    resources_passed = (
+        guard.get('exit_code') == 0 and not guard.get('killed_by_guard')
+        and not guard.get('watchdog', {}).get('triggered')
+        and guard.get('memory_max') == '100G' and guard.get('cpu_quota') == expected_quota
+        and guard.get('parent_slice', {}).get('high') == 120 * 1024**3
+        and isinstance(guard.get('scope_memory_peak_bytes'), int)
+        and guard['scope_memory_peak_bytes'] <= 100 * 1024**3
+        and all(section in guard and 'events_delta' in guard[section]
+                and not any(guard[section]['events_delta'].get(key, 0) for key in ('oom', 'oom_kill'))
+                for section in ('scope', 'parent_slice'))
+    )
+    result.update(business_wall_seconds=elapsed, timing_complete=True,
+        timing_scope='business child startup through computation, publication, guard drain and local cleanup',
+        resource_limits_passed=bool(resources_passed),
+        performance_passed=bool(resources_passed and result.get('correctness_passed')
+            and result.get('relation_coverage_passed') and elapsed <= result['performance_target_seconds']))
+    write_json(root / 'RESULT.json', result)
+    return result
 
 
 def reconcile(root, hot_root=None):
@@ -23,9 +57,20 @@ def reconcile(root, hot_root=None):
         if not inspect_scope(guard.get('scope_unit')).get('empty'):
             raise ValueError('local cleanup requires an empty guard scope')
         result = json.loads((root / 'RESULT.json').read_text()) if (root / 'RESULT.json').exists() else {}
+        work_manifest = Path(hot_root) / 'work/run_manifest.json'
+        local_manifest = json.loads(work_manifest.read_text()) if work_manifest.exists() else {}
+        if local_manifest.get('schema') == 'c33-full-market-summary-v2' and not result.get('complete_business_run'):
+            from c33_run_storage import publish_work_files
+            publish_work_files(Path(hot_root) / 'work', root)
+            write_json(root / 'PRESERVE_PROGRESS.json', dict(hot_root=str(hot_root),
+                reason='incomplete v2 business; retain local checkpoints and unpublished source parts'))
         if not (root / 'PRESERVE_PROGRESS.json').exists():
             finish_hot_run(hot_root, root, recover=not result.get('complete_business_run', False))
     if (root / 'RESULT.json').exists():
+        manifest_path = root / 'run_manifest.json'
+        manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
+        if manifest.get('schema') == 'c33-full-market-summary-v2':
+            complete_v2_timing(root, guard, manifest, json.loads((root / 'RESULT.json').read_text()))
         return
     if not guard.get('end_ts') or guard.get('exit_code') == 0:
         raise ValueError('a successful business must supply its own timed result')

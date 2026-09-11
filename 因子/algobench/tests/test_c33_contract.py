@@ -29,6 +29,59 @@ def test_config_requires_complete_contract():
         C33Config(time_tolerances_ms=(20,))
 
 
+@pytest.mark.parametrize('n', [0, 1, 2, 9, 10])
+@pytest.mark.parametrize('block_size', [1, 7, 100])
+def test_full_pit_relation_blocks(n, block_size):
+    from algobench.c33_prepared import RelationUniverse
+    codes = [f'{i:06d}' for i in range(n)]
+    universe = RelationUniverse(tuple(reversed(codes)))
+    assert universe.fingerprint == RelationUniverse(tuple(codes)).fingerprint
+    actual, ids = [], []
+    for start, stop, a, b in universe.blocks(block_size):
+        assert len(a) == stop - start <= block_size
+        actual.extend(zip(a.tolist(), b.tolist()))
+        ids.extend(range(start, stop))
+    assert actual == list(combinations(range(n), 2))
+    assert ids == list(range(n * (n - 1) // 2))
+    assert np.bincount(np.array(actual, dtype=int).ravel(), minlength=n).tolist() == [n - 1] * n
+
+
+def test_v2_frozen_contract_and_dispatch(tmp_path):
+    from pathlib import Path
+    import yaml
+    from algobench.c33_contract import C33SummaryConfig, load_c33_config
+    path = Path(__file__).resolve().parents[1] / 'configs/c33_cross_stock_prescreen_v2.yaml'
+    config = load_c33_config(path)
+    assert isinstance(config, C33SummaryConfig)
+    assert config.fingerprint != C33Config().fingerprint
+    assert config.scope == 'full_market'
+    assert config.performance_target_seconds == 60
+    value = yaml.safe_load(path.read_text(encoding='utf-8'))
+    for key, replacement in [('schema_version', 'unregistered'), ('modules', ['Q']),
+                             ('scope', 'sample'), ('randomizations', 1)]:
+        invalid = tmp_path / 'invalid.yaml'
+        invalid.write_text(yaml.safe_dump({**value, key: replacement}), encoding='utf-8')
+        with pytest.raises(ValueError):
+            load_c33_config(invalid)
+
+
+def test_pit_membership_and_resume_identity():
+    from algobench.c33_prepared import RelationUniverse, validate_relation_receipts
+    first = RelationUniverse(('A', 'B', 'C'))
+    second = RelationUniverse(('B', 'C', 'D'))
+    assert first.fingerprint != second.fingerprint
+    identity = dict(schema='v2', config_hash='config', date='2026-04-01',
+                    input_hash='input', universe_hash=first.fingerprint)
+    receipts = [dict(identity, start=0, stop=2, complete=True),
+                dict(identity, start=2, stop=3, complete=True)]
+    assert validate_relation_receipts(first, receipts, identity)['covered_pair_count'] == 3
+    for bad in [receipts[:1], receipts + receipts[:1],
+                [dict(receipts[0], input_hash='other'), receipts[1]],
+                [dict(receipts[0], complete=False), receipts[1]]]:
+        with pytest.raises(ValueError):
+            validate_relation_receipts(first, bad, identity)
+
+
 @pytest.mark.parametrize('delta', [20, 100, 1000])
 @pytest.mark.parametrize('block_size', [1, 2, 100])
 def test_scale_pairs_match_independent_integer_enumeration(delta, block_size):

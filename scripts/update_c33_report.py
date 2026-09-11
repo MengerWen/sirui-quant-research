@@ -24,14 +24,15 @@ def render_update(source, visual, result):
         raise ValueError('all six C33 modules are required')
     day = html.escape(visual['date'])
     seconds = result['business_wall_seconds']
-    if seconds > 30 or visual.get('full_history_executed') is not False:
+    target = result.get('performance_target_seconds', 30)
+    if seconds > target or visual.get('full_history_executed') is not False:
         raise ValueError('single-day report has invalid scope or performance evidence')
     status = f'{day} 单日完整预检；性能达标，等待人工审核；全历史尚未执行。'
-    summary = ''.join(f'<tr><td>{module}</td><td>{html.escape(value["table"])}</td><td>{value["rows"]:,}</td></tr>'
+    summary = ''.join(f'<tr><td>{module}</td><td>{html.escape(value["table"])}</td><td>{value.get("rows", len(value.get("display_records", []))):,}</td></tr>'
                       for module, value in visual['modules'].items())
     detail = []
     for module, value in visual['modules'].items():
-        columns = value.get('display_columns', [])
+        columns = value.get('display_columns', list(value.get('display_records', [{}])[0]) if value.get('display_records') else [])
         records = value.get('display_records', [])
         header = ''.join('<th>' + html.escape(c) + '</th>' for c in columns)
         body = ''.join('<tr>' + ''.join('<td>' + html.escape(str(row.get(c, ''))) + '</td>' for c in columns) + '</tr>' for row in records)
@@ -47,7 +48,7 @@ def render_update(source, visual, result):
         bars.append(f'<rect x="{x}" y="{205-height}" width="40" height="{height}" fill="{color}"/>'
                     f'<text x="{x+20}" y="{195-height}" text-anchor="middle" font-size="10">{count:,}</text>'
                     f'<text x="{x+20}" y="225" text-anchor="middle" font-size="10">{row["time_tolerance_ms"]}ms {row["side_relation"]}</text>')
-    chart = '<svg id="c33-daily" viewBox="0 0 700 240" role="img" aria-label="单日全部股数配对数：三时间容差与买卖方向">' + ''.join(bars) + '</svg>'
+    chart = f'<svg id="c33-daily" viewBox="0 0 {max(700, 75 + len(records) * 67)} 240" role="img" aria-label="单日全部股数配对数：三时间容差与买卖方向">' + ''.join(bars) + '</svg>'
     figure = (f'<section class="slide" data-label="C3.3"><div class="slide-inner">'
               f'<header class="slide-head"><span class="figure-no">FIGURE 04 · SINGLE DAY</span>'
               f'<div><h2>C3.3：跨股票同步订单行为</h2><p class="dek">{status}</p></div></header>'
@@ -92,7 +93,9 @@ def main():
     for name, expected in json.loads((root / 'evidence/business-sha256.json').read_text(encoding='utf-8')).items():
         if hashlib.sha256((root / name).read_bytes()).hexdigest() != expected:
             raise ValueError(f'business artifact hash mismatch: {name}')
-    visual = json.loads((root / 'report/c33-visual-data.json').read_text(encoding='utf-8'))
+    manifest = json.loads((root / 'run_manifest.json').read_text(encoding='utf-8'))
+    visual_name = 'visualization.json' if manifest.get('schema') == 'c33-full-market-summary-v2' else 'c33-visual-data.json'
+    visual = json.loads((root / 'report' / visual_name).read_text(encoding='utf-8'))
     result = json.loads((root / 'RESULT.json').read_text(encoding='utf-8'))
     source = args.html.read_bytes()
     updated = render_update(source.decode('utf-8'), visual, result)

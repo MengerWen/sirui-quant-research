@@ -1,0 +1,15 @@
+schema_version: c33-full-market-summary-v2
+modules: [Q, T, L, A, W, R]
+benchmark_date: '2026-04-01'
+scope: full_market
+mode: actual_only
+interpretation: descriptive_only
+randomizations: 0
+time_tolerances_ms: [20, 100, 1000]
+scale_tolerances_bps: [500]
+state_lags_ms: [0]
+trade_windows_ms: [10000]
+volatility_windows_s: []
+relation_time_ms: 100
+wave_ms: 1000
+performance_target_seconds: 60.0

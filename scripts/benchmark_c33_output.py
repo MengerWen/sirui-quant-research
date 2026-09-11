@@ -18,6 +18,31 @@ import pyarrow as pa
 from algobench.c33_table_sink import C33TableSink, frame_from_columns
 
 
+def benchmark_summary_tables(source_run, root, runtime):
+    import pyarrow.parquet as pq
+    from algobench.c33_table_sink import value_digest
+    business = json.loads((source_run / 'business_result.json').read_text(encoding='utf-8'))
+    manifest = json.loads((source_run / 'run_manifest.json').read_text(encoding='utf-8'))
+    if manifest.get('schema') != 'c33-full-market-summary-v2' or not business.get('complete_business_run'):
+        raise ValueError('output probe requires complete v2 derived tables')
+    tables = {name: pq.read_table(source_run / 'tables' / f'{name}.parquet', use_threads=False) for name in business['tables']}
+    expected = {name: value_digest(table) for name, table in tables.items()}
+    started, cpu = time.perf_counter(), time.process_time()
+    with C33TableSink(Path(root) / 'tables', workers=runtime.publication_workers,
+        publication_workers=runtime.publication_workers, max_pending_bytes=runtime.publication_pending_bytes,
+        row_group_size=runtime.row_group_size, part_bytes=runtime.parquet_part_bytes,
+        spool_root=Path(root) / 'spool') as sink:
+        for name, table in tables.items():
+            sink(name, table)
+        sink.close_and_verify()
+    for name, digest in expected.items():
+        if value_digest(pq.read_table(Path(root) / 'tables' / f'{name}.parquet', use_threads=False)) != digest:
+            raise ValueError('v2 output probe changed logical values')
+    return dict(scope='derived_v2_output_probe', source_run=str(source_run), runtime_config_hash=runtime.fingerprint,
+                wall_seconds=time.perf_counter() - started, cpu_seconds=time.process_time() - cpu,
+                rows=dict(sink.rows), timings=sink.timing_snapshot(), logical_values_equal=True)
+
+
 def benchmark_gap_layout(rows, gaps_per_relation=32):
     from algobench.c33_table_sink import pack_indexed_recurrence_gaps, pack_recurrence_gaps, value_digest
     from algobench.c33_recurrence import expand_gap_entries
@@ -95,8 +120,16 @@ if __name__ == '__main__':
     parser.add_argument('--output-json', type=Path)
     parser.add_argument('--temporary-root', type=Path)
     parser.add_argument('--gap-layout', action='store_true')
+    parser.add_argument('--source-run', type=Path)
+    parser.add_argument('--runtime-config', type=Path)
     args = parser.parse_args()
-    if args.gap_layout:
+    if args.source_run:
+        from algobench.c33_contract import load_c33_runtime_config
+        if args.runtime_config is None or args.temporary_root is None:
+            parser.error('v2 output probe requires runtime-config and local temporary-root')
+        with tempfile.TemporaryDirectory(prefix='c33-output-probe-', dir=args.temporary_root) as root:
+            result = benchmark_summary_tables(args.source_run, root, load_c33_runtime_config(args.runtime_config))
+    elif args.gap_layout:
         result = benchmark_gap_layout(args.rows)
     else:
         with tempfile.TemporaryDirectory(prefix='c33-output-probe-', dir=args.temporary_root) as root:

@@ -259,6 +259,7 @@ def build_event_prestate_with_depth_accelerated(
     include_future: bool = True,
     numeric_order_prestate: bool = False,
     checkpoint_top_n: int = 0,
+    checkpoint_level_counts: bool = False,
 ) -> tuple[pd.DataFrame, CompactDepthCheckpoints] | tuple[
     pd.DataFrame, CompactDepthCheckpoints, FusedExecutionGeometry
 ] | None:
@@ -266,6 +267,8 @@ def build_event_prestate_with_depth_accelerated(
 
     if checkpoint_top_n not in (0, 5):
         raise ValueError('checkpoint_top_n must be 0 or 5')
+    if checkpoint_level_counts and checkpoint_top_n != 5:
+        raise ValueError('level counts require five-level checkpoints')
 
     block = windows.canonical_block
     if (
@@ -325,7 +328,7 @@ def build_event_prestate_with_depth_accelerated(
         int(top_n),
         int(trade_lookback_ms) * 1_000_000,
         emit_mask,
-        2 if checkpoint_top_n == 5 else True,
+        3 if checkpoint_level_counts else (2 if checkpoint_top_n == 5 else True),
         bool(emit_execution_geometry),
     )
     if not legs and not event_prestate_columns:
@@ -798,7 +801,7 @@ def _compiled_replay_impl(
     bid_top_count = np.zeros(output_count, dtype=np.int64)
     ask_top_count = np.zeros(output_count, dtype=np.int64)
     checkpoints = np.full(
-        (event_count if emit_checkpoints else 0, 8 if emit_checkpoints == 2 else 6),
+        (event_count if emit_checkpoints else 0, 10 if emit_checkpoints == 3 else (8 if emit_checkpoints == 2 else 6)),
         -1,
         dtype=np.int64,
     )
@@ -1324,7 +1327,7 @@ def _compiled_replay_impl(
                     checkpoints[index, 5] = prices[cursor]
             else:
                 checkpoints[index, 4] = 0
-            if emit_checkpoints == 2:
+            if emit_checkpoints >= 2:
                 bid_sum = 0
                 ask_sum = 0
                 count = 0
@@ -1334,6 +1337,8 @@ def _compiled_replay_impl(
                         bid_sum += bid_depth[cursor]
                         count += 1
                     cursor -= 1
+                if emit_checkpoints == 3:
+                    checkpoints[index, 8] = count
                 count = 0
                 cursor = best_ask_pos
                 while cursor >= 0 and cursor < price_count and count < 5:
@@ -1341,6 +1346,8 @@ def _compiled_replay_impl(
                         ask_sum += ask_depth[cursor]
                         count += 1
                     cursor += 1
+                if emit_checkpoints == 3:
+                    checkpoints[index, 9] = count
                 checkpoints[index, 6] = bid_sum
                 checkpoints[index, 7] = ask_sum
 

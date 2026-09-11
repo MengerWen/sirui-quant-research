@@ -13,6 +13,47 @@ import numpy as np
 from algobench.c33_continuous_stream import continuous_scale_layout, continuous_stock_stream, continuous_totals
 
 
+def compare_complete_runs(roots):
+    """Compare complete v2 business tables; retain failed candidates in the inventory."""
+    import pandas as pd
+    runs, reference = [], None
+    reference_tables = None
+    for root in map(Path, roots):
+        result = json.loads((root / 'RESULT.json').read_text(encoding='utf-8'))
+        manifest = json.loads((root / 'run_manifest.json').read_text(encoding='utf-8'))
+        record = dict(root=str(root), result=result, runtime_config=manifest.get('runtime_config'),
+                      runtime_config_hash=manifest.get('runtime_config_hash'), logically_equal=None)
+        runs.append(record)
+        if not all(result.get(key) is True for key in ('complete_business_run', 'correctness_passed', 'relation_coverage_passed', 'resource_limits_passed')):
+            continue
+        identity = {key: manifest[key] for key in ('schema', 'contract_hash', 'date', 'universe_hash')}
+        if identity['schema'] != 'c33-full-market-summary-v2':
+            raise ValueError('configuration comparison requires v2')
+        tables = {}
+        business = json.loads((root / 'business_result.json').read_text(encoding='utf-8'))
+        for name in business['tables']:
+            if name == 'input_quality':
+                continue
+            table = pd.read_parquet(root / 'tables' / f'{name}.parquet')
+            table = table.drop(columns=['business_revision'], errors='ignore')
+            columns = table.columns.tolist()
+            tables[name] = table.sort_values(columns, na_position='first').reset_index(drop=True)
+        if reference is None:
+            reference, reference_tables = identity, tables
+        elif identity != reference or set(tables) != set(reference_tables):
+            raise ValueError('candidate research or table scope differs')
+        for name, table in tables.items():
+            for column in table:
+                floating = table[column].dtype.kind == 'f'
+                pd.testing.assert_series_equal(reference_tables[name][column], table[column], check_exact=not floating, rtol=1e-12, atol=1e-9)
+        record['logically_equal'] = True
+    accepted = [r for r in runs if r['logically_equal']]
+    selected = min(accepted, key=lambda row: row['result']['business_wall_seconds']) if accepted else None
+    return dict(schema='c33-runtime-comparison-v2', candidates=runs, selected_root=selected['root'] if selected else None,
+                performance_target_seconds=60., complete_candidates=len(accepted),
+                unmeasured_space='candidate inventory only; no claim of global optimum')
+
+
 def benchmark(n=12000):
     rng = np.random.default_rng(20260909)
     times = np.sort(rng.integers(0, 301, n)).astype(np.int32)
@@ -54,8 +95,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--orders', type=int, default=12000)
     parser.add_argument('--output-json', type=Path)
+    parser.add_argument('--compare-runs', nargs='+', type=Path)
     args = parser.parse_args()
-    payload = json.dumps(benchmark(args.orders), indent=2)
+    payload = json.dumps(compare_complete_runs(args.compare_runs) if args.compare_runs else benchmark(args.orders), indent=2)
     if args.output_json:
         args.output_json.parent.mkdir(parents=True, exist_ok=True)
         args.output_json.write_text(payload + '\n', encoding='utf-8')

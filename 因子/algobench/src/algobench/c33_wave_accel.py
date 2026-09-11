@@ -8,6 +8,70 @@ from .c33_stream_metrics import timed_blocks
 from .c33_contract import C33Config, wave_membership
 
 
+def full_market_wave_layout(times, stocks, sides, qty, amounts, stock_count, second_units):
+    shape = (stock_count, 2, 300)
+    counts = np.zeros(shape, dtype=np.int64)
+    quantities = np.zeros(shape, dtype=np.int64)
+    valid = sides != 0
+    index = (stocks[valid], (sides[valid] == -1).astype(np.int64), times[valid] // second_units)
+    np.add.at(counts, index, 1)
+    np.add.at(quantities, index, qty[valid])
+    scales = np.full((*shape, 3), np.nan)
+    scales[..., 0] = np.where(counts > 0, quantities, np.nan)
+    for coordinate in range(2):
+        values = amounts[valid, coordinate]
+        finite = np.isfinite(values) & (values > 0)
+        total, good = np.zeros(shape), np.zeros(shape, dtype=np.int64)
+        np.add.at(total, index, np.where(finite, values, 0.))
+        np.add.at(good, index, finite.astype(np.int64))
+        scales[..., coordinate + 1] = np.where((counts > 0) & (good == counts), total, np.nan)
+    return counts, quantities, scales
+
+
+@njit(cache=True, nogil=True)
+def wave_relation_block(scales, stock_a, stock_b):
+    counts = np.zeros((len(stock_a), 4, 3, 2), dtype=np.int64)
+    stats = np.full((len(stock_a), 4, 3, 4), np.nan)
+    eligible = np.zeros((len(stock_a), 4, 3), dtype=np.bool_)
+    directions = ((0, 0), (1, 1), (0, 1), (1, 0))
+    for pair in range(len(stock_a)):
+        for d in range(4):
+            sa, sb = directions[d]
+            for coordinate in range(3):
+                n, mask, previous_wave = 0, 0, -1
+                mean, m2, change, gaps, previous = 0., 0., 0., 0., 0.
+                any_a, any_b = False, False
+                for wave in range(300):
+                    a = scales[stock_a[pair], sa, wave, coordinate]
+                    b = scales[stock_b[pair], sb, wave, coordinate]
+                    good_a, good_b = np.isfinite(a) and a > 0, np.isfinite(b) and b > 0
+                    any_a = any_a or good_a
+                    any_b = any_b or good_b
+                    if not (good_a and good_b):
+                        continue
+                    value = np.log(a) - np.log(b)
+                    n += 1
+                    difference = value - mean
+                    mean += difference / n
+                    m2 += difference * (value - mean)
+                    mask |= 1 << (wave // 60)
+                    if previous_wave >= 0:
+                        change += abs(value - previous)
+                        gaps += wave - previous_wave
+                    previous, previous_wave = value, wave
+                eligible[pair, d, coordinate] = any_a and any_b
+                counts[pair, d, coordinate, 0] = n
+                for minute in range(5):
+                    counts[pair, d, coordinate, 1] += (mask >> minute) & 1
+                if n:
+                    stats[pair, d, coordinate, 0] = mean
+                if n >= 2:
+                    stats[pair, d, coordinate, 1] = np.sqrt(max(0., m2 / n))
+                    stats[pair, d, coordinate, 2] = change / (n - 1)
+                    stats[pair, d, coordinate, 3] = gaps / (n - 1)
+    return counts, stats, eligible
+
+
 @njit(cache=True, nogil=True)
 def _wave_stream(waves, stocks, sides, scales, partial, bins, stock_order, stock_starts,
                  partition, partitions, states):

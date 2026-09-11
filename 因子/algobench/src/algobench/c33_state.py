@@ -47,13 +47,14 @@ def _sample(values, source):
 
 def attach_c33_state(orders, checkpoints, trade_events, *, day, config=None):
     config = config or C33Config()
+    summary = config.schema_version == 'c33-full-market-summary-v2'
     frame = orders.copy().reset_index(drop=True)
     query = frame.ts.to_numpy(dtype='datetime64[ns]').astype(np.int64)
     seq = frame.seq.to_numpy(np.int64)
     start = pd.Timestamp(day + ' 09:30').value
     end = start + 300_000_000_000
     values = np.asarray(checkpoints.values)
-    if values.shape != (len(checkpoints.ts_ns), 8):
+    if values.shape != (len(checkpoints.ts_ns), 10 if summary else 8):
         raise ValueError('C33 requires BBO and five-level post-event depth checkpoints')
     trades = trade_events
     history_start = int(checkpoints.ts_ns[0]) if len(checkpoints.ts_ns) else start
@@ -90,6 +91,16 @@ def attach_c33_state(orders, checkpoints, trade_events, *, day, config=None):
             frame[f'q_depth_{label}_{lag}ms'] = coordinate
         if lag == 0:
             frame['amount_mid'] = np.where(quoted, qty * ((bid + ask) / 20000.), np.nan)
+            if summary:
+                midpoint = (bid + ask) / 2.
+                frame['spread_bps'] = np.where((bid > 0) & (ask > 0), (ask - bid) / midpoint * 10000., np.nan)
+                opposite_levels = np.where(buy, state[:, 9], state[:, 8])
+                depth_valid = active & (opposite_levels == 5)
+                frame['q_opposite_depth5'] = np.where(depth_valid, frame['q_depth_opponent_top5_0ms'], np.nan)
+                frame['depth_invalid_reason'] = np.select(
+                    [~limit, ~quoted, ~active, opposite_levels < 5, np.where(buy, state[:, 7], state[:, 6]) <= 0],
+                    ['invalid_type_or_price', 'invalid_quote', 'nonmarketable_limit', 'insufficient_levels', 'nonpositive_depth'],
+                    default='valid')
     recent_volumes = prior_trade_volumes(trade_ns, trade_seq, trade_qty, query, seq, config.trade_windows_ms)
     for window in config.trade_windows_ms:
         volume = recent_volumes[window]
@@ -99,6 +110,9 @@ def attach_c33_state(orders, checkpoints, trade_events, *, day, config=None):
         coordinate = np.full(len(frame), np.nan)
         np.divide(qty, volume, out=coordinate, where=volume > 0)
         frame[f'q_volume_{window}ms'] = coordinate
+        if summary:
+            frame['q_volume_10s'] = np.where(history >= 10., coordinate, np.nan)
+            frame['volume_invalid_reason'] = np.where(history < 10., 'insufficient_history', np.where(volume <= 0, 'zero_volume', 'valid'))
 
     volatility_grid = np.arange(start - 61_000_000_000, end, 1_000_000_000, dtype=np.int64)
     grid_sources = causal_checkpoint_indices(checkpoints.ts_ns, checkpoints.seq, volatility_grid)

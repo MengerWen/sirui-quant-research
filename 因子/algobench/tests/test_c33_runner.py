@@ -22,6 +22,27 @@ def module(name):
     return result
 
 
+def test_seal_queries_launcher_liveness_without_signals(tmp_path, monkeypatch):
+    import os
+
+    seal = module('seal_c33_run')
+    for name in ('RESULT.json', 'business_result.json', 'run_manifest.json', 'guard.json'):
+        (tmp_path / name).write_text('{}', encoding='utf-8')
+    (tmp_path / 'guard_manifest.json').write_text(str(tmp_path / 'guard.json'), encoding='utf-8')
+    (tmp_path / 'launcher.pid').write_text(str(os.getpid()), encoding='ascii')
+    monkeypatch.setattr(seal, 'write_json', lambda *args: None)
+    monkeypatch.setattr(seal, 'inspect_scope', lambda *args: {})
+    monkeypatch.setattr(seal, 'validate_terminal', lambda *args: None)
+
+    def forbidden_signal(pid, sig):
+        raise AssertionError('launcher liveness must not send a signal')
+
+    if os.name == 'nt':
+        monkeypatch.setattr(os, 'kill', forbidden_signal)
+    with pytest.raises(ValueError, match='launcher/guard PID still exists'):
+        seal.seal(tmp_path)
+
+
 def stock_inputs():
     common = dict(channel_no=1, code='000001')
     orders = pd.DataFrame([
@@ -47,6 +68,83 @@ def test_stock_worker_replays_context_once_and_emits_original_submissions():
     assert quality['replay_count'] == 1
     assert quality['raw_trades'] == 1
     assert grid.loc[grid.window_ms.eq(1000) & grid.second.eq(1), 'prior_volume'].max() == 100
+
+
+def test_v2_stock_worker_requires_full_depth_and_history():
+    from algobench.c33_contract import C33SummaryConfig
+    run = module('run_c33_prescreen')
+    raw, window = stock_inputs()
+    frame, grid, quality = run.build_stock(raw, '2026-04-01', window, config=C33SummaryConfig())
+    assert len(frame) == 1 and quality['replay_count'] == 1
+    assert frame.q_opposite_depth5.isna().all()
+    assert frame.q_volume_10s.isna().all()
+    assert frame.depth_invalid_reason.iloc[0] == 'insufficient_levels'
+    assert frame.volume_invalid_reason.iloc[0] == 'insufficient_history'
+    assert set(grid.window_ms) == {10000}
+    assert not any(name.startswith('rv_') for name in frame)
+
+
+def test_v2_business_summary_publishes_verified_tables(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from algobench.c33_contract import C33SummaryConfig, C33RuntimeConfig
+    from algobench.c33_prepared import RelationUniverse
+    import algobench.runtime_resources as resources
+    run = module('run_c33_prescreen')
+    config, runtime = C33SummaryConfig(), C33RuntimeConfig()
+    raw, window = stock_inputs()
+    frame, frequency, quality = run.build_stock(raw, '2026-04-01', window, config=config)
+    hot, durable = tmp_path / 'hot', tmp_path / 'durable'
+    root = hot / 'work'
+    for name in ('quality', 'performance', 'report', 'evidence'):
+        (root / name).mkdir(parents=True)
+    codes = ['000001', '000002']
+    manifest = dict(universe_hash=RelationUniverse(tuple(codes)).fingerprint,
+                    schema=config.schema_version, date='2026-04-01', revision='a' * 40,
+                    contract_hash=config.fingerprint, labels_accessed=False, l2_raw_disk_cache=False)
+    run.write_json(root / 'run_manifest.json', manifest)
+    monkeypatch.setattr(resources, 'resource_snapshot', lambda **kw: dict(effective_cpu_cores=16,
+        memory=[dict(cgroup_path='/task', memory_current_bytes=resources.GIB, headroom_bytes=99 * resources.GIB)]))
+    args = SimpleNamespace(date='2026-04-01', expected_revision='a' * 40)
+    run._complete_market_business(args, config, runtime, frame, [frequency], [quality], codes,
+        root, durable, hot, manifest, [], lambda *args: None, SimpleNamespace(events=[]))
+    business = json.loads((durable / 'business_result.json').read_text())
+    assert business['complete_business_run'] and business['relation_coverage_passed']
+    assert set(['input_quality', 'quantity_summary', 'continuous_summary', 'stock_coverage', 'recurrence_summary',
+                'ratio_summary', 'wave_summary', 'state_summary', 'cross_section_summary', 'liquidity_frequency']).issubset(business['tables'])
+    for name, digest in json.loads((durable / 'evidence/business-sha256.json').read_text()).items():
+        assert run.sha256(durable / name) == digest
+    from algobench.c33_day_state import day_identity, validate_day_package
+    from algobench.new_factor_prescreen_history import DayShardValidationError
+    identity = day_identity(revision='a' * 40, contract_hash=config.fingerprint, day='2026-04-01',
+                            universe_hash=manifest['universe_hash'], input_hash=business['input_hash'])
+    result = dict(identity, business_revision='a' * 40, business_exit_code=0, business_wall_seconds=42.,
+                  complete_business_run=True, correctness_passed=True, timing_complete=True, resource_limits_passed=True)
+    run.write_json(durable / 'RESULT.json', result)
+    validate_day_package(durable, identity=identity)
+    with pytest.raises(DayShardValidationError, match='input_hash'):
+        validate_day_package(durable, identity={**identity, 'input_hash': 'f' * 64})
+
+
+@pytest.mark.parametrize('resource_failure', [False, True])
+def test_v2_complete_timing_includes_cleanup_and_terminal_resources(tmp_path, monkeypatch, resource_failure):
+    reconcile = module('reconcile_c33_failure')
+    result = dict(complete_business_run=True, correctness_passed=True, relation_coverage_passed=True,
+                  business_start_monotonic_ns=1_000_000_000, compute_publish_wall_seconds=58., performance_target_seconds=60.)
+    manifest = dict(runtime_config=dict(cpu_limit=16.))
+    guard = dict(exit_code=0, memory_max='100G', cpu_quota='1600%', scope_memory_peak_bytes=1024,
+                 scope=dict(events_delta=dict(oom=0, oom_kill=0)),
+                 parent_slice=dict(high=120 * 1024**3, events_delta=dict(oom=0, oom_kill=int(resource_failure))))
+    monkeypatch.setattr(reconcile.time, 'monotonic_ns', lambda: 62_000_000_000)
+    with pytest.raises(ValueError, match='cleanup'):
+        reconcile.complete_v2_timing(tmp_path, guard, manifest, result)
+    (tmp_path / 'hot_cleanup.json').write_text('{"removed":true}')
+    actual = reconcile.complete_v2_timing(tmp_path, guard, manifest, result)
+    assert actual['business_wall_seconds'] == 61.
+    assert actual['performance_passed'] is False
+    assert actual['resource_limits_passed'] is (not resource_failure)
+    before = (tmp_path / 'RESULT.json').read_bytes()
+    reconcile.complete_v2_timing(tmp_path, guard, manifest, actual)
+    assert (tmp_path / 'RESULT.json').read_bytes() == before
 
 
 def test_unknown_submission_is_counted_and_invalidates_later_book():

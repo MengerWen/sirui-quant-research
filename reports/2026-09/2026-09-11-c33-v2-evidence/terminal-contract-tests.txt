@@ -1,0 +1,54 @@
+{"console_isolated": true, "console_pids": [12084], "pid": 12084, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.13.7, pytest-9.1.1, pluggy-1.6.0 -- C:\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+collecting ... collected 33 items
+
+因子\algobench\tests\test_c33_runner.py::test_seal_queries_launcher_liveness_without_signals PASSED [  3%]
+因子\algobench\tests\test_c33_runner.py::test_stock_worker_replays_context_once_and_emits_original_submissions PASSED [  6%]
+因子\algobench\tests\test_c33_runner.py::test_v2_stock_worker_requires_full_depth_and_history PASSED [  9%]
+因子\algobench\tests\test_c33_runner.py::test_v2_business_summary_publishes_verified_tables PASSED [ 12%]
+因子\algobench\tests\test_c33_runner.py::test_v2_complete_timing_includes_cleanup_and_terminal_resources[False] PASSED [ 15%]
+因子\algobench\tests\test_c33_runner.py::test_v2_complete_timing_includes_cleanup_and_terminal_resources[True] PASSED [ 18%]
+因子\algobench\tests\test_c33_runner.py::test_unknown_submission_is_counted_and_invalidates_later_book PASSED [ 21%]
+因子\algobench\tests\test_c33_runner.py::test_invalid_quantity_is_reported_without_integer_rounding PASSED [ 24%]
+因子\algobench\tests\test_c33_runner.py::test_worker_never_reads_labels_or_writes_raw_event_cache PASSED [ 27%]
+因子\algobench\tests\test_c33_runner.py::test_html_updater_requires_seal_and_preserves_unrelated_regions PASSED [ 30%]
+因子\algobench\tests\test_c33_runner.py::test_acceptance_rejects_unverified_terminal_states[none] PASSED [ 33%]
+因子\algobench\tests\test_c33_runner.py::test_acceptance_rejects_unverified_terminal_states[business_failed] PASSED [ 36%]
+因子\algobench\tests\test_c33_runner.py::test_acceptance_rejects_unverified_terminal_states[wrong_revision] PASSED [ 39%]
+因子\algobench\tests\test_c33_runner.py::test_acceptance_rejects_unverified_terminal_states[live_scope] PASSED [ 42%]
+因子\algobench\tests\test_c33_runner.py::test_acceptance_rejects_unverified_terminal_states[oom] PASSED [ 45%]
+因子\algobench\tests\test_c33_runner.py::test_acceptance_rejects_unverified_terminal_states[timeout] PASSED [ 48%]
+因子\algobench\tests\test_c33_runner.py::test_acceptance_rejects_unverified_terminal_states[over_30_seconds] PASSED [ 51%]
+因子\algobench\tests\test_c33_runner.py::test_guard_failure_receipt_does_not_invent_business_timing PASSED [ 54%]
+因子\algobench\tests\test_c33_runner.py::test_terminal_local_recovery_preserves_diagnostics_and_releases_work PASSED [ 57%]
+因子\algobench\tests\test_c33_runner.py::test_failed_diagnostic_publication_retains_local_work PASSED [ 60%]
+因子\algobench\tests\test_c33_runner.py::test_hot_root_requires_owned_local_tmp_directory SKIPPED [ 63%]
+因子\algobench\tests\test_c33_runner.py::test_all_invalid_input_retains_stock_and_quality_counts PASSED [ 66%]
+因子\algobench\tests\test_c33_runner.py::test_failed_run_cleanup_selects_disposable_shards_and_preserves_valid_reference PASSED [ 69%]
+因子\algobench\tests\test_c33_runner.py::test_forkserver_preload_shares_compiled_replay_and_preserves_input_results SKIPPED [ 72%]
+因子\algobench\tests\test_c33_day_state.py::test_relation_checkpoint_reuses_only_complete_identical_inputs PASSED [ 75%]
+因子\algobench\tests\test_c33_day_state.py::test_daily_commit_reuses_verified_outputs_without_rerunning_builder PASSED [ 78%]
+因子\algobench\tests\test_c33_day_state.py::test_daily_commit_checks_component_inventory_even_when_component_hashes_match PASSED [ 81%]
+因子\algobench\tests\test_c33_day_state.py::test_partial_daily_run_is_not_committed_and_does_not_become_reusable PASSED [ 84%]
+因子\algobench\tests\test_c33_day_state.py::test_daily_identity_rejects_paths_as_dates PASSED [ 87%]
+因子\algobench\tests\test_c33_runtime_resources.py::test_ancestor_quota_cpuset_affinity_and_fractional_cpu PASSED [ 90%]
+因子\algobench\tests\test_c33_runtime_resources.py::test_live_pressure_reduces_dispatch_and_reserves_tmpfs_buffers PASSED [ 93%]
+因子\algobench\tests\test_c33_runtime_resources.py::test_runtime_rejects_oversubscription_and_research_overrides PASSED [ 96%]
+因子\algobench\tests\test_c33_runtime_resources.py::test_fractional_runtime_keeps_one_worker_under_shared_guard_quota PASSED [100%]
+
+============================== warnings summary ===============================
+tests/test_c33_runner.py::test_stock_worker_replays_context_once_and_emits_original_submissions
+tests/test_c33_runner.py::test_v2_stock_worker_requires_full_depth_and_history
+tests/test_c33_runner.py::test_v2_business_summary_publishes_verified_tables
+tests/test_c33_runner.py::test_unknown_submission_is_counted_and_invalidates_later_book
+tests/test_c33_runner.py::test_invalid_quantity_is_reported_without_integer_rounding
+tests/test_c33_runner.py::test_worker_never_reads_labels_or_writes_raw_event_cache
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\prescreen_inputs.py:84: Pandas4Warning: The copy keyword is deprecated and will be removed in a future version. Copy-on-Write is active in pandas since 3.0 which utilizes a lazy copy mechanism that defers copies until necessary. Use .copy() to make an eager copy if necessary.
+    frame = events.rename(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================== 31 passed, 2 skipped, 6 warnings in 6.55s ==================

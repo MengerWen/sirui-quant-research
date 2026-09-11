@@ -45,6 +45,109 @@ def _finish(value):
         value[13] = max(value[13], scale)
 
 
+@njit(cache=True, nogil=True)
+def _range_group_counts(times, sides, values, order, starts, delta, tolerance, sign, degree, prior):
+    for g in range(len(starts) - 1):
+        begin, end = starts[g], starts[g + 1]
+        ids = order[begin:end]
+        n = len(ids)
+        sorted_positions = np.argsort(values[ids])
+        coordinates = values[ids[sorted_positions]]
+        ranks = np.empty(n, dtype=np.int64)
+        for k in range(n):
+            ranks[sorted_positions[k]] = k
+        bounds = np.empty((n, 2), dtype=np.int64)
+        for k in range(n):
+            x = values[ids[k]]
+            # Both monotone searches use the exact original scale predicate.
+            lo, hi = 0, ranks[k]
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if within_scale(x, coordinates[mid], tolerance):
+                    hi = mid
+                else:
+                    lo = mid + 1
+            bounds[k, 0] = lo
+            lo, hi = ranks[k] + 1, n
+            while lo < hi:
+                mid = (lo + hi) // 2
+                if within_scale(x, coordinates[mid], tolerance):
+                    lo = mid + 1
+                else:
+                    hi = mid
+            bounds[k, 1] = lo
+        for reverse in range(2):
+            tree = np.zeros((n + 1, 2), dtype=np.int64)
+            edge = n - 1 if reverse else 0
+            for step in range(n):
+                k = n - 1 - step if reverse else step
+                i = ids[k]
+                while ((edge > k and times[ids[edge]] > times[i] + delta) if reverse else
+                       (edge < k and times[ids[edge]] < times[i] - delta)):
+                    p, d = ranks[edge] + 1, int(sides[ids[edge]] == -1)
+                    while p <= n:
+                        tree[p, d] -= 1
+                        p += p & -p
+                    edge += -1 if reverse else 1
+                for d in range(2):
+                    count = 0
+                    p = bounds[k, 1]
+                    while p:
+                        count += tree[p, d]
+                        p -= p & -p
+                    p = bounds[k, 0]
+                    while p:
+                        count -= tree[p, d]
+                        p -= p & -p
+                    degree[i, d] += sign * count
+                    if not reverse:
+                        prior[i, d] += sign * count
+                p, d = ranks[k] + 1, int(sides[i] == -1)
+                while p <= n:
+                    tree[p, d] += 1
+                    p += p & -p
+
+
+def full_market_scale_counts(times, stocks, quantities, sides, values, delta, tolerance,
+                             *, different_qty=False, workers=1):
+    if workers > 1 and len(times) >= 1000:
+        from concurrent.futures import ThreadPoolExecutor
+        order = np.argsort(times, kind='stable')
+        ordered_times = times[order]
+        edges = np.unique(np.r_[0, np.searchsorted(ordered_times,
+            ordered_times[np.linspace(0, len(order) - 1, workers + 1, dtype=int)], side='left'), len(order)])
+        degree = np.zeros((len(times), 2), dtype=np.int64)
+        prior = np.zeros_like(degree)
+        def compute(bounds):
+            start, stop = bounds
+            left = np.searchsorted(ordered_times, int(ordered_times[start]) - delta, side='left')
+            right = np.searchsorted(ordered_times, int(ordered_times[stop - 1]) + delta, side='right')
+            ids = order[left:right]
+            counts, earlier = full_market_scale_counts(times[ids], stocks[ids], quantities[ids], sides[ids],
+                values[ids], delta, tolerance, different_qty=different_qty)
+            core = order[start:stop]
+            degree[core] = counts[start - left:stop - left]
+            prior[core] = earlier[start - left:stop - left]
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            list(pool.map(compute, zip(edges[:-1], edges[1:])))
+        return degree, prior
+    from .c33_quantity_windows import count_group_layout
+    eligible = np.isfinite(values) & (values > 0) & (sides != 0)
+    keys = [np.zeros(len(times), dtype=np.int64), stocks]
+    signs = [1, -1]
+    if different_qty:
+        _, qids = np.unique(quantities, return_inverse=True)
+        stock_count = int(np.max(stocks)) + 1 if len(stocks) else 1
+        keys += [qids, qids * stock_count + stocks]
+        signs += [-1, 1]
+    degree = np.zeros((len(times), 2), dtype=np.int64)
+    prior = np.zeros_like(degree)
+    for key, sign in zip(keys, signs):
+        order, starts = count_group_layout(times, key, eligible)
+        _range_group_counts(times, sides, values, order, starts, delta, tolerance, sign, degree, prior)
+    return degree, prior
+
+
 def continuous_relations_compiled(frame, config=None, progress=None, prepared=None, table_sink=None, workers=1):
     from .c33_recurrence import amount_coordinates, anchor_profile_columns, STATE_CHANGE_COLUMNS
     from concurrent.futures import ThreadPoolExecutor
