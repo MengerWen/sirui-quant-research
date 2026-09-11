@@ -60,8 +60,10 @@ def test_streaming_edge_accumulator_preserves_sort_oracle_across_growth_and_ties
                 rows.action_ts.to_numpy(), rows.action_seq.to_numpy(), rows.cancel_order_id.to_numpy(),
                 rows.replacement_submit_ts.to_numpy(), rows.replacement_submit_seq.to_numpy())
         actual = BboResponseCollector._compact(accumulator.frame(np.arange(17)*7, np.arange(17)*11))
+        unique = BboResponseCollector._compact(accumulator.frame(np.arange(17)*7, np.arange(17)*11), unique=True)
         expected = BboResponseCollector._compact(source)
         pd.testing.assert_frame_equal(actual, expected, check_exact=True)
+        pd.testing.assert_frame_equal(unique, expected, check_exact=True)
 
 
 def test_fused_response_eligibility_preserves_boundaries_missing_and_event_order():
@@ -80,6 +82,24 @@ def test_fused_response_eligibility_preserves_boundaries_missing_and_event_order
         actual = _eligible_response_pairs(edge, event, bid_changed, bid, ask, ts, seq, own,
             buy, old_price, submit_seq, submit_ts, terminal_ts, terminal_seq, action_seq)
         np.testing.assert_array_equal(actual, expected)
+
+
+def test_unique_accumulator_graph_finishes_without_repeating_edge_deduplication(monkeypatch):
+    import algobench.formal_bbo_matching as matching
+    reference = ExhaustiveBboCollector(_fixture(), PARAMS)
+    actual = BboResponseCollector(_fixture(), PARAMS)
+    for weight in (.4, .9, .9):
+        batch = _pairs(edge_score=[weight])
+        reference.consume(batch)
+        actual.consume(batch)
+    expected = reference.finish()
+    def duplicate_pass(*args, **kwargs):
+        raise AssertionError("unique accumulator graph repeated edge deduplication")
+    monkeypatch.setattr(matching, "_packed_edge_winner_positions", duplicate_pass)
+    observed = actual.finish()
+    pd.testing.assert_frame_equal(observed.matches, expected.matches, check_exact=True)
+    np.testing.assert_array_equal(observed.best_positive, expected.best_positive)
+    assert observed.telemetry["matching_graph_edges"] == expected.telemetry["matching_graph_edges"]
 
 
 def test_fused_best_updates_equal_repeated_numpy_maximum_at():

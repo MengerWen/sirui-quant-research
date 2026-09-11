@@ -488,7 +488,7 @@ class BboResponseCollector:
             self._edge_runs[level] = run
 
     @staticmethod
-    def _compact(frame, *, ordered=True):
+    def _compact(frame, *, ordered=True, unique=False):
         if frame.empty:
             return frame.reset_index(drop=True)
         side = frame["side"].to_numpy()
@@ -503,16 +503,19 @@ class BboResponseCollector:
             -frame["edge_score"].to_numpy(dtype=np.float64))
         # Hash reduction keeps one contractual winner per graph edge. Complete
         # ties retain their first source row; only the winners need sorting.
-        event_code, events = pd.factorize(event, sort=False)
-        replacement_code, replacements = pd.factorize(replacement, sort=False)
-        if 2 * len(events) * len(replacements) <= np.iinfo(np.int64).max:
-            # Dense node codes make a reversible, collision-free integer key.
-            keys = (event_code.astype(np.int64) * len(replacements) + replacement_code) * 2 + side_code
-            winners = _packed_edge_winner_positions(keys, -priority[-1],
-                priority[-2], priority[-3], priority[-4], priority[-5], priority[-6])
+        if unique:
+            winners = np.arange(len(frame), dtype=np.int64)
         else:
-            winners = _edge_winner_positions(side_code, event, replacement, -priority[-1],
-                priority[-2], priority[-3], priority[-4], priority[-5], priority[-6])
+            event_code, events = pd.factorize(event, sort=False)
+            replacement_code, replacements = pd.factorize(replacement, sort=False)
+            if 2 * len(events) * len(replacements) <= np.iinfo(np.int64).max:
+                # Dense node codes make a reversible, collision-free integer key.
+                keys = (event_code.astype(np.int64) * len(replacements) + replacement_code) * 2 + side_code
+                winners = _packed_edge_winner_positions(keys, -priority[-1],
+                    priority[-2], priority[-3], priority[-4], priority[-5], priority[-6])
+            else:
+                winners = _edge_winner_positions(side_code, event, replacement, -priority[-1],
+                    priority[-2], priority[-3], priority[-4], priority[-5], priority[-6])
         if ordered:
             winners = winners[np.lexsort((winners, *(values[winners] for values in priority)))]
         return frame.iloc[winners].reset_index(drop=True)
@@ -522,11 +525,12 @@ class BboResponseCollector:
             return self._finished
         started = time.perf_counter()
         runs = [run for run in self._edge_runs if run is not None]
+        unique = not runs and bool(self._accumulator.count)
         if self._accumulator.count:
             runs.append(self._accumulator.frame(self.ts, self.seq))
         self._accumulator = BboEdgeAccumulator()
         if runs:
-            self.edges = self._compact(pd.concat(runs, ignore_index=True))
+            self.edges = self._compact(runs[0] if len(runs) == 1 else pd.concat(runs, ignore_index=True), unique=unique)
             self._edge_runs.clear()
             del runs
         matches = []
