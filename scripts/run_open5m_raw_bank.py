@@ -9,6 +9,7 @@ import subprocess
 import sys
 import time
 import tempfile
+from contextlib import ExitStack
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
@@ -58,9 +59,14 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
     roots = [cache, *args.f40_reuse_root]
     entries = index_matching_cache(roots)
     args.local_temp_root.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="raw-bank-", dir=args.local_temp_root) as local:
-        derived_root = Path(local) / "derived" if getattr(args, "local_derived_scratch", False) else args.scratch_root
-        candidate_root = Path(local) / "f40-candidates" if getattr(args, "f40_candidate_spool", False) else None
+    with ExitStack() as stack:
+        local = stack.enter_context(tempfile.TemporaryDirectory(prefix="raw-bank-", dir=args.local_temp_root))
+        spool = local
+        if getattr(args, "local_spool_root", None) is not None:
+            args.local_spool_root.mkdir(parents=True, exist_ok=True)
+            spool = stack.enter_context(tempfile.TemporaryDirectory(prefix="raw-bank-", dir=args.local_spool_root))
+        derived_root = Path(spool) / "derived" if getattr(args, "local_derived_scratch", False) else args.scratch_root
+        candidate_root = Path(spool) / "f40-candidates" if getattr(args, "f40_candidate_spool", False) else None
         if effective_config is not None:
             atomic_write_json(args.output_root / "effective_config.json", {
                 **effective_config, "effective_derived_scratch_root": str(derived_root.resolve()),
@@ -251,6 +257,8 @@ def main(argv=None):
     parser.add_argument("--compute-memory-bytes-per-input-row", type=positive_int, default=0,
         help="Measured conservative stock working-set estimate; set together with the admission budget")
     parser.add_argument("--local-temp-root", type=Path, default=Path.home() / ".cache/sirui-f40")
+    parser.add_argument("--local-spool-root", type=Path,
+        help="Optional separate local filesystem for bulk temporary fragments and F40 candidates; locks stay in local-temp-root")
     parser.add_argument("--local-derived-scratch", action="store_true",
         help="Stage derived fragments in a run-owned local temporary directory before daily publication")
     parser.add_argument("--f40-reuse-root", type=Path, action="append", default=[],
