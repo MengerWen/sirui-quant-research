@@ -22,6 +22,33 @@ def module(name):
     return result
 
 
+def test_complete_candidate_comparison_checks_input_and_exact_integers(tmp_path):
+    compare = module('benchmark_c33_candidates').compare_complete_runs
+    roots = [tmp_path / 'baseline', tmp_path / 'candidate']
+    result = dict(complete_business_run=True, correctness_passed=True, relation_coverage_passed=True,
+                  resource_limits_passed=True, timing_complete=True, business_wall_seconds=80.)
+    manifest = dict(schema='c33-full-market-summary-v2', contract_hash='contract', date='2026-04-01',
+                    universe_hash='universe', input_hash='input', runtime_config_hash='runtime')
+    for i, root in enumerate(roots):
+        (root / 'tables').mkdir(parents=True)
+        for name, value in [('RESULT.json', dict(result, business_wall_seconds=80. - 10 * i)),
+                            ('run_manifest.json', manifest), ('business_result.json', dict(tables={'input_quality': 2}))]:
+            (root / name).write_text(json.dumps(value), encoding='utf-8')
+        pd.DataFrame(dict(code=['A', 'B'], pairs=pd.array([2**53 + 1, 2], dtype='Int64'),
+                          worker_wall_seconds=[1. + i, 2.], business_revision=str(i))).iloc[::-1 if i else 1].to_parquet(root / 'tables/input_quality.parquet')
+    compared = compare(roots)
+    assert compared['complete_candidates'] == 2
+    assert compared['selected_root'] == str(roots[1])
+    changed = pd.read_parquet(roots[1] / 'tables/input_quality.parquet')
+    changed.loc[changed.code.eq('A'), 'pairs'] += 1
+    changed.to_parquet(roots[1] / 'tables/input_quality.parquet')
+    with pytest.raises(AssertionError):
+        compare(roots)
+    (roots[1] / 'run_manifest.json').write_text(json.dumps(dict(manifest, input_hash='changed')), encoding='utf-8')
+    with pytest.raises(ValueError, match='scope differs'):
+        compare(roots)
+
+
 def test_seal_queries_launcher_liveness_without_signals(tmp_path, monkeypatch):
     import os
 

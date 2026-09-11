@@ -56,7 +56,7 @@ def resource_snapshot(*, task_cpu_limit, cgroup_root=Path('/sys/fs/cgroup'),
     for current in cgroup_ancestors(cgroup_root, proc_cgroup_path):
         record = {'path': str(current)}
         for name in ('cpu.max', 'cpu.stat', 'cpuset.cpus.effective', 'memory.current', 'memory.high', 'memory.max',
-                     'memory.events', 'memory.stat', 'cpu.pressure', 'memory.pressure', 'io.pressure'):
+                     'memory.events', 'memory.stat', 'memory.peak', 'io.stat', 'cpu.pressure', 'memory.pressure', 'io.pressure'):
             path = current / name
             if path.is_file():
                 record[name] = path.read_text(encoding='ascii').strip()

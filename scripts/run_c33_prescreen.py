@@ -269,6 +269,9 @@ def business(args):
                         'completed_at_utc': datetime.now(timezone.utc).isoformat(),
                         'process_cpu_seconds': time.process_time(), 'rss_bytes': process.memory_info().rss,
                         'read_bytes': io.read_bytes, 'write_bytes': io.write_bytes, 'output_rows': rows})
+        if summary:
+            observed = snapshot_reader()
+            write_json(root / f'performance/resource-{name}.json', observed)
         write_json(root / 'performance/stages.json', metrics)
         write_json(root / 'progress.json', {'stage': name, 'utc': datetime.now(timezone.utc).isoformat(), 'rows': rows})
     stage('startup_and_contract_checks', MODULE_ENTRY)
@@ -294,7 +297,11 @@ def business(args):
         universe_hash = RelationUniverse(tuple(codes)).fingerprint
         manifest.update(scope=config.scope, universe_hash=universe_hash, runtime_config=asdict(runtime),
                         runtime_config_hash=runtime.fingerprint, performance_target_seconds=config.performance_target_seconds,
-                        resource_snapshot=resources, actual_replay_workers=args.workers)
+                        resource_snapshot=resources, actual_replay_workers=args.workers,
+                        cpu_budget=runtime.cpu_limit, input_prefetch_stock_capacity=runtime.input_queue_stocks,
+                        publication_workers=runtime.publication_workers,
+                        publication_pending_bytes=runtime.publication_pending_bytes,
+                        parquet_part_bytes=runtime.parquet_part_bytes, flush_relation_tables_between_coordinates=False)
         write_json(root / 'run_manifest.json', manifest)
         write_json(root / 'performance/resource-start.json', resources)
     stage('accepted_universe', started, len(codes))

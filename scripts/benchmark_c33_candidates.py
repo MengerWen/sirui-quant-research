@@ -16,8 +16,8 @@ from algobench.c33_continuous_stream import continuous_scale_layout, continuous_
 def compare_complete_runs(roots):
     """Compare complete v2 business tables; retain failed candidates in the inventory."""
     import pandas as pd
-    runs, reference = [], None
-    reference_tables = None
+    runs, reference, reference_root = [], None, None
+    reference_names = None
     for root in map(Path, roots):
         result = json.loads((root / 'RESULT.json').read_text(encoding='utf-8'))
         manifest = json.loads((root / 'run_manifest.json').read_text(encoding='utf-8'))
@@ -26,26 +26,33 @@ def compare_complete_runs(roots):
         runs.append(record)
         if not all(result.get(key) is True for key in ('complete_business_run', 'correctness_passed', 'relation_coverage_passed', 'resource_limits_passed')):
             continue
-        identity = {key: manifest[key] for key in ('schema', 'contract_hash', 'date', 'universe_hash')}
+        if result.get('timing_complete') is not True or not isinstance(result.get('business_wall_seconds'), (int, float)):
+            continue
+        identity = {key: manifest[key] for key in ('schema', 'contract_hash', 'date', 'universe_hash', 'input_hash')}
         if identity['schema'] != 'c33-full-market-summary-v2':
             raise ValueError('configuration comparison requires v2')
-        tables = {}
         business = json.loads((root / 'business_result.json').read_text(encoding='utf-8'))
-        for name in business['tables']:
-            if name == 'input_quality':
-                continue
-            table = pd.read_parquet(root / 'tables' / f'{name}.parquet')
-            table = table.drop(columns=['business_revision'], errors='ignore')
-            columns = table.columns.tolist()
-            tables[name] = table.sort_values(columns, na_position='first').reset_index(drop=True)
+        names = set(business['tables'])
         if reference is None:
-            reference, reference_tables = identity, tables
-        elif identity != reference or set(tables) != set(reference_tables):
+            reference, reference_names, reference_root = identity, names, root
+        elif identity != reference or names != reference_names:
             raise ValueError('candidate research or table scope differs')
-        for name, table in tables.items():
+        for name in sorted(names):
+            excluded = ['business_revision']
+            if name == 'input_quality':
+                excluded += ['worker_wall_seconds', 'worker_cpu_seconds']
+            table = pd.read_parquet(root / 'tables' / f'{name}.parquet')
+            table = table.drop(columns=excluded, errors='ignore')
+            columns = table.columns.tolist()
+            table = table.sort_values(columns, na_position='first').reset_index(drop=True)
+            expected = table if root == reference_root else pd.read_parquet(reference_root / 'tables' / f'{name}.parquet').drop(columns=excluded, errors='ignore')
+            if set(expected.columns) != set(columns):
+                raise ValueError(f'candidate table columns differ: {name}')
+            expected = expected.sort_values(columns, na_position='first').reset_index(drop=True)
             for column in table:
                 floating = table[column].dtype.kind == 'f'
-                pd.testing.assert_series_equal(reference_tables[name][column], table[column], check_exact=not floating, rtol=1e-12, atol=1e-9)
+                pd.testing.assert_series_equal(expected[column], table[column], check_exact=not floating, rtol=1e-12, atol=1e-9)
+            del expected, table
         record['logically_equal'] = True
     accepted = [r for r in runs if r['logically_equal']]
     selected = min(accepted, key=lambda row: row['result']['business_wall_seconds']) if accepted else None
