@@ -6,6 +6,7 @@ import hashlib
 from functools import lru_cache
 import json
 import math
+import struct
 from typing import Mapping
 
 import numpy as np
@@ -130,7 +131,36 @@ def _hashable_series(series: pd.Series) -> pd.Series:
         # 分类哈希只编码唯一 token，再按行恢复原 v1 哈希；空值也有显式 token。
         normalized = pd.Categorical.from_codes(codes, categories=dictionary)
         return pd.Series(normalized, index=series.index, name=series.name)
+    numeric_sequences = _hashable_numeric_sequences(raw, series)
+    if numeric_sequences is not None:
+        return numeric_sequences
     return series.map(_canonical_cell)
+
+
+def _hashable_numeric_sequences(raw, series):
+    keys = []
+    for value in raw:
+        if not isinstance(value, (list, tuple)) or len(value) > 20:
+            return None
+        if not value:
+            keys.append(b"e")
+            continue
+        item_type = type(value[0])
+        if item_type not in (int, float) or any(type(item) is not item_type for item in value):
+            return None
+        token_type = "d" if item_type is float else "q"
+        try:
+            keys.append(token_type.encode() + struct.pack("<" + token_type * len(value), *value))
+        except (OverflowError, struct.error):
+            return None
+    # 先在短数值字节上去重，避免每个盘口快照都生成完整 JSON token。
+    codes, unique = pd.factorize(np.asarray(keys, dtype=object), sort=False)
+    tokens = [_canonical_empty_sequence() if key == b"e" else
+        _canonical_numeric_sequence(chr(key[0]), key[1:]) for key in unique]
+    # 不同 NaN 位型具有相同的 v1 token，字典还需按逻辑值合并。
+    token_codes, dictionary = pd.factorize(np.asarray(tokens, dtype=object), sort=False)
+    normalized = pd.Categorical.from_codes(token_codes[codes], categories=dictionary)
+    return pd.Series(normalized, index=series.index, name=series.name)
 
 
 def _canonical_cell(value: object) -> str:
@@ -186,6 +216,13 @@ def _canonical_string(value: str) -> str:
 def _canonical_empty_sequence() -> str:
     return json.dumps({"kind": "sequence", "value": []}, ensure_ascii=False,
         sort_keys=True, separators=(",", ":"))
+
+
+@lru_cache(maxsize=8192)
+def _canonical_numeric_sequence(token_type: str, payload: bytes) -> str:
+    # 内容字节保留符号零和数值类型；缓存不持有可变盘口列表。
+    values = struct.unpack("<" + token_type * (len(payload) // 8), payload)
+    return '{"kind":"sequence","value":[' + ','.join(map(_canonical_cell, values)) + ']}'
 
 
 @lru_cache(maxsize=32)

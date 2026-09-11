@@ -216,10 +216,13 @@ def test_response_candidate_merge_is_invariant_to_batches_and_input_order():
 @pytest.mark.parametrize("logic", ["best_quote_response_own_bbo", "best_quote_response_opposite_bbo"])
 @pytest.mark.parametrize("theta", [2., .00001])
 @pytest.mark.parametrize("axis", ["bid", "ask", "mixed"])
-@pytest.mark.parametrize("event_group_threshold", [0, 65536])
+@pytest.mark.parametrize("event_group_threshold", [0, 65536, "indexed"])
 def test_action_groups_match_exhaustive_responses_bitwise(logic, theta, axis, support_only, event_group_threshold, monkeypatch):
     import algobench.formal_bbo_matching as matching
-    monkeypatch.setattr(matching, "_EVENT_GROUP_MIN_CANDIDATES", event_group_threshold)
+    monkeypatch.setattr(matching, "_EVENT_GROUP_MIN_CANDIDATES", 0 if event_group_threshold == "indexed" else event_group_threshold)
+    if event_group_threshold == "indexed":
+        monkeypatch.setattr(matching, "_INDEXED_MIN_CANDIDATES", 0)
+        monkeypatch.setattr(matching, "_INDEXED_MIN_DENSITY", 0)
     rng = np.random.default_rng(9231)
     artifacts = _fixture()
     rows = pd.concat([artifacts.event_prestate.iloc[:1]] * 41, ignore_index=True)

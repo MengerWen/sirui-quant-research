@@ -1,0 +1,37 @@
+{
+  "started_at": "2026-09-11T16:48:03.770642+00:00",
+  "command": [
+    "C:\\Python313\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "因子/algobench/tests/test_formal_bbo_range_index.py",
+    "因子/algobench/tests/test_formal_bbo_matching.py",
+    "因子/algobench/tests/test_formal_pair_reducers.py",
+    "因子/algobench/tests/test_formal_structural_binding.py",
+    "因子/algobench/tests/test_formal_exactness.py",
+    "因子/algobench/tests/test_formal_scoring_workspace.py",
+    "因子/algobench/tests/test_formal_chains.py",
+    "因子/algobench/tests/test_formal_chain_scorers.py",
+    "因子/algobench/tests/test_formal_response_templates.py",
+    "因子/algobench/tests/test_formal_response_audit.py",
+    "因子/algobench/tests/test_formal_raw_bank_startup.py",
+    "因子/algobench/tests/test_raw_bank_acceptance.py",
+    "因子/algobench/tests/test_formal_structural_calibration.py",
+    "因子/algobench/tests/test_f40_streaming_matching.py",
+    "因子/algobench/tests/test_formal_f40_stages.py",
+    "因子/algobench/tests/test_formal_raw_consensus_audit.py",
+    "因子/algobench/tests/test_formal_engine.py::test_shared_row_identities_match_each_independent_artifact",
+    "-v",
+    "--tb=short"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 300.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 28624,
+  "exit_code": 0,
+  "wall_seconds": 87.64052119999542
+}

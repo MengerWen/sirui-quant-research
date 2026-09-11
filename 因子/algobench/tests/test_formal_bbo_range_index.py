@@ -1,0 +1,73 @@
+import numpy as np
+import pytest
+
+from algobench.formal_bbo_range_index import BboRangeIndex
+
+
+@pytest.mark.parametrize("seed", range(12))
+@pytest.mark.parametrize("penalty", [0.0, 0.125, np.nextafter(0.125, 1.0)])
+def test_indexed_winners_equal_complete_float64_candidate_comparison(seed, penalty):
+    rng = np.random.default_rng(seed)
+    group_count, row_count = 31, 23
+    counts = rng.integers(0, 40, group_count)
+    offsets = np.r_[0, np.cumsum(counts)].astype(np.int64)
+    groups = np.repeat(np.arange(group_count), counts)
+    values = rng.choice([np.nextafter(0., 1.), 1e-300, .25, np.nextafter(.25, 1.), .5, 1.], len(groups))
+    for start, stop in zip(offsets[:-1], offsets[1:]):
+        values[start:stop].sort()
+    row_codes = rng.integers(0, row_count, len(values), dtype=np.int64)
+    priority = rng.integers(0, group_count // 2, group_count, dtype=np.int64)
+    sources = rng.permutation(len(values))
+    index = BboRangeIndex.build(values, offsets, sources, row_codes, priority,
+        group_order=rng.permutation(group_count).astype(np.int64))
+    for _ in range(4):
+        kernels = rng.choice([0., np.nextafter(0., 1.), .25, .5, 1.], group_count)
+        bases = rng.permutation(group_count).astype(np.int64) * (len(values) + 1)
+        winners, scores, ordinals, _, _ = index.query(kernels, bases, penalty)
+        expected = {}
+        for amplitude in range(len(values)):
+            group = groups[amplitude]
+            score = kernels[group] * values[amplitude]
+            if score <= 0. or score <= penalty:
+                continue
+            key = (-score, priority[group], bases[group] + amplitude)
+            row = row_codes[amplitude]
+            if row not in expected or key < expected[row][0]:
+                expected[row] = key, amplitude
+        assert np.flatnonzero(winners >= 0).tolist() == sorted(expected)
+        for row, (key, amplitude) in expected.items():
+            assert winners[row] == amplitude
+            assert scores[row].view(np.uint64) == np.float64(-key[0]).view(np.uint64)
+            assert ordinals[row] == key[2]
+
+
+def test_monotone_product_bound_reduces_visits_without_changing_any_graph_winner():
+    group_count, row_count = 256, 64
+    values = np.ones(group_count * row_count)
+    offsets = np.arange(group_count + 1, dtype=np.int64) * row_count
+    row_codes = np.tile(np.arange(row_count, dtype=np.int64), group_count)
+    sources = np.arange(len(values), dtype=np.int64)
+    index = BboRangeIndex.build(values, offsets, sources, row_codes, np.arange(group_count, dtype=np.int64))
+    kernels = np.full(group_count, .1)
+    kernels[0] = 1.
+    winners, scores, ordinals, visits, evaluated = index.query(kernels, offsets[:-1], 0.)
+    np.testing.assert_array_equal(winners, np.arange(row_count))
+    np.testing.assert_array_equal(scores, np.ones(row_count))
+    np.testing.assert_array_equal(ordinals, np.arange(row_count))
+    assert evaluated <= len(values) // 8
+    assert visits < len(values) // 4
+
+
+def test_range_index_admission_uses_actual_event_kernels_and_action_priority():
+    from algobench.formal_bbo_matching import _ranges_have_monotone_kernels
+    groups = np.array([2, 0, 1, 1, 2, 0], dtype=np.int64)
+    events = np.array([0, 0, 0, 1, 1, 1], dtype=np.int64)
+    priority = np.array([2, 0, 1], dtype=np.int64)
+    starts = np.zeros(6, dtype=np.int64)
+    stops = np.ones(6, dtype=np.int64)
+    kernels = np.array([.5, .1, .9, .7, .4, .2])
+    assert _ranges_have_monotone_kernels(starts, stops, events, kernels, groups, priority)
+    kernels[1] = 1.
+    assert not _ranges_have_monotone_kernels(starts, stops, events, kernels, groups, priority)
+    stops[1] = 0
+    assert _ranges_have_monotone_kernels(starts, stops, events, kernels, groups, priority)

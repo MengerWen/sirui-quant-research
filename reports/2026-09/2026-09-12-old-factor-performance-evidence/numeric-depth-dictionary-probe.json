@@ -1,0 +1,53 @@
+{
+  "scope": "100000 rows of repeated numeric depth lists; exact v1 identity; not full-day acceptance",
+  "rows": [
+    {
+      "distinct": 100,
+      "implementation": "reference",
+      "seconds": [
+        0.9651541999992332,
+        0.9556591000000481,
+        0.9377988999985973
+      ],
+      "median": 0.9556591000000481,
+      "values_sha256": "6a1ca4e8ae92f22fc45527bc000389d36d99e1ea0cc228824ffb95db7ac719ec",
+      "null_mask_sha256": "24c62c0da85f354bebdcb30edc29dcdb33c94392e3ed98239e507129564c67df"
+    },
+    {
+      "distinct": 100,
+      "implementation": "current",
+      "seconds": [
+        0.2554616999987047,
+        0.2564609000037308,
+        0.25187320000259206
+      ],
+      "median": 0.2554616999987047,
+      "values_sha256": "6a1ca4e8ae92f22fc45527bc000389d36d99e1ea0cc228824ffb95db7ac719ec",
+      "null_mask_sha256": "24c62c0da85f354bebdcb30edc29dcdb33c94392e3ed98239e507129564c67df"
+    },
+    {
+      "distinct": 10000,
+      "implementation": "reference",
+      "seconds": [
+        1.0404338000007556,
+        1.0245919000008143,
+        1.0593548999968334
+      ],
+      "median": 1.0404338000007556,
+      "values_sha256": "6d8875e3d368fb3bc36bab15257f108d3ed2322509f8862503d6d4a6972eb9d5",
+      "null_mask_sha256": "24c62c0da85f354bebdcb30edc29dcdb33c94392e3ed98239e507129564c67df"
+    },
+    {
+      "distinct": 10000,
+      "implementation": "current",
+      "seconds": [
+        0.4380652000036207,
+        0.42415020000044024,
+        0.4242060000033234
+      ],
+      "median": 0.4242060000033234,
+      "values_sha256": "6d8875e3d368fb3bc36bab15257f108d3ed2322509f8862503d6d4a6972eb9d5",
+      "null_mask_sha256": "24c62c0da85f354bebdcb30edc29dcdb33c94392e3ed98239e507129564c67df"
+    }
+  ]
+}

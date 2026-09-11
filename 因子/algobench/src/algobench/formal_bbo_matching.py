@@ -16,6 +16,8 @@ from .formal_structural_calibration import (
 )
 
 _EVENT_GROUP_MIN_CANDIDATES = 65536
+_INDEXED_MIN_CANDIDATES = 1000000
+_INDEXED_MIN_DENSITY = 16
 
 
 @dataclass(frozen=True)
@@ -68,6 +70,13 @@ _product_ranges = njit(cache=True)(_product_ranges_impl) if njit else _product_r
 
 def _product_counts(values, offsets, groups, kernels, penalty):
     return _product_ranges(values, offsets, groups, kernels, penalty)[:2]
+
+
+def _ranges_have_monotone_kernels(starts, stops, events, kernels, groups, priority):
+    selected = np.flatnonzero(stops > starts)
+    order = selected[np.lexsort((priority[groups[selected]], events[selected]))]
+    same_event = events[order[1:]] == events[order[:-1]]
+    return not np.any(same_event & (kernels[order[1:]] > kernels[order[:-1]]))
 
 
 def _eligible_response_pairs_impl(edge, event, bid_changed, bid, ask, ts, seq, own,
@@ -272,11 +281,11 @@ def _accumulate_event_ranges_impl(slots, data, scores, count, starts, stops, eve
         ordinal_offset = source_offset + offsets[original_candidate] - starts[original_candidate]
         consumed += stop - amplitude
         while amplitude < stop:
-            original = sources[amplitude]
-            row = row_codes[original]
+            row = row_codes[amplitude]
             score = kernel * values[amplitude]
             wins = not present[row] or score > local_scores[row]
             if not wins and score == local_scores[row]:
+                original = sources[amplitude]
                 previous = local[row]
                 wins = (action_ts[original], action_seq[original], old_id[positions[original]]) < (
                     action_ts[previous], action_seq[previous], old_id[positions[previous]])
@@ -286,13 +295,30 @@ def _accumulate_event_ranges_impl(slots, data, scores, count, starts, stops, eve
                     touched[used] = row
                     used += 1
                 local_scores[row] = score
-                local[row] = original
+                local[row] = sources[amplitude]
                 ordinals[row] = ordinal_offset + amplitude
             amplitude += 1
     return count, candidate, amplitude, consumed, current_event, used
 
 
 _accumulate_event_ranges = njit(cache=True, nogil=True)(_accumulate_event_ranges_impl) if njit else _accumulate_event_ranges_impl
+
+
+def _accumulate_indexed_edges_impl(slots, data, scores, count, event, winners, values, ordinals,
+        sources, positions, buy, new_id, action_ts, action_seq, old_id, new_ts, new_seq):
+    for row in range(len(winners)):
+        amplitude = winners[row]
+        if amplitude < 0:
+            continue
+        original = sources[amplitude]
+        source = positions[original]
+        count = _put_edge(slots, data, scores, count, event, 0 if buy[original] else 1, new_id[source],
+            values[row], action_ts[original], action_seq[original], old_id[source],
+            new_ts[original], new_seq[original], ordinals[row])
+    return count
+
+
+_accumulate_indexed_edges = njit(cache=True, nogil=True)(_accumulate_indexed_edges_impl) if njit else _accumulate_indexed_edges_impl
 
 
 class BboEdgeAccumulator:
@@ -305,6 +331,8 @@ class BboEdgeAccumulator:
         self.scores = np.empty(0, dtype=np.float64)
         self.slots = np.full(16, -1, dtype=np.int64)
         self._event_workspace = None
+        self.indexed_candidates_evaluated = 0
+        self.indexed_nodes_visited = 0
 
     def append(self, event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq):
         self._reserve(len(event))
@@ -360,7 +388,9 @@ class BboEdgeAccumulator:
         new_codes, unique = (pd.factorize(prepared["new_id"], sort=False)
             if replacement_encoding is None else replacement_encoding)
         capacity = 2 * len(unique)
-        row_codes = new_codes[prepared["positions"]] * 2 + (~prepared["buy"]).astype(np.int64)
+        # 幅度行直接寻址事件工作区；未获胜的候选无需读取原始订单投影。
+        row_codes = (new_codes[prepared["positions"][sources]] * 2
+            + (~prepared["buy"][sources]).astype(np.int64))
         if self._event_workspace is None or len(self._event_workspace[-1]) < capacity:
             self._event_workspace = (np.empty(capacity, dtype=np.int64),
                 np.empty(capacity, dtype=np.float64), np.empty(capacity, dtype=np.int64), np.empty(capacity, dtype=np.int64),
@@ -384,6 +414,39 @@ class BboEdgeAccumulator:
             remaining -= consumed
         self.count = _flush_event_edges(self.slots, self.data, self.scores, self.count, current_event,
             local, local_scores, ordinals, touched, used, present, *arrays)
+        self.source_count += total
+
+    def append_indexed_event_ranges(self, starts, stops, events, kernels, groups, index, prepared, penalty):
+        lengths = stops - starts
+        if np.any(lengths < 0):
+            raise ValueError("invalid BBO candidate ranges")
+        total = int(lengths.sum())
+        if not total:
+            return
+        offsets = np.r_[0, np.cumsum(lengths[:-1])].astype(np.int64)
+        order = np.lexsort((groups, events))
+        if len(order) > 1 and np.any((events[order[1:]] == events[order[:-1]])
+                & (groups[order[1:]] == groups[order[:-1]])):
+            raise ValueError("indexed BBO ranges require unique event/action groups")
+        order = order[lengths[order] > 0]
+        boundaries = np.r_[0, np.flatnonzero(events[order[1:]] != events[order[:-1]]) + 1, len(order)]
+        group_kernels = np.zeros(len(index.priority), dtype=np.float64)
+        group_bases = np.empty(len(index.priority), dtype=np.int64)
+        maxima = np.empty((int(index.logs[-1]) + 1, len(group_kernels)), dtype=np.float64)
+        arrays = tuple(prepared[name] for name in (
+            "positions", "buy", "new_id", "action_ts", "action_seq", "old_id", "new_ts", "new_seq"))
+        for start, stop in zip(boundaries[:-1], boundaries[1:]):
+            candidates = order[start:stop]
+            active = groups[candidates]
+            group_kernels[active] = kernels[candidates]
+            group_bases[active] = self.source_count + offsets[candidates] - starts[candidates]
+            winners, scores, ordinals, visits, evaluated = index.query(group_kernels, group_bases, penalty, maxima=maxima)
+            self._reserve(int(np.count_nonzero(winners >= 0)))
+            self.count = _accumulate_indexed_edges(self.slots, self.data, self.scores, self.count,
+                events[candidates[0]], winners, scores, ordinals, index.sources, *arrays)
+            self.indexed_nodes_visited += visits
+            self.indexed_candidates_evaluated += evaluated
+            group_kernels[active] = 0.0
         self.source_count += total
 
     def frame(self, ts, seq):
@@ -488,6 +551,8 @@ class BboResponseInputs:
         self._cached_projection = None
         self._cached_support = None
         self._cached_replacement_encoding = None
+        self._cached_range_indexes = {}
+        self._cached_group_priority = None
 
     def clear_batch(self):
         self._cached_batch = None
@@ -495,6 +560,8 @@ class BboResponseInputs:
         self._cached_projection = None
         self._cached_support = None
         self._cached_replacement_encoding = None
+        self._cached_range_indexes = {}
+        self._cached_group_priority = None
 
     def replacement_encoding(self, prepared):
         if self._cached_replacement_encoding is None:
@@ -519,6 +586,31 @@ class BboResponseInputs:
             for name in ("aggressive", "retreat"))
         self._cached_support = representatives, amplitudes
         return self._cached_support
+
+    def group_priority(self, prepared):
+        if self._cached_group_priority is None:
+            representatives, _ = self.prepare_support(prepared)
+            keys = (prepared["action_ts"][representatives], prepared["action_seq"][representatives],
+                prepared["old_id"][prepared["positions"][representatives]])
+            order = np.lexsort(keys[::-1])
+            changed = np.ones(len(order), dtype=bool)
+            changed[1:] = np.logical_or.reduce([key[order[1:]] != key[order[:-1]] for key in keys])
+            priority = np.empty(len(order), dtype=np.int64)
+            priority[order] = np.cumsum(changed) - 1
+            self._cached_group_priority = order, priority
+        return self._cached_group_priority
+
+    def range_index(self, prepared, kind):
+        if kind not in self._cached_range_indexes:
+            from .formal_bbo_range_index import BboRangeIndex
+            _, amplitudes = self.prepare_support(prepared)
+            order, priority = self.group_priority(prepared)
+            values, offsets, _, sources = amplitudes[kind]
+            codes, _ = self.replacement_encoding(prepared)
+            row_codes = codes[prepared["positions"][sources]] * 2 + (~prepared["buy"][sources]).astype(np.int64)
+            self._cached_range_indexes[kind] = BboRangeIndex.build(values, offsets, sources, row_codes, priority,
+                group_order=order)
+        return self._cached_range_indexes[kind]
 
     def prepare_pairs(self, arrays, params):
         profile = (params.c_price, params.c_quantity_reduction)
@@ -564,6 +656,8 @@ class BboResponseInputs:
         self._cached_batch, self._cached_profile, self._cached_projection = arrays, profile, projection
         self._cached_support = None
         self._cached_replacement_encoding = None
+        self._cached_range_indexes = {}
+        self._cached_group_priority = None
         return projection
 
     def support_windows(self, prepared, viable, *, own):
@@ -643,7 +737,7 @@ class BboResponseCollector:
             weighted = self.strength[event] * kernel
             response = weighted * np.where(chase, amplitudes[0][2][edge], amplitudes[1][2][edge])
             _update_response_best(self.best, p["buy"], edge, event, response)
-            for wanted, (values, offsets, _, sources) in zip((True, False), amplitudes):
+            for kind, (wanted, (values, offsets, _, sources)) in enumerate(zip((True, False), amplitudes)):
                 use = chase == wanted
                 positive_count, rejected_count, starts, stops = _product_ranges(values, offsets, edge[use], weighted[use], self.penalty)
                 self.positive_count += int(positive_count)
@@ -651,7 +745,14 @@ class BboResponseCollector:
                 if self.support_only:
                     continue
                 events, kernels = event[use], weighted[use]
-                if int(positive_count) - int(rejected_count) >= _EVENT_GROUP_MIN_CANDIDATES:
+                candidate_count = int(positive_count) - int(rejected_count)
+                if candidate_count >= _INDEXED_MIN_CANDIDATES and candidate_count >= (
+                        _INDEXED_MIN_DENSITY * len(np.unique(events)) * 2
+                        * len(self.inputs.replacement_encoding(prepared)[1])) and _ranges_have_monotone_kernels(
+                            starts, stops, events, kernels, edge[use], self.inputs.group_priority(prepared)[1]):
+                    self._accumulator.append_indexed_event_ranges(starts, stops, events, kernels, edge[use],
+                        self.inputs.range_index(prepared, kind), prepared, self.penalty)
+                elif candidate_count >= _EVENT_GROUP_MIN_CANDIDATES:
                     self._accumulator.append_event_ranges(starts, stops, events, kernels, values, sources, prepared,
                         replacement_encoding=self.inputs.replacement_encoding(prepared))
                 else:

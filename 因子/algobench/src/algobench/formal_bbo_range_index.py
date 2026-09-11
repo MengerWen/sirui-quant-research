@@ -1,0 +1,170 @@
+"""在完整 BBO 候选集上用乘积分数上界定位每条图边的精确获胜来源。"""
+
+from dataclasses import dataclass
+
+import numpy as np
+
+try:
+    from numba import njit
+except ImportError:
+    njit = None
+
+
+def _compile(function):
+    return njit(cache=True, nogil=True)(function) if njit else function
+
+
+@_compile
+def _build_nodes(order, groups, values, priority, row_offsets):
+    capacity = max(1, 2 * len(order))
+    lower = np.empty(capacity, dtype=np.int64)
+    upper = np.empty(capacity, dtype=np.int64)
+    left = np.full(capacity, -1, dtype=np.int64)
+    right = np.full(capacity, -1, dtype=np.int64)
+    first_group = np.empty(capacity, dtype=np.int64)
+    last_group = np.empty(capacity, dtype=np.int64)
+    maximum = np.empty(capacity, dtype=np.float64)
+    first_priority = np.empty(capacity, dtype=np.int64)
+    roots = np.full(len(row_offsets) - 1, -1, dtype=np.int64)
+    used = 0
+    for row in range(len(roots)):
+        start, stop = row_offsets[row], row_offsets[row + 1]
+        if start == stop:
+            continue
+        root = used
+        used += 1
+        roots[row] = root
+        lower[root], upper[root] = start, stop
+        cursor = root
+        while cursor < used:
+            start, stop = lower[cursor], upper[cursor]
+            first_group[cursor] = groups[order[start]]
+            last_group[cursor] = groups[order[stop - 1]]
+            if stop - start > 8:
+                middle = (start + stop) // 2
+                left[cursor], right[cursor] = used, used + 1
+                lower[used], upper[used] = start, middle
+                lower[used + 1], upper[used + 1] = middle, stop
+                used += 2
+            else:
+                value = 0.0
+                rank = np.iinfo(np.int64).max
+                for pos in range(start, stop):
+                    amplitude = order[pos]
+                    value = max(value, values[amplitude])
+                    rank = min(rank, priority[groups[amplitude]])
+                maximum[cursor], first_priority[cursor] = value, rank
+            cursor += 1
+        for node in range(used - 1, root - 1, -1):
+            a, b = left[node], right[node]
+            if a >= 0:
+                maximum[node] = max(maximum[a], maximum[b])
+                first_priority[node] = min(first_priority[a], first_priority[b])
+    return (roots, lower[:used].copy(), upper[:used].copy(), left[:used].copy(),
+        right[:used].copy(), first_group[:used].copy(), last_group[:used].copy(),
+        maximum[:used].copy(), first_priority[:used].copy())
+
+
+@_compile
+def _kernel_range_maxima(kernels, maxima):
+    maxima[0, :] = kernels
+    for level in range(1, len(maxima)):
+        half = 1 << (level - 1)
+        for start in range(len(kernels) - (1 << level) + 1):
+            maxima[level, start] = max(maxima[level - 1, start], maxima[level - 1, start + half])
+
+
+@_compile
+def _bound(node, first_group, last_group, maximum, maxima, logs):
+    start, stop = first_group[node], last_group[node]
+    level = logs[stop - start + 1]
+    kernel = max(maxima[level, start], maxima[level, stop - (1 << level) + 1])
+    return kernel * maximum[node]
+
+
+@_compile
+def _query_nodes(roots, lower, upper, left, right, first_group, last_group, maximum,
+        first_priority, order, groups, values, priority, kernels, bases, maxima, logs, penalty):
+    winners = np.full(len(roots), -1, dtype=np.int64)
+    scores = np.zeros(len(roots), dtype=np.float64)
+    ordinals = np.zeros(len(roots), dtype=np.int64)
+    stack = np.empty(64, dtype=np.int64)
+    visits = evaluated = 0
+    for row in range(len(roots)):
+        node = roots[row]
+        if node < 0:
+            continue
+        stack[0] = node
+        pending = 1
+        best = penalty
+        best_priority = np.iinfo(np.int64).max
+        best_ordinal = np.iinfo(np.int64).max
+        while pending:
+            pending -= 1
+            node = stack[pending]
+            visits += 1
+            bound = _bound(node, first_group, last_group, maximum, maxima, logs)
+            # 正有限核与幅度的 float64 乘法具有单调性；严格上界不改变舍入同分。
+            if bound <= penalty or bound < best or (bound == best and first_priority[node] > best_priority):
+                continue
+            a, b = left[node], right[node]
+            if a >= 0:
+                a_bound = _bound(a, first_group, last_group, maximum, maxima, logs)
+                b_bound = _bound(b, first_group, last_group, maximum, maxima, logs)
+                if a_bound < b_bound or (a_bound == b_bound and first_priority[a] > first_priority[b]):
+                    a, b = b, a
+                stack[pending], stack[pending + 1] = b, a
+                pending += 2
+                continue
+            for pos in range(lower[node], upper[node]):
+                amplitude = order[pos]
+                group = groups[amplitude]
+                kernel = kernels[group]
+                if kernel <= 0.0:
+                    continue
+                score = kernel * values[amplitude]
+                evaluated += 1
+                if score <= penalty or score <= 0.0:
+                    continue
+                rank, ordinal = priority[group], bases[group] + amplitude
+                if score > best or (score == best and (rank < best_priority
+                        or (rank == best_priority and ordinal < best_ordinal))):
+                    best, best_priority, best_ordinal = score, rank, ordinal
+                    winners[row], scores[row], ordinals[row] = amplitude, score, ordinal
+    return winners, scores, ordinals, visits, evaluated
+
+
+@dataclass(frozen=True)
+class BboRangeIndex:
+    values: np.ndarray
+    sources: np.ndarray
+    groups: np.ndarray
+    priority: np.ndarray
+    order: np.ndarray
+    nodes: tuple
+    logs: np.ndarray
+    group_order: np.ndarray
+
+    @classmethod
+    def build(cls, values, offsets, sources, row_codes, priority, *, group_order=None):
+        if group_order is None:
+            group_order = np.arange(len(offsets) - 1, dtype=np.int64)
+        group_codes = np.empty(len(group_order), dtype=np.int64)
+        group_codes[group_order] = np.arange(len(group_order), dtype=np.int64)
+        groups = np.repeat(group_codes, np.diff(offsets))
+        priority = priority[group_order]
+        order = np.lexsort((groups, row_codes))
+        row_offsets = np.r_[0, np.cumsum(np.bincount(row_codes))].astype(np.int64)
+        nodes = _build_nodes(order, groups, values, priority, row_offsets)
+        logs = np.zeros(len(offsets), dtype=np.int64)
+        for length in range(2, len(logs)):
+            logs[length] = logs[length // 2] + 1
+        return cls(values, sources, groups, priority, order, nodes, logs, group_order)
+
+    def query(self, kernels, bases, penalty, *, maxima=None):
+        kernels, bases = kernels[self.group_order], bases[self.group_order]
+        if maxima is None:
+            maxima = np.empty((int(self.logs[-1]) + 1, len(kernels)), dtype=np.float64)
+        _kernel_range_maxima(kernels, maxima)
+        return _query_nodes(*self.nodes, self.order, self.groups, self.values, self.priority,
+            kernels, bases, maxima, self.logs, penalty)

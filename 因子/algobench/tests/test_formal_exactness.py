@@ -252,3 +252,44 @@ def test_invalid_row_projection_is_rejected(positions):
     with pytest.raises(ValueError, match="strictly increasing"):
         frame_exactness_identities(pd.DataFrame(dict(value=[1, 2, 3])),
             {"subset": ("value",)}, row_positions={"subset": positions})
+
+
+def test_numeric_sequence_identity_preserves_types_bits_and_mutable_depth_snapshots(monkeypatch):
+    from algobench import formal_exactness as exactness
+    cells = [[0., -0., np.nextafter(0., 1.), np.nan, np.inf, -np.inf],
+        [1, 2, 3], [1., 2., 3.], [True, False], [1, 2.], [1, True],
+        [np.float32(.1), np.float64(-0.)], [2**100, -(2**100)],
+        [2**63-1, -2**63], [np.uint64(2**64-1)], [None, pd.NA],
+        list(range(21)), (), [], ((1, 2), (3., -0.))]
+    frame = pd.DataFrame(dict(depth=[list(value) for _ in range(30) for value in cells]))
+    original = exactness.frame_exactness_identity(frame)
+    with monkeypatch.context() as context:
+        context.setattr(exactness, "_canonical_cell", lambda value: json.dumps(
+            exactness._canonical_value(value), ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+        assert exactness.frame_exactness_identity(frame) == original
+    frame.at[0, "depth"][0] = -0.
+    changed = exactness.frame_exactness_identity(frame)
+    assert changed != original
+    with monkeypatch.context() as context:
+        context.setattr(exactness, "_canonical_cell", lambda value: json.dumps(
+            exactness._canonical_value(value), ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+        assert exactness.frame_exactness_identity(frame) == changed
+
+
+@pytest.mark.parametrize("width", [0, 1, 10, 20])
+def test_numeric_depth_dictionary_matches_canonical_tokens_with_nan_payloads(width, monkeypatch):
+    from algobench import formal_exactness as exactness
+    different_nan = np.array([0x7ff8000000000001], dtype=np.uint64).view(np.float64)[0]
+    values = [0., -0., np.nan, float(different_nan), np.nextafter(0., 1.), np.inf, -np.inf]
+    cells = [[float(values[i % len(values)]) for i in range(width)],
+        [float(values[(i+3) % len(values)]) for i in range(width)],
+        list(range(width)), tuple(range(width)), []]
+    frame = pd.DataFrame(dict(depth=[list(value) for _ in range(100) for value in cells]))
+    actual = exactness.frame_exactness_identity(frame)
+    with monkeypatch.context() as context:
+        context.setattr(exactness, "_hashable_series", lambda series: series.map(
+            lambda value: json.dumps(exactness._canonical_value(value), ensure_ascii=False,
+                sort_keys=True, separators=(",", ":"))))
+        assert exactness.frame_exactness_identity(frame) == actual
+    frame.at[0, "depth"].append(42.)
+    assert exactness.frame_exactness_identity(frame) != actual

@@ -1,0 +1,101 @@
+{
+  "scope": "complete synthetic event/action/replacement graph; index construction included; not business gate",
+  "rows": [
+    {
+      "pattern": "constant",
+      "implementation": "reference",
+      "seconds": [
+        0.07144400000106543,
+        0.06585439999616938,
+        0.06504940000013448
+      ],
+      "median_seconds": 0.06585439999616938,
+      "last_build_seconds": 0.0,
+      "complete_candidates": 33554432,
+      "graph_edges": 32768,
+      "indexed_evaluations": null,
+      "indexed_visits": null,
+      "retained_graph_bytes": 48405504
+    },
+    {
+      "pattern": "constant",
+      "implementation": "adaptive",
+      "seconds": [
+        0.03807099999539787,
+        0.0385932999997749,
+        0.040271399993798696
+      ],
+      "median_seconds": 0.0385932999997749,
+      "last_build_seconds": 0.018572599998151418,
+      "complete_candidates": 33554432,
+      "graph_edges": 32768,
+      "indexed_evaluations": 262144,
+      "indexed_visits": 491520,
+      "retained_graph_bytes": 3145728
+    },
+    {
+      "pattern": "monotone",
+      "implementation": "reference",
+      "seconds": [
+        0.06730019999668002,
+        0.06863600000360748,
+        0.0664258000033442
+      ],
+      "median_seconds": 0.06730019999668002,
+      "last_build_seconds": 0.0,
+      "complete_candidates": 33070830,
+      "graph_edges": 32768,
+      "indexed_evaluations": null,
+      "indexed_visits": null,
+      "retained_graph_bytes": 48405504
+    },
+    {
+      "pattern": "monotone",
+      "implementation": "adaptive",
+      "seconds": [
+        0.041995500003395136,
+        0.037505300002521835,
+        0.03884780000225874
+      ],
+      "median_seconds": 0.03884780000225874,
+      "last_build_seconds": 0.018816700001480058,
+      "complete_candidates": 33070830,
+      "graph_edges": 32768,
+      "indexed_evaluations": 317440,
+      "indexed_visits": 513792,
+      "retained_graph_bytes": 3145728
+    },
+    {
+      "pattern": "random",
+      "implementation": "reference",
+      "seconds": [
+        0.06845850000536302,
+        0.07369440000184113,
+        0.06766719999723136
+      ],
+      "median_seconds": 0.06845850000536302,
+      "last_build_seconds": 0.0,
+      "complete_candidates": 33554432,
+      "graph_edges": 32768,
+      "indexed_evaluations": null,
+      "indexed_visits": null,
+      "retained_graph_bytes": 48405504
+    },
+    {
+      "pattern": "random",
+      "implementation": "adaptive",
+      "seconds": [
+        0.06043949999730103,
+        0.06078989999514306,
+        0.06097800000134157
+      ],
+      "median_seconds": 0.06078989999514306,
+      "last_build_seconds": 0.0,
+      "complete_candidates": 33554432,
+      "graph_edges": 32768,
+      "indexed_evaluations": 0,
+      "indexed_visits": 0,
+      "retained_graph_bytes": 48405504
+    }
+  ]
+}
