@@ -1,0 +1,78 @@
+{
+  "scope": "100000 rows, four int64/float64 depth columns, complete and order-only identities; includes hash construction; local diagnostic",
+  "reference_revision": "1c2b2bd1600f9a5d91dbd1a48447393fa31d11ae",
+  "rows": [
+    {
+      "unique_snapshots": 100,
+      "mode": "canonical_reference",
+      "median_seconds": 0.05964839999796823,
+      "seconds": [
+        0.06050170000526123,
+        0.05921190000663046,
+        0.05964839999796823
+      ],
+      "values_sha256": "6e4ba50b7e0149c7af014bc332d8088bdc33ecf0b70a1875850aba73d3f38f9a",
+      "order_values_sha256": "898bc92d528234f8346ed075f8a9a92b451919013ae9b78f97e9a14b6dedf67b"
+    },
+    {
+      "unique_snapshots": 100,
+      "mode": "native_bytes",
+      "median_seconds": 0.05401390000770334,
+      "seconds": [
+        0.053626000008080155,
+        0.05401390000770334,
+        0.05404920000000857
+      ],
+      "values_sha256": "6e4ba50b7e0149c7af014bc332d8088bdc33ecf0b70a1875850aba73d3f38f9a",
+      "order_values_sha256": "898bc92d528234f8346ed075f8a9a92b451919013ae9b78f97e9a14b6dedf67b"
+    },
+    {
+      "unique_snapshots": 10000,
+      "mode": "canonical_reference",
+      "median_seconds": 0.4515280000050552,
+      "seconds": [
+        0.4481861999956891,
+        0.4515280000050552,
+        0.46905970000079833
+      ],
+      "values_sha256": "1d01e985382a73dc0f73aba41d5faad7d6aee1a52aaa802138593d1684c1b8f5",
+      "order_values_sha256": "1813167f9d48710f27e6bd0d4c514b6de846925b857588cfaf13d38074342c5b"
+    },
+    {
+      "unique_snapshots": 10000,
+      "mode": "native_bytes",
+      "median_seconds": 0.09263049998844508,
+      "seconds": [
+        0.09258870000485331,
+        0.09299150000151712,
+        0.09263049998844508
+      ],
+      "values_sha256": "1d01e985382a73dc0f73aba41d5faad7d6aee1a52aaa802138593d1684c1b8f5",
+      "order_values_sha256": "1813167f9d48710f27e6bd0d4c514b6de846925b857588cfaf13d38074342c5b"
+    },
+    {
+      "unique_snapshots": 100000,
+      "mode": "canonical_reference",
+      "median_seconds": 1.4034277999890037,
+      "seconds": [
+        1.403743899994879,
+        1.4025871000048937,
+        1.4034277999890037
+      ],
+      "values_sha256": "a3243cb38726bad73c98b662c6201c80417799888f2cd6b5077121ea44bbb029",
+      "order_values_sha256": "427cfc70a8e12d7443ef4a01f0998649f758e43e6b45e496493cc46c7c603fe4"
+    },
+    {
+      "unique_snapshots": 100000,
+      "mode": "native_bytes",
+      "median_seconds": 0.13849200001277495,
+      "seconds": [
+        0.13849200001277495,
+        0.1362135999952443,
+        0.14166439999826252
+      ],
+      "values_sha256": "a3243cb38726bad73c98b662c6201c80417799888f2cd6b5077121ea44bbb029",
+      "order_values_sha256": "427cfc70a8e12d7443ef4a01f0998649f758e43e6b45e496493cc46c7c603fe4"
+    }
+  ]
+}

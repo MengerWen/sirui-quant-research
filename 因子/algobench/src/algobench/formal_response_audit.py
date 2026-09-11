@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 from .formal_primitives import exponential_array_exact
+from .formal_numeric_cell_hash import int64_ragged_array_hashes
 from .formal_response_templates import _response_event_is_triggered, njit
 
 
@@ -194,6 +195,11 @@ def _gather_trigger_hashes(events, selected):
     from .formal_exactness import _canonical_small_numeric_array, _canonical_cell
     from .formal_numeric_hash import hash_array
     codes, unique = pd.factorize(selected, sort=False)
+    native = int64_ragged_array_hashes(events.trigger_values, events.trigger_offsets, unique)
+    if native is not None:
+        hashes = native[codes]
+        hashes.setflags(write=False)
+        return hashes
     tokens = []
     for event in unique:
         start, stop = events.trigger_offsets[event:event+2]

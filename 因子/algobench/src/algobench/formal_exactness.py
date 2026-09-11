@@ -111,6 +111,7 @@ def table_exactness_identities(table, projections: Mapping, *, column_hashes=Non
 
 def numeric_sequence_column_hashes(values: np.ndarray, lengths: np.ndarray) -> np.ndarray:
     """Hash native depth prefixes as the exact v1 Python-list cell values."""
+    from .formal_numeric_cell_hash import numeric_sequence_hashes
     if (values.ndim != 2 or values.dtype not in (np.dtype("int64"), np.dtype("float64"))
         or lengths.shape != (len(values),) or lengths.dtype.kind not in "iu"
         or np.any(lengths < 0) or np.any(lengths > values.shape[1])):
@@ -129,6 +130,12 @@ def numeric_sequence_column_hashes(values: np.ndarray, lengths: np.ndarray) -> n
         records[:, 1:] = np.where(np.arange(width)[None, :] < counts[:, None], payload, 0)
         record_bytes = records.dtype.itemsize * records.shape[1]
         codes, unique = pd.factorize(records.view("S" + str(record_bytes)).reshape(-1), sort=False)
+        unique_records = np.frombuffer(unique.tobytes(), dtype="<i8").reshape(-1, width + 1)
+        native = numeric_sequence_hashes(unique_records[:, 1:].view("<f8" if token_type == "d" else "<i8"),
+            unique_records[:, 0])
+        if native is not None:
+            result[start:start + len(block)] = native[codes]
+            continue
         tokens = []
         for item in unique:
             raw = bytes(item).ljust(record_bytes, b"\0")

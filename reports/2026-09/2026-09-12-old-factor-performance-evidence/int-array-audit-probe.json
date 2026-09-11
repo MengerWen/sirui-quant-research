@@ -1,0 +1,128 @@
+{
+  "scope": "600000 full response audit rows, 100000 trigger events; complete preparation and both identities; local diagnostic",
+  "reference_revision": "1c2b2bd1600f9a5d91dbd1a48447393fa31d11ae",
+  "rows": [
+    {
+      "mode": "canonical_reference",
+      "samples": [
+        {
+          "hash_seconds": 0.6300572999898577,
+          "complete_prepare_seconds": 1.1759469999960857
+        },
+        {
+          "hash_seconds": 0.604724199991324,
+          "complete_prepare_seconds": 1.1386244999885093
+        },
+        {
+          "hash_seconds": 0.6058785000059288,
+          "complete_prepare_seconds": 1.1413012999983039
+        }
+      ],
+      "median_hash_seconds": 0.6058785000059288,
+      "median_complete_prepare_seconds": 1.1413012999983039
+    },
+    {
+      "mode": "native_bytes",
+      "samples": [
+        {
+          "hash_seconds": 0.03142389999993611,
+          "complete_prepare_seconds": 0.5670425999996951
+        },
+        {
+          "hash_seconds": 0.03237929999886546,
+          "complete_prepare_seconds": 0.5643005000019912
+        },
+        {
+          "hash_seconds": 0.0307874999998603,
+          "complete_prepare_seconds": 0.5749732000112999
+        }
+      ],
+      "median_hash_seconds": 0.03142389999993611,
+      "median_complete_prepare_seconds": 0.5670425999996951
+    }
+  ],
+  "trigger_hash_sha256": "e9e64b8a93628e4a3183b5640e6205d4729c99e8fd8a4c15f92b6eed534e31ca",
+  "logical_fingerprint": "017a4cf254f63604c245bdf7e706c0501a9124eb0346406bfe8a729126f5328d",
+  "identity": {
+    "schema_version": "formal-exactness-identity-v1",
+    "rows": 600000,
+    "columns": [
+      "factor_id",
+      "specification_id",
+      "response_registry_hash",
+      "event_predicate_id",
+      "response_order_id",
+      "old_order_id",
+      "side_code",
+      "event_seq",
+      "event_ts_ns",
+      "event_type",
+      "event_branch",
+      "trigger_order_ids",
+      "action_seq",
+      "action_ts_ns",
+      "action_kind",
+      "action_profile",
+      "wall_seconds",
+      "event_distance",
+      "pair_quality",
+      "profile_strength",
+      "score",
+      "channel_chase",
+      "channel_active",
+      "channel_active_priority",
+      "channel_retreat",
+      "channel_shrink",
+      "pair_wall_seconds",
+      "channel_queue",
+      "channel_target_repair",
+      "pair_event_distance",
+      "replacement_quantity",
+      "remaining_quantity",
+      "residual_log_quantity_distance",
+      "symmetric_quantity_distance",
+      "old_submit_seq",
+      "old_terminal_seq"
+    ],
+    "dtypes": {
+      "factor_id": "str",
+      "specification_id": "str",
+      "response_registry_hash": "str",
+      "event_predicate_id": "str",
+      "response_order_id": "int64",
+      "old_order_id": "int64",
+      "side_code": "int8",
+      "event_seq": "int64",
+      "event_ts_ns": "int64",
+      "event_type": "str",
+      "event_branch": "str",
+      "trigger_order_ids": "object",
+      "action_seq": "int64",
+      "action_ts_ns": "int64",
+      "action_kind": "str",
+      "action_profile": "str",
+      "wall_seconds": "float64",
+      "event_distance": "int64",
+      "pair_quality": "float64",
+      "profile_strength": "float64",
+      "score": "float64",
+      "channel_chase": "float64",
+      "channel_active": "float64",
+      "channel_active_priority": "float64",
+      "channel_retreat": "float64",
+      "channel_shrink": "float64",
+      "pair_wall_seconds": "float64",
+      "channel_queue": "float64",
+      "channel_target_repair": "float64",
+      "pair_event_distance": "float64",
+      "replacement_quantity": "float64",
+      "remaining_quantity": "float64",
+      "residual_log_quantity_distance": "float64",
+      "symmetric_quantity_distance": "float64",
+      "old_submit_seq": "int64",
+      "old_terminal_seq": "int64"
+    },
+    "values_sha256": "37877d56a7cddcfc3474243260b859147a26251559b081c9517e8494bb0d6a89",
+    "null_mask_sha256": "feaccc89807b93e6a4253fdc56c1ac1bc6d849dba809460329151b42bd1703a9"
+  }
+}
