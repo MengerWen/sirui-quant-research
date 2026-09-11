@@ -2411,11 +2411,8 @@ class PairCandidateBatchView:
                 derive_pair_candidate_columns(dependencies, columns=(column,))[column]
             )
         elif column in PAIR_CANDIDATE_FILE_METADATA_KEYS:
-            value = np.full(
-                self.num_rows,
-                str(self.metadata.get(column, "")),
-                dtype=object,
-            )
+            value = np.broadcast_to(np.asarray(str(self.metadata.get(column, "")), dtype=object),
+                (self.num_rows,))
         else:
             if self.batch is None:
                 raise KeyError(
@@ -3453,15 +3450,12 @@ def _candidate_record_batch(
         "price_gate_lane": lambda: price_gate_lane,
         "price_gate_distance_ticks": lambda: price_gate_distance,
         "replacement_marketability": lambda: replacement_marketability,
-        "candidate_gate_config_hash": lambda: np.repeat(
-            candidate_gate_config.config_hash, len(cancel_index)
-        ),
-        "candidate_policy_schema_version": lambda: np.repeat(
-            candidate_policy_schema_version, len(cancel_index)
-        ),
-        "candidate_policy_hash": lambda: np.repeat(
-            candidate_policy_hash, len(cancel_index)
-        ),
+        "candidate_gate_config_hash": lambda: np.broadcast_to(
+            np.asarray(candidate_gate_config.config_hash), (len(cancel_index),)),
+        "candidate_policy_schema_version": lambda: np.broadcast_to(
+            np.asarray(candidate_policy_schema_version), (len(cancel_index),)),
+        "candidate_policy_hash": lambda: np.broadcast_to(
+            np.asarray(candidate_policy_hash), (len(cancel_index),)),
         "quantity_gate_fraction": lambda: np.repeat(
             candidate_gate_config.quantity_gate_fraction, len(cancel_index)
         ),
@@ -3474,9 +3468,8 @@ def _candidate_record_batch(
             candidate_gate_config.limit_price_gate_ticks is not None,
             len(cancel_index),
         ),
-        "quote_tick_rule_hash": lambda: np.repeat(
-            quote_tick_metadata.source_sha256, len(cancel_index)
-        ),
+        "quote_tick_rule_hash": lambda: np.broadcast_to(
+            np.asarray(quote_tick_metadata.source_sha256), (len(cancel_index),)),
         "candidate_accepted_before_overlap": constant_true,
         "overlap_accepted": constant_true,
     }

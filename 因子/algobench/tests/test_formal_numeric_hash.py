@@ -61,3 +61,15 @@ def test_constant_metadata_hash_matches_complete_object_column(value, count):
     expected = combine_hash_arrays((pd.util.hash_array(array) for array in arrays), 2)
     observed = combined_array_hashes(iter([arrays[0], ConstantObjectArray(value, count)]), 2)
     np.testing.assert_array_equal(observed, expected)
+
+
+@pytest.mark.parametrize("value,dtype", [("abc" * 20, "U60"), (b"abc", "S3"),
+    ("盘口", object), (None, object), (np.nan, object), (np.nan, "f8"), (-0., "f8"),
+    (2**64 - 1, "u8"), (-1, "i2"), (True, bool), ("NaT", "datetime64[ns]")])
+def test_broadcast_column_hashes_match_expanded_dtype_and_values(value, dtype):
+    expanded = np.full(19, value, dtype=dtype)
+    broadcast = np.broadcast_to(np.asarray(value, dtype=dtype), expanded.shape)
+    np.testing.assert_array_equal(hash_array(broadcast), pd.util.hash_array(expanded))
+    expected = combine_hash_arrays(iter([pd.util.hash_array(expanded)]), 1)
+    np.testing.assert_array_equal(combined_array_hashes(iter([broadcast]), 1), expected)
+    assert not broadcast.flags.writeable

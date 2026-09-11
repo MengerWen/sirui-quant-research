@@ -711,6 +711,12 @@ class BboResponseCollector:
         self._edge_runs = []
         self._accumulator = BboEdgeAccumulator()
         self._finished = None
+        if not support_only:
+            from .formal_bbo_interval import build_interval_accumulator
+            interval = build_interval_accumulator(self.orders, self.ts, self.bid_changed, own=self.own)
+            if interval is not None:
+                self._accumulator = interval
+        self._storage_telemetry = None
         self.positive_count = 0
         self.rejected_count = 0
         self.traversal_diagnostics = {name: 0 for name in (
@@ -729,6 +735,8 @@ class BboResponseCollector:
         if prepared is None:
             return
         self._consume_grouped(prepared)
+        if hasattr(self._accumulator, "clear_batch"):
+            self._accumulator.clear_batch()
         if self._owns_inputs:
             self.inputs.clear_batch()
         self.elapsed += time.perf_counter() - started
@@ -765,7 +773,7 @@ class BboResponseCollector:
                 events, kernels = event[use], weighted[use]
                 candidate_count = int(positive_count) - int(rejected_count)
                 indexed = False
-                if candidate_count >= _INDEXED_MIN_CANDIDATES:
+                if candidate_count >= _INDEXED_MIN_CANDIDATES and getattr(self._accumulator, "supports_range_index", True):
                     monotone = _ranges_have_monotone_kernels(starts, stops, events, kernels,
                         edge[use], self.inputs.group_priority(prepared)[1])
                     if monotone:
@@ -785,7 +793,8 @@ class BboResponseCollector:
                 elif candidate_count >= _EVENT_GROUP_MIN_CANDIDATES:
                     self.traversal_diagnostics["event_candidates"] += candidate_count
                     self._accumulator.append_event_ranges(starts, stops, events, kernels, values, sources, prepared,
-                        amplitude_encoding=self.inputs.amplitude_encoding(prepared, kind))
+                        amplitude_encoding=self.inputs.amplitude_encoding(prepared, kind)
+                            if getattr(self._accumulator, "supports_range_index", True) else None)
                 else:
                     self.traversal_diagnostics["direct_candidates"] += candidate_count
                     self._accumulator.append_ranges(starts, stops, events, kernels, values, sources, prepared)
@@ -865,6 +874,8 @@ class BboResponseCollector:
         if self._finished is not None:
             return self._finished
         started = time.perf_counter()
+        if hasattr(self._accumulator, "telemetry"):
+            self._storage_telemetry = self._accumulator.telemetry()
         runs = [run for run in self._edge_runs if run is not None]
         if not runs and self._accumulator.count:
             graph_edges = self._accumulator.count
@@ -904,6 +915,7 @@ class BboResponseCollector:
             "positive_response_candidates": self.positive_count, "penalty_rejected_candidates": self.rejected_count,
             "matching_graph_edges": graph_edges, "matched_edges": len(result),
             "traversal_diagnostics": dict(self.traversal_diagnostics),
+            "graph_storage": self._storage_telemetry,
             "response_seconds": self.elapsed, "matching_seconds": time.perf_counter() - started})
         # Later scorers need selected edges and event support, not the candidate graph.
         self.edges = self.edges.iloc[:0].copy()

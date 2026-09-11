@@ -1,0 +1,26 @@
+{
+  "scope": "500000 rows, 38 columns; construction and exact complete row hashes; not business gate",
+  "row_hash_sha256": "973c0f175b54fe224a22bdb2c9a6acc7e56687bf73ad5fe9a0c9ff5adbe5f169",
+  "rows": [
+    {
+      "broadcast": false,
+      "median_seconds": 0.49935980000009295,
+      "seconds": [
+        0.49935980000009295,
+        0.4983615000019199,
+        0.5213343999930657
+      ],
+      "constant_physical_value_bytes": 434000000
+    },
+    {
+      "broadcast": true,
+      "median_seconds": 0.07889889999933075,
+      "seconds": [
+        0.07884089999424759,
+        0.07901279999350663,
+        0.07889889999933075
+      ],
+      "constant_physical_value_bytes": 868
+    }
+  ]
+}

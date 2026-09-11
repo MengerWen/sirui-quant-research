@@ -1,0 +1,21 @@
+{
+  "scope": "complete synthetic 2097152-edge graph; 25165824 candidates; warmed local diagnostic only",
+  "rows": [
+    {
+      "interval": false,
+      "seconds": 2.2233660999991116,
+      "graph_edges": 2097152,
+      "candidates": 25165824,
+      "retained_bytes": 388190208,
+      "graph_sha256": "75691b7a58964676078a64b7cee511b08744ad588771e02613caa8badc0d8764"
+    },
+    {
+      "interval": true,
+      "seconds": 0.2044339000058244,
+      "graph_edges": 2097152,
+      "candidates": 25165824,
+      "retained_bytes": 353123848,
+      "graph_sha256": "75691b7a58964676078a64b7cee511b08744ad588771e02613caa8badc0d8764"
+    }
+  ]
+}

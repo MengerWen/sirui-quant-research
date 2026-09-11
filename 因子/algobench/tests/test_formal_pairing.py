@@ -225,6 +225,19 @@ def test_candidate_metadata_hash_covers_every_selected_row_without_expanding_str
     assert not any(column in view._arrays for column in metadata)
 
 
+def test_metadata_row_hash_uses_materialized_values_and_keeps_broadcast_storage():
+    metadata = dict(date=DAY, code="000001", schema_version=PAIR_CANDIDATE_SCHEMA_VERSION)
+    view = PairCandidateBatchView.from_arrays({"integer": np.arange(3)}, metadata=metadata)
+    for column in metadata:
+        value = view.array(column)
+        assert value.strides == (0,) and not value.flags.writeable
+    expected = pd.util.hash_pandas_object(pd.DataFrame(dict(integer=np.arange(3), **metadata)), index=False)
+    assert view.pandas_row_hash_bytes(("integer", *metadata)) == expected.to_numpy(dtype="<u8").tobytes()
+    explicit = PairCandidateBatchView.from_arrays({"date": np.array(["a", "b", "c"], dtype=object)}, metadata=metadata)
+    expected = pd.util.hash_pandas_object(pd.DataFrame({"date": ["a", "b", "c"]}), index=False)
+    assert explicit.pandas_row_hash_bytes(("date",)) == expected.to_numpy(dtype="<u8").tobytes()
+
+
 def test_cancel_first_and_replace_first_legality_uses_overlap_state():
     old_cancel = _cancel(100, "09:30:10.000", 60, 0)
     dead_cancel = _cancel(95, "09:30:09.500", 100, 0)

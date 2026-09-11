@@ -80,6 +80,9 @@ def _numeric_bits(values):
 
 
 def hash_array(values):
+    if isinstance(values, np.ndarray) and values.ndim == 1 and len(values) and values.strides[0] == 0:
+        scalar_hash = pd.util.hash_array(values[:1], categorize=True)[0]
+        return np.full(len(values), scalar_hash, dtype=np.uint64)
     bits = _numeric_bits(values) if njit else None
     return _hash_numeric(bits) if bits is not None else pd.util.hash_array(values, categorize=True)
 
@@ -100,6 +103,9 @@ def combined_array_hashes(arrays, num_items):
             raise ValueError("row hash columns must have equal lengths")
         if isinstance(value, ConstantObjectArray):
             value_hash = pd.util.hash_array(np.array([value.value], dtype=object), categorize=True)[0]
+            _combine_constant(output, value_hash, np.uint64(multiplier))
+        elif isinstance(value, np.ndarray) and value.ndim == 1 and len(value) and value.strides[0] == 0:
+            value_hash = pd.util.hash_array(value[:1], categorize=True)[0]
             _combine_constant(output, value_hash, np.uint64(multiplier))
         else:
             bits = _numeric_bits(value)

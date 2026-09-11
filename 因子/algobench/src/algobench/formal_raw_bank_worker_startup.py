@@ -16,6 +16,7 @@ from .formal_bbo_matching import (
 )
 from .formal_response_audit import _any_triggered
 from .formal_bbo_range_index import BboRangeIndex
+from .formal_bbo_interval import BboIntervalAccumulator
 from .formal_numeric_hash import ConstantObjectArray, combined_array_hashes, hash_array
 from .formal_sparse_assignment import _rectangular_assignment
 from .formal_structural_calibration import _f40_eligible_pairs
@@ -34,6 +35,8 @@ floating = np.zeros(1, dtype=np.float64)
 _f40_eligible_pairs(integer, integer, floating, floating, floating, floating,
     integer, floating, floating, 1., 1., 1., np.inf, np.inf, 0.)
 accumulator = BboEdgeAccumulator()
+interval_accumulator = BboIntervalAccumulator(integer.copy(), integer.copy(),
+    np.ones(1, dtype=np.int64), np.ones(1, dtype=np.int8))
 edge_keys = np.zeros(17, dtype=np.int64)
 accumulator.append(edge_keys, edge_keys, edge_keys, np.ones(17), edge_keys, edge_keys, edge_keys, edge_keys, edge_keys)
 range_inputs = dict(positions=integer, buy=boolean, new_id=integer, action_ts=integer,
@@ -50,8 +53,10 @@ for readonly in (False, True):
         np.ones(1), np.ones(1), integer, range_inputs)
     accumulator.append_indexed_event_ranges(integer, np.ones(1, dtype=np.int64), integer,
         np.ones(1), integer, range_index, range_inputs, 0.)
+    interval_accumulator.append_ranges(integer, np.ones(1, dtype=np.int64), integer,
+        np.ones(1), np.ones(1), integer, range_inputs)
 del range_inputs, order_ids, range_index
-del accumulator, edge_keys
+del accumulator, interval_accumulator, edge_keys
 _eligible_response_pairs(integer, integer, boolean, floating, floating, integer, integer, True,
     boolean, floating, floating, integer, integer, floating, integer)
 _update_response_best(np.zeros((2, 1)), boolean, integer, integer, floating)

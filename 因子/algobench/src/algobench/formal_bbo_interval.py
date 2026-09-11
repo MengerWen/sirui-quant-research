@@ -1,0 +1,201 @@
+"""用有界事件区间定位 BBO 图边；区间外的完整候选继续使用原哈希图。"""
+import numpy as np
+import pandas as pd
+
+from .formal_bbo_matching import BboEdgeAccumulator, _put_edge, njit
+
+
+def _accumulate_intervals(slots, row_starts, row_stops, row_offsets, event_sides,
+        data, scores, count, fallback_slots, fallback_data, fallback_scores, fallback_count,
+        starts, stops, events, kernels, values, sources, row_codes, sides,
+        positions, new_id, action_ts, action_seq, old_id, new_ts, new_seq,
+        candidate, amplitude, limit, source_offset, multiply):
+    consumed = direct_count = 0
+    while candidate < len(starts) and consumed < limit:
+        if amplitude >= stops[candidate]:
+            candidate += 1
+            if candidate < len(starts):
+                amplitude = starts[candidate]
+            continue
+        event, kernel = events[candidate], kernels[candidate]
+        stop = min(stops[candidate], amplitude + limit - consumed)
+        ordinal_offset = source_offset + consumed - amplitude
+        consumed += stop - amplitude
+        while amplitude < stop:
+            code, side = row_codes[amplitude], sides[amplitude]
+            score = kernel * values[amplitude] if multiply else values[amplitude]
+            direct = (code >= 0 and row_starts[code] <= event < row_stops[code]
+                and side == event_sides[event])
+            if direct:
+                direct_count += 1
+                cell = row_offsets[code] + event - row_starts[code]
+                row = slots[cell]
+                if row >= 0 and score < scores[row]:
+                    amplitude += 1
+                    continue
+                original = sources[amplitude]
+                source = positions[original]
+                if row >= 0 and score == scores[row] and (
+                        action_ts[original], action_seq[original], old_id[source]) >= (
+                        data[3, row], data[4, row], data[5, row]):
+                    amplitude += 1
+                    continue
+                if row < 0:
+                    row = count
+                    count += 1
+                    slots[cell] = row
+                    data[0, row], data[1, row], data[2, row] = event, side, new_id[source]
+                scores[row] = score
+                data[3, row], data[4, row], data[5, row] = action_ts[original], action_seq[original], old_id[source]
+                data[6, row], data[7, row] = new_ts[original], new_seq[original]
+                data[8, row] = ordinal_offset + amplitude
+            else:
+                original = sources[amplitude]
+                source = positions[original]
+                fallback_count = _put_edge(fallback_slots, fallback_data, fallback_scores,
+                    fallback_count, event, side, new_id[source], score,
+                    action_ts[original], action_seq[original], old_id[source],
+                    new_ts[original], new_seq[original], ordinal_offset + amplitude)
+            amplitude += 1
+    return count, fallback_count, candidate, amplitude, consumed, direct_count
+
+
+_accumulate_intervals = njit(cache=True, nogil=True)(_accumulate_intervals) if njit else _accumulate_intervals
+
+
+class _DirectEdgeStorage(BboEdgeAccumulator):
+    def _reserve(self, incoming):
+        needed = self.count + incoming
+        if needed > len(self.scores):
+            capacity = max(16, len(self.scores) * 2, needed)
+            data = np.empty((9, capacity), dtype=np.int64)
+            scores = np.empty(capacity, dtype=np.float64)
+            data[:, :self.count], scores[:self.count] = self.data[:, :self.count], self.scores[:self.count]
+            self.data, self.scores = data, scores
+
+
+class BboIntervalAccumulator:
+    supports_range_index = False
+    indexed_candidates_evaluated = 0
+    indexed_nodes_visited = 0
+
+    def __init__(self, order_ids, starts, stops, event_sides):
+        self.order_axis = pd.Index(order_ids)
+        self.starts, self.stops = starts, stops
+        self.offsets = np.r_[0, np.cumsum(stops - starts)].astype(np.int64)
+        if self.offsets[-1] > np.iinfo(np.int32).max:
+            raise ValueError("BBO interval grid exceeds its row index width")
+        self.slots = np.full(int(self.offsets[-1]), -1, dtype=np.int32)
+        self.event_sides = event_sides
+        self.direct, self.fallback = _DirectEdgeStorage(), BboEdgeAccumulator()
+        self.source_count = self.direct_candidates = self.fallback_candidates = 0
+        self.clear_batch()
+
+    @property
+    def count(self):
+        return self.direct.count + self.fallback.count
+
+    def clear_batch(self):
+        self._prepared = None
+        self._encodings = {}
+        self._order_codes = None
+
+    def _encoding(self, prepared, sources):
+        if prepared is not self._prepared:
+            self.clear_batch()
+            self._prepared = prepared
+            self._order_codes = self.order_axis.get_indexer(prepared["new_id"])
+        key = id(sources)
+        if key not in self._encodings:
+            codes = self._order_codes[prepared["positions"][sources]]
+            sides = (~prepared["buy"][sources]).astype(np.int8)
+            self._encodings[key] = sources, codes, sides
+        _, codes, sides = self._encodings[key]
+        return codes, sides
+
+    def append_ranges(self, starts, stops, events, kernels, values, sources, prepared, *, block_size=250000, _multiply=True):
+        if block_size <= 0 or np.any(stops < starts):
+            raise ValueError("invalid BBO candidate ranges or block size")
+        remaining = int(np.sum(stops - starts, dtype=np.int64))
+        if not remaining:
+            return
+        codes, sides = self._encoding(prepared, sources)
+        arrays = tuple(prepared[name] for name in (
+            "positions", "new_id", "action_ts", "action_seq", "old_id", "new_ts", "new_seq"))
+        candidate, amplitude = 0, int(starts[0])
+        while remaining:
+            limit = min(block_size, remaining)
+            self.direct._reserve(limit)
+            self.fallback._reserve(limit)
+            (self.direct.count, self.fallback.count, candidate, amplitude, consumed,
+                direct_count) = _accumulate_intervals(self.slots, self.starts, self.stops,
+                    self.offsets, self.event_sides, self.direct.data, self.direct.scores, self.direct.count,
+                    self.fallback.slots, self.fallback.data, self.fallback.scores, self.fallback.count,
+                    starts, stops, events, kernels, values, sources, codes, sides, *arrays,
+                    candidate, amplitude, limit, self.source_count, _multiply)
+            if consumed != limit:
+                raise RuntimeError("BBO interval traversal did not cover its declared candidates")
+            self.source_count += consumed
+            self.direct_candidates += direct_count
+            self.fallback_candidates += consumed - direct_count
+            remaining -= consumed
+
+    def append_event_ranges(self, starts, stops, events, kernels, values, sources, prepared, **kwargs):
+        self.append_ranges(starts, stops, events, kernels, values, sources, prepared,
+            block_size=kwargs.get("block_size", 250000))
+
+    def append(self, event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq):
+        index = np.arange(len(event), dtype=np.int64)
+        prepared = dict(positions=index, new_id=replacement, old_id=cancel,
+            buy=np.asarray(side) == 0, action_ts=action_ts, action_seq=action_seq,
+            new_ts=new_ts, new_seq=new_seq)
+        self.append_ranges(index, index + 1, event, np.ones(len(event)), score, index, prepared, _multiply=False)
+
+    def _complete_graph(self):
+        if not self.fallback.count:
+            return self.direct
+        if not self.direct.count:
+            return self.fallback
+        # 区间、订单 ID 和方向决定分区，同一图键始终进入同一个存储。
+        result = _DirectEdgeStorage()
+        result._reserve(self.count)
+        for source in (self.direct, self.fallback):
+            stop = result.count + source.count
+            result.data[:, result.count:stop] = source.data[:, :source.count]
+            result.scores[result.count:stop] = source.scores[:source.count]
+            result.count = stop
+        return result
+
+    def frame(self, ts, seq):
+        return self._complete_graph().frame(ts, seq)
+
+    def match(self, ts, seq, penalty):
+        return self._complete_graph().match(ts, seq, penalty)
+
+    def retained_bytes(self):
+        return (self.direct.retained_bytes() + self.fallback.retained_bytes() + self.slots.nbytes
+            + self.starts.nbytes + self.stops.nbytes + self.offsets.nbytes + self.event_sides.nbytes
+            + (0 if self._order_codes is None else self._order_codes.nbytes)
+            + sum(codes.nbytes + sides.nbytes for _, codes, sides in self._encodings.values()))
+
+    def telemetry(self):
+        return dict(mode="bounded_event_intervals", potential_cells=len(self.slots),
+            direct_candidates=self.direct_candidates, fallback_candidates=self.fallback_candidates,
+            direct_edges=self.direct.count, fallback_edges=self.fallback.count)
+
+
+def build_interval_accumulator(orders, event_ts, bid_changed, *, own, max_cells=128000000):
+    if njit is None or not len(event_ts) or np.any(event_ts[1:] < event_ts[:-1]):
+        return None
+    submitted = pd.to_datetime(orders["submit_ts"], errors="coerce").to_numpy(dtype="datetime64[ns]").astype(np.int64)
+    valid = submitted != np.iinfo(np.int64).min
+    starts, stops = np.zeros(len(orders), dtype=np.int64), np.zeros(len(orders), dtype=np.int64)
+    # 6.22 秒仅决定直接寻址区间；任何区间外候选仍完整进入哈希分区。
+    lower = np.maximum(submitted[valid], np.iinfo(np.int64).min + 6220000000) - 6220000000
+    starts[valid] = np.searchsorted(event_ts, lower, side="left")
+    stops[valid] = np.searchsorted(event_ts, submitted[valid], side="right")
+    cells = int((stops - starts).sum())
+    if not cells or cells > max_cells:
+        return None
+    return BboIntervalAccumulator(orders.index.to_numpy(dtype=np.int64), starts, stops,
+        (~(bid_changed if own else ~bid_changed)).astype(np.int8))
