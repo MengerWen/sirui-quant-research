@@ -29,7 +29,7 @@ def full_market_wave_layout(times, stocks, sides, qty, amounts, stock_count, sec
 
 
 @njit(cache=True, nogil=True)
-def wave_relation_block(scales, stock_a, stock_b):
+def wave_relation_block(scales, stock_a, stock_b, logarithms=False):
     counts = np.zeros((len(stock_a), 4, 3, 2), dtype=np.int64)
     stats = np.full((len(stock_a), 4, 3, 4), np.nan)
     eligible = np.zeros((len(stock_a), 4, 3), dtype=np.bool_)
@@ -44,12 +44,13 @@ def wave_relation_block(scales, stock_a, stock_b):
                 for wave in range(300):
                     a = scales[stock_a[pair], sa, wave, coordinate]
                     b = scales[stock_b[pair], sb, wave, coordinate]
-                    good_a, good_b = np.isfinite(a) and a > 0, np.isfinite(b) and b > 0
+                    good_a = np.isfinite(a) and (logarithms or a > 0)
+                    good_b = np.isfinite(b) and (logarithms or b > 0)
                     any_a = any_a or good_a
                     any_b = any_b or good_b
                     if not (good_a and good_b):
                         continue
-                    value = np.log(a) - np.log(b)
+                    value = a - b if logarithms else np.log(a) - np.log(b)
                     n += 1
                     difference = value - mean
                     mean += difference / n

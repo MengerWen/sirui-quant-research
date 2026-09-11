@@ -180,7 +180,7 @@ def test_worker_never_reads_labels_or_writes_raw_event_cache(monkeypatch):
 def test_html_updater_requires_seal_and_preserves_unrelated_regions():
     update = module('update_c33_report')
     source = '''<article class="evidence"><h3>C3.3</h3></article><aside id="other">untouched</aside>
-<section class="slide" data-label="C3.3"><h2>old</h2></section>
+<section class="slide" data-label="C3.3"><h2>601 TRADING DAYS</h2><svg id="c33-daily"></svg></section>
 <article class="route-card">C3.3</article><script>lineChart('c33-daily',[],{});keepOtherChart();</script>'''
     visual = {'date': '2026-04-01', 'full_history_executed': False,
               'modules': {m: {'table': f'tables/{m}.parquet', 'rows': 2} for m in 'Q T L A W R'.split()}}
@@ -191,7 +191,11 @@ def test_html_updater_requires_seal_and_preserves_unrelated_regions():
     text = update.render_update(source, visual, result)
     assert '<aside id="other">untouched</aside>' in text
     assert 'keepOtherChart();' in text
-    assert '601 TRADING DAYS' not in text
+    assert '601 TRADING DAYS' in text
+    assert "lineChart('c33-daily',[],{});" in text
+    assert 'data-label="C3.3 历史初筛"' in text
+    assert text.count('id="c33-daily"') == 1
+    assert update.render_update(text, visual, result) == text
     assert 'SINGLE DAY' in text
     result['business_wall_seconds'] = 30.0004
     with pytest.raises(ValueError):

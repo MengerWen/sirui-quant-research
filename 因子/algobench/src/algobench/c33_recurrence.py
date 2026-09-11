@@ -23,7 +23,7 @@ def relation_count_layout(times, stocks, sides, values, stock_count):
 
 @njit(cache=True, nogil=True)
 def recurrence_relation_block(times, sides, values, time_order, value_order, starts, ranks, has_orders,
-                               stock_a, stock_b, delta, minute_units, exact=False):
+                               stock_a, stock_b, delta, minute_units, exact=False, sparse_limit=24.):
     """Reduce every relation using window counts and non-extending occurrence anchors."""
     from_scale = not exact
     integers = np.zeros((len(stock_a), 3, 5), dtype=np.int64)
@@ -33,18 +33,29 @@ def recurrence_relation_block(times, sides, values, time_order, value_order, sta
         bounds = np.array([starts[stock_a[pair]], starts[stock_b[pair]]], dtype=np.int64)
         ends = np.array([starts[stock_a[pair] + 1], starts[stock_b[pair] + 1]], dtype=np.int64)
         sizes = ends - bounds
+        if not sizes[0] or not sizes[1]:
+            continue
         seen, left = bounds.copy(), bounds.copy()
-        tree = np.zeros((max(sizes[0], sizes[1]) + 1, 2, 2), dtype=np.int64)
+        span = 1
+        for source in range(2):
+            if sizes[source]:
+                span = max(span, times[time_order[ends[source] - 1]] - times[time_order[bounds[source]]])
+        sparse = max(sizes[0], sizes[1]) * float(delta) / span <= sparse_limit
+        tree = np.zeros((1 if sparse else max(sizes[0], sizes[1]) + 1, 2, 2), dtype=np.int64)
         has = np.empty((2, 2), dtype=np.bool_)
         has[0] = has_orders[stock_a[pair]]
         has[1] = has_orders[stock_b[pair]]
         eligibility[pair, 0] = has[0, 0] and has[1, 0]
         eligibility[pair, 1] = has[0, 1] and has[1, 1]
         eligibility[pair, 2] = (has[0, 0] and has[1, 1]) or (has[0, 1] and has[1, 0])
+        if (times[time_order[bounds[0]]] > times[time_order[ends[1] - 1]] + delta or
+                times[time_order[bounds[1]]] > times[time_order[ends[0] - 1]] + delta):
+            continue
         anchor = np.full(3, -1, dtype=np.int64)
         mass = np.zeros(3, dtype=np.int64)
         masks = np.zeros(3, dtype=np.int64)
         gap_mean, gap_m2 = np.zeros(3), np.zeros(3)
+        matches = np.zeros(2, dtype=np.int64)
         while seen[0] < ends[0] or seen[1] < ends[1]:
             if seen[0] == ends[0]:
                 source = 1
@@ -57,42 +68,51 @@ def recurrence_relation_block(times, sides, values, time_order, value_order, sta
             i = time_order[seen[source]]
             while left[other] < seen[other] and times[time_order[left[other]]] < times[i] - delta:
                 j = time_order[left[other]]
-                p, side = ranks[j] + 1, int(sides[j] == -1)
-                while p <= sizes[other]:
-                    tree[p, other, side] -= 1
-                    p += p & -p
+                if not sparse:
+                    p, side = ranks[j] + 1, int(sides[j] == -1)
+                    while p <= sizes[other]:
+                        tree[p, other, side] -= 1
+                        p += p & -p
                 left[other] += 1
-            lo, hi = 0, sizes[other]
             x = values[i]
-            while lo < hi:
-                mid = (lo + hi) // 2
-                v = values[value_order[bounds[other] + mid]]
-                inside = _relation_scale_match(x, v, from_scale)
-                if v < x and not inside:
-                    lo = mid + 1
-                else:
-                    hi = mid
-            lower = lo
-            lo, hi = lower, sizes[other]
-            while lo < hi:
-                mid = (lo + hi) // 2
-                v = values[value_order[bounds[other] + mid]]
-                inside = _relation_scale_match(x, v, from_scale)
-                if v > x and not inside:
-                    hi = mid
-                else:
-                    lo = mid + 1
-            upper = lo
+            matches[0], matches[1] = 0, 0
+            if sparse:
+                for position in range(left[other], seen[other]):
+                    j = time_order[position]
+                    if _relation_scale_match(x, values[j], from_scale):
+                        matches[int(sides[j] == -1)] += 1
+            else:
+                lo, hi = 0, sizes[other]
+                while lo < hi:
+                    mid = (lo + hi) // 2
+                    v = values[value_order[bounds[other] + mid]]
+                    inside = _relation_scale_match(x, v, from_scale)
+                    if v < x and not inside:
+                        lo = mid + 1
+                    else:
+                        hi = mid
+                lower = lo
+                lo, hi = lower, sizes[other]
+                while lo < hi:
+                    mid = (lo + hi) // 2
+                    v = values[value_order[bounds[other] + mid]]
+                    inside = _relation_scale_match(x, v, from_scale)
+                    if v > x and not inside:
+                        hi = mid
+                    else:
+                        lo = mid + 1
+                for side in range(2):
+                    p = lo
+                    while p:
+                        matches[side] += tree[p, other, side]
+                        p -= p & -p
+                    p = lower
+                    while p:
+                        matches[side] -= tree[p, other, side]
+                        p -= p & -p
             own_side = int(sides[i] == -1)
             for side in range(2):
-                count, p = 0, upper
-                while p:
-                    count += tree[p, other, side]
-                    p -= p & -p
-                p = lower
-                while p:
-                    count -= tree[p, other, side]
-                    p -= p & -p
+                count = matches[side]
                 if count == 0:
                     continue
                 d = side if side == own_side else 2
@@ -110,10 +130,11 @@ def recurrence_relation_block(times, sides, values, time_order, value_order, sta
                 row[0] += count
                 mass[d] += count
                 row[3] = max(row[3], mass[d])
-            p = ranks[i] + 1
-            while p <= sizes[source]:
-                tree[p, source, own_side] += 1
-                p += p & -p
+            if not sparse:
+                p = ranks[i] + 1
+                while p <= sizes[source]:
+                    tree[p, source, own_side] += 1
+                    p += p & -p
             seen[source] += 1
         for d in range(3):
             row = integers[pair, d]

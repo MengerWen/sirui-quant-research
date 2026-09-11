@@ -47,8 +47,9 @@ def render_update(source, visual, result):
         color = {'BB': '#2675bf', 'SS': '#d75b4a', 'BS': '#5d9672'}[row['side_relation']]
         bars.append(f'<rect x="{x}" y="{205-height}" width="40" height="{height}" fill="{color}"/>'
                     f'<text x="{x+20}" y="{195-height}" text-anchor="middle" font-size="10">{count:,}</text>'
-                    f'<text x="{x+20}" y="225" text-anchor="middle" font-size="10">{row["time_tolerance_ms"]}ms {row["side_relation"]}</text>')
-    chart = f'<svg id="c33-daily" viewBox="0 0 {max(700, 75 + len(records) * 67)} 240" role="img" aria-label="单日全部股数配对数：三时间容差与买卖方向">' + ''.join(bars) + '</svg>'
+                    f'<text x="{x+20}" y="225" text-anchor="middle" font-size="10">{row["time_tolerance_ms"]}ms {row["side_relation"]}</text>'
+                    f'<text x="{x+20}" y="241" text-anchor="middle" font-size="10">{html.escape(str(row.get("quantity_group", "全部股数")))}</text>')
+    chart = f'<svg id="c33-single-day" viewBox="0 0 {max(700, 75 + len(records) * 67)} 260" role="img" aria-label="单日配对数：时间容差、买卖方向和股数组别">' + ''.join(bars) + '</svg>'
     figure = (f'<section class="slide" data-label="C3.3"><div class="slide-inner">'
               f'<header class="slide-head"><span class="figure-no">FIGURE 04 · SINGLE DAY</span>'
               f'<div><h2>C3.3：跨股票同步订单行为</h2><p class="dek">{status}</p></div></header>'
@@ -56,17 +57,23 @@ def render_update(source, visual, result):
               f'<tbody>{summary}</tbody></table><p>时间容差：20ms / 100ms / 1s；方向：BB / SS / BS；全部正整数股数。</p>'
               '<p>每对跨股票订单只计一次，每张订单可以参与多对。100 股和其他股数均保留。</p>'
               f'<p>完整业务进程实测 {seconds:.6f} 秒。只完成一次达标运行，未验证多次运行稳定性。</p>'
-              '<p>旧版 10ms / 20ms 历史结果与本次合同不同。</p></div>'
+              '<p>旧版 10ms / 20ms 历史结果在后续独立图页保留，与本次合同不同。</p></div>'
               + ''.join(detail) +
               f'<div class="caption"><span>{status}</span><span>C3.3 · Q / T / L / A / W / R</span></div></div></section>')
-    updated = _one(r'<section\b[^>]*data-label="C3\.3"[^>]*>.*?</section>', figure, source)
+    target_pattern = r'<section\b[^>]*data-label="C3\.3"[^>]*>.*?</section>'
+    original = re.findall(target_pattern, source, flags=re.S)
+    if len(original) != 1:
+        raise ValueError('expected exactly one C33 target')
+    history = ''
+    if 'data-label="C3.3 历史初筛"' not in source:
+        history = original[0].replace('data-label="C3.3"', 'data-label="C3.3 历史初筛"', 1)
+    updated = _one(target_pattern, figure + history, source)
     updated = _one(r'<article class="evidence">(?:(?!</article>).)*C3\.3(?:(?!</article>).)*</article>',
         f'<article class="evidence"><b>{seconds:.2f}s</b><h3>C3.3 六模块完整单日预检</h3><p>{status}</p>'
         '<span class="status fix">等待人工审核</span></article>', updated)
     updated = _one(r'<article class="route-card">(?:(?!</article>).)*C3\.3(?:(?!</article>).)*</article>',
         '<article class="route-card"><span class="micro">C3.3 / REVIEW</span><h3>审核六类同步行为证据</h3>'
         f'<p>{status}配对数、参与订单数和股票端点数分别报告；保留多对多配对定义。</p></article>', updated)
-    updated = _one(r"\s*lineChart\('c33-daily',.*?\);", '', updated)
     ids = re.findall(r'\bid=["\x27]([^"\x27]+)["\x27]', updated)
     if len(ids) != len(set(ids)):
         raise ValueError('duplicate DOM IDs in report')

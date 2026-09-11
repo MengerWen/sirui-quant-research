@@ -61,3 +61,48 @@ def test_time_partition_halos_preserve_boundary_and_tie_counts(different):
     parallel = full_market_scale_counts(*args, different_qty=different, workers=4)
     for a, b in zip(serial, parallel):
         np.testing.assert_array_equal(a, b)
+
+
+def test_native_summary_counts_match_order_sets():
+    from algobench.c33_analysis import _coverage_aggregate, _quantity_aggregate, _market_pair_statistics
+    from algobench.c33_quantity_windows import full_market_quantity_counts
+    rng = np.random.default_rng(427)
+    n, ns = 120, 7
+    times = rng.choice([0, 20, 100, 60000, 60100, 299999], n).astype(np.int64)
+    stocks = rng.integers(0, ns - 1, n)
+    qty = rng.choice([100, 300, 700], n)
+    sides = rng.choice([-1, 0, 1], n)
+    bins = rng.integers(-2, 5, (n, 2))
+    eligible = sides != 0
+    degree, prior = full_market_quantity_counts(times, stocks, qty, sides, 100)
+    quantities, qids = np.unique(qty, return_inverse=True)
+    stock_values, state_values, pairs = _coverage_aggregate(stocks, sides, degree, prior, eligible, bins, ns)
+    counts, qstocks, grouped_stocks = _quantity_aggregate(qids, qty, stocks, sides, times, degree, prior, len(quantities), ns, 60000)
+    market = _market_pair_statistics(sides, times, degree, prior, 60000)
+    for d in range(3):
+        ids = np.flatnonzero(eligible if d == 2 else sides == (1 if d == 0 else -1))
+        columns = (sides[ids] == 1).astype(int) if d == 2 else np.full(len(ids), d)
+        degrees, earlier = degree[ids, columns], prior[ids, columns]
+        hits = ids[degrees > 0]
+        assert pairs[d] == earlier.sum() == market[d, 0]
+        assert market[d, 1] == len(hits)
+        for minute in range(5):
+            assert market[d, 2 + minute] == earlier[times[ids] // 60000 == minute].sum()
+        for stock in range(ns):
+            member = stocks[ids] == stock
+            assert stock_values[d, stock].tolist() == [int(member.sum()), int(member.sum()),
+                int((stocks[hits] == stock).sum()), int(degrees[member].sum())]
+        for k in range(2):
+            for bucket in range(-2, 5):
+                members, participants = ids[bins[ids, k] == bucket], hits[bins[hits, k] == bucket]
+                assert state_values[k, bucket + 2, d].tolist() == [len(members), len(participants),
+                    len(set(stocks[members])), len(set(stocks[participants]))]
+        for q, quantity in enumerate(quantities):
+            selected = qty[ids] == quantity
+            assert counts[q, d, :3].tolist() == [int(selected.sum()), int((selected & (degrees > 0)).sum()), int(earlier[selected].sum())]
+            assert qstocks[q, d] == len(set(stocks[hits[qty[hits] == quantity]]))
+            for bucket in range(9):
+                expected = selected & (np.searchsorted([0, 1, 2, 4, 9, 19, 49, 99], degrees) == bucket)
+                assert counts[q, d, 8 + bucket] == expected.sum()
+        for group in range(2):
+            assert grouped_stocks[group, d] == len(set(stocks[hits[(qty[hits] != 100) == bool(group)]]))

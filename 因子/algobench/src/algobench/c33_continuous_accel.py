@@ -57,25 +57,18 @@ def _range_group_counts(times, sides, values, order, starts, delta, tolerance, s
         for k in range(n):
             ranks[sorted_positions[k]] = k
         bounds = np.empty((n, 2), dtype=np.int64)
-        for k in range(n):
-            x = values[ids[k]]
-            # Both monotone searches use the exact original scale predicate.
-            lo, hi = 0, ranks[k]
-            while lo < hi:
-                mid = (lo + hi) // 2
-                if within_scale(x, coordinates[mid], tolerance):
-                    hi = mid
-                else:
-                    lo = mid + 1
-            bounds[k, 0] = lo
-            lo, hi = ranks[k] + 1, n
-            while lo < hi:
-                mid = (lo + hi) // 2
-                if within_scale(x, coordinates[mid], tolerance):
-                    lo = mid + 1
-                else:
-                    hi = mid
-            bounds[k, 1] = lo
+        lower, upper = 0, 0
+        # 规模排序后边界单调，两个指针各至多经过整个组一次；边界仍使用精确比较。
+        for rank in range(n):
+            x = coordinates[rank]
+            while lower < rank and not within_scale(x, coordinates[lower], tolerance):
+                lower += 1
+            upper = max(upper, rank + 1)
+            while upper < n and within_scale(x, coordinates[upper], tolerance):
+                upper += 1
+            k = sorted_positions[rank]
+            bounds[k, 0] = lower
+            bounds[k, 1] = upper
         for reverse in range(2):
             tree = np.zeros((n + 1, 2), dtype=np.int64)
             edge = n - 1 if reverse else 0
@@ -109,10 +102,10 @@ def _range_group_counts(times, sides, values, order, starts, delta, tolerance, s
 
 
 def full_market_scale_counts(times, stocks, quantities, sides, values, delta, tolerance,
-                             *, different_qty=False, workers=1):
+                             *, different_qty=False, workers=1, time_order=None):
     if workers > 1 and len(times) >= 1000:
         from concurrent.futures import ThreadPoolExecutor
-        order = np.argsort(times, kind='stable')
+        order = np.argsort(times, kind='stable') if time_order is None else time_order
         ordered_times = times[order]
         edges = np.unique(np.r_[0, np.searchsorted(ordered_times,
             ordered_times[np.linspace(0, len(order) - 1, workers + 1, dtype=int)], side='left'), len(order)])

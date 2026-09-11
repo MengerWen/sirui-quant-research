@@ -6,7 +6,8 @@ import pytest
 
 @pytest.mark.parametrize('exact', [True, False])
 @pytest.mark.parametrize('block_size', [1, 3, 100])
-def test_recurrence_blocks_match_full_enumeration(exact, block_size):
+@pytest.mark.parametrize('sparse_limit', [-1., 24., np.inf])
+def test_recurrence_blocks_match_full_enumeration(exact, block_size, sparse_limit):
     from algobench.c33_prepared import RelationUniverse
     from algobench.c33_recurrence import relation_count_layout, recurrence_relation_block
     rng = np.random.default_rng(8871)
@@ -15,7 +16,7 @@ def test_recurrence_blocks_match_full_enumeration(exact, block_size):
     x = rng.choice([100, 105, 110], 60).astype(np.int64 if exact else float)
     layout = relation_count_layout(t, stocks, sides, x, 5)
     for _, _, aa, bb in RelationUniverse(tuple('ABCDE')).blocks(block_size):
-        integers, floating, eligible = recurrence_relation_block(t, sides, x, *layout, aa, bb, 100, 60000, exact)
+        integers, floating, eligible = recurrence_relation_block(t, sides, x, *layout, aa, bb, 100, 60000, exact, sparse_limit)
         for p, (a, b) in enumerate(zip(aa, bb)):
             hits = [[], [], []]
             for i in np.flatnonzero(stocks == a):
@@ -60,6 +61,20 @@ def test_wave_missing_amount_and_gapped_online_statistics():
     assert result[0, 0, 1, 0] == 2
     assert not eligible[1].any()
     assert not result[1].any()
+    cached = wave_relation_block(np.log(scales), np.array([0, 0]), np.array([1, 2]), True)
+    for actual, expected in zip(cached, (result, stats, eligible)):
+        np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=1e-12)
+
+
+def test_wave_logarithms_include_unit_and_fractional_scales():
+    from algobench.c33_wave_accel import wave_relation_block
+    scales = np.full((2, 2, 300, 3), np.nan)
+    scales[0, :, :4, :] = np.array([.01, 1., .1, 100.])[None, :, None]
+    scales[1, :, :4, :] = np.array([1., .5, 1., 10.])[None, :, None]
+    aa, bb = np.array([0]), np.array([1])
+    for actual, expected in zip(wave_relation_block(np.log(scales), aa, bb, True),
+                                wave_relation_block(scales, aa, bb)):
+        np.testing.assert_allclose(actual, expected, rtol=1e-12, atol=1e-12)
 
 
 def test_six_module_market_summary_preserves_zero_members_and_block_independence():

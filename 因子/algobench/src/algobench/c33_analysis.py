@@ -1,17 +1,41 @@
 """Complete descriptive reductions shared by C3.3 single-day and history runs."""
 from __future__ import annotations
 
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, deque
 from dataclasses import dataclass
 from itertools import combinations
 from fractions import Fraction
 
 import numpy as np
 import pandas as pd
+from numba import njit, types
+from numba.typed import Dict
 
 from .c33_contract import (C33Config, PAIR_KEYS, anchored_occurrences, iter_scale_pairs,
                            summarize_quantity_pairs, wave_membership, quantity_count_reference)
 from .c33_contract import RecurrenceAccumulator
+
+
+@njit(cache=True, nogil=True)
+def _relation_frequency_counts(bins, a, b, valid, buckets, stock_count):
+    counts = np.zeros((len(buckets), stock_count + 1), dtype=np.int64)
+    for i in range(len(bins)):
+        if valid[i]:
+            row = np.searchsorted(buckets, bins[i])
+            counts[row, 0] += 1
+            counts[row, a[i] + 1] += 1
+            counts[row, b[i] + 1] += 1
+    return counts
+
+
+@njit(cache=True, nogil=True)
+def _relation_endpoint_totals(values, a, b, valid, sums, counts):
+    for i in range(len(values)):
+        if valid[i]:
+            sums[a[i] + 1] += values[i]
+            sums[b[i] + 1] += values[i]
+            counts[a[i] + 1] += 1
+            counts[b[i] + 1] += 1
 
 
 class RelationDistribution:
@@ -23,12 +47,12 @@ class RelationDistribution:
 
     def frequency(self, metric, bins, a, b, valid=None):
         valid = np.ones(len(bins), dtype=bool) if valid is None else valid
-        for bucket in np.unique(bins[valid]):
-            selected = valid & (bins == bucket)
+        buckets = np.unique(bins[valid])
+        block_counts = _relation_frequency_counts(bins, a, b, valid, buckets, self.stock_count)
+        for position, bucket in enumerate(buckets):
             key = (metric, int(bucket))
             counts = self.frequencies.setdefault(key, np.zeros(self.stock_count + 1, dtype=np.int64))
-            counts[0] += int(selected.sum())
-            counts[1:] += np.bincount(np.r_[a[selected], b[selected]], minlength=self.stock_count)
+            counts += block_counts[position]
 
     def total(self, metric, values, a, b):
         values = np.asarray(values)
@@ -39,28 +63,35 @@ class RelationDistribution:
         sums, counts = self.totals[metric]
         sums[0] += values[valid].sum()
         counts[0] += int(valid.sum())
-        np.add.at(sums, a[valid] + 1, values[valid])
-        np.add.at(sums, b[valid] + 1, values[valid])
-        counts[1:] += np.bincount(np.r_[a[valid], b[valid]], minlength=self.stock_count)
+        _relation_endpoint_totals(values, a, b, valid, sums, counts)
 
     def frame(self, codes, dimensions):
-        rows = []
-        labels = ['__market__', *codes]
+        parts = []
+        labels = np.array(['__market__', *codes])
         for (metric, bucket), values in sorted(self.frequencies.items()):
             if values[1:].sum() != 2 * values[0]:
                 raise ValueError('relation frequency endpoint conservation failed')
-            for stock in np.flatnonzero(values):
-                rows.append((labels[stock], metric, bucket, int(values[stock]), None, None))
+            stocks = np.flatnonzero(values)
+            n = len(stocks)
+            if n:
+                parts.append(pd.DataFrame(dict(code=labels[stocks], statistic=metric,
+                    bin=pd.array(np.full(n, bucket), dtype='Int64'), relation_count=values[stocks],
+                    integer_sum=pd.arrays.IntegerArray(np.zeros(n, dtype=np.int64), np.ones(n, dtype=bool)),
+                    value_sum=np.full(n, np.nan))))
         for metric, (values, counts) in sorted(self.totals.items()):
             if counts[1:].sum() != 2 * counts[0] or not np.isclose(values[1:].sum(), 2 * values[0], rtol=1e-12, atol=1e-7):
                 raise ValueError('relation aggregate endpoint conservation failed')
-            for stock in range(len(labels)):
-                integer = int(values[stock]) if values.dtype.kind in 'biu' else None
-                floating = float(values[stock]) if values.dtype.kind == 'f' else None
-                rows.append((labels[stock], metric, None, int(counts[stock]), integer, floating))
-        frame = pd.DataFrame(rows, columns=['code', 'statistic', 'bin', 'relation_count', 'integer_sum', 'value_sum'])
-        for key, position in (('bin', 2), ('integer_sum', 4)):
-            frame[key] = pd.array([row[position] for row in rows], dtype='Int64')
+            n = len(labels)
+            integer = values.dtype.kind in 'biu'
+            parts.append(pd.DataFrame(dict(code=labels, statistic=metric,
+                bin=pd.arrays.IntegerArray(np.zeros(n, dtype=np.int64), np.ones(n, dtype=bool)),
+                relation_count=counts,
+                integer_sum=pd.arrays.IntegerArray(values.astype(np.int64) if integer else np.zeros(n, dtype=np.int64), np.full(n, not integer)),
+                value_sum=np.full(n, np.nan) if integer else values)))
+        frame = pd.concat(parts, ignore_index=True) if parts else pd.DataFrame({
+            'code': pd.Series(dtype='str'), 'statistic': pd.Series(dtype='str'),
+            'bin': pd.Series(dtype='Int64'), 'relation_count': pd.Series(dtype='int64'),
+            'integer_sum': pd.Series(dtype='Int64'), 'value_sum': pd.Series(dtype='float64')})
         for key, value in dimensions.items():
             frame[key] = value
         return frame
@@ -102,9 +133,11 @@ def wave_distribution_update(reducers, counts, stats, eligible, a, b):
                     reducer.frequency(metric, np.searchsorted(edges, f[:, k], side='left'), a, b, np.isfinite(f[:, k]))
 
 
+@njit(cache=True, nogil=True)
 def _integer_group_sum(groups, values, size):
     output = np.zeros(size, dtype=np.int64)
-    np.add.at(output, groups, values)
+    for i in range(len(groups)):
+        output[groups[i]] += values[i]
     return output
 
 
@@ -117,8 +150,84 @@ def _direction_counts(sides, degree, prior, direction):
     return degree[rows, index], prior[rows, index], sides != 0
 
 
-def _order_coverage_tables(prepared, degree, prior, eligible, dimensions):
-    p, rows, states, sections, summaries = prepared, [], [], [], []
+@njit(cache=True, nogil=True)
+def _coverage_aggregate(stocks, sides, degree, prior, eligible, bins, stock_count):
+    stock = np.zeros((3, stock_count, 4), dtype=np.int64)
+    state = np.zeros((bins.shape[1], 7, 3, 4), dtype=np.int64)
+    flags = np.zeros((bins.shape[1], 7, 3, stock_count), dtype=np.uint8)
+    pairs = np.zeros(3, dtype=np.int64)
+    for i in range(len(stocks)):
+        if not sides[i]:
+            continue
+        own = int(sides[i] == -1)
+        for mode in range(2):
+            direction = own if mode == 0 else 2
+            column = own if mode == 0 else 1 - own
+            count, earlier = degree[i, column], prior[i, column]
+            hit = count > 0
+            if count < 0 or (hit and not eligible[i]):
+                raise ValueError('order participation is outside eligible scope')
+            row = stock[direction, stocks[i]]
+            row[0] += 1
+            row[1] += int(eligible[i])
+            row[2] += int(hit)
+            row[3] += count
+            pairs[direction] += earlier
+            for k in range(bins.shape[1]):
+                bucket = bins[i, k] + 2
+                flags_before = flags[k, bucket, direction, stocks[i]]
+                summary = state[k, bucket, direction]
+                if eligible[i]:
+                    summary[0] += 1
+                    if not flags_before & 1:
+                        summary[2] += 1
+                        flags[k, bucket, direction, stocks[i]] |= 1
+                if hit:
+                    summary[1] += 1
+                    if not flags_before & 2:
+                        summary[3] += 1
+                        flags[k, bucket, direction, stocks[i]] |= 2
+    return stock, state, pairs
+
+
+@njit(cache=True, nogil=True)
+def _quantity_aggregate(qids, qty, stocks, sides, times, degree, prior, nq, ns, minute_units):
+    counts = np.zeros((nq, 3, 17), dtype=np.int64)
+    support = Dict.empty(types.int64, types.int64)
+    stock_counts = np.zeros((nq, 3), dtype=np.int64)
+    group_support = np.zeros(ns, dtype=np.uint8)
+    group_stock_counts = np.zeros((2, 3), dtype=np.int64)
+    edges = np.array([0, 1, 2, 4, 9, 19, 49, 99])
+    for i in range(len(qids)):
+        if not sides[i]:
+            continue
+        own = int(sides[i] == -1)
+        for mode in range(2):
+            direction = own if mode == 0 else 2
+            column = own if mode == 0 else 1 - own
+            count, earlier = degree[i, column], prior[i, column]
+            row = counts[qids[i], direction]
+            row[0] += 1
+            row[1] += int(count > 0)
+            row[2] += earlier
+            row[3 + times[i] // minute_units] += earlier
+            row[8 + np.searchsorted(edges, count)] += 1
+            if count:
+                bit = 1 << direction
+                key = qids[i] * ns + stocks[i]
+                flags = support.get(key, 0)
+                if not flags & bit:
+                    stock_counts[qids[i], direction] += 1
+                    support[key] = flags | bit
+                group = int(qty[i] != 100)
+                bit = 1 << (group * 3 + direction)
+                if not group_support[stocks[i]] & bit:
+                    group_stock_counts[group, direction] += 1
+                    group_support[stocks[i]] |= bit
+    return counts, stock_counts, group_stock_counts
+
+
+def _coverage_layout(p):
     stock_count = len(p.stock_labels)
     activity = np.bincount(p.stocks, minlength=stock_count)
     activity_order = np.lexsort((p.stock_labels, activity))
@@ -136,26 +245,29 @@ def _order_coverage_tables(prepared, degree, prior, eligible, dimensions):
         bins = np.searchsorted([0., 1000., 10000., 100000.], values, side='left')
         bins[p.frame.history_10000ms.to_numpy(float) < 10.] = -1
         state_arrays.append(('prior_volume_10s', bins))
+    bin_matrix = np.column_stack([array for _, array in state_arrays]) if state_arrays else np.empty((len(p.times), 0), dtype=np.int64)
+    buckets = [(name, np.unique(bins)) for name, bins in state_arrays]
+    return activity, groups, buckets, bin_matrix
+
+
+def _order_coverage_tables(prepared, degree, prior, eligible, dimensions, layout=None):
+    p, rows, states, sections, summaries = prepared, [], [], [], []
+    stock_count = len(p.stock_labels)
+    activity, groups, state_buckets, bin_matrix = _coverage_layout(p) if layout is None else layout
+    stock_values, state_values, pair_totals = _coverage_aggregate(p.stocks, p.sides, degree, prior, eligible, bin_matrix, stock_count)
     for d, label in enumerate(('BB', 'SS', 'BS')):
-        degrees, earlier, side_valid = _direction_counts(p.sides, degree, prior, d)
-        valid = eligible & side_valid
-        hit = degrees > 0
-        denominators = np.bincount(p.stocks[valid], minlength=stock_count)
-        all_orders = np.bincount(p.stocks[side_valid], minlength=stock_count)
-        participants = np.bincount(p.stocks[hit], minlength=stock_count)
-        endpoints = _integer_group_sum(p.stocks, degrees, stock_count)
-        if int(degrees.sum()) != 2 * int(earlier.sum()) or np.any(hit & ~valid):
+        all_orders, denominators, participants, endpoints = stock_values[d].T
+        if int(endpoints.sum()) != 2 * int(pair_totals[d]):
             raise ValueError('order coverage or pair endpoint conservation failed')
         for s, code in enumerate(p.stock_labels):
             rows.append((code, label, int(all_orders[s]), int(denominators[s]), int(participants[s]),
                          int(endpoints[s]), participants[s] / denominators[s] if denominators[s] else np.nan))
-        summaries.append((label, int(side_valid.sum()), int(valid.sum()), int(earlier.sum()), int(hit.sum()), int(np.count_nonzero(participants))))
-        for state, bins in state_arrays:
-            for bucket in np.unique(bins):
-                selected = bins == bucket
-                denominator, participating = int((selected & valid).sum()), int((selected & hit).sum())
+        summaries.append((label, int(all_orders.sum()), int(denominators.sum()), int(pair_totals[d]), int(participants.sum()), int(np.count_nonzero(participants))))
+        for k, (state, buckets) in enumerate(state_buckets):
+            for bucket in buckets:
+                denominator, participating, eligible_stocks, participating_stocks = map(int, state_values[k, bucket + 2, d])
                 states.append((label, state, int(bucket), denominator, participating,
-                               len(np.unique(p.stocks[selected & valid])), len(np.unique(p.stocks[selected & hit])),
+                               eligible_stocks, participating_stocks,
                                participating / denominator if denominator else np.nan))
         rates = np.divide(participants, denominators, out=np.full(stock_count, np.nan), where=denominators > 0)
         for group in [-1, *range(5)]:
@@ -179,33 +291,41 @@ def _order_coverage_tables(prepared, degree, prior, eligible, dimensions):
 def _quantity_distribution(prepared, degree, prior, delta):
     p, parts = prepared, []
     nq = len(p.quantity_values)
+    counts, stocks, group_stocks = _quantity_aggregate(p.quantity_ids, p.qty, p.stocks, p.sides, p.times,
+        degree, prior, nq, len(p.stock_labels), 60_000_000_000 // p.time_unit_ns)
     for d, label in enumerate(('BB', 'SS', 'BS')):
-        degrees, earlier, valid = _direction_counts(p.sides, degree, prior, d)
-        denominator = np.bincount(p.quantity_ids[valid], minlength=nq)
-        hit = degrees > 0
-        participants = np.bincount(p.quantity_ids[hit], minlength=nq)
-        pairs = _integer_group_sum(p.quantity_ids, earlier, nq)
-        distinct = np.unique(p.quantity_ids[hit] * max(1, len(p.stock_labels)) + p.stocks[hit])
-        stocks = np.bincount(distinct // max(1, len(p.stock_labels)), minlength=nq)
-        base = pd.DataFrame({'qty': p.quantity_values, 'eligible_orders': denominator,
-                             'participating_orders': participants, 'pair_count': pairs, 'participating_stocks': stocks})
-        minute = p.times // (60_000_000_000 // p.time_unit_ns)
+        base = pd.DataFrame({'qty': p.quantity_values, 'eligible_orders': counts[:, d, 0],
+                             'participating_orders': counts[:, d, 1], 'pair_count': counts[:, d, 2], 'participating_stocks': stocks[:, d]})
         for k in range(5):
-            base[f'minute_{k}_pairs'] = _integer_group_sum(p.quantity_ids, np.where(minute == k, earlier, 0), nq)
-        buckets = np.searchsorted([0, 1, 2, 4, 9, 19, 49, 99], degrees, side='left')
+            base[f'minute_{k}_pairs'] = counts[:, d, 3 + k]
         for k in range(9):
-            base[f'degree_bin_{k}_orders'] = np.bincount(p.quantity_ids[valid & (buckets == k)], minlength=nq)
+            base[f'degree_bin_{k}_orders'] = counts[:, d, 8 + k]
         base['side_relation'], base['time_tolerance_ms'] = label, delta
         base['quantity_group'] = 'exact'
         extras = []
-        for group, mask in [('100', p.quantity_values == 100), ('non100', p.quantity_values != 100)]:
+        for group_index, (group, mask) in enumerate([('100', p.quantity_values == 100), ('non100', p.quantity_values != 100)]):
             row = {key: int(base.loc[mask, key].sum()) for key in base if key not in ('qty', 'side_relation', 'time_tolerance_ms', 'quantity_group', 'participating_stocks')}
-            order_mask = p.qty == 100 if group == '100' else p.qty != 100
             row.update(qty=0, side_relation=label, time_tolerance_ms=delta, quantity_group=group,
-                       participating_stocks=len(np.unique(p.stocks[hit & order_mask])))
+                       participating_stocks=int(group_stocks[group_index, d]))
             extras.append(row)
         parts.extend([base, pd.DataFrame(extras)])
     return pd.concat(parts, ignore_index=True)
+
+
+@njit(cache=True, nogil=True)
+def _market_pair_statistics(sides, times, degree, prior, minute_units):
+    result = np.zeros((3, 7), dtype=np.int64)
+    for i in range(len(sides)):
+        if not sides[i]:
+            continue
+        own = int(sides[i] == -1)
+        for mode in range(2):
+            direction = own if mode == 0 else 2
+            column = own if mode == 0 else 1 - own
+            result[direction, 0] += prior[i, column]
+            result[direction, 1] += int(degree[i, column] > 0)
+            result[direction, 2 + times[i] // minute_units] += prior[i, column]
+    return result
 
 
 def analyze_market_day(frame, config, *, codes, workers=1, block_size=4096,
@@ -242,8 +362,12 @@ def analyze_market_day(frame, config, *, codes, workers=1, block_size=4096,
     def checkpoint(name):
         if progress is not None:
             progress(name)
+    coverage_layout = _coverage_layout(p)
+    minute_units = 60_000_000_000 // p.time_unit_ns
+    def pair_statistics(degree, prior):
+        return _market_pair_statistics(p.sides, p.times, degree, prior, minute_units)
     def coverage(degree, prior, eligible, dimensions):
-        values = _order_coverage_tables(p, degree, prior, eligible, dimensions)
+        values = _order_coverage_tables(p, degree, prior, eligible, dimensions, coverage_layout)
         for name in ('stock_coverage', 'state_summary', 'cross_section_summary'):
             emit(name, values[name])
         return values['market_coverage']
@@ -290,31 +414,32 @@ def analyze_market_day(frame, config, *, codes, workers=1, block_size=4096,
         for tolerance in (100, 250, 500):
             degrees, prior = full_market_scale_counts(p.times, p.stocks, p.qty, p.sides, values,
                                                        100_000_000 // p.time_unit_ns, tolerance,
-                                                       workers=market_workers if admission is None else admission(market_workers))
-            pairs = np.array([_direction_counts(p.sides, degrees, prior, d)[1].sum() for d in range(3)], dtype=np.int64)
+                                                       workers=market_workers if admission is None else admission(market_workers), time_order=p.time_order)
+            statistics = pair_statistics(degrees, prior)
+            pairs = statistics[:, 0]
             distance_counts.append(pairs - previous)
             previous = pairs
         summary = coverage(degrees, prior, eligible, dimensions)
         expected_pair_totals[coordinate] = summary.pair_count.to_numpy()
         for k, counts in enumerate(distance_counts):
             summary[f'distance_bin_{k}_pairs'] = counts
-        minute = p.times // (60_000_000_000 // p.time_unit_ns)
         for k in range(5):
-            summary[f'minute_{k}_pairs'] = [int(_direction_counts(p.sides, degrees, prior, d)[1][minute == k].sum()) for d in range(3)]
+            summary[f'minute_{k}_pairs'] = statistics[:, 2 + k]
         summary['different_qty_pairs'] = pd.array([None] * 3, dtype='Int64')
         summary['different_qty_participating_orders'] = pd.array([None] * 3, dtype='Int64')
         summary['both_100_pairs'] = pd.array([None] * 3, dtype='Int64')
         if mechanism == 'A':
             other_degree, other_prior = full_market_scale_counts(p.times, p.stocks, p.qty, p.sides, values,
                 100_000_000 // p.time_unit_ns, 500, different_qty=True,
-                workers=market_workers if admission is None else admission(market_workers))
-            summary['different_qty_pairs'] = pd.array([int(_direction_counts(p.sides, other_degree, other_prior, d)[1].sum()) for d in range(3)], dtype='Int64')
-            summary['different_qty_participating_orders'] = pd.array([int((_direction_counts(p.sides, other_degree, other_prior, d)[0] > 0).sum()) for d in range(3)], dtype='Int64')
+                workers=market_workers if admission is None else admission(market_workers), time_order=p.time_order)
+            other_statistics = pair_statistics(other_degree, other_prior)
+            summary['different_qty_pairs'] = pd.array(other_statistics[:, 0], dtype='Int64')
+            summary['different_qty_participating_orders'] = pd.array(other_statistics[:, 1], dtype='Int64')
             coverage(other_degree, other_prior, eligible, dict(dimensions, coordinate=coordinate + '_different_qty'))
             hundred_degree, hundred_prior = full_market_scale_counts(p.times, p.stocks, p.qty, p.sides,
                 np.where(p.qty == 100, values, np.nan), 100_000_000 // p.time_unit_ns, 500,
-                workers=market_workers if admission is None else admission(market_workers))
-            summary['both_100_pairs'] = pd.array([int(_direction_counts(p.sides, hundred_degree, hundred_prior, d)[1].sum()) for d in range(3)], dtype='Int64')
+                workers=market_workers if admission is None else admission(market_workers), time_order=p.time_order)
+            summary['both_100_pairs'] = pd.array(pair_statistics(hundred_degree, hundred_prior)[:, 0], dtype='Int64')
         emit('continuous_summary', summary)
         if mechanism == 'A':
             bins = np.searchsorted([0., 1000., 3000., 10000., 30000., 100000., 300000., 1000000., np.inf], values, side='right') - 1
@@ -344,22 +469,23 @@ def analyze_market_day(frame, config, *, codes, workers=1, block_size=4096,
             if checkpoint_root is not None:
                 commit_relation_block(path, identity=block_identity, start=start, stop=stop, arrays=result)
             return result
-        # Limit queued numeric work to one batch so memory does not grow with pair count.
+        # 有界流水队列按关系编号归约，计算与主线程汇总可重叠。
         iterator = iter(universe.blocks(block_size))
         with ThreadPoolExecutor(max_workers=workers) as pool:
+            pending, exhausted = deque(), False
             while True:
-                batch = []
                 effective = workers if admission is None else admission(workers)
-                for _ in range(effective):
+                while not exhausted and len(pending) < effective:
                     item = next(iterator, None)
                     if item is None:
+                        exhausted = True
                         break
                     start, stop, a, b = item
-                    batch.append((start, stop, a, b, pool.submit(compute, start, stop, a, b)))
-                if not batch:
+                    pending.append((start, stop, a, b, pool.submit(compute, start, stop, a, b)))
+                if not pending:
                     break
-                for start, stop, a, b, future in batch:
-                    yield start, stop, a, b, future.result()
+                start, stop, a, b, future = pending.popleft()
+                yield start, stop, a, b, future.result()
     for coordinate in ('qty', *coordinates):
         values = p.qty if coordinate == 'qty' else frame[coordinate].to_numpy(float)
         layout = relation_count_layout(p.times, p.stocks, p.sides, values, len(codes))
@@ -396,7 +522,8 @@ def analyze_market_day(frame, config, *, codes, workers=1, block_size=4096,
     reducers = [[RelationDistribution(len(codes)) for _ in range(3)] for _ in range(4)]
     workers = wave_workers or workers
     receipts = []
-    for start, stop, a, b, result in execute_blocks(lambda a, b: wave_relation_block(scales, a, b), 'W'):
+    log_scales = np.log(scales)
+    for start, stop, a, b, result in execute_blocks(lambda a, b: wave_relation_block(log_scales, a, b, True), 'W'):
         wave_distribution_update(reducers, *result, a, b)
         receipts.append(dict(identity, start=start, stop=stop, complete=True))
     coverage_receipts.append(dict(validate_relation_receipts(universe, receipts, identity), module='W', coordinate='all_three'))
