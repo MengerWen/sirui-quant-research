@@ -421,7 +421,7 @@ def test_unique_graph_matching_preserves_selected_rows_and_releases_candidates(m
 
 @pytest.mark.parametrize("block_size", [1, 17, 250000])
 @pytest.mark.parametrize("readonly", [False, True])
-@pytest.mark.parametrize("method", ["append_ranges", "append_event_ranges"])
+@pytest.mark.parametrize("method", ["append_ranges", "append_event_ranges", "cached_event_ranges"])
 def test_ragged_accumulator_preserves_every_candidate_and_winning_source(block_size, readonly, method):
     from algobench.formal_bbo_matching import BboEdgeAccumulator
     from algobench.formal_structural_calibration import _ragged_window_pairs
@@ -441,8 +441,14 @@ def test_ragged_accumulator_preserves_every_candidate_and_winning_source(block_s
     for name in ("new_id", "old_id"):
         prepared[name].setflags(write=not readonly)
     actual, reference = BboEdgeAccumulator(), BboEdgeAccumulator()
+    extra = {}
+    if method == "cached_event_ranges":
+        codes, unique = pd.factorize(prepared["new_id"], sort=False)
+        extra["amplitude_encoding"] = (codes[prepared["positions"][sources]] * 2
+            + (~prepared["buy"][sources]).astype(np.int64), 2 * len(unique))
+        method = "append_event_ranges"
     for _ in range(2):
-        getattr(actual, method)(starts, stops, events, kernels, values, sources, prepared, block_size=block_size)
+        getattr(actual, method)(starts, stops, events, kernels, values, sources, prepared, block_size=block_size, **extra)
         for candidate, amplitude in _ragged_window_pairs(starts, stops, max_pairs=31):
             original = sources[amplitude]
             source = prepared["positions"][original]

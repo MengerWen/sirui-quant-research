@@ -373,7 +373,7 @@ class BboEdgeAccumulator:
             remaining -= consumed
 
     def append_event_ranges(self, starts, stops, events, kernels, values, sources, prepared, *,
-            block_size=250000, replacement_encoding=None):
+            block_size=250000, replacement_encoding=None, amplitude_encoding=None):
         """先归并同一事件内的重复边，再交给原全图累加器；保持来源序号。"""
         if block_size <= 0 or np.any(stops < starts):
             raise ValueError("invalid BBO candidate ranges or block size")
@@ -385,12 +385,15 @@ class BboEdgeAccumulator:
         offsets[0] = 0
         np.cumsum(lengths[:-1], out=offsets[1:])
         order = np.argsort(events, kind="stable")
-        new_codes, unique = (pd.factorize(prepared["new_id"], sort=False)
-            if replacement_encoding is None else replacement_encoding)
-        capacity = 2 * len(unique)
         # 幅度行直接寻址事件工作区；未获胜的候选无需读取原始订单投影。
-        row_codes = (new_codes[prepared["positions"][sources]] * 2
-            + (~prepared["buy"][sources]).astype(np.int64))
+        if amplitude_encoding is None:
+            new_codes, unique = (pd.factorize(prepared["new_id"], sort=False)
+                if replacement_encoding is None else replacement_encoding)
+            capacity = 2 * len(unique)
+            row_codes = (new_codes[prepared["positions"][sources]] * 2
+                + (~prepared["buy"][sources]).astype(np.int64))
+        else:
+            row_codes, capacity = amplitude_encoding
         if self._event_workspace is None or len(self._event_workspace[-1]) < capacity:
             self._event_workspace = (np.empty(capacity, dtype=np.int64),
                 np.empty(capacity, dtype=np.float64), np.empty(capacity, dtype=np.int64), np.empty(capacity, dtype=np.int64),
@@ -551,6 +554,7 @@ class BboResponseInputs:
         self._cached_projection = None
         self._cached_support = None
         self._cached_replacement_encoding = None
+        self._cached_amplitude_encoding = {}
         self._cached_range_indexes = {}
         self._cached_group_priority = None
 
@@ -560,6 +564,7 @@ class BboResponseInputs:
         self._cached_projection = None
         self._cached_support = None
         self._cached_replacement_encoding = None
+        self._cached_amplitude_encoding = {}
         self._cached_range_indexes = {}
         self._cached_group_priority = None
 
@@ -567,6 +572,15 @@ class BboResponseInputs:
         if self._cached_replacement_encoding is None:
             self._cached_replacement_encoding = pd.factorize(prepared["new_id"], sort=False)
         return self._cached_replacement_encoding
+
+    def amplitude_encoding(self, prepared, kind):
+        if kind not in self._cached_amplitude_encoding:
+            _, amplitudes = self.prepare_support(prepared)
+            sources = amplitudes[kind][3]
+            codes, unique = self.replacement_encoding(prepared)
+            rows = codes[prepared["positions"][sources]] * 2 + (~prepared["buy"][sources]).astype(np.int64)
+            self._cached_amplitude_encoding[kind] = rows, 2 * len(unique)
+        return self._cached_amplitude_encoding[kind]
 
     def prepare_support(self, prepared):
         if self._cached_support is not None:
@@ -606,8 +620,7 @@ class BboResponseInputs:
             _, amplitudes = self.prepare_support(prepared)
             order, priority = self.group_priority(prepared)
             values, offsets, _, sources = amplitudes[kind]
-            codes, _ = self.replacement_encoding(prepared)
-            row_codes = codes[prepared["positions"][sources]] * 2 + (~prepared["buy"][sources]).astype(np.int64)
+            row_codes, _ = self.amplitude_encoding(prepared, kind)
             self._cached_range_indexes[kind] = BboRangeIndex.build(values, offsets, sources, row_codes, priority,
                 group_order=order)
         return self._cached_range_indexes[kind]
@@ -656,6 +669,7 @@ class BboResponseInputs:
         self._cached_batch, self._cached_profile, self._cached_projection = arrays, profile, projection
         self._cached_support = None
         self._cached_replacement_encoding = None
+        self._cached_amplitude_encoding = {}
         self._cached_range_indexes = {}
         self._cached_group_priority = None
         return projection
@@ -771,7 +785,7 @@ class BboResponseCollector:
                 elif candidate_count >= _EVENT_GROUP_MIN_CANDIDATES:
                     self.traversal_diagnostics["event_candidates"] += candidate_count
                     self._accumulator.append_event_ranges(starts, stops, events, kernels, values, sources, prepared,
-                        replacement_encoding=self.inputs.replacement_encoding(prepared))
+                        amplitude_encoding=self.inputs.amplitude_encoding(prepared, kind))
                 else:
                     self.traversal_diagnostics["direct_candidates"] += candidate_count
                     self._accumulator.append_ranges(starts, stops, events, kernels, values, sources, prepared)

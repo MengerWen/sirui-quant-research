@@ -1,0 +1,27 @@
+{
+  "scope": "synthetic full graph and source-order comparison; encoding build included; not business gate",
+  "rows": [
+    {
+      "cached": false,
+      "seconds": [
+        0.642044000000169,
+        0.6293294999995851,
+        0.6242150000034599
+      ],
+      "median_seconds": 0.6293294999995851,
+      "complete_candidates": 8388608,
+      "graph_edges": 4096
+    },
+    {
+      "cached": true,
+      "seconds": [
+        0.03583190000063041,
+        0.033438200000091456,
+        0.03345850000187056
+      ],
+      "median_seconds": 0.03345850000187056,
+      "complete_candidates": 8388608,
+      "graph_edges": 4096
+    }
+  ]
+}

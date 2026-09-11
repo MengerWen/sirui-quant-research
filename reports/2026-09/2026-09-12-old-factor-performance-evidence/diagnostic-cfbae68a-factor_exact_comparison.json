@@ -1,6 +1,14 @@
 {
-  "passed": false,
+  "passed": true,
   "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-6482b8a2-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
-  "error_type": "AssertionError",
-  "error": "DataFrame are different\n\nDataFrame shape mismatch\n[left]:  (1, 294)\n[right]: (1, 2226)"
+  "diagnostic_stock": "002202",
+  "full_day_performance_scope": false,
+  "rows": 1,
+  "audit_rows": {
+    "response_template_winners": 1947216,
+    "raw_consensus_orders": 1750085,
+    "f40_matching_edges": 95839,
+    "f63_scale_comparison": 350017
+  },
+  "input_artifact_identity_stocks": 1
 }
