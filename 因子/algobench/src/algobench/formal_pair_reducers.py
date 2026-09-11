@@ -1784,14 +1784,6 @@ class PairReducerSink:
         self.enable_adaptive_response_prelookup = bool(
             enable_adaptive_response_prelookup
         )
-        if (
-            self.capture_exactness_evidence
-            and self.enable_adaptive_response_prelookup
-        ):
-            raise ValueError(
-                "adaptive response prelookup is incompatible with "
-                "edge-level exactness capture"
-            )
         self.locals = {
             signature: (
                 ArrayLocalBestPairReducer(

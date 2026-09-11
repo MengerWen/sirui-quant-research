@@ -55,3 +55,14 @@ def prepare_response_batch_array_kernel():
             offsets.setflags(write=not readonly)
             triggers.setflags(write=not readonly)
             trigger_exclusions(integer, integer, integer, offsets, triggers)
+    from .formal_response_engine import (
+        _ordered_adaptive_pilot_mask_numba, _ordered_adaptive_pilot_mask_k_numba,
+        _adaptive_refined_mask_numba,
+    )
+    scores, active = np.ones(1), np.ones(1, dtype=np.bool_)
+    for readonly in (False, True):
+        anchors = integer.copy()
+        anchors.setflags(write=not readonly)
+        _ordered_adaptive_pilot_mask_numba(anchors, scores, active)
+        _ordered_adaptive_pilot_mask_k_numba(anchors, scores, active, 4)
+        _adaptive_refined_mask_numba(anchors, scores, active, scores)

@@ -2420,7 +2420,6 @@ class FormalFactorEngine:
                     ),
                     enable_adaptive_response_prelookup=(
                         self.config.response_execution_mode == "optimized"
-                        and not self.config.capture_exactness_evidence
                     ),
                 )
                 if self.config.capture_order_scores:

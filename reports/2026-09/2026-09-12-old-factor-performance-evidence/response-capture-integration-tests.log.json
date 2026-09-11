@@ -1,0 +1,24 @@
+{
+  "started_at": "2026-09-11T22:56:13.543651+00:00",
+  "command": [
+    "C:\\Python313\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "因子/algobench/tests/test_formal_response_capture.py",
+    "因子/algobench/tests/test_formal_response_engine.py",
+    "因子/algobench/tests/test_formal_pair_reducers.py",
+    "因子/algobench/tests/test_formal_engine.py::test_pair_scoring_stream_does_not_reopen_candidate_parquet",
+    "-q",
+    "--tb=short"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 240.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 25216,
+  "exit_code": 0,
+  "wall_seconds": 19.897629400002188
+}

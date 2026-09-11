@@ -5636,6 +5636,11 @@ class ResponseBatchEvaluator:
         valid_anchors = lookup_anchor_positions >= 0
         group_upper_bounds: dict[int, np.ndarray] = {}
         group_initial_masks: dict[int, np.ndarray] = {}
+        pilot_available = (
+            (self.context.lifecycle.positions(cancel_ids) >= 0)
+            & (self.context.lifecycle.positions(replacement_ids) >= 0)
+            & np.isfinite(link_scores)
+        ) if self.enable_adaptive_prelookup else True
         for group_position in group_positions:
             consistencies = batch_consistencies[group_position]
             upper_bound = np.maximum.reduce(consistencies)
@@ -5649,7 +5654,10 @@ class ResponseBatchEvaluator:
             nonzero_action = np.logical_or.reduce(
                 tuple(values != 0.0 for values in consistencies)
             )
+            # 只有可参与最终评分的真实候选才能提供剪枝所用的下界。
             group_initial = nonzero_action & (upper_bound >= existing)
+            if self.enable_adaptive_prelookup:
+                group_initial &= pilot_available
             group_initial_masks[group_position] = group_initial
             lookup_needed |= group_initial
         adaptive_compact = (

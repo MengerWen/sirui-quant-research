@@ -1518,7 +1518,7 @@ def test_pair_scoring_stream_does_not_reopen_candidate_parquet(
     )
     assert result.pair_reduction_telemetry["response_evaluator"][
         "response_adaptive_prelookup_enabled"
-    ] is False
+    ] is True
     assert result.pair_reduction_telemetry["response_evaluator"][
         "response_adaptive_prelookup_min_edges"
     ] == 262_144
