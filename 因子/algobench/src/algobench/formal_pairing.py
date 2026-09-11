@@ -39,6 +39,7 @@ from .formal_fixed_candidate_policy import (
     PRICE_SEMANTICS_VERSION,
 )
 from .formal_pair_observability import calibration_observability_mask
+from .formal_pair_counts import complete_enumeration_counts
 from .formal_price_tick_telemetry import PriceTickTelemetry
 from .formal_primitives import positive_exponential_decay_array
 from .formal_price_units import (
@@ -1698,6 +1699,10 @@ def _iter_candidate_pair_windows(
     if quantity_gate_fraction is not None and grouped_index is None:
         raise ValueError("quantity prefilter requires grouped segment indexes")
 
+    enumeration_counts = (complete_enumeration_counts(orders, cancels, order_segments,
+        cancel_segments, grouped_index, wall_limit_ns, event_radius)
+        if grouped_index is not None and full_enumeration_audit else None)
+
     for batch_start in range(0, len(shard_positions), batch_config.cancel_batch_size):
         batch_stop = min(
             batch_start + batch_config.cancel_batch_size,
@@ -1709,7 +1714,7 @@ def _iter_candidate_pair_windows(
         for cancel_position in shard_positions[batch_start:batch_stop]:
             cancel_seq = int(cancels.cancel_seq[cancel_position])
             cancel_ts = int(cancels.cancel_ts_ns[cancel_position])
-            if grouped_index is None or full_enumeration_audit:
+            if grouped_index is None or (full_enumeration_audit and enumeration_counts is None):
                 time_left = int(
                     np.searchsorted(
                         time_values,
@@ -1766,7 +1771,8 @@ def _iter_candidate_pair_windows(
                 raw_pair_count = len(candidates)
             else:
                 candidates = np.empty(0, dtype=np.int64)
-                raw_pair_count = 0
+                raw_pair_count = (0 if enumeration_counts is None
+                    else int(enumeration_counts[0, cancel_position]))
             basic_rejected_count = 0
             segment_rejected_count = 0
             missing_segment_rejected_count = 0
@@ -1779,7 +1785,11 @@ def _iter_candidate_pair_windows(
                 )
                 old_side = int(orders.side_code[old_position])
                 cancel_segment = int(cancel_segments[cancel_position])
-                if full_enumeration_audit:
+                if enumeration_counts is not None:
+                    basic_rejected_count = int(enumeration_counts[1, cancel_position])
+                    segment_rejected_count = int(enumeration_counts[2, cancel_position])
+                    missing_segment_rejected_count = int(enumeration_counts[3, cancel_position])
+                elif full_enumeration_audit:
                     basic = (
                         (
                             orders.order_id[candidates]

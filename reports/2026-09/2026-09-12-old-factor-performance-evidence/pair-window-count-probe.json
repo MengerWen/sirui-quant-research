@@ -1,0 +1,211 @@
+{
+  "scope": "complete synthetic pair enumeration including all audit classes and candidate emission",
+  "results": [
+    {
+      "monotone_time": true,
+      "general": {
+        "median_seconds": 1.5537408999953186,
+        "samples": [
+          {
+            "seconds": 1.559532200000831,
+            "counts": [
+              84392265,
+              42198103,
+              20105902,
+              15387659,
+              0,
+              3362325,
+              3362325
+            ],
+            "candidate_rows": 3338276,
+            "batches": 18,
+            "candidate_axis_sha256": "e4e71eab8f294fdc9946bc8ae0ddb763ef49c6d102ba8223554cacb5e27a75bb"
+          },
+          {
+            "seconds": 1.5537408999953186,
+            "counts": [
+              84392265,
+              42198103,
+              20105902,
+              15387659,
+              0,
+              3362325,
+              3362325
+            ],
+            "candidate_rows": 3338276,
+            "batches": 18,
+            "candidate_axis_sha256": "e4e71eab8f294fdc9946bc8ae0ddb763ef49c6d102ba8223554cacb5e27a75bb"
+          },
+          {
+            "seconds": 1.5324768999998923,
+            "counts": [
+              84392265,
+              42198103,
+              20105902,
+              15387659,
+              0,
+              3362325,
+              3362325
+            ],
+            "candidate_rows": 3338276,
+            "batches": 18,
+            "candidate_axis_sha256": "e4e71eab8f294fdc9946bc8ae0ddb763ef49c6d102ba8223554cacb5e27a75bb"
+          }
+        ]
+      },
+      "indexed": {
+        "median_seconds": 0.4165625000023283,
+        "samples": [
+          {
+            "seconds": 0.42083930000080727,
+            "counts": [
+              84392265,
+              42198103,
+              20105902,
+              15387659,
+              0,
+              3362325,
+              3362325
+            ],
+            "candidate_rows": 3338276,
+            "batches": 18,
+            "candidate_axis_sha256": "e4e71eab8f294fdc9946bc8ae0ddb763ef49c6d102ba8223554cacb5e27a75bb"
+          },
+          {
+            "seconds": 0.4165625000023283,
+            "counts": [
+              84392265,
+              42198103,
+              20105902,
+              15387659,
+              0,
+              3362325,
+              3362325
+            ],
+            "candidate_rows": 3338276,
+            "batches": 18,
+            "candidate_axis_sha256": "e4e71eab8f294fdc9946bc8ae0ddb763ef49c6d102ba8223554cacb5e27a75bb"
+          },
+          {
+            "seconds": 0.41634399999747984,
+            "counts": [
+              84392265,
+              42198103,
+              20105902,
+              15387659,
+              0,
+              3362325,
+              3362325
+            ],
+            "candidate_rows": 3338276,
+            "batches": 18,
+            "candidate_axis_sha256": "e4e71eab8f294fdc9946bc8ae0ddb763ef49c6d102ba8223554cacb5e27a75bb"
+          }
+        ]
+      }
+    },
+    {
+      "monotone_time": false,
+      "general": {
+        "median_seconds": 2.8359977999934927,
+        "samples": [
+          {
+            "seconds": 2.844595400005346,
+            "counts": [
+              81815969,
+              40910000,
+              19622823,
+              14738427,
+              0,
+              3257392,
+              3257392
+            ],
+            "candidate_rows": 3287327,
+            "batches": 18,
+            "candidate_axis_sha256": "1ee6aa8b92c6780981c38fbb04791e7638db4ffa357fc382d745b7fd4cc2b358"
+          },
+          {
+            "seconds": 2.818959600001108,
+            "counts": [
+              81815969,
+              40910000,
+              19622823,
+              14738427,
+              0,
+              3257392,
+              3257392
+            ],
+            "candidate_rows": 3287327,
+            "batches": 18,
+            "candidate_axis_sha256": "1ee6aa8b92c6780981c38fbb04791e7638db4ffa357fc382d745b7fd4cc2b358"
+          },
+          {
+            "seconds": 2.8359977999934927,
+            "counts": [
+              81815969,
+              40910000,
+              19622823,
+              14738427,
+              0,
+              3257392,
+              3257392
+            ],
+            "candidate_rows": 3287327,
+            "batches": 18,
+            "candidate_axis_sha256": "1ee6aa8b92c6780981c38fbb04791e7638db4ffa357fc382d745b7fd4cc2b358"
+          }
+        ]
+      },
+      "indexed": {
+        "median_seconds": 0.4805994000053033,
+        "samples": [
+          {
+            "seconds": 0.481333599993377,
+            "counts": [
+              81815969,
+              40910000,
+              19622823,
+              14738427,
+              0,
+              3257392,
+              3257392
+            ],
+            "candidate_rows": 3287327,
+            "batches": 18,
+            "candidate_axis_sha256": "1ee6aa8b92c6780981c38fbb04791e7638db4ffa357fc382d745b7fd4cc2b358"
+          },
+          {
+            "seconds": 0.4787212999945041,
+            "counts": [
+              81815969,
+              40910000,
+              19622823,
+              14738427,
+              0,
+              3257392,
+              3257392
+            ],
+            "candidate_rows": 3287327,
+            "batches": 18,
+            "candidate_axis_sha256": "1ee6aa8b92c6780981c38fbb04791e7638db4ffa357fc382d745b7fd4cc2b358"
+          },
+          {
+            "seconds": 0.4805994000053033,
+            "counts": [
+              81815969,
+              40910000,
+              19622823,
+              14738427,
+              0,
+              3257392,
+              3257392
+            ],
+            "candidate_rows": 3287327,
+            "batches": 18,
+            "candidate_axis_sha256": "1ee6aa8b92c6780981c38fbb04791e7638db4ffa357fc382d745b7fd4cc2b358"
+          }
+        ]
+      }
+    }
+  ]
+}

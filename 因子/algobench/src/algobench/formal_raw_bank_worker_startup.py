@@ -12,6 +12,7 @@ from .formal_f40_candidates import prepare_f40_candidate_kernel
 from .formal_response_templates import prewarm_response_factor_bank_kernel
 from .formal_response_actions import prepare_response_action_kernel
 from .formal_bbo_response_features import prepare_bbo_response_kernel
+from .formal_pair_counts import prepare_pair_count_kernel
 from .formal_primitives import exponential_array_exact
 from .formal_bbo_matching import (
     _edge_winner_positions, _packed_edge_winner_positions, _product_ranges,
@@ -36,6 +37,7 @@ prepare_f40_candidate_kernel()
 prepare_response_action_kernel()
 prepare_bbo_node_kernel()
 prepare_bbo_response_kernel()
+prepare_pair_count_kernel()
 book_seconds = perf_counter() - started
 prewarm_response_factor_bank_kernel()
 exponential_array_exact(np.zeros(1, dtype=np.float64))

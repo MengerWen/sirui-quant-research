@@ -1,0 +1,23 @@
+{
+  "scope": "general enumeration with the new count index disabled",
+  "results": [
+    {
+      "test": "test_frozen_reference_matches_bbb9125_random_small_inputs",
+      "passed": false,
+      "error_type": "AssertionError",
+      "error": "Attributes of DataFrame.iloc[:, 3] (column name=\"cancel_ts\") are different\n\nAttribute \"dtype\" are different\n[left]:  datetime64[ns]\n[right]: datetime64[s]"
+    },
+    {
+      "test": "test_columnar_builder_matches_reference_across_multiple_output_batches",
+      "passed": false,
+      "error_type": "AssertionError",
+      "error": "Attributes of DataFrame.iloc[:, 3] (column name=\"cancel_ts\") are different\n\nAttribute \"dtype\" are different\n[left]:  datetime64[ns]\n[right]: datetime64[us]"
+    },
+    {
+      "test": "test_grouped_window_pruning_matches_reference_with_mixed_segments",
+      "passed": false,
+      "error_type": "AssertionError",
+      "error": "Attributes of DataFrame.iloc[:, 3] (column name=\"cancel_ts\") are different\n\nAttribute \"dtype\" are different\n[left]:  datetime64[ns]\n[right]: datetime64[us]"
+    }
+  ]
+}
