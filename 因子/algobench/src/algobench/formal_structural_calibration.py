@@ -693,17 +693,26 @@ def _ragged_window_pairs(
 
 def _f40_eligible_pairs_impl(episode_positions, order_positions, sequence, price, quantity,
         order_id, end_sequence, episode_price, consumed_quantity, raw_units_per_tick,
-        event_limit, price_limit):
+        event_limit, price_limit, envelope_price=math.inf, ratio_upper=math.inf, ratio_lower=0.):
     keep = np.empty(len(episode_positions), dtype=np.bool_)
+    full_count = 0
+    bounded = np.isfinite(envelope_price) or np.isfinite(ratio_upper)
     for position in range(len(keep)):
         episode, order = episode_positions[position], order_positions[position]
         gap = sequence[order] - float(end_sequence[episode])
-        keep[position] = (np.isfinite(gap) and gap > 0 and gap <= event_limit
+        eligible = (np.isfinite(gap) and gap > 0 and gap <= event_limit
             and np.isfinite(price[order]) and np.isfinite(quantity[order])
             and np.isfinite(order_id[order]) and np.isfinite(episode_price[episode])
             and np.isfinite(consumed_quantity[episode]) and consumed_quantity[episode] > 0
             and abs(price[order] - episode_price[episode]) / raw_units_per_tick <= price_limit)
-    return keep
+        if eligible:
+            full_count += 1
+            if bounded:
+                ratio = quantity[order] / consumed_quantity[episode]
+                eligible = (abs(price[order] - episode_price[episode]) / raw_units_per_tick <= envelope_price
+                    and ratio >= ratio_lower and ratio <= ratio_upper)
+        keep[position] = eligible
+    return keep, full_count
 
 
 _f40_eligible_pairs = (njit(cache=True, nogil=True)(_f40_eligible_pairs_impl)
@@ -781,6 +790,17 @@ def build_f40_candidates(
         for name in ("wall", "event", "price")
     }
     search_wall_ns = int(parameters.f40_search_wall_seconds * 1_000_000_000)
+    weight_envelope = (math.inf, math.inf, 0.)
+    if 0 < minimum_weight < 1 and all(math.isfinite(value) and value > 0 for value in (
+            parameters.theta_wall_seconds, parameters.theta_events, parameters.theta_price_ticks,
+            parameters.theta_qty, parameters.p)):
+        # 其余惩罚项非负；各单项超过此界时 W < minimum_weight / e。
+        # 一整个对数单位的余量避开浮点阈值边界，最终仍使用原权重筛选。
+        limit = 3.0 * (1.0 - math.log(minimum_weight))
+        log_ratio_limit = limit * parameters.theta_qty
+        weight_envelope = (limit * parameters.theta_price_ticks,
+            math.exp(log_ratio_limit) if log_ratio_limit < 709.0 else math.inf,
+            math.exp(-log_ratio_limit) if log_ratio_limit < 709.0 else 0.0)
     for side, side_episodes in episode_frame.groupby(
         episode_frame["side"].astype(str), sort=False
     ):
@@ -829,10 +849,11 @@ def build_f40_candidates(
             anchors["event"][output_positions] = side_index["sequence"][found] - episode_end_seq[existing]
             anchors["price"][output_positions] = np.abs(side_index["price"][found] - episode_price[existing]) / raw_units_per_tick
         for episode_positions, order_positions in _ragged_window_pairs(starts, stops):
-            keep = _f40_eligible_pairs(episode_positions, order_positions, side_index["sequence"],
+            keep, full_count = _f40_eligible_pairs(episode_positions, order_positions, side_index["sequence"],
                 side_index["price"], side_index["quantity"], side_index["order_id"], episode_end_seq,
                 episode_price, consumed_qty, float(raw_units_per_tick), float(parameters.f40_search_event_gap),
-                float(parameters.f40_price_upper_ticks))
+                float(parameters.f40_price_upper_ticks), *weight_envelope)
+            full_candidate_count += full_count
             if not np.any(keep):
                 continue
             episode_positions = episode_positions[keep]
@@ -858,7 +879,6 @@ def build_f40_candidates(
                 )
                 / 3.0
             )
-            full_candidate_count += len(weight)
             if minimum_weight > 0:
                 retained = weight > minimum_weight
                 episode_positions, order_positions = episode_positions[retained], order_positions[retained]

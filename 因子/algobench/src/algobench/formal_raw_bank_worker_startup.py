@@ -29,7 +29,7 @@ integer = np.zeros(1, dtype=np.int64)
 boolean = np.zeros(1, dtype=np.bool_)
 floating = np.zeros(1, dtype=np.float64)
 _f40_eligible_pairs(integer, integer, floating, floating, floating, floating,
-    integer, floating, floating, 1., 1., 1.)
+    integer, floating, floating, 1., 1., 1., np.inf, np.inf, 0.)
 accumulator = BboEdgeAccumulator()
 edge_keys = np.zeros(17, dtype=np.int64)
 accumulator.append(edge_keys, edge_keys, edge_keys, np.ones(17), edge_keys, edge_keys, edge_keys, edge_keys, edge_keys)

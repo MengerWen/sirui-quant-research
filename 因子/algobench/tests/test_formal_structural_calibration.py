@@ -313,9 +313,10 @@ def test_f40_candidate_eligibility_matches_vectorized_contract():
                 & np.isfinite(qty[op]) & np.isfinite(ids[op]) & np.isfinite(episode_price[ep])
                 & np.isfinite(consumed[ep]) & (consumed[ep] > 0)
                 & (gap <= event_limit) & (distance <= price_limit))
-        actual = _f40_eligible_pairs(ep, op, sequence, price, qty, ids, end_seq,
+        actual, count = _f40_eligible_pairs(ep, op, sequence, price, qty, ids, end_seq,
             episode_price, consumed, unit, event_limit, price_limit)
         np.testing.assert_array_equal(actual, expected)
+        assert count == np.count_nonzero(expected)
 
 
 def test_ragged_window_pairs_preserve_each_bounded_interval() -> None:
@@ -380,6 +381,31 @@ def test_ragged_batches_match_ordered_interval_oracle(limit):
 def test_ragged_batches_reject_invalid_intervals(starts, stops, limit):
     with pytest.raises(ValueError):
         list(_ragged_window_pairs(starts, stops, max_pairs=limit))
+
+
+@pytest.mark.parametrize("theta_qty", [0.001, 0.1069152039165119, 1., 1e300])
+def test_f40_weight_envelope_preserves_complete_thresholded_graph(theta_qty):
+    rng = np.random.default_rng(51219)
+    base = pd.Timestamp("2026-01-13 09:30:00")
+    orders = pd.DataFrame(dict(order_id=np.arange(200), side="B", ord_type="L",
+        submit_seq=np.arange(200)+10, submit_ts=base+pd.to_timedelta(np.arange(200)+1, unit="ms"),
+        submit_price_tick=rng.integers(10, 1000, 200).astype(float),
+        submit_qty=np.exp(rng.uniform(-30, 30, 200))))
+    episodes = pd.DataFrame(dict(episode_id=np.arange(8), side="B", end_seq=np.arange(8),
+        end_ts=base, price_tick=rng.integers(10, 1000, 8).astype(float), consumed_qty=np.ones(8)))
+    params = StructuralCalibrationParameters(theta_qty=theta_qty)
+    full, anchors = build_f40_candidates(episodes, orders, params)
+    positive = full.W.to_numpy()[full.W.to_numpy() > 0]
+    thresholds = [np.nextafter(0., 1.), 1e-300, 1e-12, .034539461103939885, .5, 1., 2.]
+    for value in positive[:3]:
+        thresholds.extend([np.nextafter(value, 0.), value, np.nextafter(value, np.inf)])
+    for threshold in thresholds:
+        actual, current_anchors = build_f40_candidates(episodes, orders, params, minimum_weight=threshold)
+        expected = full.loc[full.W > threshold].reset_index(drop=True)
+        pd.testing.assert_frame_equal(actual, expected, check_exact=True, check_dtype=bool(len(expected)))
+        assert actual.attrs["full_candidate_count"] == full.attrs["full_candidate_count"]
+        for name in anchors:
+            np.testing.assert_array_equal(current_anchors[name], anchors[name])
 
 
 def test_f40_candidate_anchors_preserve_episode_order_across_sides() -> None:
