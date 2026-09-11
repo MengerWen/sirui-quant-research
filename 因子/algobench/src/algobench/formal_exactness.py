@@ -54,9 +54,7 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping) -> dic
         block_rows = _OBJECT_HASH_BLOCK_ROWS if object_values else max(1, len(series))
         for start in range(0, len(series), block_rows):
             normalized = _hashable_series(series.iloc[start:start+block_rows])
-            hashes = pd.util.hash_pandas_object(
-                normalized, index=False, categorize=True,
-            ).to_numpy(dtype="<u8", copy=False)
+            hashes = pd.util.hash_array(normalized._values, categorize=True).astype("<u8", copy=False)
             # Per-cell hashes are independent of block boundaries; only the
             # bounded canonical strings remain live while updating the v1 digest.
             payload = hashes.tobytes()
@@ -189,18 +187,23 @@ def _canonical_small_numeric_array(dtype, shape, values) -> str:
     array = np.frombuffer(values, dtype=np.dtype(dtype))
     if array.dtype.kind == "f":
         rendered = []
-        for item in array:
-            number = float(item)
+        numbers = array.tolist() if array.dtype.itemsize <= 8 else map(float, array)
+        for number in numbers:
             value = ("nan" if math.isnan(number) else "inf" if number == math.inf
                 else "-inf" if number == -math.inf else number.hex())
             rendered.append('{"kind":"float","value":"' + value + '"}')
     elif array.dtype.kind == "b":
-        rendered = ['{"kind":"bool","value":' + ("true" if item else "false") + '}' for item in array]
+        rendered = ['{"kind":"bool","value":' + ("true" if item else "false") + '}' for item in array.tolist()]
     else:
-        rendered = ['{"kind":"int","value":' + str(int(item)) + '}' for item in array]
+        rendered = ['{"kind":"int","value":' + str(item) + '}' for item in array.tolist()]
     # Numeric tokens cannot contain JSON escapes; key order follows the v1 encoder.
-    return ('{"dtype":' + json.dumps(str(array.dtype)) + ',"kind":"array","shape":'
-        + json.dumps(list(shape), separators=(",", ":")) + ',"value":[' + ','.join(rendered) + ']}')
+    return _canonical_array_prefix(str(array.dtype), shape) + ','.join(rendered) + ']}'
+
+
+@lru_cache(maxsize=128)
+def _canonical_array_prefix(dtype, shape):
+    return ('{"dtype":' + json.dumps(dtype) + ',"kind":"array","shape":'
+        + json.dumps(list(shape), separators=(",", ":")) + ',"value":[')
 
 
 def _canonical_value(value: object) -> object:

@@ -2636,6 +2636,7 @@ class FormalFactorEngine:
         fast_cancel_raw_scores: dict[str, np.ndarray] = {}
         proxy_observable: dict[str, np.ndarray] = {}
         proxy_bank_telemetry: dict[str, object] = {}
+        scorer_execution_seconds: dict[str, float] = {}
         audit_tables: dict[str, object] = {}
         execution_specifications = (
             active_specifications
@@ -2729,6 +2730,7 @@ class FormalFactorEngine:
                 )
             except HistoricalBaselineBlocked as exc:
                 scorer_seconds = time.perf_counter() - scorer_started
+                scorer_execution_seconds[specification.specification_id] = scorer_seconds
                 phase_seconds["scorer_total"] += scorer_seconds
                 _record_scorer_remainder(
                     workspace,
@@ -2773,6 +2775,7 @@ class FormalFactorEngine:
                     )
                 continue
             scorer_seconds = time.perf_counter() - scorer_started
+            scorer_execution_seconds[specification.specification_id] = scorer_seconds
             phase_seconds["scorer_total"] += scorer_seconds
             _record_scorer_remainder(
                 workspace,
@@ -3151,6 +3154,7 @@ class FormalFactorEngine:
             )
             proxy_bank_telemetry = {
                 **dict(proxy_result.telemetry),
+                "scorer_execution_seconds": scorer_execution_seconds,
                 "response_templates": list(workspace.cached_values("response_factor_bank_telemetry_v1")),
                 "f40_matching": list(workspace.cached_values("f40_matching_telemetry")),
                 "order_contexts": dict(order_contexts.telemetry),

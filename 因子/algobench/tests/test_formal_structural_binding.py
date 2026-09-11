@@ -113,6 +113,10 @@ def test_full_raw_bank_runs_with_frozen_structural_binding(tmp_path):
     assert len(engine.formal_columns) == 288
     assert set(engine.formal_columns).issubset(result.row)
     assert result.telemetry
+    durations = result.proxy_bank_telemetry["scorer_execution_seconds"]
+    assert set(durations) == {item.specification_id for item in result.telemetry}
+    assert all(value >= 0 for value in durations.values())
+    assert sum(durations.values()) == pytest.approx(result.phase_seconds["scorer_total"])
     assert all(item.status == "computed" for item in result.telemetry), [(item.base_logic, item.status, item.reason) for item in result.telemetry if item.status != "computed"]
     from algobench.formal_panel import _write_count_proxy_factor_blocks
     manifest = _write_count_proxy_factor_blocks(root=tmp_path, day=str(result.row["date"].iloc[0]), engine=engine,

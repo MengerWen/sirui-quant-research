@@ -119,7 +119,7 @@ def test_repeated_string_encoding_preserves_v1_identity(monkeypatch):
     assert exactness._canonical_string.cache_info().currsize <= 1024
 
 
-@pytest.mark.parametrize("dtype", ["float16", "float32", "float64", ">f8"])
+@pytest.mark.parametrize("dtype", ["float16", "float32", "float64", ">f8", np.longdouble])
 def test_depth_array_cache_preserves_v1_float_bits_and_mutable_snapshots(dtype, monkeypatch):
     from algobench import formal_exactness as exactness
     values = np.array([0., -0., np.nan, np.inf, -np.inf, 1., -3.5, .01, 99., 2.], dtype=dtype)
