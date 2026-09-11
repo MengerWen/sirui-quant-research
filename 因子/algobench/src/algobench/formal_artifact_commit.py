@@ -78,8 +78,14 @@ class ArtifactGeneration:
     generation_id: str
     generation_root: Path
 
-    def component_path(self, name: str) -> Path:
+    def component_path(self, name: str, *, new_object: bool = False) -> Path:
         relative = _relative_path(name, label="component path")
+        if new_object:
+            parent = _under(self.generation_root, relative.parent, label="component parent")
+            parent.mkdir(parents=True, exist_ok=True)
+            # This generation is private and new. Looking up its absent leaf
+            # would cache ENOENT in FUSE before the direct object PUT.
+            return parent / relative.name
         path = _under(self.generation_root, relative, label="component path")
         path.parent.mkdir(parents=True, exist_ok=True)
         return path

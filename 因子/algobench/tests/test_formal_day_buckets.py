@@ -377,3 +377,27 @@ def test_publication_readback_failure_preserves_committed_day_and_hot_evidence(s
     assert commit.manifest_path.read_bytes() == original_manifest
     assert all(Path(fragment.path).exists() for fragment in second)
     assert list((scratch / "day-bucket-publication").rglob("*.parquet"))
+
+
+def test_direct_day_publication_does_not_cache_absent_object_leaves(short_tmp_path, monkeypatch):
+    from algobench.prescreen_runtime import ObjectPublication, sha256
+    import shutil
+    scratch, output = short_tmp_path / "s", short_tmp_path / "o"
+    fragments = _fragments(scratch, "direct", "000001")
+    publisher = ObjectPublication(str(output), "company/bucket")
+    original_resolve = Path.resolve
+    def checked_resolve(path, *args, **kwargs):
+        if path.suffix == ".parquet" and "generations" in path.parts and not path.exists():
+            raise AssertionError("object leaf lookup before PUT would populate the FUSE negative cache")
+        return original_resolve(path, *args, **kwargs)
+    def upload(self, source, target):
+        self.target(target)
+        shutil.copyfile(source, target)
+    monkeypatch.setattr(Path, "resolve", checked_resolve)
+    monkeypatch.setattr(ObjectPublication, "upload", upload)
+    monkeypatch.setattr(ObjectPublication, "readback_sha256", lambda self, path: sha256(path))
+    commit = merge_day_fragments(fragments, output_root=output, scratch_root=scratch,
+        date=DAY, object_publication=publisher, publication_workers=4)
+    assert commit.manifest_path.exists()
+    table, _ = read_day_bucket_table(output, kind=CALIBRATION_KIND, date=DAY, code="000001")
+    assert table.num_rows == _calibration("000001").rows.num_rows

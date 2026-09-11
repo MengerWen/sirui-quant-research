@@ -233,7 +233,7 @@ def merge_day_fragments(
             table = table.replace_schema_metadata({b"raw_bank_audit_schema": f"{kind}_v1".encode()})
         read_finished = perf_counter()
         relative = f"{kind}/bucket={bucket:03d}.parquet"
-        target = generation.component_path(relative)
+        target = generation.component_path(relative, new_object=object_publication is not None)
         if kind == GATE_CALIBRATION_KIND:
             source_identities = {
                 value.code: dict(value.metadata or {})

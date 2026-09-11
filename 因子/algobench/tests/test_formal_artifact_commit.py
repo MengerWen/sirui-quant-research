@@ -68,13 +68,14 @@ def test_failed_new_commit_preserves_previous_generation_visibility(
     assert resolve_artifact_components(tmp_path) == visible
 
 
-def test_component_paths_are_relative_and_cannot_escape_root(tmp_path: Path) -> None:
+@pytest.mark.parametrize("new_object", [False, True])
+def test_component_paths_are_relative_and_cannot_escape_root(tmp_path: Path, new_object) -> None:
     generation = begin_artifact_generation(tmp_path)
 
     with pytest.raises(ValueError, match="relative"):
-        generation.component_path(str(tmp_path / "absolute.parquet"))
+        generation.component_path(str(tmp_path / "absolute.parquet"), new_object=new_object)
     with pytest.raises(ValueError, match="escape"):
-        generation.component_path("../escape.parquet")
+        generation.component_path("../escape.parquet", new_object=new_object)
 
 
 def test_manifest_schema_mismatch_fails_closed(tmp_path: Path) -> None:
