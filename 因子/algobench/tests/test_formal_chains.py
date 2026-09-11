@@ -112,6 +112,28 @@ def _order_prestate(prices: list[int]) -> pd.DataFrame:
     )
 
 
+@pytest.mark.parametrize("duplicate_index", [False, True])
+def test_chain_ledger_keeps_complete_components_with_unreferenced_orders(duplicate_index):
+    lifecycle = pd.DataFrame([_life(2**54+offset, offset, "09:30:00", price=100+offset)
+                              for offset in range(1, 9)])
+    if duplicate_index:
+        lifecycle.index = [0] * len(lifecycle)
+    edges = pd.DataFrame([_scored_edge(2**54+2, 10, 2**54+6, 20,
+        score=.9, quantity_similarity=.95, old_price=102, new_price=106)])
+    edges.attrs["formal_matching_mode"] = "match_local_best"
+    prestate = _order_prestate(list(range(101, 109)))
+    prestate["action_order_id"] += 2**54
+    expected = build_order_chains(lifecycle.iloc[[1, 5]], prestate, edges, matching="match_local_best")
+    actual = build_order_chains(lifecycle, prestate, edges, matching="match_local_best")
+    pd.testing.assert_frame_equal(actual.edges, expected.edges, check_exact=True)
+    pd.testing.assert_frame_equal(actual.chains, expected.chains, check_exact=True)
+    broken = lifecycle.copy()
+    broken["order_id"] = broken["order_id"].astype(object)
+    broken.iloc[0, broken.columns.get_loc("order_id")] = "bad-unused-identity"
+    with pytest.raises(ValueError):
+        build_order_chains(broken, prestate, edges, matching="match_local_best")
+
+
 def test_chain_v1_connected_component_statistics_have_known_answers():
     lifecycle = pd.DataFrame(
         [

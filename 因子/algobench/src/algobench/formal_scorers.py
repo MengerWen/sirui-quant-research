@@ -1213,13 +1213,12 @@ def score_multi_level_sweep(
     marketability_by_order = _marketability_by_order(artifacts, params)
     execution_speed_by_order = _execution_speed_by_order(artifacts, params)
 
-    def score(row: object) -> float:
-        order_id = int(row.order_id)
+    def score(order_id: int, trade_events: object) -> float:
         marketable = marketability_by_order.get(order_id, math.nan)
         speed = execution_speed_by_order.get(order_id, math.nan)
         if math.isnan(marketable) or math.isnan(speed):
             return math.nan
-        trades = _event_dicts(row.trade_events)
+        trades = _event_dicts(trade_events)
         levels = {
             int(event["price_tick"])
             for event in trades
@@ -1228,7 +1227,10 @@ def score_multi_level_sweep(
         level_evidence = sat(max(len(levels) - 1, 0), c=params.c_level_span)
         return marketable * min(1.0, speed) * level_evidence
 
-    return _row_scores(artifacts, "multi_level_sweep", score)
+    values = {int(order_id): float(score(int(order_id), trades))
+              for order_id, trades in zip(artifacts.lifecycle["order_id"],
+                                         artifacts.lifecycle["trade_events"])}
+    return pd.Series(values, dtype="float64", name="multi_level_sweep").rename_axis("order_id")
 
 
 def score_aggressive_burst(
@@ -6386,7 +6388,9 @@ def _causal_trade_prints(
         object,
         tuple[pd.Timestamp, pd.Timestamp],
     ] = {}
-    for row in lifecycle.itertuples(index=False):
+    trade_columns = [name for name in ("channel_no", "trade_events") if name in lifecycle.columns]
+    trade_lifecycle = lifecycle.loc[:, trade_columns] if "channel_no" in trade_columns else lifecycle
+    for row in trade_lifecycle.itertuples(index=False):
         channel = int(getattr(row, "channel_no"))
         for event in _event_dicts(getattr(row, "trade_events", [])):
             timestamp_value = event.get("ts")

@@ -27,7 +27,9 @@ def build_cancel_primitives(lifecycle: pd.DataFrame) -> CancelPrimitives:
     parent, events, submit_times, submit_sequences, last_times, last_sequences, last_remaining = [], [], [], [], [], [], []
     quantities = pd.to_numeric(lifecycle.submit_qty, errors="coerce").to_numpy(dtype=float)
     observed = np.isfinite(quantities) & (quantities > 0)
-    for position, row in enumerate(lifecycle.itertuples(index=False)):
+    columns = [name for name in ("submit_qty", "cancel_events", "trade_events", "submit_ts", "submit_seq", "cancelled_qty")
+               if name in lifecycle.columns]
+    for position, row in enumerate(lifecycle.loc[:, columns].itertuples(index=False)):
         cancels = getattr(row, "cancel_events", None)
         trades = getattr(row, "trade_events", None)
         if not isinstance(cancels, (list, tuple)) or not isinstance(trades, (list, tuple)):
@@ -85,7 +87,7 @@ def score_cancel_primitives(primitives: CancelPrimitives, *, theta_wall: float, 
     if kind != "fast":
         energy = .5*(energy + (np.maximum(gap[used]-1., 0.)/theta_events)**p)
     values[used] = a.quantity[used]/denominator[used] * np.exp(-energy) * multiplier[used]
-    result = np.bincount(a.parent, weights=values, minlength=a.order_count)
+    result = np.bincount(a.parent, weights=values, minlength=a.order_count).astype(np.float64, copy=False)
     invalid = np.bincount(a.parent[relevant & ~valid], minlength=a.order_count) > 0
     invalid |= ~a.observable | (result > 1+1e-12)
     result[invalid] = np.nan

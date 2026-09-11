@@ -1,0 +1,74 @@
+{
+  "scope": "complete synthetic cancel preparation and four scores; complete sweep score with previously prepared marketability and execution projections; complete causal trade print preparation and chain artifacts; not business acceptance",
+  "reference_revision": "b53b25cead60abd9e154af919fed908c56b2224f",
+  "lifecycle_rows": 54546,
+  "lifecycle_columns": 41,
+  "cancel_rows": 40000,
+  "matched_chain_edges": 1478,
+  "chain_rows": 1478,
+  "exact": true,
+  "rows": [
+    {
+      "mode": "full_ledger_rows",
+      "seconds": {
+        "complete_cancel_scores": [
+          0.6899775999918347,
+          0.7820897000055993,
+          0.7042710999958217
+        ],
+        "sweep_score": [
+          0.6570676999981515,
+          0.6981348999979673,
+          0.6678506000025664
+        ],
+        "causal_trade_prints": [
+          1.040094500000123,
+          0.9881656000070507,
+          1.0209196000068914
+        ],
+        "complete_chain_artifact": [
+          0.4023947999958182,
+          0.36009719999856316,
+          0.3713521000026958
+        ]
+      },
+      "median_seconds": {
+        "complete_cancel_scores": 0.7042710999958217,
+        "sweep_score": 0.6678506000025664,
+        "causal_trade_prints": 1.0209196000068914,
+        "complete_chain_artifact": 0.3713521000026958
+      }
+    },
+    {
+      "mode": "required_columns",
+      "seconds": {
+        "complete_cancel_scores": [
+          0.1659986000013305,
+          0.1660171999974409,
+          0.16563879999739584
+        ],
+        "sweep_score": [
+          0.08100689999992028,
+          0.08115820000239182,
+          0.0809715000068536
+        ],
+        "causal_trade_prints": [
+          0.15622849999635946,
+          0.15591659999336116,
+          0.15797960000054445
+        ],
+        "complete_chain_artifact": [
+          0.10941080001066439,
+          0.10907550000410993,
+          0.10813360000611283
+        ]
+      },
+      "median_seconds": {
+        "complete_cancel_scores": 0.1659986000013305,
+        "sweep_score": 0.08100689999992028,
+        "causal_trade_prints": 0.15622849999635946,
+        "complete_chain_artifact": 0.10907550000410993
+      }
+    }
+  ]
+}

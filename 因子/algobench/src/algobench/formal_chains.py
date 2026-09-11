@@ -192,16 +192,18 @@ def build_order_chains(
         matched["chain_id"] = pd.Series(dtype="string")
         return ChainArtifact(edges=matched, chains=_empty_chains())
 
-    life = lifecycle.loc[:, [name for name in lifecycle.columns if name in {
-        "date", "code", "order_id", "submit_seq", "submit_ts", "side", "submit_price_tick",
-        "submit_qty", "traded_qty", "terminal_ts", "last_cancel_ts",
-    }]].copy()
-    life["order_id"] = pd.to_numeric(life["order_id"], errors="raise").astype("int64")
-    by_order = {int(row.order_id): row for row in life.itertuples(index=False)}
+    lifecycle_ids = pd.to_numeric(lifecycle["order_id"], errors="raise").astype("int64")
     referenced = set(pd.to_numeric(matched["cancel_order_id"], errors="raise").astype(int))
     referenced |= set(
         pd.to_numeric(matched["replacement_order_id"], errors="raise").astype(int)
     )
+    needed = lifecycle_ids.isin(referenced)
+    life = lifecycle.loc[needed, [name for name in lifecycle.columns if name in {
+        "date", "code", "order_id", "submit_seq", "submit_ts", "side", "submit_price_tick",
+        "submit_qty", "traded_qty", "terminal_ts", "last_cancel_ts",
+    }]].copy()
+    life["order_id"] = lifecycle_ids.loc[needed]
+    by_order = {int(row.order_id): row for row in life.itertuples(index=False)}
     unknown = referenced - set(by_order)
     if unknown:
         raise KeyError(f"chain edges reference unknown order ids: {sorted(unknown)}")

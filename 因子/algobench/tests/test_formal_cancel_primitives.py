@@ -37,3 +37,34 @@ def test_invalid_remaining_is_unobserved_instead_of_clipped():
     frame.iloc[0].cancel_events[1]["remaining_before"] = 30.
     values = score_cancel_primitives(build_cancel_primitives(frame), theta_wall=1., theta_events=1., p=1., kind="fleeting")
     assert np.isnan(values[0])
+
+
+def test_missing_child_columns_preserve_unobservable_orders():
+    frame = pd.DataFrame({"submit_qty": [100., np.nan, 0.]})
+    primitives = build_cancel_primitives(frame)
+    assert primitives.order_count == 3
+    assert primitives.observable.tolist() == [False, False, False]
+    assert len(primitives.parent) == 0
+    for kind in ("urgency", "fast", "fleeting", "post_fill"):
+        values = score_cancel_primitives(primitives, theta_wall=1., theta_events=1., p=1., kind=kind)
+        assert np.isnan(values).all()
+
+
+def test_additional_lifecycle_fields_preserve_complete_cancel_primitives():
+    from dataclasses import fields
+    base = sample()
+    extended = base.assign(order_id=pd.array([2**54+7], dtype="Int64"),
+                           metadata=[{"events": [1, 2, 3]}],
+                           live_qty=pd.array([pd.NA], dtype="Int64"))
+    expected, actual = build_cancel_primitives(base), build_cancel_primitives(extended)
+    for field in fields(expected):
+        np.testing.assert_array_equal(getattr(actual, field.name), getattr(expected, field.name))
+
+
+def test_orders_without_cancels_have_zero_incremental_scores():
+    frame = pd.DataFrame({"submit_qty": [100., 50.], "cancel_events": [[], []], "trade_events": [[], []]})
+    primitives = build_cancel_primitives(frame)
+    for kind in ("urgency", "fast", "fleeting", "post_fill"):
+        values = score_cancel_primitives(primitives, theta_wall=1., theta_events=1., p=1., kind=kind)
+        np.testing.assert_array_equal(values, [0., 0.])
+        assert values.dtype == np.dtype("float64")
