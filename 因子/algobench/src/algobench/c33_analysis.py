@@ -572,6 +572,28 @@ def verify_market_actual_subset(frame):
     return dict(rows=len(selected), stocks=int(selected.code.nunique()), passed=True, checks=checks)
 
 
+def prepare_market_kernels(config):
+    """在业务计时内编译固定微型输入所需的内核，不读取或缓存研究数据。"""
+    import time
+    from .c33_prepared import prepare_c33
+    from .c33_recurrence import fused_recurrence_layout, fused_recurrence_block
+    started, cpu = time.monotonic(), time.thread_time()
+    frame = pd.DataFrame(dict(date=[config.benchmark_date] * 4, code=['000001', '000002'] * 2,
+        ts=pd.Timestamp(config.benchmark_date + ' 09:30') + pd.to_timedelta([0, 0, 10, 10], unit='ms'),
+        channel_no=[1] * 4, order_id=np.arange(4), seq=np.arange(4), qty=[100, 100, 200, 200], side=['B', 'S'] * 2,
+        q_volume_10s=[1.] * 4, q_opposite_depth5=[1.] * 4, amount_limit=[1000.] * 4, amount_mid=[1000.] * 4,
+        spread_bps=[5.] * 4, volume_10000ms=[100.] * 4, history_10000ms=[10.] * 4))
+    analyze_market_day(frame, config, codes=['000001', '000002'], table_sink=lambda *args: None)
+    p = prepare_c33(frame, summary=True)
+    values = np.ascontiguousarray(frame[['q_volume_10s', 'q_opposite_depth5', 'amount_limit', 'amount_mid']].to_numpy(float))
+    delta = 100_000_000 // p.time_unit_ns
+    layout = fused_recurrence_layout(p.times, p.stocks, p.sides, p.qty, values, 2, delta, -1.)
+    fused_recurrence_block(p.times, p.sides, p.qty, values, layout, np.array([0]), np.array([1]), delta,
+                          60_000_000_000 // p.time_unit_ns, -1.)
+    return dict(scope='compilation_fixture', fixture_orders=4, business_data_preloaded=False,
+                wall_seconds=time.monotonic() - started, thread_cpu_seconds=time.thread_time() - cpu)
+
+
 @dataclass
 class RatioAccumulator:
     observations: int = 0

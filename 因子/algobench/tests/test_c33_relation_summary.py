@@ -4,6 +4,14 @@ import numpy as np
 import pytest
 
 
+def test_market_kernel_preparation_uses_only_fixed_fixture():
+    from algobench.c33_analysis import prepare_market_kernels
+    from algobench.c33_contract import C33SummaryConfig
+    result = prepare_market_kernels(C33SummaryConfig())
+    assert result['scope'] == 'compilation_fixture' and result['fixture_orders'] == 4
+    assert result['business_data_preloaded'] is False
+
+
 @pytest.mark.parametrize('exact', [True, False])
 @pytest.mark.parametrize('block_size', [1, 3, 100])
 @pytest.mark.parametrize('sparse_limit', [-1., 24., np.inf])

@@ -1,0 +1,18 @@
+schema_version: c33-runtime-v2
+cpu_limit: 16.0
+query_threads: 3
+replay_workers: 12
+market_workers: 16
+relation_workers: 16
+wave_workers: 16
+internal_threads: 1
+relation_block_size: 4096
+input_queue_stocks: 4
+input_queue_bytes: 2147483648
+publication_workers: 4
+publication_pending_bytes: 1073741824
+parquet_part_bytes: 67108864
+row_group_size: 131072
+admission_limit_bytes: 96636764160
+worker_workspace_bytes: 536870912
+

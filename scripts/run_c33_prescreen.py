@@ -301,7 +301,9 @@ def business(args):
                         cpu_budget=runtime.cpu_limit, input_prefetch_stock_capacity=runtime.input_queue_stocks,
                         publication_workers=runtime.publication_workers,
                         publication_pending_bytes=runtime.publication_pending_bytes,
-                        parquet_part_bytes=runtime.parquet_part_bytes, flush_relation_tables_between_coordinates=False)
+                        parquet_part_bytes=runtime.parquet_part_bytes, flush_relation_tables_between_coordinates=False,
+                        summary_preparation_cpu_workers=int(runtime.replay_workers + runtime.query_threads + 1 <= resources['effective_cpu_cores']),
+                        summary_preparation='fixed four-order fixture, inside business timing; no research data preloaded')
         write_json(root / 'run_manifest.json', manifest)
         write_json(root / 'performance/resource-start.json', resources)
     stage('accepted_universe', started, len(codes))
@@ -334,8 +336,13 @@ def business(args):
             offer(error)
         finally:
             offer(None)
-    input_pool = ThreadPoolExecutor(max_workers=1)
+    prepare_in_parallel = summary and runtime.replay_workers + runtime.query_threads + 1 <= resources['effective_cpu_cores']
+    input_pool = ThreadPoolExecutor(max_workers=2 if prepare_in_parallel else 1)
     input_future = input_pool.submit(load_input)
+    preparation_future = None
+    if prepare_in_parallel:
+        from algobench.c33_analysis import prepare_market_kernels
+        preparation_future = input_pool.submit(prepare_market_kernels, config)
     import multiprocessing
     multiprocessing.set_forkserver_preload(['__main__', 'algobench.prescreen_worker_startup'])
     compile_started = time.monotonic()
@@ -371,6 +378,8 @@ def business(args):
                     collect(completed)
             collect(pending)
         input_future.result()
+        if preparation_future is not None:
+            write_json(root / 'performance/kernel-initialization.json', preparation_future.result())
     finally:
         stopped.set()
         input_pool.shutdown(wait=True)
