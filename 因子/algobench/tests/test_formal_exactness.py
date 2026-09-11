@@ -165,6 +165,21 @@ def test_builtin_fast_paths_preserve_subclasses_and_numpy_scalar_tokens():
             ensure_ascii=False, sort_keys=True, separators=(",", ":"))
 
 
+@pytest.mark.parametrize("storage", ["python", "pyarrow"])
+@pytest.mark.parametrize("missing", [pd.NA, np.nan])
+def test_native_string_identity_uses_dictionary_and_declared_missing_sentinel(monkeypatch, storage, missing):
+    from algobench import formal_exactness as exactness
+    series = pd.Series(["B", "S", "中文", None, np.str_("B"), '"\\\n'] * 100,
+        dtype=pd.StringDtype(storage=storage, na_value=missing))
+    expected = pd.util.hash_pandas_object(series.map(exactness._canonical_cell), index=False)
+    def reject_object_expansion(*args, **kwargs):
+        raise AssertionError("原生字符串身份应复用字典编码")
+    if storage == "pyarrow":
+        monkeypatch.setattr(series, "to_numpy", reject_object_expansion)
+    actual = pd.util.hash_pandas_object(exactness._hashable_series(series), index=False)
+    pd.testing.assert_series_equal(actual, expected)
+
+
 def test_dictionary_hashing_preserves_uncategorized_v1_nested_value_identity(monkeypatch):
     from algobench import formal_exactness as exactness
     cells = [None, pd.NA, float("nan"), [], (), {"ids": [1, 2], "side": "B"},

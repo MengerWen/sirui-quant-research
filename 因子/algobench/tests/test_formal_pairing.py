@@ -193,6 +193,24 @@ def test_shared_columnar_view_reproduces_pandas_hash_without_frame_conversion():
     assert not first.flags.writeable
 
 
+@pytest.mark.parametrize("mask", [None, [True, True, True], [False, True, False], [False, False, False]])
+def test_candidate_fingerprint_reuses_complete_immutable_projection(monkeypatch, mask):
+    arrays = {"integer": np.array([2**62, -1, 7], dtype=np.int64),
+        "score": np.array([np.nan, -0., np.inf]),
+        "side": np.array(["B", "S", "B"], dtype=object)}
+    view = PairCandidateBatchView.from_arrays(arrays, metadata={})
+    frame = pd.DataFrame(arrays)
+    expected = pd.util.hash_pandas_object(frame if mask is None else frame.loc[mask], index=False).to_numpy(dtype="<u8").tobytes()
+    original, observed = pd.util.hash_array, []
+    def record(values, **kwargs):
+        observed.append(any(values is item for item in arrays.values()))
+        return original(values, **kwargs)
+    monkeypatch.setattr(pd.util, "hash_array", record)
+    assert view.pandas_row_hash_bytes(tuple(arrays), mask=mask) == expected
+    assert observed == [mask is None or all(mask)] * len(arrays)
+    assert all(not value.flags.writeable for value in arrays.values())
+
+
 def test_cancel_first_and_replace_first_legality_uses_overlap_state():
     old_cancel = _cancel(100, "09:30:10.000", 60, 0)
     dead_cancel = _cancel(95, "09:30:09.500", 100, 0)

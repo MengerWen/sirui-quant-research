@@ -2461,15 +2461,16 @@ class PairCandidateBatchView:
         requested = tuple(columns)
         if not requested:
             return b""
-        selected = (
-            np.ones(self.num_rows, dtype=bool)
-            if mask is None
-            else np.asarray(mask, dtype=bool)
-        )
-        if selected.shape != (self.num_rows,):
+        selected = None if mask is None else np.asarray(mask, dtype=bool)
+        if selected is not None and selected.shape != (self.num_rows,):
             raise ValueError("pair candidate hash mask has invalid shape")
+        if selected is not None and selected.all():
+            selected = None
         hashes = (
-            pd.util.hash_array(self.array(column)[selected], categorize=True)
+            pd.util.hash_array(
+                self.array(column) if selected is None else self.array(column)[selected],
+                categorize=True,
+            )
             for column in requested
         )
         combined = combine_hash_arrays(hashes, len(requested))

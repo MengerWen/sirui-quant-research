@@ -98,8 +98,9 @@ def _hashable_series(series: pd.Series) -> pd.Series:
         or pd.api.types.is_string_dtype(series.dtype)
     ):
         return series
-    raw = series.to_numpy(dtype=object, copy=False)
-    if (pd.api.types.infer_dtype(series, skipna=True) == "string"
+    native_strings = isinstance(series.dtype, pd.StringDtype) and series.dtype.storage == "pyarrow"
+    raw = None if native_strings else series.to_numpy(dtype=object, copy=False)
+    if native_strings or (pd.api.types.infer_dtype(series, skipna=True) == "string"
         and all(type(value) is str or value is None or value is pd.NA or
             (type(value) is float and math.isnan(value)) for value in raw)):
         codes, values = pd.factorize(series, sort=False)
@@ -108,10 +109,14 @@ def _hashable_series(series: pd.Series) -> pd.Series:
         # distinguishes floating NaN from None/pd.NA, so encode them separately.
         missing = codes < 0
         if missing.any():
-            missing_codes, missing_values = pd.factorize(
-                np.asarray([_canonical_cell(value) for value in raw[missing]], dtype=object), sort=False)
-            codes[missing] = missing_codes + len(dictionary)
-            dictionary.extend(missing_values)
+            if native_strings:
+                codes[missing] = len(dictionary)
+                dictionary.append(_canonical_cell(series.dtype.na_value))
+            else:
+                missing_codes, missing_values = pd.factorize(
+                    np.asarray([_canonical_cell(value) for value in raw[missing]], dtype=object), sort=False)
+                codes[missing] = missing_codes + len(dictionary)
+                dictionary.extend(missing_values)
         # 分类哈希只编码唯一 token，再按行恢复原 v1 哈希；空值也有显式 token。
         normalized = pd.Categorical.from_codes(codes, categories=dictionary)
         return pd.Series(normalized, index=series.index, name=series.name)
