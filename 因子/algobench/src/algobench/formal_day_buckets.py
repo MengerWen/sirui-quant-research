@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 from pathlib import Path
+from time import perf_counter
 from typing import Iterable, Mapping, Sequence
 
 import pandas as pd
@@ -208,7 +209,9 @@ def merge_day_fragments(
         }
 
     staged_root = scratch / "day-bucket-publication" / generation.generation_id
+    publication_timings = {}
     def publish_component(job):
+        started = perf_counter()
         index, ((kind, bucket), values) = job
         if fail_after_components is not None and index > int(
             fail_after_components
@@ -227,6 +230,7 @@ def merge_day_fragments(
             )
         if kind in RAW_BANK_AUDIT_SCHEMAS:
             table = table.replace_schema_metadata({b"raw_bank_audit_schema": f"{kind}_v1".encode()})
+        read_finished = perf_counter()
         relative = f"{kind}/bucket={bucket:03d}.parquet"
         target = generation.component_path(relative)
         if kind == GATE_CALIBRATION_KIND:
@@ -248,7 +252,10 @@ def merge_day_fragments(
         staged = staged_root / relative
         staged.parent.mkdir(parents=True, exist_ok=True)
         pq.write_table(table, staged, compression="zstd")
-        digest = publish_file(staged, target, prepare_parent=False)
+        encoded = perf_counter()
+        timings = dict(fragment_read_concat_seconds=read_finished-started,
+            encode_seconds=encoded-read_finished)
+        digest = publish_file(staged, target, prepare_parent=False, timings=timings)
         logical_fingerprint = hashlib.sha256(
             json.dumps(
                 [
@@ -272,6 +279,8 @@ def merge_day_fragments(
                 logical_fingerprint=logical_fingerprint,
             )
         )
+        publication_timings[component.name] = dict(timings, rows=table.num_rows,
+            bytes=component.byte_size, total_seconds=perf_counter()-started)
         return component, digest, staged
 
     try:
@@ -303,6 +312,7 @@ def merge_day_fragments(
                 "source_fragment_count": len(ordered),
                 "source_fragment_bytes": scratch_fragment_bytes,
                 "publication_workers": workers,
+                "publication_component_timings": publication_timings,
                 "component_file_sha256": {component.name: digest
                     for component, digest, _ in published},
                 "entries": entries,
