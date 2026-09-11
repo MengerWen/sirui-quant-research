@@ -101,6 +101,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 derived_scratch_root=derived_root, build_labels=args.build_labels,
                 retain_full_day_manifests=False,
                 object_publication=object_publication_settings(args),
+                compress_day_manifests=getattr(args, "compress_day_manifests", False),
                 release_worker_memory=getattr(args, "release_worker_memory", False),
                 worker_reclaim_threshold_bytes=getattr(args, "worker_reclaim_threshold_mib", 0) * 1024**2,
                 require_quote_tick_daily_validation=True)
@@ -159,6 +160,7 @@ def run(args):
         "l1_manifest": effective["l1_manifest"],
         "python_runtime": effective["python_runtime"],
         "object_publication": effective["day_bucket_publication"]["object_publication"],
+        "day_manifest_compression": "gzip" if getattr(args, "compress_day_manifests", False) else None,
         "execution_variant": variant,
         "diagnostic_stock": args.diagnostic_stock, "profile_stock": getattr(args, "profile_stock", None),
         "labels_built": args.build_labels}, resume=args.resume)
@@ -257,6 +259,7 @@ def main(argv=None):
         help="Daily bucket publication threads, bounded by the CPU quota; default min(4, compute workers)")
     parser.add_argument("--object-publication-prefix", help="Verified company mc alias/bucket mapped to the mounted result filesystem")
     parser.add_argument("--object-publication-mount", type=Path, help="Filesystem mount corresponding to the object publication prefix")
+    parser.add_argument("--compress-day-manifests", action="store_true", help="Losslessly gzip complete day telemetry; references bind compressed file bytes")
     parser.add_argument("--release-worker-memory", action="store_true",
         help="Return unused allocator pages after each complete stock task inside business timing")
     parser.add_argument("--worker-reclaim-threshold-mib", type=positive_int, default=0,

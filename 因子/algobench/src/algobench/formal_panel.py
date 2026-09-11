@@ -13,6 +13,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import time as wall_time
 from functools import lru_cache
 import hashlib
+import gzip
 import inspect
 import json
 import os
@@ -3320,17 +3321,22 @@ def resolve_day_manifest(record: Mapping[str, object]) -> Mapping[str, object]:
     payload = path.read_bytes()
     if hashlib.sha256(payload).hexdigest() != reference["sha256"]:
         raise ValueError("committed day manifest hash differs from its reference")
+    if reference.get("compression") == "gzip":
+        payload = gzip.decompress(payload)
+    elif reference.get("compression") is not None:
+        raise ValueError("unsupported day manifest compression")
     manifest = json.loads(payload)
     if manifest["date"] != record["date"]:
         raise ValueError("committed day manifest date differs from its reference")
     return manifest
 
 
-def _day_manifest_record(manifest, path, retain_full):
+def _day_manifest_record(manifest, path, retain_full, *, file_sha256=None):
     if retain_full:
         return manifest
     return {"date": manifest["date"], "manifest_reference": {
-        "path": str(Path(path).resolve()), "sha256": _sha256_file(Path(path))}}
+        "path": str(Path(path).resolve()), "sha256": file_sha256 or _sha256_file(Path(path)),
+        **({"compression": "gzip"} if Path(path).suffix == ".gz" else {})}}
 
 
 def run_formal_windows(
@@ -3346,6 +3352,7 @@ def run_formal_windows(
     build_labels: bool = False,
     retain_full_day_manifests: bool = True,
     object_publication=None,
+    compress_day_manifests: bool = False,
     release_worker_memory: bool = False,
     worker_reclaim_threshold_bytes: int = 0,
     formal_label_price_batch: object | None = None,
@@ -3811,6 +3818,8 @@ def run_formal_windows(
             telemetry = formal_panel_telemetry_path(
                 root, day, window_token=window.output_token
             )
+            if compress_day_manifests:
+                telemetry = telemetry.with_suffix(".json.gz")
             availability = formal_l2_availability_path(
                 root, day, window_token=window.output_token
             )
@@ -4192,11 +4201,11 @@ def run_formal_windows(
                     "consumer_order": list(consumer_order),
                     "window_consumer_index": consumer_order.index(consumer_name),
                 }
-                _atomic_write_json(manifest, context["telemetry"])
+                manifest_sha256 = _atomic_write_json(manifest, context["telemetry"])
                 processed[window_id].append(day)
                 shard_paths[window_id].append(context["shard"])
                 manifests[window_id].append(_day_manifest_record(
-                    manifest, context["telemetry"], retain_full_day_manifests))
+                    manifest, context["telemetry"], retain_full_day_manifests, file_sha256=manifest_sha256))
                 finalized[window_id].add(day)
 
             for label_spec, consumer_name in zip(
@@ -6135,18 +6144,21 @@ def _atomic_write_parquet(frame: pd.DataFrame, path: Path) -> None:
     os.replace(temporary, path)
 
 
-def _atomic_write_json(payload: Mapping[str, object], path: Path) -> None:
+def _atomic_write_json(payload: Mapping[str, object], path: Path) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(f"{path.name}.tmp")
-    temporary.write_text(
-        json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True),
-        encoding="utf-8",
-    )
+    data = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
+    if path.suffix == ".gz":
+        data = gzip.compress(data, compresslevel=1, mtime=0)
+    digest = hashlib.sha256(data).hexdigest()
+    temporary.write_bytes(data)
     os.replace(temporary, path)
+    return digest
 
 
 def _read_json(path: Path) -> dict[str, object]:
-    value = json.loads(path.read_text(encoding="utf-8"))
+    payload = path.read_bytes()
+    value = json.loads(gzip.decompress(payload) if path.suffix == ".gz" else payload)
     if not isinstance(value, dict):
         raise ValueError(f"JSON object required: {path}")
     return value
