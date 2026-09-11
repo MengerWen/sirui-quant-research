@@ -68,3 +68,25 @@ def test_reached_column_search_preserves_repeated_augmenting_paths():
     expected = min_weight_full_bipartite_matching(graph, maximize=True)
     actual = rectangular_sparse_assignment(graph, maximize=True)
     np.testing.assert_array_equal(actual[1], expected[1])
+
+
+@pytest.mark.parametrize("maximize", [False, True])
+@pytest.mark.parametrize("dtype", [np.int32, np.int64])
+def test_dense_matching_preserves_long_displacement_paths(maximize, dtype):
+    rng = np.random.default_rng(9122640)
+    n, right = 101, 137
+    for kind in ("continuous", "ties", "adjacent"):
+        values = rng.uniform(.01, 1., (n, right))
+        if kind == "ties":
+            values = np.round(values * 3) / 3 + .25
+        elif kind == "adjacent":
+            values = rng.choice([.1, np.nextafter(.1, 0.), np.nextafter(.1, 1.)], (n, right))
+        mask = rng.random((n, right)) < .8
+        rows, columns = np.nonzero(mask)
+        graph = sparse.csr_matrix((np.r_[values[rows, columns], np.full(n, np.nextafter(0., 1.))],
+            (np.r_[rows, np.arange(n)], np.r_[columns, right + np.arange(n)])), shape=(n, right + n))
+        graph.indices = graph.indices.astype(dtype)
+        graph.indptr = graph.indptr.astype(dtype)
+        expected = min_weight_full_bipartite_matching(graph, maximize=maximize)
+        actual = rectangular_sparse_assignment(graph, maximize=maximize)
+        np.testing.assert_array_equal(actual[1], expected[1])

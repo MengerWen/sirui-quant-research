@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from functools import lru_cache
 from datetime import time
 import hashlib
 import json
@@ -207,7 +208,14 @@ def load_formal_evaluation_specs(
     path: str | Path = DEFAULT_FORMAL_EVALUATION_CONFIG,
 ) -> FormalEvaluationSpecs:
     source_path = Path(path).resolve()
-    raw = yaml.safe_load(source_path.read_text(encoding="utf-8"))
+    return _parse_formal_evaluation_specs(source_path, source_path.read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=8)
+def _parse_formal_evaluation_specs(source_path: Path, content: str) -> FormalEvaluationSpecs:
+    # The complete content is the cache key; edits are visible even when file
+    # size and timestamp stay unchanged. The returned contract is immutable.
+    raw = yaml.safe_load(content)
     document = _mapping(raw, "formal evaluation config")
     schema_version = _required_text(document, "schema_version")
     if schema_version != "formal-evaluation-windows-v1":

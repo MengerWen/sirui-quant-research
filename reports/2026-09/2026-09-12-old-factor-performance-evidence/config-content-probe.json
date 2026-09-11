@@ -1,0 +1,55 @@
+{
+  "scope": "immutable rule loads including file reads and complete validation",
+  "results": [
+    {
+      "kind": "evaluation",
+      "timings": [
+        {
+          "mode": "parse_every_call",
+          "calls": 50,
+          "seconds": [
+            0.12258470000233501,
+            0.12632440000015777,
+            0.1233805000083521
+          ],
+          "median_seconds": 0.1233805000083521
+        },
+        {
+          "mode": "content_keyed",
+          "calls": 50,
+          "seconds": [
+            0.02190100000007078,
+            0.0237836000014795,
+            0.02788160000636708
+          ],
+          "median_seconds": 0.0237836000014795
+        }
+      ]
+    },
+    {
+      "kind": "quote_rules",
+      "timings": [
+        {
+          "mode": "parse_every_call",
+          "calls": 50,
+          "seconds": [
+            0.1256680999940727,
+            0.12342889999854378,
+            0.12233100000594277
+          ],
+          "median_seconds": 0.12342889999854378
+        },
+        {
+          "mode": "content_keyed",
+          "calls": 50,
+          "seconds": [
+            0.02223069999308791,
+            0.02251070000056643,
+            0.02235889999428764
+          ],
+          "median_seconds": 0.02235889999428764
+        }
+      ]
+    }
+  ]
+}

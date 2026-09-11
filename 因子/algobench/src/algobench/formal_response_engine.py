@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
+from .formal_datetime import to_datetime
 
 try:  # Optional locally; installed in the formal server runtime.
     from numba import njit
@@ -635,7 +636,7 @@ class ResponseScoreBatch:
         selected = np.asarray(self.selected_mask, dtype=bool)
         result = source.iloc[source_positions[selected]].copy()
         result["edge_score"] = self.edge_score[selected]
-        result["response_action_ts"] = pd.to_datetime(
+        result["response_action_ts"] = to_datetime(
             self.response_action_ts_ns[selected],
             unit="ns",
         )
@@ -1204,7 +1205,7 @@ class ResponseArrayLocalBestReducer:
         }
         if "edge_score" in payload:
             payload["edge_score"] = self._score[positions]
-        payload["response_action_ts"] = pd.to_datetime(
+        payload["response_action_ts"] = to_datetime(
             self._response_action_ts_ns[positions],
             unit="ns",
         )
@@ -1793,7 +1794,7 @@ def _readonly(values: np.ndarray) -> np.ndarray:
 def _series_array(series: pd.Series) -> np.ndarray:
     if pd.api.types.is_datetime64_any_dtype(series.dtype):
         return _readonly(
-            pd.to_datetime(series, errors="raise").to_numpy(
+            to_datetime(series, errors="raise").to_numpy(
                 dtype="datetime64[ns]",
                 copy=True,
             )
@@ -2976,7 +2977,7 @@ def _build_response_stock_context(
         values = frame[column].to_numpy(dtype=np.float64).reshape(-1, 2).T
         strengths[column] = StrengthColumn.from_values(values.reshape(-1))
     shock_timestamps = _readonly(
-        pd.to_datetime(buy["shock_ts"], errors="raise").to_numpy(
+        to_datetime(buy["shock_ts"], errors="raise").to_numpy(
             dtype="datetime64[ns]"
         )
     )
@@ -5551,7 +5552,7 @@ class ResponseBatchEvaluator:
             cancel_sequences = pd.to_numeric(
                 frame["cancel_seq"], errors="raise"
             ).to_numpy(dtype=np.int64)
-            cancel_timestamps = pd.to_datetime(
+            cancel_timestamps = to_datetime(
                 frame["cancel_ts"], errors="raise"
             ).to_numpy(dtype="datetime64[ns]").astype(np.int64)
             replacement_ids = pd.to_numeric(
@@ -5560,7 +5561,7 @@ class ResponseBatchEvaluator:
             replacement_sequences = pd.to_numeric(
                 frame["replacement_submit_seq"], errors="raise"
             ).to_numpy(dtype=np.int64)
-            replacement_timestamps = pd.to_datetime(
+            replacement_timestamps = to_datetime(
                 frame["replacement_submit_ts"], errors="raise"
             ).to_numpy(dtype="datetime64[ns]").astype(np.int64)
             directed_changes = pd.to_numeric(
@@ -7336,7 +7337,7 @@ class CausalTriggerIndex:
             selected = frame.loc[
                 frame["response_side"].astype("string").str.upper().eq(side)
             ].copy()
-            selected["__shock_ns"] = pd.to_datetime(
+            selected["__shock_ns"] = to_datetime(
                 selected["shock_ts"], errors="raise"
             ).to_numpy(dtype="datetime64[ns]").astype(np.int64)
             selected = selected.sort_values("__shock_ns", kind="mergesort")
@@ -7385,7 +7386,7 @@ class CausalTriggerIndex:
         relation_value = str(relation).strip().lower()
         if relation_value not in {"same", "opposite"}:
             raise ValueError("trigger relation must be same or opposite")
-        query_times = pd.to_datetime(action_timestamps, errors="coerce").to_numpy(dtype="datetime64[ns]").astype(np.int64)
+        query_times = to_datetime(action_timestamps, errors="coerce").to_numpy(dtype="datetime64[ns]").astype(np.int64)
         sides = pd.Series(action_sides, copy=False).astype("string").str.upper().to_numpy()
         if sides.shape != query_times.shape:
             raise ValueError("action timestamps and sides must share one shape")
@@ -7411,7 +7412,7 @@ class CausalTriggerIndex:
         *,
         max_latency_seconds: float,
     ) -> tuple[np.ndarray, np.ndarray]:
-        query_times = pd.to_datetime(action_timestamps, errors="coerce").to_numpy(dtype="datetime64[ns]").astype(np.int64)
+        query_times = to_datetime(action_timestamps, errors="coerce").to_numpy(dtype="datetime64[ns]").astype(np.int64)
         buy = self._strongest_for_side(
             query_times,
             side="B",

@@ -277,6 +277,8 @@ def match_f40_sources(episodes, orders, parameters, *, raw_units_per_tick):
 
 
 def _f40_side_groups(episodes, orders):
+    from .formal_f40_cache import ORDER_COLUMNS
+    orders = pd.DataFrame(orders, copy=False).loc[:, list(ORDER_COLUMNS)]
     if episodes.empty or not episodes.episode_id.is_unique or not orders.order_id.is_unique:
         return [(episodes, orders)]
     order_sides = orders.side.astype(str)

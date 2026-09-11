@@ -11,6 +11,7 @@ from typing import Iterable, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
+from .formal_datetime import to_datetime
 
 from .formal_evaluation_specs import FactorWindowSpec, default_factor_window_spec
 
@@ -636,7 +637,7 @@ def factor_observability(
         raise TypeError("spec must be HorizonSpec")
     window = _factor_window_spec(window_spec)
     timestamps = pd.Series(
-        pd.to_datetime(anchors, errors="coerce"),
+        to_datetime(anchors, errors="coerce"),
         index=anchors.index,
     )
     if isinstance(timestamps.dtype, pd.DatetimeTZDtype):

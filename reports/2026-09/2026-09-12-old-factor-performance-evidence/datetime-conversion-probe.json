@@ -1,0 +1,27 @@
+{
+  "scope": "native timestamp conversion including validation",
+  "results": [
+    {
+      "mode": "pandas_default",
+      "calls": 100,
+      "rows": 10000,
+      "seconds": [
+        0.37996360000397544,
+        0.39049140000133775,
+        0.38530130000435747
+      ],
+      "median_seconds": 0.38530130000435747
+    },
+    {
+      "mode": "typed_datetime",
+      "calls": 100,
+      "rows": 10000,
+      "seconds": [
+        0.0024840999976731837,
+        0.00247799999488052,
+        0.0024671999999554828
+      ],
+      "median_seconds": 0.00247799999488052
+    }
+  ]
+}

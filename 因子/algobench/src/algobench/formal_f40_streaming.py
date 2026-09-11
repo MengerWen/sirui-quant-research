@@ -259,8 +259,10 @@ def _match_streamed_f40(episodes, orders, parameters, *, raw_units_per_tick, bui
     """节点轴和 CSR 列序与完整图一致；候选权重保留原始 float64。"""
     from . import formal_structural_calibration as structural
 
-    episode_axis = episodes.sort_values(["end_ts", "end_seq", "order_id", "episode_id"], kind="stable")
-    order_axis = orders.sort_values(["submit_ts", "submit_seq", "order_id"], kind="stable")
+    episode_keys = ["end_ts", "end_seq", "order_id", "episode_id"]
+    order_keys = ["submit_ts", "submit_seq", "order_id"]
+    episode_axis = pd.DataFrame(episodes, copy=False).loc[:, episode_keys].sort_values(episode_keys, kind="stable")
+    order_axis = pd.DataFrame(orders, copy=False).loc[:, order_keys].sort_values(order_keys, kind="stable")
     left_ids = pd.Index(episode_axis.episode_id)
     right_ids = pd.Index(order_axis.order_id)
     if isinstance(builder, _CandidateReplay):

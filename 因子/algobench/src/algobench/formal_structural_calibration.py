@@ -12,6 +12,7 @@ from typing import Mapping
 
 import numpy as np
 import pandas as pd
+from .formal_datetime import to_datetime
 from scipy import optimize as scipy_optimize
 from scipy import sparse as scipy_sparse
 
@@ -346,7 +347,7 @@ def _f40_passive_trade_frame_from_lifecycle(
         dtype=bool,
         count=len(events),
     )
-    timestamps = pd.to_datetime(
+    timestamps = to_datetime(
         [event.get("ts") for event in events], errors="coerce"
     )
     prices = np.fromiter(
@@ -624,7 +625,7 @@ def _f40_passive_trade_frame(
     quantities = pd.to_numeric(
         trade_rows["qty"], errors="coerce"
     ).to_numpy(dtype=np.float64, na_value=np.nan)[source_trade]
-    timestamps = pd.to_datetime(
+    timestamps = to_datetime(
         trade_rows["ts"], errors="coerce"
     ).to_numpy()[source_trade]
     selected_seq = trade_seq[source_trade]
@@ -719,6 +720,29 @@ _f40_eligible_pairs = (njit(cache=True, nogil=True)(_f40_eligible_pairs_impl)
     if njit is not None else _f40_eligible_pairs_impl)
 
 
+def _f40_weighted_blocks(starts, stops, index, end_sequence, episode_price, consumed,
+        end_timestamp, raw_units, parameters, envelope):
+    if njit is not None and parameters.p == 1 and all(math.isfinite(value) and value > 0 for value in (
+            parameters.theta_wall_seconds, parameters.theta_events, parameters.theta_price_ticks, parameters.theta_qty)):
+        from .formal_f40_candidates import linear_candidate_blocks
+        yield from linear_candidate_blocks(starts, stops, index, end_sequence, episode_price, consumed,
+            end_timestamp, raw_units, parameters, envelope, max_pairs=_F40_CANDIDATE_PAIR_BATCH)
+        return
+    for ep, op in _ragged_window_pairs(starts, stops):
+        keep, full_count = _f40_eligible_pairs(ep, op, index["sequence"], index["price"],
+            index["quantity"], index["order_id"], end_sequence, episode_price, consumed,
+            float(raw_units), float(parameters.f40_search_event_gap), float(parameters.f40_price_upper_ticks), *envelope)
+        ep, op = ep[keep], op[keep]
+        gap = index["sequence"][op] - end_sequence[ep]
+        wall = (index["timestamp_ns"][op] - end_timestamp[ep]) / 1e9
+        distance = np.abs(index["price"][op] - episode_price[ep]) / raw_units
+        weight = np.exp((-0.5 * (wall / parameters.theta_wall_seconds) ** parameters.p
+            -0.5 * (gap / parameters.theta_events) ** parameters.p
+            -distance / parameters.theta_price_ticks
+            -np.abs(np.log(index["quantity"][op] / consumed[ep])) / parameters.theta_qty) / 3.0)
+        yield ep, op, weight, full_count
+
+
 def build_f40_candidates(
     episodes: pd.DataFrame,
     lifecycle: pd.DataFrame,
@@ -746,16 +770,16 @@ def build_f40_candidates(
     independent_matching_slices: list[tuple[int, int]] = []
     candidate_count = 0
     full_candidate_count = 0
-    orders = lifecycle[
-        lifecycle["ord_type"].astype(str).str.strip().str.upper().eq("L")
-        & pd.to_numeric(lifecycle["submit_price_tick"], errors="coerce").gt(0.0)
-        & pd.to_numeric(lifecycle["submit_qty"], errors="coerce").gt(0.0)
+    # Project before filtering or sorting: nested child ledgers and unrelated
+    # pair-workspace metadata are not dependencies of candidate generation.
+    orders = pd.DataFrame(lifecycle, copy=False).loc[:, ["order_id", "side", "ord_type",
+        "submit_ts", "submit_seq", "submit_price_tick", "submit_qty"]]
+    orders = orders[
+        orders["ord_type"].astype(str).str.strip().str.upper().eq("L")
+        & pd.to_numeric(orders["submit_price_tick"], errors="coerce").gt(0.0)
+        & pd.to_numeric(orders["submit_qty"], errors="coerce").gt(0.0)
     ].copy()
-    # Direct pair preparation keeps large NumPy-backed candidate inputs in
-    # lifecycle attrs.  Pandas propagates those attrs to a grouping Series and
-    # may compare the arrays while formatting an internal lookup error.
-    orders.attrs.clear()
-    orders["_submit_ts"] = pd.to_datetime(orders["submit_ts"], errors="coerce")
+    orders["_submit_ts"] = to_datetime(orders["submit_ts"], errors="coerce")
     orders = orders[orders["_submit_ts"].notna()].sort_values(
         ["_submit_ts", "submit_seq", "order_id"], kind="mergesort"
     )
@@ -780,8 +804,9 @@ def build_f40_candidates(
                 ).to_numpy(dtype=np.float64, na_value=np.nan),
             }
         )
-    episode_frame = episodes.copy()
-    episode_frame["_end_ts"] = pd.to_datetime(episode_frame["end_ts"], errors="coerce")
+    episode_frame = pd.DataFrame(episodes, copy=False).loc[:, ["episode_id", "side",
+        "end_ts", "end_seq", "price_tick", "consumed_qty"]].copy()
+    episode_frame["_end_ts"] = to_datetime(episode_frame["end_ts"], errors="coerce")
     episode_frame = episode_frame[episode_frame["_end_ts"].notna()].reset_index(
         drop=True
     )
@@ -848,37 +873,12 @@ def build_f40_candidates(
             anchors["wall"][output_positions] = (order_timestamp_ns[found] - end_timestamp_ns[existing]) / 1e9
             anchors["event"][output_positions] = side_index["sequence"][found] - episode_end_seq[existing]
             anchors["price"][output_positions] = np.abs(side_index["price"][found] - episode_price[existing]) / raw_units_per_tick
-        for episode_positions, order_positions in _ragged_window_pairs(starts, stops):
-            keep, full_count = _f40_eligible_pairs(episode_positions, order_positions, side_index["sequence"],
-                side_index["price"], side_index["quantity"], side_index["order_id"], episode_end_seq,
-                episode_price, consumed_qty, float(raw_units_per_tick), float(parameters.f40_search_event_gap),
-                float(parameters.f40_price_upper_ticks), *weight_envelope)
+        for episode_positions, order_positions, weight, full_count in _f40_weighted_blocks(
+                starts, stops, side_index, episode_end_seq, episode_price, consumed_qty,
+                end_timestamp_ns, raw_units_per_tick, parameters, weight_envelope):
             full_candidate_count += full_count
-            if not np.any(keep):
-                continue
-            episode_positions = episode_positions[keep]
-            order_positions = order_positions[keep]
             submit_sequence = side_index["sequence"][order_positions]
-            submit_price = side_index["price"][order_positions]
-            submit_qty = side_index["quantity"][order_positions]
             replacement_order_id = side_index["order_id"][order_positions]
-            event_gap = submit_sequence - episode_end_seq[episode_positions]
-            wall_nanoseconds = (
-                order_timestamp_ns[order_positions]
-                - end_timestamp_ns[episode_positions]
-            )
-            wall = wall_nanoseconds / 1e9
-            price_gap = np.abs(submit_price - episode_price[episode_positions]) / raw_units_per_tick
-            weight = np.exp(
-                (
-                    -0.5 * (wall / parameters.theta_wall_seconds) ** parameters.p
-                    -0.5 * (event_gap / parameters.theta_events) ** parameters.p
-                    -price_gap / parameters.theta_price_ticks
-                    -np.abs(np.log(submit_qty / consumed_qty[episode_positions]))
-                    / parameters.theta_qty
-                )
-                / 3.0
-            )
             if minimum_weight > 0:
                 retained = weight > minimum_weight
                 episode_positions, order_positions = episode_positions[retained], order_positions[retained]
@@ -1595,7 +1595,7 @@ def _f42_best_responses(
     order_ask = pd.to_numeric(
         orders["pre_best_ask_tick"], errors="coerce"
     ).to_numpy(dtype=np.float64, na_value=np.nan)[order_positions]
-    action_ts = pd.to_datetime(
+    action_ts = to_datetime(
         edges["replacement_submit_ts"], errors="coerce"
     ).to_numpy(dtype="datetime64[ns]").astype(np.int64)[edge_positions]
     action_seq = pd.to_numeric(
@@ -1638,7 +1638,7 @@ def _f42_best_responses(
     if preordered_impacts:
         impact_side_values = impact_sides.to_numpy(copy=False)
         impact_ts_values = (
-            pd.to_datetime(impacts["shock_ts"], errors="coerce")
+            to_datetime(impacts["shock_ts"], errors="coerce")
             .to_numpy(dtype="datetime64[ns]")
             .astype(np.int64)
         )
@@ -1677,7 +1677,7 @@ def _f42_best_responses(
             ].copy()
             if impact_rows.empty:
                 continue
-            impact_rows["_shock_ts"] = pd.to_datetime(
+            impact_rows["_shock_ts"] = to_datetime(
                 impact_rows["shock_ts"], errors="coerce"
             )
             impact_rows = impact_rows[impact_rows["_shock_ts"].notna()]

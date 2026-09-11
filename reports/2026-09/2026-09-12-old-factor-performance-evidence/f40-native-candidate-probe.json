@@ -1,0 +1,55 @@
+{
+  "scope": "synthetic complete candidate preparation; same full counts, graph bits and anchors",
+  "results": [
+    {
+      "price_spread": 2,
+      "raw_pairs": 9600000,
+      "full_count": 9600000,
+      "positive_edges": 9600000,
+      "ordered_column_values_sha256": "d51e43a55cb7ced4f185b1d7f946f05cb97ec23e41ddc05e8dda4cc9de25e728",
+      "timings": [
+        {
+          "mode": "vectorized_features",
+          "seconds": [
+            0.8898208000027807,
+            0.9187670999963302
+          ],
+          "median_seconds": 0.9042939499995555
+        },
+        {
+          "mode": "native_linear_features",
+          "seconds": [
+            0.5201071999908891,
+            0.5096214999939548
+          ],
+          "median_seconds": 0.5148643499924219
+        }
+      ]
+    },
+    {
+      "price_spread": 1000,
+      "raw_pairs": 9600000,
+      "full_count": 9600000,
+      "positive_edges": 68400,
+      "ordered_column_values_sha256": "f1ae45b675f800083c1e940e019a452a20efed65294508114af0113a4df3b4be",
+      "timings": [
+        {
+          "mode": "vectorized_features",
+          "seconds": [
+            0.160598199989181,
+            0.1600136999913957
+          ],
+          "median_seconds": 0.16030594999028835
+        },
+        {
+          "mode": "native_linear_features",
+          "seconds": [
+            0.06279820000054315,
+            0.06408090000331867
+          ],
+          "median_seconds": 0.06343955000193091
+        }
+      ]
+    }
+  ]
+}

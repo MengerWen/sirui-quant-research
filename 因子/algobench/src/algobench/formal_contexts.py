@@ -14,6 +14,7 @@ from typing import Mapping, Sequence
 
 import numpy as np
 import pandas as pd
+from .formal_datetime import to_datetime
 from scipy.stats import kurtosis, skew
 
 EPSILON = 1.0e-12
@@ -709,7 +710,7 @@ def _build_event_axis(
     )
     if len(positions) and np.any(np.diff(positions) <= 0):
         raise ValueError("event_prestate event_pos must be strictly ordered")
-    timestamps_ns = pd.to_datetime(frame["ts"], errors="raise").astype("int64").to_numpy(copy=True)
+    timestamps_ns = to_datetime(frame["ts"], errors="raise").astype("int64").to_numpy(copy=True)
     best_bid = _numeric_column(frame, "best_bid_tick_pre")
     best_ask = _numeric_column(frame, "best_ask_tick_pre")
     best_bid_qty = _numeric_column(frame, "best_bid_qty_pre")
@@ -1092,7 +1093,7 @@ def _context_position(ids: Sequence[str], prefix: str) -> int:
 def _validate_evidence_timestamps(frame: pd.DataFrame, column: str, label: str) -> None:
     if frame.empty or column not in frame:
         return
-    timestamps = pd.to_datetime(frame[column], errors="raise")
+    timestamps = to_datetime(frame[column], errors="raise")
     if timestamps.isna().any():
         raise ValueError(f"{label}.{column} contains missing timestamps")
     normalised = timestamps.dt.normalize()

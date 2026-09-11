@@ -32,6 +32,31 @@ def _write(tmp_path: Path, document: dict[str, object], name: str = "evaluation.
     return path
 
 
+def test_evaluation_cache_tracks_complete_content_and_retains_immutable_contract(tmp_path):
+    import os
+    document = _document()
+    path = _write(tmp_path, document)
+    original = load_formal_evaluation_specs(path)
+    assert load_formal_evaluation_specs(path) is original
+    with pytest.raises(TypeError):
+        original.factor_windows["extra"] = original.factor_windows["open1h_v1"]
+    with pytest.raises(TypeError):
+        next(iter(original.label_families.values())).nw_lags["extra"] = 1
+    stat = path.stat()
+    document["factor_windows"]["open1h_v1"]["preopen_context"] = "context-a"
+    _write(tmp_path, document)
+    first = load_formal_evaluation_specs(path)
+    document["factor_windows"]["open1h_v1"]["preopen_context"] = "context-b"
+    _write(tmp_path, document)
+    os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    second = load_formal_evaluation_specs(path)
+    assert second.factor_windows["open1h_v1"].preopen_context == "context-b"
+    assert first.config_hash != second.config_hash
+    path.unlink()
+    with pytest.raises(FileNotFoundError):
+        load_formal_evaluation_specs(path)
+
+
 def test_loads_two_frozen_windows_one_intraday_label_and_two_bindings() -> None:
     specs = load_formal_evaluation_specs()
 

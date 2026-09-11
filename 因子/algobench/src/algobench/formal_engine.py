@@ -23,6 +23,7 @@ from uuid import uuid4
 
 import numpy as np
 import pandas as pd
+from .formal_datetime import to_datetime
 import yaml
 
 from .cancel_phase_factors import (
@@ -3953,7 +3954,7 @@ def _validated_horizon_anchors(anchors: pd.Series | None) -> pd.Series | None:
         return None
     if anchors.index.duplicated().any():
         raise ValueError("horizon anchor index must contain unique order_ids")
-    result = pd.to_datetime(anchors, errors="coerce")
+    result = to_datetime(anchors, errors="coerce")
     result.index = (anchors.index.rename("order_id") if anchors.index.dtype == np.dtype("int64")
         else pd.Index([int(value) for value in anchors.index], name="order_id"))
     return result
@@ -3977,7 +3978,7 @@ def _stock_day_identity(
     if not resolved_date:
         if "ts" not in events.columns:
             raise ValueError("date is required when an empty stock-day has no ts column")
-        timestamps = pd.to_datetime(events["ts"], errors="coerce")
+        timestamps = to_datetime(events["ts"], errors="coerce")
         days = timestamps.dropna().dt.normalize().drop_duplicates()
         if len(days) != 1:
             raise ValueError("empty formal stock-day requires exactly one date")

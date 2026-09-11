@@ -11,6 +11,7 @@ from types import MappingProxyType
 from typing import Callable, Mapping
 
 import pandas as pd
+from .formal_datetime import to_datetime
 import numpy as np
 
 try:  # Optional locally; installed in the formal server runtime.
@@ -185,7 +186,7 @@ def build_market_impact_index(frame: pd.DataFrame) -> MarketImpactIndex | None:
     )
     sides = frame["response_side"].astype(str).to_numpy(dtype=object)
     positions = np.arange(len(frame), dtype=np.int64)
-    timestamps_ns = pd.to_datetime(
+    timestamps_ns = to_datetime(
         frame["shock_ts"], errors="coerce"
     ).to_numpy(dtype="datetime64[ns]").view(np.int64)
     by_side: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
@@ -985,14 +986,14 @@ def score_best_quote_response(
             workspace.store("bbo_matching_telemetry_v2", params.registered_logic, result.telemetry)
         order_ids, _ = _order_axis(artifacts)
         scores = pd.Series(0.0, index=pd.Index(order_ids, name="order_id"), name="best_quote_response")
-        anchors = pd.to_datetime(artifacts.lifecycle.set_index("order_id")["submit_ts"]).reindex(scores.index)
+        anchors = to_datetime(artifacts.lifecycle.set_index("order_id")["submit_ts"]).reindex(scores.index)
         if not result.matches.empty:
             edges = result.matches
             for column in ("cancel_order_id", "replacement_order_id"):
                 best = edges.sort_values(["edge_score", "action_ts", "action_seq"], ascending=[False, True, True], kind="stable").drop_duplicates(column)
                 ids = best[column].to_numpy(dtype=np.int64)
                 scores.loc[ids] = np.maximum(scores.loc[ids].to_numpy(), best.edge_score.to_numpy())
-                anchors.loc[ids] = pd.to_datetime(np.maximum(best.action_ts.to_numpy(), best.replacement_submit_ts.to_numpy()))
+                anchors.loc[ids] = to_datetime(np.maximum(best.action_ts.to_numpy(), best.replacement_submit_ts.to_numpy()))
         return ScorerOutput(scores=scores, horizon_anchors=anchors)
 
     if params.registered_logic == "best_quote_response_own_bbo":
@@ -1801,7 +1802,7 @@ def _compute_f40_path_score(artifacts, parameters, theta_length):
     scores, evidence = score_f40_paths(matches, episodes, order_ids, theta_length=theta_length)
     path_finished = time.perf_counter()
     lifecycle = artifacts.lifecycle.set_index("order_id").reindex(order_ids)
-    anchors = pd.to_datetime(lifecycle.submit_ts).copy()
+    anchors = to_datetime(lifecycle.submit_ts).copy()
     if not evidence.empty:
         evidence["anchor_ts"] = anchors.reindex(evidence.replacement_order_id).to_numpy()
         path_ends = evidence.groupby("path_id", sort=False).anchor_ts.max()
@@ -1844,11 +1845,11 @@ def score_iceberg_like_replenishment(
         new_kinds = (
             new["ord_type"].astype(str).str.strip().str.upper().to_numpy()
         )
-        old_trade_ts = pd.to_datetime(
+        old_trade_ts = to_datetime(
             old["last_trade_ts"],
             errors="coerce",
         )
-        new_submit_ts = pd.to_datetime(
+        new_submit_ts = to_datetime(
             new["submit_ts"],
             errors="coerce",
         )
@@ -1921,7 +1922,7 @@ def score_iceberg_like_replenishment(
             dtype=np.int64,
             copy=False,
         )
-        terminal_ts = pd.to_datetime(
+        terminal_ts = to_datetime(
             new["terminal_ts"],
             errors="coerce",
         )
@@ -2688,8 +2689,8 @@ def _build_evidence_chain_artifact(
     )
     started = time.perf_counter()
     if not edges.empty:
-        cancel_time = pd.to_datetime(edges["cancel_ts"], errors="coerce")
-        replacement_time = pd.to_datetime(
+        cancel_time = to_datetime(edges["cancel_ts"], errors="coerce")
+        replacement_time = to_datetime(
             edges["replacement_submit_ts"], errors="coerce"
         )
         within = (
@@ -2732,11 +2733,11 @@ def _chain_artifact_fits_evidence_window(
                     return False
     if artifact.edges.empty:
         return True
-    cancel_time = pd.to_datetime(
+    cancel_time = to_datetime(
         artifact.edges["cancel_ts"],
         errors="coerce",
     )
-    replacement_time = pd.to_datetime(
+    replacement_time = to_datetime(
         artifact.edges["replacement_submit_ts"],
         errors="coerce",
     )
@@ -3391,7 +3392,7 @@ def _execution_speed_projection(
             lifecycle["submit_qty"],
             errors="coerce",
         ).to_numpy(dtype=np.float64)
-        start_ns = pd.to_datetime(
+        start_ns = to_datetime(
             lifecycle["submit_ts"],
             errors="coerce",
         ).to_numpy(dtype="datetime64[ns]").view(np.int64)
@@ -3424,7 +3425,7 @@ def _execution_speed_projection(
                 ),
                 errors="coerce",
             ).to_numpy(dtype=np.float64)
-            event_ns = pd.to_datetime(
+            event_ns = to_datetime(
                 pd.Series(
                     (event.get("ts") for event in events),
                     dtype="object",
@@ -3626,7 +3627,7 @@ def _matched_pair_output(
                 errors="raise",
             ).to_numpy(dtype=np.int64, copy=False)
             edge_anchor_ns = (
-                pd.to_datetime(
+                to_datetime(
                     matched.loc[finite, "cancel_ts"],
                     errors="coerce",
                 )
@@ -3836,7 +3837,7 @@ def _pair_base_horizon_anchors(
             if "last_cancel_ts" in artifacts.lifecycle.columns
             else pd.Series(pd.NaT, index=artifacts.lifecycle.index)
         )
-        anchors = pd.to_datetime(
+        anchors = to_datetime(
             values,
             errors="coerce",
         ).to_numpy(dtype="datetime64[ns]", copy=True)
@@ -3858,11 +3859,11 @@ def _run_evidence_output(
     order_ids = tuple(
         int(value) for value in artifacts.lifecycle["order_id"]
     )
-    last_trade = pd.to_datetime(
+    last_trade = to_datetime(
         artifacts.lifecycle["last_trade_ts"],
         errors="coerce",
     ).to_numpy(dtype="datetime64[ns]", copy=False)
-    submitted = pd.to_datetime(
+    submitted = to_datetime(
         artifacts.lifecycle["submit_ts"],
         errors="coerce",
     ).to_numpy(dtype="datetime64[ns]", copy=False)
@@ -3990,7 +3991,7 @@ def _best_merge_groups(
             candidate = (
                 tuple(dict.fromkeys(order_ids)),
                 score,
-                pd.to_datetime(group["cancel_ts"]).max(),
+                to_datetime(group["cancel_ts"]).max(),
                 f"merge:{int(replacement_id)}:n={size}",
             )
             if best is None or score > best[1]:
@@ -4233,7 +4234,7 @@ def _best_merge_group_view(
     cancel_ids = np.asarray(
         groups.array("cancel_order_id"), dtype=np.int64
     )
-    cancel_timestamps = pd.to_datetime(
+    cancel_timestamps = to_datetime(
         groups.array("cancel_ts")
     ).to_numpy(dtype="datetime64[ns]")
     evidence: list[
@@ -4774,7 +4775,7 @@ def _queue_order_actions(
             order["seq"],
             errors="raise",
         ).to_numpy(dtype=np.int64)[valid]
-        timestamps = pd.to_datetime(
+        timestamps = to_datetime(
             order["ts"],
             errors="raise",
         ).to_numpy()[valid]
@@ -4921,7 +4922,7 @@ def build_pair_stream_array_transform(
             pd.Series(lifecycle.columns["submit_seq"]),
             errors="coerce",
         ).to_numpy(dtype=np.float64)
-        submit_timestamps_ns = pd.to_datetime(
+        submit_timestamps_ns = to_datetime(
             lifecycle.columns["submit_ts"],
             errors="coerce",
         ).to_numpy(dtype="datetime64[ns]").astype(np.int64)
@@ -4943,7 +4944,7 @@ def build_pair_stream_array_transform(
             if not np.any(valid):
                 return result
             selected = safe[valid]
-            cancel_timestamps_ns = pd.to_datetime(
+            cancel_timestamps_ns = to_datetime(
                 batch.array("cancel_ts"),
                 errors="coerce",
             ).to_numpy(dtype="datetime64[ns]").astype(np.int64)
@@ -5935,7 +5936,7 @@ def _response_candidates_for_edge(
             shock_sequences = pd.to_numeric(
                 frame["shock_seq"], errors="coerce"
             )
-            shock_timestamps_ns = pd.Series(pd.to_datetime(
+            shock_timestamps_ns = pd.Series(to_datetime(
                 frame["shock_ts"], errors="coerce"
             ).to_numpy(dtype="datetime64[ns]").view(np.int64), index=frame.index)
             selected = frame.loc[
@@ -6702,11 +6703,11 @@ def _wall_distance_values(
     starts: pd.Series,
     ends: pd.Series,
 ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    start_values = pd.to_datetime(
+    start_values = to_datetime(
         starts,
         errors="coerce",
     ).to_numpy(dtype="datetime64[ns]", copy=False)
-    end_values = pd.to_datetime(
+    end_values = to_datetime(
         ends,
         errors="coerce",
     ).to_numpy(dtype="datetime64[ns]", copy=False)

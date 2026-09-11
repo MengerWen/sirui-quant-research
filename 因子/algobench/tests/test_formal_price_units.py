@@ -25,6 +25,39 @@ def _metadata() -> QuoteTickMetadata:
     )
 
 
+def test_quote_rule_cache_revalidates_complete_content_and_missing_files(tmp_path):
+    import os
+    import yaml
+    from dataclasses import FrozenInstanceError
+    from algobench.formal_price_units import DEFAULT_RULE_CATALOG, load_quote_tick_rules
+    document = yaml.safe_load(DEFAULT_RULE_CATALOG.read_text(encoding="utf-8"))
+    path = tmp_path / "rules.yaml"
+    def write():
+        path.write_text(yaml.safe_dump(document, allow_unicode=True), encoding="utf-8")
+    write()
+    original = load_quote_tick_rules(path)
+    assert load_quote_tick_rules(path) is original
+    with pytest.raises(FrozenInstanceError):
+        original[0].source_title = "changed"
+    document["rules"][0]["source_title"] = "source-a"
+    write()
+    first = load_quote_tick_rules(path)
+    stat = path.stat()
+    document["rules"][0]["source_title"] = "source-b"
+    write()
+    assert path.stat().st_size == stat.st_size
+    os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    second = load_quote_tick_rules(path)
+    assert second[0].source_title == "source-b" and first[0].identity_hash != second[0].identity_hash
+    document["schema_version"] = "invalid"
+    write()
+    with pytest.raises(QuoteTickContractError, match="schema"):
+        load_quote_tick_rules(path)
+    path.unlink()
+    with pytest.raises(QuoteTickContractError, match="not found"):
+        load_quote_tick_rules(path)
+
+
 def test_raw_gap_is_normalized_to_true_quote_ticks() -> None:
     assert raw_gap_to_ticks(100100 - 100000, 100) == 1.0
     assert raw_gap_to_ticks(100000 - 100000, 100) == 0.0

@@ -112,6 +112,7 @@ def test_disk_candidate_replay_preserves_matching_and_releases_temporary_files(t
     from algobench import formal_structural_calibration as structural
     ragged = structural._ragged_window_pairs
     monkeypatch.setattr(structural, "_ragged_window_pairs", lambda starts, stops: ragged(starts, stops, max_pairs=4096))
+    monkeypatch.setattr(structural, "_F40_CANDIDATE_PAIR_BATCH", 4096)
     original = stages.build_f40_candidates
     calls = []
     def counted(*args, **kwargs):

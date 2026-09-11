@@ -8,6 +8,7 @@ units.  This module is the sole conversion boundary for that contract.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+from functools import lru_cache
 from datetime import date as Date
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 import hashlib
@@ -289,7 +290,13 @@ def load_quote_tick_rules(
         raise QuoteTickContractError(
             "missing_quote_rule_catalog", f"not found: {source}"
         )
-    document = yaml.safe_load(source.read_text(encoding="utf-8"))
+    return _parse_quote_tick_rules(source.read_text(encoding="utf-8"))
+
+
+@lru_cache(maxsize=8)
+def _parse_quote_tick_rules(content: str) -> tuple[QuoteTickRule, ...]:
+    # Content-keyed reuse retains full validation of each distinct document.
+    document = yaml.safe_load(content)
     if not isinstance(document, Mapping):
         raise QuoteTickContractError(
             "invalid_quote_rule_catalog", "catalog must be a mapping"
