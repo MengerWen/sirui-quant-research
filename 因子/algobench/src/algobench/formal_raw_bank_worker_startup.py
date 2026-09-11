@@ -10,6 +10,7 @@ from .formal_primitives import exponential_array_exact
 from .formal_bbo_matching import (
     _edge_winner_positions, _packed_edge_winner_positions, _product_ranges,
     _eligible_response_pairs, _update_response_best,
+    BboEdgeAccumulator,
 )
 from .formal_response_audit import _any_triggered
 from .formal_sparse_assignment import _rectangular_assignment
@@ -25,6 +26,9 @@ exponential_array_exact(np.zeros(1, dtype=np.float64))
 integer = np.zeros(1, dtype=np.int64)
 boolean = np.zeros(1, dtype=np.bool_)
 floating = np.zeros(1, dtype=np.float64)
+accumulator = BboEdgeAccumulator()
+accumulator.append(integer, integer, integer, np.ones(1), integer, integer, integer, integer, integer)
+del accumulator
 _eligible_response_pairs(integer, integer, boolean, floating, floating, integer, integer, True,
     boolean, floating, floating, integer, integer, floating, integer)
 _update_response_best(np.zeros((2, 1)), boolean, integer, integer, floating)
