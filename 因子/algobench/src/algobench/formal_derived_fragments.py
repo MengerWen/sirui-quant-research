@@ -188,7 +188,7 @@ class PreparedRawBankAudit:
 
 
 def prepare_raw_bank_audit(kind, frame, *, date, code):
-    from .formal_exactness import table_exactness_identities, identities_sha256
+    from .formal_exactness import table_exactness_identities, identities_sha256, constant_string_column_hashes
     schema = RAW_BANK_AUDIT_SCHEMAS[kind]
     if isinstance(frame, OwnedRawBankAuditInput):
         evidence_schema = pa.schema([field for field in schema if field.name not in ("date", "code")])
@@ -202,9 +202,12 @@ def prepare_raw_bank_audit(kind, frame, *, date, code):
         owned = frame.copy(deep=True).assign(date=str(date), code=str(code).zfill(6))
         table = pa.Table.from_pandas(owned.loc[:, schema.names], schema=schema, preserve_index=False)
     evidence_columns = tuple(name for name in schema.names if name not in ("date", "code"))
+    column_hashes = dict(frame.column_hashes or {}) if isinstance(frame, OwnedRawBankAuditInput) else {}
+    column_hashes.update(date=constant_string_column_hashes(str(date), len(table)),
+        code=constant_string_column_hashes(str(code).zfill(6), len(table)))
     canonical, identities = table_exactness_identities(table, dict(
         persisted=tuple(schema.names), evidence=evidence_columns),
-        column_hashes=frame.column_hashes if isinstance(frame, OwnedRawBankAuditInput) else None)
+        column_hashes=column_hashes)
     return (PreparedRawBankAudit(kind, str(date), str(code).zfill(6), table,
             identities_sha256(identities["persisted"])),
         canonical.loc[:, evidence_columns], identities["evidence"])
@@ -212,7 +215,7 @@ def prepare_raw_bank_audit(kind, frame, *, date, code):
 
 def write_raw_bank_audit_fragments(scratch_root, *, run_id, date, code, tables, metadata):
     """Publish narrow derived evidence through the existing daily bucket path."""
-    from .formal_exactness import frame_exactness_identity, identities_sha256
+    from .formal_exactness import table_exactness_identities, identities_sha256, constant_string_column_hashes
     fragments = []
     for kind, schema in RAW_BANK_AUDIT_SCHEMAS.items():
         frame = tables.get(kind)
@@ -224,7 +227,10 @@ def write_raw_bank_audit_fragments(scratch_root, *, run_id, date, code, tables, 
             table = pa.Table.from_pylist([], schema=schema) if frame is None else pa.Table.from_pandas(
                 frame.assign(date=str(date), code=str(code).zfill(6)).loc[:, schema.names],
                 schema=schema, preserve_index=False)
-            fingerprint = identities_sha256(frame_exactness_identity(table.to_pandas()))
+            _, identities = table_exactness_identities(table, {"persisted": tuple(table.column_names)},
+                column_hashes=dict(date=constant_string_column_hashes(str(date), len(table)),
+                    code=constant_string_column_hashes(str(code).zfill(6), len(table))))
+            fingerprint = identities_sha256(identities["persisted"])
         fragments.append(write_derived_fragment(scratch_root, run_id=run_id, kind=kind,
             date=date, code=code, table=table, schema_version=f"{kind}_v1",
             logical_fingerprint=fingerprint, metadata=metadata))

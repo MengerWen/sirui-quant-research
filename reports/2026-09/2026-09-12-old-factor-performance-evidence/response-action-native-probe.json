@@ -1,0 +1,671 @@
+{
+  "scope": "complete synthetic action preparation",
+  "rows": 53330,
+  "seconds": [
+    0.06321870000101626,
+    0.06278980000934098,
+    0.0643357999942964
+  ],
+  "median_seconds": 0.06321870000101626,
+  "numeric_identities": [
+    "533156c58b7409caa218ea79360fc9f2116e10b72c13f415c0a850e274e73a33",
+    "0c22115a70eb662140787d49f5b2c4a1f334b177869cc4504a4777bc801169e8",
+    "af5380993ccabd6c659035de52ee7f309e07967b3a4a15513793fb7c18e53744",
+    "6ff6a3ee3f02da2adab50fe489378d49b13c1151a544e3ad15a5fc3f24b530b4",
+    "c794359dac2f62c2d93e73c3157f13be1ae31730a7d5f8dd08aa792f63c5172b",
+    "c5ccf57d762f90e850ecb864ccd6e060bed4ce1694250ce59a84d607412222f0",
+    "cf25c359ab5a900456efb1e1ef90c0d4162accc18e318d4899e066f02144e41b",
+    "fe697d38344751d9b527f656588a237a04c56646326d0ab88c64c51806bb3188",
+    "1191b9c2c04000271601413a2c44b3708b73e419915b5b8eef5a1347c174bf90",
+    "cfaf44437f80d8ab55801e333d6c379ffb36034696035fcbdfe70ad59b5118ac",
+    "dc78866a725ccacf65df1392813b04cd634ce810ff439b7c8a73f7b93275ff42",
+    "070b369c2be6ee56fea056827c1e90efc38b8fde0618f948312a6a77e8b09353",
+    "5fc93da38d2b33c070e6fb5bd88b8e0316a604d5db18ecfad94c4995f68c529a",
+    "ab2465a184938b40ab3bc562c6939ba01a5d978dcce55a625c3ce9ef33615630",
+    "fa8bb4fa0ab1104b058c26f4115fc5ef84076dfafe58c24ef16d2650517c3538",
+    "8fd5acf5c2042642c2bbb48ce37d8fba5e7650b0407b02b7a6385d9d1efb4737",
+    "a5b042495c0f5315d45bae28cd62761bc80ee5142edf80c355e1ec504e4df6ab"
+  ],
+  "functions": [
+    {
+      "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_response_templates.py",
+      "line": 1060,
+      "function": "build_response_action_table",
+      "calls": 1,
+      "self_seconds": 0.0008060000000000001,
+      "cumulative_seconds": 0.15539450000000002
+    },
+    {
+      "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_response_actions.py",
+      "line": 96,
+      "function": "encoded_response_actions",
+      "calls": 1,
+      "self_seconds": 0.06493560000000001,
+      "cumulative_seconds": 0.15458360000000002
+    },
+    {
+      "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_response_templates.py",
+      "line": 288,
+      "function": "response_shrink_strength",
+      "calls": 13334,
+      "self_seconds": 0.010091300000000001,
+      "cumulative_seconds": 0.0437776
+    },
+    {
+      "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_response_templates.py",
+      "line": 49,
+      "function": "observed_value",
+      "calls": 13334,
+      "self_seconds": 0.0074435000000000005,
+      "cumulative_seconds": 0.0241484
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method builtins.isinstance>",
+      "calls": 68561,
+      "self_seconds": 0.0080981,
+      "cumulative_seconds": 0.023127400000000003
+    },
+    {
+      "file": "C:\\Python313\\Lib\\typing.py",
+      "line": 1374,
+      "function": "__instancecheck__",
+      "calls": 13334,
+      "self_seconds": 0.0034613,
+      "cumulative_seconds": 0.0169106
+    },
+    {
+      "file": "C:\\Python313\\Lib\\typing.py",
+      "line": 1665,
+      "function": "__subclasscheck__",
+      "calls": 13334,
+      "self_seconds": 0.0044763,
+      "cumulative_seconds": 0.0134493
+    },
+    {
+      "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_response_templates.py",
+      "line": 264,
+      "function": "_number",
+      "calls": 26668,
+      "self_seconds": 0.0057692,
+      "cumulative_seconds": 0.007487400000000001
+    },
+    {
+      "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_response_templates.py",
+      "line": 40,
+      "function": "__post_init__",
+      "calls": 13334,
+      "self_seconds": 0.0061779,
+      "cumulative_seconds": 0.0070607000000000005
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method builtins.issubclass>",
+      "calls": 13515,
+      "self_seconds": 0.0031843,
+      "cumulative_seconds": 0.0069830000000000005
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<method 'append' of 'list' objects>",
+      "calls": 66681,
+      "self_seconds": 0.006270700000000001,
+      "cumulative_seconds": 0.006270700000000001
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<method 'get' of 'dict' objects>",
+      "calls": 53338,
+      "self_seconds": 0.006230800000000001,
+      "cumulative_seconds": 0.006230800000000001
+    },
+    {
+      "file": "<frozen abc>",
+      "line": 121,
+      "function": "__subclasscheck__",
+      "calls": 13334,
+      "self_seconds": 0.0021552000000000003,
+      "cumulative_seconds": 0.0037987000000000003
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method numpy.asarray>",
+      "calls": 41,
+      "self_seconds": 0.0027856,
+      "cumulative_seconds": 0.0028380000000000002
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method math.isfinite>",
+      "calls": 40005,
+      "self_seconds": 0.0026018,
+      "cumulative_seconds": 0.0026018
+    },
+    {
+      "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_response_actions.py",
+      "line": 80,
+      "function": "_numbers",
+      "calls": 10,
+      "self_seconds": 0.0005103,
+      "cumulative_seconds": 0.0019160000000000002
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\frame.py",
+      "line": 4337,
+      "function": "__getitem__",
+      "calls": 44,
+      "self_seconds": 0.0001282,
+      "cumulative_seconds": 0.0018576
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\base.py",
+      "line": 567,
+      "function": "to_numpy",
+      "calls": 18,
+      "self_seconds": 0.00011520000000000001,
+      "cumulative_seconds": 0.001698
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method _abc._abc_subclasscheck>",
+      "calls": 13334,
+      "self_seconds": 0.0016435,
+      "cumulative_seconds": 0.0016435
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\frame.py",
+      "line": 4968,
+      "function": "_get_item",
+      "calls": 43,
+      "self_seconds": 3.37e-05,
+      "cumulative_seconds": 0.0014482000000000002
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\indexes\\base.py",
+      "line": 3656,
+      "function": "get_indexer",
+      "calls": 3,
+      "self_seconds": 2.4500000000000003e-05,
+      "cumulative_seconds": 0.0013751000000000002
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\frame.py",
+      "line": 4292,
+      "function": "_ixs",
+      "calls": 43,
+      "self_seconds": 3.2500000000000004e-05,
+      "cumulative_seconds": 0.0013717
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\arrays\\arrow\\array.py",
+      "line": 1700,
+      "function": "to_numpy",
+      "calls": 4,
+      "self_seconds": 0.0010988,
+      "cumulative_seconds": 0.0011416
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method builtins.max>",
+      "calls": 13334,
+      "self_seconds": 0.0011078000000000001,
+      "cumulative_seconds": 0.0011078000000000001
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method builtins.min>",
+      "calls": 13334,
+      "self_seconds": 0.0010352,
+      "cumulative_seconds": 0.0010352
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\generic.py",
+      "line": 6179,
+      "function": "__getattr__",
+      "calls": 33,
+      "self_seconds": 5.0600000000000003e-05,
+      "cumulative_seconds": 0.0009955
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\indexes\\base.py",
+      "line": 3798,
+      "function": "_get_indexer",
+      "calls": 3,
+      "self_seconds": 0.0009808,
+      "cumulative_seconds": 0.0009879
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\frame.py",
+      "line": 4956,
+      "function": "_box_col_values",
+      "calls": 43,
+      "self_seconds": 6.47e-05,
+      "cumulative_seconds": 0.0008956000000000001
+    },
+    {
+      "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_response_actions.py",
+      "line": 186,
+      "function": "numeric_tail",
+      "calls": 11,
+      "self_seconds": 0.0008321,
+      "cumulative_seconds": 0.0008852
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\series.py",
+      "line": 369,
+      "function": "__init__",
+      "calls": 15,
+      "self_seconds": 0.00010400000000000001,
+      "cumulative_seconds": 0.0007715
+    },
+    {
+      "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_response_actions.py",
+      "line": 169,
+      "function": "pre_numbers",
+      "calls": 3,
+      "self_seconds": 0.0003478,
+      "cumulative_seconds": 0.0007182
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\tools\\numeric.py",
+      "line": 50,
+      "function": "to_numeric",
+      "calls": 10,
+      "self_seconds": 4.9300000000000006e-05,
+      "cumulative_seconds": 0.0006360000000000001
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method builtins.any>",
+      "calls": 8,
+      "self_seconds": 1.0300000000000001e-05,
+      "cumulative_seconds": 0.0005819
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\series.py",
+      "line": 2347,
+      "function": "duplicated",
+      "calls": 2,
+      "self_seconds": 1.69e-05,
+      "cumulative_seconds": 0.00044940000000000003
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\frame.py",
+      "line": 7861,
+      "function": "drop_duplicates",
+      "calls": 1,
+      "self_seconds": 1.01e-05,
+      "cumulative_seconds": 0.0004449
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\internals\\managers.py",
+      "line": 1226,
+      "function": "iget",
+      "calls": 43,
+      "self_seconds": 0.0002001,
+      "cumulative_seconds": 0.00044360000000000005
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\generic.py",
+      "line": 6348,
+      "function": "astype",
+      "calls": 4,
+      "self_seconds": 2.4800000000000003e-05,
+      "cumulative_seconds": 0.0004427
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\indexes\\base.py",
+      "line": 5384,
+      "function": "__getitem__",
+      "calls": 43,
+      "self_seconds": 6.38e-05,
+      "cumulative_seconds": 0.00041690000000000005
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\series.py",
+      "line": 6885,
+      "function": "eq",
+      "calls": 1,
+      "self_seconds": 3.2000000000000003e-06,
+      "cumulative_seconds": 0.00041170000000000003
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\series.py",
+      "line": 6856,
+      "function": "_flex_method",
+      "calls": 1,
+      "self_seconds": 5.4e-06,
+      "cumulative_seconds": 0.0004085
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<built-in method _operator.eq>",
+      "calls": 2,
+      "self_seconds": 2.8000000000000003e-06,
+      "cumulative_seconds": 0.00039630000000000004
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\arrays\\arrow\\array.py",
+      "line": 721,
+      "function": "__getitem__",
+      "calls": 45,
+      "self_seconds": 0.00029130000000000003,
+      "cumulative_seconds": 0.0003955
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\ops\\common.py",
+      "line": 67,
+      "function": "new_method",
+      "calls": 2,
+      "self_seconds": 2.8000000000000003e-06,
+      "cumulative_seconds": 0.00039410000000000004
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\arraylike.py",
+      "line": 40,
+      "function": "__eq__",
+      "calls": 2,
+      "self_seconds": 4.800000000000001e-06,
+      "cumulative_seconds": 0.0003906
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\series.py",
+      "line": 6726,
+      "function": "_cmp_method",
+      "calls": 1,
+      "self_seconds": 6.6e-06,
+      "cumulative_seconds": 0.0003886
+    },
+    {
+      "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_response_actions.py",
+      "line": 118,
+      "function": "<genexpr>",
+      "calls": 14,
+      "self_seconds": 1.67e-05,
+      "cumulative_seconds": 0.0003417
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\internals\\managers.py",
+      "line": 399,
+      "function": "apply",
+      "calls": 7,
+      "self_seconds": 3.76e-05,
+      "cumulative_seconds": 0.00033370000000000003
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\strings\\accessor.py",
+      "line": 134,
+      "function": "wrapper",
+      "calls": 1,
+      "self_seconds": 2.2e-06,
+      "cumulative_seconds": 0.0003097
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\strings\\accessor.py",
+      "line": 3921,
+      "function": "upper",
+      "calls": 1,
+      "self_seconds": 7.100000000000001e-06,
+      "cumulative_seconds": 0.0003075
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\ops\\array_ops.py",
+      "line": 294,
+      "function": "comparison_op",
+      "calls": 1,
+      "self_seconds": 3.6000000000000003e-06,
+      "cumulative_seconds": 0.00030280000000000004
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\base.py",
+      "line": 1626,
+      "function": "_duplicated",
+      "calls": 2,
+      "self_seconds": 4.6e-06,
+      "cumulative_seconds": 0.00029330000000000003
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\arrays\\string_arrow.py",
+      "line": 582,
+      "function": "_cmp_method",
+      "calls": 1,
+      "self_seconds": 8.5e-06,
+      "cumulative_seconds": 0.00028950000000000004
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\algorithms.py",
+      "line": 967,
+      "function": "duplicated",
+      "calls": 2,
+      "self_seconds": 0.0002546,
+      "cumulative_seconds": 0.0002865
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pyarrow\\compute.py",
+      "line": 246,
+      "function": "wrapper",
+      "calls": 2,
+      "self_seconds": 0.00024890000000000003,
+      "cumulative_seconds": 0.0002495
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\indexes\\base.py",
+      "line": 5446,
+      "function": "_can_hold_identifiers_and_holds_name",
+      "calls": 18,
+      "self_seconds": 2.92e-05,
+      "cumulative_seconds": 0.0002464
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\indexes\\base.py",
+      "line": 486,
+      "function": "__new__",
+      "calls": 5,
+      "self_seconds": 4.6800000000000006e-05,
+      "cumulative_seconds": 0.0002435
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\frame.py",
+      "line": 7965,
+      "function": "duplicated",
+      "calls": 1,
+      "self_seconds": 1.3800000000000002e-05,
+      "cumulative_seconds": 0.00023810000000000001
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\construction.py",
+      "line": 531,
+      "function": "sanitize_array",
+      "calls": 20,
+      "self_seconds": 0.00010200000000000001,
+      "cumulative_seconds": 0.0002344
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\frame.py",
+      "line": 686,
+      "function": "_constructor_sliced_from_mgr",
+      "calls": 43,
+      "self_seconds": 4.1e-05,
+      "cumulative_seconds": 0.0002267
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\generic.py",
+      "line": 6119,
+      "function": "__finalize__",
+      "calls": 56,
+      "self_seconds": 0.00015800000000000002,
+      "cumulative_seconds": 0.00022520000000000003
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\generic.py",
+      "line": 6196,
+      "function": "__setattr__",
+      "calls": 109,
+      "self_seconds": 0.00012900000000000002,
+      "cumulative_seconds": 0.00022400000000000002
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\indexing.py",
+      "line": 1192,
+      "function": "__getitem__",
+      "calls": 1,
+      "self_seconds": 6.1e-06,
+      "cumulative_seconds": 0.0002224
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\arrays\\arrow\\array.py",
+      "line": 906,
+      "function": "_cmp_method",
+      "calls": 1,
+      "self_seconds": 8.1e-06,
+      "cumulative_seconds": 0.0002202
+    },
+    {
+      "file": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\\u2757\u601d\u745e\u6295\u8d44\\sirui-quant-research\\\u56e0\u5b50\\algobench\\src\\algobench\\formal_response_actions.py",
+      "line": 112,
+      "function": "<genexpr>",
+      "calls": 7,
+      "self_seconds": 1.5e-05,
+      "cumulative_seconds": 0.0002156
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\indexing.py",
+      "line": 1415,
+      "function": "_getitem_axis",
+      "calls": 1,
+      "self_seconds": 6.300000000000001e-06,
+      "cumulative_seconds": 0.00021380000000000002
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\arrays\\_arrow_string_mixins.py",
+      "line": 116,
+      "function": "_str_upper",
+      "calls": 1,
+      "self_seconds": 3.7e-06,
+      "cumulative_seconds": 0.00020170000000000002
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\internals\\managers.py",
+      "line": 626,
+      "function": "astype",
+      "calls": 4,
+      "self_seconds": 6.7e-06,
+      "cumulative_seconds": 0.00019950000000000002
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\indexing.py",
+      "line": 1221,
+      "function": "_getbool_axis",
+      "calls": 1,
+      "self_seconds": 5.500000000000001e-06,
+      "cumulative_seconds": 0.0001944
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\indexes\\base.py",
+      "line": 7919,
+      "function": "ensure_index",
+      "calls": 33,
+      "self_seconds": 1.4700000000000002e-05,
+      "cumulative_seconds": 0.0001817
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\indexes\\base.py",
+      "line": 6829,
+      "function": "_maybe_cast_listlike_indexer",
+      "calls": 3,
+      "self_seconds": 2.8000000000000003e-06,
+      "cumulative_seconds": 0.0001778
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "function": "<method 'copy' of 'numpy.ndarray' objects>",
+      "calls": 19,
+      "self_seconds": 0.00017250000000000002,
+      "cumulative_seconds": 0.00017250000000000002
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\indexes\\base.py",
+      "line": 1033,
+      "function": "view",
+      "calls": 56,
+      "self_seconds": 3.68e-05,
+      "cumulative_seconds": 0.0001719
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\dtypes\\common.py",
+      "line": 1480,
+      "function": "is_extension_array_dtype",
+      "calls": 4,
+      "self_seconds": 2.6700000000000002e-05,
+      "cumulative_seconds": 0.0001572
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\dtypes\\common.py",
+      "line": 1821,
+      "function": "pandas_dtype",
+      "calls": 49,
+      "self_seconds": 4.0300000000000004e-05,
+      "cumulative_seconds": 0.000152
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\dtypes\\common.py",
+      "line": 1659,
+      "function": "_is_dtype_type",
+      "calls": 67,
+      "self_seconds": 6.6e-05,
+      "cumulative_seconds": 0.0001484
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\generic.py",
+      "line": 6548,
+      "function": "copy",
+      "calls": 2,
+      "self_seconds": 4.7e-06,
+      "cumulative_seconds": 0.0001475
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\internals\\blocks.py",
+      "line": 578,
+      "function": "astype",
+      "calls": 4,
+      "self_seconds": 2.47e-05,
+      "cumulative_seconds": 0.0001448
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\dtypes\\generic.py",
+      "line": 43,
+      "function": "_instancecheck",
+      "calls": 132,
+      "self_seconds": 7.570000000000001e-05,
+      "cumulative_seconds": 0.0001342
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\generic.py",
+      "line": 294,
+      "function": "_from_mgr",
+      "calls": 50,
+      "self_seconds": 3.0500000000000003e-05,
+      "cumulative_seconds": 0.0001338
+    },
+    {
+      "file": "C:\\Users\\19927\\AppData\\Roaming\\Python\\Python313\\site-packages\\pandas\\core\\internals\\managers.py",
+      "line": 739,
+      "function": "copy",
+      "calls": 2,
+      "self_seconds": 6.7e-06,
+      "cumulative_seconds": 0.00012890000000000002
+    }
+  ]
+}

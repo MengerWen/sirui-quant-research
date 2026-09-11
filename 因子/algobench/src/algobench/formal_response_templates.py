@@ -1069,6 +1069,20 @@ def build_response_action_table(
 ) -> pd.DataFrame | _EncodedResponseActions:
     """Build the single-action stream used by all 21 declarative templates."""
 
+    if encoded_only:
+        from .formal_response_actions import encoded_response_actions
+        encoded = encoded_response_actions(lifecycle, order_prestate, pair_edges,
+            theta_wall_seconds=theta_wall_seconds, theta_events=theta_events, theta_qty=theta_qty)
+        if encoded is not None:
+            return encoded
+    return _build_response_action_table_reference(lifecycle, order_prestate, pair_edges,
+        theta_wall_seconds=theta_wall_seconds, theta_events=theta_events, theta_qty=theta_qty,
+        encoded_only=encoded_only)
+
+
+def _build_response_action_table_reference(lifecycle, order_prestate, pair_edges, *,
+        theta_wall_seconds, theta_events, theta_qty, encoded_only=False):
+
     required_lifecycle = {
         "order_id", "submit_seq", "submit_ts", "side", "ord_type",
         "effective_price_tick_pre", "terminal_seq", "cancel_events",

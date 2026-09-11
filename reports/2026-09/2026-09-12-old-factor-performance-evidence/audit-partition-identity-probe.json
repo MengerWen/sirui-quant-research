@@ -1,0 +1,54 @@
+{
+  "scope": "complete synthetic audit identity including pandas view and hash construction",
+  "rows": 1000000,
+  "identity": {
+    "persisted": {
+      "schema_version": "formal-exactness-identity-v1",
+      "rows": 1000000,
+      "columns": [
+        "date",
+        "code",
+        "mechanism_group",
+        "order_id",
+        "side_code",
+        "tied_member_bits",
+        "maximum",
+        "runner_up",
+        "observed_member_count"
+      ],
+      "dtypes": {
+        "date": "str",
+        "code": "str",
+        "mechanism_group": "int8",
+        "order_id": "int64",
+        "side_code": "int8",
+        "tied_member_bits": "uint64",
+        "maximum": "float64",
+        "runner_up": "float64",
+        "observed_member_count": "int16"
+      },
+      "values_sha256": "b0a4ffdc5509746ee3671a870a188c3e8de802efaae4bd878d4d6cf7d691eec3",
+      "null_mask_sha256": "55c4f550b6a8ee16b2557fdd564042b252c65a498fa08bb89a1158d1cfd7a316"
+    }
+  },
+  "results": [
+    {
+      "mode": "normalize_complete_strings",
+      "seconds": [
+        0.13840510000591166,
+        0.12088489999587182,
+        0.1322132000059355
+      ],
+      "median_seconds": 0.1322132000059355
+    },
+    {
+      "mode": "constructed_partition_hashes",
+      "seconds": [
+        0.07092120000743307,
+        0.07071159999759402,
+        0.0703291999961948
+      ],
+      "median_seconds": 0.07071159999759402
+    }
+  ]
+}

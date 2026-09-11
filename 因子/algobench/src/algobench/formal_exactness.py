@@ -152,6 +152,14 @@ def identities_sha256(values: Mapping[str, object]) -> str:
     return hashlib.sha256(encoded).hexdigest()
 
 
+def constant_string_column_hashes(value: str, rows: int) -> np.ndarray:
+    """Broadcast the v1 hash for a string column constructed as a constant."""
+    if type(value) is not str or rows < 0:
+        raise ValueError("constant string hashes require a string and nonnegative row count")
+    scalar = hash_array(np.asarray([_canonical_cell(value)], dtype=object))
+    return np.broadcast_to(scalar, (rows,))
+
+
 def _hashable_series(series: pd.Series) -> pd.Series:
     if not (
         pd.api.types.is_object_dtype(series.dtype)

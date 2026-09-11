@@ -2,6 +2,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
@@ -99,3 +100,23 @@ def test_corrupt_ipc_fragment_fails_without_publication_or_cleanup(tmp_path):
         merge_day_fragments([source], output_root=tmp_path / "out", scratch_root=tmp_path / "hot", date=DAY)
     assert Path(source.path).exists()
     assert not list((tmp_path / "out").rglob("manifest.json"))
+
+
+@pytest.mark.parametrize("kind", list(RAW_BANK_AUDIT_SCHEMAS))
+def test_partition_column_hashes_preserve_complete_audit_identity(tmp_path, kind):
+    from algobench.formal_derived_fragments import write_raw_bank_audit_fragments, prepare_raw_bank_audit
+    for size in (0, 5):
+        table = audit_table(kind).slice(0, size)
+        frame = table.drop(["date", "code"]).to_pandas()
+        if "tied_member_bits" in frame:
+            frame["tied_member_bits"] = pd.array(table["tied_member_bits"].to_pylist(), dtype="UInt64")
+        prepared, _, _ = prepare_raw_bank_audit(kind, frame, date=DAY, code="1")
+        legacy = pa.Table.from_pandas(frame.assign(date=DAY, code="000001").loc[:, table.column_names],
+            schema=RAW_BANK_AUDIT_SCHEMAS[kind], preserve_index=False)
+        expected = identities_sha256(frame_exactness_identity(legacy.to_pandas()))
+        assert prepared.logical_fingerprint == expected
+        for variant, source in (("frame", frame), ("prepared", prepared)):
+            fragments = write_raw_bank_audit_fragments(tmp_path, run_id=f"{kind}-{size}-{variant}",
+                date=DAY, code="1", tables={kind: source}, metadata={})
+            found = next(value for value in fragments if value.kind == kind)
+            assert found.logical_fingerprint == expected

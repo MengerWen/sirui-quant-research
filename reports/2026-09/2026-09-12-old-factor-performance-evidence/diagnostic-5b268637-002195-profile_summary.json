@@ -1,0 +1,3156 @@
+{
+  "total_seconds": 536.3190183110005,
+  "total_calls": 621311901,
+  "functions": [
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_panel.py",
+      "line": 474,
+      "name": "__call__",
+      "primitive": 1,
+      "calls": 2,
+      "self_seconds": 3.6821000000000005e-05,
+      "cumulative_seconds": 536.053482471
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_panel.py",
+      "line": 1566,
+      "name": "__call__",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.285510347,
+      "cumulative_seconds": 536.053408879
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_panel.py",
+      "line": 1579,
+      "name": "_consume",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 1.299740166,
+      "cumulative_seconds": 526.636142131
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+      "line": 2319,
+      "name": "run_stock_day",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.09914420500000001,
+      "cumulative_seconds": 523.222744968
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+      "line": 1713,
+      "name": "build_shared_artifacts",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.0010709670000000001,
+      "cumulative_seconds": 305.27170405600003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_artifact_graph.py",
+      "line": 79,
+      "name": "get",
+      "primitive": 7,
+      "calls": 19,
+      "self_seconds": 0.021335756,
+      "cumulative_seconds": 282.140424559
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_artifact_graph.py",
+      "line": 95,
+      "name": "build",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 3.346e-05,
+      "cumulative_seconds": 265.97649075000004
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+      "line": 1914,
+      "name": "build_pairs",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 1.393917695,
+      "cumulative_seconds": 255.44033503600002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+      "line": 1206,
+      "name": "_produce_pair_candidate_source",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.028185499000000003,
+      "cumulative_seconds": 254.04637711900003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+      "line": 788,
+      "name": "produce_pair_candidate_stream",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.5922339360000001,
+      "cumulative_seconds": 253.982324129
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+      "line": 1065,
+      "name": "consume_candidate_batch",
+      "primitive": 66,
+      "calls": 66,
+      "self_seconds": 0.074932787,
+      "cumulative_seconds": 180.677448859
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+      "line": 411,
+      "name": "consume_view",
+      "primitive": 66,
+      "calls": 66,
+      "self_seconds": 0.7441822600000001,
+      "cumulative_seconds": 180.109721912
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scoring_workspace.py",
+      "line": 239,
+      "name": "scorer_output",
+      "primitive": 69,
+      "calls": 69,
+      "self_seconds": 0.000314958,
+      "cumulative_seconds": 176.797512321
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+      "line": 2004,
+      "name": "consume_view",
+      "primitive": 66,
+      "calls": 66,
+      "self_seconds": 0.404771841,
+      "cumulative_seconds": 162.853323609
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+      "line": 2747,
+      "name": "compute_scorer_output",
+      "primitive": 69,
+      "calls": 69,
+      "self_seconds": 0.17840851100000002,
+      "cumulative_seconds": 133.41760376800002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scoring_workspace.py",
+      "line": 269,
+      "name": "get_or_compute",
+      "primitive": 191,
+      "calls": 202,
+      "self_seconds": 0.058497201000000006,
+      "cumulative_seconds": 107.899700471
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+      "line": 728,
+      "name": "consume",
+      "primitive": 132,
+      "calls": 132,
+      "self_seconds": 0.0030680100000000004,
+      "cumulative_seconds": 90.13177381700001
+    },
+    {
+      "file": "/usr/lib/python3.14/threading.py",
+      "line": 651,
+      "name": "wait",
+      "primitive": 12,
+      "calls": 12,
+      "self_seconds": 0.5929156440000001,
+      "cumulative_seconds": 88.83845418
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+      "line": 744,
+      "name": "_consume_grouped",
+      "primitive": 132,
+      "calls": 132,
+      "self_seconds": 41.24343553,
+      "cumulative_seconds": 85.171397172
+    },
+    {
+      "file": "/usr/lib/python3.14/threading.py",
+      "line": 337,
+      "name": "wait",
+      "primitive": 12,
+      "calls": 12,
+      "self_seconds": 0.441440604,
+      "cumulative_seconds": 66.80449549000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1823,
+      "name": "score_iceberg_like_replenishment",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 1.6551e-05,
+      "cumulative_seconds": 61.91095463800001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1767,
+      "name": "_score_f40_staged_paths",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.00010730300000000001,
+      "cumulative_seconds": 61.910938087000005
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1781,
+      "name": "<lambda>",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.021435757,
+      "cumulative_seconds": 61.910762523
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1785,
+      "name": "_compute_f40_path_score",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.034537759,
+      "cumulative_seconds": 61.889326766
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+      "line": 242,
+      "name": "match_f40_sources",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.000184534,
+      "cumulative_seconds": 59.059749716000006
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_cache.py",
+      "line": 106,
+      "name": "cached_f40_matching",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.002511702,
+      "cumulative_seconds": 59.059554542
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+      "line": 245,
+      "name": "<lambda>",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.002995792,
+      "cumulative_seconds": 53.905350757
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+      "line": 303,
+      "name": "_match_f40_sources",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.007596013,
+      "cumulative_seconds": 53.902354965
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+      "line": 246,
+      "name": "match_streamed_f40",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 0.00047455100000000003,
+      "cumulative_seconds": 53.803236641000005
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<method 'acquire' of '_thread.lock' objects>",
+      "primitive": 51,
+      "calls": 52,
+      "self_seconds": 42.519693872000005,
+      "cumulative_seconds": 52.567545784
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 5452,
+      "name": "evaluate",
+      "primitive": 67,
+      "calls": 67,
+      "self_seconds": 0.007530894000000001,
+      "cumulative_seconds": 49.053782882
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 5498,
+      "name": "_evaluate_signature_frame",
+      "primitive": 67,
+      "calls": 67,
+      "self_seconds": 1.277742525,
+      "cumulative_seconds": 49.043109308000005
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+      "line": 445,
+      "name": "finish",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 5.4592e-05,
+      "cumulative_seconds": 41.397156523
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+      "line": 2436,
+      "name": "finish",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.016279339,
+      "cumulative_seconds": 41.349643952
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_exactness.py",
+      "line": 30,
+      "name": "frame_exactness_identities",
+      "primitive": 20,
+      "calls": 20,
+      "self_seconds": 0.131827292,
+      "cumulative_seconds": 32.265792488
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+      "line": 62,
+      "name": "__call__",
+      "primitive": 4,
+      "calls": 4,
+      "self_seconds": 0.36011585500000004,
+      "cumulative_seconds": 31.505729435000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_interval.py",
+      "line": 116,
+      "name": "append_ranges",
+      "primitive": 15338,
+      "calls": 15338,
+      "self_seconds": 28.093320394000003,
+      "cumulative_seconds": 30.586242814000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+      "line": 258,
+      "name": "_match_streamed_f40",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 0.014221671000000002,
+      "cumulative_seconds": 28.679563589
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_exactness.py",
+      "line": 155,
+      "name": "_hashable_series",
+      "primitive": 2820,
+      "calls": 2820,
+      "self_seconds": 5.874662215000001,
+      "cumulative_seconds": 27.639036158000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 3982,
+      "name": "_time_weighted_batch_lookup",
+      "primitive": 67,
+      "calls": 67,
+      "self_seconds": 5.190641134000001,
+      "cumulative_seconds": 26.981438904
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_interval.py",
+      "line": 143,
+      "name": "append_event_ranges",
+      "primitive": 5815,
+      "calls": 5815,
+      "self_seconds": 0.018534002,
+      "cumulative_seconds": 25.69973508
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+      "line": 746,
+      "name": "build_f40_candidates",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 8.006990146,
+      "cumulative_seconds": 25.205207384
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+      "line": 873,
+      "name": "finish",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 0.007928092000000001,
+      "cumulative_seconds": 22.945229089
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_interval.py",
+      "line": 172,
+      "name": "match",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 0.001962666,
+      "cumulative_seconds": 22.936454628
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+      "line": 463,
+      "name": "match",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 11.835572512,
+      "cumulative_seconds": 22.934487392
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_exactness.py",
+      "line": 22,
+      "name": "frame_exactness_identity",
+      "primitive": 11,
+      "calls": 11,
+      "self_seconds": 0.000237705,
+      "cumulative_seconds": 20.634951767
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+      "line": 48,
+      "name": "_wrapfunc",
+      "primitive": 497516,
+      "calls": 497516,
+      "self_seconds": 0.186691289,
+      "cumulative_seconds": 19.947540748
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+      "line": 1421,
+      "name": "searchsorted",
+      "primitive": 471064,
+      "calls": 471064,
+      "self_seconds": 0.202121931,
+      "cumulative_seconds": 17.091522361000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 4947,
+      "name": "_evaluate_signature_frame_batched",
+      "primitive": 67,
+      "calls": 67,
+      "self_seconds": 10.009349381,
+      "cumulative_seconds": 16.834930442
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<method 'searchsorted' of 'numpy.ndarray' objects>",
+      "primitive": 471064,
+      "calls": 471064,
+      "self_seconds": 16.680921308000002,
+      "cumulative_seconds": 16.682100629
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+      "line": 227,
+      "name": "_solve_component",
+      "primitive": 7,
+      "calls": 7,
+      "self_seconds": 0.133007286,
+      "cumulative_seconds": 16.193979726000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_sparse_assignment.py",
+      "line": 158,
+      "name": "rectangular_sparse_assignment",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 16.036057608,
+      "cumulative_seconds": 16.060657381000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+      "line": 1840,
+      "name": "build_prestate",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 4.06e-06,
+      "cumulative_seconds": 16.011155395
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+      "line": 1825,
+      "name": "shared_replay",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 1.5870000000000002e-05,
+      "cumulative_seconds": 16.011151505
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_event_replay.py",
+      "line": 33,
+      "name": "build_formal_event_replay",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 1.145e-05,
+      "cumulative_seconds": 16.011120735000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_event_replay.py",
+      "line": 144,
+      "name": "_build_fused",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.023987546000000002,
+      "cumulative_seconds": 16.011109285
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<built-in method builtins.next>",
+      "primitive": 120006,
+      "calls": 123980,
+      "self_seconds": 0.02479862,
+      "cumulative_seconds": 15.2097186
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pairing.py",
+      "line": 1623,
+      "name": "_iter_candidate_pair_windows",
+      "primitive": 67,
+      "calls": 67,
+      "self_seconds": 12.612559946000001,
+      "cumulative_seconds": 15.045854223000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+      "line": 282,
+      "name": "consume_view",
+      "primitive": 66,
+      "calls": 66,
+      "self_seconds": 0.0014456730000000002,
+      "cumulative_seconds": 14.603381227000002
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/algorithms.py",
+      "line": 610,
+      "name": "factorize",
+      "primitive": 3944,
+      "calls": 6252,
+      "self_seconds": 0.41232574400000005,
+      "cumulative_seconds": 14.099250486
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/algorithms.py",
+      "line": 548,
+      "name": "factorize_array",
+      "primitive": 3944,
+      "calls": 3944,
+      "self_seconds": 9.286670324000001,
+      "cumulative_seconds": 13.216638430000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+      "line": 1074,
+      "name": "_global_positive_matching_pairs",
+      "primitive": 4,
+      "calls": 4,
+      "self_seconds": 0.20751401500000002,
+      "cumulative_seconds": 13.135205608000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+      "line": 999,
+      "name": "_solve_matching_codes",
+      "primitive": 4,
+      "calls": 4,
+      "self_seconds": 0.159554951,
+      "cumulative_seconds": 12.362991588000002
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/series.py",
+      "line": 4639,
+      "name": "map",
+      "primitive": 230,
+      "calls": 230,
+      "self_seconds": 0.002035438,
+      "cumulative_seconds": 11.970115340000001
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/base.py",
+      "line": 895,
+      "name": "_map_values",
+      "primitive": 230,
+      "calls": 230,
+      "self_seconds": 0.003348461,
+      "cumulative_seconds": 11.937398747000001
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/algorithms.py",
+      "line": 1667,
+      "name": "map_array",
+      "primitive": 230,
+      "calls": 230,
+      "self_seconds": 0.750324391,
+      "cumulative_seconds": 11.927297492000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_stream.py",
+      "line": 1042,
+      "name": "build_candidate_batch",
+      "primitive": 66,
+      "calls": 66,
+      "self_seconds": 0.242556719,
+      "cumulative_seconds": 11.877955810000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_templates.py",
+      "line": 1060,
+      "name": "build_response_action_table",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 2.5759247700000003,
+      "cumulative_seconds": 11.659241906
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pairing.py",
+      "line": 3066,
+      "name": "_candidate_record_batch",
+      "primitive": 66,
+      "calls": 66,
+      "self_seconds": 3.254548574,
+      "cumulative_seconds": 11.634550130000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+      "line": 723,
+      "name": "_f40_weighted_blocks",
+      "primitive": 7138,
+      "calls": 7138,
+      "self_seconds": 0.0029484180000000004,
+      "cumulative_seconds": 11.492203794
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_candidates.py",
+      "line": 51,
+      "name": "linear_candidate_blocks",
+      "primitive": 7138,
+      "calls": 7138,
+      "self_seconds": 11.456801213,
+      "cumulative_seconds": 11.489234706000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/event_prestate.py",
+      "line": 419,
+      "name": "build_event_prestate",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.021854477,
+      "cumulative_seconds": 11.480892479000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/event_prestate_accel.py",
+      "line": 161,
+      "name": "build_event_prestate_accelerated",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 3.788389571,
+      "cumulative_seconds": 11.298262661
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 729,
+      "name": "score_response_template",
+      "primitive": 21,
+      "calls": 21,
+      "self_seconds": 0.202656513,
+      "cumulative_seconds": 11.294996813000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_templates.py",
+      "line": 2517,
+      "name": "score_response_factor_bank",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.027130724000000002,
+      "cumulative_seconds": 11.084139302
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_audit.py",
+      "line": 92,
+      "name": "gather_response_winners",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.926888793,
+      "cumulative_seconds": 11.054914048
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/util/hashing.py",
+      "line": 233,
+      "name": "hash_array",
+      "primitive": 3521,
+      "calls": 7042,
+      "self_seconds": 0.017087794,
+      "cumulative_seconds": 11.032020749
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/util/hashing.py",
+      "line": 282,
+      "name": "_hash_ndarray",
+      "primitive": 3521,
+      "calls": 4626,
+      "self_seconds": 0.527954703,
+      "cumulative_seconds": 10.923718179000002
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/lib/_arraysetops_impl.py",
+      "line": 145,
+      "name": "unique",
+      "primitive": 163519,
+      "calls": 163519,
+      "self_seconds": 0.112817177,
+      "cumulative_seconds": 10.839956551
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1571,
+      "name": "score_active_revision_cycle",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 1.089515647,
+      "cumulative_seconds": 10.723933115000001
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/lib/_arraysetops_impl.py",
+      "line": 350,
+      "name": "_unique1d",
+      "primitive": 163519,
+      "calls": 163519,
+      "self_seconds": 0.46583382700000003,
+      "cumulative_seconds": 10.672464398
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+      "line": 3131,
+      "name": "<lambda>",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.010617926000000001,
+      "cumulative_seconds": 10.655229821
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/algorithm_purpose_factors.py",
+      "line": 212,
+      "name": "build_algorithm_purpose_factors",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.10696258,
+      "cumulative_seconds": 10.644611315
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+      "line": 956,
+      "name": "_solve_matching_component_codes",
+      "primitive": 4,
+      "calls": 4,
+      "self_seconds": 8.887082398,
+      "cumulative_seconds": 10.56328309
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pairing.py",
+      "line": 2449,
+      "name": "pandas_row_hash_bytes",
+      "primitive": 66,
+      "calls": 66,
+      "self_seconds": 0.0020318510000000003,
+      "cumulative_seconds": 10.299297992000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_numeric_hash.py",
+      "line": 90,
+      "name": "combined_array_hashes",
+      "primitive": 66,
+      "calls": 66,
+      "self_seconds": 0.500481657,
+      "cumulative_seconds": 10.288541350000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_audit.py",
+      "line": 193,
+      "name": "_gather_trigger_hashes",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 2.7381901980000003,
+      "cumulative_seconds": 9.969512823
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+      "line": 3033,
+      "name": "<lambda>",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.034686925,
+      "cumulative_seconds": 9.7971489
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1282,
+      "name": "score_liquidity_switching_cycle",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.23332793500000001,
+      "cumulative_seconds": 9.787932154
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_contexts.py",
+      "line": 177,
+      "name": "build_order_context_matrix",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.22125724100000002,
+      "cumulative_seconds": 9.762461975
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<method 'join' of 'str' objects>",
+      "primitive": 3274431,
+      "calls": 3930440,
+      "self_seconds": 1.9649865890000002,
+      "cumulative_seconds": 8.983394421
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_exactness.py",
+      "line": 215,
+      "name": "_canonical_cell",
+      "primitive": 8576584,
+      "calls": 17517214,
+      "self_seconds": 4.872134241,
+      "cumulative_seconds": 8.715219401
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+      "line": 585,
+      "name": "prepare_support",
+      "primitive": 132,
+      "calls": 132,
+      "self_seconds": 1.8846255930000002,
+      "cumulative_seconds": 8.553751830000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+      "line": 3217,
+      "name": "timed_audit",
+      "primitive": 6,
+      "calls": 6,
+      "self_seconds": 0.069601828,
+      "cumulative_seconds": 8.518740135
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/strings/accessor.py",
+      "line": 132,
+      "name": "wrapper",
+      "primitive": 47,
+      "calls": 47,
+      "self_seconds": 0.00030536800000000003,
+      "cumulative_seconds": 8.387468178
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 2546,
+      "name": "_chain_artifact",
+      "primitive": 12,
+      "calls": 12,
+      "self_seconds": 0.11719557500000001,
+      "cumulative_seconds": 7.6354106580000005
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_chains.py",
+      "line": 134,
+      "name": "build_order_chains",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 1.305557448,
+      "cumulative_seconds": 7.506674366
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 3730,
+      "name": "_time_weighted_batch_rule_winner_positions",
+      "primitive": 540,
+      "calls": 540,
+      "self_seconds": 0.17945144700000001,
+      "cumulative_seconds": 7.4487902020000005
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<built-in method numpy.fromiter>",
+      "primitive": 58,
+      "calls": 58,
+      "self_seconds": 1.132935416,
+      "cumulative_seconds": 7.437734634000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 789,
+      "name": "consume_arrays",
+      "primitive": 858,
+      "calls": 858,
+      "self_seconds": 3.0088850710000004,
+      "cumulative_seconds": 7.368283478
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 2602,
+      "name": "_response_time_kernel_hybrid_exact_array",
+      "primitive": 608,
+      "calls": 608,
+      "self_seconds": 6.949243687,
+      "cumulative_seconds": 7.277962954
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/algorithm_purpose_factors.py",
+      "line": 604,
+      "name": "_cancel_price_association",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.336575261,
+      "cumulative_seconds": 7.265648710000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_audit.py",
+      "line": 215,
+      "name": "prepare_response_winner_audit",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.030919095,
+      "cumulative_seconds": 7.173203853
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+      "line": 2919,
+      "name": "_project_view_sequence",
+      "primitive": 198,
+      "calls": 198,
+      "self_seconds": 4.64084903,
+      "cumulative_seconds": 7.0704830890000006
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+      "line": 599,
+      "name": "<genexpr>",
+      "primitive": 198,
+      "calls": 198,
+      "self_seconds": 0.034823819,
+      "cumulative_seconds": 6.630603982
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+      "line": 510,
+      "name": "_group_amplitudes",
+      "primitive": 132,
+      "calls": 132,
+      "self_seconds": 6.484959524000001,
+      "cumulative_seconds": 6.557586894000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1234,
+      "name": "score_aggressive_burst",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 7.0462e-05,
+      "cumulative_seconds": 6.554583737000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+      "line": 70,
+      "name": "collect",
+      "primitive": 7136,
+      "calls": 7136,
+      "self_seconds": 0.8313290160000001,
+      "cumulative_seconds": 6.3547556400000005
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/series.py",
+      "line": 392,
+      "name": "__init__",
+      "primitive": 128441,
+      "calls": 128466,
+      "self_seconds": 0.592722831,
+      "cumulative_seconds": 6.342613412
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_exactness.py",
+      "line": 164,
+      "name": "<genexpr>",
+      "primitive": 73087880,
+      "calls": 73087880,
+      "self_seconds": 6.121017761,
+      "cumulative_seconds": 6.121017761
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_exactness.py",
+      "line": 296,
+      "name": "_canonical_small_numeric_array",
+      "primitive": 1126534,
+      "calls": 1126534,
+      "self_seconds": 2.0208582760000002,
+      "cumulative_seconds": 6.067310343
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/construction.py",
+      "line": 517,
+      "name": "sanitize_array",
+      "primitive": 151173,
+      "calls": 151173,
+      "self_seconds": 0.54378336,
+      "cumulative_seconds": 6.0414662240000006
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/event_prestate_accel.py",
+      "line": 1399,
+      "name": "_materialize",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.020099742,
+      "cumulative_seconds": 5.947604954
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 2752,
+      "name": "_aggressive_cluster_artifact",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 1.484e-05,
+      "cumulative_seconds": 5.944400304
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 2758,
+      "name": "build",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.069995452,
+      "cumulative_seconds": 5.944299052000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_chains.py",
+      "line": 380,
+      "name": "build_aggressive_clusters",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 1.988994482,
+      "cumulative_seconds": 5.87430113
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/dtypes/missing.py",
+      "line": 101,
+      "name": "isna",
+      "primitive": 11540307,
+      "calls": 11540350,
+      "self_seconds": 1.696998962,
+      "cumulative_seconds": 5.82137065
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<built-in method builtins.isinstance>",
+      "primitive": 34747517,
+      "calls": 38964769,
+      "self_seconds": 3.1671091160000002,
+      "cumulative_seconds": 5.816465466
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_derived_fragments.py",
+      "line": 190,
+      "name": "prepare_raw_bank_audit",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.01079769,
+      "cumulative_seconds": 5.8094365020000005
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+      "line": 3827,
+      "name": "get_indexer",
+      "primitive": 14803,
+      "calls": 14805,
+      "self_seconds": 0.052562555000000004,
+      "cumulative_seconds": 5.765342997
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 680,
+      "name": "_ordered_group_local_best_offsets",
+      "primitive": 1255,
+      "calls": 1255,
+      "self_seconds": 4.699043629,
+      "cumulative_seconds": 5.757689215
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_exactness.py",
+      "line": 101,
+      "name": "table_exactness_identities",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.00014108300000000002,
+      "cumulative_seconds": 5.716032782
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 5785,
+      "name": "_score_response_pairs",
+      "primitive": 6,
+      "calls": 6,
+      "self_seconds": 2.0807794580000003,
+      "cumulative_seconds": 5.6287541800000005
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_exactness.py",
+      "line": 189,
+      "name": "_hashable_numeric_sequences",
+      "primitive": 106,
+      "calls": 106,
+      "self_seconds": 2.776474233,
+      "cumulative_seconds": 5.527414827
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/lowlat/src/lowlat/events.py",
+      "line": 33,
+      "name": "standardize_events",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 0.067267878,
+      "cumulative_seconds": 5.522068505
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_exactness.py",
+      "line": 231,
+      "name": "<genexpr>",
+      "primitive": 8940630,
+      "calls": 8940630,
+      "self_seconds": 1.9337391350000002,
+      "cumulative_seconds": 5.493651746
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/strings/accessor.py",
+      "line": 3225,
+      "name": "upper",
+      "primitive": 30,
+      "calls": 30,
+      "self_seconds": 0.000337421,
+      "cumulative_seconds": 5.477025828
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+      "line": 438,
+      "name": "_str_upper",
+      "primitive": 30,
+      "calls": 30,
+      "self_seconds": 0.000195386,
+      "cumulative_seconds": 5.468784599
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1210,
+      "name": "score_multi_level_sweep",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.013497414000000001,
+      "cumulative_seconds": 5.333065584000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 6817,
+      "name": "_row_scores",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.232099449,
+      "cumulative_seconds": 5.319552929
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+      "line": 677,
+      "name": "support_windows",
+      "primitive": 7801,
+      "calls": 7801,
+      "self_seconds": 2.2071920130000002,
+      "cumulative_seconds": 5.295810511
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pairing.py",
+      "line": 2654,
+      "name": "_evaluate_candidate_gates_vectorized",
+      "primitive": 66,
+      "calls": 66,
+      "self_seconds": 2.3433611340000002,
+      "cumulative_seconds": 5.1862045640000005
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+      "line": 1898,
+      "name": "bind_context",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.018975122,
+      "cumulative_seconds": 5.159975978
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<method 'update' of '_hashlib.HASH' objects>",
+      "primitive": 32612,
+      "calls": 32612,
+      "self_seconds": 5.05565026,
+      "cumulative_seconds": 5.05565026
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_matching.py",
+      "line": 628,
+      "name": "prepare_pairs",
+      "primitive": 132,
+      "calls": 132,
+      "self_seconds": 0.603165633,
+      "cumulative_seconds": 4.964641692000001
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/frame.py",
+      "line": 1514,
+      "name": "iterrows",
+      "primitive": 123272,
+      "calls": 123272,
+      "self_seconds": 0.10184891700000001,
+      "cumulative_seconds": 4.923061478
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 1869,
+      "name": "positions",
+      "primitive": 333,
+      "calls": 333,
+      "self_seconds": 0.77653583,
+      "cumulative_seconds": 4.884316704000001
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<built-in method numpy._core._multiarray_umath._unique_hash>",
+      "primitive": 163426,
+      "calls": 163426,
+      "self_seconds": 4.8681156670000005,
+      "cumulative_seconds": 4.8681156670000005
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<method 'sort' of 'numpy.ndarray' objects>",
+      "primitive": 275474,
+      "calls": 275474,
+      "self_seconds": 4.782206916000001,
+      "cumulative_seconds": 4.782206916000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_templates.py",
+      "line": 2352,
+      "name": "_prepare_response_event_arrays",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.380718785,
+      "cumulative_seconds": 4.766354935000001
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+      "line": 3962,
+      "name": "_get_indexer",
+      "primitive": 14753,
+      "calls": 14755,
+      "self_seconds": 4.655684920000001,
+      "cumulative_seconds": 4.706829252
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_contexts.py",
+      "line": 970,
+      "name": "_frontloaded_vectors",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 1.242490401,
+      "cumulative_seconds": 4.680597850000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 3937,
+      "name": "_batch_trigger_excluded",
+      "primitive": 540,
+      "calls": 540,
+      "self_seconds": 4.33876939,
+      "cumulative_seconds": 4.576578862
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+      "line": 46,
+      "name": "_str_map",
+      "primitive": 27,
+      "calls": 27,
+      "self_seconds": 1.453261431,
+      "cumulative_seconds": 4.573939877
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<built-in method builtins.sum>",
+      "primitive": 1127851,
+      "calls": 1128312,
+      "self_seconds": 0.6958590760000001,
+      "cumulative_seconds": 4.56664819
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/arrays/datetimes.py",
+      "line": 647,
+      "name": "__iter__",
+      "primitive": 13960416,
+      "calls": 13960416,
+      "self_seconds": 4.547208711000001,
+      "cumulative_seconds": 4.550431498
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_lifecycle.py",
+      "line": 501,
+      "name": "build_formal_lifecycle",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.047347269000000004,
+      "cumulative_seconds": 4.5061996980000005
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_lifecycle_accel.py",
+      "line": 97,
+      "name": "clean_lifecycle",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 1.633783078,
+      "cumulative_seconds": 4.420136638000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_panel.py",
+      "line": 2000,
+      "name": "_cached_engine",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.000863452,
+      "cumulative_seconds": 4.37199159
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_streaming.py",
+      "line": 41,
+      "name": "_encode",
+      "primitive": 7136,
+      "calls": 7136,
+      "self_seconds": 0.401552579,
+      "cumulative_seconds": 4.3719716040000005
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+      "line": 658,
+      "name": "from_path",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.00033797700000000005,
+      "cumulative_seconds": 4.331472856
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<method 'get' of 'dict' objects>",
+      "primitive": 28214040,
+      "calls": 28214040,
+      "self_seconds": 4.219556071,
+      "cumulative_seconds": 4.232596827
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/arrays/string_.py",
+      "line": 431,
+      "name": "_str_map",
+      "primitive": 23,
+      "calls": 23,
+      "self_seconds": 0.194387514,
+      "cumulative_seconds": 4.212793083
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<built-in method numpy.asarray>",
+      "primitive": 1554401,
+      "calls": 1555048,
+      "self_seconds": 4.190655823,
+      "cumulative_seconds": 4.201629048
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pairing.py",
+      "line": 381,
+      "name": "_merge_sorted_unique_int64",
+      "primitive": 66,
+      "calls": 66,
+      "self_seconds": 0.001390022,
+      "cumulative_seconds": 4.137681802
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/dtypes/missing.py",
+      "line": 184,
+      "name": "_isna",
+      "primitive": 11540307,
+      "calls": 11540350,
+      "self_seconds": 2.0201250500000003,
+      "cumulative_seconds": 4.124414129
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 2156,
+      "name": "take",
+      "primitive": 540,
+      "calls": 540,
+      "self_seconds": 0.790353701,
+      "cumulative_seconds": 4.100023018
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_contexts.py",
+      "line": 689,
+      "name": "_build_event_axis",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 1.166173668,
+      "cumulative_seconds": 4.013282595000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 3224,
+      "name": "_execution_speed_by_order",
+      "primitive": 5,
+      "calls": 5,
+      "self_seconds": 6.8371e-05,
+      "cumulative_seconds": 3.9599127330000004
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 3241,
+      "name": "build",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 0.168043316,
+      "cumulative_seconds": 3.9597127390000004
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/yaml/__init__.py",
+      "line": 74,
+      "name": "load",
+      "primitive": 3,
+      "calls": 3,
+      "self_seconds": 0.023375105,
+      "cumulative_seconds": 3.952597286
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/algorithms.py",
+      "line": 262,
+      "name": "_get_hashtable_algo",
+      "primitive": 4104,
+      "calls": 4104,
+      "self_seconds": 0.005520428,
+      "cumulative_seconds": 3.931625222
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/yaml/constructor.py",
+      "line": 47,
+      "name": "get_single_data",
+      "primitive": 3,
+      "calls": 3,
+      "self_seconds": 0.011131614000000001,
+      "cumulative_seconds": 3.926900277
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/data.py",
+      "line": 70,
+      "name": "events_from_tables",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 2.1930000000000002e-05,
+      "cumulative_seconds": 3.9200891940000004
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/yaml/__init__.py",
+      "line": 117,
+      "name": "safe_load",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 1.4050000000000001e-05,
+      "cumulative_seconds": 3.9162099720000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/lowlat/src/lowlat/events.py",
+      "line": 170,
+      "name": "events_from_tables",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.031186360000000003,
+      "cumulative_seconds": 3.914307055
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/dispatcher.py",
+      "line": 342,
+      "name": "_compile_for_args",
+      "primitive": 9,
+      "calls": 9,
+      "self_seconds": 0.00019551800000000002,
+      "cumulative_seconds": 3.813095296
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/dispatcher.py",
+      "line": 860,
+      "name": "compile",
+      "primitive": 9,
+      "calls": 221,
+      "self_seconds": 0.0018682210000000002,
+      "cumulative_seconds": 3.810575773
+    },
+    {
+      "file": "/usr/lib/python3.14/hashlib.py",
+      "line": 195,
+      "name": "file_digest",
+      "primitive": 6,
+      "calls": 6,
+      "self_seconds": 0.007746327000000001,
+      "cumulative_seconds": 3.762023627
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/dispatcher.py",
+      "line": 79,
+      "name": "compile",
+      "primitive": 9,
+      "calls": 20,
+      "self_seconds": 3.8541e-05,
+      "cumulative_seconds": 3.747864535
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/dispatcher.py",
+      "line": 86,
+      "name": "_compile_cached",
+      "primitive": 9,
+      "calls": 20,
+      "self_seconds": 7.383e-05,
+      "cumulative_seconds": 3.7478422150000004
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/dispatcher.py",
+      "line": 101,
+      "name": "_compile_core",
+      "primitive": 9,
+      "calls": 20,
+      "self_seconds": 0.0018049770000000001,
+      "cumulative_seconds": 3.7477959050000003
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/compiler.py",
+      "line": 713,
+      "name": "compile_extra",
+      "primitive": 9,
+      "calls": 20,
+      "self_seconds": 9.507100000000001e-05,
+      "cumulative_seconds": 3.7447696290000003
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/compiler.py",
+      "line": 433,
+      "name": "compile_extra",
+      "primitive": 9,
+      "calls": 20,
+      "self_seconds": 0.00019758700000000002,
+      "cumulative_seconds": 3.740464717
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/compiler.py",
+      "line": 500,
+      "name": "_compile_bytecode",
+      "primitive": 9,
+      "calls": 20,
+      "self_seconds": 8.4141e-05,
+      "cumulative_seconds": 3.730172478
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/compiler.py",
+      "line": 456,
+      "name": "_compile_core",
+      "primitive": 9,
+      "calls": 20,
+      "self_seconds": 0.000217216,
+      "cumulative_seconds": 3.7301224680000002
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/compiler_machinery.py",
+      "line": 342,
+      "name": "run",
+      "primitive": 9,
+      "calls": 20,
+      "self_seconds": 0.001024299,
+      "cumulative_seconds": 3.726744177
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/compiler_lock.py",
+      "line": 32,
+      "name": "_acquire_compile_lock",
+      "primitive": 261,
+      "calls": 810,
+      "self_seconds": 0.001457476,
+      "cumulative_seconds": 3.7258134440000004
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/compiler_machinery.py",
+      "line": 267,
+      "name": "_runPass",
+      "primitive": 243,
+      "calls": 540,
+      "self_seconds": 0.008071517,
+      "cumulative_seconds": 3.722881774
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/compiler_machinery.py",
+      "line": 271,
+      "name": "check",
+      "primitive": 729,
+      "calls": 1620,
+      "self_seconds": 0.001586142,
+      "cumulative_seconds": 3.700691313
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/yaml/composer.py",
+      "line": 29,
+      "name": "get_single_node",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 1.36e-05,
+      "cumulative_seconds": 3.6575413080000003
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/yaml/composer.py",
+      "line": 50,
+      "name": "compose_document",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 1.183e-05,
+      "cumulative_seconds": 3.6562113760000003
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/yaml/composer.py",
+      "line": 63,
+      "name": "compose_node",
+      "primitive": 2,
+      "calls": 98049,
+      "self_seconds": 0.115619364,
+      "cumulative_seconds": 3.6561459750000003
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/yaml/composer.py",
+      "line": 117,
+      "name": "compose_mapping_node",
+      "primitive": 2,
+      "calls": 12156,
+      "self_seconds": 0.054035171,
+      "cumulative_seconds": 3.656082603
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+      "line": 2714,
+      "name": "_score_view_signature_arrays",
+      "primitive": 528,
+      "calls": 528,
+      "self_seconds": 3.50856263,
+      "cumulative_seconds": 3.6260817390000004
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+      "line": 439,
+      "name": "<lambda>",
+      "primitive": 19669698,
+      "calls": 19669698,
+      "self_seconds": 2.305869239,
+      "cumulative_seconds": 3.5500962410000003
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/_core/_dtype.py",
+      "line": 32,
+      "name": "__str__",
+      "primitive": 1127884,
+      "calls": 1127884,
+      "self_seconds": 0.7803606040000001,
+      "cumulative_seconds": 3.467676344
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 3359,
+      "name": "_execution_speed_projection",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 1.006e-05,
+      "cumulative_seconds": 3.45602211
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 3376,
+      "name": "build",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 0.432527845,
+      "cumulative_seconds": 3.421746336
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/arrays/string_.py",
+      "line": 486,
+      "name": "_str_map_str_or_object",
+      "primitive": 20,
+      "calls": 20,
+      "self_seconds": 1.0066819550000001,
+      "cumulative_seconds": 3.3759156160000003
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/frame.py",
+      "line": 698,
+      "name": "__init__",
+      "primitive": 72,
+      "calls": 72,
+      "self_seconds": 0.001624138,
+      "cumulative_seconds": 3.3590167130000004
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/yaml/parser.py",
+      "line": 94,
+      "name": "check_event",
+      "primitive": 282753,
+      "calls": 282753,
+      "self_seconds": 0.08570693,
+      "cumulative_seconds": 3.3368866400000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 3046,
+      "name": "__init__",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 0.00029892600000000003,
+      "cumulative_seconds": 3.3224122030000003
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<method 'copy' of 'numpy.ndarray' objects>",
+      "primitive": 116634,
+      "calls": 116634,
+      "self_seconds": 3.310457349,
+      "cumulative_seconds": 3.310457349
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 4498,
+      "name": "_batch_action_profiles",
+      "primitive": 67,
+      "calls": 67,
+      "self_seconds": 0.7558441180000001,
+      "cumulative_seconds": 3.214709941
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 279,
+      "name": "_incremental_cancel_scores",
+      "primitive": 6,
+      "calls": 6,
+      "self_seconds": 0.000180065,
+      "cumulative_seconds": 3.1641967560000004
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 290,
+      "name": "score_cancel_urgency",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 1.377e-05,
+      "cumulative_seconds": 3.153850987
+    },
+    {
+      "file": "/usr/lib/python3.14/collections/__init__.py",
+      "line": 453,
+      "name": "_make",
+      "primitive": 4903646,
+      "calls": 4903646,
+      "self_seconds": 2.102839431,
+      "cumulative_seconds": 3.1087105150000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_exactness.py",
+      "line": 112,
+      "name": "numeric_sequence_column_hashes",
+      "primitive": 4,
+      "calls": 4,
+      "self_seconds": 0.725104814,
+      "cumulative_seconds": 3.0933205050000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+      "line": 3022,
+      "name": "<lambda>",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.037986445,
+      "cumulative_seconds": 3.0351490730000004
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_recovery.py",
+      "line": 152,
+      "name": "build_recovery_primitives",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.105664846,
+      "cumulative_seconds": 2.9971626280000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/event_windows.py",
+      "line": 140,
+      "name": "canonicalize_event_block",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.00039846900000000004,
+      "cumulative_seconds": 2.993657021
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 4904,
+      "name": "build_pair_stream_array_transform",
+      "primitive": 5,
+      "calls": 5,
+      "self_seconds": 9.6612e-05,
+      "cumulative_seconds": 2.989307477
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/lowlat/src/lowlat/events.py",
+      "line": 213,
+      "name": "_normalize_vendor_side_columns",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 0.010433469,
+      "cumulative_seconds": 2.8926871640000003
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/scipy/sparse/_coo.py",
+      "line": 368,
+      "name": "tocsr",
+      "primitive": 8,
+      "calls": 8,
+      "self_seconds": 0.00033669900000000004,
+      "cumulative_seconds": 2.8608427360000004
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 6892,
+      "name": "_hybrid_kernel",
+      "primitive": 111302,
+      "calls": 111302,
+      "self_seconds": 0.11370720100000001,
+      "cumulative_seconds": 2.828383134
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/internals/construction.py",
+      "line": 423,
+      "name": "dict_to_mgr",
+      "primitive": 56,
+      "calls": 56,
+      "self_seconds": 0.052183986,
+      "cumulative_seconds": 2.822017423
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/indexes/base.py",
+      "line": 475,
+      "name": "__new__",
+      "primitive": 21251,
+      "calls": 21251,
+      "self_seconds": 0.151699419,
+      "cumulative_seconds": 2.7917848120000004
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/internals/construction.py",
+      "line": 96,
+      "name": "arrays_to_mgr",
+      "primitive": 60,
+      "calls": 60,
+      "self_seconds": 0.08386407500000001,
+      "cumulative_seconds": 2.753548701
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/scipy/sparse/_compressed.py",
+      "line": 1072,
+      "name": "sum_duplicates",
+      "primitive": 8,
+      "calls": 8,
+      "self_seconds": 0.00014156000000000002,
+      "cumulative_seconds": 2.731222395
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/scipy/sparse/_compressed.py",
+      "line": 1124,
+      "name": "sort_indices",
+      "primitive": 10,
+      "calls": 10,
+      "self_seconds": 0.00010790100000000001,
+      "cumulative_seconds": 2.72990747
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/lib/_arraysetops_impl.py",
+      "line": 1083,
+      "name": "union1d",
+      "primitive": 65,
+      "calls": 65,
+      "self_seconds": 0.010531081000000001,
+      "cumulative_seconds": 2.7290481
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_exactness.py",
+      "line": 283,
+      "name": "_canonical_numeric_sequence",
+      "primitive": 1513646,
+      "calls": 1513646,
+      "self_seconds": 0.827240976,
+      "cumulative_seconds": 2.717285872
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_engine.py",
+      "line": 2029,
+      "name": "build_impacts",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.021128277,
+      "cumulative_seconds": 2.707424268
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<built-in method posix.replace>",
+      "primitive": 25,
+      "calls": 25,
+      "self_seconds": 2.706875627,
+      "cumulative_seconds": 2.7070492610000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_impacts.py",
+      "line": 102,
+      "name": "build_market_impacts",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.656097216,
+      "cumulative_seconds": 2.686291121
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+      "line": 317,
+      "name": "apply",
+      "primitive": 4131,
+      "calls": 4131,
+      "self_seconds": 0.018545787,
+      "cumulative_seconds": 2.682868694
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<built-in method scipy.sparse._sparsetools.csr_sort_indices>",
+      "primitive": 8,
+      "calls": 8,
+      "self_seconds": 2.675872435,
+      "cumulative_seconds": 2.675872435
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+      "line": 576,
+      "name": "copy",
+      "primitive": 457,
+      "calls": 457,
+      "self_seconds": 0.0034008830000000004,
+      "cumulative_seconds": 2.659716811
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 4931,
+      "name": "transform",
+      "primitive": 66,
+      "calls": 66,
+      "self_seconds": 0.41352635800000004,
+      "cumulative_seconds": 2.6560489400000002
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/_core/_dtype.py",
+      "line": 342,
+      "name": "_name_get",
+      "primitive": 1137754,
+      "calls": 1137754,
+      "self_seconds": 0.8706139770000001,
+      "cumulative_seconds": 2.6444143270000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 628,
+      "name": "score_queue_priority_component",
+      "primitive": 4,
+      "calls": 4,
+      "self_seconds": 0.003658328,
+      "cumulative_seconds": 2.641827277
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 3691,
+      "name": "_evidence_output",
+      "primitive": 7,
+      "calls": 7,
+      "self_seconds": 0.022340068,
+      "cumulative_seconds": 2.641152293
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 2808,
+      "name": "build_pair_stock_context",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.029597311,
+      "cumulative_seconds": 2.6407955960000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scoring_workspace.py",
+      "line": 378,
+      "name": "retained_bytes_by_cache",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 2.8132e-05,
+      "cumulative_seconds": 2.5922261630000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scoring_workspace.py",
+      "line": 403,
+      "name": "<genexpr>",
+      "primitive": 91,
+      "calls": 91,
+      "self_seconds": 0.000127791,
+      "cumulative_seconds": 2.5921428690000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scoring_workspace.py",
+      "line": 418,
+      "name": "_retained_payload_bytes",
+      "primitive": 77,
+      "calls": 2313,
+      "self_seconds": 0.002358553,
+      "cumulative_seconds": 2.592015078
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/frame.py",
+      "line": 3677,
+      "name": "memory_usage",
+      "primitive": 30,
+      "calls": 30,
+      "self_seconds": 0.0007599530000000001,
+      "cumulative_seconds": 2.590815059
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 6829,
+      "name": "_lifecycle_rows",
+      "primitive": 3,
+      "calls": 3,
+      "self_seconds": 2.0301e-05,
+      "cumulative_seconds": 2.5773937950000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 6838,
+      "name": "build",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 1.2906485280000002,
+      "cumulative_seconds": 2.5773543140000004
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/generic.py",
+      "line": 6684,
+      "name": "copy",
+      "primitive": 258,
+      "calls": 258,
+      "self_seconds": 0.0017581080000000002,
+      "cumulative_seconds": 2.574585739
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1512,
+      "name": "score_state_adaptive_run",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.09821136800000001,
+      "cumulative_seconds": 2.569580997
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 1367,
+      "name": "update_batch",
+      "primitive": 397,
+      "calls": 397,
+      "self_seconds": 0.8289512170000001,
+      "cumulative_seconds": 2.567063564
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_primitives.py",
+      "line": 245,
+      "name": "time_kernels",
+      "primitive": 111302,
+      "calls": 111302,
+      "self_seconds": 0.205618623,
+      "cumulative_seconds": 2.557631938
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/dtypes/cast.py",
+      "line": 123,
+      "name": "maybe_convert_platform",
+      "primitive": 2504,
+      "calls": 2504,
+      "self_seconds": 1.345742581,
+      "cumulative_seconds": 2.556196009
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/series.py",
+      "line": 5451,
+      "name": "memory_usage",
+      "primitive": 971,
+      "calls": 971,
+      "self_seconds": 0.000329893,
+      "cumulative_seconds": 2.549430651
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/base.py",
+      "line": 1139,
+      "name": "_memory_usage",
+      "primitive": 973,
+      "calls": 973,
+      "self_seconds": 2.540930019,
+      "cumulative_seconds": 2.5490925580000003
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/yaml/scanner.py",
+      "line": 113,
+      "name": "check_token",
+      "primitive": 712335,
+      "calls": 712335,
+      "self_seconds": 0.29442081600000003,
+      "cumulative_seconds": 2.519516164
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 3524,
+      "name": "_build_trigger_event_positions_by_order",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 1.936817409,
+      "cumulative_seconds": 2.446979729
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/algorithms.py",
+      "line": 280,
+      "name": "_check_object_for_strings",
+      "primitive": 4104,
+      "calls": 4104,
+      "self_seconds": 2.426816301,
+      "cumulative_seconds": 2.4413009320000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 6219,
+      "name": "_chain_state_response",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 0.178256878,
+      "cumulative_seconds": 2.4019333250000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/ml/artifacts.py",
+      "line": 55,
+      "name": "atomic_write_json",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 7.8312e-05,
+      "cumulative_seconds": 2.4006620290000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1216,
+      "name": "score",
+      "primitive": 429059,
+      "calls": 429059,
+      "self_seconds": 0.710872016,
+      "cumulative_seconds": 2.393135376
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 3538,
+      "name": "_time_weighted_batch_rule_range_winners_no_exclusion",
+      "primitive": 540,
+      "calls": 540,
+      "self_seconds": 1.8704247200000002,
+      "cumulative_seconds": 2.349889811
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1134,
+      "name": "score_marketable_fill",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.0015021580000000002,
+      "cumulative_seconds": 2.3473725570000004
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 3719,
+      "name": "_assign_flat_evidence",
+      "primitive": 7,
+      "calls": 7,
+      "self_seconds": 1.2295236580000002,
+      "cumulative_seconds": 2.332224039
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+      "line": 2525,
+      "name": "telemetry_details",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.00028099500000000003,
+      "cumulative_seconds": 2.32042303
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/ml/artifacts.py",
+      "line": 38,
+      "name": "atomic_write_bytes",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 0.000586083,
+      "cumulative_seconds": 2.3173369420000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 663,
+      "name": "build_priority_primitives",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.038413016,
+      "cumulative_seconds": 2.311236285
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pairing.py",
+      "line": 1244,
+      "name": "_build_child_event_csr",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.937508631,
+      "cumulative_seconds": 2.3108319230000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/lowlat/src/lowlat/events.py",
+      "line": 264,
+      "name": "_normalize_vendor_side_value",
+      "primitive": 3790952,
+      "calls": 3790952,
+      "self_seconds": 0.8289307480000001,
+      "cumulative_seconds": 2.278483361
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/internals/blocks.py",
+      "line": 816,
+      "name": "copy",
+      "primitive": 1328,
+      "calls": 1328,
+      "self_seconds": 0.017683118,
+      "cumulative_seconds": 2.24998134
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/array_algos/take.py",
+      "line": 59,
+      "name": "take_nd",
+      "primitive": 978,
+      "calls": 1592,
+      "self_seconds": 0.005553041000000001,
+      "cumulative_seconds": 2.241007864
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 2875,
+      "name": "_build_response_stock_context",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.760435246,
+      "cumulative_seconds": 2.235343367
+    },
+    {
+      "file": "/usr/lib/python3.14/typing.py",
+      "line": 1292,
+      "name": "__instancecheck__",
+      "primitive": 2099083,
+      "calls": 2099083,
+      "self_seconds": 0.40218292,
+      "cumulative_seconds": 2.198127687
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_primitives.py",
+      "line": 97,
+      "name": "sat",
+      "primitive": 1925903,
+      "calls": 1925903,
+      "self_seconds": 0.8241383360000001,
+      "cumulative_seconds": 2.190568137
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/lowlat/src/lowlat/events.py",
+      "line": 93,
+      "name": "_normalize_string_dictionary",
+      "primitive": 10,
+      "calls": 10,
+      "self_seconds": 0.00024034700000000002,
+      "cumulative_seconds": 2.189480553
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+      "line": 143,
+      "name": "build_f16_priority_primitives",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.596610882,
+      "cumulative_seconds": 2.184205365
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 6251,
+      "name": "_unified_response_scores_for_edges",
+      "primitive": 3,
+      "calls": 3,
+      "self_seconds": 0.000180797,
+      "cumulative_seconds": 2.1726185190000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_numeric_hash.py",
+      "line": 82,
+      "name": "hash_array",
+      "primitive": 2961,
+      "calls": 2961,
+      "self_seconds": 0.08275052100000001,
+      "cumulative_seconds": 2.1721209800000003
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<method 'astype' of 'numpy.ndarray' objects>",
+      "primitive": 469565,
+      "calls": 469565,
+      "self_seconds": 2.171116972,
+      "cumulative_seconds": 2.171116972
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/array_algos/take.py",
+      "line": 120,
+      "name": "_take_nd_ndarray",
+      "primitive": 1148,
+      "calls": 1148,
+      "self_seconds": 1.619197188,
+      "cumulative_seconds": 2.155151882
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+      "line": 642,
+      "name": "reindex_indexer",
+      "primitive": 178,
+      "calls": 178,
+      "self_seconds": 0.0027849290000000002,
+      "cumulative_seconds": 2.143747061
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<built-in method builtins.len>",
+      "primitive": 31094734,
+      "calls": 31699490,
+      "self_seconds": 2.0439692650000003,
+      "cumulative_seconds": 2.141349939
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_structural_calibration.py",
+      "line": 665,
+      "name": "_ragged_window_pairs",
+      "primitive": 7931,
+      "calls": 7931,
+      "self_seconds": 0.615484166,
+      "cumulative_seconds": 2.1089251150000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_derived_fragments.py",
+      "line": 213,
+      "name": "write_raw_bank_audit_fragments",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.009803945000000001,
+      "cumulative_seconds": 2.09889978
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_templates.py",
+      "line": 491,
+      "name": "build_response_event_table",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.939845715,
+      "cumulative_seconds": 2.0759372760000003
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/yaml/parser.py",
+      "line": 542,
+      "name": "parse_flow_mapping_key",
+      "primitive": 60413,
+      "calls": 60413,
+      "self_seconds": 0.08330633400000001,
+      "cumulative_seconds": 2.0656484760000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+      "line": 3032,
+      "name": "_response_winner_exactness_evidence",
+      "primitive": 6,
+      "calls": 6,
+      "self_seconds": 0.000190606,
+      "cumulative_seconds": 2.063690332
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/dtypes/missing.py",
+      "line": 261,
+      "name": "_isna_array",
+      "primitive": 4514,
+      "calls": 4556,
+      "self_seconds": 0.042695915,
+      "cumulative_seconds": 2.055297666
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/internals/blocks.py",
+      "line": 1353,
+      "name": "take_nd",
+      "primitive": 596,
+      "calls": 596,
+      "self_seconds": 0.003508845,
+      "cumulative_seconds": 2.036915961
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<method 'reduce' of 'numpy.ufunc' objects>",
+      "primitive": 663367,
+      "calls": 663367,
+      "self_seconds": 2.0335099700000003,
+      "cumulative_seconds": 2.0335099700000003
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/typed_passes.py",
+      "line": 439,
+      "name": "run_pass",
+      "primitive": 20,
+      "calls": 20,
+      "self_seconds": 0.001078589,
+      "cumulative_seconds": 2.0333306440000003
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 2776,
+      "name": "_chain_output",
+      "primitive": 11,
+      "calls": 11,
+      "self_seconds": 0.00648622,
+      "cumulative_seconds": 2.011758939
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 6975,
+      "name": "_same_side_bbo_distance",
+      "primitive": 222604,
+      "calls": 222604,
+      "self_seconds": 0.437794781,
+      "cumulative_seconds": 2.0062620740000003
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/dtypes/missing.py",
+      "line": 305,
+      "name": "_isna_string_dtype",
+      "primitive": 3873,
+      "calls": 3873,
+      "self_seconds": 2.002805719,
+      "cumulative_seconds": 2.003264529
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pairing.py",
+      "line": 1302,
+      "name": "_overlap_from_csr",
+      "primitive": 66,
+      "calls": 66,
+      "self_seconds": 0.069767782,
+      "cumulative_seconds": 1.9733929190000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+      "line": 50,
+      "name": "file_sha256",
+      "primitive": 4,
+      "calls": 4,
+      "self_seconds": 0.000128503,
+      "cumulative_seconds": 1.9250926540000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1038,
+      "name": "score_spread_regime_response",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 0.028237709000000003,
+      "cumulative_seconds": 1.904720782
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pairing.py",
+      "line": 960,
+      "name": "predecessor",
+      "primitive": 66,
+      "calls": 66,
+      "self_seconds": 0.461080007,
+      "cumulative_seconds": 1.903405814
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/internals/construction.py",
+      "line": 596,
+      "name": "_homogenize",
+      "primitive": 60,
+      "calls": 60,
+      "self_seconds": 0.032536703,
+      "cumulative_seconds": 1.858848759
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_chains.py",
+      "line": 785,
+      "name": "_quantile",
+      "primitive": 43182,
+      "calls": 43182,
+      "self_seconds": 0.043530780000000005,
+      "cumulative_seconds": 1.8275929480000002
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/internals/managers.py",
+      "line": 888,
+      "name": "take",
+      "primitive": 131,
+      "calls": 131,
+      "self_seconds": 0.00100881,
+      "cumulative_seconds": 1.8263525850000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1369,
+      "name": "_simple_path_scorer_output",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 0.20020774900000002,
+      "cumulative_seconds": 1.8157438320000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pair_reducers.py",
+      "line": 3074,
+      "name": "_readonly_array",
+      "primitive": 11748,
+      "calls": 11748,
+      "self_seconds": 0.011263902000000001,
+      "cumulative_seconds": 1.7978475170000001
+    },
+    {
+      "file": "/usr/lib/python3.14/typing.py",
+      "line": 1583,
+      "name": "__subclasscheck__",
+      "primitive": 2099083,
+      "calls": 2099083,
+      "self_seconds": 0.62666622,
+      "cumulative_seconds": 1.7959447670000002
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/strings/accessor.py",
+      "line": 2141,
+      "name": "strip",
+      "primitive": 12,
+      "calls": 12,
+      "self_seconds": 0.000137202,
+      "cumulative_seconds": 1.78997289
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/strings/object_array.py",
+      "line": 487,
+      "name": "_str_strip",
+      "primitive": 12,
+      "calls": 12,
+      "self_seconds": 9.540300000000001e-05,
+      "cumulative_seconds": 1.786413435
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<built-in method numpy.ascontiguousarray>",
+      "primitive": 14925,
+      "calls": 14925,
+      "self_seconds": 1.7779557750000001,
+      "cumulative_seconds": 1.7779557750000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_templates.py",
+      "line": 1230,
+      "name": "numbers",
+      "primitive": 11,
+      "calls": 11,
+      "self_seconds": 0.000129722,
+      "cumulative_seconds": 1.770260691
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/dtypes/cast.py",
+      "line": 1166,
+      "name": "maybe_infer_to_datetimelike",
+      "primitive": 127280,
+      "calls": 127280,
+      "self_seconds": 1.1691539340000001,
+      "cumulative_seconds": 1.765796088
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/_core/numeric.py",
+      "line": 323,
+      "name": "full",
+      "primitive": 249427,
+      "calls": 249427,
+      "self_seconds": 1.5707582160000002,
+      "cumulative_seconds": 1.760286116
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/lib/_function_base_impl.py",
+      "line": 4255,
+      "name": "quantile",
+      "primitive": 43182,
+      "calls": 43182,
+      "self_seconds": 0.045229790000000006,
+      "cumulative_seconds": 1.7589020510000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_primitives.py",
+      "line": 40,
+      "name": "exponential_array_exact",
+      "primitive": 670,
+      "calls": 670,
+      "self_seconds": 1.7316825420000002,
+      "cumulative_seconds": 1.7367609300000002
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/generic.py",
+      "line": 6306,
+      "name": "__getattr__",
+      "primitive": 384896,
+      "calls": 384896,
+      "self_seconds": 0.212549189,
+      "cumulative_seconds": 1.717572783
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/yaml/scanner.py",
+      "line": 156,
+      "name": "fetch_more_tokens",
+      "primitive": 196057,
+      "calls": 196057,
+      "self_seconds": 0.200587761,
+      "cumulative_seconds": 1.710144373
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 5097,
+      "name": "transform",
+      "primitive": 66,
+      "calls": 66,
+      "self_seconds": 0.012638915,
+      "cumulative_seconds": 1.7067450590000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 4891,
+      "name": "_take_int_lookup_values",
+      "primitive": 132,
+      "calls": 132,
+      "self_seconds": 0.09161985800000001,
+      "cumulative_seconds": 1.69362959
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 882,
+      "name": "score_queue_optimizing_run",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.5847457020000001,
+      "cumulative_seconds": 1.678433083
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/base.py",
+      "line": 1181,
+      "name": "factorize",
+      "primitive": 2308,
+      "calls": 2308,
+      "self_seconds": 0.008734407000000001,
+      "cumulative_seconds": 1.662981599
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_cache.py",
+      "line": 80,
+      "name": "_reference",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 5.1112e-05,
+      "cumulative_seconds": 1.644169326
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 4654,
+      "name": "_geometric_mean",
+      "primitive": 377092,
+      "calls": 377092,
+      "self_seconds": 0.6718929,
+      "cumulative_seconds": 1.6196383840000002
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/generic.py",
+      "line": 4049,
+      "name": "take",
+      "primitive": 120,
+      "calls": 120,
+      "self_seconds": 0.001479925,
+      "cumulative_seconds": 1.618796726
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/tools/datetimes.py",
+      "line": 678,
+      "name": "to_datetime",
+      "primitive": 371,
+      "calls": 371,
+      "self_seconds": 0.011956288,
+      "cumulative_seconds": 1.597678224
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/_core/_dtype.py",
+      "line": 326,
+      "name": "_name_includes_bit_suffix",
+      "primitive": 1137754,
+      "calls": 1137754,
+      "self_seconds": 0.320628538,
+      "cumulative_seconds": 1.5904078460000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1337,
+      "name": "score_long_run_saturation",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.001212689,
+      "cumulative_seconds": 1.5885725130000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_templates.py",
+      "line": 1232,
+      "name": "<genexpr>",
+      "primitive": 2449458,
+      "calls": 2449458,
+      "self_seconds": 0.58739395,
+      "cumulative_seconds": 1.5833222980000001
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<built-in method math.isfinite>",
+      "primitive": 28978601,
+      "calls": 28978601,
+      "self_seconds": 1.573768647,
+      "cumulative_seconds": 1.573768647
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/lib/_function_base_impl.py",
+      "line": 4500,
+      "name": "_quantile_unchecked",
+      "primitive": 43182,
+      "calls": 43182,
+      "self_seconds": 0.028812579,
+      "cumulative_seconds": 1.5617242290000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/event_prestate_accel.py",
+      "line": 550,
+      "name": "_prepare_inputs",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.010743382000000001,
+      "cumulative_seconds": 1.561386366
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_f40_stages.py",
+      "line": 431,
+      "name": "score_f40_paths",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.185927416,
+      "cumulative_seconds": 1.542308602
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/lib/_function_base_impl.py",
+      "line": 3815,
+      "name": "_ureduce",
+      "primitive": 43184,
+      "calls": 43184,
+      "self_seconds": 0.047983396000000005,
+      "cumulative_seconds": 1.535114214
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<method 'upper' of 'str' objects>",
+      "primitive": 23475087,
+      "calls": 23475087,
+      "self_seconds": 1.531547691,
+      "cumulative_seconds": 1.531547691
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/frame.py",
+      "line": 7019,
+      "name": "sort_values",
+      "primitive": 32,
+      "calls": 32,
+      "self_seconds": 0.010287768000000001,
+      "cumulative_seconds": 1.5113235600000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_contexts.py",
+      "line": 804,
+      "name": "_event_trade_signs",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 0.018707169000000003,
+      "cumulative_seconds": 1.4949961930000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 3125,
+      "name": "_marketability_by_order",
+      "primitive": 7,
+      "calls": 7,
+      "self_seconds": 5.9241000000000004e-05,
+      "cumulative_seconds": 1.4862948260000002
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/algorithms.py",
+      "line": 106,
+      "name": "_ensure_data",
+      "primitive": 4135,
+      "calls": 4135,
+      "self_seconds": 0.011706799,
+      "cumulative_seconds": 1.485772365
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 3141,
+      "name": "build",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 0.196476167,
+      "cumulative_seconds": 1.4789910110000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 308,
+      "name": "score_near_touch_fleeting",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.016034795,
+      "cumulative_seconds": 1.4786692620000002
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/lib/_function_base_impl.py",
+      "line": 4639,
+      "name": "_quantile_ureduce_func",
+      "primitive": 43182,
+      "calls": 43182,
+      "self_seconds": 0.039250997,
+      "cumulative_seconds": 1.47269708
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<built-in method builtins.issubclass>",
+      "primitive": 9081283,
+      "calls": 9081283,
+      "self_seconds": 0.991976799,
+      "cumulative_seconds": 1.45595216
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/_core/numeric.py",
+      "line": 679,
+      "name": "flatnonzero",
+      "primitive": 7746,
+      "calls": 7746,
+      "self_seconds": 0.039210774000000004,
+      "cumulative_seconds": 1.4544952180000001
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_bbo_interval.py",
+      "line": 103,
+      "name": "_encoding",
+      "primitive": 15082,
+      "calls": 15082,
+      "self_seconds": 0.40010218900000005,
+      "cumulative_seconds": 1.454391586
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/_core/numerictypes.py",
+      "line": 475,
+      "name": "issubdtype",
+      "primitive": 1262858,
+      "calls": 1262858,
+      "self_seconds": 0.644768471,
+      "cumulative_seconds": 1.4541408690000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 7372,
+      "name": "strongest_before",
+      "primitive": 7,
+      "calls": 7,
+      "self_seconds": 0.06448223,
+      "cumulative_seconds": 1.443278367
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1540,
+      "name": "score_reactive_nonperiodic_run",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.48262045800000003,
+      "cumulative_seconds": 1.4251640300000001
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/lib/_function_base_impl.py",
+      "line": 4714,
+      "name": "_quantile",
+      "primitive": 43182,
+      "calls": 43182,
+      "self_seconds": 0.25691539,
+      "cumulative_seconds": 1.421571533
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_pairing.py",
+      "line": 1323,
+      "name": "_encode_segments",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.625205986,
+      "cumulative_seconds": 1.4117302840000001
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/generic.py",
+      "line": 4164,
+      "name": "_take_with_is_copy",
+      "primitive": 112,
+      "calls": 112,
+      "self_seconds": 0.0007218950000000001,
+      "cumulative_seconds": 1.4091014620000002
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numpy/_core/fromnumeric.py",
+      "line": 1993,
+      "name": "nonzero",
+      "primitive": 7787,
+      "calls": 7787,
+      "self_seconds": 0.009087167,
+      "cumulative_seconds": 1.405141679
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 7293,
+      "name": "from_market_impacts",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.054205224,
+      "cumulative_seconds": 1.403476038
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_primitives.py",
+      "line": 591,
+      "name": "_finite",
+      "primitive": 6022982,
+      "calls": 6022982,
+      "self_seconds": 1.0853339610000001,
+      "cumulative_seconds": 1.4018037810000001
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<method 'nonzero' of 'numpy.ndarray' objects>",
+      "primitive": 7899,
+      "calls": 7899,
+      "self_seconds": 1.395588631,
+      "cumulative_seconds": 1.395588631
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/frame.py",
+      "line": 6261,
+      "name": "reset_index",
+      "primitive": 31,
+      "calls": 31,
+      "self_seconds": 0.000373561,
+      "cumulative_seconds": 1.389760724
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/indexing.py",
+      "line": 1177,
+      "name": "__getitem__",
+      "primitive": 4114,
+      "calls": 4162,
+      "self_seconds": 0.009626857,
+      "cumulative_seconds": 1.38452116
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/dtypes/cast.py",
+      "line": 1591,
+      "name": "construct_1d_object_array_from_listlike",
+      "primitive": 2523,
+      "calls": 2523,
+      "self_seconds": 1.3509333380000002,
+      "cumulative_seconds": 1.3841356
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/types/functions.py",
+      "line": 284,
+      "name": "get_call_type",
+      "primitive": 1785,
+      "calls": 1913,
+      "self_seconds": 0.032608073,
+      "cumulative_seconds": 1.3811855480000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_contexts.py",
+      "line": 821,
+      "name": "_quote_age_seconds",
+      "primitive": 2,
+      "calls": 2,
+      "self_seconds": 1.1068391690000001,
+      "cumulative_seconds": 1.373345072
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/typed_passes.py",
+      "line": 107,
+      "name": "run_pass",
+      "primitive": 9,
+      "calls": 20,
+      "self_seconds": 0.000229544,
+      "cumulative_seconds": 1.370589587
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/typed_passes.py",
+      "line": 68,
+      "name": "type_inference_stage",
+      "primitive": 9,
+      "calls": 20,
+      "self_seconds": 0.00040596,
+      "cumulative_seconds": 1.370335321
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_engine.py",
+      "line": 1901,
+      "name": "get",
+      "primitive": 1048044,
+      "calls": 1048044,
+      "self_seconds": 0.45139427600000004,
+      "cumulative_seconds": 1.368484183
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 3515,
+      "name": "_mapping_values_for_lifecycle",
+      "primitive": 9,
+      "calls": 9,
+      "self_seconds": 0.000203656,
+      "cumulative_seconds": 1.360018411
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_scorers.py",
+      "line": 1374,
+      "name": "<lambda>",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.011129228000000001,
+      "cumulative_seconds": 1.357420509
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_simple_paths.py",
+      "line": 20,
+      "name": "simple_path_quality",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.625211124,
+      "cumulative_seconds": 1.346291281
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/typeinfer.py",
+      "line": 1064,
+      "name": "propagate",
+      "primitive": 9,
+      "calls": 20,
+      "self_seconds": 0.000137216,
+      "cumulative_seconds": 1.3458386530000002
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/numba/core/typeinfer.py",
+      "line": 147,
+      "name": "propagate",
+      "primitive": 24,
+      "calls": 46,
+      "self_seconds": 0.004596694,
+      "cumulative_seconds": 1.3439976770000002
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/common.py",
+      "line": 301,
+      "name": "maybe_iterable_to_list",
+      "primitive": 1475,
+      "calls": 1475,
+      "self_seconds": 0.23757202400000002,
+      "cumulative_seconds": 1.3389209560000002
+    },
+    {
+      "file": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/src/algobench/formal_response_audit.py",
+      "line": 222,
+      "name": "_response_winner_summary",
+      "primitive": 1,
+      "calls": 1,
+      "self_seconds": 0.065683612,
+      "cumulative_seconds": 1.332847686
+    },
+    {
+      "file": "~",
+      "line": 0,
+      "name": "<built-in method builtins.getattr>",
+      "primitive": 8978945,
+      "calls": 8980040,
+      "self_seconds": 0.8682136330000001,
+      "cumulative_seconds": 1.293022187
+    },
+    {
+      "file": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/lib/python3.14/site-packages/pandas/core/base.py",
+      "line": 802,
+      "name": "tolist",
+      "primitive": 23,
+      "calls": 23,
+      "self_seconds": 0.000133451,
+      "cumulative_seconds": 1.2830568210000002
+    }
+  ]
+}

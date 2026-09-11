@@ -1,6 +1,7 @@
 """Single-sided BBO responses reduced after the response transformation."""
 
 from dataclasses import dataclass
+from functools import lru_cache
 import time
 
 import numpy as np
@@ -13,11 +14,73 @@ except ImportError:
 
 from .formal_structural_calibration import (
     _ragged_window_pairs, _global_positive_matching_pairs, unique_matching_edge_positions,
+    _solve_matching_codes, _DENSE_MATCHING_MAX_NODES,
 )
 
 _EVENT_GROUP_MIN_CANDIDATES = 65536
 _INDEXED_MIN_CANDIDATES = 1000000
 _INDEXED_MIN_DENSITY = 16
+
+
+def _first_action_per_order(data, positions, codes, count):
+    selected = np.full(count, -1, dtype=np.int64)
+    for offset in range(len(positions)):
+        position, code = positions[offset], codes[offset]
+        previous = selected[code]
+        if previous < 0 or (data[3, position], data[4, position], data[5, position]) < (
+                data[3, previous], data[4, previous], data[5, previous]):
+            selected[code] = position
+    return selected
+
+
+_first_action_per_order = njit(cache=True, nogil=True)(_first_action_per_order) if njit else _first_action_per_order
+
+
+@lru_cache(maxsize=1)
+def prepare_bbo_node_kernel():
+    if njit is None:
+        return
+    from numba import types
+    integer = types.Array(types.int64, 1, "A", readonly=True)
+    _first_action_per_order.compile((types.Array(types.int64, 2, "A", readonly=True), integer, integer, types.int64))
+    _first_action_per_order.disable_compile()
+
+
+def _complete_graph_node_codes(data, positions, ts, seq):
+    """Recover the contractual node axes by sorting unique nodes, not edges."""
+    event_codes, events = pd.factorize(data[0, positions], sort=False)
+    event_order = np.lexsort((seq[events], ts[events]))
+    ordered_events = events[event_order]
+    if len(events) > 1 and np.any((ts[ordered_events[1:]] == ts[ordered_events[:-1]])
+            & (seq[ordered_events[1:]] == seq[ordered_events[:-1]])):
+        return None
+    event_rank = np.empty(len(events), dtype=np.int64)
+    event_rank[event_order] = np.arange(len(events))
+    order_codes, orders = pd.factorize(data[2, positions], sort=False)
+    first = _first_action_per_order(data, positions, order_codes, len(orders))
+    order_priority = np.lexsort((data[2, first], data[5, first], data[4, first], data[3, first]))
+    order_rank = np.empty(len(orders), dtype=np.int64)
+    order_rank[order_priority] = np.arange(len(orders))
+    return event_rank[event_codes], order_rank[order_codes]
+
+
+def _positive_numeric_pairs(left, right, values, penalty):
+    adjusted = values - float(penalty)
+    valid = np.isfinite(adjusted) & (adjusted > 0.)
+    if not valid.any():
+        return np.empty(0, dtype=np.int64), np.empty(0, dtype=np.int64)
+    left_ids, rows = np.unique(left[valid], return_inverse=True)
+    right_ids, columns = np.unique(right[valid], return_inverse=True)
+    if max(len(left_ids), len(right_ids)) <= _DENSE_MATCHING_MAX_NODES:
+        # Small graphs keep the existing dense objective and tie handling.
+        graph = pd.DataFrame(dict(_left=left, _right=right, edge_score=values))
+        graph.attrs["unique_pairs"] = True
+        matched = _global_positive_matching_pairs(graph, left="_left", right="_right", value="edge_score", penalty=penalty)
+        return matched["_left"].to_numpy(dtype=np.int64), matched["_right"].to_numpy(dtype=np.int64)
+    selected_rows, selected_columns = _solve_matching_codes(rows, columns, adjusted[valid],
+        left_count=len(left_ids), right_count=len(right_ids))
+    actual = (selected_rows < len(left_ids)) & (selected_columns < len(right_ids))
+    return left_ids[selected_rows[actual]], right_ids[selected_columns[actual]]
 
 
 @dataclass(frozen=True)
@@ -460,7 +523,7 @@ class BboEdgeAccumulator:
             cancel_order_id=d[5], replacement_order_id=d[2], replacement_submit_ts=d[6],
             replacement_submit_seq=d[7], edge_score=self.scores[order]))
 
-    def match(self, ts, seq, penalty):
+    def match(self, ts, seq, penalty, *, accelerated=True):
         """Rank the complete graph on numeric columns and expand matched rows only."""
         d = self.data[:, :self.count]
         scores = self.scores[:self.count]
@@ -469,20 +532,27 @@ class BboEdgeAccumulator:
             positions = np.flatnonzero(d[1] == side)
             if not len(positions):
                 continue
-            # Equivalent to the stable score-priority compact followed by the
-            # contractual event/action sort, including complete timestamp ties.
-            order = np.lexsort((d[8, positions], -scores[positions], d[2, positions],
-                d[5, positions], d[4, positions], d[3, positions], seq[d[0, positions]], ts[d[0, positions]]))
-            positions = positions[order]
-            left = pd.factorize(d[0, positions], sort=False)[0]
-            action_order = np.lexsort((d[2, positions], d[5, positions], d[4, positions], d[3, positions]))
-            right = np.empty(len(positions), dtype=np.int64)
-            right[action_order] = pd.factorize(d[2, positions[action_order]], sort=False)[0]
-            graph = pd.DataFrame(dict(_left=left, _right=right, edge_score=scores[positions]))
-            graph.attrs["unique_pairs"] = True
-            matched = _global_positive_matching_pairs(graph, left="_left", right="_right", value="edge_score", penalty=penalty)
-            selected = unique_matching_edge_positions(left, right, matched["_left"].to_numpy(dtype=np.int64),
-                matched["_right"].to_numpy(dtype=np.int64), left_count=int(left.max())+1)
+            codes = (_complete_graph_node_codes(d, positions, ts, seq)
+                if accelerated and njit is not None and len(positions) >= 65536 else None)
+            if codes is None:
+                # Stable edge ordering also handles distinct events with equal
+                # timestamp and sequence fields in external inputs.
+                order = np.lexsort((d[8, positions], -scores[positions], d[2, positions],
+                    d[5, positions], d[4, positions], d[3, positions], seq[d[0, positions]], ts[d[0, positions]]))
+                positions = positions[order]
+                left = pd.factorize(d[0, positions], sort=False)[0]
+                action_order = np.lexsort((d[2, positions], d[5, positions], d[4, positions], d[3, positions]))
+                right = np.empty(len(positions), dtype=np.int64)
+                right[action_order] = pd.factorize(d[2, positions[action_order]], sort=False)[0]
+                graph = pd.DataFrame(dict(_left=left, _right=right, edge_score=scores[positions]))
+                graph.attrs["unique_pairs"] = True
+                matched = _global_positive_matching_pairs(graph, left="_left", right="_right", value="edge_score", penalty=penalty)
+                matched_left, matched_right = matched["_left"].to_numpy(dtype=np.int64), matched["_right"].to_numpy(dtype=np.int64)
+            else:
+                left, right = codes
+                matched_left, matched_right = _positive_numeric_pairs(left, right, scores[positions], penalty)
+            selected = unique_matching_edge_positions(left, right, matched_left,
+                matched_right, left_count=int(left.max())+1)
             winners = positions[selected]
             order = np.lexsort((right[selected], d[7, winners], d[6, winners],
                 seq[d[0, winners]], ts[d[0, winners]]))
