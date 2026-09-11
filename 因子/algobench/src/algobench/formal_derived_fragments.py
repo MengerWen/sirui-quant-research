@@ -14,6 +14,7 @@ from uuid import uuid4
 import pandas as pd
 import numpy as np
 import pyarrow as pa
+import pyarrow.ipc as ipc
 import pyarrow.parquet as pq
 
 from .formal_calibration_sufficient import (
@@ -539,12 +540,13 @@ def write_derived_fragment(
         raise ValueError(f"unsupported derived fragment kind: {kind!r}")
     normalised_code = str(code).zfill(6)
     _validate_fragment_schema(kind, table.schema)
+    suffix = ".arrow" if kind in RAW_BANK_AUDIT_SCHEMAS else ".parquet"
     target = (
         root
         / token
         / f"date={pd.Timestamp(date).date().isoformat()}"
         / f"code={normalised_code}"
-        / f"{kind}.parquet"
+        / f"{kind}{suffix}"
     )
     target.parent.mkdir(parents=True, exist_ok=True)
     if target.exists():
@@ -569,15 +571,30 @@ def write_derived_fragment(
     ).encode("utf-8")
     temporary = target.parent / f".fragment-{uuid4().hex[:12]}.tmp"
     try:
-        pq.write_table(
-            table.replace_schema_metadata(schema_metadata),
-            temporary,
-            compression="snappy",
-        )
+        persisted = table.replace_schema_metadata(schema_metadata)
+        if suffix == ".arrow":
+            # 日桶才做 Parquet 编码；中间文件保留完整 Arrow 列和空值位图。
+            options = ipc.IpcWriteOptions(compression="lz4", use_threads=False)
+            with pa.OSFile(str(temporary), "wb") as stream:
+                with ipc.new_file(stream, persisted.schema, options=options) as writer:
+                    writer.write_table(persisted, max_chunksize=65536)
+        else:
+            pq.write_table(persisted, temporary, compression="snappy")
         os.replace(temporary, target)
     finally:
         temporary.unlink(missing_ok=True)
     return descriptor
+
+
+def read_derived_fragment(path: str | Path) -> pa.Table:
+    """Read complete owned IPC fragments and compatible Parquet fragments."""
+    source = Path(path)
+    if source.suffix == ".arrow":
+        with pa.OSFile(str(source), "rb") as stream:
+            return ipc.open_file(stream).read_all()
+    if source.suffix == ".parquet":
+        return pq.ParquetFile(source).read(use_threads=False)
+    raise ValueError(f"unsupported derived fragment format: {source.suffix!r}")
 
 
 def remove_owned_fragment(

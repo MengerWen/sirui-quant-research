@@ -1,0 +1,145 @@
+{
+  "scope": "completed F40 graphs with at least one million positive edges; wall phases may include process scheduling",
+  "files": [
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2945732.jsonl",
+      "sha256": "ec06a23a1eafeac947585fff25cfb8cfd7bc4579c254a12af20bfb9ff09f8383"
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2945735.jsonl",
+      "sha256": "87efea2dcdb5b8950ea80914f8b2300e28fb5a9302173e17ccaca54fd24a711e"
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2945736.jsonl",
+      "sha256": "ecc66a62bbf8b96192ee57601ce3912dee52023a5d442e373dd0cd272f28d22d"
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2945737.jsonl",
+      "sha256": "dbff045233506a72582123870673943c5a79c47cd0ba1b601cb48da0f51ec4b4"
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2945738.jsonl",
+      "sha256": "cf7497ff3ca731f99afc6452d0ec33e9d53fc80860f79e5608b93cad3907b7ff"
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2945739.jsonl",
+      "sha256": "501f68332cf5053baf7ec4986ad804b33f5331d14ab1fb88654c3a119711348d"
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2945740.jsonl",
+      "sha256": "19e38b00390c2e585ccf4b10c26faf69107ff9ad008ecbbc55c01243cb74f57e"
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2946108.jsonl",
+      "sha256": "a1953fd88c18302221bb75e84ffb94bf9fa7082a4b69d6059a07b09f23fe0321"
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2946855.jsonl",
+      "sha256": "6f35276ff74f7e88d27c20126c496c3a26c31bc9366f88c5c7fd26cdd4fb12ea"
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2949533.jsonl",
+      "sha256": "2a64b34ce033f2bbe5da89267cfd37c4dc0a3456884ad77f60dd6024dfe934e0"
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2949959.jsonl",
+      "sha256": "2a96fdf4d2f2e1192d4f165543f17f48ebccdc7a8ddccc051480b4da992a3f6f"
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2951226.jsonl",
+      "sha256": "a4ad88e6ac1c957037e0ddb1d6b21a4bfc331c9c6dbe738930bdce1c7e70028d"
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2957502.jsonl",
+      "sha256": "8a17b397c3418765d163d0dbead0a5cf0509691c4dc4974df4283934c3616822"
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2957508.jsonl",
+      "sha256": "0d7192bf0b9c4b9c4bb493869520bf4601452d4a84402c681e52caed5df9ed12"
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2959016.jsonl",
+      "sha256": "5d1ab32f43a9fb9aeea2a9cc99a44724cfc39e63f4e18ec275eb79eb58953bd1"
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/matching-events/matching-2959017.jsonl",
+      "sha256": "58e369d761892acb57848cabe3fd034a34483e57adae68cb158542362dcb3a9b"
+    }
+  ],
+  "graphs": 122,
+  "edges": 959077523,
+  "csr_seconds": 55.526554584503174,
+  "solve_seconds": 107.23737382888794,
+  "top": [
+    {
+      "pid": 2945735,
+      "edges": 106692642,
+      "components": 8,
+      "csr_seconds": 1.4857723712921143,
+      "solve_seconds": 19.736215591430664
+    },
+    {
+      "pid": 2945732,
+      "edges": 131777571,
+      "components": 6,
+      "csr_seconds": 1.7745046615600586,
+      "solve_seconds": 18.355096340179443
+    },
+    {
+      "pid": 2945736,
+      "edges": 54410381,
+      "components": 6,
+      "csr_seconds": 1.7877874374389648,
+      "solve_seconds": 9.280521869659424
+    },
+    {
+      "pid": 2945735,
+      "edges": 28620903,
+      "components": 9,
+      "csr_seconds": 0.36675477027893066,
+      "solve_seconds": 6.166042327880859
+    },
+    {
+      "pid": 2945736,
+      "edges": 40734312,
+      "components": 3,
+      "csr_seconds": 0.5330338478088379,
+      "solve_seconds": 5.609490633010864
+    },
+    {
+      "pid": 2945732,
+      "edges": 84655166,
+      "components": 1,
+      "csr_seconds": 1.1992301940917969,
+      "solve_seconds": 5.142367839813232
+    },
+    {
+      "pid": 2945739,
+      "edges": 31272086,
+      "components": 3,
+      "csr_seconds": 0.43092846870422363,
+      "solve_seconds": 4.160910606384277
+    },
+    {
+      "pid": 2946108,
+      "edges": 8175215,
+      "components": 6,
+      "csr_seconds": 0.10745358467102051,
+      "solve_seconds": 4.033008575439453
+    },
+    {
+      "pid": 2945737,
+      "edges": 30816453,
+      "components": 6,
+      "csr_seconds": 0.44486355781555176,
+      "solve_seconds": 3.4435315132141113
+    },
+    {
+      "pid": 2945739,
+      "edges": 20002417,
+      "components": 6,
+      "csr_seconds": 0.2728571891784668,
+      "solve_seconds": 2.2874350547790527
+    }
+  ]
+}

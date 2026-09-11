@@ -83,6 +83,7 @@ def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(
             assert table["tied_member_bits"].to_pylist() == [3, 2, 3]
             assert table["runner_up"].to_pylist() == [0., None, .5]
     assert not list(scratch.rglob("*.parquet"))
+    assert not list(scratch.rglob("*.arrow"))
     from algobench.formal_artifact_commit import resolve_artifact_components
     from algobench.formal_day_buckets import DAY_BUCKET_SCHEMA_VERSION
     import hashlib

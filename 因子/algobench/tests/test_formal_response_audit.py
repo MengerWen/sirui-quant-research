@@ -98,7 +98,7 @@ def test_response_winners_roundtrip_and_corruption(tmp_path):
 
 def test_prepared_response_audit_preserves_summary_publication_and_snapshot(tmp_path):
     from algobench.formal_response_audit import prepare_response_winner_audit
-    from algobench.formal_derived_fragments import write_raw_bank_audit_fragments
+    from algobench.formal_derived_fragments import write_raw_bank_audit_fragments, read_derived_fragment
     from algobench.formal_exactness import frame_exactness_identity, identities_sha256
     frame, expected = example()
     frame["trigger_order_ids"] = [value.copy() for value in frame.trigger_order_ids]
@@ -112,7 +112,7 @@ def test_prepared_response_audit_preserves_summary_publication_and_snapshot(tmp_
     fragments = write_raw_bank_audit_fragments(tmp_path, run_id="prepared", date="2026-04-22", code="000001",
         tables={"response_template_winners": prepared}, metadata={})
     fragment = next(item for item in fragments if item.kind == "response_template_winners")
-    recovered = pq.ParquetFile(fragment.path).read().to_pandas()
+    recovered = read_derived_fragment(fragment.path).to_pandas()
     verify_response_winners(recovered, summary)
     assert fragment.logical_fingerprint == identities_sha256(frame_exactness_identity(recovered))
     with pytest.raises(ValueError, match="partition"):
@@ -124,7 +124,7 @@ def test_prepared_response_audit_preserves_summary_publication_and_snapshot(tmp_
 def test_arrow_winners_preserve_persisted_identity_summary_and_source_isolation(monkeypatch, tmp_path, encoded):
     import algobench.formal_response_audit as audit
     from algobench.formal_response_templates import _prepare_response_event_arrays, _EncodedResponseEvents
-    from algobench.formal_derived_fragments import write_raw_bank_audit_fragments
+    from algobench.formal_derived_fragments import write_raw_bank_audit_fragments, read_derived_fragment
     gather = audit.gather_response_winners
     captured = []
     def capture(*args, **kwargs):
@@ -154,7 +154,7 @@ def test_arrow_winners_preserve_persisted_identity_summary_and_source_isolation(
     fragments = write_raw_bank_audit_fragments(tmp_path, run_id="arrow", date="2026-04-22", code="000001",
         tables={"response_template_winners": prepared}, metadata={})
     fragment = next(item for item in fragments if item.kind == "response_template_winners")
-    recovered = pq.ParquetFile(fragment.path).read().to_pandas()
+    recovered = read_derived_fragment(fragment.path).to_pandas()
     verify_response_winners(recovered, actual)
     assert fragment.logical_fingerprint == reference.logical_fingerprint
 

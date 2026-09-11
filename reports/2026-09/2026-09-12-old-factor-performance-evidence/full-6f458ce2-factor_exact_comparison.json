@@ -1,0 +1,14 @@
+{
+  "passed": true,
+  "source": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-6482b8a2-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+  "diagnostic_stock": null,
+  "full_day_performance_scope": true,
+  "rows": 2883,
+  "audit_rows": {
+    "response_template_winners": 68672186,
+    "raw_consensus_orders": 95438180,
+    "f40_matching_edges": 5981870,
+    "f63_scale_comparison": 19087636
+  },
+  "input_artifact_identity_stocks": 2871
+}

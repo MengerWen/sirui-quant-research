@@ -26,6 +26,7 @@ from .formal_derived_fragments import (
     DERIVED_FRAGMENT_KINDS,
     GATE_CALIBRATION_KIND,
     DerivedFragment,
+    read_derived_fragment,
     remove_owned_fragment,
     validate_derived_scratch_root,
 )
@@ -218,7 +219,7 @@ def merge_day_fragments(
             fail_after_components
         ):
             raise RuntimeError("synthetic day bucket write failure")
-        tables = [pq.ParquetFile(value.path).read(use_threads=False) for value in values]
+        tables = [read_derived_fragment(value.path) for value in values]
         expected_rows = sum(value.row_count for value in values)
         table = (
             pa.concat_tables(tables, promote_options="default")
