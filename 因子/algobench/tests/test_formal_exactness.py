@@ -220,3 +220,35 @@ def test_shared_projection_hashes_match_independent_v1_frames(size, monkeypatch)
     for invalid in [("value", "date"), ("missing",), ("date", "date")]:
         with pytest.raises(ValueError, match="column order"):
             exactness.frame_exactness_identities(frame, dict(invalid=invalid))
+
+
+@pytest.mark.parametrize("size", [0, 17, 32779])
+def test_row_and_column_projection_preserves_independent_hashes_and_null_bits(size, monkeypatch):
+    from algobench import formal_exactness as exactness
+    cells = [None, pd.NA, np.nan, np.str_("B"), "B", [1, 2], np.array([0., -0.])]
+    frame = pd.DataFrame(dict(nested=[cells[i % len(cells)] for i in range(size)],
+        number=np.arange(size), value=np.resize([0., -0., np.nan], size),
+        nullable=pd.array(np.resize([1, None], size), dtype="Int64")))
+    positions = dict(sparse=np.arange(1, size, 3), empty=np.empty(0, dtype=np.int64),
+        window=np.arange(size // 3, size))
+    projections = {name: tuple(frame.columns) for name in ("full", *positions)}
+    projections["sparse"] = ("nested", "value")
+    expected = {name: frame_exactness_identity(
+        frame.iloc[positions[name]].loc[:, columns] if name in positions else frame.loc[:, columns])
+        for name, columns in projections.items()}
+    calls = []
+    original = exactness._hashable_series
+    def observed(series):
+        calls.append(len(series))
+        return original(series)
+    monkeypatch.setattr(exactness, "_hashable_series", observed)
+    assert exactness.frame_exactness_identities(frame, projections, row_positions=positions) == expected
+    assert sum(calls) == size * len(frame.columns)
+
+
+@pytest.mark.parametrize("positions", [[-1], [3], [1, 1], [2, 1], [0.5], [[1]]])
+def test_invalid_row_projection_is_rejected(positions):
+    from algobench.formal_exactness import frame_exactness_identities
+    with pytest.raises(ValueError, match="strictly increasing"):
+        frame_exactness_identities(pd.DataFrame(dict(value=[1, 2, 3])),
+            {"subset": ("value",)}, row_positions={"subset": positions})

@@ -493,3 +493,23 @@ class ExhaustiveBboCollector(BboResponseCollector):
             self._append_edges(self._compact(pd.concat(pieces, ignore_index=True), ordered=False))
         if self._owns_inputs:
             self.inputs.clear_batch()
+
+
+def test_contiguous_order_ids_have_bounded_hash_probe_work_and_complete_keys():
+    from algobench.formal_bbo_matching import BboEdgeAccumulator, _edge_slot
+    events = np.repeat(np.arange(200, dtype=np.int64), 1000)
+    replacements = np.tile(np.arange(1000, dtype=np.int64), 200)
+    n = len(events)
+    zero = np.zeros(n, dtype=np.int64)
+    accumulator = BboEdgeAccumulator()
+    accumulator.append(events, zero, replacements, np.ones(n), zero, zero, zero, zero, zero)
+    assert accumulator.count == accumulator.source_count == n
+    np.testing.assert_array_equal(accumulator.data[0, :n], events)
+    np.testing.assert_array_equal(accumulator.data[2, :n], replacements)
+    buckets = np.flatnonzero(accumulator.slots >= 0)
+    rows = accumulator.slots[buckets]
+    mask = len(accumulator.slots) - 1
+    homes = np.fromiter((_edge_slot(events[row], 0, replacements[row], mask) for row in rows),
+        dtype=np.int64, count=n)
+    displacement = (buckets - homes) & mask
+    assert displacement.mean() < 2 and displacement.max() < 128

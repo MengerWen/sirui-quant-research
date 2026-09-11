@@ -148,8 +148,12 @@ _dense_edge_winner_positions = njit(cache=True)(_dense_edge_winner_positions_imp
 
 
 def _edge_slot(event, side, replacement, mask):
-    return ((replacement & 0xffffffff) ^ (replacement >> 32)
-            ^ (event * 2654435761) ^ (side * 2246822519)) & mask
+    # 订单 ID 常连续；先混合高低位，避免线性探测将整段 ID 堆在相邻桶中。
+    value = ((replacement & 0xffffffff) ^ (replacement >> 32)
+        ^ (event * 2654435761) ^ (side * 2246822519)) & 0xffffffff
+    value = ((value ^ (value >> 16)) * 0x85ebca6b) & 0xffffffff
+    value = ((value ^ (value >> 13)) * 0xc2b2ae35) & 0xffffffff
+    return (value ^ (value >> 16)) & mask
 
 
 _edge_slot = njit(cache=True, inline="always")(_edge_slot) if njit else _edge_slot
@@ -178,8 +182,8 @@ def _put_edge_impl(slots, data, scores, count, event, side, replacement, score,
         count += 1
         slots[slot] = row
         data[0, row], data[1, row], data[2, row] = event, side, replacement
-    elif (-score, action_ts, action_seq, cancel) >= (
-            -scores[row], data[3, row], data[4, row], data[5, row]):
+    elif score < scores[row] or (score == scores[row] and (action_ts, action_seq, cancel) >= (
+            data[3, row], data[4, row], data[5, row])):
         return count
     # 同一事件的时间与序号固定；完全同分保留第一条来源记录。
     scores[row] = score
@@ -225,12 +229,15 @@ _accumulate_edges = njit(cache=True, nogil=True)(_accumulate_edges_impl) if njit
 _accumulate_ranges = njit(cache=True, nogil=True)(_accumulate_ranges_impl) if njit else _accumulate_ranges_impl
 
 
-def _flush_event_edges_impl(slots, data, scores, count, local, local_scores, touched, used, present):
+def _flush_event_edges_impl(slots, data, scores, count, event, local, local_scores, ordinals,
+        touched, used, present, positions, buy, new_id, action_ts, action_seq, old_id, new_ts, new_seq):
     for i in range(used):
         row = touched[i]
-        count = _put_edge(slots, data, scores, count, local[0, row], local[1, row], local[2, row],
-            local_scores[row], local[3, row], local[4, row], local[5, row], local[6, row],
-            local[7, row], local[8, row])
+        original = local[row]
+        source = positions[original]
+        count = _put_edge(slots, data, scores, count, event, 0 if buy[original] else 1, new_id[source],
+            local_scores[row], action_ts[original], action_seq[original], old_id[source], new_ts[original],
+            new_seq[original], ordinals[row])
         present[row] = False
     return count
 
@@ -240,7 +247,7 @@ _flush_event_edges = njit(cache=True, inline="always")(_flush_event_edges_impl) 
 
 def _accumulate_event_ranges_impl(slots, data, scores, count, starts, stops, events, kernels,
         values, sources, positions, buy, new_id, action_ts, action_seq, old_id, new_ts, new_seq,
-        new_codes, order, offsets, local, local_scores, touched, present,
+        new_codes, order, offsets, local, local_scores, ordinals, touched, present,
         candidate, amplitude, limit, source_offset):
     consumed = used = 0
     current_event = -1
@@ -253,7 +260,8 @@ def _accumulate_event_ranges_impl(slots, data, scores, count, starts, stops, eve
             continue
         event = events[original_candidate]
         if event != current_event:
-            count = _flush_event_edges(slots, data, scores, count, local, local_scores, touched, used, present)
+            count = _flush_event_edges(slots, data, scores, count, current_event, local, local_scores, ordinals,
+                touched, used, present, positions, buy, new_id, action_ts, action_seq, old_id, new_ts, new_seq)
             used = 0
             current_event = event
         original = sources[amplitude]
@@ -261,20 +269,23 @@ def _accumulate_event_ranges_impl(slots, data, scores, count, starts, stops, eve
         side = 0 if buy[original] else 1
         row = new_codes[source] * 2 + side
         score = kernels[original_candidate] * values[amplitude]
-        if not present[row] or (-score, action_ts[original], action_seq[original], old_id[source]) < (
-                -local_scores[row], local[3, row], local[4, row], local[5, row]):
+        wins = not present[row] or score > local_scores[row]
+        if not wins and score == local_scores[row]:
+            previous = local[row]
+            wins = (action_ts[original], action_seq[original], old_id[source]) < (
+                action_ts[previous], action_seq[previous], old_id[positions[previous]])
+        if wins:
             if not present[row]:
                 present[row] = True
                 touched[used] = row
                 used += 1
             local_scores[row] = score
-            local[0, row], local[1, row], local[2, row] = event, side, new_id[source]
-            local[3, row], local[4, row], local[5, row] = action_ts[original], action_seq[original], old_id[source]
-            local[6, row], local[7, row] = new_ts[original], new_seq[original]
-            local[8, row] = source_offset + offsets[original_candidate] + amplitude - starts[original_candidate]
+            local[row] = original
+            ordinals[row] = source_offset + offsets[original_candidate] + amplitude - starts[original_candidate]
         consumed += 1
         amplitude += 1
-    count = _flush_event_edges(slots, data, scores, count, local, local_scores, touched, used, present)
+    count = _flush_event_edges(slots, data, scores, count, current_event, local, local_scores, ordinals,
+        touched, used, present, positions, buy, new_id, action_ts, action_seq, old_id, new_ts, new_seq)
     return count, candidate, amplitude, consumed
 
 
@@ -347,10 +358,10 @@ class BboEdgeAccumulator:
             if replacement_encoding is None else replacement_encoding)
         capacity = 2 * len(unique)
         if self._event_workspace is None or len(self._event_workspace[-1]) < capacity:
-            self._event_workspace = (np.empty((9, capacity), dtype=np.int64),
-                np.empty(capacity, dtype=np.float64), np.empty(capacity, dtype=np.int64),
+            self._event_workspace = (np.empty(capacity, dtype=np.int64),
+                np.empty(capacity, dtype=np.float64), np.empty(capacity, dtype=np.int64), np.empty(capacity, dtype=np.int64),
                 np.zeros(capacity, dtype=np.bool_))
-        local, local_scores, touched, present = self._event_workspace
+        local, local_scores, ordinals, touched, present = self._event_workspace
         arrays = tuple(prepared[name] for name in (
             "positions", "buy", "new_id", "action_ts", "action_seq", "old_id", "new_ts", "new_seq"))
         candidate, amplitude = 0, int(starts[order[0]])
@@ -360,7 +371,7 @@ class BboEdgeAccumulator:
             self._reserve(limit)
             self.count, candidate, amplitude, consumed = _accumulate_event_ranges(
                 self.slots, self.data, self.scores, self.count, starts, stops, events, kernels,
-                values, sources, *arrays, new_codes, order, offsets, local, local_scores, touched, present,
+                values, sources, *arrays, new_codes, order, offsets, local, local_scores, ordinals, touched, present,
                 candidate, amplitude, limit, self.source_count)
             if consumed != limit:
                 raise RuntimeError("BBO event traversal did not cover its declared candidates")

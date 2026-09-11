@@ -24,11 +24,14 @@ def frame_exactness_identity(frame: pd.DataFrame) -> dict[str, object]:
     return frame_exactness_identities(frame, {"frame": tuple(frame.columns)})["frame"]
 
 
-def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping) -> dict:
+def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping, *, row_positions: Mapping | None = None) -> dict:
     """Compute ordered column projections in one bounded v1 normalization pass."""
     if not isinstance(frame, pd.DataFrame) or not frame.columns.is_unique:
         raise ValueError("exactness projections require a dataframe with unique columns")
     states = {}
+    positions_by_name = {} if row_positions is None else dict(row_positions)
+    if positions_by_name.keys() - projections.keys():
+        raise ValueError("exactness row projection must name an existing column projection")
     consumers = {column: [] for column in frame.columns}
     for name, selected in projections.items():
         selected = tuple(selected)
@@ -36,7 +39,14 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping) -> dic
             raise ValueError("exactness projection must preserve existing column order")
         columns = [str(column) for column in selected]
         header = json.dumps(columns, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-        state = (hashlib.sha256(header), hashlib.sha256(header), columns, {})
+        positions = positions_by_name.get(name)
+        if positions is not None:
+            positions = np.asarray(positions)
+            if (positions.ndim != 1 or positions.dtype.kind not in "iu"
+                or (len(positions) and (positions[0] < 0 or positions[-1] >= len(frame)
+                    or np.any(positions[1:] <= positions[:-1])))):
+                raise ValueError("exactness row positions must be strictly increasing valid integers")
+        state = (hashlib.sha256(header), hashlib.sha256(header), columns, {}, positions)
         states[name] = state
         for column in selected:
             consumers[column].append(state)
@@ -47,7 +57,7 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping) -> dic
         label = str(column)
         series = frame[column]
         header = label.encode("utf-8") + b"\0" + str(series.dtype).encode("utf-8") + b"\0"
-        for values_digest, _, _, dtypes in targets:
+        for values_digest, _, _, dtypes, _ in targets:
             dtypes[label] = str(series.dtype)
             values_digest.update(header)
         object_values = pd.api.types.is_object_dtype(series.dtype) or pd.api.types.is_string_dtype(series.dtype)
@@ -58,24 +68,26 @@ def frame_exactness_identities(frame: pd.DataFrame, projections: Mapping) -> dic
             # Per-cell hashes are independent of block boundaries; only the
             # bounded canonical strings remain live while updating the v1 digest.
             payload = hashes.tobytes()
-            for values_digest, _, _, _ in targets:
-                values_digest.update(payload)
+            for values_digest, _, _, _, positions in targets:
+                if positions is None:
+                    values_digest.update(payload)
+                else:
+                    left, right = np.searchsorted(positions, (start, start + len(hashes)))
+                    values_digest.update(hashes[positions[left:right] - start].tobytes())
             del normalized, hashes
-        nulls = np.packbits(
-            series.isna().to_numpy(dtype=np.uint8, copy=False),
-            bitorder="little",
-        )
-        payload = label.encode("utf-8") + b"\0" + nulls.tobytes()
-        for _, null_digest, _, _ in targets:
-            null_digest.update(payload)
+        nulls = series.isna().to_numpy(dtype=np.uint8, copy=False)
+        for _, null_digest, _, _, positions in targets:
+            selected_nulls = nulls if positions is None else nulls[positions]
+            null_digest.update(label.encode("utf-8") + b"\0"
+                + np.packbits(selected_nulls, bitorder="little").tobytes())
     return {name: {
         "schema_version": EXACTNESS_IDENTITY_SCHEMA_VERSION,
-        "rows": int(len(frame)),
+        "rows": int(len(frame) if positions is None else len(positions)),
         "columns": columns,
         "dtypes": dtypes,
         "values_sha256": values_digest.hexdigest(),
         "null_mask_sha256": null_digest.hexdigest(),
-    } for name, (values_digest, null_digest, columns, dtypes) in states.items()}
+    } for name, (values_digest, null_digest, columns, dtypes, positions) in states.items()}
 
 
 def identities_sha256(values: Mapping[str, object]) -> str:

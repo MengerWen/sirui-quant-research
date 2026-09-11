@@ -38,7 +38,7 @@ from .event_windows import (
     split_event_windows,
 )
 from . import formal_pairing as pairing
-from .formal_exactness import frame_exactness_identity, identities_sha256
+from .formal_exactness import frame_exactness_identity, frame_exactness_identities, identities_sha256
 from .formal_event_replay import (
     EVENT_REPLAY_MODES,
     FormalEventReplayResult,
@@ -155,6 +155,7 @@ SHARED_ARTIFACT_EXCLUSIVE_PHASES = (
     "lifecycle_build",
     *PAIR_STREAM_TOP_LEVEL_PHASES,
     "market_impacts_build",
+    "shared_exactness_identity",
     "shared_artifact_unattributed",
 )
 SHARED_ARTIFACT_PHASES = (
@@ -168,6 +169,7 @@ SHARED_ARTIFACT_PHASES = (
     "pair_parquet_write",
     *PAIR_STREAM_TELEMETRY_PHASES,
     "market_impacts_build",
+    "shared_exactness_identity",
     "shared_artifact_unattributed",
 )
 ACTIVE_PREREGISTER_STATUSES = frozenset({"preregistered", "running", "retained"})
@@ -1805,6 +1807,7 @@ def build_shared_artifacts(
     replay_result: FormalEventReplayResult | None = None
     pair_stock_context: object | None = None
     direct_pair_inputs: PreparedPairCandidateInputs | None = None
+    order_prestate_positions: np.ndarray | None = None
 
     def resolved_quote_metadata() -> QuoteTickMetadata:
         value = quote_tick_metadata or resolve_quote_tick_metadata(
@@ -1884,8 +1887,10 @@ def build_shared_artifacts(
         return value
 
     def build_order_prestate(graph: ArtifactGraph) -> pd.DataFrame:
+        nonlocal order_prestate_positions
         value = graph.get(Artifact.PRESTATE)
-        result = value.loc[value["event_leg"].eq("order")].copy()
+        order_prestate_positions = np.flatnonzero(value["event_leg"].eq("order").to_numpy())
+        result = value.iloc[order_prestate_positions].copy()
         if result["action_order_id"].duplicated().any():
             raise ValueError("order prestate must contain one submit row per order_id")
         result = result.set_index("action_order_id", drop=False)
@@ -2039,6 +2044,7 @@ def build_shared_artifacts(
     pair_candidates = graph.peek(Artifact.PAIRS)
     exactness_evidence: dict[str, object] = {}
     if capture_exactness_evidence:
+        exactness_started = time.perf_counter()
         pair_fingerprint = (
             None
             if pair_candidates is None
@@ -2053,12 +2059,29 @@ def build_shared_artifacts(
                 None,
             )
         )
+        event_positions = canonical_events.evidence_positions
+        if np.all(event_positions[1:] > event_positions[:-1]):
+            event_identities = frame_exactness_identities(canonical_events.frame,
+                {name: tuple(canonical_events.frame.columns) for name in ("canonical", "evidence")},
+                row_positions={"evidence": event_positions})
+        else:
+            event_identities = {"canonical": frame_exactness_identity(canonical_events.frame),
+                "evidence": frame_exactness_identity(windows.evidence_events)}
+        input_frame = events.frame if isinstance(events, CanonicalEventBlock) else events
+        input_identity = (event_identities["canonical"] if input_frame is canonical_events.frame
+            else frame_exactness_identity(input_frame))
+        prestate_projections = {"event_prestate": tuple(event_prestate.columns)}
+        if order_prestate_positions is not None:
+            prestate_projections["order_prestate"] = tuple(event_prestate.columns)
+        prestate_identities = frame_exactness_identities(event_prestate, prestate_projections,
+            row_positions=({"order_prestate": order_prestate_positions}
+                if order_prestate_positions is not None else None))
+        if order_prestate_positions is None:
+            prestate_identities["order_prestate"] = frame_exactness_identity(pd.DataFrame())
         artifact_identities = {
-            "input_events": frame_exactness_identity(
-                events.frame if isinstance(events, CanonicalEventBlock) else events
-            ),
+            "input_events": input_identity,
             "canonical_events": {
-                **frame_exactness_identity(canonical_events.frame),
+                **event_identities["canonical"],
                 "context_rows": int(
                     len(canonical_events.context_positions)
                 ),
@@ -2069,14 +2092,10 @@ def build_shared_artifacts(
                     len(canonical_events.future_positions)
                 ),
             },
-            "evidence_events": frame_exactness_identity(
-                windows.evidence_events
-            ),
-            "event_prestate": frame_exactness_identity(event_prestate),
+            "evidence_events": event_identities["evidence"],
+            "event_prestate": prestate_identities["event_prestate"],
             "lifecycle": frame_exactness_identity(lifecycle),
-            "order_prestate": frame_exactness_identity(
-                graph.peek(Artifact.ORDER_PRESTATE, pd.DataFrame())
-            ),
+            "order_prestate": prestate_identities["order_prestate"],
             "market_impacts": frame_exactness_identity(market_impacts),
             "pair_candidates": {
                 "rows": int(
@@ -2096,6 +2115,7 @@ def build_shared_artifacts(
                 artifact_identities
             ),
         }
+        phase_seconds["shared_exactness_identity"] = time.perf_counter() - exactness_started
     from .formal_response_engine import build_pair_stock_context
 
     artifacts = SharedArtifacts(

@@ -35,6 +35,31 @@ from algobench.formal_naming import FORMAL_NAME_DIMENSIONS, parse_formal_column_
 from algobench.historical_baselines import HIST_BASELINE_SCHEMA_VERSION
 
 
+@pytest.mark.parametrize("canonical_input", [False, True])
+@pytest.mark.parametrize("include_order_prestate", [False, True])
+def test_shared_row_identities_match_each_independent_artifact(canonical_input, include_order_prestate):
+    from algobench.formal_exactness import frame_exactness_identity
+    events = _synthetic_events()
+    source = canonicalize_event_block(events) if canonical_input else events
+    required = {Artifact.LIFECYCLE, Artifact.PRESTATE}
+    if include_order_prestate:
+        required.add(Artifact.ORDER_PRESTATE)
+    artifacts = build_shared_artifacts(source, required_artifacts=required,
+        capture_exactness_evidence=True, build_pair_stock_context_on_return=False)
+    identities = artifacts.exactness_evidence["artifacts"]
+    assert identities["input_events"] == frame_exactness_identity(source.frame if canonical_input else source)
+    for key in ("event_prestate", "order_prestate", "lifecycle", "market_impacts"):
+        assert identities[key] == frame_exactness_identity(getattr(artifacts, key))
+    from algobench.event_windows import split_event_windows
+    windows = split_event_windows(canonicalize_event_block(events))
+    assert identities["evidence_events"] == frame_exactness_identity(windows.evidence_events)
+    canonical = dict(identities["canonical_events"])
+    for key in ("context_rows", "evidence_rows", "future_rows"):
+        canonical.pop(key)
+    assert canonical == frame_exactness_identity(artifacts.canonical_events)
+    assert artifacts.phase_seconds["shared_exactness_identity"] > 0
+
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PREREGISTER_PATH = REPO_ROOT / "PLAN" / "factor_preregister.yaml"
 Q2_PREREGISTER_PATH = (
