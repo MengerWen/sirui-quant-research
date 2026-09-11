@@ -7,6 +7,7 @@ from time import perf_counter
 import numpy as np
 
 from .event_prestate_accel import prepare_event_prestate_kernel
+from .formal_lifecycle_accel import prepare_lifecycle_kernel
 from .formal_response_templates import prewarm_response_factor_bank_kernel
 from .formal_primitives import exponential_array_exact
 from .formal_bbo_matching import (
@@ -26,6 +27,7 @@ from .formal_f40_streaming import (
 
 started = perf_counter()
 prepare_event_prestate_kernel()
+prepare_lifecycle_kernel()
 book_seconds = perf_counter() - started
 prewarm_response_factor_bank_kernel()
 exponential_array_exact(np.zeros(1, dtype=np.float64))

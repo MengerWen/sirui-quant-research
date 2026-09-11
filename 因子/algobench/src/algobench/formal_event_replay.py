@@ -121,7 +121,7 @@ def _build_legacy(
     )
     prestate_seconds = time.perf_counter() - started
     started = time.perf_counter()
-    lifecycle = build_formal_lifecycle(windows, event_prestate=prestate)
+    lifecycle = build_formal_lifecycle(windows, event_prestate=prestate, accelerated=False)
     lifecycle_seconds = time.perf_counter() - started
     return FormalEventReplayResult(
         event_prestate=prestate,

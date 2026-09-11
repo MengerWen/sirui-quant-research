@@ -225,10 +225,11 @@ def _canonical_cell(value: object) -> str:
         return '{"kind":"float","value":"' + rendered + '"}'
     if kind is str and len(value) <= 4096:
         return _canonical_string(value)
-    if kind is dict and all(type(key) is str for key in value):
-        # Keys retain the v1 encoder's Unicode ordering and JSON escaping.
-        return '{"kind":"mapping","value":{' + ','.join(
-            _canonical_key(key) + ':' + _canonical_cell(value[key]) for key in sorted(value)) + '}}'
+    if kind is dict:
+        plan = _canonical_mapping_plan(tuple(value))
+        if plan is not None:
+            return '{"kind":"mapping","value":{' + ','.join(
+                prefix + _canonical_cell(value[key]) for key, prefix in plan) + '}}'
     if isinstance(value, (list, tuple)):
         return ('{"kind":"sequence","value":[' + ','.join(map(_canonical_cell, value)) + ']}'
             if value else _canonical_empty_sequence())
@@ -238,6 +239,11 @@ def _canonical_cell(value: object) -> str:
         return _canonical_cell(int(value))
     if isinstance(value, (np.floating, float)):
         return _canonical_cell(float(value))
+    if isinstance(value, (pd.Timestamp, np.datetime64)):
+        timestamp = pd.Timestamp(value)
+        if pd.isna(timestamp):
+            return '{"kind":"timestamp","value":"nat"}'
+        return '{"kind":"timestamp","value":' + str(timestamp.value) + '}'
     if isinstance(value, np.ndarray) and value.size == 0:
         return _canonical_empty_array(str(value.dtype), tuple(value.shape))
     if isinstance(value, np.ndarray) and value.dtype.kind in "iubf" and value.size <= 20:
@@ -253,6 +259,13 @@ def _canonical_cell(value: object) -> str:
 @lru_cache(maxsize=1024)
 def _canonical_key(value: str) -> str:
     return json.dumps(value, ensure_ascii=False)
+
+
+@lru_cache(maxsize=256)
+def _canonical_mapping_plan(keys):
+    if not all(type(key) is str for key in keys):
+        return None
+    return tuple((key, _canonical_key(key) + ':') for key in sorted(keys))
 
 
 @lru_cache(maxsize=1024)

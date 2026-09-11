@@ -1,0 +1,17 @@
+{"console_isolated": true, "console_pids": [47416], "pid": 47416, "console_signal_audit": true}
+........................................................................ [ 11%]
+........................................................................ [ 22%]
+........................................................................ [ 33%]
+........................................................................ [ 44%]
+........................................................................ [ 55%]
+........................................................................ [ 66%]
+........................................................................ [ 78%]
+........................................................................ [ 89%]
+.....................................................................    [100%]
+============================== warnings summary ===============================
+tests/test_formal_exactness.py::test_repeated_mapping_schemas_and_native_timestamps_preserve_v1_canonical_json
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_exactness.py:354: DeprecationWarning: The 'generic' unit for NumPy timedelta is deprecated, and will raise an error in the future. This includes implicit conversion of bare integers (e.g. `+ 1`).Please use a specific unit instead.
+    pd.Timestamp("2026-01-13 09:30", tz="Asia/Shanghai"), np.datetime64("NaT"), pd.NaT]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+645 passed, 1 warning in 86.09s (0:01:26)

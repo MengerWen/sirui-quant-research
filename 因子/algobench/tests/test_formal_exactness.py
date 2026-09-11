@@ -346,3 +346,19 @@ def test_native_depth_prefix_hashes_preserve_list_identity_bits_and_row_projecti
         row_positions={"subset": selected}, _column_hashes={"depth": hashes})
     assert actual == {"all": exactness.frame_exactness_identity(frame),
         "subset": exactness.frame_exactness_identity(frame.iloc[selected])}
+
+
+def test_repeated_mapping_schemas_and_native_timestamps_preserve_v1_canonical_json():
+    from algobench import formal_exactness as exactness
+    timestamps = [pd.Timestamp("2026-01-13 09:30:00.123456789"), np.datetime64("2026-01-13", "D"),
+        pd.Timestamp("2026-01-13 09:30", tz="Asia/Shanghai"), np.datetime64("NaT", "ns"), pd.NaT]
+    for stamp in timestamps:
+        items = [("ts", stamp), ("seq", 2**63 - 1), ("金额\n\"", [-0., np.nan, np.inf]),
+            ("nested", [{"ts": stamp, "value": None}])]
+        for ordered in (items, items[::-1]):
+            value = dict(ordered)
+            assert exactness._canonical_cell(value) == json.dumps(exactness._canonical_value(value),
+                ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    for value in ({1: "one", "1": "string"}, {("a", "b"): {True: 1}}, {}):
+        assert exactness._canonical_cell(value) == json.dumps(exactness._canonical_value(value),
+            ensure_ascii=False, sort_keys=True, separators=(",", ":"))

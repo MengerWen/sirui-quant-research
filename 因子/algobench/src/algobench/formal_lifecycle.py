@@ -504,6 +504,7 @@ def build_formal_lifecycle(
     pre_state_by_submit_seq: Mapping[int, Mapping[str, object]] | None = None,
     event_prestate: pd.DataFrame | None = None,
     _phase_projection: bool = False,
+    accelerated: bool = True,
 ) -> pd.DataFrame:
     """Build the formal lifecycle for orders submitted in ``evidence_events``.
 
@@ -539,6 +540,12 @@ def build_formal_lifecycle(
     missing_prestate = sorted(required_prestate - set(event_prestate.columns))
     if missing_prestate:
         raise KeyError(f"event_prestate is missing required columns: {missing_prestate}")
+    events = _formal_lifecycle_events(windows)
+    if accelerated and not _phase_projection and not pre_state_by_submit_seq:
+        from .formal_lifecycle_accel import clean_lifecycle
+        clean = clean_lifecycle(events, event_prestate, windows.window_spec)
+        if clean is not None:
+            return clean
     order_prestate = {
         (int(row.seq), int(row.action_order_id)): row._asdict()
         for row in event_prestate.loc[
@@ -547,7 +554,6 @@ def build_formal_lifecycle(
         ].itertuples(index=False)
     }
 
-    events = _formal_lifecycle_events(windows)
     replay = begin_formal_lifecycle_replay(
         windows,
         pre_state_by_submit_seq=pre_state_by_submit_seq,

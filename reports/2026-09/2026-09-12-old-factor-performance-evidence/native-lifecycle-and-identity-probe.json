@@ -1,0 +1,134 @@
+{
+  "scope": "one complete synthetic stock ledger; prebuilt shared prestate; full clean proof, replay and materialization included; identities measured separately; no business acceptance",
+  "reference_revision": "9afefb369aaa480494ffb14a0ff909465f1f220d",
+  "input_events": 57822,
+  "output_orders": 21819,
+  "output_identity": {
+    "schema_version": "formal-exactness-identity-v1",
+    "rows": 21819,
+    "columns": [
+      "date",
+      "code",
+      "channel_no",
+      "order_id",
+      "submit_seq",
+      "submit_ts",
+      "side",
+      "ord_type",
+      "submit_price_tick",
+      "submit_qty",
+      "pre_best_bid_tick",
+      "pre_best_ask_tick",
+      "effective_price_tick_pre",
+      "amount_reference_price_tick_pre",
+      "amount_reference_reason_pre",
+      "count_eligible_pre",
+      "qty_eligible_pre",
+      "amount_eligible_pre",
+      "trade_events",
+      "cancel_events",
+      "first_trade_ts",
+      "first_trade_seq",
+      "last_trade_ts",
+      "last_trade_seq",
+      "first_cancel_ts",
+      "first_cancel_seq",
+      "last_cancel_ts",
+      "last_cancel_seq",
+      "traded_qty",
+      "cancelled_qty",
+      "live_qty",
+      "fill_ratio",
+      "cancel_ratio",
+      "terminal_seq",
+      "terminal_ts",
+      "terminal_reason",
+      "end_state",
+      "conservation_ok",
+      "ref_complete",
+      "anomaly_reasons",
+      "observable_for_lifecycle"
+    ],
+    "dtypes": {
+      "date": "str",
+      "code": "str",
+      "channel_no": "int64",
+      "order_id": "int64",
+      "submit_seq": "int64",
+      "submit_ts": "datetime64[us]",
+      "side": "str",
+      "ord_type": "str",
+      "submit_price_tick": "int64",
+      "submit_qty": "int64",
+      "pre_best_bid_tick": "int64",
+      "pre_best_ask_tick": "int64",
+      "effective_price_tick_pre": "int64",
+      "amount_reference_price_tick_pre": "Int64",
+      "amount_reference_reason_pre": "str",
+      "count_eligible_pre": "bool",
+      "qty_eligible_pre": "bool",
+      "amount_eligible_pre": "bool",
+      "trade_events": "object",
+      "cancel_events": "object",
+      "first_trade_ts": "datetime64[us]",
+      "first_trade_seq": "Int64",
+      "last_trade_ts": "datetime64[us]",
+      "last_trade_seq": "Int64",
+      "first_cancel_ts": "datetime64[us]",
+      "first_cancel_seq": "Int64",
+      "last_cancel_ts": "datetime64[us]",
+      "last_cancel_seq": "Int64",
+      "traded_qty": "int64",
+      "cancelled_qty": "int64",
+      "live_qty": "int64",
+      "fill_ratio": "float64",
+      "cancel_ratio": "float64",
+      "terminal_seq": "Int64",
+      "terminal_ts": "datetime64[us]",
+      "terminal_reason": "str",
+      "end_state": "str",
+      "conservation_ok": "bool",
+      "ref_complete": "bool",
+      "anomaly_reasons": "object",
+      "observable_for_lifecycle": "bool"
+    },
+    "values_sha256": "9aeae2d0f70dbd4b484903ba7bd2236b6b8733a5c7e483c6c38722b5107397ad",
+    "null_mask_sha256": "b9aeaef618a9bc98ad61b3028365f891eeaf0fd0ef0b8208ad43ddc5b5be295b"
+  },
+  "rows": [
+    {
+      "mode": "scalar_ledger",
+      "median_seconds": 0.9503037500035134,
+      "seconds": [
+        0.9153275999997277,
+        0.9852799000072991
+      ]
+    },
+    {
+      "mode": "native_clean_ledger",
+      "median_seconds": 0.3566036000047461,
+      "seconds": [
+        0.35767130000749603,
+        0.3555359000019962
+      ]
+    }
+  ],
+  "identity_rows": [
+    {
+      "mode": "reference",
+      "median_seconds": 0.4921321000001626,
+      "seconds": [
+        0.4906464999949094,
+        0.4936177000054158
+      ]
+    },
+    {
+      "mode": "shared_mapping_schema",
+      "median_seconds": 0.3600982499992824,
+      "seconds": [
+        0.3561965999979293,
+        0.36399990000063553
+      ]
+    }
+  ]
+}
