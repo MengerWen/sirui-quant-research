@@ -26,6 +26,40 @@ def _trigger_exclusions(selected, cancel, replacement, offsets, triggers):
 trigger_exclusions = njit(cache=True, nogil=True)(_trigger_exclusions) if njit else _trigger_exclusions
 
 
+def _window_bounds(timestamps, sequences, action_timestamps, action_sequences, lookback, evidence_start):
+    left = np.empty(len(action_timestamps), dtype=np.int64)
+    right = np.empty(len(action_timestamps), dtype=np.int64)
+    timestamp_right = sequence_right = lower = 0
+    for row in range(len(action_timestamps)):
+        timestamp, sequence = action_timestamps[row], action_sequences[row]
+        if row == 0 or timestamp != action_timestamps[row - 1]:
+            start = max(timestamp - lookback, evidence_start)
+            lower = np.searchsorted(timestamps, start, side="left")
+            timestamp_right = np.searchsorted(timestamps, timestamp, side="right")
+        if row == 0 or sequence != action_sequences[row - 1]:
+            sequence_right = np.searchsorted(sequences, sequence, side="left")
+        left[row], right[row] = lower, min(timestamp_right, sequence_right)
+    return left, right
+
+
+_window_bounds_numba = njit(cache=True, nogil=True)(_window_bounds) if njit else None
+
+
+def window_bounds(timestamps, sequences, action_timestamps, action_sequences, lookback, evidence_start):
+    if action_timestamps.shape != action_sequences.shape or action_timestamps.ndim != 1:
+        raise ValueError("response window action axes must be aligned one-dimensional arrays")
+    if _window_bounds_numba is not None and len(action_timestamps) >= 64:
+        changes = np.count_nonzero((action_timestamps[1:] != action_timestamps[:-1])
+            | (action_sequences[1:] != action_sequences[:-1])) + 1
+        if changes * 8 <= len(action_timestamps):
+            return _window_bounds_numba(timestamps, sequences, action_timestamps,
+                action_sequences, lookback, evidence_start)
+    left = np.searchsorted(timestamps, np.maximum(action_timestamps - lookback, evidence_start), side="left")
+    right = np.minimum(np.searchsorted(timestamps, action_timestamps, side="right"),
+        np.searchsorted(sequences, action_sequences, side="left"))
+    return left, right
+
+
 def batch_action_consistencies(groups, positions, profiles, link_scores):
     modes = {"aggressive": 0, "retreat": 1, "queue": 2}
     shared, result = {}, {}
@@ -48,6 +82,10 @@ def prepare_response_batch_array_kernel():
     if njit is None:
         return
     integer = np.zeros(1, dtype=np.int64)
+    for readonly in (False, True):
+        axis = integer.copy()
+        axis.setflags(write=not readonly)
+        _window_bounds_numba(axis, axis, integer, integer, 1000, 0)
     for dtype in (np.int32, np.int64):
         for readonly in (False, True):
             offsets = np.zeros(2, dtype=dtype)

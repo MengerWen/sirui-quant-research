@@ -1,0 +1,31 @@
+{
+  "scope": "complete chain and cluster horizon vectors on a full synthetic ledger; warmed diagnostic only",
+  "reference_revision": "271be7072466283683abe4296739d24d46d23c28",
+  "lifecycle_rows": 65455,
+  "lifecycle_columns": 41,
+  "chain_count": 9350,
+  "cluster_count": 9350,
+  "rows": [
+    {
+      "mode": "complete_ledger_rows",
+      "samples": [
+        0.8012311999918893,
+        0.8060681000060868,
+        0.801206700009061,
+        0.80614770000102
+      ],
+      "median_seconds": 0.8060681000060868
+    },
+    {
+      "mode": "projected_anchor_arrays",
+      "samples": [
+        0.011096400005044416,
+        0.010672700009308755,
+        0.010607400006847456,
+        0.011353499998222105
+      ],
+      "median_seconds": 0.010672700009308755
+    }
+  ],
+  "exact": true
+}

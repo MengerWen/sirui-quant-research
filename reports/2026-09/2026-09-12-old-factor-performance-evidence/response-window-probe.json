@@ -1,0 +1,90 @@
+{
+  "scope": "complete synthetic response window boundaries; warmed diagnostic only",
+  "exact": true,
+  "rows": [
+    {
+      "workload": "random",
+      "mode": "numpy_search",
+      "actions": 500000,
+      "samples": [
+        0.04068849999748636,
+        0.04488250000576954,
+        0.04468849999830127,
+        0.044166799998492934,
+        0.04571130000113044
+      ],
+      "median_seconds": 0.044785500002035405,
+      "bounds_sha256": "4e74df47f51b247aa390d858d22ccacc29ae37983f19a294dba0e3926aa5a5d8"
+    },
+    {
+      "workload": "random",
+      "mode": "adjacent_reuse",
+      "actions": 500000,
+      "samples": [
+        0.04654490000393707,
+        0.04615449999982957,
+        0.04543670000566635,
+        0.04504820000147447,
+        0.04236900000250898
+      ],
+      "median_seconds": 0.04524245000357041,
+      "bounds_sha256": "4e74df47f51b247aa390d858d22ccacc29ae37983f19a294dba0e3926aa5a5d8"
+    },
+    {
+      "workload": "monotonic",
+      "mode": "numpy_search",
+      "actions": 500000,
+      "samples": [
+        0.02845810000144411,
+        0.028582899991306476,
+        0.02844440001354087,
+        0.028378300004987977,
+        0.02799939998658374
+      ],
+      "median_seconds": 0.028411350009264424,
+      "bounds_sha256": "c19def11045f417df2d834dc292677cdd3fd7738b39ea79de634de798840e031"
+    },
+    {
+      "workload": "monotonic",
+      "mode": "adjacent_reuse",
+      "actions": 500000,
+      "samples": [
+        0.02897639998991508,
+        0.02899710000201594,
+        0.029464500010362826,
+        0.0283521999954246,
+        0.031127900001592934
+      ],
+      "median_seconds": 0.029230800006189384,
+      "bounds_sha256": "c19def11045f417df2d834dc292677cdd3fd7738b39ea79de634de798840e031"
+    },
+    {
+      "workload": "repeated_actions",
+      "mode": "numpy_search",
+      "actions": 500000,
+      "samples": [
+        0.03158889999031089,
+        0.031205799998133443,
+        0.036986700011766516,
+        0.031646499992348254,
+        0.030089899999438785
+      ],
+      "median_seconds": 0.03142614999524085,
+      "bounds_sha256": "557a0dcd3d8e6411175f4c4b11f6f34ef806233e24269438a1844ba3556b4a1d"
+    },
+    {
+      "workload": "repeated_actions",
+      "mode": "adjacent_reuse",
+      "actions": 500000,
+      "samples": [
+        1.2055854000063846,
+        0.0043873999966308475,
+        0.00451289999182336,
+        0.004389699999592267,
+        0.00429370001074858
+      ],
+      "median_seconds": 0.004388549998111557,
+      "bounds_sha256": "557a0dcd3d8e6411175f4c4b11f6f34ef806233e24269438a1844ba3556b4a1d"
+    }
+  ]
+}

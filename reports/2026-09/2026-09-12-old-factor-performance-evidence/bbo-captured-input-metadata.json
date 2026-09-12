@@ -1,0 +1,229 @@
+{
+  "schema": "bbo-complete-prepared-batch-v1",
+  "file": "batch-16.npz",
+  "bytes": 100052232,
+  "sha256": "937ae5ee06bfb923668f8d2e660bbf3ea51c4218fd952619c011a174ebaec805",
+  "parameters": {
+    "theta_wall_seconds": 1.9476383052001007,
+    "theta_events": 24785.500802472394,
+    "p": 1.0,
+    "theta_qty": 0.1069152039165119,
+    "theta_price": 5.7707801635558535,
+    "theta_bbo_ticks": 4.328085122666891,
+    "theta_marketability_ticks": 2.8853900817779268,
+    "c_price": 5.7707801635558535,
+    "c_depth_consumption": 1.0,
+    "c_quantity_reduction": 1.0,
+    "c_queue_improvement": 1.0,
+    "c_level_span": 1.0,
+    "theta_incident_strength": 1.0,
+    "theta_chain_length": 1.0,
+    "c_marketability_gain": 1.0,
+    "c_state_response_ratio": 1.0,
+    "c_z": 1.0,
+    "same_level_theta_ticks": 1.0,
+    "w_t": 1.0,
+    "w_q": 1.0,
+    "w_p": 1.0,
+    "group_max_orders": 6,
+    "sequence": "seq_both",
+    "matching": "match_local_best",
+    "calibration": "calib_na",
+    "registered_logic": "best_quote_response_own_bbo",
+    "contract_version": 2,
+    "tau_hc": null,
+    "lambda42": 0.0030952369398819617
+  },
+  "event_count": 836158,
+  "seq_monotonic": true,
+  "captured_batch": 16,
+  "arrays": {
+    "prepared__scores": {
+      "shape": [
+        572501
+      ],
+      "dtype": "float64"
+    },
+    "prepared__old_id": {
+      "shape": [
+        572501
+      ],
+      "dtype": "int64"
+    },
+    "prepared__new_id": {
+      "shape": [
+        572501
+      ],
+      "dtype": "int64"
+    },
+    "prepared__positions": {
+      "shape": [
+        571765
+      ],
+      "dtype": "int64"
+    },
+    "prepared__submit_seq": {
+      "shape": [
+        571765
+      ],
+      "dtype": "float64"
+    },
+    "prepared__submit_ts": {
+      "shape": [
+        571765
+      ],
+      "dtype": "int64"
+    },
+    "prepared__terminal_ts": {
+      "shape": [
+        571765
+      ],
+      "dtype": "int64"
+    },
+    "prepared__terminal_seq": {
+      "shape": [
+        571765
+      ],
+      "dtype": "float64"
+    },
+    "prepared__old_price": {
+      "shape": [
+        571765
+      ],
+      "dtype": "float64"
+    },
+    "prepared__is_limit": {
+      "shape": [
+        571765
+      ],
+      "dtype": "bool"
+    },
+    "prepared__buy": {
+      "shape": [
+        571765
+      ],
+      "dtype": "bool"
+    },
+    "prepared__cancel_ts": {
+      "shape": [
+        571765
+      ],
+      "dtype": "int64"
+    },
+    "prepared__new_ts": {
+      "shape": [
+        571765
+      ],
+      "dtype": "int64"
+    },
+    "prepared__cancel_seq": {
+      "shape": [
+        571765
+      ],
+      "dtype": "int64"
+    },
+    "prepared__new_seq": {
+      "shape": [
+        571765
+      ],
+      "dtype": "int64"
+    },
+    "prepared__action_ts": {
+      "shape": [
+        571765
+      ],
+      "dtype": "int64"
+    },
+    "prepared__action_seq": {
+      "shape": [
+        571765
+      ],
+      "dtype": "int64"
+    },
+    "prepared__directed": {
+      "shape": [
+        571765
+      ],
+      "dtype": "float64"
+    },
+    "prepared__aggressive": {
+      "shape": [
+        571765
+      ],
+      "dtype": "float64"
+    },
+    "prepared__retreat": {
+      "shape": [
+        571765
+      ],
+      "dtype": "float64"
+    },
+    "prepared__starts": {
+      "shape": [
+        571765
+      ],
+      "dtype": "int64"
+    },
+    "prepared__stops": {
+      "shape": [
+        571765
+      ],
+      "dtype": "int64"
+    },
+    "input__ts": {
+      "shape": [
+        10928
+      ],
+      "dtype": "int64"
+    },
+    "input__seq": {
+      "shape": [
+        10928
+      ],
+      "dtype": "int64"
+    },
+    "input__bid": {
+      "shape": [
+        10928
+      ],
+      "dtype": "float64"
+    },
+    "input__ask": {
+      "shape": [
+        10928
+      ],
+      "dtype": "float64"
+    },
+    "input__bid_changed": {
+      "shape": [
+        10928
+      ],
+      "dtype": "bool"
+    },
+    "input__delta": {
+      "shape": [
+        10928
+      ],
+      "dtype": "float64"
+    },
+    "input__strength": {
+      "shape": [
+        10928
+      ],
+      "dtype": "float64"
+    },
+    "order_ids": {
+      "shape": [
+        429059
+      ],
+      "dtype": "int64"
+    },
+    "order_submit_ts": {
+      "shape": [
+        429059
+      ],
+      "dtype": "int64"
+    }
+  },
+  "scope": "diagnostic input only; full business acceptance is independent"
+}

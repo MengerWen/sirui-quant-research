@@ -186,6 +186,15 @@ def gather_response_winners(lifecycle, events, actions, trace, results, *, as_ar
     )
     if as_arrow:
         from .formal_derived_fragments import OwnedRawBankAuditInput
+        from .formal_exactness import constant_string_column_hashes, dictionary_string_column_hashes
+        column_hashes = dict(column_hashes or {})
+        column_hashes["response_registry_hash"] = constant_string_column_hashes(RESPONSE_REGISTRY_HASH, count)
+        for name in ("factor_id", "specification_id", "event_predicate_id"):
+            column_hashes[name] = dictionary_string_column_hashes(
+                [getattr(spec, name) for spec in RESPONSE_TEMPLATE_SPECS], specification)
+        column_hashes["action_kind"] = dictionary_string_column_hashes(("cancel", "replace"), replace.astype(np.int8))
+        column_hashes["action_profile"] = dictionary_string_column_hashes(
+            [profiles.get(i, "") for i in range(max(profiles) + 1)], profile_codes)
         return OwnedRawBankAuditInput("response_template_winners", pa.Table.from_pydict(values, schema=schema), column_hashes)
     frame = pd.DataFrame(values)
     return pa.Table.from_pandas(frame.loc[:, schema.names], schema=schema, preserve_index=False).to_pandas()

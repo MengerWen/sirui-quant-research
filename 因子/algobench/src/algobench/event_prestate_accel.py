@@ -1458,7 +1458,11 @@ def _materialize(
         return pd.arrays.BooleanArray(values.astype(bool), values < 0)
 
     if _column_hashes is not None:
-        from .formal_exactness import numeric_sequence_column_hashes
+        from .formal_exactness import numeric_sequence_column_hashes, constant_string_column_hashes
+
+        for name, value in (("date", day), ("code", code)):
+            if name in columns:
+                _column_hashes[name] = constant_string_column_hashes(value, row_count)
 
         for name, values, lengths in (
             ("bid_prices_topn_pre", bid_top_prices, bid_top_count),
@@ -1468,6 +1472,12 @@ def _materialize(
         ):
             if name in columns:
                 _column_hashes[name] = numeric_sequence_column_hashes(values, lengths)
+
+    def indexed_strings(name, values, codes):
+        if _column_hashes is not None:
+            from .formal_exactness import dictionary_string_column_hashes
+            _column_hashes[name] = dictionary_string_column_hashes(values, codes)
+        return np.asarray(values, dtype=object)[codes]
 
     factories = {
         "date": lambda: [day] * row_count,
@@ -1479,12 +1489,12 @@ def _materialize(
             dtype=np.int64, copy=False
         ),
         "etype": lambda: selected["etype"].astype(str).to_numpy(dtype=object),
-        "event_leg": lambda: leg_names[leg],
+        "event_leg": lambda: indexed_strings("event_leg", leg_names, leg),
         "action_order_id": lambda: resolved_action_order,
-        "action_side": lambda: side_names[
+        "action_side": lambda: indexed_strings("action_side", side_names,
             np.where(action_side == 1, 1, np.where(action_side == -1, 2, 0))
-        ],
-        "ord_type": lambda: ord_names[np.where(action_ord < 0, 3, action_ord)],
+        ),
+        "ord_type": lambda: indexed_strings("ord_type", ord_names, np.where(action_ord < 0, 3, action_ord)),
         "price_tick": lambda: action_price,
         "qty": lambda: selected["qty"].to_numpy(dtype=np.int64, copy=False),
         "best_bid_tick_pre": lambda: nullable_int(scalar[:, _BEST_BID]),
@@ -1540,9 +1550,8 @@ def _materialize(
         "amount_reference_price_tick_pre": lambda: nullable_int(
             scalar[:, _AMOUNT_REF]
         ),
-        "amount_reference_reason_pre": lambda: np.asarray(
-            _AMOUNT_REASONS, dtype=object
-        )[scalar[:, _AMOUNT_REASON]],
+        "amount_reference_reason_pre": lambda: indexed_strings("amount_reference_reason_pre",
+            _AMOUNT_REASONS, scalar[:, _AMOUNT_REASON]),
         "count_eligible_pre": lambda: nullable_bool(scalar[:, _COUNT_ELIGIBLE]),
         "qty_eligible_pre": lambda: nullable_bool(scalar[:, _QTY_ELIGIBLE]),
         "amount_eligible_pre": lambda: nullable_bool(

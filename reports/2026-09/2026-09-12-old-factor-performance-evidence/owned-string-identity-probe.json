@@ -1,0 +1,54 @@
+{
+  "scope": "complete synthetic prestate construction and winner audit construction with all-column identities; warmed local diagnostic only",
+  "reference_revision": "271be7072466283683abe4296739d24d46d23c28",
+  "prestate_rows": 233455,
+  "prestate_columns": 47,
+  "winner_rows": 17510,
+  "rows": [
+    {
+      "artifact": "complete_prestate_and_identity",
+      "mode": "canonical_strings",
+      "samples": [
+        2.390891200004262,
+        1.8033027000055881,
+        1.785806899992167,
+        1.8635332999983802
+      ],
+      "median_seconds": 1.8033027000055881
+    },
+    {
+      "artifact": "complete_prestate_and_identity",
+      "mode": "owned_dictionary",
+      "samples": [
+        1.78976220000186,
+        1.751989100011997,
+        1.7597889000026044,
+        1.7988563000108115
+      ],
+      "median_seconds": 1.7597889000026044
+    },
+    {
+      "artifact": "complete_winner_audit_and_identity",
+      "mode": "canonical_strings",
+      "samples": [
+        0.0528587000007974,
+        0.04287929998827167,
+        0.04565820000425447,
+        0.04581579999648966
+      ],
+      "median_seconds": 0.04565820000425447
+    },
+    {
+      "artifact": "complete_winner_audit_and_identity",
+      "mode": "owned_dictionary",
+      "samples": [
+        0.04244289999769535,
+        0.04023779999988619,
+        0.04017430001113098,
+        0.04156719999446068
+      ],
+      "median_seconds": 0.04023779999988619
+    }
+  ],
+  "exact": true
+}

@@ -4046,26 +4046,17 @@ class ResponseBatchEvaluator:
         lookback_ns = round(
             response.response_lookback_seconds * 1_000_000_000
         )
-        lower_timestamps = np.maximum(
-            action_timestamps_ns - lookback_ns,
-            response.evidence_start_ts_ns,
-        )
-        left = np.searchsorted(
-            timestamps_ns, lower_timestamps, side="left"
-        ).astype(np.int64, copy=False)
-        sequence_right = np.searchsorted(
-            response.shock_sequences,
-            action_sequences,
-            side="left",
-        )
-        timestamp_right = np.searchsorted(
-            timestamps_ns,
-            action_timestamps_ns,
-            side="right",
-        )
-        right = np.minimum(
-            sequence_right, timestamp_right
-        ).astype(np.int64, copy=False)
+        if njit is not None:
+            from .formal_response_batch_arrays import window_bounds
+            left, right = window_bounds(timestamps_ns, response.shock_sequences,
+                action_timestamps_ns, action_sequences, lookback_ns, response.evidence_start_ts_ns)
+        else:
+            lower_timestamps = np.maximum(
+                action_timestamps_ns - lookback_ns, response.evidence_start_ts_ns)
+            left = np.searchsorted(timestamps_ns, lower_timestamps, side="left").astype(np.int64, copy=False)
+            sequence_right = np.searchsorted(response.shock_sequences, action_sequences, side="left")
+            timestamp_right = np.searchsorted(timestamps_ns, action_timestamps_ns, side="right")
+            right = np.minimum(sequence_right, timestamp_right).astype(np.int64, copy=False)
         side_positions = np.full(len(sides), -1, dtype=np.int8)
         side_positions[np.asarray(sides) == "B"] = 0
         side_positions[np.asarray(sides) == "S"] = 1

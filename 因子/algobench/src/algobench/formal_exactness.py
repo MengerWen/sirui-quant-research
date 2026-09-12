@@ -167,6 +167,19 @@ def constant_string_column_hashes(value: str, rows: int) -> np.ndarray:
     return np.broadcast_to(scalar, (rows,))
 
 
+def dictionary_string_column_hashes(values, codes: np.ndarray) -> np.ndarray:
+    """Hash a string column constructed from an owned dictionary and integer codes."""
+    values = tuple(values)
+    codes = np.asarray(codes)
+    if (any(type(value) is not str for value in values) or codes.ndim != 1
+            or codes.dtype.kind not in "iu" or np.any(codes < 0) or np.any(codes >= len(values))):
+        raise ValueError("dictionary string hashes require string tokens and valid integer codes")
+    dictionary = hash_array(np.asarray([_canonical_cell(value) for value in values], dtype=object))
+    result = dictionary[codes]
+    result.setflags(write=False)
+    return result
+
+
 def _hashable_series(series: pd.Series) -> pd.Series:
     if not (
         pd.api.types.is_object_dtype(series.dtype)

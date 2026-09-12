@@ -56,7 +56,9 @@ def test_native_prestate_hashes_match_independent_rows_and_keep_snapshot_ownersh
     expected = build_event_prestate(windows, projected_columns=columns, accelerated=False)
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
     assert actual.attrs == expected.attrs
-    assert len(hashes) == (2 if projected else 4)
+    assert set(hashes) == ({"bid_prices_topn_pre", "ask_qty_topn_pre"} if projected else {
+        "bid_prices_topn_pre", "bid_qty_topn_pre", "ask_prices_topn_pre", "ask_qty_topn_pre",
+        "date", "code", "event_leg", "action_side", "ord_type", "amount_reference_reason_pre"})
     identity = frame_exactness_identities(actual, {"full": tuple(actual.columns)}, _column_hashes=hashes)["full"]
     assert identity == frame_exactness_identity(expected)
     assert all(not value.flags.writeable for value in hashes.values())

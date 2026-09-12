@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from algobench.formal_response_batch_arrays import batch_action_consistencies, trigger_exclusions
+from algobench.formal_response_batch_arrays import batch_action_consistencies, trigger_exclusions, window_bounds
 from algobench.formal_response_engine import ResponseBatchEvaluator
 
 
@@ -70,3 +70,30 @@ def test_shared_action_profiles_preserve_each_complete_float64_channel():
     bad = SimpleNamespace(action_profile_signature="a", rule_specs=(SimpleNamespace(action_mode="unknown"),))
     with pytest.raises(ValueError, match="unknown response action mode"):
         batch_action_consistencies([bad], [0], profiles, links)
+
+
+@pytest.mark.parametrize("seed", range(8))
+@pytest.mark.parametrize("run_length", [1, 9, 91])
+def test_response_window_bounds_preserve_all_numpy_search_boundaries(seed, run_length):
+    rng = np.random.default_rng(seed)
+    timestamps = np.sort(rng.integers(-5000, 5000, 407, dtype=np.int64)) * 1000
+    sequences = np.sort(rng.integers(0, 1000, 407, dtype=np.int64)) + 2**54
+    if seed == 0:
+        timestamps, sequences = timestamps[:0], sequences[:0]
+    actions = np.repeat(rng.integers(-6000, 6000, 271, dtype=np.int64) * 1000, run_length)
+    action_sequences = np.repeat(rng.integers(-1, 1100, 271, dtype=np.int64) + 2**54, run_length)
+    actions[:4] = [np.iinfo(np.int64).min, np.iinfo(np.int64).max, 0, 0]
+    action_sequences[:4] = [np.iinfo(np.int64).min, np.iinfo(np.int64).max, 0, 0]
+    lookback, evidence_start = 3110000, -3000000
+    for values in (timestamps, sequences, actions, action_sequences):
+        values.setflags(write=False)
+    for cut in (slice(None), slice(None, None, 3), slice(0, 0)):
+        ts, seq = actions[cut], action_sequences[cut]
+        lower = np.maximum(ts - lookback, evidence_start)
+        expected = (np.searchsorted(timestamps, lower, side="left"),
+            np.minimum(np.searchsorted(timestamps, ts, side="right"),
+                np.searchsorted(sequences, seq, side="left")))
+        actual = window_bounds(timestamps, sequences, ts, seq, lookback, evidence_start)
+        for a, b in zip(actual, expected):
+            np.testing.assert_array_equal(a, b)
+            assert a.dtype == np.dtype("int64")

@@ -11,6 +11,30 @@ from algobench.formal_exactness import (
 )
 
 
+@pytest.mark.parametrize("dtype", [np.int8, np.int64, np.uint64])
+@pytest.mark.parametrize("length", [0, 19, 32817])
+def test_owned_dictionary_hashes_preserve_unicode_empty_tokens_and_row_projections(dtype, length):
+    from algobench.formal_exactness import dictionary_string_column_hashes, frame_exactness_identities
+    values = ("", "买\n\\\"é", "S", "B", "B", "nan", "x" * 5000)
+    codes = (np.arange(length) % len(values)).astype(dtype)
+    codes.flags.writeable = False
+    hashes = dictionary_string_column_hashes(values, codes)
+    frame = pd.DataFrame({"kind":np.asarray(values, dtype=object)[codes]})
+    selected = np.arange(0,length,3,dtype=np.int64)
+    expected = frame_exactness_identities(frame,{"full":("kind",),"subset":("kind",)},row_positions={"subset":selected})
+    actual = frame_exactness_identities(frame,{"full":("kind",),"subset":("kind",)},row_positions={"subset":selected},_column_hashes={"kind":hashes})
+    assert actual == expected
+    assert not hashes.flags.writeable
+
+
+@pytest.mark.parametrize("values,codes", [([None],np.array([0])),([np.str_("B")],np.array([0])),
+    (["B"],np.array([-1])),(["B"],np.array([1])),(["B"],np.array([0.])),(["B"],np.array([[0]]))])
+def test_owned_dictionary_hashes_reject_ambiguous_types_and_invalid_codes(values,codes):
+    from algobench.formal_exactness import dictionary_string_column_hashes
+    with pytest.raises(ValueError,match="dictionary string"):
+        dictionary_string_column_hashes(values,codes)
+
+
 @pytest.mark.parametrize("metadata", [False, True])
 @pytest.mark.parametrize("length", [0, 11, 32779])
 def test_arrow_identity_matches_canonical_pandas_across_chunks_nulls_and_types(metadata, length):

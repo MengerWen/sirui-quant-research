@@ -2945,8 +2945,13 @@ def _chain_horizon_anchors(
     key = ("chain_horizon_anchors_v1", id(artifact))
 
     def build() -> pd.Series:
+        projected = _component_anchor_array(artifacts.lifecycle, artifact.chains, "chain")
+        if projected is not None:
+            return projected
         anchors: dict[int, pd.Timestamp | pd.NaT] = {}
-        for row in _lifecycle_rows(artifacts):
+        columns = [name for name in ("order_id", "submit_ts", "last_cancel_ts", "terminal_ts")
+            if name in artifacts.lifecycle]
+        for row in artifacts.lifecycle.loc[:, columns].itertuples(index=False):
             order_id = int(row.order_id)
             if not pd.isna(getattr(row, "last_cancel_ts", pd.NaT)):
                 anchors[order_id] = pd.Timestamp(row.last_cancel_ts)
@@ -3094,9 +3099,12 @@ def _cluster_horizon_anchors(
     key = ("cluster_horizon_anchors_v1", id(artifact))
 
     def build() -> pd.Series:
+        projected = _component_anchor_array(artifacts.lifecycle, artifact.clusters, "cluster")
+        if projected is not None:
+            return projected
         anchors = {
             int(row.order_id): pd.Timestamp(row.submit_ts)
-            for row in _lifecycle_rows(artifacts)
+            for row in artifacts.lifecycle.loc[:, ["order_id", "submit_ts"]].itertuples(index=False)
         }
         for cluster in artifact.clusters.itertuples(index=False):
             end = pd.Timestamp(cluster.cluster_end_ts)
@@ -3110,6 +3118,43 @@ def _cluster_horizon_anchors(
     if workspace is None:
         return build()
     return workspace.get_or_compute("order_projection", key, build)
+
+
+def _component_anchor_array(lifecycle, components, kind):
+    """Project native timestamp anchors without expanding unrelated ledger fields."""
+    end_column = kind + "_end_ts"
+    columns = ["submit_ts"]
+    if kind == "chain":
+        columns += [name for name in ("terminal_ts", "last_cancel_ts") if name in lifecycle]
+    if (lifecycle.empty or lifecycle["order_id"].dtype != np.dtype("int64")
+            or lifecycle["order_id"].duplicated().any()
+            or any(lifecycle[name].dtype != np.dtype("datetime64[ns]") for name in columns)
+            or (not components.empty and components[end_column].dtype != np.dtype("datetime64[ns]"))):
+        return None
+    axis = pd.Index(lifecycle["order_id"].to_numpy(copy=False), name="order_id")
+    values = lifecycle["submit_ts"].to_numpy(copy=True)
+    for name in columns[1:]:
+        candidate = lifecycle[name].to_numpy(copy=False)
+        present = ~np.isnat(candidate)
+        values[present] = candidate[present]
+    if not components.empty:
+        ends = components[end_column].to_numpy(copy=False)
+        lengths = np.fromiter((len(members) for members in components["order_ids"]),
+            dtype=np.int64, count=len(components))
+        try:
+            members = np.fromiter((int(value) for group in components["order_ids"] for value in group),
+                dtype=np.int64, count=int(lengths.sum()))
+        except OverflowError:
+            return None
+        positions = axis.get_indexer(members)
+        if np.any(positions < 0):
+            return None
+        # put visits memberships in component order, preserving the last anchor
+        # when an order belongs to more than one component.
+        values.put(positions, np.repeat(ends, lengths))
+    if np.isnat(values).all():
+        return None
+    return pd.Series(values, index=axis, name=end_column)
 
 
 def _chain_marketability_path(
