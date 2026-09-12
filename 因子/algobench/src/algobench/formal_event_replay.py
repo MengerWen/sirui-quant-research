@@ -39,6 +39,7 @@ def build_formal_event_replay(
     projected_columns: Sequence[str] | None = None,
     emitted_event_legs: Sequence[str] | None = None,
     _column_hashes: dict | None = None,
+    _lifecycle_column_hashes: dict | None = None,
 ) -> FormalEventReplayResult:
     """Build both schemas, optionally comparing fused output to legacy."""
 
@@ -63,6 +64,7 @@ def build_formal_event_replay(
             projected_columns=projected_columns,
             emitted_event_legs=emitted_event_legs,
             _column_hashes=_column_hashes,
+            _lifecycle_column_hashes=_lifecycle_column_hashes,
         )
 
     legacy_started = time.perf_counter()
@@ -82,6 +84,7 @@ def build_formal_event_replay(
         projected_columns=projected_columns,
         emitted_event_legs=emitted_event_legs,
         _column_hashes=_column_hashes,
+        _lifecycle_column_hashes=_lifecycle_column_hashes,
     )
     fused_seconds = time.perf_counter() - fused_started
     _assert_exact("event_prestate", legacy.event_prestate, fused.event_prestate)
@@ -149,6 +152,7 @@ def _build_fused(
     projected_columns: Sequence[str] | None,
     emitted_event_legs: Sequence[str] | None,
     _column_hashes: dict | None = None,
+    _lifecycle_column_hashes: dict | None = None,
 ) -> FormalEventReplayResult:
     if windows.context_events.empty and windows.evidence_events.empty:
         return _build_legacy(
@@ -172,7 +176,8 @@ def _build_fused(
         )
         prestate_seconds = time.perf_counter() - started
         started = time.perf_counter()
-        lifecycle = build_formal_lifecycle(windows, event_prestate=prestate)
+        lifecycle = build_formal_lifecycle(windows, event_prestate=prestate,
+            _column_hashes=_lifecycle_column_hashes)
         lifecycle_seconds = time.perf_counter() - started
         return FormalEventReplayResult(
             event_prestate=prestate,

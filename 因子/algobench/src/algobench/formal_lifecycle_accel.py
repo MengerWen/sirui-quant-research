@@ -94,7 +94,7 @@ def prepare_lifecycle_kernel():
     _replay.disable_compile()
 
 
-def clean_lifecycle(events, prestate, window_spec):
+def clean_lifecycle(events, prestate, window_spec, *, _column_hashes=None):
     """Return the full v1 ledger, or None when its clean-ledger proof does not apply."""
     if njit is None or events.empty:
         return None
@@ -252,4 +252,12 @@ def clean_lifecycle(events, prestate, window_spec):
         anomaly_reasons=[[] for _ in selected], observable_for_lifecycle=np.ones(len(selected), dtype=bool)),
         columns=reference.FORMAL_LIFECYCLE_COLUMNS)
     result.attrs.update(reference._empty_formal_lifecycle(window_spec).attrs)
+    if _column_hashes is not None:
+        from .formal_lifecycle_identity import lifecycle_child_hashes
+        _column_hashes.update(lifecycle_child_hashes(selected=selected, ids=ids, side=side,
+            seq=seq, timestamp_ns=events.ts.to_numpy(dtype="datetime64[ns]").view(np.int64),
+            quantities=quantities, prices=events.price_tick.to_numpy(dtype=np.int64),
+            trade_pos=trade_pos, cancel_pos=cancel_pos, bid=bid, ask=ask, owner=owner,
+            before=before, after=after, reasons=reasons, aggressors=aggressors,
+            vendor_trade=vendor_trade, vendor_cancel=vendor_cancel, reason_names=_REASONS))
     return result

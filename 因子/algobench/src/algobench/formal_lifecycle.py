@@ -505,6 +505,7 @@ def build_formal_lifecycle(
     event_prestate: pd.DataFrame | None = None,
     _phase_projection: bool = False,
     accelerated: bool = True,
+    _column_hashes: dict | None = None,
 ) -> pd.DataFrame:
     """Build the formal lifecycle for orders submitted in ``evidence_events``.
 
@@ -543,7 +544,7 @@ def build_formal_lifecycle(
     events = _formal_lifecycle_events(windows)
     if accelerated and not _phase_projection and not pre_state_by_submit_seq:
         from .formal_lifecycle_accel import clean_lifecycle
-        clean = clean_lifecycle(events, event_prestate, windows.window_spec)
+        clean = clean_lifecycle(events, event_prestate, windows.window_spec, _column_hashes=_column_hashes)
         if clean is not None:
             return clean
     order_prestate = {

@@ -1,0 +1,163 @@
+{
+  "ledger_rows": 54546,
+  "ledger_columns": 41,
+  "trade_children": 53847,
+  "cancel_children": 40000,
+  "scope": "complete synthetic ledger construction plus all-column exactness; local warmed diagnostic only",
+  "event_rows": 144549,
+  "prestate_rows": 194546,
+  "rows": [
+    {
+      "optimized": false,
+      "samples": [
+        {
+          "build_seconds": 0.802234300004784,
+          "identity_seconds": 0.8736030000000028,
+          "total_seconds": 1.6758373000047868
+        },
+        {
+          "build_seconds": 0.8004207000049064,
+          "identity_seconds": 0.8685151999961818,
+          "total_seconds": 1.6689359000010882
+        },
+        {
+          "build_seconds": 0.8054745999979787,
+          "identity_seconds": 0.8662153999903239,
+          "total_seconds": 1.6716899999883026
+        },
+        {
+          "build_seconds": 0.8209266999911051,
+          "identity_seconds": 0.8626514000061434,
+          "total_seconds": 1.6835780999972485
+        }
+      ],
+      "medians": {
+        "build_seconds": 0.8054745999979787,
+        "identity_seconds": 0.8662153999903239,
+        "total_seconds": 1.6716899999883026
+      }
+    },
+    {
+      "optimized": true,
+      "samples": [
+        {
+          "build_seconds": 0.9320503000053577,
+          "identity_seconds": 0.04324759999872185,
+          "total_seconds": 0.9752979000040796
+        },
+        {
+          "build_seconds": 0.9456003999948734,
+          "identity_seconds": 0.043907500003115274,
+          "total_seconds": 0.9895078999979887
+        },
+        {
+          "build_seconds": 0.956950699997833,
+          "identity_seconds": 0.04413059999933466,
+          "total_seconds": 1.0010812999971677
+        },
+        {
+          "build_seconds": 0.9427639000059571,
+          "identity_seconds": 0.044570199999725446,
+          "total_seconds": 0.9873341000056826
+        }
+      ],
+      "medians": {
+        "build_seconds": 0.9456003999948734,
+        "identity_seconds": 0.04413059999933466,
+        "total_seconds": 0.9895078999979887
+      }
+    }
+  ],
+  "identity": {
+    "schema_version": "formal-exactness-identity-v1",
+    "rows": 54546,
+    "columns": [
+      "date",
+      "code",
+      "channel_no",
+      "order_id",
+      "submit_seq",
+      "submit_ts",
+      "side",
+      "ord_type",
+      "submit_price_tick",
+      "submit_qty",
+      "pre_best_bid_tick",
+      "pre_best_ask_tick",
+      "effective_price_tick_pre",
+      "amount_reference_price_tick_pre",
+      "amount_reference_reason_pre",
+      "count_eligible_pre",
+      "qty_eligible_pre",
+      "amount_eligible_pre",
+      "trade_events",
+      "cancel_events",
+      "first_trade_ts",
+      "first_trade_seq",
+      "last_trade_ts",
+      "last_trade_seq",
+      "first_cancel_ts",
+      "first_cancel_seq",
+      "last_cancel_ts",
+      "last_cancel_seq",
+      "traded_qty",
+      "cancelled_qty",
+      "live_qty",
+      "fill_ratio",
+      "cancel_ratio",
+      "terminal_seq",
+      "terminal_ts",
+      "terminal_reason",
+      "end_state",
+      "conservation_ok",
+      "ref_complete",
+      "anomaly_reasons",
+      "observable_for_lifecycle"
+    ],
+    "dtypes": {
+      "date": "str",
+      "code": "str",
+      "channel_no": "int64",
+      "order_id": "int64",
+      "submit_seq": "int64",
+      "submit_ts": "datetime64[ns]",
+      "side": "str",
+      "ord_type": "str",
+      "submit_price_tick": "int64",
+      "submit_qty": "int64",
+      "pre_best_bid_tick": "int64",
+      "pre_best_ask_tick": "int64",
+      "effective_price_tick_pre": "int64",
+      "amount_reference_price_tick_pre": "Int64",
+      "amount_reference_reason_pre": "str",
+      "count_eligible_pre": "bool",
+      "qty_eligible_pre": "bool",
+      "amount_eligible_pre": "bool",
+      "trade_events": "object",
+      "cancel_events": "object",
+      "first_trade_ts": "datetime64[ns]",
+      "first_trade_seq": "Int64",
+      "last_trade_ts": "datetime64[ns]",
+      "last_trade_seq": "Int64",
+      "first_cancel_ts": "datetime64[ns]",
+      "first_cancel_seq": "Int64",
+      "last_cancel_ts": "datetime64[ns]",
+      "last_cancel_seq": "Int64",
+      "traded_qty": "int64",
+      "cancelled_qty": "int64",
+      "live_qty": "int64",
+      "fill_ratio": "float64",
+      "cancel_ratio": "float64",
+      "terminal_seq": "Int64",
+      "terminal_ts": "datetime64[ns]",
+      "terminal_reason": "str",
+      "end_state": "str",
+      "conservation_ok": "bool",
+      "ref_complete": "bool",
+      "anomaly_reasons": "object",
+      "observable_for_lifecycle": "bool"
+    },
+    "values_sha256": "ba263beda05b7daa59d21f1ad680d924b4bf0c10f876a9a398992482bc270408",
+    "null_mask_sha256": "42ab7d7380e86cdd58595b5b139c4b496389c23ae8fe29f7b135323f1dff3665"
+  }
+}

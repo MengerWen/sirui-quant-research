@@ -14,6 +14,7 @@ from .formal_response_actions import prepare_response_action_kernel
 from .formal_bbo_response_features import prepare_bbo_response_kernel
 from .formal_pair_counts import prepare_pair_count_kernel
 from .formal_numeric_cell_hash import prepare_numeric_cell_hash_kernel
+from .formal_lifecycle_identity import prepare_lifecycle_identity_kernel
 from .formal_response_batch_arrays import prepare_response_batch_array_kernel
 from .formal_primitives import exponential_array_exact
 from .formal_bbo_matching import (
@@ -41,6 +42,7 @@ prepare_bbo_node_kernel()
 prepare_bbo_response_kernel()
 prepare_pair_count_kernel()
 prepare_numeric_cell_hash_kernel()
+prepare_lifecycle_identity_kernel()
 prepare_response_batch_array_kernel()
 book_seconds = perf_counter() - started
 prewarm_response_factor_bank_kernel()

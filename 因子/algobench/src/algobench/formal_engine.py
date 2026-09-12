@@ -1810,6 +1810,7 @@ def build_shared_artifacts(
     direct_pair_inputs: PreparedPairCandidateInputs | None = None
     order_prestate_positions: np.ndarray | None = None
     prestate_column_hashes = {} if capture_exactness_evidence else None
+    lifecycle_column_hashes = {} if capture_exactness_evidence else None
 
     def resolved_quote_metadata() -> QuoteTickMetadata:
         value = quote_tick_metadata or resolve_quote_tick_metadata(
@@ -1833,6 +1834,7 @@ def build_shared_artifacts(
                 projected_columns=event_prestate_projected_columns,
                 emitted_event_legs=event_prestate_emitted_legs,
                 _column_hashes=prestate_column_hashes,
+                _lifecycle_column_hashes=lifecycle_column_hashes,
             )
             phase_seconds.update(replay_result.phase_seconds)
         return replay_result
@@ -1877,7 +1879,8 @@ def build_shared_artifacts(
                 )
                 if pair_lifecycle_projection
                 else build_formal_lifecycle(
-                    windows, event_prestate=graph.get(Artifact.PRESTATE)
+                    windows, event_prestate=graph.get(Artifact.PRESTATE),
+                    _column_hashes=lifecycle_column_hashes,
                 )
             )
             phase_seconds["lifecycle_build"] = time.perf_counter() - started
@@ -2099,7 +2102,8 @@ def build_shared_artifacts(
             },
             "evidence_events": event_identities["evidence"],
             "event_prestate": prestate_identities["event_prestate"],
-            "lifecycle": frame_exactness_identity(lifecycle),
+            "lifecycle": frame_exactness_identities(lifecycle, {"frame": tuple(lifecycle.columns)},
+                _column_hashes=lifecycle_column_hashes)["frame"],
             "order_prestate": prestate_identities["order_prestate"],
             "market_impacts": frame_exactness_identity(market_impacts),
             "pair_candidates": {
