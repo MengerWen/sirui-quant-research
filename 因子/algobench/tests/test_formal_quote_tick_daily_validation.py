@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import pandas as pd
 import numpy as np
 import pytest
@@ -601,6 +604,13 @@ def test_rule_3315_catalog_binds_audited_delisting_first_days() -> None:
     catalog = load_rule_3315_exemption_catalog()
 
     assert catalog.reasons == {
+        ("2024-03-26", "002089"): "delisting_consolidation_first_day",
+        ("2024-06-06", "000996"): "delisting_consolidation_first_day",
+        ("2024-06-06", "002087"): "delisting_consolidation_first_day",
+        ("2024-06-14", "002433"): "delisting_consolidation_first_day",
+        ("2024-06-27", "300282"): "delisting_consolidation_first_day",
+        ("2024-07-01", "300742"): "delisting_consolidation_first_day",
+        ("2024-07-08", "300799"): "delisting_consolidation_first_day",
         ("2025-04-28", "300630"): "delisting_consolidation_first_day",
         ("2025-06-06", "002750"): "delisting_consolidation_first_day",
         ("2025-06-13", "002336"): "delisting_consolidation_first_day",
@@ -820,3 +830,38 @@ entries:
     assert payload["source_evidence"][
         "rule_3315_explicit_exemption_count"
     ] == 0
+
+
+@pytest.mark.parametrize(
+    "row",
+    json.loads(
+        (Path(__file__).parent / "fixtures" / "quote_tick_2024_delisting_first_days.json")
+        .read_text(encoding="utf-8")
+    ),
+    ids=lambda row: f"{row['date']}-{row['code']}",
+)
+def test_2024_delisting_daily_prices_bind_official_exemptions(row) -> None:
+    bars = pd.DataFrame([row])
+    catalog = load_rule_3315_exemption_catalog()
+    result = validate_daily_quote_ticks(
+        bars,
+        _metadata(bars),
+        target_date=row["date"],
+        rqdata_tick_sizes={row["code"]: 0.01},
+        exemption_reasons=catalog.reasons,
+    )
+    assert result.require_passed().status == "passed"
+    assert result.exemption_counts["delisting_consolidation_first_day"] == 1
+    evidence = catalog.evidence[(row["date"], row["code"])]
+    assert evidence["source_notice_date"] <= row["date"]
+    assert evidence["source_url"].startswith("https://www.szse.cn/disclosure/notice/company/t")
+
+
+def test_daily_quote_tick_failure_identifies_target_date() -> None:
+    bars = _bars(values=(10, 10.01, 10.02, 9.99, 10, 0, 0))
+    result = validate_daily_quote_ticks(
+        bars, _metadata(bars), target_date="2026-03-25",
+        rqdata_tick_sizes={"000001": 0.01},
+    )
+    with pytest.raises(QuoteTickContractError, match="2026-03-25.*exemption_unresolved"):
+        result.require_passed()

@@ -153,7 +153,7 @@ class DailyQuoteTickValidation:
         if self.failures:
             raise QuoteTickContractError(
                 "daily_quote_tick_validation_failed",
-                ", ".join(self.failures),
+                f"date={self.target_date}: " + ", ".join(self.failures),
             )
         return self
 

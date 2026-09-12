@@ -2,6 +2,48 @@ schema_version: formal_quote_tick_exemption_catalog_v1
 catalog_id: szse_quote_tick_exemptions_v1
 rule_clause: "3.3.15"
 entries:
+  - date: "2024-03-26"
+    code: "002089"
+    reason: delisting_consolidation_first_day
+    source_title: 关于新海宜科技集团股份有限公司股票终止上市的公告
+    source_notice_date: "2024-03-18"
+    source_url: https://www.szse.cn/disclosure/notice/company/t20240318_606349.html
+  - date: "2024-06-06"
+    code: "000996"
+    reason: delisting_consolidation_first_day
+    source_title: 关于中国中期投资股份有限公司股票终止上市的公告
+    source_notice_date: "2024-05-29"
+    source_url: https://www.szse.cn/disclosure/notice/company/t20240529_607458.html
+  - date: "2024-06-06"
+    code: "002087"
+    reason: delisting_consolidation_first_day
+    source_title: 关于河南新野纺织股份有限公司股票终止上市的公告
+    source_notice_date: "2024-05-29"
+    source_url: https://www.szse.cn/disclosure/notice/company/t20240529_607459.html
+  - date: "2024-06-14"
+    code: "002433"
+    reason: delisting_consolidation_first_day
+    source_title: 关于广东太安堂药业股份有限公司股票终止上市的公告
+    source_notice_date: "2024-06-05"
+    source_url: https://www.szse.cn/disclosure/notice/company/t20240605_607604.html
+  - date: "2024-06-27"
+    code: "300282"
+    reason: delisting_consolidation_first_day
+    source_title: 关于三盛智慧教育科技股份有限公司股票终止上市的公告
+    source_notice_date: "2024-06-19"
+    source_url: https://www.szse.cn/disclosure/notice/company/t20240619_607778.html
+  - date: "2024-07-01"
+    code: "300742"
+    reason: delisting_consolidation_first_day
+    source_title: 关于南京越博动力系统股份有限公司股票终止上市的公告
+    source_notice_date: "2024-06-21"
+    source_url: https://www.szse.cn/disclosure/notice/company/t20240621_607825.html
+  - date: "2024-07-08"
+    code: "300799"
+    reason: delisting_consolidation_first_day
+    source_title: 关于北京左江科技股份有限公司股票终止上市的公告
+    source_notice_date: "2024-06-28"
+    source_url: https://www.szse.cn/disclosure/notice/company/t20240628_607938.html
   - date: "2025-04-28"
     code: "300630"
     reason: delisting_consolidation_first_day
