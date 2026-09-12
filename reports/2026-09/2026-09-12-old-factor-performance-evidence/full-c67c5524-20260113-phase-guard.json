@@ -1,0 +1,187 @@
+{
+  "argv": [
+    "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/bin/python",
+    "/home/wenjie/.cache/sirui-f40/analyze_run_phases_20260912.py",
+    "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-c67c5524-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01"
+  ],
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": null,
+  "end_ts": "2026-09-12T01:15:24.282550Z",
+  "exit_code": 0,
+  "git_revision": "c67c5524523d54b89fb6fadfca1af92a786d4013",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "phase-c67c5524",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 18154079,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 18154079,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 6090100736
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.00 avg300=0.12 total=2917080036\nfull avg10=0.00 avg60=0.00 avg300=0.12 total=2878855748",
+    "start": "some avg10=0.00 avg60=0.00 avg300=0.13 total=2917080036\nfull avg10=0.00 avg60=0.00 avg300=0.13 total=2878855748"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "alternative": "root_cgroup_upper_bound",
+      "source": "cgroup_v2_root_cpu.stat",
+      "status": "observed_upper_bound"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 0.8026001350496733,
+    "cpu_system_seconds": 0.221389,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 7.478844,
+    "cpu_user_seconds": 7.257455,
+    "io_read_bytes": 32768,
+    "io_read_operations": 3748,
+    "io_write_bytes": 17383170,
+    "io_write_operations": 7,
+    "memory_current_end_bytes": 156258304,
+    "memory_peak_bytes": 450805760,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 9.318269052542746
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 450805760,
+  "scope_unit": "guard-phase-c67c5524-901b71d5.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-09-12T01:15:11.625700Z",
+  "termination_reason": null,
+  "watchdog": {
+    "check_interval_seconds": 30.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 0,
+      "marks": 0,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 30099
+    },
+    "enabled": true,
+    "idle_seconds": 3.043979786336422,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-09-12T01:15:21.222322Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}
