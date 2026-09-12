@@ -1,0 +1,18 @@
+{
+  "status": "passed",
+  "date_count": 601,
+  "first_date": "2024-01-02",
+  "last_date": "2026-06-30",
+  "universe_rows": 1719612,
+  "daily_bar_rows": 1841298,
+  "wall_seconds": 733.989491680637,
+  "business_revision": "2c5cc452098ca51ebe758eaf2d7205392ae91419",
+  "runtime_content_sha256": "40513893b34f31abf82ea5c7e54aa5d3be15456169e05ef0a52cd84f68826f27",
+  "catalog_sha256": "5709c2dfe66882d1ab18f997ff7320ceee3b823b43fe61674b3a4aebb6a7ebb4",
+  "explicit_exemptions": 21,
+  "unresolved_exemptions": 0,
+  "input_sha256": {
+    "daily-bars.parquet": "506cb4a6b3ea3b6ef26cd5bf2d1842a24fe29e4973b70b9f2c16496cb5b014f9",
+    "universe.parquet": "09df376fedd9a4de1a7c6d66e7bb92bc636556458fcff2b837f8786ca9ca2cfd"
+  }
+}

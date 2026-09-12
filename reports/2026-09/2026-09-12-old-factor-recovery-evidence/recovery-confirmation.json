@@ -1,0 +1,137 @@
+{
+  "captured_at": "2026-09-12T12:15:09.208934+00:00",
+  "run": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02",
+  "production_status": {
+    "phase": "business_running",
+    "launcher_pid": 1941197,
+    "started_unix": 1789213791.51474,
+    "business_revision": "2c5cc452098ca51ebe758eaf2d7205392ae91419",
+    "date_count": 601,
+    "output_root": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02",
+    "business_guard_pid": 1941240
+  },
+  "verified_completed_dates": [
+    {
+      "date": "2024-01-02",
+      "rows": 2839,
+      "factor_columns": 288,
+      "panel_sha256": "70cce3f684936604bd2a68f9b8a877089537f18ddd280642b81411eb97a46b0d",
+      "status": "success",
+      "derived_component_count": 256,
+      "derived_row_count": 60825829,
+      "timing_seconds": {
+        "daily_compute": 142.13457630109042,
+        "daily_extraction": 15.882139226421714,
+        "day_bucket_merge_commit": 56.116293935105205,
+        "day_callback": 70.93222874403,
+        "day_cleanup": 0.016027910634875298,
+        "day_commit": 70.93222874403,
+        "day_manifest_finalize": 12.525897328741848,
+        "day_preflight": 0.002169099414780017,
+        "day_result_validation": 58.38449213653803,
+        "day_universe_prepare": 1.6742302854212245,
+        "factor_sum": 2220.906473217532,
+        "shard_write": 12.324876905418932
+      },
+      "factor_status_variants": 69,
+      "no_evidence_stock_count": 5,
+      "panel_validation": "passed"
+    },
+    {
+      "date": "2024-01-03",
+      "rows": 2839,
+      "factor_columns": 288,
+      "panel_sha256": "8133c0be5290454cafbb3665f16334aee75d8685b3fdc49ad0bb0b9d564fc7c0",
+      "status": "success",
+      "derived_component_count": 256,
+      "derived_row_count": 58961400,
+      "timing_seconds": {
+        "daily_compute": 137.00131955742836,
+        "daily_extraction": 11.704277891665697,
+        "day_bucket_merge_commit": 51.929781660437584,
+        "day_callback": 67.2718202387914,
+        "day_cleanup": 0.015896807424724102,
+        "day_commit": 67.2718202387914,
+        "day_manifest_finalize": 13.347482114098966,
+        "day_preflight": 0.002169099414780017,
+        "day_result_validation": 53.90920532681048,
+        "day_universe_prepare": 1.6742302854212245,
+        "factor_sum": 2119.1655029049143,
+        "shard_write": 13.172492989338934
+      },
+      "factor_status_variants": 69,
+      "no_evidence_stock_count": 5,
+      "panel_validation": "passed"
+    }
+  ],
+  "recent_progress": [
+    {
+      "path": "/tmp/sirui-raw-bank-progress-history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/formal-multi-57912e93f4e744db833d7b6db2ecfb6a/scheduler-progress/scheduler_2024-01-02_2026-06-30.progress.jsonl",
+      "record": {
+        "code": "002475",
+        "consumer": "",
+        "date": "2024-01-04",
+        "details": {
+          "consumer_statuses": {
+            "formal_panel_win0930_0935": "done"
+          }
+        },
+        "elapsed_seconds": 1.5679669380187988,
+        "event_type": "stock_task_complete",
+        "exception_message": "",
+        "exception_type": "",
+        "input_rows": 13424,
+        "pid": 1983426,
+        "schema_version": "worker-progress-event-v1",
+        "status": "done",
+        "timestamp": "2026-09-12T12:15:29.915615Z"
+      }
+    },
+    {
+      "path": "/tmp/sirui-raw-bank-progress-history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/formal-multi-57912e93f4e744db833d7b6db2ecfb6a/scheduler-progress/scheduler_2024-01-02_2026-06-30.progress.jsonl",
+      "record": {
+        "code": "300045",
+        "consumer": "",
+        "date": "2024-01-04",
+        "details": {},
+        "elapsed_seconds": 0.0,
+        "event_type": "stock_task_start",
+        "exception_message": "",
+        "exception_type": "",
+        "input_rows": 12682,
+        "pid": 1983426,
+        "schema_version": "worker-progress-event-v1",
+        "status": "running",
+        "timestamp": "2026-09-12T12:15:29.919419Z"
+      }
+    },
+    {
+      "path": "/tmp/sirui-raw-bank-progress-history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/formal-multi-57912e93f4e744db833d7b6db2ecfb6a/scheduler-progress/scheduler_2024-01-02_2026-06-30.progress.jsonl",
+      "record": {
+        "code": "300045",
+        "consumer": "formal_panel_win0930_0935",
+        "date": "2024-01-04",
+        "details": {},
+        "elapsed_seconds": 0.0,
+        "event_type": "consumer_start",
+        "exception_message": "",
+        "exception_type": "",
+        "input_rows": 12682,
+        "pid": 1983426,
+        "schema_version": "worker-progress-event-v1",
+        "status": "running",
+        "timestamp": "2026-09-12T12:15:29.919639Z"
+      }
+    }
+  ],
+  "active_process_count": 20,
+  "cgroup": {
+    "memory.current": "24644694016",
+    "memory.peak": "31393697792",
+    "memory.max": "107374182400",
+    "memory.swap.current": "0",
+    "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\nsock_throttled 0",
+    "cpu.stat": "usage_usec 5970710836\nuser_usec 5737821454\nsystem_usec 232889382\nnice_usec 0\ncore_sched.force_idle_usec 0"
+  },
+  "business_log_tail": "d=0.636 scorer=0.520 aggregation=0.295\n[formal][stock-day-factor] date=2024-01-04 code=000536 status=complete seconds=1.539 shared=0.601 scorer=0.484 aggregation=0.297\n[formal][stock-day-factor] date=2024-01-04 code=000546 status=complete seconds=1.559 shared=0.596 scorer=0.510 aggregation=0.295\n[formal][stock-day-factor] date=2024-01-04 code=000678 status=complete seconds=1.549 shared=0.599 scorer=0.529 aggregation=0.270\n[formal][stock-day-factor] date=2024-01-04 code=002624 status=complete seconds=1.638 shared=0.641 scorer=0.562 aggregation=0.288\n[formal][stock-day-factor] date=2024-01-04 code=000656 status=complete seconds=1.400 shared=0.555 scorer=0.445 aggregation=0.262\n[formal][stock-day-factor] date=2024-01-04 code=300199 status=complete seconds=1.612 shared=0.636 scorer=0.493 aggregation=0.269\n[formal][stock-day-factor] date=2024-01-04 code=300624 status=complete seconds=1.748 shared=0.696 scorer=0.601 aggregation=0.288\n[formal][stock-day-factor] date=2024-01-04 code=002475 status=complete seconds=1.562 shared=0.617 scorer=0.540 aggregation=0.256\n[formal][stock-day-factor] date=2024-01-04 code=300437 status=complete seconds=1.721 shared=0.656 scorer=0.573 aggregation=0.305\n"
+}

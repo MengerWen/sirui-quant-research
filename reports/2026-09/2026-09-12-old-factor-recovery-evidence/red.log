@@ -1,0 +1,69 @@
+{"console_isolated": true, "console_pids": [52348], "pid": 52348, "console_signal_audit": true}
+FFFFFFFF                                                                 [100%]
+================================== FAILURES ===================================
+_ test_2024_delisting_daily_prices_bind_official_exemptions[2024-03-26-002089] _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_quote_tick_daily_validation.py:846: in test_2024_delisting_daily_prices_bind_official_exemptions
+    assert result.require_passed().status == "passed"
+           ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_quote_tick_daily_validation.py:154: in require_passed
+    raise QuoteTickContractError(
+E   algobench.formal_price_units.QuoteTickContractError: daily_quote_tick_validation_failed: exemption_unresolved
+_ test_2024_delisting_daily_prices_bind_official_exemptions[2024-06-06-000996] _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_quote_tick_daily_validation.py:846: in test_2024_delisting_daily_prices_bind_official_exemptions
+    assert result.require_passed().status == "passed"
+           ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_quote_tick_daily_validation.py:154: in require_passed
+    raise QuoteTickContractError(
+E   algobench.formal_price_units.QuoteTickContractError: daily_quote_tick_validation_failed: exemption_unresolved
+_ test_2024_delisting_daily_prices_bind_official_exemptions[2024-06-06-002087] _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_quote_tick_daily_validation.py:846: in test_2024_delisting_daily_prices_bind_official_exemptions
+    assert result.require_passed().status == "passed"
+           ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_quote_tick_daily_validation.py:154: in require_passed
+    raise QuoteTickContractError(
+E   algobench.formal_price_units.QuoteTickContractError: daily_quote_tick_validation_failed: exemption_unresolved
+_ test_2024_delisting_daily_prices_bind_official_exemptions[2024-06-14-002433] _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_quote_tick_daily_validation.py:846: in test_2024_delisting_daily_prices_bind_official_exemptions
+    assert result.require_passed().status == "passed"
+           ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_quote_tick_daily_validation.py:154: in require_passed
+    raise QuoteTickContractError(
+E   algobench.formal_price_units.QuoteTickContractError: daily_quote_tick_validation_failed: exemption_unresolved
+_ test_2024_delisting_daily_prices_bind_official_exemptions[2024-06-27-300282] _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_quote_tick_daily_validation.py:846: in test_2024_delisting_daily_prices_bind_official_exemptions
+    assert result.require_passed().status == "passed"
+           ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_quote_tick_daily_validation.py:154: in require_passed
+    raise QuoteTickContractError(
+E   algobench.formal_price_units.QuoteTickContractError: daily_quote_tick_validation_failed: exemption_unresolved
+_ test_2024_delisting_daily_prices_bind_official_exemptions[2024-07-01-300742] _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_quote_tick_daily_validation.py:846: in test_2024_delisting_daily_prices_bind_official_exemptions
+    assert result.require_passed().status == "passed"
+           ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_quote_tick_daily_validation.py:154: in require_passed
+    raise QuoteTickContractError(
+E   algobench.formal_price_units.QuoteTickContractError: daily_quote_tick_validation_failed: exemption_unresolved
+_ test_2024_delisting_daily_prices_bind_official_exemptions[2024-07-08-300799] _
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_quote_tick_daily_validation.py:846: in test_2024_delisting_daily_prices_bind_official_exemptions
+    assert result.require_passed().status == "passed"
+           ^^^^^^^^^^^^^^^^^^^^^^^
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\formal_quote_tick_daily_validation.py:154: in require_passed
+    raise QuoteTickContractError(
+E   algobench.formal_price_units.QuoteTickContractError: daily_quote_tick_validation_failed: exemption_unresolved
+____________ test_daily_quote_tick_failure_identifies_target_date _____________
+D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\tests\test_formal_quote_tick_daily_validation.py:859: in test_daily_quote_tick_failure_identifies_target_date
+    with pytest.raises(QuoteTickContractError, match="2026-03-25.*exemption_unresolved"):
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: Regex pattern did not match.
+E     Expected regex: '2026-03-25.*exemption_unresolved'
+E     Actual message: 'daily_quote_tick_validation_failed: exemption_unresolved'
+=========================== short test summary info ===========================
+FAILED 因子\algobench\tests\test_formal_quote_tick_daily_validation.py::test_2024_delisting_daily_prices_bind_official_exemptions[2024-03-26-002089]
+FAILED 因子\algobench\tests\test_formal_quote_tick_daily_validation.py::test_2024_delisting_daily_prices_bind_official_exemptions[2024-06-06-000996]
+FAILED 因子\algobench\tests\test_formal_quote_tick_daily_validation.py::test_2024_delisting_daily_prices_bind_official_exemptions[2024-06-06-002087]
+FAILED 因子\algobench\tests\test_formal_quote_tick_daily_validation.py::test_2024_delisting_daily_prices_bind_official_exemptions[2024-06-14-002433]
+FAILED 因子\algobench\tests\test_formal_quote_tick_daily_validation.py::test_2024_delisting_daily_prices_bind_official_exemptions[2024-06-27-300282]
+FAILED 因子\algobench\tests\test_formal_quote_tick_daily_validation.py::test_2024_delisting_daily_prices_bind_official_exemptions[2024-07-01-300742]
+FAILED 因子\algobench\tests\test_formal_quote_tick_daily_validation.py::test_2024_delisting_daily_prices_bind_official_exemptions[2024-07-08-300799]
+FAILED 因子\algobench\tests\test_formal_quote_tick_daily_validation.py::test_daily_quote_tick_failure_identifies_target_date
+8 failed, 20 deselected in 4.78s

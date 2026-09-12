@@ -1,0 +1,65 @@
+[
+  {
+    "date": "2024-06-06",
+    "code": "000996",
+    "status": "failed",
+    "failures": [
+      "exemption_unresolved"
+    ],
+    "unresolved": 1
+  },
+  {
+    "date": "2024-06-06",
+    "code": "002087",
+    "status": "failed",
+    "failures": [
+      "exemption_unresolved"
+    ],
+    "unresolved": 1
+  },
+  {
+    "date": "2024-03-26",
+    "code": "002089",
+    "status": "failed",
+    "failures": [
+      "exemption_unresolved"
+    ],
+    "unresolved": 1
+  },
+  {
+    "date": "2024-06-14",
+    "code": "002433",
+    "status": "failed",
+    "failures": [
+      "exemption_unresolved"
+    ],
+    "unresolved": 1
+  },
+  {
+    "date": "2024-06-27",
+    "code": "300282",
+    "status": "failed",
+    "failures": [
+      "exemption_unresolved"
+    ],
+    "unresolved": 1
+  },
+  {
+    "date": "2024-07-01",
+    "code": "300742",
+    "status": "failed",
+    "failures": [
+      "exemption_unresolved"
+    ],
+    "unresolved": 1
+  },
+  {
+    "date": "2024-07-08",
+    "code": "300799",
+    "status": "failed",
+    "failures": [
+      "exemption_unresolved"
+    ],
+    "unresolved": 1
+  }
+]
