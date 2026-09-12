@@ -1,0 +1,32 @@
+{
+  "schema": "f40-complete-matching-input-v1",
+  "parameters": {
+    "theta_wall_seconds": 1.9476383052001007,
+    "theta_events": 24785.500802472394,
+    "theta_qty": 0.1069152039165119,
+    "theta_price_ticks": 5.7707801635558535,
+    "p": 1.0,
+    "f40_episode_wall_seconds": 40.92,
+    "f40_episode_event_gap": 350734,
+    "f40_search_wall_seconds": 22.42,
+    "f40_search_event_gap": 230672,
+    "f40_price_upper_ticks": 936,
+    "lambda40": 0.034539461103939885
+  },
+  "raw_units_per_tick": 100,
+  "files": {
+    "episodes": {
+      "file": "episodes.arrow",
+      "sha256": "78257ea92f6a1a45262342329c6a4ed3f8d57cbfa590665621a5424ce76a4f19",
+      "bytes": 7054666,
+      "rows": 133041
+    },
+    "orders": {
+      "file": "orders.arrow",
+      "sha256": "5821f0ce32d131a201e5fd876d2dba0a374be7dc972734a3e79e86d2afebdaa8",
+      "bytes": 21457154,
+      "rows": 429059
+    }
+  },
+  "scope": "complete single-stock F40 matching input; diagnostic only"
+}

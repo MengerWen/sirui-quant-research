@@ -1,0 +1,8 @@
+{
+  "pid": 1761275,
+  "started_unix": 1789209229.9097989,
+  "started_utc": "2026-09-12T10:33:49.909804+00:00",
+  "log": "/home/wenjie/.cache/sirui-f40/production-preparation-20260912/production-detached.log",
+  "detached_session": true,
+  "business_revision": "c67c5524523d54b89fb6fadfca1af92a786d4013"
+}

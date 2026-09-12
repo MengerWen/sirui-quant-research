@@ -1,0 +1,31 @@
+{
+  "passed": true,
+  "resource_flags_identical": true,
+  "changed_arguments": {
+    "--scratch-root": {
+      "benchmark": "/home/wenjie/hdd-store/scratch/sirui/old-factor-bank/full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "history": "/home/wenjie/hdd-store/scratch/sirui/old-factor-bank/history-c67c5524-20240102-20260630-e8c16q24p1-m80k20-pub16-r01"
+    },
+    "--local-spool-root": {
+      "benchmark": "/tmp/sirui-raw-bank-full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "history": "/tmp/sirui-raw-bank-history-c67c5524-20240102-20260630-e8c16q24p1-m80k20-pub16-r01"
+    },
+    "--date": {
+      "benchmark": "2026-04-22",
+      "history": null
+    },
+    "--local-temp-root": {
+      "benchmark": "/home/wenjie/.cache/sirui-f40/full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "history": "/home/wenjie/.cache/sirui-f40/history-c67c5524-20240102-20260630-e8c16q24p1-m80k20-pub16-r01"
+    },
+    "--output-root": {
+      "benchmark": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "history": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-c67c5524-20240102-20260630-e8c16q24p1-m80k20-pub16-r01"
+    },
+    "--config": {
+      "benchmark": "/home/wenjie/src/sirui-quant-research/\u56e0\u5b50/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml",
+      "history": "/home/wenjie/src/sirui-raw-bank-production-c67c5524/\u56e0\u5b50/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml"
+    }
+  },
+  "production_revision": "c67c5524523d54b89fb6fadfca1af92a786d4013"
+}

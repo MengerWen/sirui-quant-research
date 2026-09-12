@@ -1,0 +1,17 @@
+{
+  "passed": true,
+  "deleted_objects": 5581,
+  "deleted_object_bytes": 64421140051,
+  "deleted_local_files": 6630,
+  "deleted_local_bytes": 403295690,
+  "retained_objects_verified": 8386,
+  "retired_runs": 74,
+  "retained_complete_runs": [
+    "full-c67c5524-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+    "full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01"
+  ],
+  "final_verification_seconds": 150.7818305734545,
+  "evidence_root": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/cleanup-production-20260912-r01",
+  "finalization_issues_no_delete": true,
+  "quota_after": "Disk quotas for user wenjie (uid 1005): \n     Filesystem   space   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2   8826M   9766M   9766M            135k       0       0        \n /dev/nvme0n1p1      0K      0K      0K               0       0       0        \n"
+}
