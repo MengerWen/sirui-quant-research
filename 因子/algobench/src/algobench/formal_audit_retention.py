@@ -95,6 +95,22 @@ def _owned(root, relative):
     return path
 
 
+def _release_details(root, receipt):
+    for component in receipt["components"]:
+        path = _owned(root, component["relative_path"])
+        if not str(Path(component["relative_path"])).replace("\\", "/").startswith("generations/"):
+            raise ValueError("retirement requires a generation-owned component")
+        if path.exists():
+            if path.stat().st_size != component["byte_size"]:
+                raise ValueError("audit component size changed before release")
+            path.unlink()
+    original_path = root / "manifest.json"
+    if original_path.exists():
+        if file_identity(original_path) != receipt["original_manifest"]:
+            raise ValueError("audit manifest changed before release")
+        original_path.unlink()
+
+
 def verified_retention(root):
     root = Path(root)
     receipt = json.loads((root / "retention.json").read_text(encoding="utf-8"))
@@ -128,6 +144,7 @@ def retire_day(output_root, manifest, *, outbox_root, object_publication=None, b
     else:
         outbox.mkdir(parents=True, exist_ok=True)
         prepared = outbox / "retention.json"
+        local_commit = outbox / "local_commit.json"
         if prepared.exists():
             receipt = json.loads(prepared.read_text(encoding="utf-8"))
             if receipt["root"] != str(root.resolve()) or receipt["telemetry_content_sha256"] != manifest_digest(manifest):
@@ -137,6 +154,10 @@ def retire_day(output_root, manifest, *, outbox_root, object_publication=None, b
                     raise ValueError("prepared retention file changed")
             for component in receipt["components"]:
                 path = _owned(root, component["relative_path"])
+                if not path.exists() and local_commit.exists():
+                    if json.loads(local_commit.read_text())["receipt_sha256"] != file_identity(prepared)["file_sha256"]:
+                        raise ValueError("local retention commit differs from prepared receipt")
+                    continue
                 if file_identity(path)["file_sha256"] != component["sha256"]:
                     raise ValueError("prepared audit component changed before publication")
         else:
@@ -188,35 +209,37 @@ def retire_day(output_root, manifest, *, outbox_root, object_publication=None, b
                     os.fsync(descriptor)
                 finally:
                     os.close(descriptor)
-        # 满桶时仅先移除已经在持久化 outbox 中完整封存的清单；明细仍保留。
-        original_path = root / "manifest.json"
-        if bootstrap and original_path.exists():
-            if file_identity(original_path) != receipt["original_manifest"]:
-                raise ValueError("bootstrap manifest changed")
-            original_path.unlink()
-        for name, sha in receipt["retained_files"].items():
-            publish_file(outbox / name, root / name, expected_sha256=sha, object_publication=object_publication)
-        # 收据曾被 exists 探测；通过挂载写入以更新 S3FS 的负缓存。
-        receipt_sha = publish_file(prepared, receipt_path)
-        if object_publication is not None and object_publication.readback_sha256(receipt_path) != receipt_sha:
-            raise ValueError("retention receipt object readback differs")
+        # 满桶恢复以持久化本地收据为提交点；远端回读成功前保留整个恢复包。
+        if bootstrap:
+            _save(local_commit, json.dumps(dict(receipt_sha256=file_identity(prepared)["file_sha256"])).encode())
+            if os.name == "posix":
+                descriptor = os.open(outbox, os.O_RDONLY | os.O_DIRECTORY)
+                try:
+                    os.fsync(descriptor)
+                finally:
+                    os.close(descriptor)
+            _release_details(root, receipt)
+        try:
+            for name, sha in receipt["retained_files"].items():
+                publish_file(outbox / name, root / name, expected_sha256=sha, object_publication=object_publication)
+            # 收据曾被 exists 探测；通过挂载写入以更新 S3FS 的负缓存。
+            _save(receipt_path, prepared.read_bytes())
+            receipt_sha = file_identity(prepared)["file_sha256"]
+            if file_identity(receipt_path)["file_sha256"] != receipt_sha:
+                raise ValueError("retention receipt file readback differs")
+            if object_publication is not None and object_publication.readback_sha256(receipt_path) != receipt_sha:
+                raise ValueError("retention receipt object readback differs")
+        except (OSError, RuntimeError):
+            if not bootstrap:
+                raise
+            return {**receipt, "publication_pending": True, "local_outbox": str(outbox)}
         receipt = verified_retention(root)
     # 收据发布完成后可重复删除，崩溃恢复不会再次要求已经释放的明细。
-    for component in receipt["components"]:
-        path = _owned(root, component["relative_path"])
-        if not str(Path(component["relative_path"])).replace("\\", "/").startswith("generations/"):
-            raise ValueError("retirement requires a generation-owned component")
-        if path.exists():
-            if path.stat().st_size != component["byte_size"]:
-                raise ValueError("audit component size changed before release")
-            path.unlink()
-    original_path = root / "manifest.json"
-    if original_path.exists():
-        if file_identity(original_path) != receipt["original_manifest"]:
-            raise ValueError("audit manifest changed before release")
-        original_path.unlink()
+    _release_details(root, receipt)
     _save(root / "release.json", json.dumps(dict(schema_version=SCHEMA,
         retention=file_identity(receipt_path), completed_unix=time.time()), separators=(",", ":")).encode())
     if outbox.exists():
+        if not outbox.resolve().is_relative_to(Path(outbox_root).resolve()) or outbox.is_symlink():
+            raise ValueError("retention outbox cleanup escapes its local root")
         shutil.rmtree(outbox)
     return receipt

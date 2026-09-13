@@ -43,13 +43,13 @@ def storage_probe(business, control, *, runner=subprocess.run):
     record = {"checked_unix": time.time(), "target": key, "status": "checking"}
     written = False
     try:
-        result = runner(["mc", "--json", "pipe", key], input=payload,
+        result = runner(["mc", "--quiet", "--json", "pipe", key], input=payload,
                         capture_output=True, timeout=45)
         if result.returncode:
             codes = []
             for line in (result.stdout + result.stderr).decode(errors="replace").splitlines():
                 try:
-                    error = json.loads(line).get("error", {})
+                    error = json.loads(line[line.index("{"):]).get("error", {})
                     code = error.get("cause", {}).get("error", {}).get("Code")
                     if code:
                         codes.append(code)
@@ -187,6 +187,7 @@ def run(args):
                 "--object-publication-prefix", option(business, "--object-publication-prefix"),
                 "--object-publication-mount", option(business, "--object-publication-mount"),
                 "--bootstrap", "--limit", str(args.bootstrap_days)]
+            bootstrap_guard[bootstrap_guard.index("--watchdog-path") + 1] = str(control / "retention.log")
             write_json(control / "retention_launch_plan.json", bootstrap_guard)
             execute_stage(bootstrap_guard, stage="retention", repo=repo, env=env, control=control, status=status)
         storage_probe(business, control)

@@ -85,15 +85,29 @@ def test_full_bucket_recovery_uses_durable_prepared_receipt(day, monkeypatch):
     def full(*args, **kwargs):
         raise OSError("bucket quota exceeded")
     monkeypatch.setattr(module, "publish_file", full)
-    with pytest.raises(OSError, match="quota"):
-        retire_day(output, manifest, outbox_root=base/"outbox", bootstrap=True)
+    receipt = retire_day(output, manifest, outbox_root=base/"outbox", bootstrap=True)
+    assert receipt["publication_pending"]
     assert not (root/"manifest.json").exists()
-    assert len(list(root.rglob("bucket=*.parquet"))) == 4
+    assert not list(root.rglob("bucket=*.parquet"))
     assert len(list((base/"outbox").rglob("retention.json"))) == 1
+    assert len(list((base/"outbox").rglob("local_commit.json"))) == 1
+    assert pd.read_parquet(Path(receipt["local_outbox"])/"distribution_counts.parquet")["count"].sum() > 0
     monkeypatch.setattr(module, "publish_file", publish)
     retire_day(output, manifest, outbox_root=base/"outbox")
     assert verified_retention(root)["full_order_validation"]
     assert not list(root.rglob("bucket=*.parquet"))
+
+
+def test_publication_failure_preserves_details_before_remote_receipt(day, monkeypatch):
+    base, output, manifest = day
+    root = formal_day_bucket_root(output, manifest["date"], window_token=manifest["factor_window_token"])
+    import algobench.formal_audit_retention as module
+    def full(*args, **kwargs):
+        raise OSError("bucket quota exceeded")
+    monkeypatch.setattr(module, "publish_file", full)
+    with pytest.raises(OSError, match="quota"):
+        retire_day(output, manifest, outbox_root=base/"outbox")
+    assert (root/"manifest.json").exists() and len(list(root.rglob("bucket=*.parquet"))) == 4
 
 
 def test_interrupted_release_resumes_from_published_certificate(day, monkeypatch):

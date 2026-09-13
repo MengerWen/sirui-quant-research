@@ -24,7 +24,7 @@ def run(args):
         raise ValueError("审计恢复包必须保存在持久化本地文件系统")
     identity = json.loads((args.run_root/"run_identity.json").read_text())
     publication = ObjectPublication(str(args.object_publication_mount), args.object_publication_prefix)
-    count, released = 0, 0
+    count, released, pending = 0, 0, []
     for day in identity["dates"]:
         path = formal_panel_telemetry_path(args.run_root, day, window_token="win_0930_0935").with_suffix(".json.gz")
         if not path.exists():
@@ -38,13 +38,32 @@ def run(args):
         if manifest["date"] != day or manifest.get("pending_calibration_count", 0):
             raise ValueError("日清单身份或参数状态不合格")
         receipt = retire_day(args.run_root, manifest, outbox_root=args.outbox_root,
-            object_publication=publication, bootstrap=args.bootstrap and count == 0)
+            object_publication=publication, bootstrap=args.bootstrap)
+        if receipt.get("publication_pending"):
+            pending.append(path)
         count += 1
         released += sum(row["byte_size"] for row in receipt["components"])
         print(json.dumps(dict(event="historical_audit_released", date=day, completed_days=count,
-              released_bytes=released, wall_seconds=time.perf_counter()-started)), flush=True)
+              released_bytes=released, publication_pending=bool(receipt.get("publication_pending")),
+              wall_seconds=time.perf_counter()-started)), flush=True)
         if args.limit and count >= args.limit:
             break
+    deadline = time.monotonic() + 1800
+    while pending:
+        still_pending = []
+        for path in pending:
+            with gzip.open(path, "rt", encoding="utf-8") as stream:
+                manifest = json.load(stream)
+            receipt = retire_day(args.run_root, manifest, outbox_root=args.outbox_root,
+                object_publication=publication, bootstrap=True)
+            if receipt.get("publication_pending"):
+                still_pending.append(path)
+        pending = still_pending
+        print(json.dumps(dict(event="retention_publication", pending_days=len(pending))), flush=True)
+        if pending:
+            if time.monotonic() >= deadline:
+                raise RuntimeError("恢复包已保存在本地，但对象存储仍拒绝发布")
+            time.sleep(30)
     return 0
 
 
