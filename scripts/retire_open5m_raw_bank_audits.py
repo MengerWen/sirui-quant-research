@@ -32,13 +32,15 @@ def run(args):
         root = formal_day_bucket_root(args.run_root, day, window_token="win_0930_0935")
         if (root/"release.json").exists():
             continue
+        if sum(p.stat().st_size for p in args.outbox_root.glob("*/*") if p.is_file()) > 256 * 1024**2:
+            raise RuntimeError("持久化恢复包达到 256 MiB 上限；已验证结果和收据均保留")
         started = time.perf_counter()
         with gzip.open(path, "rt", encoding="utf-8") as stream:
             manifest = json.load(stream)
         if manifest["date"] != day or manifest.get("pending_calibration_count", 0):
             raise ValueError("日清单身份或参数状态不合格")
         receipt = retire_day(args.run_root, manifest, outbox_root=args.outbox_root,
-            object_publication=publication, bootstrap=args.bootstrap)
+            object_publication=publication, bootstrap=args.bootstrap, workers=args.workers)
         if receipt.get("publication_pending"):
             pending.append(path)
         count += 1
@@ -46,7 +48,7 @@ def run(args):
         print(json.dumps(dict(event="historical_audit_released", date=day, completed_days=count,
               released_bytes=released, publication_pending=bool(receipt.get("publication_pending")),
               wall_seconds=time.perf_counter()-started)), flush=True)
-        if args.limit and count >= args.limit:
+        if args.limit and count >= args.limit and not receipt.get("publication_pending"):
             break
     deadline = time.monotonic() + 1800
     while pending:
@@ -75,4 +77,5 @@ if __name__ == "__main__":
     parser.add_argument("--object-publication-mount", type=Path, required=True)
     parser.add_argument("--bootstrap", action="store_true")
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--workers", type=int, choices=range(1, 5), default=4)
     raise SystemExit(run(parser.parse_args()))

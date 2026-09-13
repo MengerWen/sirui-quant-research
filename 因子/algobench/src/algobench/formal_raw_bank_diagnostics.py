@@ -5,15 +5,11 @@ import numpy as np
 import pandas as pd
 
 
-def verify_published_order_audits(output_root, manifest, *, distribution_sink=None, require_details=False):
+def verify_published_order_audits(output_root, manifest, *, distribution_sink=None, require_details=False,
+                                  workers=1, consensus_groups=(), distribution_counts_sink=None):
     """Read each committed bucket once and verify every stock's audit evidence."""
-    import pyarrow.parquet as pq
     from .formal_artifact_commit import resolve_artifact_components
     from .formal_day_buckets import formal_day_bucket_root, DAY_BUCKET_SCHEMA_VERSION
-    from .formal_raw_consensus_audit import verify_order_audit
-    from .formal_f63_scale_audit import verify_scale_audit
-    from .formal_response_audit import verify_response_winners
-    from .formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
     from .formal_raw_bank_startup import file_identity
 
     root = formal_day_bucket_root(output_root, manifest["date"], window_token=manifest["factor_window_token"])
@@ -30,6 +26,21 @@ def verify_published_order_audits(output_root, manifest, *, distribution_sink=No
     published_hashes = bucket_manifest["metadata"].get("component_file_sha256")
     if published_hashes is not None and set(published_hashes) != set(components):
         raise ValueError("published bucket hash inventory differs from components")
+    if workers > 1:
+        totals = _parallel_order_audits(manifest, entries, components, published_hashes,
+            workers=workers, distribution_sink=distribution_counts_sink, consensus_groups=consensus_groups)
+    else:
+        totals = _verify_audit_components(manifest, entries, components, published_hashes, distribution_sink)
+    return dict(date=manifest["date"], row_counts=totals, manifest=file_identity(root / "manifest.json"))
+
+
+def _verify_audit_components(manifest, entries, components, published_hashes, distribution_sink):
+    import pyarrow.parquet as pq
+    from .formal_raw_consensus_audit import verify_order_audit
+    from .formal_f63_scale_audit import verify_scale_audit
+    from .formal_response_audit import verify_response_winners
+    from .formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
+    from .formal_raw_bank_startup import file_identity
     stocks = {row["code"]: row for row in manifest["stock_proxy_bank_telemetry"]}
     totals = {}
     for kind in RAW_BANK_AUDIT_SCHEMAS:
@@ -75,7 +86,65 @@ def verify_published_order_audits(output_root, manifest, *, distribution_sink=No
                 if expected:
                     raise ValueError("an available stock has an empty required order audit")
         totals[kind] = total
-    return dict(date=manifest["date"], row_counts=totals, manifest=file_identity(root / "manifest.json"))
+    return totals
+
+
+def _verify_audit_bucket(job):
+    manifest, entries, components, hashes, groups, collect = job
+    from .formal_mechanism_distributions import METRICS, reduce_order_distribution, combine_distribution_counts
+    distribution = None
+    def sink(kind, frame):
+        nonlocal distribution
+        if kind in METRICS:
+            distribution = combine_distribution_counts(distribution, reduce_order_distribution(kind, frame, groups))
+    totals = _verify_audit_components(manifest, entries, components, hashes, sink if collect else None)
+    return totals, distribution
+
+
+def _parallel_order_audits(manifest, entries, components, hashes, *, workers, distribution_sink, consensus_groups):
+    from concurrent.futures import ProcessPoolExecutor, wait, FIRST_COMPLETED
+    import multiprocessing as mp
+    import sys
+    from .formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
+    fields = ("code", "mechanism_audit", "f40_matching", "f63_scale_comparison", "response_template_winners")
+    stocks = {row["code"]:{key:row[key] for key in fields} for row in manifest["stock_proxy_bank_telemetry"]}
+    buckets = sorted({int(name.rsplit("__", 1)[1]) for name in components}
+                     | {int(value["bucket"]) for rows in entries.values() for value in rows.values()})
+    weights = dict.fromkeys(buckets, 0)
+    for name, path in components.items():
+        weights[int(name.rsplit("__", 1)[1])] += path.stat().st_size
+    buckets.sort(key=lambda bucket: (-weights[bucket], bucket))
+    def jobs():
+        for bucket in buckets:
+            selected = {kind:{code:dict(row_count=value["row_count"]) for code,value in rows.items()
+                              if int(value["bucket"]) == bucket} for kind,rows in entries.items()}
+            codes = set().union(*(set(rows) for rows in selected.values()))
+            subset = dict(date=manifest["date"], stock_proxy_bank_telemetry=[stocks[code] for code in sorted(codes) if code in stocks])
+            paths = {name:path for name,path in components.items() if int(name.rsplit("__",1)[1]) == bucket}
+            yield subset, selected, paths, ({name:hashes[name] for name in paths} if hashes is not None else None), consensus_groups, distribution_sink is not None
+    source = iter(jobs())
+    totals = dict.fromkeys(RAW_BANK_AUDIT_SCHEMAS, 0)
+    context = mp.get_context("forkserver" if sys.platform == "linux" else "spawn")
+    with ProcessPoolExecutor(max_workers=workers, mp_context=context) as pool:
+        pending = set()
+        for _ in range(workers):
+            job = next(source, None)
+            if job is not None:
+                pending.add(pool.submit(_verify_audit_bucket, job))
+        while pending:
+            done, pending = wait(pending, return_when=FIRST_COMPLETED)
+            for future in done:
+                counts, distribution = future.result()
+                for kind, count in counts.items():
+                    totals[kind] += count
+                if distribution_sink is not None and distribution is not None:
+                    distribution_sink(distribution)
+                job = next(source, None)
+                if job is not None:
+                    pending.add(pool.submit(_verify_audit_bucket, job))
+    if totals != {kind:sum(int(row["row_count"]) for row in entries[kind].values()) for kind in totals}:
+        raise ValueError("parallel order audit row coverage differs from committed entries")
+    return totals
 
 
 def condition_groups(values):

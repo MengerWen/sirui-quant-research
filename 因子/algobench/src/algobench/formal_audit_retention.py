@@ -54,7 +54,7 @@ class DailyAuditRetention:
                 self.pending.append(path)
 
     def __call__(self, manifest):
-        receipt = retire_day(self.root, manifest, outbox_root=self.outbox, object_publication=self.publication)
+        receipt = retire_day(self.root, manifest, outbox_root=self.outbox, object_publication=self.publication, workers=4)
         print(json.dumps(dict(event="daily_audit_released", date=manifest["date"],
               released_bytes=sum(row["byte_size"] for row in receipt["components"])), ensure_ascii=False), flush=True)
         if self.pending:
@@ -64,7 +64,7 @@ class DailyAuditRetention:
         path = self.pending[0]
         with gzip.open(path, "rt", encoding="utf-8") as stream:
             previous = json.load(stream)
-        receipt = retire_day(self.root, previous, outbox_root=self.outbox, object_publication=self.publication)
+        receipt = retire_day(self.root, previous, outbox_root=self.outbox, object_publication=self.publication, workers=4)
         self.pending.pop(0)
         print(json.dumps(dict(event="historical_audit_released", date=previous["date"],
               released_bytes=sum(row["byte_size"] for row in receipt["components"])), ensure_ascii=False), flush=True)
@@ -122,7 +122,7 @@ def verified_retention(root):
     return receipt
 
 
-def retire_day(output_root, manifest, *, outbox_root, object_publication=None, bootstrap=False):
+def retire_day(output_root, manifest, *, outbox_root, object_publication=None, bootstrap=False, workers=1):
     from .formal_artifact_commit import resolve_artifact_components
     from .formal_day_buckets import formal_day_bucket_root, DAY_BUCKET_SCHEMA_VERSION
     from .formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
@@ -181,8 +181,12 @@ def retire_day(output_root, manifest, *, outbox_root, object_publication=None, b
                 nonlocal total
                 if kind in METRICS:
                     total = combine_distribution_counts(total, reduce_order_distribution(kind, frame, groups))
+            def collect_counts(counts):
+                nonlocal total
+                total = combine_distribution_counts(total, counts)
             checked = verify_published_order_audits(output_root, manifest,
-                distribution_sink=collect, require_details=True)
+                distribution_sink=collect, distribution_counts_sink=collect_counts,
+                workers=workers, consensus_groups=groups, require_details=True)
             total.reset_index().to_parquet(outbox / "distribution_counts.parquet", index=False)
             with (outbox / "distribution_counts.parquet").open("rb+") as stream:
                 os.fsync(stream.fileno())
@@ -193,6 +197,7 @@ def retire_day(output_root, manifest, *, outbox_root, object_publication=None, b
                 factor_window_token=manifest["factor_window_token"], bucket_count=bucket["metadata"]["bucket_count"],
                 expected_codes=codes, kinds=sorted(entries), row_counts=checked["row_counts"],
                 full_order_validation=True, verified_unix=time.time(),
+                verification_workers=workers,
                 telemetry_content_sha256=manifest_digest(manifest), original_manifest=checked["manifest"],
                 factor_panel=panel_identity,
                 verifier=file_identity(Path(__file__).with_name("formal_raw_bank_diagnostics.py")),

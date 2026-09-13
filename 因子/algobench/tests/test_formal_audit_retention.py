@@ -142,3 +142,24 @@ def test_storage_resume_preserves_parameters_and_rejects_formula_changes(tmp_pat
     monkeypatch.setattr(subprocess, "check_output", lambda *a, **k: "因子/algobench/src/algobench/formal_engine.py\n")
     with pytest.raises(ValueError, match="calculation source change"):
         validate_storage_resume(tmp_path, original, active)
+
+
+def test_parallel_bucket_checks_preserve_every_row_and_distribution(day):
+    base, output, manifest = day
+    expected, actual = [], []
+    def collect(kind, frame):
+        if kind in METRICS:
+            expected.append(reduce_order_distribution(kind, frame, ["all"]))
+    serial = verify_published_order_audits(output, manifest, distribution_sink=collect)
+    parallel = verify_published_order_audits(output, manifest, workers=2,
+        consensus_groups=["all"], distribution_counts_sink=actual.append)
+    assert parallel == serial
+    def combined(tables):
+        result = None
+        for table in tables:
+            result = combine_distribution_counts(result, table)
+        return result.sort_index()
+    pd.testing.assert_frame_equal(combined(expected), combined(actual))
+    manifest["stock_proxy_bank_telemetry"][0]["f40_matching"][0]["matched_edge_count"] += 1
+    with pytest.raises(ValueError, match="one-to-one"):
+        verify_published_order_audits(output, manifest, workers=2)

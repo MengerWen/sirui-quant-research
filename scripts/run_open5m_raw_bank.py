@@ -201,6 +201,8 @@ def run(args):
             "release_worker_memory": getattr(args, "release_worker_memory", False),
             "worker_reclaim_threshold_mib": getattr(args, "worker_reclaim_threshold_mib", 0)},
         "f40_reuse_roots": [str(p.resolve()) for p in args.f40_reuse_root],
+        "audit_retention": {"policy": "verified_daily" if getattr(args, "audit_retention_outbox", None) else "full_details",
+                            "verification_workers": 4 if getattr(args, "audit_retention_outbox", None) else 1},
         "f40_matching_cache": str((args.output_root / "f40_matches").resolve())}
     args.output_root.mkdir(parents=True, exist_ok=True)
     atomic_write_json(args.output_root / "progress.json", {"phase": "raw_bank_start", "dates": dates})
