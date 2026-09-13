@@ -1,0 +1,217 @@
+#!/usr/bin/env python3
+"""保留原计算身份，以每日审计释放及独立本地日志恢复全期计算。"""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+import uuid
+
+
+class StorageUnavailable(RuntimeError):
+    pass
+
+
+def write_json(path, value):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    with temporary.open("w", encoding="utf-8") as stream:
+        stream.write(json.dumps(value, ensure_ascii=False, indent=2) + "\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    temporary.replace(path)
+
+
+def option(argv, name):
+    if argv.count(name) != 1:
+        raise ValueError(f"启动参数必须唯一：{name}")
+    return argv[argv.index(name) + 1]
+
+
+def storage_probe(business, control, *, runner=subprocess.run):
+    mount = Path(option(business, "--object-publication-mount")).resolve()
+    output = Path(option(business, "--output-root")).resolve()
+    prefix = option(business, "--object-publication-prefix").rstrip("/")
+    key = prefix + "/" + output.relative_to(mount).as_posix()
+    key += "/storage-probes/" + uuid.uuid4().hex + ".txt"
+    payload = ("raw-bank-storage-probe-" + uuid.uuid4().hex).encode()
+    record = {"checked_unix": time.time(), "target": key, "status": "checking"}
+    written = False
+    try:
+        result = runner(["mc", "--json", "pipe", key], input=payload,
+                        capture_output=True, timeout=45)
+        if result.returncode:
+            codes = []
+            for line in (result.stdout + result.stderr).decode(errors="replace").splitlines():
+                try:
+                    error = json.loads(line).get("error", {})
+                    code = error.get("cause", {}).get("error", {}).get("Code")
+                    if code:
+                        codes.append(code)
+                except (ValueError, AttributeError, TypeError):
+                    continue
+            record.update(status="failed", error_codes=codes, exit_code=result.returncode)
+            raise StorageUnavailable("对象存储写入失败：" + (", ".join(codes) or "mc pipe 非零退出"))
+        written = True
+        result = runner(["mc", "cat", key], capture_output=True, timeout=45)
+        if result.returncode or result.stdout != payload:
+            raise StorageUnavailable("对象存储探针回读不一致")
+        record["status"] = "passed"
+    except BaseException as exc:
+        record.update(status="failed", error_type=type(exc).__name__, error=str(exc))
+        raise
+    finally:
+        if written:
+            try:
+                removed = runner(["mc", "--json", "rm", key], capture_output=True, timeout=45)
+                record["probe_removed"] = removed.returncode == 0
+            except (OSError, subprocess.SubprocessError) as exc:
+                record["probe_removed"] = False
+                record["cleanup_error_type"] = type(exc).__name__
+        write_json(Path(control) / "storage_probe.json", record)
+
+
+def guarded_command(original, control, guard_script, *, stage):
+    separator = original.index("--")
+    guard, business = list(original[:separator]), list(original[separator + 1:])
+    if option(guard, "--memory-max") != "100G" or option(guard, "--lock-name") != "heavy_task":
+        raise ValueError("恢复必须保留 100G guard 和 heavy_task 账户锁")
+    guard[1] = str(guard_script)
+    for name, value in (
+        ("--name", stage + "-rawbank-resume-" + Path(control).name[-40:]),
+        ("--manifest-out", str(Path(control) / (stage + "_guard.path"))),
+        ("--log", str(Path(control) / (stage + ".log"))),
+    ):
+        guard[guard.index(name) + 1] = value
+    guard += ["--evidence-root", str(Path(control) / "guard-evidence")]
+    if stage == "business" and "--resume" not in business:
+        business.append("--resume")
+    return [*guard, "--", *business]
+
+
+def execute_stage(command, *, stage, repo, env, control, status):
+    status["phase"] = stage + "_running"
+    write_json(control / "production_status.json", status)
+    with (control / (stage + "_launcher.log")).open("xb") as log:
+        process = subprocess.Popen(command, cwd=repo, env=env, stdout=log, stderr=subprocess.STDOUT)
+        status[stage + "_guard_pid"] = process.pid
+        write_json(control / "production_status.json", status)
+        code = process.wait()
+    status[stage + "_exit_code"] = code
+    write_json(control / "production_status.json", status)
+    if code:
+        raise RuntimeError(f"{stage} guard 退出码为 {code}；详见本地日志与 guard 清单")
+
+
+def run(args):
+    control = args.control_root.resolve()
+    control.mkdir(parents=True, exist_ok=False)
+    status = {"phase": "preparing", "launcher_pid": os.getpid(), "started_unix": time.time(),
+              "control_root": str(control), "codex_monitoring": False}
+    write_json(control / "production_status.json", status)
+    try:
+        filesystem = subprocess.check_output(
+            ["findmnt", "-T", str(control), "-n", "-o", "FSTYPE"], text=True).strip()
+        if filesystem not in {"ext4", "xfs", "btrfs", "zfs"}:
+            raise ValueError("控制目录必须位于持久化本地文件系统")
+        root = args.run_root.resolve()
+        source = (root / "production_launch_plan.json").read_bytes()
+        plan = json.loads(source)
+        original_repo = Path(plan["checkout"])
+        original_revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=original_repo, text=True).strip()
+        if original_revision != plan["business_revision"] or subprocess.check_output(
+                ["git", "status", "--porcelain"], cwd=original_repo).strip():
+            raise ValueError("冻结业务 checkout 的 revision 或干净状态不符合运行记录")
+        guard_script = args.guard_script.resolve()
+        guard_repo = guard_script.parent.parent
+        repo = guard_repo
+        guard_revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=guard_repo, text=True).strip()
+        revision = guard_revision
+        if subprocess.check_output(["git", "status", "--porcelain"], cwd=guard_repo).strip():
+            raise ValueError("guard checkout 存在未提交修改")
+        identity_bytes = (root / "run_identity.json").read_bytes()
+        identity = json.loads(identity_bytes)
+        if (identity["business_revision"] != original_revision or identity["dates"] != plan["dates"]
+                or identity["runtime_content_sha256"] != plan["runtime_content_sha256"]
+                or identity["labels_built"] != plan["labels_built"]):
+            raise ValueError("已有运行身份与冻结启动记录不一致")
+        if guard_repo != Path(__file__).resolve().parents[1]:
+            raise ValueError("恢复入口和 guard 必须来自同一干净 checkout")
+        sys.path.insert(0, str(repo / "因子/algobench/src"))
+        from algobench.formal_audit_retention import validate_storage_resume
+        validate_storage_resume(repo, identity, {**identity, "business_revision": revision})
+        business_guard = guarded_command(plan["business_argv"], control, guard_script, stage="business")
+        acceptance = guarded_command(plan["acceptance_argv"], control, guard_script, stage="acceptance")
+        business_guard[business_guard.index("--expected-revision") + 1] = revision
+        business_guard += ["--resume-source-revision", original_revision,
+                           "--audit-retention-outbox", str(control.parent / "audit-retention-outbox")]
+        acceptance += ["--guard-pointer", str(control / "business_guard.path")]
+        business = business_guard[business_guard.index("--") + 1:]
+        if Path(option(business, "--output-root")).resolve() != root or option(business, "--expected-revision") != revision:
+            raise ValueError("业务命令与恢复根目录或 revision 不一致")
+        env = os.environ.copy()
+        env.update(SIRUI_REPO_ROOT=str(repo),
+                   PYTHONPATH=":".join(str(repo / p) for p in (
+                       "因子/algobench/src", "lv2_snapshot_workspace/src", "因子/lowlat/src")),
+                   NUMBA_CACHE_DIR=str(Path(plan["local_hot"]) / "numba"),
+                   SIRUI_PROGRESS_HOT_ROOT=plan["progress_hot_root"],
+                   SIRUI_F40_TELEMETRY_DIR=str(Path(plan["local_hot"]) / "matching-events"),
+                   SIRUI_GUARD_RUNTIME_ROOT=str(control / "guard-runtime"))
+        for name in ("NUMBA_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+                     "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS"):
+            env[name] = "1"
+        resumed = {"source_plan_sha256": hashlib.sha256(source).hexdigest(),
+                   "run_identity_sha256": hashlib.sha256(identity_bytes).hexdigest(),
+                   "business_revision": revision, "original_business_revision": original_revision, "guard_revision": guard_revision,
+                   "guard_script_sha256": hashlib.sha256(guard_script.read_bytes()).hexdigest(),
+                   "output_root": str(root), "control_root": str(control),
+                   "date_count": len(plan["dates"]), "business_argv": business_guard,
+                   "acceptance_argv": acceptance, "guard_runtime_root": env["SIRUI_GUARD_RUNTIME_ROOT"],
+                   "progress_hot_root": env["SIRUI_PROGRESS_HOT_ROOT"]}
+        write_json(control / "production_resume_plan.json", resumed)
+        status.update(business_revision=revision, guard_revision=guard_revision,
+                      output_root=str(root), date_count=len(plan["dates"]))
+        if args.prepare_only:
+            status["phase"] = "ready"
+            return 0
+        if args.bootstrap_days:
+            bootstrap_guard = guarded_command(plan["business_argv"], control, guard_script, stage="retention")
+            bootstrap_guard = bootstrap_guard[:bootstrap_guard.index("--") + 1] + [business[0],
+                "scripts/retire_open5m_raw_bank_audits.py", "--run-root", str(root),
+                "--outbox-root", str(control.parent / "audit-retention-outbox"),
+                "--object-publication-prefix", option(business, "--object-publication-prefix"),
+                "--object-publication-mount", option(business, "--object-publication-mount"),
+                "--bootstrap", "--limit", str(args.bootstrap_days)]
+            write_json(control / "retention_launch_plan.json", bootstrap_guard)
+            execute_stage(bootstrap_guard, stage="retention", repo=repo, env=env, control=control, status=status)
+        storage_probe(business, control)
+        execute_stage(business_guard, stage="business", repo=repo, env=env, control=control, status=status)
+        execute_stage(acceptance, stage="acceptance", repo=repo, env=env, control=control, status=status)
+        result = json.loads((root / "FACTOR_BANK_RESULT.json").read_text())
+        if not (result["business_correctness_passed"] and result["full_universe"]
+                and result["dates"] == plan["dates"] and len(result["factor_files"]) == len(plan["dates"])):
+            raise ValueError("全期业务验收未通过")
+        status.update(phase="complete", accepted=True, completed_unix=time.time())
+        return 0
+    except BaseException as exc:
+        status.update(phase="storage_blocked" if isinstance(exc, StorageUnavailable) else "failed",
+                      failed_unix=time.time(), error_type=type(exc).__name__, error=str(exc))
+        print(str(exc), file=sys.stderr, flush=True)
+        return 1
+    finally:
+        write_json(control / "production_status.json", status)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run-root", type=Path, required=True)
+    parser.add_argument("--control-root", type=Path, required=True)
+    parser.add_argument("--guard-script", type=Path, required=True)
+    parser.add_argument("--prepare-only", action="store_true")
+    parser.add_argument("--bootstrap-days", type=int, default=5)
+    raise SystemExit(run(parser.parse_args()))

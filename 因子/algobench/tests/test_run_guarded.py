@@ -793,6 +793,42 @@ def test_normal_exit_writes_complete_manifest_and_pointer(
     }
 
 
+def test_local_evidence_preserves_failure_when_business_storage_is_unwritable(
+    tmp_path, monkeypatch
+):
+    parent = _fake_cgroup(tmp_path / "parent")
+    monkeypatch.setattr(guard, "_discover_parent_slice", lambda: parent)
+    monkeypatch.setattr(guard, "_probe_systemd", lambda: True)
+    remote = tmp_path / "business-output"
+    remote.write_text("unwritable directory", encoding="utf-8")
+    scratch = tmp_path / "shared-scratch"
+    local = tmp_path / "local-evidence"
+    monkeypatch.setenv("SIRUI_OUTPUT_ROOT", str(remote))
+    monkeypatch.setenv("SIRUI_SCRATCH_ROOT", str(scratch))
+
+    def run_business(args, command, discovered_parent, actual_scratch):
+        assert actual_scratch == scratch
+        assert os.environ["SIRUI_OUTPUT_ROOT"] == str(remote)
+        assert (scratch / "locks" / "heavy_task.lock").exists()
+        (remote / "result.json").write_text("result", encoding="utf-8")
+        pytest.fail("业务存储应拒绝写入")
+
+    monkeypatch.setattr(guard, "_run_systemd", run_business)
+    pointer = local / "manifest.path"
+    returncode = guard.main([
+        "--name", "storage_failure", "--memory-max", "100G",
+        "--manifest-out", str(pointer), "--evidence-root", str(local),
+        "--", sys.executable, "-c", "raise SystemExit(1)",
+    ])
+
+    manifest_path = Path(pointer.read_text(encoding="utf-8").strip())
+    assert manifest_path.is_relative_to(local)
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    assert returncode == manifest["exit_code"] == 4
+    assert manifest["termination_reason"] == "guard_infrastructure_error"
+    assert "result.json" in manifest["guard_error"]
+
+
 def test_scope_event_violation_forces_guard_exit_four(tmp_path, monkeypatch):
     parent = _fake_cgroup(tmp_path / "parent")
     monkeypatch.setattr(guard, "_discover_parent_slice", lambda: parent)

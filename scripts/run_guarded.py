@@ -272,6 +272,10 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--memory-swap-max", default="0")
     parser.add_argument("--cpu-quota")
     parser.add_argument("--manifest-out", type=Path, required=True)
+    parser.add_argument(
+        "--evidence-root", type=Path,
+        help="guard 清单的独立存储根目录；默认使用 SIRUI_OUTPUT_ROOT",
+    )
     parser.add_argument("--poll-interval", type=_positive_float, default=0.5)
     parser.add_argument("--log", type=Path)
     parser.add_argument("--lock-name", type=_name, default="heavy_task")
@@ -1886,7 +1890,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     scratch = Path(
         os.environ.get("SIRUI_SCRATCH_ROOT", REPO_ROOT / ".local-output" / "scratch")
     )
-    output = Path(
+    output = args.evidence_root or Path(
         os.environ.get("SIRUI_OUTPUT_ROOT", REPO_ROOT / ".local-output" / "outputs")
     )
     lock_path = scratch / "locks" / f"{args.lock_name}.lock"

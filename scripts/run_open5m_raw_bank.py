@@ -35,13 +35,20 @@ def positive_int(value):
     return number
 
 
-def bind_run_identity(root, identity, *, resume):
+def bind_run_identity(root, identity, *, resume, source_revision=None):
     path = root / "run_identity.json"
     if path.exists():
         if not resume:
             raise ValueError("existing factor run requires --resume")
-        if json.loads(path.read_text(encoding="utf-8")) != identity:
-            raise ValueError("factor resume input, parameter or registry identity differs")
+        original = json.loads(path.read_text(encoding="utf-8"))
+        if original != identity:
+            if not source_revision or original["business_revision"] != source_revision:
+                raise ValueError("factor resume input, parameter or registry identity differs")
+            from algobench.formal_audit_retention import validate_storage_resume
+            validate_storage_resume(ROOT, original, identity)
+            atomic_write_json(root / "storage_resume_identity.json", dict(
+                original_run_identity_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                original_identity=original, active_identity=identity, storage_only=True))
     elif resume:
         raise ValueError("factor resume requires an existing run identity")
     else:
@@ -58,6 +65,11 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
     cache.mkdir(parents=True, exist_ok=True)
     roots = [cache, *args.f40_reuse_root]
     entries = index_matching_cache(roots)
+    retirement = None
+    if getattr(args, "audit_retention_outbox", None):
+        from algobench.formal_audit_retention import DailyAuditRetention
+        retirement = DailyAuditRetention(args.output_root, dates, window.output_token,
+            outbox_root=args.audit_retention_outbox, object_publication=object_publication_settings(args))
     args.local_temp_root.mkdir(parents=True, exist_ok=True)
     with ExitStack() as stack:
         local = stack.enter_context(tempfile.TemporaryDirectory(prefix="raw-bank-", dir=args.local_temp_root))
@@ -79,7 +91,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
             cache_root=str(cache.resolve()), reuse_roots=tuple(str(p.resolve()) for p in roots[1:]),
             reference_root=str((args.output_root / "f40_references").resolve()), cache_index_path=str(index))
         with f40_execution(resources):
-            return run_formal_windows(cfg or load_config(args.config), evaluation_config=specs,
+            outcome = run_formal_windows(cfg or load_config(args.config), evaluation_config=specs,
                 scheduler_factory=raw_bank_scheduler_factory(),
                 settings_factory=raw_bank_settings_factory(args),
                 evaluation_ids=["intraday_open5m_vwap0944_0945_v1"], start=dates[0], end=dates[-1], dates=dates,
@@ -100,11 +112,15 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 profile_output=args.output_root / "stock_profile.pstats" if profile_stock else None,
                 derived_scratch_root=derived_root, build_labels=args.build_labels,
                 retain_full_day_manifests=False,
+                on_verified_panel_day=retirement,
                 object_publication=object_publication_settings(args),
                 compress_day_manifests=getattr(args, "compress_day_manifests", False),
                 release_worker_memory=getattr(args, "release_worker_memory", False),
                 worker_reclaim_threshold_bytes=getattr(args, "worker_reclaim_threshold_mib", 0) * 1024**2,
                 require_quote_tick_daily_validation=True)
+            if retirement is not None:
+                retirement.finish()
+            return outcome
 
 
 def validate_factor_statuses(manifests):
@@ -164,7 +180,8 @@ def run(args):
         "day_manifest_compression": "gzip" if getattr(args, "compress_day_manifests", False) else None,
         "execution_variant": variant,
         "diagnostic_stock": args.diagnostic_stock, "profile_stock": getattr(args, "profile_stock", None),
-        "labels_built": args.build_labels}, resume=args.resume)
+        "labels_built": args.build_labels}, resume=args.resume,
+        source_revision=getattr(args, "resume_source_revision", None))
     atomic_write_json(args.output_root / "effective_config.json", effective)
     validate_matching_references(args.output_root / "f40_references")
     result = {"schema_version": "open5m-raw-bank-run-v1", "business_revision": revision,
@@ -248,6 +265,8 @@ def main(argv=None):
     parser.add_argument("--execution-variant", choices=("optimized", "reference", "shadow"), default="optimized",
         help="Reference uses materialized pairs and legacy replay/response on one diagnostic stock-day")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--resume-source-revision", help="已校验的存储策略兼容版本；保留原运行身份")
+    parser.add_argument("--audit-retention-outbox", type=Path, help="每日校验收据的持久化本地暂存目录")
     parser.add_argument("--build-labels", action="store_true")
     parser.add_argument("--preflight-only", action="store_true", help="Validate and record launch inputs without L2 extraction or factor computation")
     parser.add_argument("--python-runtime-manifest", type=Path,

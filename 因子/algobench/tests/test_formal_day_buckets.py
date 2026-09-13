@@ -45,6 +45,10 @@ DAY = "2024-01-02"
 
 @pytest.mark.parametrize("publication_workers", [4, 8, 16])
 def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(short_tmp_path, publication_workers):
+    raw_bank_audit_example(short_tmp_path, publication_workers)
+
+
+def raw_bank_audit_example(short_tmp_path, publication_workers):
     from test_formal_f63_scale_audit import example as scale_example
     scale_frame, scale_audit = scale_example("U")
     from test_formal_response_audit import example as response_example
@@ -115,6 +119,8 @@ def test_raw_bank_order_audit_uses_daily_bucket_identity_and_keeps_empty_stocks(
     stock["f40_matching"][0]["matched_edge_count"] = 2
     with pytest.raises(ValueError, match="one-to-one matching"):
         verify_published_order_audits(root, manifest)
+    stock["f40_matching"][0]["matched_edge_count"] = 1
+    return root, dict(manifest, expected_codes=["000001", "000002"])
 
 
 @pytest.fixture

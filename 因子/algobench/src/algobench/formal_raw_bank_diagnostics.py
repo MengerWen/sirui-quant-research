@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 
-def verify_published_order_audits(output_root, manifest):
+def verify_published_order_audits(output_root, manifest, *, distribution_sink=None, require_details=False):
     """Read each committed bucket once and verify every stock's audit evidence."""
     import pyarrow.parquet as pq
     from .formal_artifact_commit import resolve_artifact_components
@@ -17,6 +17,13 @@ def verify_published_order_audits(output_root, manifest):
     from .formal_raw_bank_startup import file_identity
 
     root = formal_day_bucket_root(output_root, manifest["date"], window_token=manifest["factor_window_token"])
+    if not require_details and (root / "retention.json").exists():
+        from .formal_audit_retention import verified_retention, manifest_digest
+        receipt = verified_retention(root)
+        if receipt["telemetry_content_sha256"] != manifest_digest(manifest):
+            raise ValueError("retained audit telemetry differs from verified day")
+        return dict(date=manifest["date"], row_counts=receipt["row_counts"],
+                    manifest=file_identity(root / "retention.json"), retention=receipt)
     bucket_manifest = json.loads((root / "manifest.json").read_text())
     entries = bucket_manifest["metadata"]["entries"]
     components = resolve_artifact_components(root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION)
@@ -53,6 +60,8 @@ def verify_published_order_audits(output_root, manifest):
                       or rows["replacement_order_id"].duplicated().any()
                       or not np.isfinite(rows["W"]).all() or (rows["W"] <= 0).any()):
                     raise ValueError("persisted F40 edges differ from the accepted one-to-one matching")
+            if distribution_sink is not None:
+                distribution_sink(kind, frame)
         for code, entry in entries[kind].items():
             if int(entry["row_count"]) > 0 and code not in seen:
                 raise ValueError("committed order audit rows are missing")

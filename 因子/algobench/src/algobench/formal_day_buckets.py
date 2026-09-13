@@ -362,6 +362,8 @@ def read_day_bucket_table(
         day,
         window_token=window_token,
     )
+    if (root / "retention.json").exists():
+        raise FileNotFoundError("daily order details were released after verification; replay is required")
     manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     if manifest.get("artifact_schema_version") != DAY_BUCKET_SCHEMA_VERSION:
         raise ValueError("unsupported formal day bucket schema")
@@ -412,6 +414,13 @@ def day_bucket_committed(
             date,
             window_token=window_token,
         )
+        if (root / "retention.json").exists():
+            from .formal_audit_retention import verified_retention
+            receipt = verified_retention(root)
+            return (receipt["date"] == date and receipt["factor_window_token"] == window_token
+                    and receipt["bucket_count"] == bucket_count
+                    and receipt["expected_codes"] == sorted(str(code).zfill(6) for code in codes)
+                    and set(required_kinds).issubset(receipt["kinds"]))
         manifest = json.loads(
             (root / "manifest.json").read_text(encoding="utf-8")
         )

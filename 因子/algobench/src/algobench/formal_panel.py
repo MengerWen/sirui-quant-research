@@ -3352,6 +3352,7 @@ def run_formal_windows(
     build_labels: bool = False,
     retain_full_day_manifests: bool = True,
     object_publication=None,
+    on_verified_panel_day=None,
     compress_day_manifests: bool = False,
     release_worker_memory: bool = False,
     worker_reclaim_threshold_bytes: int = 0,
@@ -4202,6 +4203,8 @@ def run_formal_windows(
                     "window_consumer_index": consumer_order.index(consumer_name),
                 }
                 manifest_sha256 = _atomic_write_json(manifest, context["telemetry"])
+                if on_verified_panel_day is not None:
+                    on_verified_panel_day(manifest)
                 processed[window_id].append(day)
                 shard_paths[window_id].append(context["shard"])
                 manifests[window_id].append(_day_manifest_record(

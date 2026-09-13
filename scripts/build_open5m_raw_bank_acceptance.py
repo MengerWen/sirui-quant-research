@@ -104,13 +104,13 @@ def factor_diagnostics_identity(root, date, record, *, compression=None):
     return manifest, identity
 
 
-def build(root):
+def build(root, *, guard_pointer=None):
     root = Path(root).resolve()
     result = json.loads((root / "result.json").read_text())
     config = json.loads((root / "effective_config.json").read_text())
     if result["dates"] != config["selected_dates"]["dates"]:
         raise ValueError("result dates differ from the resolved launch identity")
-    guard_pointer = root / "guard_manifest.path"
+    guard_pointer = Path(guard_pointer) if guard_pointer else root / "guard_manifest.path"
     guard_path = Path(guard_pointer.read_text().strip())
     guard = json.loads(guard_path.read_text())
     verified_guard = validate_guard_evidence(guard_pointer, revision=result["business_revision"])
@@ -225,4 +225,6 @@ def build(root):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-root", type=Path, required=True)
-    print(json.dumps(build(parser.parse_args().run_root), ensure_ascii=False))
+    parser.add_argument("--guard-pointer", type=Path)
+    args = parser.parse_args()
+    print(json.dumps(build(args.run_root, guard_pointer=args.guard_pointer), ensure_ascii=False))

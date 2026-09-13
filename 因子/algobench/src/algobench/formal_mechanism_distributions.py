@@ -187,6 +187,25 @@ def evaluate_order_distributions(accepted, root, local_temp_root, *, publish_out
         if file_identity(manifest_identity["path"]) != manifest_identity:
             raise ValueError("distribution bucket manifest changed after acceptance")
         bucket_root = Path(manifest_identity["path"]).parent
+        if "retention" in source:
+            from .formal_audit_retention import verified_retention
+            retained = verified_retention(bucket_root)
+            if retained != source["retention"] or retained["row_counts"] != source["row_counts"]:
+                raise ValueError("accepted retention evidence changed")
+            receipt_path = destination/f"{day}.json"
+            if receipt_path.exists():
+                receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
+                if receipt["identity"] != identity_reference or any(file_identity(destination/row["name"])["file_sha256"] != row["sha256"] for row in receipt["files"]):
+                    raise ValueError("distribution resume artifact differs")
+            else:
+                with tempfile.TemporaryDirectory(prefix="retained-distribution-", dir=local_temp_root) as local:
+                    local = Path(local)
+                    shutil.copyfile(bucket_root/"distribution_counts.parquet", local/f"{day}.parquet")
+                    files = publish_outputs(local, destination)
+                receipt = dict(identity=identity_reference, date=day, row_counts=source["row_counts"], files=files)
+                atomic_write_json(receipt_path, receipt)
+            completed.append(receipt)
+            continue
         manifest = json.loads(Path(manifest_identity["path"]).read_text(encoding="utf-8"))
         components = resolve_artifact_components(bucket_root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION)
         expected_hashes = manifest["metadata"]["component_file_sha256"]

@@ -1037,6 +1037,7 @@ def _run_multiwindow(
     build_labels=False,
     retain_full_day_manifests=True,
     compress_day_manifests=False,
+    on_verified_panel_day=None,
 ):
     import algobench.formal_panel as panel_module
 
@@ -1078,6 +1079,7 @@ def _run_multiwindow(
         build_labels=build_labels,
         retain_full_day_manifests=retain_full_day_manifests,
         compress_day_manifests=compress_day_manifests,
+        on_verified_panel_day=on_verified_panel_day,
         formal_label_price_batch=(
             _formal_price_batch() if build_labels else None
         ),
@@ -1091,6 +1093,21 @@ def _run_multiwindow(
         ),
     )
     return result, finalizer_calls
+
+
+def test_daily_retention_callback_reads_committed_telemetry(tmp_path, monkeypatch):
+    import gzip
+    from algobench.paths import formal_panel_telemetry_path
+    checked = []
+    def verify(manifest):
+        path = formal_panel_telemetry_path(tmp_path, manifest["date"],
+            window_token=manifest["factor_window_token"]).with_suffix(".json.gz")
+        with gzip.open(path, "rt", encoding="utf-8") as stream:
+            assert json.load(stream) == manifest
+        checked.append(manifest["factor_window_token"])
+    result, calls = _run_multiwindow(tmp_path, monkeypatch,
+        compress_day_manifests=True, on_verified_panel_day=verify)
+    assert len(checked) == len(result.window_runs) == len(calls)
 
 
 @pytest.mark.parametrize("compressed", [False, True])
