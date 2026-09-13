@@ -3839,7 +3839,8 @@ def run_formal_windows(
                 skipped[window_id].append(day)
                 shard_paths[window_id].append(shard)
                 manifests[window_id].append(_day_manifest_record(
-                    _read_json(telemetry), telemetry, retain_full_day_manifests))
+                    _read_json(telemetry) if retain_full_day_manifests else {"date": day},
+                    telemetry, retain_full_day_manifests))
                 continue
             contexts[window_id][day] = {
                 "expected_codes": expected_codes,

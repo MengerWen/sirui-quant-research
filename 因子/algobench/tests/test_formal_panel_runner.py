@@ -1120,7 +1120,14 @@ def test_committed_manifest_references_support_bounded_retention_and_resume(tmp_
         assert resolve_day_manifest(record)["date"] == DAY1
         assert record["manifest_reference"].get("compression") == ("gzip" if compressed else None)
     monkeypatch.setattr("algobench.formal_panel._completed_day_matches", lambda *args, **kwargs: True)
+    import algobench.formal_panel as panel_module
+    reader, reads = panel_module._read_json, []
+    def record_read(path):
+        reads.append(path)
+        return reader(path)
+    monkeypatch.setattr(panel_module, "_read_json", record_read)
     resumed, _ = _run_multiwindow(tmp_path, monkeypatch, resume=True, retain_full_day_manifests=False, compress_day_manifests=compressed)
+    assert reads == []
     for run in resumed.window_runs.values():
         assert run.skipped_dates == (DAY1,)
         record = run.manifests[0]
