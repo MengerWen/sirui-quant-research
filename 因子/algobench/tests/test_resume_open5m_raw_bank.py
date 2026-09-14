@@ -108,3 +108,32 @@ def test_cpu_admission_accounts_for_native_threads(tmp_path, monkeypatch):
                            workers=16, prepare_workers=8, native_threads=2)
     with pytest.raises(ValueError, match="16-core budget"):
         cleanup.run(args)
+
+
+def test_publication_inventories_only_days_with_committed_v2_results(tmp_path, monkeypatch):
+    import hashlib
+    import retire_open5m_raw_bank_audits as cleanup
+    run_root = tmp_path / "run"
+    run_root.mkdir()
+    (run_root / "run_identity.json").write_text(json.dumps({"dates": ["2024-01-02", "2024-08-01"]}))
+    outbox = tmp_path / "outbox" / "committed"
+    outbox.mkdir(parents=True)
+    payload = json.dumps({"schema_version": cleanup.SCHEMA, "date": "2024-01-02"}).encode()
+    (outbox / "retention.json").write_bytes(payload)
+    (outbox / "local_commit.json").write_text(json.dumps({"receipt_sha256": hashlib.sha256(payload).hexdigest()}))
+    seen = []
+    def inventory(root, dates, **kwargs):
+        seen.extend(dates)
+        return {"days": []}
+    monkeypatch.setattr(cleanup, "build_retention_inventory", inventory)
+    monkeypatch.setattr(cleanup, "_persistent_filesystem", lambda path: "tmpfs")
+    args = SimpleNamespace(run_root=run_root, outbox_root=outbox.parent,
+                           inventory_path=tmp_path / "inventory.json", status_path=tmp_path / "status.json",
+                           mode="publish", start=None, end=None, window_token="win_0930_0935",
+                           object_publication_mount=tmp_path, object_publication_prefix="company/bucket",
+                           allow_pending_publication=False, workers=16, prepare_workers=4, native_threads=1,
+                           io_workers=8, limit=0, stop_request=None, control_publication_root=None,
+                           memory_admission_bytes=92 * 1024**3, prepare_memory_bytes=4 * 1024**3,
+                           outbox_hard_limit_bytes=16 * 1024**3)
+    assert cleanup.run(args) == 0
+    assert seen == ["2024-01-02"]

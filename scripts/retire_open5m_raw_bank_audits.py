@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 from algobench.formal_audit_retention import (
     build_retention_inventory,
     migrate_legacy_retention,
+    _read_local_committed, LEGACY_SCHEMA, SCHEMA,
     release_factor_blocks,
     release_full_telemetry,
     retire_day,
@@ -162,6 +163,14 @@ def run(args):
         dates = [day for day in dates if day >= args.start]
     if args.end:
         dates = [day for day in dates if day <= args.end]
+    if args.mode in {"publish", "migrate"}:
+        schema = SCHEMA if args.mode == "publish" else LEGACY_SCHEMA
+        committed_dates = set()
+        for commit in args.outbox_root.glob("*/local_commit.json"):
+            receipt, _ = _read_local_committed(commit.parent)
+            if receipt.get("schema_version") == schema:
+                committed_dates.add(receipt["date"])
+        dates = [day for day in dates if day in committed_dates]
     _write_status(args.status_path, {"dates": dates, "inventory_completed": 0},
                   phase="inventory", status="running")
     inventory = build_retention_inventory(

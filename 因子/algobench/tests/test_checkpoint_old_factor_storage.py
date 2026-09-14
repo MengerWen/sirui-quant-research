@@ -46,6 +46,9 @@ def test_snapshot_restores_exact_bytes_and_releases_only_verified_source(tmp_pat
     assert not list(source.iterdir())
     assert (Path(result["restored_root"]) / "stats.bin").read_bytes() == bytes(range(256))
     assert Path(result["commit"]).is_file()
+    fresh = storage.restore_remote(result["commit"], tmp_path / "fresh", LocalObjects(),
+                                   storage.file_identity(result["commit"])["file_sha256"])
+    assert (Path(fresh["restored_root"]) / "stats.bin").read_bytes() == bytes(range(256))
 
 
 def test_snapshot_publication_failure_preserves_source(tmp_path):

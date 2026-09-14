@@ -111,18 +111,50 @@ def checkpoint(source, work, destination, publication, *, remove_source=False):
             "file_count": len(rows), "bytes": receipt["bytes"], "source_removed": remove_source}
 
 
+def restore_remote(commit_path, work, publication, expected_commit_sha256):
+    work = Path(work)
+    work.mkdir(parents=True, exist_ok=False)
+    commit_path = Path(commit_path)
+    local_commit = work / "commit.json"
+    with local_commit.open("wb") as stream:
+        subprocess.run([publication.executable, "cat", publication.target(commit_path)], stdout=stream, check=True)
+    if file_identity(local_commit)["file_sha256"] != expected_commit_sha256:
+        raise ValueError("remote snapshot commit differs from the sealed identity")
+    receipt = json.loads(local_commit.read_text(encoding="utf-8"))
+    archive_path = Path(receipt["archive"])
+    if archive_path.parent != commit_path.parent or archive_path.name != "files.tar":
+        raise ValueError("snapshot archive is outside its committed generation")
+    archive = work / "files.tar"
+    with archive.open("wb") as stream:
+        subprocess.run([publication.executable, "cat", publication.target(archive_path)], stdout=stream, check=True)
+    if file_identity(archive)["file_sha256"] != receipt["archive_sha256"]:
+        raise ValueError("remote snapshot archive identity differs")
+    restored = work / "restored"
+    restore_archive(archive, restored, receipt["files"])
+    return {"commit": str(commit_path), "restored_root": str(restored),
+            "file_count": len(receipt["files"]), "bytes": receipt["bytes"]}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, required=True)
+    parser.add_argument("--source", type=Path)
     parser.add_argument("--work", type=Path, required=True)
-    parser.add_argument("--destination", type=Path, required=True)
+    parser.add_argument("--destination", type=Path)
+    parser.add_argument("--restore-commit", type=Path)
+    parser.add_argument("--expected-commit-sha256")
     parser.add_argument("--object-publication-mount", required=True)
     parser.add_argument("--object-publication-prefix", required=True)
     parser.add_argument("--remove-source", action="store_true")
     args = parser.parse_args()
-    result = checkpoint(args.source, args.work, args.destination,
-                        ObjectPublication(args.object_publication_mount, args.object_publication_prefix),
-                        remove_source=args.remove_source)
+    publication = ObjectPublication(args.object_publication_mount, args.object_publication_prefix)
+    if args.restore_commit:
+        if not args.expected_commit_sha256 or args.source or args.destination or args.remove_source:
+            parser.error("restore requires a sealed commit hash and excludes source migration arguments")
+        result = restore_remote(args.restore_commit, args.work, publication, args.expected_commit_sha256)
+    else:
+        if not args.source or not args.destination:
+            parser.error("migration requires source and destination")
+        result = checkpoint(args.source, args.work, args.destination, publication, remove_source=args.remove_source)
     atomic_write_json(args.work / "checkpoint_result.json", result)
     print(json.dumps(result), flush=True)
 
