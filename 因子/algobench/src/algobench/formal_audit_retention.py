@@ -786,11 +786,19 @@ def _publish_v2(root, outbox, receipt, prepared, object_publication=None):
         prepared = outbox / "remote_commit.json"
         _save(prepared, json.dumps(published, ensure_ascii=False, sort_keys=True,
                                    separators=(",", ":")).encode())
-    for name, sha in receipt["retained_files"].items():
+    def publish_retained(item):
+        name, sha = item
         publish_file(
             outbox / name, root / (prefix + name), expected_sha256=sha,
             object_publication=object_publication,
         )
+    if object_publication is None:
+        for item in receipt["retained_files"].items():
+            publish_retained(item)
+    else:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(publish_retained, receipt["retained_files"].items()))
     publish_file(
         prepared, root / "retention.json",
         expected_sha256=file_identity(prepared)["file_sha256"],

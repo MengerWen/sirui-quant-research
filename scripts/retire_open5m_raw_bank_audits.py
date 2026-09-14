@@ -208,6 +208,7 @@ def run(args):
                 args.mode == "all"
                 or (args.mode == "migrate" and row["state"] == "legacy_migration_required")
                 or (args.mode == "release" and row["state"] == "details_ready")
+                or (args.mode == "publish" and row["state"] == "local_v2_committed")
             )]
         if args.limit:
             selected = selected[:args.limit]
@@ -307,7 +308,7 @@ def main(argv=None):
     parser.add_argument("--outbox-root", type=Path, required=True)
     parser.add_argument("--inventory-path", type=Path, required=True)
     parser.add_argument("--status-path", type=Path, required=True)
-    parser.add_argument("--mode", choices=("inventory", "migrate", "release", "all"), default="inventory")
+    parser.add_argument("--mode", choices=("inventory", "publish", "migrate", "release", "all"), default="inventory")
     parser.add_argument("--object-publication-prefix")
     parser.add_argument("--object-publication-mount", type=Path)
     parser.add_argument("--allow-pending-publication", action="store_true")
