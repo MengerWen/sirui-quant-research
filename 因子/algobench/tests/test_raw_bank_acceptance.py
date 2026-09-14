@@ -4,7 +4,9 @@ import sys
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
-from build_open5m_raw_bank_acceptance import guard_acceptance, panel_invariants
+from build_open5m_raw_bank_acceptance import (
+    guard_acceptance, panel_invariants, retained_panel_invariant_telemetry,
+)
 
 
 @pytest.mark.parametrize("compression", [None, "gzip"])
@@ -87,6 +89,18 @@ def test_process_startup_is_included_in_performance_gate():
     assert status["business_correctness_passed"] and not status["performance_passed"]
 
 
+def test_exact_110gb_guard_limit_is_accepted_and_enforced():
+    result, guard = sample()
+    guard["memory_max"] = "110000000000"
+    guard["resource_usage"]["memory_peak_bytes"] = 109_000_000_000
+    status = guard_acceptance(result, guard)
+    assert status["business_correctness_passed"]
+    assert status["memory_limit_bytes"] == 110_000_000_000
+    assert status["memory_headroom_bytes"] == 1_000_000_000
+    guard["resource_usage"]["memory_peak_bytes"] = 110_000_000_001
+    assert not guard_acceptance(result, guard)["business_correctness_passed"]
+
+
 @pytest.mark.parametrize("field,value", [("labels_built",True), ("diagnostic_stock","000001"),
     ("f40_reuse_roots",["source"]), ("reused_dates",["2024-01-02"]), ("runner_body_300s_pass",False)])
 def test_only_complete_cold_factor_business_can_pass(field, value):
@@ -138,3 +152,36 @@ def test_panel_scale_bound_requires_matching_order_audit():
     audit["by_side"]["buy"]["lower_mean"] = 0
     with pytest.raises(ValueError, match="order-level audit"):
         panel_invariants(frame, telemetry)
+
+
+def test_compact_panel_scale_audit_rehydrates_retained_telemetry(tmp_path):
+    import hashlib
+    import pandas as pd
+
+    retained = tmp_path / "retained" / "content"
+    retained.mkdir(parents=True)
+    path = retained / "quality_v1__panel_invariant_audit.parquet"
+    rows = []
+    for side in ("buy", "sell"):
+        rows.append({
+            "date": "2026-04-22", "code": "000001", "side": side,
+            "raw_order_inequality_passed": True,
+            "lower_mean": .6, "upper_mean": .5,
+            "lower_only_contribution": .1,
+        })
+    pd.DataFrame(rows).to_parquet(path, index=False)
+    name = str(path.relative_to(tmp_path)).replace("\\", "/")
+    receipt = {"root": str(tmp_path), "retained_files": {
+        name: hashlib.sha256(path.read_bytes()).hexdigest(),
+    }}
+    telemetry = retained_panel_invariant_telemetry(
+        receipt, date="2026-04-22", expected_codes=["000001"])
+    values = {"code": ["000001"]}
+    scores = {"f03_curg_hybrid_c": 0., "f05_fleet_c": 0., "f06_touchfleet_c": 0.,
+              "f30_longrun_c": 0., "f31_hcrun_c": 0.,
+              "f04_fastcancel_1s_c": .6, "f04_fastcancel_3s_c": .5}
+    for side in ("buy", "sell"):
+        suffix = f"__side_{side}__den_all_orders__win_0930_0935"
+        values.update({name + suffix: [value] for name, value in scores.items()})
+    assert all(row["violation_count"] == 0
+               for row in panel_invariants(pd.DataFrame(values), telemetry))

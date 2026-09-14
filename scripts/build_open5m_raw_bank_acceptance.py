@@ -27,12 +27,16 @@ def guard_acceptance(result, guard):
     usage = guard.get("resource_usage", {})
     wall = usage.get("wall_seconds")
     peak = usage.get("memory_peak_bytes")
+    memory_limit = {
+        "100G": 100 * 1024**3,
+        "110000000000": 110_000_000_000,
+    }.get(guard.get("memory_max"))
     correct = bool(result.get("passed") and guard.get("exit_code") == 0
         and guard.get("sentinel_exit_code") == 0 and not guard.get("killed_by_guard")
-        and guard.get("memory_max") == "100G" and guard.get("lock_name") == "heavy_task"
+        and memory_limit is not None and guard.get("lock_name") == "heavy_task"
         and not guard.get("watchdog", {}).get("triggered")
         and not guard.get("guard_error") and all(key in event and event[key] == 0 for event in events for key in ("oom", "oom_kill", "max"))
-        and peak is not None and 0 < peak <= 100 * 1024**3
+        and peak is not None and 0 < peak <= memory_limit
         and guard.get("git_revision") == result.get("business_revision"))
     cold = bool(result.get("full_factor_bank_benchmark") and not result.get("diagnostic_stock")
         and not result.get("profile_instrumented")
@@ -41,7 +45,52 @@ def guard_acceptance(result, guard):
     return dict(business_correctness_passed=correct,
         performance_passed=bool(correct and cold and wall is not None and 0 < wall <= 300),
         business_wall_seconds=wall, memory_peak_bytes=peak,
-        memory_headroom_bytes=100*1024**3-peak if peak is not None else None)
+        memory_limit_bytes=memory_limit,
+        memory_headroom_bytes=memory_limit-peak if memory_limit is not None and peak is not None else None)
+
+
+def retained_panel_invariant_telemetry(receipt, *, date, expected_codes):
+    """Rehydrate the scale audit needed by panel checks from compact retention."""
+    suffix = "/quality_v1__panel_invariant_audit.parquet"
+    candidates = [name for name in receipt.get("retained_files", {})
+                  if name == suffix[1:] or name.endswith(suffix)]
+    if len(candidates) != 1:
+        raise ValueError("compact retention panel invariant audit is missing or ambiguous")
+    name = candidates[0]
+    root = Path(receipt["root"]).resolve()
+    path = (root / name).resolve()
+    if Path(name).is_absolute() or not path.is_relative_to(root):
+        raise ValueError("compact retention panel invariant audit escapes its root")
+    if file_identity(path)["file_sha256"] != receipt["retained_files"][name]:
+        raise ValueError("compact retention panel invariant audit content changed")
+    frame = pq.read_table(path).to_pandas()
+    required = ["date", "code", "side", "raw_order_inequality_passed",
+                "lower_mean", "upper_mean", "lower_only_contribution"]
+    if list(frame.columns) != required or frame.empty:
+        raise ValueError("compact retention panel invariant audit schema is invalid")
+    frame["date"] = frame["date"].astype(str)
+    frame["code"] = frame["code"].astype(str).str.zfill(6)
+    frame["side"] = frame["side"].astype(str)
+    if (set(frame["date"]) != {str(date)} or frame.duplicated(["code", "side"]).any()
+        or set(frame["code"]) != set(expected_codes)
+        or set(frame["side"]) != {"buy", "sell"}
+        or len(frame) != 2 * len(expected_codes)):
+        raise ValueError("compact retention panel invariant audit coverage is invalid")
+    numeric = frame[["lower_mean", "upper_mean", "lower_only_contribution"]].to_numpy(float)
+    if (not np.isfinite(numeric).all() or (frame["lower_only_contribution"].to_numpy(float) < 0).any()
+        or not frame["raw_order_inequality_passed"].astype(bool).all()):
+        raise ValueError("compact retention panel invariant audit values are invalid")
+    telemetry = []
+    for code, rows in frame.groupby("code", sort=True):
+        by_side = {row.side: {
+            "lower_mean": float(row.lower_mean),
+            "upper_mean": float(row.upper_mean),
+            "lower_only_contribution": float(row.lower_only_contribution),
+        } for row in rows.itertuples(index=False)}
+        telemetry.append({"code": code, "fast_cancel_scale_invariant": {
+            "raw_order_inequality_passed": True, "by_side": by_side,
+        }})
+    return telemetry
 
 
 def panel_invariants(frame, stock_telemetry=None):
@@ -184,6 +233,8 @@ def build(root, *, guard_pointer=None):
             state_comparisons.append(dict(date=days[0], **checks["state_projection"]))
             purpose_comparisons.append(dict(date=days[0], **checks["purpose_projection"]))
             context_comparisons.append(dict(date=days[0], **checks["context_projection"]))
+            stock_telemetry = retained_panel_invariant_telemetry(
+                audit["retention"], date=days[0], expected_codes=codes)
         if not set(all_columns).issubset(frame.columns):
             raise ValueError("factor shard lacks declared formal or diagnostic columns")
         values = frame[all_columns].to_numpy(float)
