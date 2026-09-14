@@ -1,4 +1,5 @@
 import hashlib
+import json
 from pathlib import Path
 import shutil
 from types import SimpleNamespace
@@ -84,13 +85,14 @@ def test_object_deletion_verifies_remote_bytes_and_proves_absence(tmp_path, monk
 
     def run(argv, **kwargs):
         calls.append(argv[1:])
-        return SimpleNamespace(returncode=0 if argv[1] == "rm" else 1)
+        return SimpleNamespace(returncode=0 if argv[1] == "rm" else 1,
+                               stdout=json.dumps({"status": "error", "error": {"cause": {"message": "Object does not exist"}}}))
 
     monkeypatch.setattr("algobench.prescreen_runtime.subprocess.run", run)
     publisher.remove_verified(target, expected_sha256=expected)
     assert calls == [
         ["rm", "--force", "company/bucket/days/2024-01-02/a.parquet"],
-        ["stat", "company/bucket/days/2024-01-02/a.parquet"],
+        ["stat", "--json", "company/bucket/days/2024-01-02/a.parquet"],
     ]
 
 
@@ -103,3 +105,12 @@ def test_object_deletion_refuses_hash_drift(tmp_path, monkeypatch):
     monkeypatch.setattr(ObjectPublication, "readback_sha256", lambda self, path: "0" * 64)
     with pytest.raises(ValueError, match="readback mismatch"):
         publisher.remove_verified(target, expected_sha256="1" * 64)
+
+
+def test_failed_metadata_request_is_not_proof_of_object_absence(tmp_path, monkeypatch):
+    publisher = ObjectPublication(str(tmp_path), "company/bucket")
+    monkeypatch.setattr("algobench.prescreen_runtime.subprocess.run", lambda *a, **k:
+                        SimpleNamespace(returncode=1, stdout=json.dumps({"status": "error", "error": {
+                            "cause": {"message": "Access denied"}}})))
+    with pytest.raises(RuntimeError, match="could not be established"):
+        publisher.assert_absent(tmp_path / "result.json")

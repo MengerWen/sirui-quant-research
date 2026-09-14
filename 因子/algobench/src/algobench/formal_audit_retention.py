@@ -153,7 +153,7 @@ class DailyAuditRetention:
         }, ensure_ascii=False), flush=True)
         if self.pending:
             self._retire_pending()
-        return retention_manifest_record(receipt)
+        return retention_manifest_record(receipt, object_publication=self.publication)
 
     def _retire_pending(self):
         path = self.pending[0]
@@ -190,14 +190,17 @@ def retention_outbox_dir(outbox_root, day_root) -> Path:
     return Path(outbox_root) / hashlib.sha256(str(root).encode()).hexdigest()[:20]
 
 
-def retention_manifest_record(receipt: Mapping[str, object]) -> dict[str, object]:
+def retention_manifest_record(receipt: Mapping[str, object], *, object_publication=None) -> dict[str, object]:
     published = Path(str(receipt["root"])) / "retention.json"
-    if published.is_file():
-        identity = file_identity(published)
+    if _published_exists(published, object_publication):
+        identity = retention_file_identity(published, object_publication)
         reference = {
             "path": identity["path"], "sha256": identity["file_sha256"],
             "schema_version": receipt["schema_version"],
         }
+        if object_publication is not None and hasattr(object_publication, "mount_root"):
+            reference["object_publication"] = {"mount_root": object_publication.mount_root,
+                                               "prefix": object_publication.prefix}
     else:
         local = receipt.get("local_outbox")
         if not local:
@@ -211,14 +214,18 @@ def retention_manifest_record(receipt: Mapping[str, object]) -> dict[str, object
     return {"date": receipt["date"], "retention_reference": reference}
 
 
-def resolve_retention_manifest(record: Mapping[str, object]) -> dict[str, object]:
+def resolve_retention_manifest(record: Mapping[str, object], *, object_publication=None) -> dict[str, object]:
     reference = record.get("retention_reference")
     if not isinstance(reference, Mapping):
         raise ValueError("retention manifest reference is missing")
     path = Path(str(reference["path"]))
-    if file_identity(path)["file_sha256"] != reference.get("sha256"):
+    if object_publication is None and reference.get("object_publication"):
+        from .prescreen_runtime import ObjectPublication
+        object_publication = ObjectPublication(**reference["object_publication"])
+    payload = object_publication.read_bytes(path) if object_publication else path.read_bytes()
+    if hashlib.sha256(payload).hexdigest() != reference.get("sha256"):
         raise ValueError("retention receipt hash differs from its reference")
-    receipt = json.loads(path.read_text(encoding="utf-8"))
+    receipt = json.loads(payload)
     if receipt.get("schema_version") != SCHEMA:
         raise ValueError("compact day records require retention schema v2")
     day_commit = receipt.get("day_commit")
@@ -283,18 +290,40 @@ def _identity_matches(path: Path, expected: Mapping[str, object], *, label: str)
 def _delete_verified(path: Path, expected_sha256: str, object_publication=None) -> int:
     if path.is_symlink():
         raise ValueError("retention deletion refuses symbolic links")
+    if object_publication is not None:
+        metadata = object_publication.stat(path)
+        if metadata is None:
+            return 0
+        byte_size = int(metadata["size"])
+        object_publication.remove_verified(path, expected_sha256=expected_sha256)
+        return byte_size
     if not path.exists():
-        if object_publication is not None:
-            object_publication.assert_absent(path)
         return 0
     byte_size = int(path.stat().st_size)
     if file_identity(path)["file_sha256"] != expected_sha256:
         raise ValueError("retention deletion target content changed")
-    if object_publication is not None:
-        object_publication.remove_verified(path, expected_sha256=expected_sha256)
-    else:
-        path.unlink()
+    path.unlink()
     return byte_size
+
+
+def retention_file_identity(path, object_publication=None):
+    if object_publication is None:
+        return file_identity(path)
+    return {"path": str(Path(path).resolve()),
+            "file_sha256": object_publication.readback_sha256(path)}
+
+
+def _remote_identity_matches(identity, publication, label):
+    if retention_file_identity(identity["path"], publication)["file_sha256"] != identity["file_sha256"]:
+        raise ValueError(f"{label} changed")
+
+
+def _published_exists(path, object_publication=None):
+    return object_publication.exists(path) if object_publication is not None else Path(path).is_file()
+
+
+def _published_json(path, object_publication=None):
+    return json.loads(object_publication.read_bytes(path)) if object_publication is not None else _read_json(path)
 
 
 def _read_local_committed(outbox: Path):
@@ -325,17 +354,17 @@ def _commit_local(outbox: Path, receipt: Mapping[str, object]) -> Path:
     return prepared
 
 
-def _committed_receipt_sha(outbox: Path, receipt: Mapping[str, object]) -> str:
+def _committed_receipt_sha(outbox: Path, receipt: Mapping[str, object], object_publication=None) -> str:
     try:
         committed, path = _read_local_committed(outbox)
         if committed == receipt:
             return file_identity(path)["file_sha256"]
     except (FileNotFoundError, ValueError, KeyError, json.JSONDecodeError):
         pass
-    return file_identity(Path(str(receipt["root"])) / "retention.json")["file_sha256"]
+    return retention_file_identity(Path(str(receipt["root"])) / "retention.json", object_publication)["file_sha256"]
 
 
-def _release_details(root, receipt, *, outbox, object_publication=None):
+def _release_details(root, receipt, *, outbox, object_publication=None, retention_publication=None):
     root, outbox = Path(root), Path(outbox)
     progress_path = outbox / "release_progress.json"
     if progress_path.exists():
@@ -343,7 +372,7 @@ def _release_details(root, receipt, *, outbox, object_publication=None):
     else:
         progress = {
             "schema_version": "raw-bank-detail-release-progress-v1",
-            "receipt_sha256": _committed_receipt_sha(outbox, receipt),
+            "receipt_sha256": _committed_receipt_sha(outbox, receipt, retention_publication),
             "completed": [], "released_files": 0, "released_bytes": 0,
         }
     completed = set(progress["completed"])
@@ -673,13 +702,13 @@ def _recompact_local_v2(output_root, manifest, *, root, outbox, existing):
     return committed
 
 
-def verified_retention(root, *, local=False):
+def verified_retention(root, *, local=False, object_publication=None):
     root = Path(root)
     if local:
         receipt, _ = _read_local_committed(root)
         retained_root = root
     else:
-        receipt = json.loads((root / "retention.json").read_text(encoding="utf-8"))
+        receipt = _published_json(root / "retention.json", object_publication)
         retained_root = root
     schema = receipt.get("schema_version")
     if schema not in {LEGACY_SCHEMA, SCHEMA} or receipt.get("full_order_validation") is not True:
@@ -688,15 +717,19 @@ def verified_retention(root, *, local=False):
         path = retained_root / name
         if Path(name).is_absolute() or not path.resolve().is_relative_to(retained_root.resolve()):
             raise ValueError("retained audit file escapes its root")
-        if file_identity(path)["file_sha256"] != sha:
+        if retention_file_identity(path, None if local else object_publication)["file_sha256"] != sha:
             raise ValueError("retained audit summary or archive content changed")
-    _identity_matches(
-        Path(receipt["factor_panel"]["path"]), receipt["factor_panel"],
-        label="retained factor panel",
-    )
+    if object_publication is None:
+        _identity_matches(Path(receipt["factor_panel"]["path"]), receipt["factor_panel"],
+                          label="retained factor panel")
+    else:
+        _remote_identity_matches(receipt["factor_panel"], object_publication, "retained factor panel")
     if receipt.get("l2_availability"):
         for name, identity in receipt["l2_availability"].items():
-            _identity_matches(Path(identity["path"]), identity, label=f"L2 availability {name}")
+            if object_publication is None:
+                _identity_matches(Path(identity["path"]), identity, label=f"L2 availability {name}")
+            else:
+                _remote_identity_matches(identity, object_publication, f"L2 availability {name}")
     if schema == SCHEMA:
         if "manifest.json.gz" in receipt["retained_files"]:
             raise ValueError("compact retention may not depend on the old manifest archive")
@@ -804,7 +837,7 @@ def _publish_v2(root, outbox, receipt, prepared, object_publication=None):
         expected_sha256=file_identity(prepared)["file_sha256"],
         object_publication=object_publication,
     )
-    return verified_retention(root)
+    return verified_retention(root, object_publication=object_publication)
 
 
 def retire_day(output_root, manifest, *, outbox_root, object_publication=None,
@@ -820,8 +853,8 @@ def retire_day(output_root, manifest, *, outbox_root, object_publication=None,
     )
     outbox = retention_outbox_dir(outbox_root, retention_root)
     receipt_path = retention_root / "retention.json"
-    if receipt_path.exists():
-        receipt = verified_retention(retention_root)
+    if _published_exists(receipt_path, object_publication):
+        receipt = verified_retention(retention_root, object_publication=object_publication)
         if receipt.get("schema_version") != SCHEMA:
             raise ValueError("published legacy retention must be migrated before release")
         if receipt["telemetry_content_sha256"] != manifest_digest(manifest) and receipt.get("day_commit") != manifest:
@@ -837,7 +870,7 @@ def retire_day(output_root, manifest, *, outbox_root, object_publication=None,
             _, prepared = _read_local_committed(outbox)
         elif existing is not None:
             receipt = verified_retention(outbox, local=True)
-            if receipt["telemetry_content_sha256"] != manifest_digest(manifest):
+            if receipt["telemetry_content_sha256"] != manifest_digest(manifest) and receipt.get("day_commit") != manifest:
                 raise ValueError("prepared retention belongs to a different day")
             if receipt.get("quality_table_policy") != QUALITY_TABLE_POLICY:
                 receipt = _recompact_local_v2(
@@ -875,6 +908,7 @@ def retire_day(output_root, manifest, *, outbox_root, object_publication=None,
             }
     progress = _release_details(
         root, receipt, outbox=outbox,
+        retention_publication=object_publication,
         object_publication=(
             object_publication
             if root.resolve() == retention_root.resolve()
@@ -883,7 +917,7 @@ def retire_day(output_root, manifest, *, outbox_root, object_publication=None,
     )
     release_payload = {
         "schema_version": "raw-bank-detail-release-v2",
-        "retention": file_identity(receipt_path),
+        "retention": retention_file_identity(receipt_path, object_publication),
         "released_files": progress["released_files"],
         "released_bytes": progress["released_bytes"],
         "completed_unix": time.time(),
@@ -895,7 +929,7 @@ def retire_day(output_root, manifest, *, outbox_root, object_publication=None,
         expected_sha256=file_identity(local_release)["file_sha256"],
         object_publication=object_publication,
     )
-    verified_retention(retention_root)
+    verified_retention(retention_root, object_publication=object_publication)
     if outbox.exists():
         if not outbox.resolve().is_relative_to(Path(outbox_root).resolve()) or outbox.is_symlink():
             raise ValueError("retention outbox cleanup escapes its local root")
@@ -912,14 +946,17 @@ def release_full_telemetry(output_root, manifest, receipt, *, outbox_root,
     outbox = retention_outbox_dir(outbox_root, retention_root)
     remote_pending = retention_root / "telemetry_release.pending.json"
     pending = outbox / "telemetry_release.pending.json"
-    if not pending.is_file() and remote_pending.is_file():
-        _save(pending, remote_pending.read_bytes())
+    if not pending.is_file() and _published_exists(remote_pending, object_publication):
+        _save(pending, object_publication.read_bytes(remote_pending) if object_publication else remote_pending.read_bytes())
     completed = retention_root / "telemetry_release.json"
-    if completed.is_file():
-        return _read_json(completed)
+    if _published_exists(completed, object_publication):
+        return _published_json(completed, object_publication)
     path = _telemetry_path(
         Path(output_root), str(manifest["date"]), str(manifest["factor_window_token"])
     )
+    if object_publication is not None and receipt.get("telemetry_file"):
+        expected_path = Path(receipt["telemetry_file"]["path"])
+        path = expected_path if object_publication.exists(expected_path) else None
     if path is None:
         pending = outbox / "telemetry_release.pending.json"
         if not pending.is_file():
@@ -934,11 +971,12 @@ def release_full_telemetry(output_root, manifest, receipt, *, outbox_root,
     expected = receipt.get("telemetry_file")
     if not expected or Path(expected["path"]).resolve() != path.resolve():
         raise ValueError("full telemetry path differs from compact retention")
-    _identity_matches(path, expected, label="full telemetry")
+    if retention_file_identity(path, object_publication)["file_sha256"] != expected["file_sha256"]:
+        raise ValueError("full telemetry changed")
     prepared = {
         "schema_version": "raw-bank-full-telemetry-release-v1",
         "status": "prepared", "date": manifest["date"],
-        "retention": file_identity(retention_root / "retention.json"),
+        "retention": retention_file_identity(retention_root / "retention.json", object_publication),
         "telemetry": expected, "prepared_unix": time.time(),
     }
     pending = outbox / "telemetry_release.pending.json"
@@ -965,8 +1003,8 @@ def release_factor_blocks(output_root, manifest, receipt, *, outbox_root,
 
     retention_root = Path(str(receipt["root"]))
     completed = retention_root / "factor_block_release.json"
-    if completed.is_file():
-        return _read_json(completed)
+    if _published_exists(completed, object_publication):
+        return _published_json(completed, object_publication)
     block_root = (
         formal_panel_root(output_root, window_token=manifest["factor_window_token"])
         / "factor_blocks" / f"date={manifest['date']}"
@@ -974,8 +1012,8 @@ def release_factor_blocks(output_root, manifest, receipt, *, outbox_root,
     outbox = retention_outbox_dir(outbox_root, retention_root)
     pending = outbox / "factor_block_release.pending.json"
     remote_pending = retention_root / "factor_block_release.pending.json"
-    if not pending.is_file() and remote_pending.is_file():
-        _save(pending, remote_pending.read_bytes())
+    if not pending.is_file() and _published_exists(remote_pending, object_publication):
+        _save(pending, object_publication.read_bytes(remote_pending) if object_publication else remote_pending.read_bytes())
     if pending.is_file():
         prepared = _read_json(pending)
     else:
@@ -999,7 +1037,7 @@ def release_factor_blocks(output_root, manifest, receipt, *, outbox_root,
         prepared = {
             "schema_version": "raw-bank-factor-block-release-v1",
             "status": "prepared", "date": manifest["date"],
-            "retention": file_identity(retention_root / "retention.json"),
+            "retention": retention_file_identity(retention_root / "retention.json", object_publication),
             "equivalence": equivalence, "files": files, "prepared_unix": time.time(),
         }
         _save(pending, json.dumps(prepared, sort_keys=True, separators=(",", ":")).encode())

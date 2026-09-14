@@ -64,6 +64,35 @@ class ObjectPublication:
                 raise RuntimeError(f"object publication readback failed: {path}")
         return digest.hexdigest()
 
+    def read_bytes(self, path):
+        """读取小型提交文件，不依赖 FUSE 正负缓存。"""
+        with subprocess.Popen([self.executable, "cat", self.target(path)],
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL) as process:
+            payload = process.stdout.read(16 * 1024**2 + 1)
+            if len(payload) > 16 * 1024**2:
+                process.kill()
+                raise ValueError("object metadata exceeds the bounded read limit")
+            if process.wait():
+                raise RuntimeError(f"object metadata read failed: {path}")
+        return payload
+
+    def stat(self, path):
+        probe = subprocess.run([self.executable, "stat", "--json", self.target(path)],
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+        try:
+            payload = json.loads(probe.stdout)
+        except (TypeError, ValueError) as exc:
+            raise RuntimeError(f"object metadata response is invalid: {path}") from exc
+        if probe.returncode == 0 and payload.get("status") == "success":
+            return payload
+        cause = payload.get("error", {}).get("cause", {})
+        if cause.get("message") == "Object does not exist":
+            return None
+        raise RuntimeError(f"object existence could not be established: {path}")
+
+    def exists(self, path):
+        return self.stat(path) is not None
+
     def upload(self, source, target):
         attributes = f"uid={os.getuid()};gid={os.getgid()};mode={stat.S_IFREG | 0o600}"
         with Path(source).open("rb") as stream:
@@ -86,11 +115,7 @@ class ObjectPublication:
         self.assert_absent(target)
 
     def assert_absent(self, target):
-        probe = subprocess.run(
-            [self.executable, "stat", self.target(target)],
-            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
-        if probe.returncode == 0:
+        if self.exists(target):
             raise RuntimeError(f"object deletion is not yet visible: {target}")
 
 

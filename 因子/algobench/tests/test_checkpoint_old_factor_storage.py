@@ -31,6 +31,15 @@ class LocalObjects:
     def assert_absent(self, path):
         assert not path.exists()
 
+    def stat(self, path):
+        return {"size": Path(path).stat().st_size} if Path(path).is_file() else None
+
+    def exists(self, path):
+        return self.stat(path) is not None
+
+    def read_bytes(self, path):
+        return Path(path).read_bytes()
+
 
 def test_snapshot_restores_exact_bytes_and_releases_only_verified_source(tmp_path, monkeypatch):
     source = tmp_path / "source"

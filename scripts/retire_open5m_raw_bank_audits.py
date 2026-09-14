@@ -19,6 +19,8 @@ from algobench.formal_audit_retention import (
     build_retention_inventory,
     migrate_legacy_retention,
     _read_local_committed, LEGACY_SCHEMA, SCHEMA,
+    QUALITY_TABLE_POLICY, retention_outbox_dir, retention_file_identity,
+    _published_exists, _published_json,
     release_factor_blocks,
     release_full_telemetry,
     retire_day,
@@ -234,9 +236,18 @@ def run(args):
                 state["completed"].append({"date": day, "preparation": row.get("preparation"),
                                            "source_released": False})
                 continue
-            manifest = _read_manifest(args.run_root, day, args.window_token)
             root = formal_day_bucket_root(args.run_root, day, window_token=args.window_token)
-            had_release = (root / "release.json").is_file()
+            if _published_exists(root / "retention.json", publication):
+                manifest = _published_json(root / "retention.json", publication)["day_commit"]
+            else:
+                try:
+                    local, _ = _read_local_committed(retention_outbox_dir(args.outbox_root, root))
+                except FileNotFoundError:
+                    local = None
+                manifest = (local["day_commit"] if local and local.get("schema_version") == SCHEMA
+                            and local.get("quality_table_policy") == QUALITY_TABLE_POLICY
+                            else _read_manifest(args.run_root, day, args.window_token))
+            had_release = _published_exists(root / "release.json", publication)
             if manifest.get("pending_calibration_count", 0):
                 raise ValueError(f"pending calibration status on {day}")
             receipt = retire_day(
@@ -246,8 +257,8 @@ def run(args):
             )
             root = formal_day_bucket_root(args.run_root, day, window_token=args.window_token)
             progress = receipt.get("release_progress", {})
-            if not had_release and (root / "release.json").is_file():
-                progress = json.loads((root / "release.json").read_text(encoding="utf-8"))
+            if not had_release and _published_exists(root / "release.json", publication):
+                progress = _published_json(root / "release.json", publication)
             actual_files = int(progress.get("released_files", 0))
             actual_bytes = int(progress.get("released_bytes", 0))
             if row["state"] == "legacy_migration_required":
@@ -259,7 +270,7 @@ def run(args):
                 actual_bytes += sum(item["bytes"] for item in archives)
             post = {
                 "date": day, "source_state": row["state"],
-                "receipt": file_identity(root / "retention.json") if (root / "retention.json").is_file() else None,
+                "receipt": None if receipt.get("publication_pending") else retention_file_identity(root / "retention.json", publication),
                 "publication_pending": bool(receipt.get("publication_pending")),
                 "verified_scope_files": len(receipt["components"]) + 1,
                 "verified_scope_bytes": sum(item["byte_size"] for item in receipt["components"])

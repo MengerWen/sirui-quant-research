@@ -65,6 +65,7 @@ def test_cleanup_controller_stops_batch_on_first_failed_day(tmp_path, monkeypatc
     }
     monkeypatch.setattr(cleanup, "build_retention_inventory", lambda *a, **k: inventory)
     monkeypatch.setattr(cleanup, "_persistent_filesystem", lambda path: "ext4")
+    monkeypatch.setattr(cleanup, "_published_exists", lambda *a: False)
     monkeypatch.setattr(cleanup, "_read_manifest", lambda root, day, token: {
         "date": day, "factor_window_token": token, "pending_calibration_count": 0,
     })

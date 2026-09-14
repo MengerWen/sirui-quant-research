@@ -120,6 +120,50 @@ def test_remote_generation_is_readable_after_temporary_outbox_loss(day):
                       object_publication=LocalObjects()) == receipt
 
 
+def test_remote_commit_and_release_do_not_require_fuse_cache_visibility(day):
+    import hashlib
+    from test_checkpoint_old_factor_storage import LocalObjects
+    base, output, manifest = day
+    class HiddenObjects(LocalObjects):
+        def __init__(self):
+            self.objects = {}
+
+        def upload(self, source, target):
+            self.objects[str(target)] = Path(source).read_bytes()
+
+        def read_bytes(self, path):
+            return self.objects[str(path)] if str(path) in self.objects else Path(path).read_bytes()
+
+        def readback_sha256(self, path):
+            return hashlib.sha256(self.read_bytes(path)).hexdigest()
+
+        def stat(self, path):
+            return {"size": len(self.read_bytes(path))} if self.exists(path) else None
+
+        def exists(self, path):
+            return str(path) in self.objects or Path(path).is_file()
+
+        def assert_absent(self, path):
+            assert not self.exists(path)
+
+        def remove_verified(self, path, *, expected_sha256):
+            assert self.readback_sha256(path) == expected_sha256
+            if str(path) in self.objects:
+                del self.objects[str(path)]
+            else:
+                Path(path).unlink()
+    publisher = HiddenObjects()
+    receipt = retire_day(output, manifest, outbox_root=base / "outbox", object_publication=publisher)
+    root = Path(receipt["root"])
+    assert not (root / "retention.json").exists()
+    assert verified_retention(root, object_publication=publisher) == receipt
+    assert retire_day(output, manifest, outbox_root=base / "fresh-tmp", object_publication=publisher) == receipt
+    assert publisher.exists(root / "release.json")
+    from algobench.formal_audit_retention import resolve_retention_manifest
+    record = retention_manifest_record(receipt, object_publication=publisher)
+    assert resolve_retention_manifest(record, object_publication=publisher) == receipt["day_commit"]
+
+
 def test_telemetry_release_recovers_from_remote_intent_after_tmp_loss(day, monkeypatch):
     import algobench.formal_audit_retention as retention
     from algobench.paths import formal_panel_telemetry_path
