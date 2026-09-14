@@ -216,8 +216,12 @@ def run(args):
         business = business_guard[business_guard.index("--") + 1:]
         if Path(option(business, "--output-root")).resolve() != root or option(business, "--expected-revision") != revision:
             raise ValueError("业务命令与恢复根目录或 revision 不一致")
+        if root.parent.name != "old-factor-bank":
+            raise ValueError("无法从生产根确定 SIRUI_OUTPUT_ROOT")
+        sirui_output_root = root.parent.parent
         env = os.environ.copy()
         env.update(SIRUI_REPO_ROOT=str(repo),
+                   SIRUI_OUTPUT_ROOT=str(sirui_output_root),
                    PYTHONPATH=":".join(str(repo / p) for p in (
                        "因子/algobench/src", "lv2_snapshot_workspace/src", "因子/lowlat/src")),
                    NUMBA_CACHE_DIR=str(temporary_root / "numba"),
@@ -232,6 +236,7 @@ def run(args):
                    "business_revision": revision, "original_business_revision": original_revision, "guard_revision": guard_revision,
                    "guard_script_sha256": hashlib.sha256(guard_script.read_bytes()).hexdigest(),
                    "output_root": str(root), "control_root": str(control),
+                   "sirui_output_root": str(sirui_output_root),
                    "output_filesystem": output_filesystem,
                    "temporary_root": str(temporary_root),
                    "temporary_filesystem": temporary_filesystem,

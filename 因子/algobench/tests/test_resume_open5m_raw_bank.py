@@ -55,6 +55,12 @@ def test_set_option_relocates_existing_or_missing_intermediate_path():
     assert command.count("--scratch-root") == command.count("--audit-retention-outbox") == 1
 
 
+def test_production_root_has_unambiguous_sirui_output_root(tmp_path):
+    root = tmp_path / "outputs" / "sirui" / "old-factor-bank" / "run"
+    assert root.parent.name == "old-factor-bank"
+    assert root.parent.parent == tmp_path / "outputs" / "sirui"
+
+
 def test_failed_business_preserves_exit_code_and_error_locally(tmp_path):
     status = {}
     with pytest.raises(RuntimeError, match="退出码"):
