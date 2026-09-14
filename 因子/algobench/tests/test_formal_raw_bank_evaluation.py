@@ -100,6 +100,8 @@ def test_diagnostic_export_reads_compact_retention_tables(tmp_path):
         records[name] = {
             "path": path.name, "rows": len(frame), "columns": list(frame.columns),
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            **({"representation": "additive_strata_v1"}
+               if name == "missing_evidence" else {}),
         }
     receipt_path = retained / "retention.json"
     receipt_path.write_text(json.dumps({
@@ -117,3 +119,9 @@ def test_diagnostic_export_reads_compact_retention_tables(tmp_path):
         tmp_path / "evaluation", hot,
     )
     assert result == {"date_count": 1, "stock_count": 1, "missing_evidence_rows": 0}
+    exported = json.loads(
+        (tmp_path / "evaluation/diagnostics/2024-01-02/receipt.json").read_text()
+    )
+    assert exported["table_representations"] == {
+        "missing_evidence": "additive_strata_v1"
+    }

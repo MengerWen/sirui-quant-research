@@ -207,6 +207,11 @@ def export_diagnostics(accepted, root, local_temp_root):
                         shutil.copyfile(path, local / f"{name}.parquet")
                     missing_rows = int(table_records.get("missing_evidence", {}).get("rows", 0))
                     stock_count = int(table_records.get("stock_conditions", {}).get("rows", 0))
+                    table_representations = {
+                        name: record["representation"]
+                        for name, record in table_records.items()
+                        if record.get("representation")
+                    }
                 else:
                     payload = Path(source["path"]).read_bytes()
                     if source.get("compression") == "gzip":
@@ -218,9 +223,11 @@ def export_diagnostics(accepted, root, local_temp_root):
                         table.to_parquet(local / f"{name}.parquet", index=False)
                     missing_rows = len(tables["missing_evidence"])
                     stock_count = len(tables["stock_conditions"])
+                    table_representations = {}
                 files = publish_outputs(local, destination)
             receipt = dict(source=source, files=files,
-                missing_evidence_rows=missing_rows, stock_count=stock_count)
+                missing_evidence_rows=missing_rows, stock_count=stock_count,
+                table_representations=table_representations)
             atomic_write_json(receipt_path, receipt)
         receipts.append(receipt)
     return dict(date_count=len(receipts), stock_count=sum(row["stock_count"] for row in receipts),

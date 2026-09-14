@@ -23,6 +23,17 @@ SCHEMA = "raw-bank-verified-daily-retention-v2"
 LOCAL_COMMIT_SCHEMA = "raw-bank-local-retention-commit-v2"
 DAY_COMMIT_SCHEMA = "raw-bank-compact-day-commit-v1"
 INVENTORY_SCHEMA = "raw-bank-retention-inventory-v1"
+QUALITY_TABLE_POLICY = "raw-bank-additive-quality-tables-v1"
+
+# Stock and year-stock rows are required for winner-source concentration, but
+# retaining those dimensions for every factor/channel table recreates the full
+# stock-level telemetry.  The remaining dimensions are the declared pooled and
+# condition-stratified mechanism studies.
+_POOLED_MECHANISM_DIMENSIONS = frozenset({
+    "all", "year", "month", "exchange", "board", "liquidity",
+    "activity_orders_per_second", "spread_ticks", "two_sided_depth_shares",
+    "mechanism_coverage",
+})
 
 _COMPACT_DAY_FIELDS = (
     "date", "phase", "status", "fingerprint", "expected_codes_hash",
@@ -419,14 +430,43 @@ def _panel_invariant_table(manifest) -> pd.DataFrame:
     ])
 
 
-def _write_quality_artifacts(manifest, outbox: Path):
+def _runtime_parameters(output_root: Path) -> Mapping[str, object]:
+    effective = _read_json(Path(output_root) / "effective_config.json")
+    identity = effective.get("runtime")
+    if not isinstance(identity, Mapping):
+        raise ValueError("compact mechanism evidence requires frozen runtime identity")
+    path = Path(str(identity["path"]))
+    _identity_matches(path, identity, label="frozen runtime parameters")
+    return _read_json(path)
+
+
+def _write_quality_artifacts(output_root, manifest, outbox: Path):
     tables: dict[str, pd.DataFrame] = {
         "panel_invariant_audit": _panel_invariant_table(manifest)
     }
+    representations: dict[str, str] = {}
     diagnostics_status = "not_required"
     if manifest.get("raw_bank_audit_required"):
         from .formal_raw_bank_diagnostics import diagnostic_tables
-        tables.update(diagnostic_tables(manifest))
+        from .formal_mechanism_evaluation import (
+            TABLE_KEYS, reduce_diagnostic_day, stock_strata,
+        )
+
+        raw = diagnostic_tables(manifest)
+        strata = stock_strata(
+            raw["stock_conditions"], _runtime_parameters(Path(output_root))
+        )
+        for name, frame in raw.items():
+            if name not in TABLE_KEYS or name == "stock_conditions":
+                tables[name] = frame
+                continue
+            reduced = reduce_diagnostic_day(name, frame, strata).reset_index()
+            if name != "mechanism_winners":
+                reduced = reduced.loc[
+                    reduced["dimension"].isin(_POOLED_MECHANISM_DIMENSIONS)
+                ].reset_index(drop=True)
+            tables[name] = reduced
+            representations[name] = "additive_strata_v1"
         diagnostics_status = "complete"
     records: dict[str, dict[str, object]] = {}
     for name, frame in sorted(tables.items()):
@@ -434,12 +474,14 @@ def _write_quality_artifacts(manifest, outbox: Path):
         if frame.empty and not manifest.get("raw_bank_audit_required"):
             records[name] = {"rows": 0, "columns": columns, "empty": True}
             continue
-        filename = f"diagnostic__{name}.parquet"
+        filename = f"quality_v1__{name}.parquet"
         path = outbox / filename
         _write_parquet_durable(frame, path)
         records[name] = {
             "path": filename, "rows": int(len(frame)), "columns": columns,
             "sha256": file_identity(path)["file_sha256"],
+            **({"representation": representations[name]}
+               if name in representations else {}),
         }
     return records, diagnostics_status
 
@@ -551,14 +593,19 @@ def _prepare_v2_receipt(output_root, manifest, *, root, outbox, workers, legacy=
         codes = sorted(legacy["expected_codes"])
         component_rows = list(legacy["components"])
         original_identity = dict(legacy["original_manifest"])
-        original_identity.setdefault("file_bytes", int(legacy["migration"]["source_manifest_uncompressed_bytes"]))
+        if "file_bytes" not in original_identity:
+            original_identity["file_bytes"] = int(
+                legacy["migration"]["source_manifest_uncompressed_bytes"]
+            )
         row_counts = dict(legacy["row_counts"])
         bucket_count = legacy["bucket_count"]
         kinds = list(legacy["kinds"])
         if legacy.get("telemetry_content_sha256") != telemetry_sha:
             raise ValueError("legacy retention telemetry content changed")
 
-    diagnostics, diagnostics_status = _write_quality_artifacts(manifest, outbox)
+    diagnostics, diagnostics_status = _write_quality_artifacts(
+        output_root, manifest, outbox
+    )
     retained = {
         "distribution_counts.parquet": file_identity(outbox / "distribution_counts.parquet")["file_sha256"]
     }
@@ -583,14 +630,44 @@ def _prepare_v2_receipt(output_root, manifest, *, root, outbox, workers, legacy=
         "retention_implementation": file_identity(Path(__file__)),
         "components": component_rows, "retained_files": retained,
         "diagnostic_tables": diagnostics, "diagnostics_status": diagnostics_status,
+        "quality_table_policy": QUALITY_TABLE_POLICY,
         "quality_checks": quality_checks,
         "day_commit": _compact_day_commit(
             manifest, diagnostics=diagnostics, telemetry_sha256=telemetry_sha
         ),
     }
-    if legacy is not None:
+    if legacy is not None and "migration" in legacy:
         receipt["migration"] = legacy["migration"]
     return receipt
+
+
+def _recompact_local_v2(output_root, manifest, *, root, outbox, existing):
+    """Replace an older local v2 table layout without repeating order checks."""
+    _, previous_path = _read_local_committed(outbox)
+    previous_sha = file_identity(previous_path)["file_sha256"]
+    receipt = _prepare_v2_receipt(
+        output_root, manifest, root=root, outbox=outbox,
+        workers=int(existing.get("verification_workers", 1)), legacy=existing,
+        detail_output_root=output_root,
+    )
+    receipt["root"] = str(root.resolve())
+    receipt["supersedes"] = {
+        "schema_version": existing["schema_version"],
+        "receipt_sha256": previous_sha,
+        "quality_table_policy": existing.get("quality_table_policy"),
+        "recompaction_implementation": file_identity(Path(__file__)),
+        "recompacted_unix": time.time(),
+    }
+    _commit_local(outbox, receipt)
+    committed = verified_retention(outbox, local=True)
+    for name, sha in existing["retained_files"].items():
+        if name in committed["retained_files"]:
+            continue
+        path = _owned(outbox, name)
+        if path.is_file():
+            _delete_verified(path, sha)
+    _fsync_directory(outbox)
+    return committed
 
 
 def verified_retention(root, *, local=False):
@@ -738,6 +815,12 @@ def retire_day(output_root, manifest, *, outbox_root, object_publication=None,
             receipt = verified_retention(outbox, local=True)
             if receipt["telemetry_content_sha256"] != manifest_digest(manifest):
                 raise ValueError("prepared retention belongs to a different day")
+            if receipt.get("quality_table_policy") != QUALITY_TABLE_POLICY:
+                receipt = _recompact_local_v2(
+                    output_root, manifest, root=retention_root,
+                    outbox=outbox, existing=receipt,
+                )
+                _, prepared = _read_local_committed(outbox)
         else:
             receipt = _prepare_v2_receipt(
                 output_root, manifest, root=root, outbox=outbox, workers=workers,

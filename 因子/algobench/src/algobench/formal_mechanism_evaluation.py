@@ -98,6 +98,16 @@ def combine_diagnostic_sums(current, addition):
     return current.add(addition, fill_value=0).sort_index()
 
 
+def read_additive_diagnostic(name, frame):
+    """Restore a retained per-day additive table to its aggregation index."""
+    keys = ["dimension", "stratum", *TABLE_KEYS[name]]
+    if any(column not in frame for column in keys):
+        raise ValueError(f"compact additive mechanism table has invalid keys: {name}")
+    if frame.duplicated(keys).any():
+        raise ValueError(f"compact additive mechanism table repeats keys: {name}")
+    return frame.set_index(keys).sort_index()
+
+
 def diagnostic_rates(name, sums, population=None):
     data = sums.reset_index()
     if population is not None:
@@ -196,12 +206,14 @@ def evaluate_mechanisms(panel, accepted, effective, root, local_temp_root, *, pu
         raise ValueError("frozen stock metadata source changed after scoring")
     runtime = json.loads(Path(runtime_identity["path"]).read_text(encoding="utf-8"))
     receipts, conditions = {}, {}
+    representations = {}
     for day in accepted["dates"]:
         directory = root/"diagnostics"/day
         receipt = json.loads((directory/"receipt.json").read_text(encoding="utf-8"))
         if receipt["missing_evidence_rows"]:
             raise ValueError("mechanism evaluation requires complete daily diagnostic evidence")
         receipts[day] = {row["name"]:row["sha256"] for row in receipt["files"]}
+        representations[day] = dict(receipt.get("table_representations", {}))
         source = directory/"stock_conditions.parquet"
         if file_identity(source)["file_sha256"] != receipts[day][source.name]:
             raise ValueError("diagnostic condition file differs from its receipt")
@@ -236,8 +248,17 @@ def evaluate_mechanisms(panel, accepted, effective, root, local_temp_root, *, pu
                 source = root/"diagnostics"/day/f"{name}.parquet"
                 if file_identity(source)["file_sha256"] != receipts[day][source.name]:
                     raise ValueError("diagnostic evidence differs from its receipt")
-                total = combine_diagnostic_sums(total,
-                    reduce_diagnostic_day(name, pd.read_parquet(source), conditions[day]))
+                frame = pd.read_parquet(source)
+                representation = representations[day].get(name)
+                if representation is None:
+                    addition = reduce_diagnostic_day(name, frame, conditions[day])
+                elif representation == "additive_strata_v1":
+                    addition = read_additive_diagnostic(name, frame)
+                else:
+                    raise ValueError(
+                        f"unsupported mechanism table representation: {representation}"
+                    )
+                total = combine_diagnostic_sums(total, addition)
             if total is None or total.empty:
                 raise ValueError(f"required mechanism table has no observations: {name}")
             with tempfile.TemporaryDirectory(prefix="mechanism-summary-", dir=local_temp_root) as local:

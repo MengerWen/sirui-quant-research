@@ -8,7 +8,7 @@ import pytest
 from algobench.formal_mechanism_evaluation import (
     stock_strata, reduce_diagnostic_day, combine_diagnostic_sums,
     diagnostic_rates, panel_dominance, evaluate_mechanisms, TABLE_KEYS,
-    winner_source_weights,
+    winner_source_weights, read_additive_diagnostic,
 )
 from algobench.formal_raw_bank_diagnostics import diagnostic_tables
 from algobench.formal_raw_bank_startup import file_identity
@@ -42,6 +42,19 @@ def test_observation_weighted_winner_rate_is_not_mean_of_daily_rates():
     row = rows.loc[rows.dimension.eq("all")].iloc[0]
     assert row.winner_share_observable == 10/12
     assert row.winner_share_public == .25
+
+
+def test_compact_additive_table_preserves_exact_sums():
+    strata = stock_strata(diagnostic_tables(example())["stock_conditions"], runtime())
+    raw = pd.DataFrame([
+        dict(date="2026-04-22", code="000001", mechanism_group="all", side="buy",
+             member="a", winning_orders=9, observable_orders=10, public_orders=20),
+    ])
+    expected = reduce_diagnostic_day("mechanism_winners", raw, strata)
+    restored = read_additive_diagnostic(
+        "mechanism_winners", expected.reset_index()
+    )
+    pd.testing.assert_frame_equal(restored, expected)
 
 
 def test_winner_source_concentration_retains_zero_sources_and_missing_concentration():
