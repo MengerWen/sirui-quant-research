@@ -4,7 +4,7 @@
 
 历史 219 个完成日期的迁移、完整审计、紧凑保留和清理后验收已通过。正式生产已在服务器提交 `ac61ff47d5804f627b1e500d667ad394c46dfc2d` 上恢复，冻结配置为 8 个计算进程、每进程 1 个原生线程、8 核 CPU 配额、110 GB 内存硬上限和 swap 0。计算中间文件位于本次运行独占的 `/tmp` 目录，正式面板、L2 可用性、紧凑统计、提交和释放收据位于原 S3FS 生产根。
 
-有限监控已经确认两个连续新交易日完整闭合，第三个交易日进入真实股票级计算。交接后后台继续运行，没有创建 Codex heartbeat、定时任务或其他自动监控。标签、IC、Rank IC 和模型计算尚未启动。
+有限监控已经确认三个连续新交易日完整闭合，第四个交易日进入真实股票级计算。交接后后台继续运行，没有创建 Codex heartbeat、定时任务或其他自动监控。标签、IC、Rank IC 和模型计算尚未启动。
 
 ## 清理后验收
 
@@ -42,7 +42,7 @@ Windows 相关回归 43 项通过；Linux 在 8 核、110 GB guard 下同样 43 
 
 实际参数为提取、计算、发布和日内审计各 8 个 worker，队列深度 24，原生线程 1，物化日期上限 1，计算估算预算 80 GiB，每输入行估算 20,000 字节，输出策略 `production_compact_v1`。scratch、local-hot、spool、audit-retention-outbox、Numba、进度和遥测运行目录均在 `/tmp/sirui-old-factor-resume-production-resume-8x1-110gb-r03/`；正式结果使用 `/home/wenjie/hdd-store` 的 `fuse.s3fs` 挂载和对象前缀 `quota/wenjie`。
 
-封存时 cgroup 的 `memory.peak` 为 36,892,225,536 字节，`memory.max` 为 109,999,996,928 字节，swap 上限为 0；`max`、`oom`、`oom_kill` 和 `oom_group_kill` 计数均为 0。CPU 配额为 `800000 100000`。
+封存时 cgroup 的 `memory.peak` 为 39,959,666,688 字节，`memory.max` 为 109,999,996,928 字节，swap 上限为 0；`max`、`oom`、`oom_kill` 和 `oom_group_kill` 计数均为 0。CPU 配额为 `800000 100000`。
 
 ## 新日期验收
 
@@ -50,21 +50,22 @@ Windows 相关回归 43 项通过；Linux 在 8 核、110 GB guard 下同样 43 
 | --- | ---: | ---: | ---: | ---: | --- | ---: | --- |
 | 2024-11-29 | 2,843 | 2,838 | 5 | 288 | 通过 | 21 | `56c15c15f3dc318b14b303f6f9549c4ee538035a07a97bf8e9d25420e970db6b` |
 | 2024-12-02 | 2,843 | 2,836 | 7 | 288 | 通过 | 21 | `bbd6f8ba522321f6ea1fac921c196733af99f442406f5d70056abe0cf50eef54` |
+| 2024-12-03 | 2,843 | 2,836 | 7 | 288 | 通过 | 21 | `0ba0ae1df696899a905d62eadad4c88bb30ee9262fbfafcf4d03e7c6e83675fb` |
 
-两日 retention schema 均为 `raw-bank-verified-daily-retention-v2`，`verification_workers=8`，面板实读哈希与收据一致，完整遥测已释放，`publication_pending=false`。2024-11-29 的明细释放回执为 257 个文件、1,378,446,059 字节，完整遥测释放 133,778,179 字节；2024-12-02 分别为 257 个文件、1,544,627,836 字节和 134,287,477 字节。
+三日 retention schema 均为 `raw-bank-verified-daily-retention-v2`，`verification_workers=8`，面板实读哈希与收据一致，完整遥测已释放，`publication_pending=false`。2024-11-29 的明细释放回执为 257 个文件、1,378,446,059 字节，完整遥测释放 133,778,179 字节；2024-12-02 分别为 257 个文件、1,544,627,836 字节和 134,287,477 字节；2024-12-03 分别为 257 个文件、1,479,303,718 字节和 133,166,803 字节。
 
 2024-11-29 另有一个 2026-09-13 中断留下、未被正式 retention 引用的 S3FS generation `4c478553088f`。其 256 个文件逐一与当前完整审计组件哈希匹配后删除，共释放 1,276,175,762 字节；目标已确认不存在。删除回执为 `/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/control-wenjie/production-resume-8x1-110gb-r03/orphan-generation-release-2024-11-29.json`，SHA-256 为 `20f7f09418f7abb1fd9912af8b794b0ce24af033f33a96e8efecec4f655dfea8`。
 
-封存时共有 221 个日级释放回执，即原 219 日加两个新日。最新完整日为 `2024-12-02`；`2024-12-03` 已有 886 只股票完成，属于正在处理日，不能计入完成数。
+封存时共有 222 个日级释放回执，即原 219 日加三个新日。最新完整日为 `2024-12-03`；`2024-12-04` 已有 26 只股票完成，属于正在处理日，不能计入完成数。
 
 ## 封存和接续
 
 权威封存文件：
 
-- 本地控制副本：`/home/wenjie/.cache/sirui-f40/history-recovery-20260913/production-resume-8x1-110gb-r03/production-resume-handoff-20260915-r01.json`
-- S3FS 副本：`/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/control-wenjie/production-resume-8x1-110gb-r03/production-resume-handoff-20260915-r01.json`
-- 两份回读一致，SHA-256 为 `b48b575398a551f8e757ec76f5dc91deff5182e4e28ecedbdaecc31d90836f96`。
-- `latest-production-resume-handoff.json` 是指向上述封存的可校验指针，SHA-256 为 `3735297631fd52ca1a66f7523f695d4c0fdf1ba01386c9a8ebf79b83350b0a72`。
+- 本地控制副本：`/home/wenjie/.cache/sirui-f40/history-recovery-20260913/production-resume-8x1-110gb-r03/production-resume-handoff-20260915-r02.json`
+- S3FS 副本：`/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/control-wenjie/production-resume-8x1-110gb-r03/production-resume-handoff-20260915-r02.json`
+- 两份回读一致，SHA-256 为 `4edeca1ba5e88b0b6ec358f16a03ba50aeea5a9f90d167a4b8ecd253b5c4cae6`。
+- `latest-production-resume-handoff.json` 是指向上述封存的可校验指针，SHA-256 为 `0880da9f19cf58efe434a7556c998795a011b81fffb693471f76a05df3ac0a89`。
 
 手工检查：
 
