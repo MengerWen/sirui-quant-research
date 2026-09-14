@@ -129,7 +129,8 @@ def checkpoint(source, work, destination, publication, *, remove_source=False):
     receipt = {"schema_version": "old-factor-storage-snapshot-v2", "source_root": str(source),
                "generation": generation, "archive": str(remote / archive.name),
                "archive_sha256": archive_sha, "files": rows, "file_count": len(rows),
-               "bytes": sum(row["bytes"] for row in rows), "created_unix": time.time(),
+               "bytes": sum(row["bytes"] for row in rows if row.get("entry_type", "file") == "file"),
+               "created_unix": time.time(),
                "restore_verified": True}
     commit = local / "commit.json"
     atomic_write_json(commit, receipt)
