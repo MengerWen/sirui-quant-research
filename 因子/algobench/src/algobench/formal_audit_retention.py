@@ -82,7 +82,8 @@ def validate_storage_resume(repo, original, active):
         "formal_panel.py", "formal_day_buckets.py", "formal_raw_bank_diagnostics.py",
         "formal_mechanism_distributions.py", "formal_audit_retention.py",
         "formal_artifact_commit.py", "formal_f40_cache.py",
-        "formal_raw_bank_startup.py", "prescreen_runtime.py",
+        "formal_raw_bank_startup.py", "formal_mechanism_evaluation.py",
+        "historical_factor_retention.py", "prescreen_runtime.py",
     }
     allowed_scripts = {
         "scripts/run_guarded.py", "scripts/run_open5m_raw_bank.py",
@@ -90,6 +91,13 @@ def validate_storage_resume(repo, original, active):
         "scripts/build_open5m_raw_bank_acceptance.py",
         "scripts/build_open5m_intraday_labels.py", "scripts/evaluate_open5m_raw_bank.py",
         "scripts/cleanup_f40_matching_cache.py",
+        "scripts/audit_open5m_l3_real_results.py",
+        "scripts/benchmark_old_factor_resources.py",
+        "scripts/checkpoint_old_factor_storage.py",
+        "scripts/execute_historical_factor_cleanup.py",
+        "scripts/migrate_old_factor_work_roots.py",
+        "scripts/rank_open5m_factor_contribution.py",
+        "scripts/run_old_factor_resource_comparison.py",
     }
     names = subprocess.check_output(
         ["git", "-c", "core.quotepath=false", "diff", "--name-only", source, target],
@@ -98,6 +106,7 @@ def validate_storage_resume(repo, original, active):
     for name in names:
         allowed = (
             name.startswith(("reports/", "因子/algobench/tests/", "PLAN/"))
+            or name == "CONTEXT.md"
             or name in allowed_scripts
             or name == "因子/algobench/src/algobench/ml/data.py"
             or (

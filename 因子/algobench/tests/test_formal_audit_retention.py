@@ -364,6 +364,12 @@ def test_storage_resume_preserves_parameters_and_rejects_formula_changes(tmp_pat
     active.update(business_revision="new", window_config=dict(path="new/config", file_sha256="same"))
     monkeypatch.setattr(subprocess, "check_output", lambda *a, **k: "因子/algobench/src/algobench/formal_panel.py\n")
     validate_storage_resume(tmp_path, original, active)
+    monkeypatch.setattr(subprocess, "check_output", lambda *a, **k: (
+        "CONTEXT.md\n"
+        "scripts/checkpoint_old_factor_storage.py\n"
+        "因子/algobench/src/algobench/historical_factor_retention.py\n"
+    ))
+    validate_storage_resume(tmp_path, original, active)
     with pytest.raises(ValueError, match="identity differs"):
         validate_storage_resume(tmp_path, original, {**active, "runtime_content_sha256":"changed"})
     monkeypatch.setattr(subprocess, "check_output", lambda *a, **k: "因子/algobench/src/algobench/formal_engine.py\n")
