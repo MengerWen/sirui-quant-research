@@ -80,3 +80,40 @@ def test_snapshot_rejects_archive_members_outside_manifest(tmp_path):
         bundle.addfile(member)
     with pytest.raises(ValueError):
         storage.restore_archive(archive, tmp_path / "restore", [])
+
+
+def test_snapshot_rewrites_internal_directory_symlink_and_releases_source(tmp_path, monkeypatch):
+    source = tmp_path / "source"
+    target = source / "pytest" / "case0"
+    target.mkdir(parents=True)
+    (target / "result.json").write_bytes(b'{"passed":true}')
+    current = source / "pytest" / "casecurrent"
+    try:
+        current.symlink_to(target, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"symlink unavailable: {exc}")
+
+    def readback(argv, *, stdout, check):
+        stdout.write(Path(argv[-1]).read_bytes())
+
+    monkeypatch.setattr(storage.subprocess, "run", readback)
+    result = storage.checkpoint(source, tmp_path / "work", tmp_path / "remote", LocalObjects(),
+                                remove_source=True)
+    restored = Path(result["restored_root"])
+    assert (restored / "pytest/casecurrent").is_symlink()
+    assert (restored / "pytest/casecurrent/result.json").read_bytes() == b'{"passed":true}'
+    assert not current.exists()
+
+
+def test_snapshot_rejects_symlink_outside_source(tmp_path):
+    source = tmp_path / "source"
+    source.mkdir()
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    link = source / "outside"
+    try:
+        link.symlink_to(outside, target_is_directory=True)
+    except OSError as exc:
+        pytest.skip(f"symlink unavailable: {exc}")
+    with pytest.raises(ValueError, match="escapes its root"):
+        storage.tree_inventory(source)
