@@ -22,6 +22,8 @@ import uuid
 
 
 GIB = 1024**3
+PROJECT_MEMORY_MAX_BYTES = 110_000_000_000
+MIN_PARENT_MEMORY_HEADROOM_BYTES = 16 * GIB
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
 CGROUP_ROOT = Path("/sys/fs/cgroup")
 SENTINEL = Path(__file__).with_name("_guard_sentinel.py")
@@ -778,9 +780,14 @@ def _preflight_parent(parent: Path, memory_max_bytes: int) -> dict[str, Any]:
     if memory_max_bytes < GIB:
         if memory_max_bytes > effective:
             raise GuardError("small test quota exceeds the user slice limit")
-    elif memory_max_bytes > effective - 20 * GIB:
+    elif memory_max_bytes > PROJECT_MEMORY_MAX_BYTES:
         raise GuardError(
-            "memory-max must be at least 20 GiB below the effective user slice limit"
+            "memory-max exceeds the project limit of 110 GB "
+            f"({PROJECT_MEMORY_MAX_BYTES} bytes)"
+        )
+    elif memory_max_bytes > effective - MIN_PARENT_MEMORY_HEADROOM_BYTES:
+        raise GuardError(
+            "memory-max must be at least 16 GiB below the effective user slice limit"
         )
     return {
         "path": str(parent),

@@ -678,13 +678,24 @@ def test_guard_rejects_unsafe_name_arguments(option, value, tmp_path):
     assert caught.value.code == 2
 
 
-def test_preflight_enforces_twenty_gib_headroom_and_small_test_quota(tmp_path):
+def test_preflight_enforces_project_limit_parent_headroom_and_small_quota(
+    tmp_path,
+):
     parent = _fake_cgroup(tmp_path / "parent")
 
-    snapshot = guard._preflight_parent(parent, 100 * GIB)
+    snapshot = guard._preflight_parent(parent, 110_000_000_000)
     assert snapshot["high"] == 120 * GIB
-    with pytest.raises(guard.GuardError, match="20 GiB"):
-        guard._preflight_parent(parent, 101 * GIB)
+    with pytest.raises(guard.GuardError, match="project limit of 110 GB"):
+        guard._preflight_parent(parent, 110_000_000_001)
+
+    tight_parent = _fake_cgroup(
+        tmp_path / "tight-parent",
+        high=110_000_000_000 + 16 * GIB - 1,
+        maximum=128 * GIB,
+    )
+    with pytest.raises(guard.GuardError, match="at least 16 GiB"):
+        guard._preflight_parent(tight_parent, 110_000_000_000)
+
     guard._preflight_parent(parent, 256 * 1024**2)
 
 
