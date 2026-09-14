@@ -141,6 +141,19 @@ def run(args):
         if filesystem not in {"ext4", "xfs", "btrfs", "zfs"}:
             raise ValueError("控制目录必须位于持久化本地文件系统")
         root = args.run_root.resolve()
+        output_filesystem = subprocess.check_output(
+            ["findmnt", "-T", str(root), "-n", "-o", "FSTYPE"], text=True).strip()
+        if output_filesystem != "fuse.s3fs":
+            raise ValueError("正式结果目录必须位于 S3FS")
+        temporary_root = Path("/tmp") / ("sirui-old-factor-resume-" + control.name)
+        temporary_filesystem = subprocess.check_output(
+            ["findmnt", "-T", str(temporary_root.parent), "-n", "-o", "FSTYPE"], text=True).strip()
+        if temporary_filesystem != "tmpfs":
+            raise ValueError("计算中间目录必须位于 /tmp tmpfs")
+        for directory in (temporary_root / name for name in (
+                "scratch", "local-hot", "spool", "audit-retention-outbox",
+                "numba", "progress", "matching-events", "guard-runtime")):
+            directory.mkdir(parents=True, exist_ok=True)
         source = (root / "production_launch_plan.json").read_bytes()
         plan = json.loads(source)
         original_repo = Path(plan["checkout"])
@@ -169,8 +182,14 @@ def run(args):
         business_guard = guarded_command(plan["business_argv"], control, guard_script, stage="business")
         acceptance = guarded_command(plan["acceptance_argv"], control, guard_script, stage="acceptance")
         business_guard[business_guard.index("--expected-revision") + 1] = revision
+        for name, value in (
+            ("--scratch-root", temporary_root / "scratch"),
+            ("--local-temp-root", temporary_root / "local-hot"),
+            ("--local-spool-root", temporary_root / "spool"),
+            ("--audit-retention-outbox", temporary_root / "audit-retention-outbox"),
+        ):
+            set_option(business_guard, name, value)
         business_guard += ["--resume-source-revision", original_revision,
-                           "--audit-retention-outbox", str(control.parent / "audit-retention-outbox"),
                            "--output-policy", "production_compact_v1"]
         acceptance += ["--guard-pointer", str(control / "business_guard.path")]
         business = business_guard[business_guard.index("--") + 1:]
@@ -180,10 +199,10 @@ def run(args):
         env.update(SIRUI_REPO_ROOT=str(repo),
                    PYTHONPATH=":".join(str(repo / p) for p in (
                        "因子/algobench/src", "lv2_snapshot_workspace/src", "因子/lowlat/src")),
-                   NUMBA_CACHE_DIR=str(Path(plan["local_hot"]) / "numba"),
-                   SIRUI_PROGRESS_HOT_ROOT=plan["progress_hot_root"],
-                   SIRUI_F40_TELEMETRY_DIR=str(Path(plan["local_hot"]) / "matching-events"),
-                   SIRUI_GUARD_RUNTIME_ROOT=str(control / "guard-runtime"))
+                   NUMBA_CACHE_DIR=str(temporary_root / "numba"),
+                   SIRUI_PROGRESS_HOT_ROOT=str(temporary_root / "progress"),
+                   SIRUI_F40_TELEMETRY_DIR=str(temporary_root / "matching-events"),
+                   SIRUI_GUARD_RUNTIME_ROOT=str(temporary_root / "guard-runtime"))
         for name in ("NUMBA_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
                      "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS"):
             env[name] = "1"
@@ -192,6 +211,9 @@ def run(args):
                    "business_revision": revision, "original_business_revision": original_revision, "guard_revision": guard_revision,
                    "guard_script_sha256": hashlib.sha256(guard_script.read_bytes()).hexdigest(),
                    "output_root": str(root), "control_root": str(control),
+                   "output_filesystem": output_filesystem,
+                   "temporary_root": str(temporary_root),
+                   "temporary_filesystem": temporary_filesystem,
                    "date_count": len(plan["dates"]), "business_argv": business_guard,
                    "acceptance_argv": acceptance, "guard_runtime_root": env["SIRUI_GUARD_RUNTIME_ROOT"],
                    "progress_hot_root": env["SIRUI_PROGRESS_HOT_ROOT"]}

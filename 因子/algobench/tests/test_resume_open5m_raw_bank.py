@@ -41,6 +41,17 @@ def test_business_recovery_clamps_parallelism_to_eight(tmp_path):
     assert command[command.index("--audit-workers")+1] == "8"
 
 
+def test_set_option_relocates_existing_or_missing_intermediate_path():
+    from resume_open5m_raw_bank import set_option
+
+    command = ["python", "runner.py", "--scratch-root", "old"]
+    set_option(command, "--scratch-root", "/tmp/run/scratch")
+    set_option(command, "--audit-retention-outbox", "/tmp/run/outbox")
+    assert command[command.index("--scratch-root") + 1] == "/tmp/run/scratch"
+    assert command[command.index("--audit-retention-outbox") + 1] == "/tmp/run/outbox"
+    assert command.count("--scratch-root") == command.count("--audit-retention-outbox") == 1
+
+
 def test_failed_business_preserves_exit_code_and_error_locally(tmp_path):
     status = {}
     with pytest.raises(RuntimeError, match="退出码"):
