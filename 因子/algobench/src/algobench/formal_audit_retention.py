@@ -995,7 +995,10 @@ def build_retention_inventory(output_root, dates: Sequence[str], *, window_token
         row = {
             "date": day, "state": state, "day_root": str(root.resolve()),
             "outbox": str(outbox.resolve()), "protected": protected,
-            "telemetry": file_identity(telemetry) if telemetry else None,
+            "telemetry": (
+                {"path": str(telemetry.resolve()), "bytes": int(telemetry.stat().st_size)}
+                if telemetry else None
+            ),
             "delete_targets": sorted(targets, key=lambda value: value["path"]),
             "long_term_delete_targets": long_term_targets,
             "estimated_delete_files": len(targets),
