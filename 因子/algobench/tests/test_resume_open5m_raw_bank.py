@@ -111,6 +111,18 @@ def test_cpu_admission_accounts_for_native_threads(tmp_path, monkeypatch):
         cleanup.run(args)
 
 
+def test_cleanup_all_mode_skips_dates_without_production_artifacts():
+    import retire_open5m_raw_bank_audits as cleanup
+
+    inventory = {"days": [
+        {"date": "2024-11-28", "state": "details_ready"},
+        {"date": "2024-11-29", "state": "missing"},
+        {"date": "2024-12-02", "state": "missing"},
+    ]}
+
+    assert cleanup._selected_rows(inventory, "all") == [inventory["days"][0]]
+
+
 def test_publication_inventories_only_days_with_committed_v2_results(tmp_path, monkeypatch):
     import hashlib
     import retire_open5m_raw_bank_audits as cleanup

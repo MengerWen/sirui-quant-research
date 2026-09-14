@@ -149,6 +149,18 @@ def _publish_control(args, publication, paths):
                      object_publication=publication, prepare_parent=False)
 
 
+def _selected_rows(inventory, mode):
+    selectors = {
+        "migrate": lambda row: row["state"] == "legacy_migration_required",
+        "release": lambda row: row["state"] == "details_ready",
+        "publish": lambda row: row["state"] == "local_v2_committed",
+        # The run identity includes future production dates.  They have no
+        # retention source yet and are outside the cleanup batch.
+        "all": lambda row: row["state"] != "missing",
+    }
+    return [row for row in inventory["days"] if selectors[mode](row)]
+
+
 def run(args):
     args.outbox_root.mkdir(parents=True, exist_ok=True)
     filesystem = _persistent_filesystem(args.outbox_root)
@@ -215,12 +227,7 @@ def run(args):
     )
     _publish_control(args, publication, [args.inventory_path, args.status_path])
     try:
-        selected = [row for row in inventory["days"] if (
-                args.mode == "all"
-                or (args.mode == "migrate" and row["state"] == "legacy_migration_required")
-                or (args.mode == "release" and row["state"] == "details_ready")
-                or (args.mode == "publish" and row["state"] == "local_v2_committed")
-            )]
+        selected = _selected_rows(inventory, args.mode)
         if args.limit:
             selected = selected[:args.limit]
         for row in _prepared_rows(args, selected):
