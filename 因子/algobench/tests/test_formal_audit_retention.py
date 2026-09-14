@@ -96,6 +96,54 @@ def test_compact_receipt_does_not_require_the_original_manifest_archive(day):
     assert not list(root.rglob("manifest.json.gz"))
 
 
+def test_parallel_inventory_preserves_protection_and_order(day):
+    base, output, manifest = day
+    options = dict(window_token=manifest["factor_window_token"], outbox_root=base / "outbox")
+    serial = build_retention_inventory(output, [manifest["date"]], **options)
+    progress = []
+    parallel = build_retention_inventory(output, [manifest["date"]], io_workers=8,
+                                         progress=lambda done, total: progress.append((done, total)), **options)
+    assert serial["days"] == parallel["days"]
+    assert progress == [(1, 1)]
+
+
+def test_remote_generation_is_readable_after_temporary_outbox_loss(day):
+    from test_checkpoint_old_factor_storage import LocalObjects
+    base, output, manifest = day
+    receipt = retire_day(output, manifest, outbox_root=base / "outbox",
+                         object_publication=LocalObjects())
+    assert receipt["distribution_counts_path"].startswith("retained/")
+    assert receipt["distribution_counts_path"] in receipt["retained_files"]
+    checked = verify_published_order_audits(output, manifest)
+    assert checked["retention"] == receipt
+    assert retire_day(output, manifest, outbox_root=base / "fresh-tmp",
+                      object_publication=LocalObjects()) == receipt
+
+
+def test_telemetry_release_recovers_from_remote_intent_after_tmp_loss(day, monkeypatch):
+    import algobench.formal_audit_retention as retention
+    from algobench.paths import formal_panel_telemetry_path
+    base, output, manifest = day
+    telemetry = formal_panel_telemetry_path(output, manifest["date"],
+                                            window_token=manifest["factor_window_token"])
+    telemetry.parent.mkdir(parents=True, exist_ok=True)
+    telemetry.write_text(json.dumps(manifest), encoding="utf-8")
+    receipt = retire_day(output, manifest, outbox_root=base / "outbox")
+    original_publish = retention.publish_file
+    def publication(source, target, **kwargs):
+        if target.name == "telemetry_release.json":
+            raise RuntimeError("publication unavailable")
+        return original_publish(source, target, **kwargs)
+    monkeypatch.setattr(retention, "publish_file", publication)
+    with pytest.raises(RuntimeError):
+        release_full_telemetry(output, manifest, receipt, outbox_root=base / "outbox")
+    assert not telemetry.exists()
+    monkeypatch.setattr(retention, "publish_file", original_publish)
+    result = release_full_telemetry(output, manifest, receipt, outbox_root=base / "fresh-tmp")
+    assert result["status"] == "released"
+    assert result["telemetry"] == receipt["telemetry_file"]
+
+
 def test_compact_reference_survives_full_telemetry_release(day):
     from algobench.formal_panel import resolve_day_manifest
     from algobench.paths import formal_panel_telemetry_path
@@ -174,7 +222,7 @@ def test_legacy_local_commit_migrates_after_details_were_legally_released(day):
     assert migrated["migration"]["source_schema_version"] == LEGACY_SCHEMA
     assert migrated["migration"]["source_receipt_sha256"] == receipt_sha
     assert manifest_digest(manifest) == migrated["telemetry_content_sha256"]
-    assert not (outbox/"manifest.json.gz").exists()
+    assert (outbox/"manifest.json.gz").exists()
     assert verified_retention(outbox, local=True)["day_commit"]["date"] == manifest["date"]
 
 

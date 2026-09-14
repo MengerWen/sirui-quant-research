@@ -114,7 +114,7 @@ def validate_storage_resume(repo, original, active):
 class DailyAuditRetention:
     def __init__(self, output_root, dates, window_token, *, outbox_root,
                  object_publication=None, release_telemetry=False,
-                 detail_output_root=None, retire_existing=False):
+                 detail_output_root=None, retire_existing=False, workers=4):
         from .formal_day_buckets import formal_day_bucket_root
 
         self.root = Path(output_root)
@@ -123,6 +123,9 @@ class DailyAuditRetention:
         self.detail_root = Path(detail_output_root) if detail_output_root else self.root
         self.window_token = str(window_token)
         self.release_telemetry = bool(release_telemetry)
+        self.workers = int(workers)
+        if not 1 <= self.workers <= 16:
+            raise ValueError("audit workers must be within the 16-core budget")
         self.pending: list[Path] = []
         for day in dates if retire_existing else ():
             path = _telemetry_path(self.root, str(day), self.window_token)
@@ -135,7 +138,7 @@ class DailyAuditRetention:
     def __call__(self, manifest):
         receipt = retire_day(
             self.root, manifest, outbox_root=self.outbox,
-            object_publication=self.publication, workers=4,
+            object_publication=self.publication, workers=self.workers,
             detail_output_root=self.detail_root,
         )
         if self.release_telemetry:
@@ -157,7 +160,7 @@ class DailyAuditRetention:
         previous = _read_json(path)
         receipt = retire_day(
             self.root, previous, outbox_root=self.outbox,
-            object_publication=self.publication, workers=4,
+            object_publication=self.publication, workers=self.workers,
         )
         if self.release_telemetry:
             release_full_telemetry(
@@ -763,16 +766,29 @@ def migrate_legacy_retention(output_root, manifest, *, outbox_root):
     )
     _commit_local(outbox, receipt)
     verified_retention(outbox, local=True)
-    archive.unlink()
-    legacy_path.unlink()
+    # 原 v1 依据随整个 outbox 在远端提交成功后释放。
     _fsync_directory(outbox)
     return verified_retention(outbox, local=True)
 
 
 def _publish_v2(root, outbox, receipt, prepared, object_publication=None):
+    prefix = ""
+    if object_publication is not None:
+        import copy
+        prefix = "retained/" + file_identity(prepared)["file_sha256"] + "/"
+        published = copy.deepcopy(receipt)
+        published["retained_files"] = {prefix + name: sha for name, sha in receipt["retained_files"].items()}
+        published["distribution_counts_path"] = prefix + "distribution_counts.parquet"
+        for record in published["diagnostic_tables"].values():
+            if "path" in record:
+                record["path"] = prefix + record["path"]
+        published["day_commit"]["quality_artifacts"] = published["diagnostic_tables"]
+        prepared = outbox / "remote_commit.json"
+        _save(prepared, json.dumps(published, ensure_ascii=False, sort_keys=True,
+                                   separators=(",", ":")).encode())
     for name, sha in receipt["retained_files"].items():
         publish_file(
-            outbox / name, root / name, expected_sha256=sha,
+            outbox / name, root / (prefix + name), expected_sha256=sha,
             object_publication=object_publication,
         )
     publish_file(
@@ -886,6 +902,10 @@ def release_full_telemetry(output_root, manifest, receipt, *, outbox_root,
         raise ValueError("full telemetry release requires compact retention v2")
     retention_root = Path(str(receipt["root"]))
     outbox = retention_outbox_dir(outbox_root, retention_root)
+    remote_pending = retention_root / "telemetry_release.pending.json"
+    pending = outbox / "telemetry_release.pending.json"
+    if not pending.is_file() and remote_pending.is_file():
+        _save(pending, remote_pending.read_bytes())
     completed = retention_root / "telemetry_release.json"
     if completed.is_file():
         return _read_json(completed)
@@ -915,6 +935,8 @@ def release_full_telemetry(output_root, manifest, receipt, *, outbox_root,
     }
     pending = outbox / "telemetry_release.pending.json"
     _save(pending, json.dumps(prepared, sort_keys=True, separators=(",", ":")).encode())
+    publish_file(pending, remote_pending, expected_sha256=file_identity(pending)["file_sha256"],
+                 object_publication=object_publication)
     released = _delete_verified(path, expected["file_sha256"], object_publication)
     result = {**prepared, "status": "released", "released": True,
               "path": str(path), "released_bytes": released,
@@ -943,6 +965,9 @@ def release_factor_blocks(output_root, manifest, receipt, *, outbox_root,
     )
     outbox = retention_outbox_dir(outbox_root, retention_root)
     pending = outbox / "factor_block_release.pending.json"
+    remote_pending = retention_root / "factor_block_release.pending.json"
+    if not pending.is_file() and remote_pending.is_file():
+        _save(pending, remote_pending.read_bytes())
     if pending.is_file():
         prepared = _read_json(pending)
     else:
@@ -970,6 +995,8 @@ def release_factor_blocks(output_root, manifest, receipt, *, outbox_root,
             "equivalence": equivalence, "files": files, "prepared_unix": time.time(),
         }
         _save(pending, json.dumps(prepared, sort_keys=True, separators=(",", ":")).encode())
+    publish_file(pending, remote_pending, expected_sha256=file_identity(pending)["file_sha256"],
+                 object_publication=object_publication)
     released_bytes = 0
     for row in prepared["files"]:
         released_bytes += _delete_verified(
@@ -999,7 +1026,7 @@ def release_factor_blocks(output_root, manifest, receipt, *, outbox_root,
 
 
 def build_retention_inventory(output_root, dates: Sequence[str], *, window_token: str,
-                              outbox_root):
+                              outbox_root, io_workers=1, progress=None):
     """Return a read-only, exact per-day protection and deletion inventory."""
     from .formal_artifact_commit import resolve_artifact_components
     from .formal_day_buckets import DAY_BUCKET_SCHEMA_VERSION, formal_day_bucket_root
@@ -1009,6 +1036,26 @@ def build_retention_inventory(output_root, dates: Sequence[str], *, window_token
     )
 
     output_root, outbox_root = Path(output_root), Path(outbox_root)
+    if not 1 <= io_workers <= 16:
+        raise ValueError("inventory I/O concurrency must be between 1 and 16")
+    if io_workers > 1:
+        from concurrent.futures import ThreadPoolExecutor
+        def one(day):
+            return build_retention_inventory(output_root, [day], window_token=window_token,
+                                             outbox_root=outbox_root)
+        results = []
+        with ThreadPoolExecutor(max_workers=io_workers) as pool:
+            for result in pool.map(one, dates):
+                results.append(result)
+                if progress:
+                    progress(len(results), len(dates))
+        keys = ("estimated_delete_files", "estimated_delete_bytes",
+                "estimated_long_term_delete_files", "estimated_long_term_delete_bytes")
+        return {"schema_version": INVENTORY_SCHEMA, "created_unix": time.time(),
+                "output_root": str(output_root.resolve()), "outbox_root": str(outbox_root.resolve()),
+                "window_token": window_token, "day_count": len(results),
+                **{key: sum(result[key] for result in results) for key in keys},
+                "days": [row for result in results for row in result["days"]]}
     rows, total_bytes, total_files = [], 0, 0
     for day in dates:
         root = formal_day_bucket_root(output_root, day, window_token=window_token)

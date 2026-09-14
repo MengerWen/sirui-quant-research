@@ -82,9 +82,29 @@ def test_cleanup_controller_stops_batch_on_first_failed_day(tmp_path, monkeypatc
         object_publication_mount=tmp_path, object_publication_prefix="company/bucket",
         allow_pending_publication=True, workers=1, limit=0,
         outbox_hard_limit_bytes=1024,
+        prepare_workers=1, native_threads=1, io_workers=1, stop_request=None,
+        control_publication_root=None, prepare_only=False,
+        memory_admission_bytes=92 * 1024**3, prepare_memory_bytes=4 * 1024**3,
     )
     with pytest.raises(ValueError, match="identity drift"):
         cleanup.run(args)
     assert calls == [days[0]]
     status = json.loads(args.status_path.read_text())
     assert status["status"] == "failed" and status["current_date"] == days[0]
+
+
+def test_tmpfs_requires_remote_commit_before_release(tmp_path, monkeypatch):
+    import retire_open5m_raw_bank_audits as cleanup
+    monkeypatch.setattr(cleanup, "_persistent_filesystem", lambda path: "tmpfs")
+    args = SimpleNamespace(outbox_root=tmp_path / "outbox", allow_pending_publication=True)
+    with pytest.raises(ValueError, match="verified remote publication"):
+        cleanup.run(args)
+
+
+def test_cpu_admission_accounts_for_native_threads(tmp_path, monkeypatch):
+    import retire_open5m_raw_bank_audits as cleanup
+    monkeypatch.setattr(cleanup, "_persistent_filesystem", lambda path: "tmpfs")
+    args = SimpleNamespace(outbox_root=tmp_path / "outbox", allow_pending_publication=False,
+                           workers=16, prepare_workers=8, native_threads=2)
+    with pytest.raises(ValueError, match="16-core budget"):
+        cleanup.run(args)

@@ -89,6 +89,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 object_publication=object_publication_settings(args),
                 release_telemetry=policy == "production_compact_v1",
                 detail_output_root=transient_audit_root,
+                workers=getattr(args, "audit_workers", 4),
             )
         if effective_config is not None:
             atomic_write_json(args.output_root / "effective_config.json", {
@@ -292,7 +293,8 @@ def main(argv=None):
         help="Reference uses materialized pairs and legacy replay/response on one diagnostic stock-day")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--resume-source-revision", help="已校验的存储策略兼容版本；保留原运行身份")
-    parser.add_argument("--audit-retention-outbox", type=Path, help="每日校验收据的持久化本地暂存目录")
+    parser.add_argument("--audit-retention-outbox", type=Path, help="每日校验收据暂存目录；远端提交后释放")
+    parser.add_argument("--audit-workers", type=int, choices=range(1, 17), default=4)
     parser.add_argument(
         "--output-policy",
         choices=("production_compact_v1", "diagnostic_full_v1"),

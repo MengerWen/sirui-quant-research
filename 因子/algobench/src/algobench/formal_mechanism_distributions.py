@@ -200,7 +200,10 @@ def evaluate_order_distributions(accepted, root, local_temp_root, *, publish_out
             else:
                 with tempfile.TemporaryDirectory(prefix="retained-distribution-", dir=local_temp_root) as local:
                     local = Path(local)
-                    shutil.copyfile(bucket_root/"distribution_counts.parquet", local/f"{day}.parquet")
+                    counts_path = retained.get("distribution_counts_path", "distribution_counts.parquet")
+                    if counts_path not in retained["retained_files"]:
+                        raise ValueError("distribution counts are not bound by retention")
+                    shutil.copyfile(bucket_root / counts_path, local/f"{day}.parquet")
                     files = publish_outputs(local, destination)
                 receipt = dict(identity=identity_reference, date=day, row_counts=source["row_counts"], files=files)
                 atomic_write_json(receipt_path, receipt)

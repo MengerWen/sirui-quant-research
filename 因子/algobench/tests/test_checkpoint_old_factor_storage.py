@@ -24,6 +24,13 @@ class LocalObjects:
     def readback_sha256(self, path):
         return storage.file_identity(path)["file_sha256"]
 
+    def remove_verified(self, path, *, expected_sha256):
+        assert self.readback_sha256(path) == expected_sha256
+        path.unlink()
+
+    def assert_absent(self, path):
+        assert not path.exists()
+
 
 def test_snapshot_restores_exact_bytes_and_releases_only_verified_source(tmp_path, monkeypatch):
     source = tmp_path / "source"

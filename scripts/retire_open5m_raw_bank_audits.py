@@ -2,8 +2,11 @@
 """Inventory, migrate, and release raw-bank audit days without starting production."""
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
 import gzip
 import json
+import multiprocessing
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -14,6 +17,7 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 from algobench.formal_audit_retention import (
     build_retention_inventory,
+    migrate_legacy_retention,
     release_factor_blocks,
     release_full_telemetry,
     retire_day,
@@ -22,7 +26,7 @@ from algobench.formal_day_buckets import formal_day_bucket_root
 from algobench.formal_raw_bank_startup import file_identity
 from algobench.ml.artifacts import atomic_write_json
 from algobench.paths import formal_panel_telemetry_path
-from algobench.prescreen_runtime import ObjectPublication
+from algobench.prescreen_runtime import ObjectPublication, publish_file
 
 
 def _read_manifest(run_root: Path, day: str, window_token: str):
@@ -36,6 +40,9 @@ def _read_manifest(run_root: Path, day: str, window_token: str):
             if manifest.get("date") != day:
                 raise ValueError(f"day telemetry identity differs: {day}")
             return manifest
+    receipt = formal_day_bucket_root(run_root, day, window_token=window_token) / "retention.json"
+    if receipt.is_file():
+        return json.loads(receipt.read_text(encoding="utf-8"))["day_commit"]
     raise FileNotFoundError(f"day telemetry is missing: {day}")
 
 
@@ -59,20 +66,110 @@ def _write_status(path: Path, payload, *, phase, status, error=None):
     })
 
 
+def _configure_native(threads):
+    for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+                 "NUMEXPR_NUM_THREADS", "BLIS_NUM_THREADS", "NUMBA_NUM_THREADS"):
+        os.environ[name] = str(threads)
+    import pyarrow
+    from threadpoolctl import threadpool_limits
+    global _NATIVE_LIMIT
+    _NATIVE_LIMIT = threadpool_limits(limits=threads)
+    pyarrow.set_cpu_count(threads)
+    pyarrow.set_io_thread_count(1)
+
+
+def _prepare_legacy(run_root, day, window, outbox):
+    started = time.perf_counter()
+    manifest = _read_manifest(Path(run_root), day, window)
+    receipt = migrate_legacy_retention(run_root, manifest, outbox_root=outbox)
+    return {"date": day, "wall_seconds": time.perf_counter() - started,
+            "factor_panel": receipt["factor_panel"]}
+
+
+def _memory_current():
+    if sys.platform != "linux":
+        return 0
+    for line in Path("/proc/self/cgroup").read_text().splitlines():
+        if line.startswith("0::"):
+            path = Path("/sys/fs/cgroup") / line[3:].lstrip("/") / "memory.current"
+            return int(path.read_text())
+    raise RuntimeError("cannot verify cgroup memory admission")
+
+
+def _prepared_rows(args, rows):
+    index = 0
+    while index < len(rows):
+        if args.stop_request and args.stop_request.exists():
+            return
+        row = rows[index]
+        if row["state"] != "legacy_migration_required":
+            yield row
+            index += 1
+            continue
+        available = args.memory_admission_bytes - _memory_current()
+        count = min(args.prepare_workers, max(0, available // args.prepare_memory_bytes))
+        if count < 1 or _outbox_bytes(args.outbox_root) > args.outbox_hard_limit_bytes:
+            raise RuntimeError("retention preparation memory or tmp admission exhausted")
+        batch = []
+        while index + len(batch) < len(rows) and len(batch) < count:
+            candidate = rows[index + len(batch)]
+            if candidate["state"] != "legacy_migration_required":
+                break
+            batch.append(candidate)
+        print(json.dumps({"event": "retention_prepare_batch", "dates": [item["date"] for item in batch],
+                          "workers": len(batch), "native_threads": args.native_threads,
+                          "memory_current_bytes": _memory_current()}), flush=True)
+        with ProcessPoolExecutor(max_workers=len(batch), mp_context=multiprocessing.get_context("spawn"),
+                                 initializer=_configure_native, initargs=(args.native_threads,)) as pool:
+            futures = [pool.submit(_prepare_legacy, args.run_root, item["date"], args.window_token,
+                                   args.outbox_root) for item in batch]
+            # 整批准备不释放源文件；全部成功才由主进程按日序发布和删除。
+            for item, future in zip(batch, futures):
+                item["preparation"] = future.result()
+        for item in batch:
+            yield item
+        index += len(batch)
+
+
+def _publish_control(args, publication, paths):
+    if not args.control_publication_root:
+        return
+    for path in paths:
+        sha = file_identity(path)["file_sha256"]
+        target = args.control_publication_root / "generations" / sha / path.name
+        publish_file(path, target, expected_sha256=sha, object_publication=publication,
+                     prepare_parent=False)
+        pointer = args.status_path.parent / (path.name + ".commit.json")
+        atomic_write_json(pointer, {"path": str(target), "sha256": sha})
+        publish_file(pointer, args.control_publication_root / pointer.name,
+                     expected_sha256=file_identity(pointer)["file_sha256"],
+                     object_publication=publication, prepare_parent=False)
+
+
 def run(args):
     args.outbox_root.mkdir(parents=True, exist_ok=True)
     filesystem = _persistent_filesystem(args.outbox_root)
-    if filesystem not in {"ext4", "xfs", "btrfs", "zfs", "test-platform"}:
-        raise ValueError("audit recovery receipts require a persistent local filesystem")
+    if filesystem not in {"tmpfs", "ext4", "xfs", "btrfs", "zfs", "test-platform"}:
+        raise ValueError("audit temporary storage filesystem is unsupported")
+    if filesystem == "tmpfs" and args.allow_pending_publication:
+        raise ValueError("tmpfs requires verified remote publication before source release")
+    if max(args.workers, args.prepare_workers) * args.native_threads > 16:
+        raise ValueError("process and native thread product exceeds the 16-core budget")
+    _configure_native(args.native_threads)
     identity = json.loads((args.run_root / "run_identity.json").read_text(encoding="utf-8"))
     dates = [str(day) for day in identity["dates"]]
     if args.start:
         dates = [day for day in dates if day >= args.start]
     if args.end:
         dates = [day for day in dates if day <= args.end]
+    _write_status(args.status_path, {"dates": dates, "inventory_completed": 0},
+                  phase="inventory", status="running")
     inventory = build_retention_inventory(
         args.run_root, dates, window_token=args.window_token,
-        outbox_root=args.outbox_root,
+        outbox_root=args.outbox_root, io_workers=args.io_workers,
+        progress=lambda done, total: _write_status(
+            args.status_path, {"inventory_completed": done, "inventory_total": total},
+            phase="inventory", status="running"),
     )
     inventory.update({
         "run_identity": file_identity(args.run_root / "run_identity.json"),
@@ -87,6 +184,9 @@ def run(args):
         "completed": [], "pending_publication": [],
         "released_files": 0, "released_bytes": 0,
         "current_date": None,
+        "resources": {key: getattr(args, key) for key in (
+            "workers", "prepare_workers", "native_threads", "io_workers",
+            "memory_admission_bytes", "prepare_memory_bytes", "outbox_hard_limit_bytes")},
     }
     _write_status(args.status_path, state, phase="inventory", status="ready")
     if args.mode == "inventory":
@@ -102,22 +202,31 @@ def run(args):
     publication = ObjectPublication(
         str(args.object_publication_mount), args.object_publication_prefix
     )
+    _publish_control(args, publication, [args.inventory_path, args.status_path])
     try:
-        for day in dates:
-            row = next(item for item in inventory["days"] if item["date"] == day)
-            applicable = (
+        selected = [row for row in inventory["days"] if (
                 args.mode == "all"
                 or (args.mode == "migrate" and row["state"] == "legacy_migration_required")
                 or (args.mode == "release" and row["state"] == "details_ready")
-            )
-            if not applicable:
-                continue
+            )]
+        if args.limit:
+            selected = selected[:args.limit]
+        for row in _prepared_rows(args, selected):
+            if args.stop_request and args.stop_request.exists():
+                break
+            day = row["date"]
             if _outbox_bytes(args.outbox_root) > args.outbox_hard_limit_bytes:
                 raise RuntimeError("compact retention outbox exceeded its hard limit")
             state["current_date"] = day
             _write_status(args.status_path, state, phase="processing", status="running")
             started = time.perf_counter()
+            if args.prepare_only:
+                state["completed"].append({"date": day, "preparation": row.get("preparation"),
+                                           "source_released": False})
+                continue
             manifest = _read_manifest(args.run_root, day, args.window_token)
+            root = formal_day_bucket_root(args.run_root, day, window_token=args.window_token)
+            had_release = (root / "release.json").is_file()
             if manifest.get("pending_calibration_count", 0):
                 raise ValueError(f"pending calibration status on {day}")
             receipt = retire_day(
@@ -127,6 +236,8 @@ def run(args):
             )
             root = formal_day_bucket_root(args.run_root, day, window_token=args.window_token)
             progress = receipt.get("release_progress", {})
+            if not had_release and (root / "release.json").is_file():
+                progress = json.loads((root / "release.json").read_text(encoding="utf-8"))
             actual_files = int(progress.get("released_files", 0))
             actual_bytes = int(progress.get("released_bytes", 0))
             if row["state"] == "legacy_migration_required":
@@ -166,18 +277,27 @@ def run(args):
             state["completed"].append(post)
             state["released_files"] += post["released_files"]
             state["released_bytes"] += post["released_bytes"]
+            post["preparation"] = row.get("preparation")
             if post["publication_pending"]:
                 state["pending_publication"].append(day)
             _write_status(args.status_path, state, phase="processing", status="running")
+            _publish_control(args, publication, [args.status_path])
             print(json.dumps({"event": "retention_day_complete", **post}, ensure_ascii=False), flush=True)
             if args.limit and len(state["completed"]) >= args.limit:
                 break
     except Exception as exc:
         _write_status(args.status_path, state, phase="failed", status="failed", error=exc)
+        try:
+            _publish_control(args, publication, [args.status_path])
+        except (OSError, RuntimeError):
+            pass
         raise
     state["current_date"] = None
     final = "pending_publication" if state["pending_publication"] else "success"
+    if args.stop_request and args.stop_request.exists():
+        final = "paused_by_user"
     _write_status(args.status_path, state, phase="complete", status=final)
+    _publish_control(args, publication, [args.status_path])
     return 0
 
 
@@ -196,11 +316,23 @@ def main(argv=None):
     parser.add_argument("--end")
     parser.add_argument("--window-token", default="win_0930_0935")
     parser.add_argument("--limit", type=int, default=0)
-    parser.add_argument("--workers", type=int, choices=range(1, 5), default=4)
-    parser.add_argument("--outbox-hard-limit-bytes", type=int, default=2 * 1024**3)
+    parser.add_argument("--workers", type=int, choices=range(1, 17), default=8)
+    parser.add_argument("--prepare-workers", type=int, choices=range(1, 17), default=4)
+    parser.add_argument("--native-threads", type=int, choices=range(1, 5), default=1)
+    parser.add_argument("--io-workers", type=int, choices=range(1, 17), default=8)
+    parser.add_argument("--stop-request", type=Path)
+    parser.add_argument("--control-publication-root", type=Path)
+    parser.add_argument("--prepare-only", action="store_true")
+    parser.add_argument("--memory-admission-bytes", type=int, default=92 * 1024**3)
+    parser.add_argument("--prepare-memory-bytes", type=int, default=4 * 1024**3)
+    parser.add_argument("--outbox-hard-limit-bytes", type=int, default=16 * 1024**3)
     args = parser.parse_args(argv)
     if args.mode != "inventory" and not (args.object_publication_prefix and args.object_publication_mount):
         parser.error("execution modes require object publication mapping")
+    if args.prepare_only and args.mode != "migrate":
+        parser.error("prepare-only requires migrate mode")
+    if min(args.memory_admission_bytes, args.prepare_memory_bytes, args.outbox_hard_limit_bytes) <= 0:
+        parser.error("memory and tmp admission budgets must be positive")
     return run(args)
 
 
