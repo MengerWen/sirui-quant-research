@@ -1,0 +1,8 @@
+{
+  "pid": 1895519,
+  "adopt_guard_pid": 1774530,
+  "control": "/tmp/sirui-old-factor-20260914-resume-queue-r01",
+  "launcher_sha256": "f34b7cddf4ae687465b438cdc2ff82aa8839589f9c05e84a2644af1d3701c8e7",
+  "business_revision": "e41ed560",
+  "launcher_commit": "820a3772"
+}

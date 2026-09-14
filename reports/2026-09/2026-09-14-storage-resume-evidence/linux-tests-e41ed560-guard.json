@@ -1,0 +1,199 @@
+{
+  "argv": [
+    "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/bin/python",
+    "-m",
+    "pytest",
+    "-o",
+    "cache_dir=/tmp/sirui-old-factor-20260914-linux-tests-r04/pytest-cache",
+    "因子/algobench/tests/test_formal_audit_retention.py",
+    "因子/algobench/tests/test_resume_open5m_raw_bank.py",
+    "因子/algobench/tests/test_formal_object_publication.py",
+    "因子/algobench/tests/test_checkpoint_old_factor_storage.py",
+    "因子/algobench/tests/test_formal_mechanism_distributions.py",
+    "因子/algobench/tests/test_formal_day_buckets.py",
+    "因子/algobench/tests/test_benchmark_old_factor_resources.py",
+    "因子/algobench/tests/test_run_old_factor_resource_comparison.py",
+    "因子/algobench/tests/test_migrate_old_factor_work_roots.py",
+    "-q",
+    "--tb=short"
+  ],
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": "1600%",
+  "end_ts": "2026-09-14T10:15:50.458455Z",
+  "exit_code": 0,
+  "git_revision": "e41ed560c00b785b032d606ec36e20794c697160",
+  "guard_error": null,
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "old-factor-linux-tests-r04",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 18154079,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 18154079,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 53486489600
+  },
+  "peak_source": "memory.peak",
+  "psi_memory": {
+    "end": "some avg10=0.00 avg60=0.00 avg300=0.03 total=3184198812\nfull avg10=0.00 avg60=0.00 avg300=0.03 total=3144762359",
+    "start": "some avg10=0.00 avg60=0.00 avg300=0.03 total=3184195332\nfull avg10=0.00 avg60=0.00 avg300=0.03 total=3144758883"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_system_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_throttled_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_usage_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "cpu_user_seconds": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "io_read_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_read_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_bytes": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "io_write_operations": {
+      "source": "procfs_cgroup_processes",
+      "status": "observed"
+    },
+    "memory_current_end_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "memory_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "swap_peak_bytes": {
+      "source": "cgroup_v2",
+      "status": "observed"
+    },
+    "wall_seconds": {
+      "source": "guard_monotonic_clock",
+      "status": "observed"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": 1.0184677619776838,
+    "cpu_system_seconds": 0.580219,
+    "cpu_throttled_seconds": 0.0,
+    "cpu_usage_seconds": 6.118135,
+    "cpu_user_seconds": 5.537916,
+    "io_read_bytes": 29925376,
+    "io_read_operations": 29868,
+    "io_write_bytes": 2105344,
+    "io_write_operations": 54367,
+    "memory_current_end_bytes": 32141312,
+    "memory_peak_bytes": 360849408,
+    "swap_peak_bytes": 0,
+    "wall_seconds": 6.007195542566478
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_group_kill": 0,
+      "oom_kill": 0,
+      "sock_throttled": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 360849408,
+  "scope_unit": "guard-old-factor-linux-tests-r04-24cd9e38.scope",
+  "sentinel_exit_code": 0,
+  "start_ts": "2026-09-14T10:15:44.261565Z",
+  "termination_reason": null,
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "cpu_progress": {
+      "enabled": true,
+      "last_observed_delta_usec": 0,
+      "marks": 0,
+      "min_delta_usec": 1000000,
+      "usage_baseline_usec": 35427
+    },
+    "enabled": true,
+    "idle_seconds": 0.3908086707815528,
+    "last_progress_source": "guard_log",
+    "last_progress_ts": "2026-09-14T10:15:50.067457Z",
+    "paths": [],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "status": "running",
+  "stage": "adopt_completed_result_publication",
+  "completed": [],
+  "source_revision": "e41ed560",
+  "launcher_sha256": "f34b7cddf4ae687465b438cdc2ff82aa8839589f9c05e84a2644af1d3701c8e7",
+  "starts_unfinished_day_retirement": false,
+  "starts_production": false
+}
