@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -18,12 +19,14 @@ from algobench.ml.data import (
     preflight_source,
     read_development_label_day,
     read_factor_day,
+    read_raw_bank_factor_day,
     validate_unique_keys,
 )
 
 
 REPO = Path(__file__).resolve().parents[3]
 REGISTRY_PATH = REPO / "PLAN/factor_preregister_intraday_open5m_count_proxy_v2.yaml"
+RAW_BANK_REGISTRY_PATH = REPO / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml"
 
 
 def _sha(path: Path) -> str:
@@ -100,6 +103,35 @@ def test_source_preflight_and_total127_projection(tmp_path: Path) -> None:
     day = read_factor_day(root, "2026-03-20", evidence.selected_factor_ids)
     assert list(day.columns[2:]) == list(evidence.selected_factor_ids)
     assert day.shape == (2, 129)
+
+
+def test_raw_bank_reader_uses_wide_panel_without_weakening_legacy_protocol(tmp_path: Path) -> None:
+    from algobench.paths import formal_panel_shard_path
+
+    registry = load_count_proxy_registry(RAW_BANK_REGISTRY_PATH)
+    selected = (*registry.formal_factor_ids[:2], *registry.diagnostic_factor_ids)
+    path = formal_panel_shard_path(tmp_path, "2024-01-02")
+    path.parent.mkdir(parents=True)
+    frame = pd.DataFrame({
+        "date": ["2024-01-02", "2024-01-02"], "code": ["000001", "000002"],
+        **{
+            factor_id: [float(index), np.nan if index == 0 else float(index + 1)]
+            for index, factor_id in enumerate(selected)
+        },
+    })
+    frame.to_parquet(path, index=False)
+    observed = read_raw_bank_factor_day(
+        tmp_path, "2024-01-02", selected,
+        registry_path=RAW_BANK_REGISTRY_PATH,
+        expected_panel_sha256=_sha(path),
+    )
+    pd.testing.assert_frame_equal(observed, frame, check_exact=True)
+    with pytest.raises(ContractError, match="hash differs"):
+        read_raw_bank_factor_day(
+            tmp_path, "2024-01-02", selected,
+            registry_path=RAW_BANK_REGISTRY_PATH,
+            expected_panel_sha256="0" * 64,
+        )
 
 
 def test_preflight_rejects_incomplete_and_inventory_drift(tmp_path: Path) -> None:

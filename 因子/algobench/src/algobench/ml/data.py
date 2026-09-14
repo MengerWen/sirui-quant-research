@@ -22,6 +22,7 @@ from algobench.formal_preregister_loader import load_count_proxy_registry
 LABEL_FAMILY = "intraday_vwap_0944_0945_from_0935_v1"
 RETURN_COLUMN = "ret_intraday_vwap_0944_0945_from_d1_0935_last"
 SOURCE_SCHEMA = "open5m_factor_blocks_v2"
+RAW_BANK_SOURCE_SCHEMA = "open5m_raw_bank_wide_panel_v1"
 
 
 def _read_json(path: Path) -> dict[str, Any]:
@@ -261,6 +262,37 @@ def read_factor_day(source_root: str | Path, value: str, selected_factor_ids: Se
     if list(merged.columns[2:]) != list(selected_factor_ids):
         raise ContractError(f"selected factor order differs on {value}")
     return merged
+
+
+def read_raw_bank_factor_day(
+    source_root: str | Path,
+    value: str,
+    selected_factor_ids: Sequence[str],
+    *,
+    registry_path: str | Path,
+    window_token: str = "win_0930_1030",
+    expected_panel_sha256: str | None = None,
+) -> pd.DataFrame:
+    """Read the v5 raw-bank protocol directly from its authoritative wide panel."""
+    from algobench.formal_preregister_loader import COUNT_PROXY_RAW_BANK_SCHEMA_VERSION
+    from algobench.paths import formal_panel_shard_path
+
+    registry = load_count_proxy_registry(registry_path)
+    if registry.schema_version != COUNT_PROXY_RAW_BANK_SCHEMA_VERSION:
+        raise ContractError("raw-bank wide-panel reader requires registry v5")
+    selected = tuple(str(value) for value in selected_factor_ids)
+    if not selected or len(selected) != len(set(selected)):
+        raise ContractError("raw-bank selected factors must be non-empty and unique")
+    if not set(selected).issubset(registry.factor_ids):
+        raise ContractError("raw-bank selected factors differ from registry v5")
+    path = formal_panel_shard_path(source_root, value, window_token=window_token)
+    if expected_panel_sha256 is not None and sha256_file(path) != expected_panel_sha256:
+        raise ContractError(f"raw-bank panel hash differs on {value}")
+    frame = pd.read_parquet(path, columns=["date", "code", *selected])
+    validate_unique_keys(frame, expected_date=value)
+    if list(frame.columns) != ["date", "code", *selected]:
+        raise ContractError(f"raw-bank selected factor order differs on {value}")
+    return frame
 
 
 def read_development_label_day(source_root: str | Path, value: str) -> pd.DataFrame:

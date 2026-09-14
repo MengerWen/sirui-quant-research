@@ -65,11 +65,6 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
     cache.mkdir(parents=True, exist_ok=True)
     roots = [cache, *args.f40_reuse_root]
     entries = index_matching_cache(roots)
-    retirement = None
-    if getattr(args, "audit_retention_outbox", None):
-        from algobench.formal_audit_retention import DailyAuditRetention
-        retirement = DailyAuditRetention(args.output_root, dates, window.output_token,
-            outbox_root=args.audit_retention_outbox, object_publication=object_publication_settings(args))
     args.local_temp_root.mkdir(parents=True, exist_ok=True)
     with ExitStack() as stack:
         local = stack.enter_context(tempfile.TemporaryDirectory(prefix="raw-bank-", dir=args.local_temp_root))
@@ -79,6 +74,22 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
             spool = stack.enter_context(tempfile.TemporaryDirectory(prefix="raw-bank-", dir=args.local_spool_root))
         derived_root = Path(spool) / "derived" if getattr(args, "local_derived_scratch", False) else args.scratch_root
         candidate_root = Path(spool) / "f40-candidates" if getattr(args, "f40_candidate_spool", False) else None
+        policy = getattr(args, "output_policy", "diagnostic_full_v1")
+        transient_audit_root = (
+            Path(spool) / "audit-output"
+            if policy == "production_compact_v1"
+            else None
+        )
+        retirement = None
+        if getattr(args, "audit_retention_outbox", None):
+            from algobench.formal_audit_retention import DailyAuditRetention
+            retirement = DailyAuditRetention(
+                args.output_root, dates, window.output_token,
+                outbox_root=args.audit_retention_outbox,
+                object_publication=object_publication_settings(args),
+                release_telemetry=policy == "production_compact_v1",
+                detail_output_root=transient_audit_root,
+            )
         if effective_config is not None:
             atomic_write_json(args.output_root / "effective_config.json", {
                 **effective_config, "effective_derived_scratch_root": str(derived_root.resolve()),
@@ -113,6 +124,8 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 derived_scratch_root=derived_root, build_labels=args.build_labels,
                 retain_full_day_manifests=False,
                 on_verified_panel_day=retirement,
+                output_policy=policy,
+                transient_audit_root=transient_audit_root,
                 object_publication=object_publication_settings(args),
                 compress_day_manifests=getattr(args, "compress_day_manifests", False),
                 release_worker_memory=getattr(args, "release_worker_memory", False),
@@ -151,6 +164,13 @@ def run(args):
     if (args.diagnostic_stock or getattr(args, "profile_stock", None)) and not args.date:
         raise ValueError("stock profiling requires an explicit date")
     variant = getattr(args, "execution_variant", "optimized")
+    output_policy = getattr(args, "output_policy", "diagnostic_full_v1")
+    if output_policy == "production_compact_v1" and not getattr(args, "audit_retention_outbox", None):
+        raise ValueError("production compact output requires --audit-retention-outbox")
+    if output_policy == "production_compact_v1" and (
+        args.diagnostic_stock or getattr(args, "profile_stock", None)
+    ):
+        raise ValueError("profile runs require diagnostic_full_v1 output")
     if variant != "optimized" and (not args.diagnostic_stock or args.f40_reuse_root or args.resume):
         raise ValueError("reference validation requires a fresh explicit stock-day without matching reuse")
     if runtime["structural_benchmark_only"] and dates != runtime["structural_calibration"]["dates"]:
@@ -178,6 +198,7 @@ def run(args):
         "python_runtime": effective["python_runtime"],
         "object_publication": effective["day_bucket_publication"]["object_publication"],
         "day_manifest_compression": "gzip" if getattr(args, "compress_day_manifests", False) else None,
+        "output_policy_schema_version": output_policy,
         "execution_variant": variant,
         "diagnostic_stock": args.diagnostic_stock, "profile_stock": getattr(args, "profile_stock", None),
         "labels_built": args.build_labels}, resume=args.resume,
@@ -202,7 +223,10 @@ def run(args):
             "worker_reclaim_threshold_mib": getattr(args, "worker_reclaim_threshold_mib", 0)},
         "f40_reuse_roots": [str(p.resolve()) for p in args.f40_reuse_root],
         "audit_retention": {"policy": "verified_daily" if getattr(args, "audit_retention_outbox", None) else "full_details",
-                            "verification_workers": 4 if getattr(args, "audit_retention_outbox", None) else 1},
+                            "verification_workers": 4 if getattr(args, "audit_retention_outbox", None) else 1,
+                            "output_policy_schema_version": output_policy,
+                            "factor_blocks_persistent": output_policy == "diagnostic_full_v1",
+                            "full_telemetry_persistent": output_policy == "diagnostic_full_v1"},
         "f40_matching_cache": str((args.output_root / "f40_matches").resolve())}
     args.output_root.mkdir(parents=True, exist_ok=True)
     atomic_write_json(args.output_root / "progress.json", {"phase": "raw_bank_start", "dates": dates})
@@ -269,6 +293,12 @@ def main(argv=None):
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--resume-source-revision", help="已校验的存储策略兼容版本；保留原运行身份")
     parser.add_argument("--audit-retention-outbox", type=Path, help="每日校验收据的持久化本地暂存目录")
+    parser.add_argument(
+        "--output-policy",
+        choices=("production_compact_v1", "diagnostic_full_v1"),
+        default="production_compact_v1",
+        help="生产只保留权威面板、可用性和紧凑收据；诊断模式保留完整遥测与因子块",
+    )
     parser.add_argument("--build-labels", action="store_true")
     parser.add_argument("--preflight-only", action="store_true", help="Validate and record launch inputs without L2 extraction or factor computation")
     parser.add_argument("--python-runtime-manifest", type=Path,

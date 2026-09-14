@@ -76,3 +76,44 @@ def test_registry_domains_and_scientific_plot_export(tmp_path):
     render_plots(tables,tmp_path,"test_signed_factor","test_return",["2024-01-02","2024-01-03"])
     assert (tmp_path/"shape.png").stat().st_size > 1000
     assert (tmp_path/"groups.png").stat().st_size > 1000
+
+
+def test_diagnostic_export_reads_compact_retention_tables(tmp_path):
+    import hashlib
+    import json
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
+    from evaluate_open5m_raw_bank import export_diagnostics
+
+    retained = tmp_path / "retained"
+    retained.mkdir()
+    tables = {
+        "stock_conditions": pd.DataFrame({"date": ["2024-01-02"], "code": ["000001"]}),
+        "missing_evidence": pd.DataFrame({"date": [], "code": [], "evidence": []}),
+    }
+    records = {}
+    for name, frame in tables.items():
+        path = retained / f"diagnostic__{name}.parquet"
+        frame.to_parquet(path, index=False)
+        records[name] = {
+            "path": path.name, "rows": len(frame), "columns": list(frame.columns),
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+        }
+    receipt_path = retained / "retention.json"
+    receipt_path.write_text(json.dumps({
+        "diagnostics_status": "complete", "diagnostic_tables": records,
+    }))
+    source = {
+        "date": "2024-01-02", "path": str(receipt_path),
+        "file_sha256": hashlib.sha256(receipt_path.read_bytes()).hexdigest(),
+        "artifact": "compact_retention_receipt",
+    }
+    hot = tmp_path / "hot"
+    hot.mkdir()
+    result = export_diagnostics(
+        {"dates": ["2024-01-02"], "factor_manifest_files": [source]},
+        tmp_path / "evaluation", hot,
+    )
+    assert result == {"date_count": 1, "stock_count": 1, "missing_evidence_rows": 0}

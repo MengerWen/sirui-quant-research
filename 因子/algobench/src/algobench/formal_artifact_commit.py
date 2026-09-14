@@ -296,6 +296,8 @@ def write_factor_block_generation(
     denominator_schema_hash: str,
     context_schema_hash: str,
     block_columns: int = 64,
+    source_panel_sha256: str | None = None,
+    expires_at: str | None = None,
 ) -> Path:
     """Atomically publish independently readable fixed-width factor blocks."""
 
@@ -360,5 +362,97 @@ def write_factor_block_generation(
             "factor_count": len(columns),
             "block_count": len(components),
             "blocks": block_manifest,
+            **(
+                {"source_panel_sha256": source_panel_sha256}
+                if source_panel_sha256 is not None
+                else {}
+            ),
+            **({"expires_at": expires_at} if expires_at is not None else {}),
         },
     )
+
+
+def verify_factor_blocks_against_panel(
+    root: str | Path,
+    panel_path: str | Path,
+    *,
+    require_source_binding: bool = True,
+) -> dict[str, object]:
+    """Prove temporary blocks preserve panel keys, dtypes, masks, and values."""
+    artifact_root = Path(root).resolve()
+    panel_path = Path(panel_path).resolve()
+    manifest = _read_manifest(artifact_root)
+    if manifest.get("artifact_schema_version") != FACTOR_BLOCK_SCHEMA_VERSION:
+        raise ValueError("factor block schema differs")
+    panel_sha256 = hashlib.sha256(panel_path.read_bytes()).hexdigest()
+    metadata = manifest.get("metadata")
+    if not isinstance(metadata, Mapping):
+        raise ValueError("factor block metadata is missing")
+    if require_source_binding and metadata.get("source_panel_sha256") != panel_sha256:
+        raise ValueError("factor blocks are not bound to the source panel")
+    if metadata.get("source_panel_sha256") not in {None, panel_sha256}:
+        raise ValueError("factor block source panel identity differs")
+    components = resolve_artifact_components(
+        artifact_root, expected_artifact_schema=FACTOR_BLOCK_SCHEMA_VERSION
+    )
+    blocks = metadata.get("blocks")
+    if not isinstance(blocks, list) or len(blocks) != len(components):
+        raise ValueError("factor block inventory differs")
+    factor_ids = [
+        str(factor_id)
+        for block in blocks
+        for factor_id in block.get("factor_ids", ())
+    ]
+    panel = pd.read_parquet(panel_path, columns=["date", "code", *factor_ids])
+    for block in blocks:
+        name = str(block["block_id"])
+        columns = ["date", "code", *(str(value) for value in block["factor_ids"])]
+        observed = pd.read_parquet(components[name], columns=columns)
+        pd.testing.assert_frame_equal(
+            observed.reset_index(drop=True),
+            panel.loc[:, columns].reset_index(drop=True),
+            check_dtype=True,
+            check_exact=True,
+        )
+    return {
+        "schema_version": "factor-block-panel-equivalence-v1",
+        "panel_sha256": panel_sha256,
+        "factor_count": len(factor_ids),
+        "row_count": len(panel),
+        "block_count": len(blocks),
+    }
+
+
+def export_factor_blocks_from_panel(
+    panel_path: str | Path,
+    root: str | Path,
+    *,
+    registry_path: str | Path,
+    window_hash: str,
+    denominator_schema_hash: str,
+    context_schema_hash: str,
+    expires_at: str,
+    block_columns: int = 64,
+) -> tuple[Path, dict[str, object]]:
+    """Create an explicitly expiring compatibility export from a wide panel."""
+    from .formal_preregister_loader import (
+        COUNT_PROXY_RAW_BANK_SCHEMA_VERSION,
+        load_count_proxy_registry,
+    )
+
+    registry = load_count_proxy_registry(registry_path)
+    if registry.schema_version != COUNT_PROXY_RAW_BANK_SCHEMA_VERSION:
+        raise ValueError("temporary raw-bank export requires registry v5")
+    panel_path = Path(panel_path).resolve()
+    panel = pd.read_parquet(
+        panel_path, columns=["date", "code", *registry.factor_ids]
+    )
+    manifest = write_factor_block_generation(
+        root, panel, factor_columns=registry.factor_ids,
+        registry_hash=registry.registry_hash, window_hash=window_hash,
+        denominator_schema_hash=denominator_schema_hash,
+        context_schema_hash=context_schema_hash, block_columns=block_columns,
+        source_panel_sha256=hashlib.sha256(panel_path.read_bytes()).hexdigest(),
+        expires_at=str(expires_at),
+    )
+    return manifest, verify_factor_blocks_against_panel(root, panel_path)

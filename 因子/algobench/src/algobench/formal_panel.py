@@ -68,6 +68,7 @@ from .formal_evaluation_specs import (
 from .formal_day_buckets import (
     DEFAULT_DERIVED_BUCKET_COUNT,
     day_bucket_committed,
+    formal_day_bucket_root,
     merge_day_fragments,
 )
 from .formal_derived_fragments import (
@@ -3314,6 +3315,10 @@ def run_formal_panel(
 
 def resolve_day_manifest(record: Mapping[str, object]) -> Mapping[str, object]:
     """Read a committed day manifest and verify its bound content identity."""
+    if "retention_reference" in record:
+        from .formal_audit_retention import resolve_retention_manifest
+
+        return resolve_retention_manifest(record)
     if "manifest_reference" not in record:
         return record
     reference = record["manifest_reference"]
@@ -3353,6 +3358,8 @@ def run_formal_windows(
     retain_full_day_manifests: bool = True,
     object_publication=None,
     on_verified_panel_day=None,
+    output_policy: str = "diagnostic_full_v1",
+    transient_audit_root: str | Path | None = None,
     compress_day_manifests: bool = False,
     release_worker_memory: bool = False,
     worker_reclaim_threshold_bytes: int = 0,
@@ -3413,6 +3420,10 @@ def run_formal_windows(
     artifact remains isolated.
     """
 
+    if output_policy not in {"production_compact_v1", "diagnostic_full_v1"}:
+        raise ValueError("unsupported formal output policy")
+    if output_policy == "production_compact_v1" and transient_audit_root is None:
+        raise ValueError("production compact output requires a transient audit root")
     preflight_started = time.perf_counter()
     spec_bundle = (
         evaluation_config
@@ -3838,9 +3849,21 @@ def run_formal_windows(
             ):
                 skipped[window_id].append(day)
                 shard_paths[window_id].append(shard)
-                manifests[window_id].append(_day_manifest_record(
-                    _read_json(telemetry) if retain_full_day_manifests else {"date": day},
-                    telemetry, retain_full_day_manifests))
+                if telemetry.is_file():
+                    record = _day_manifest_record(
+                        _read_json(telemetry) if retain_full_day_manifests else {"date": day},
+                        telemetry, retain_full_day_manifests,
+                    )
+                else:
+                    from .formal_audit_retention import (
+                        retention_manifest_record, verified_retention,
+                    )
+
+                    day_root = formal_day_bucket_root(
+                        root, day, window_token=window.output_token
+                    )
+                    record = retention_manifest_record(verified_retention(day_root))
+                manifests[window_id].append(record)
                 continue
             contexts[window_id][day] = {
                 "expected_codes": expected_codes,
@@ -4176,7 +4199,11 @@ def run_formal_windows(
                     derived_scratch_root=scratch_root,
                     derived_bucket_count=bucket_count,
                     derived_run_id=derived_run_ids[window_id],
-                    object_publication=object_publication,
+                object_publication=object_publication,
+                output_policy=output_policy,
+                transient_audit_root=(
+                    Path(transient_audit_root) if transient_audit_root else None
+                ),
                     consumer_name=consumer_name,
                     window_spec=window,
                     query_data_time_upper_bound=f"{day} {query_cutoff}",
@@ -4204,12 +4231,19 @@ def run_formal_windows(
                     "window_consumer_index": consumer_order.index(consumer_name),
                 }
                 manifest_sha256 = _atomic_write_json(manifest, context["telemetry"])
+                retained_record = None
                 if on_verified_panel_day is not None:
-                    on_verified_panel_day(manifest)
+                    retained_record = on_verified_panel_day(manifest)
                 processed[window_id].append(day)
                 shard_paths[window_id].append(context["shard"])
-                manifests[window_id].append(_day_manifest_record(
-                    manifest, context["telemetry"], retain_full_day_manifests, file_sha256=manifest_sha256))
+                manifests[window_id].append(
+                    retained_record
+                    if retained_record is not None
+                    else _day_manifest_record(
+                        manifest, context["telemetry"], retain_full_day_manifests,
+                        file_sha256=manifest_sha256,
+                    )
+                )
                 finalized[window_id].add(day)
 
             for label_spec, consumer_name in zip(
@@ -4462,6 +4496,8 @@ def _finalize_formal_day(
     derived_bucket_count: int,
     derived_run_id: str,
     object_publication=None,
+    output_policy: str = "diagnostic_full_v1",
+    transient_audit_root: Path | None = None,
     consumer_name: str = FORMAL_PANEL_CONSUMER_NAME,
     window_spec: FactorWindowSpec = default_factor_window_spec(),
     query_data_time_upper_bound: str | None = None,
@@ -4836,16 +4872,17 @@ def _finalize_formal_day(
     day_bucket_seconds = 0.0
     if derived_fragments:
         day_bucket_started = time.perf_counter()
+        audit_root = transient_audit_root or root
         day_bucket_commit = merge_day_fragments(
             derived_fragments,
-            output_root=root,
+            output_root=audit_root,
             scratch_root=derived_scratch_root,
             date=day,
             bucket_count=derived_bucket_count,
             window_token=window_spec.output_token,
             window_id=window_spec.window_id,
             window_spec_hash=window_spec.spec_hash,
-            object_publication=object_publication,
+            object_publication=(None if transient_audit_root else object_publication),
             publication_workers=int(getattr(scheduler_settings, "derived_publication_workers",
                 min(4, int(getattr(scheduler_settings, "compute_workers", 1))))),
             scratch_hard_limit_bytes=_hot_scratch_limits()[1],
@@ -4868,15 +4905,17 @@ def _finalize_formal_day(
     write_started = time.perf_counter()
     _atomic_write_parquet(panel, context["shard"])
     panel_sha256 = _sha256_file(context["shard"])
-    factor_block_manifest = _write_count_proxy_factor_blocks(
-        root=root,
-        day=day,
-        engine=current_engine,
-        window_spec=window_spec,
-        panel=panel,
-        formal_columns=formal_columns,
-        stock_telemetry=stock_proxy_bank_telemetry,
-    )
+    factor_block_manifest = None
+    if output_policy == "diagnostic_full_v1":
+        factor_block_manifest = _write_count_proxy_factor_blocks(
+            root=root,
+            day=day,
+            engine=current_engine,
+            window_spec=window_spec,
+            panel=panel,
+            formal_columns=formal_columns,
+            stock_telemetry=stock_proxy_bank_telemetry,
+        )
     availability = _availability_frame(day, available_codes)
     _atomic_write_parquet(availability, context["availability"])
     availability_sha256 = _sha256_file(context["availability"])
@@ -4967,6 +5006,8 @@ def _finalize_formal_day(
         "stock_day_progress_count": len(stock_phase_rows),
         "output_rows": output_rows,
         "panel_parquet_sha256": panel_sha256,
+        "output_policy_schema_version": output_policy,
+        "audit_storage": "transient" if transient_audit_root else "published",
         "factor_block_schema_version": (
             FACTOR_BLOCK_SCHEMA_VERSION
             if factor_block_manifest is not None
@@ -5646,14 +5687,22 @@ def _completed_day_matches(
         path.exists()
         for path in (
             shard,
-            telemetry_path,
             availability_path,
             availability_manifest_path,
         )
     ):
         return False
     try:
-        telemetry = _read_json(telemetry_path)
+        if telemetry_path.is_file():
+            telemetry = _read_json(telemetry_path)
+        else:
+            from .formal_audit_retention import verified_retention
+
+            retained_root = formal_day_bucket_root(
+                shard.parents[2], str(fingerprint["date"]),
+                window_token=str(fingerprint["factor_window_token"]),
+            )
+            telemetry = verified_retention(retained_root)["day_commit"]
         availability_manifest = _read_json(availability_manifest_path)
         parquet = pq.ParquetFile(shard)
         keys = pd.read_parquet(shard, columns=["date", "code"])
@@ -5700,7 +5749,14 @@ def _completed_day_matches(
             ),
         )
     return (
-        telemetry.get("schema_version") == FORMAL_PANEL_RUNNER_SCHEMA_VERSION
+        (
+            telemetry.get("schema_version") == FORMAL_PANEL_RUNNER_SCHEMA_VERSION
+            or (
+                telemetry.get("schema_version") == "raw-bank-compact-day-commit-v1"
+                and telemetry.get("source_manifest_schema_version")
+                == FORMAL_PANEL_RUNNER_SCHEMA_VERSION
+            )
+        )
         and telemetry.get("status") == "success"
         and telemetry.get("fingerprint") == fingerprint.get("fingerprint")
         and telemetry.get("formal_columns") == list(formal_columns)

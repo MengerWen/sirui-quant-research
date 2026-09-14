@@ -43,6 +43,30 @@ def test_acceptance_binds_diagnostics_path_hash_and_launch_compression(tmp_path,
         factor_diagnostics_identity(tmp_path, date, record, compression=compression)
 
 
+def test_acceptance_reads_compact_retention_without_full_telemetry(tmp_path):
+    import hashlib
+    import json
+    from build_open5m_raw_bank_acceptance import factor_diagnostics_identity
+
+    date = "2024-01-02"
+    receipt = {
+        "schema_version": "raw-bank-verified-daily-retention-v2",
+        "date": date,
+        "day_commit": {
+            "schema_version": "raw-bank-compact-day-commit-v1",
+            "source_manifest_schema_version": "formal-panel-runner-v3",
+            "date": date, "factor_window_token": "win_0930_0935",
+        },
+    }
+    path = tmp_path / "retention.json"
+    path.write_text(json.dumps(receipt), encoding="utf-8")
+    sha = hashlib.sha256(path.read_bytes()).hexdigest()
+    record = {"date": date, "retention_reference": {"path": str(path), "sha256": sha}}
+    manifest, identity = factor_diagnostics_identity(tmp_path, date, record, compression="gzip")
+    assert manifest == receipt["day_commit"]
+    assert identity["artifact"] == "compact_retention_receipt"
+
+
 def sample():
     return (dict(passed=True, business_revision="rev", full_factor_bank_benchmark=True,
                  runner_body_300s_pass=True),

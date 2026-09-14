@@ -1110,6 +1110,28 @@ def test_daily_retention_callback_reads_committed_telemetry(tmp_path, monkeypatc
     assert len(checked) == len(result.window_runs) == len(calls)
 
 
+def test_daily_retention_callback_can_replace_full_manifest_reference(tmp_path, monkeypatch):
+    records = []
+
+    def retain(manifest):
+        record = {
+            "date": manifest["date"],
+            "retention_reference": {
+                "path": f"retained/{manifest['factor_window_token']}.json",
+                "sha256": "0" * 64,
+            },
+        }
+        records.append(record)
+        return record
+
+    result, calls = _run_multiwindow(
+        tmp_path, monkeypatch, on_verified_panel_day=retain,
+        retain_full_day_manifests=False,
+    )
+    assert len(records) == len(calls)
+    assert [run.manifests[0] for run in result.window_runs.values()] == records
+
+
 @pytest.mark.parametrize("compressed", [False, True])
 def test_committed_manifest_references_support_bounded_retention_and_resume(tmp_path, monkeypatch, compressed):
     from algobench.formal_panel import resolve_day_manifest

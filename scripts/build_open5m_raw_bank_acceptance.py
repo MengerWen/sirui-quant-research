@@ -83,6 +83,15 @@ def panel_invariants(frame, stock_telemetry=None):
 
 def factor_diagnostics_identity(root, date, record, *, compression=None):
     manifest = resolve_day_manifest(record)
+    retention = record.get("retention_reference")
+    if retention is not None:
+        path = Path(retention["path"])
+        if file_identity(path)["file_sha256"] != retention["sha256"]:
+            raise ValueError("compact retention receipt differs from its result reference")
+        return manifest, dict(
+            date=date, path=str(path.resolve()), file_sha256=retention["sha256"],
+            artifact="compact_retention_receipt",
+        )
     path = formal_panel_telemetry_path(root, date, window_token=manifest["factor_window_token"])
     if compression == "gzip":
         path = path.with_suffix(path.suffix + ".gz")
@@ -157,19 +166,30 @@ def build(root, *, guard_pointer=None):
             date=days[0], codes=codes, required_kinds=tuple(RAW_BANK_AUDIT_SCHEMAS),
             bucket_count=manifest["derived_bucket_count"], window_token=manifest["factor_window_token"]):
             raise ValueError("raw-bank order attribution or complete F40 matching edges are missing")
-        order_audits.append(verify_published_order_audits(root, manifest))
-        state_comparisons.append(dict(date=days[0], **verify_current_state_projections(
-            frame, manifest["stock_proxy_bank_telemetry"], registry)))
-        purpose_comparisons.append(dict(date=days[0], **verify_current_purpose_projections(
-            frame, manifest["stock_proxy_bank_telemetry"], registry)))
-        context_comparisons.append(dict(date=days[0], **verify_current_context_projections(
-            frame, manifest["stock_proxy_bank_telemetry"], registry)))
+        audit = verify_published_order_audits(root, manifest)
+        order_audits.append(audit)
+        stock_telemetry = manifest.get("stock_proxy_bank_telemetry")
+        if stock_telemetry is not None:
+            state_comparisons.append(dict(date=days[0], **verify_current_state_projections(
+                frame, stock_telemetry, registry)))
+            purpose_comparisons.append(dict(date=days[0], **verify_current_purpose_projections(
+                frame, stock_telemetry, registry)))
+            context_comparisons.append(dict(date=days[0], **verify_current_context_projections(
+                frame, stock_telemetry, registry)))
+        else:
+            checks = audit["retention"].get("quality_checks", {})
+            required = {"state_projection", "purpose_projection", "context_projection"}
+            if set(checks) != required:
+                raise ValueError("compact retention quality checks are incomplete")
+            state_comparisons.append(dict(date=days[0], **checks["state_projection"]))
+            purpose_comparisons.append(dict(date=days[0], **checks["purpose_projection"]))
+            context_comparisons.append(dict(date=days[0], **checks["context_projection"]))
         if not set(all_columns).issubset(frame.columns):
             raise ValueError("factor shard lacks declared formal or diagnostic columns")
         values = frame[all_columns].to_numpy(float)
         if np.isinf(values).any() or (np.abs(values[np.isfinite(values)]) > 1 + 1e-12).any():
             raise ValueError("factor values violate the bounded bank contract")
-        invariants.extend(dict(date=days[0], **row) for row in panel_invariants(frame, manifest["stock_proxy_bank_telemetry"]))
+        invariants.extend(dict(date=days[0], **row) for row in panel_invariants(frame, stock_telemetry))
         accounting.append(dict(date=days[0], expected_stocks=len(codes), actual_stocks=len(frame),
             no_evidence_stocks=manifest["no_evidence_stock_count"],
             finite_factor_values=int(np.isfinite(values).sum())))

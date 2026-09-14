@@ -72,6 +72,27 @@ class ObjectPublication:
         if result.returncode:
             raise RuntimeError(f"object publication upload failed: {target}")
 
+    def remove_verified(self, target, *, expected_sha256):
+        """Delete one owned object after remote-byte verification and absence proof."""
+        remote = self.target(target)
+        if self.readback_sha256(target) != expected_sha256:
+            raise ValueError(f"object deletion readback mismatch: {target}")
+        removed = subprocess.run(
+            [self.executable, "rm", "--force", remote],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        if removed.returncode:
+            raise RuntimeError(f"object deletion failed: {target}")
+        self.assert_absent(target)
+
+    def assert_absent(self, target):
+        probe = subprocess.run(
+            [self.executable, "stat", self.target(target)],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        if probe.returncode == 0:
+            raise RuntimeError(f"object deletion is not yet visible: {target}")
+
 
 def publish_file(source: Path, target: Path, *, expected_sha256=None, remove_source=False, prepare_parent=True, timings=None, object_publication=None) -> str:
     """复制已关闭的派生文件；校验目标成功后才可释放本地暂存。"""

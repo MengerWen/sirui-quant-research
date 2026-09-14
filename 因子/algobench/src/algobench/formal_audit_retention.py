@@ -1,4 +1,6 @@
-"""每日全量校验、保存精确分布与收据，再释放订单明细。"""
+"""Verify complete daily audits, retain compact evidence, and release details."""
+
+from __future__ import annotations
 
 import gzip
 import hashlib
@@ -7,6 +9,7 @@ import os
 from pathlib import Path
 import shutil
 import time
+from typing import Mapping, Sequence
 
 import numpy as np
 import pandas as pd
@@ -14,60 +17,148 @@ import pandas as pd
 from .formal_raw_bank_startup import file_identity
 from .prescreen_runtime import publish_file
 
-SCHEMA = "raw-bank-verified-daily-retention-v1"
+
+LEGACY_SCHEMA = "raw-bank-verified-daily-retention-v1"
+SCHEMA = "raw-bank-verified-daily-retention-v2"
+LOCAL_COMMIT_SCHEMA = "raw-bank-local-retention-commit-v2"
+DAY_COMMIT_SCHEMA = "raw-bank-compact-day-commit-v1"
+INVENTORY_SCHEMA = "raw-bank-retention-inventory-v1"
+
+_COMPACT_DAY_FIELDS = (
+    "date", "phase", "status", "fingerprint", "expected_codes_hash",
+    "universe_version", "universe_fingerprint", "engine_config_hash",
+    "pair_candidate_schema_version", "candidate_gate_config_hash",
+    "frozen_gate_bundle_hash", "pair_candidate_window_seconds",
+    "pair_candidate_window_events", "quantity_gate_fraction",
+    "limit_price_gate_ticks", "response_lookback_seconds",
+    "event_replay_mode", "response_execution_mode", "train_artifact_mode",
+    "train_artifact_schema", "train_artifact_approval_status",
+    "train_artifact_config_hash", "pair_scoring_mode", "pair_sink_contract",
+    "registry_hash", "rendered_catalog_hash", "factor_window_id",
+    "factor_window_token", "factor_window_spec_hash", "scorer_registry_hash",
+    "historical_baseline_kinds", "formal_columns_hash", "formal_columns",
+    "expected_codes", "expected_stock_count", "available_codes",
+    "available_stock_count", "available_codes_hash", "no_evidence_codes",
+    "no_evidence_stock_count", "no_evidence_codes_hash", "output_rows",
+    "panel_parquet_sha256", "provider", "database", "source_gateway",
+    "l2_query_status", "l2_queries_per_table", "l2_query_count",
+    "l2_data_time_upper_bound", "l2_data_time_intervals",
+    "l2_data_time_interval_fingerprints", "l2_table_parallelism",
+    "l2_replay_count", "table_rows", "availability_schema_version",
+    "availability_parquet_sha256", "factor_status_counts",
+    "pending_calibration_count", "pending_calibration_specification_count",
+    "computed_specification_count", "skipped_specification_count",
+    "raw_bank_audit_required", "derived_bucket_count", "timing_seconds",
+    "resource_configuration", "scorer_phase_seconds", "pair_reduction_counts",
+    "output_policy_schema_version", "audit_storage",
+    "created_at",
+)
 
 
 def validate_storage_resume(repo, original, active):
+    """Reject identity drift and admit only reviewed storage-path changes."""
     import subprocess
+
     before, after = dict(original), dict(active)
     source, target = before.pop("business_revision"), after.pop("business_revision")
     for value in (before, after):
-        value["window_config"] = {k:v for k,v in value["window_config"].items() if k != "path"}
+        value["window_config"] = {
+            key: item for key, item in value["window_config"].items() if key != "path"
+        }
     if before != after:
         raise ValueError("factor resume input, parameter or registry identity differs")
-    allowed = {"formal_panel.py", "formal_day_buckets.py", "formal_raw_bank_diagnostics.py",
-               "formal_mechanism_distributions.py", "formal_audit_retention.py"}
-    names = subprocess.check_output(["git", "-c", "core.quotepath=false", "diff", "--name-only", source, target],
-                                   cwd=repo, text=True, encoding="utf-8").splitlines()
+    allowed_modules = {
+        "formal_panel.py", "formal_day_buckets.py", "formal_raw_bank_diagnostics.py",
+        "formal_mechanism_distributions.py", "formal_audit_retention.py",
+        "formal_artifact_commit.py", "formal_f40_cache.py",
+        "formal_raw_bank_startup.py", "prescreen_runtime.py",
+    }
+    allowed_scripts = {
+        "scripts/run_guarded.py", "scripts/run_open5m_raw_bank.py",
+        "scripts/resume_open5m_raw_bank.py", "scripts/retire_open5m_raw_bank_audits.py",
+        "scripts/build_open5m_raw_bank_acceptance.py",
+        "scripts/build_open5m_intraday_labels.py", "scripts/evaluate_open5m_raw_bank.py",
+        "scripts/cleanup_f40_matching_cache.py",
+    }
+    names = subprocess.check_output(
+        ["git", "-c", "core.quotepath=false", "diff", "--name-only", source, target],
+        cwd=repo, text=True, encoding="utf-8",
+    ).splitlines()
     for name in names:
-        if name.startswith(("reports/", "因子/algobench/tests/")):
-            continue
-        if name in {"scripts/run_guarded.py", "scripts/run_open5m_raw_bank.py",
-                    "scripts/resume_open5m_raw_bank.py", "scripts/retire_open5m_raw_bank_audits.py",
-                    "scripts/build_open5m_raw_bank_acceptance.py"}:
-            continue
-        if name.startswith("因子/algobench/src/algobench/") and Path(name).name in allowed:
-            continue
-        raise ValueError("storage resume includes an unapproved calculation source change: " + name)
+        allowed = (
+            name.startswith(("reports/", "因子/algobench/tests/", "PLAN/"))
+            or name in allowed_scripts
+            or name == "因子/algobench/src/algobench/ml/data.py"
+            or (
+                name.startswith("因子/algobench/src/algobench/")
+                and Path(name).name in allowed_modules
+            )
+        )
+        if not allowed:
+            raise ValueError(
+                "storage resume includes an unapproved calculation source change: " + name
+            )
 
 
 class DailyAuditRetention:
-    def __init__(self, output_root, dates, window_token, *, outbox_root, object_publication=None):
-        from .paths import formal_panel_telemetry_path
+    def __init__(self, output_root, dates, window_token, *, outbox_root,
+                 object_publication=None, release_telemetry=False,
+                 detail_output_root=None, retire_existing=False):
         from .formal_day_buckets import formal_day_bucket_root
-        self.root, self.outbox, self.publication = output_root, outbox_root, object_publication
-        self.pending = []
-        for day in dates:
-            path = formal_panel_telemetry_path(output_root, day, window_token=window_token).with_suffix(".json.gz")
-            root = formal_day_bucket_root(output_root, day, window_token=window_token)
-            if path.exists() and not (root / "release.json").exists():
+
+        self.root = Path(output_root)
+        self.outbox = Path(outbox_root)
+        self.publication = object_publication
+        self.detail_root = Path(detail_output_root) if detail_output_root else self.root
+        self.window_token = str(window_token)
+        self.release_telemetry = bool(release_telemetry)
+        self.pending: list[Path] = []
+        for day in dates if retire_existing else ():
+            path = _telemetry_path(self.root, str(day), self.window_token)
+            day_root = formal_day_bucket_root(
+                self.root, str(day), window_token=self.window_token
+            )
+            if path is not None and not (day_root / "release.json").exists():
                 self.pending.append(path)
 
     def __call__(self, manifest):
-        receipt = retire_day(self.root, manifest, outbox_root=self.outbox, object_publication=self.publication, workers=4)
-        print(json.dumps(dict(event="daily_audit_released", date=manifest["date"],
-              released_bytes=sum(row["byte_size"] for row in receipt["components"])), ensure_ascii=False), flush=True)
+        receipt = retire_day(
+            self.root, manifest, outbox_root=self.outbox,
+            object_publication=self.publication, workers=4,
+            detail_output_root=self.detail_root,
+        )
+        if self.release_telemetry:
+            release_full_telemetry(
+                self.root, manifest, receipt, outbox_root=self.outbox,
+                object_publication=self.publication,
+            )
+        print(json.dumps({
+            "event": "daily_audit_released", "date": manifest["date"],
+            "released_bytes": sum(row["byte_size"] for row in receipt["components"]),
+            "publication_pending": bool(receipt.get("publication_pending")),
+        }, ensure_ascii=False), flush=True)
         if self.pending:
             self._retire_pending()
+        return retention_manifest_record(receipt)
 
     def _retire_pending(self):
         path = self.pending[0]
-        with gzip.open(path, "rt", encoding="utf-8") as stream:
-            previous = json.load(stream)
-        receipt = retire_day(self.root, previous, outbox_root=self.outbox, object_publication=self.publication, workers=4)
+        previous = _read_json(path)
+        receipt = retire_day(
+            self.root, previous, outbox_root=self.outbox,
+            object_publication=self.publication, workers=4,
+        )
+        if self.release_telemetry:
+            release_full_telemetry(
+                self.root, previous, receipt, outbox_root=self.outbox,
+                object_publication=self.publication,
+            )
         self.pending.pop(0)
-        print(json.dumps(dict(event="historical_audit_released", date=previous["date"],
-              released_bytes=sum(row["byte_size"] for row in receipt["components"])), ensure_ascii=False), flush=True)
+        print(json.dumps({
+            "event": "historical_audit_released", "date": previous["date"],
+            "released_bytes": sum(row["byte_size"] for row in receipt["components"]),
+            "publication_pending": bool(receipt.get("publication_pending")),
+        }, ensure_ascii=False), flush=True)
 
     def finish(self):
         while self.pending:
@@ -75,176 +166,852 @@ class DailyAuditRetention:
 
 
 def manifest_digest(manifest):
-    return hashlib.sha256(json.dumps(manifest, sort_keys=True, separators=(",", ":"),
-                                     ensure_ascii=False).encode()).hexdigest()
+    return hashlib.sha256(json.dumps(
+        manifest, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+    ).encode()).hexdigest()
 
 
-def _save(path, payload):
+def retention_outbox_dir(outbox_root, day_root) -> Path:
+    root = Path(day_root).resolve()
+    return Path(outbox_root) / hashlib.sha256(str(root).encode()).hexdigest()[:20]
+
+
+def retention_manifest_record(receipt: Mapping[str, object]) -> dict[str, object]:
+    published = Path(str(receipt["root"])) / "retention.json"
+    if published.is_file():
+        identity = file_identity(published)
+        reference = {
+            "path": identity["path"], "sha256": identity["file_sha256"],
+            "schema_version": receipt["schema_version"],
+        }
+    else:
+        local = receipt.get("local_outbox")
+        if not local:
+            raise ValueError("retention receipt has no durable reference")
+        _, path = _read_local_committed(Path(str(local)))
+        identity = file_identity(path)
+        reference = {
+            "path": identity["path"], "sha256": identity["file_sha256"],
+            "schema_version": receipt["schema_version"], "publication_pending": True,
+        }
+    return {"date": receipt["date"], "retention_reference": reference}
+
+
+def resolve_retention_manifest(record: Mapping[str, object]) -> dict[str, object]:
+    reference = record.get("retention_reference")
+    if not isinstance(reference, Mapping):
+        raise ValueError("retention manifest reference is missing")
+    path = Path(str(reference["path"]))
+    if file_identity(path)["file_sha256"] != reference.get("sha256"):
+        raise ValueError("retention receipt hash differs from its reference")
+    receipt = json.loads(path.read_text(encoding="utf-8"))
+    if receipt.get("schema_version") != SCHEMA:
+        raise ValueError("compact day records require retention schema v2")
+    day_commit = receipt.get("day_commit")
+    if not isinstance(day_commit, dict) or day_commit.get("date") != record.get("date"):
+        raise ValueError("retention day commit differs from its reference")
+    return day_commit
+
+
+def _save(path: Path, payload: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
     with temporary.open("wb") as stream:
         stream.write(payload)
         stream.flush()
         os.fsync(stream.fileno())
     temporary.replace(path)
+    _fsync_directory(path.parent)
 
 
-def _owned(root, relative):
-    path = (root / relative).resolve()
-    if not path.is_relative_to(root.resolve()) or path == root.resolve():
+def _fsync_directory(path: Path) -> None:
+    if os.name != "posix":
+        return
+    descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
+
+
+def _read_json(path: Path) -> dict[str, object]:
+    payload = path.read_bytes()
+    value = json.loads(gzip.decompress(payload) if path.suffix == ".gz" else payload)
+    if not isinstance(value, dict):
+        raise ValueError(f"JSON object required: {path}")
+    return value
+
+
+def _owned(root: Path, relative) -> Path:
+    root = Path(root)
+    relative_path = Path(str(relative))
+    if relative_path.is_absolute() or relative_path.drive or any(
+        part in {"", ".", ".."} for part in relative_path.parts
+    ):
+        raise ValueError("retention file must be a normalized relative path")
+    path = root / relative_path
+    resolved_root = root.resolve()
+    resolved = path.resolve()
+    if not resolved.is_relative_to(resolved_root) or resolved == resolved_root:
         raise ValueError("retention file escapes the verified day root")
+    if path.is_symlink():
+        raise ValueError("retention file may not be a symbolic link")
     return path
 
 
-def _release_details(root, receipt):
-    for component in receipt["components"]:
-        path = _owned(root, component["relative_path"])
-        if not str(Path(component["relative_path"])).replace("\\", "/").startswith("generations/"):
+def _identity_matches(path: Path, expected: Mapping[str, object], *, label: str) -> None:
+    if path.is_symlink():
+        raise ValueError(f"{label} may not be a symbolic link")
+    if file_identity(path)["file_sha256"] != expected.get("file_sha256"):
+        raise ValueError(f"{label} changed")
+
+
+def _delete_verified(path: Path, expected_sha256: str, object_publication=None) -> int:
+    if path.is_symlink():
+        raise ValueError("retention deletion refuses symbolic links")
+    if not path.exists():
+        if object_publication is not None:
+            object_publication.assert_absent(path)
+        return 0
+    byte_size = int(path.stat().st_size)
+    if file_identity(path)["file_sha256"] != expected_sha256:
+        raise ValueError("retention deletion target content changed")
+    if object_publication is not None:
+        object_publication.remove_verified(path, expected_sha256=expected_sha256)
+    else:
+        path.unlink()
+    return byte_size
+
+
+def _read_local_committed(outbox: Path):
+    commit_path = outbox / "local_commit.json"
+    commit = json.loads(commit_path.read_text(encoding="utf-8"))
+    receipt_name = str(commit.get("receipt_path", "retention.json"))
+    if Path(receipt_name).name != receipt_name:
+        raise ValueError("local retention receipt path is invalid")
+    receipt_path = outbox / receipt_name
+    if file_identity(receipt_path)["file_sha256"] != commit.get("receipt_sha256"):
+        raise ValueError("local retention commit differs from prepared receipt")
+    return json.loads(receipt_path.read_text(encoding="utf-8")), receipt_path
+
+
+def _commit_local(outbox: Path, receipt: Mapping[str, object]) -> Path:
+    prepared = outbox / "retention.v2.json"
+    _save(prepared, json.dumps(
+        receipt, ensure_ascii=False, sort_keys=True, separators=(",", ":"),
+    ).encode())
+    digest = file_identity(prepared)["file_sha256"]
+    _save(outbox / "local_commit.json", json.dumps({
+        "schema_version": LOCAL_COMMIT_SCHEMA, "receipt_path": prepared.name,
+        "receipt_sha256": digest, "committed_unix": time.time(),
+    }, separators=(",", ":")).encode())
+    committed, path = _read_local_committed(outbox)
+    if committed != receipt or path != prepared:
+        raise ValueError("local compact retention readback differs")
+    return prepared
+
+
+def _committed_receipt_sha(outbox: Path, receipt: Mapping[str, object]) -> str:
+    try:
+        committed, path = _read_local_committed(outbox)
+        if committed == receipt:
+            return file_identity(path)["file_sha256"]
+    except (FileNotFoundError, ValueError, KeyError, json.JSONDecodeError):
+        pass
+    return file_identity(Path(str(receipt["root"])) / "retention.json")["file_sha256"]
+
+
+def _release_details(root, receipt, *, outbox, object_publication=None):
+    root, outbox = Path(root), Path(outbox)
+    progress_path = outbox / "release_progress.json"
+    if progress_path.exists():
+        progress = json.loads(progress_path.read_text(encoding="utf-8"))
+    else:
+        progress = {
+            "schema_version": "raw-bank-detail-release-progress-v1",
+            "receipt_sha256": _committed_receipt_sha(outbox, receipt),
+            "completed": [], "released_files": 0, "released_bytes": 0,
+        }
+    completed = set(progress["completed"])
+    targets = [{
+        "relative_path": row["relative_path"], "sha256": row["sha256"],
+        "byte_size": row["byte_size"],
+    } for row in receipt["components"]]
+    targets.append({
+        "relative_path": "manifest.json",
+        "sha256": receipt["original_manifest"]["file_sha256"],
+        "byte_size": int(receipt["original_manifest"].get("file_bytes", 0)),
+    })
+    for target in targets:
+        relative = str(Path(target["relative_path"])).replace("\\", "/")
+        if relative != "manifest.json" and not relative.startswith("generations/"):
             raise ValueError("retirement requires a generation-owned component")
-        if path.exists():
-            if path.stat().st_size != component["byte_size"]:
-                raise ValueError("audit component size changed before release")
-            path.unlink()
-    original_path = root / "manifest.json"
-    if original_path.exists():
-        if file_identity(original_path) != receipt["original_manifest"]:
-            raise ValueError("audit manifest changed before release")
-        original_path.unlink()
+        if relative in completed:
+            continue
+        released = _delete_verified(
+            _owned(root, relative), target["sha256"], object_publication
+        )
+        progress["completed"].append(relative)
+        progress["released_files"] += int(released > 0)
+        progress["released_bytes"] += released
+        _save(progress_path, json.dumps(
+            progress, ensure_ascii=False, separators=(",", ":"),
+        ).encode())
+        completed.add(relative)
+    return progress
 
 
-def verified_retention(root):
-    root = Path(root)
-    receipt = json.loads((root / "retention.json").read_text(encoding="utf-8"))
-    if receipt["schema_version"] != SCHEMA or receipt["full_order_validation"] is not True:
-        raise ValueError("daily retention verification is missing")
-    for name, sha in receipt["retained_files"].items():
-        if file_identity(_owned(root, name))["file_sha256"] != sha:
-            raise ValueError("retained audit summary or archive content changed")
-    return receipt
+def _telemetry_path(output_root: Path, day: str, window_token: str) -> Path | None:
+    from .paths import formal_panel_telemetry_path
+
+    plain = formal_panel_telemetry_path(output_root, day, window_token=window_token)
+    for path in (plain, plain.with_suffix(plain.suffix + ".gz")):
+        if path.is_file():
+            return path
+    return None
 
 
-def retire_day(output_root, manifest, *, outbox_root, object_publication=None, bootstrap=False, workers=1):
+def _availability_identities(output_root, manifest):
+    from .paths import formal_l2_availability_manifest_path, formal_l2_availability_path
+
+    day, token = manifest["date"], manifest["factor_window_token"]
+    data = formal_l2_availability_path(output_root, day, window_token=token)
+    metadata = formal_l2_availability_manifest_path(output_root, day, window_token=token)
+    if not data.is_file() or not metadata.is_file():
+        if manifest.get("raw_bank_audit_required"):
+            raise ValueError("L2 availability evidence is missing")
+        return None
+    identities = {"parquet": file_identity(data), "manifest": file_identity(metadata)}
+    if identities["parquet"]["file_sha256"] != manifest.get("availability_parquet_sha256"):
+        raise ValueError("L2 availability file differs from daily telemetry")
+    return identities
+
+
+def _write_parquet_durable(frame: pd.DataFrame, path: Path) -> None:
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    frame.to_parquet(temporary, index=False)
+    # Windows requires a writable handle for FlushFileBuffers, which backs
+    # os.fsync there.  The file contents are already complete at this point.
+    with temporary.open("rb+") as stream:
+        os.fsync(stream.fileno())
+    temporary.replace(path)
+    _fsync_directory(path.parent)
+
+
+def _panel_invariant_table(manifest) -> pd.DataFrame:
+    rows = []
+    for stock in manifest.get("stock_proxy_bank_telemetry", []):
+        audit = stock.get("fast_cancel_scale_invariant")
+        if audit is None:
+            if manifest.get("raw_bank_audit_required"):
+                raise ValueError("fast cancellation order-level audit is missing")
+            continue
+        for side, values in audit["by_side"].items():
+            rows.append({
+                "date": manifest["date"], "code": stock["code"], "side": side,
+                "raw_order_inequality_passed": bool(audit["raw_order_inequality_passed"]),
+                "lower_mean": values["lower_mean"], "upper_mean": values["upper_mean"],
+                "lower_only_contribution": values["lower_only_contribution"],
+            })
+    return pd.DataFrame(rows, columns=[
+        "date", "code", "side", "raw_order_inequality_passed", "lower_mean",
+        "upper_mean", "lower_only_contribution",
+    ])
+
+
+def _write_quality_artifacts(manifest, outbox: Path):
+    tables: dict[str, pd.DataFrame] = {
+        "panel_invariant_audit": _panel_invariant_table(manifest)
+    }
+    diagnostics_status = "not_required"
+    if manifest.get("raw_bank_audit_required"):
+        from .formal_raw_bank_diagnostics import diagnostic_tables
+        tables.update(diagnostic_tables(manifest))
+        diagnostics_status = "complete"
+    records: dict[str, dict[str, object]] = {}
+    for name, frame in sorted(tables.items()):
+        columns = [str(value) for value in frame.columns]
+        if frame.empty and not manifest.get("raw_bank_audit_required"):
+            records[name] = {"rows": 0, "columns": columns, "empty": True}
+            continue
+        filename = f"diagnostic__{name}.parquet"
+        path = outbox / filename
+        _write_parquet_durable(frame, path)
+        records[name] = {
+            "path": filename, "rows": int(len(frame)), "columns": columns,
+            "sha256": file_identity(path)["file_sha256"],
+        }
+    return records, diagnostics_status
+
+
+def _compact_day_commit(manifest, *, diagnostics, telemetry_sha256):
+    compact = {key: manifest[key] for key in _COMPACT_DAY_FIELDS if key in manifest}
+    source_schema = manifest.get("schema_version")
+    compact.update({
+        "schema_version": DAY_COMMIT_SCHEMA,
+        "source_manifest_schema_version": source_schema,
+        "source_telemetry_content_sha256": telemetry_sha256,
+        "retention_schema_version": SCHEMA, "quality_artifacts": diagnostics,
+    })
+    if compact.get("status") != "success":
+        raise ValueError("compact day commit requires successful factor telemetry")
+    return compact
+
+
+def _panel_quality_checks(panel: pd.DataFrame, manifest):
+    if not manifest.get("raw_bank_audit_required"):
+        return {}
+    from .formal_context_version_comparison import verify_current_context_projections
+    from .formal_preregister_loader import load_count_proxy_registry
+    from .formal_purpose_version_comparison import verify_current_purpose_projections
+    from .formal_window_state_comparison import verify_current_state_projections
+
+    registry = load_count_proxy_registry(
+        Path(__file__).resolve().parents[4]
+        / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml"
+    )
+    telemetry = manifest["stock_proxy_bank_telemetry"]
+    return {
+        "state_projection": verify_current_state_projections(panel, telemetry, registry),
+        "purpose_projection": verify_current_purpose_projections(panel, telemetry, registry),
+        "context_projection": verify_current_context_projections(panel, telemetry, registry),
+    }
+
+
+def _prepare_v2_receipt(output_root, manifest, *, root, outbox, workers, legacy=None,
+                        detail_output_root=None):
     from .formal_artifact_commit import resolve_artifact_components
-    from .formal_day_buckets import formal_day_bucket_root, DAY_BUCKET_SCHEMA_VERSION
+    from .formal_day_buckets import DAY_BUCKET_SCHEMA_VERSION
     from .formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
+    from .formal_mechanism_distributions import (
+        KEYS, METRICS, combine_distribution_counts, reduce_order_distribution,
+    )
     from .formal_raw_bank_diagnostics import verify_published_order_audits
-    from .formal_mechanism_distributions import METRICS, KEYS, reduce_order_distribution, combine_distribution_counts
     from .paths import formal_panel_shard_path
 
-    root = formal_day_bucket_root(output_root, manifest["date"], window_token=manifest["factor_window_token"])
-    panel = formal_panel_shard_path(output_root, manifest["date"], window_token=manifest["factor_window_token"])
+    panel = formal_panel_shard_path(
+        output_root, manifest["date"], window_token=manifest["factor_window_token"]
+    )
     panel_identity = file_identity(panel)
     if manifest.get("status") != "success" or panel_identity["file_sha256"] != manifest["panel_parquet_sha256"]:
         raise ValueError("daily factor panel differs from committed successful telemetry")
-    outbox = Path(outbox_root) / hashlib.sha256(str(root.resolve()).encode()).hexdigest()[:20]
-    receipt_path = root / "retention.json"
-    if receipt_path.exists():
-        receipt = verified_retention(root)
-        if receipt["telemetry_content_sha256"] != manifest_digest(manifest):
-            raise ValueError("retention telemetry content changed")
+    availability = _availability_identities(output_root, manifest)
+    panel_frame = pd.read_parquet(panel)
+    quality_checks = _panel_quality_checks(panel_frame, manifest)
+    telemetry_sha = manifest_digest(manifest)
+    outbox.mkdir(parents=True, exist_ok=True)
+
+    if legacy is None:
+        original = (root / "manifest.json").read_bytes()
+        bucket = json.loads(original)
+        entries = bucket["metadata"]["entries"]
+        if set(entries) != set(RAW_BANK_AUDIT_SCHEMAS):
+            raise ValueError("daily retention requires exactly the four raw-bank audit kinds")
+        codes = sorted(manifest["expected_codes"])
+        if any(sorted(values) != codes for values in entries.values()):
+            raise ValueError("daily retention stock coverage differs")
+        components = resolve_artifact_components(root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION)
+        mappings = {
+            tuple(entry["metadata"]["consensus_groups"])
+            for entry in entries["raw_consensus_orders"].values()
+            if entry["metadata"].get("consensus_groups")
+        }
+        if len(mappings) > 1:
+            raise ValueError("consensus group mapping differs between stocks")
+        groups = next(iter(mappings), ())
+        total = pd.DataFrame(columns=[*KEYS, "count"]).set_index(KEYS).astype(np.int64)
+
+        def collect(kind, frame):
+            nonlocal total
+            if kind in METRICS:
+                total = combine_distribution_counts(
+                    total, reduce_order_distribution(kind, frame, groups)
+                )
+
+        def collect_counts(counts):
+            nonlocal total
+            total = combine_distribution_counts(total, counts)
+
+        checked = verify_published_order_audits(
+            detail_output_root or output_root, manifest, distribution_sink=collect,
+            distribution_counts_sink=collect_counts, workers=workers,
+            consensus_groups=groups, require_details=True,
+        )
+        _write_parquet_durable(total.reset_index(), outbox / "distribution_counts.parquet")
+        component_rows = [{
+            "relative_path": str(path.relative_to(root)),
+            "byte_size": int(path.stat().st_size),
+            "sha256": bucket["metadata"]["component_file_sha256"][name],
+        } for name, path in sorted(components.items())]
+        original_identity = {**checked["manifest"], "file_bytes": len(original)}
+        row_counts = checked["row_counts"]
+        bucket_count = bucket["metadata"]["bucket_count"]
+        kinds = sorted(entries)
     else:
+        codes = sorted(legacy["expected_codes"])
+        component_rows = list(legacy["components"])
+        original_identity = dict(legacy["original_manifest"])
+        original_identity.setdefault("file_bytes", int(legacy["migration"]["source_manifest_uncompressed_bytes"]))
+        row_counts = dict(legacy["row_counts"])
+        bucket_count = legacy["bucket_count"]
+        kinds = list(legacy["kinds"])
+        if legacy.get("telemetry_content_sha256") != telemetry_sha:
+            raise ValueError("legacy retention telemetry content changed")
+
+    diagnostics, diagnostics_status = _write_quality_artifacts(manifest, outbox)
+    retained = {
+        "distribution_counts.parquet": file_identity(outbox / "distribution_counts.parquet")["file_sha256"]
+    }
+    retained.update({
+        row["path"]: row["sha256"] for row in diagnostics.values() if "path" in row
+    })
+    telemetry_path = _telemetry_path(
+        Path(output_root), manifest["date"], manifest["factor_window_token"]
+    )
+    receipt = {
+        "schema_version": SCHEMA, "root": str(root.resolve()),
+        "date": manifest["date"], "factor_window_token": manifest["factor_window_token"],
+        "bucket_count": bucket_count, "expected_codes": codes, "kinds": kinds,
+        "row_counts": row_counts, "full_order_validation": True,
+        "verified_unix": time.time(), "verification_workers": int(workers),
+        "telemetry_content_sha256": telemetry_sha,
+        "telemetry_file": file_identity(telemetry_path) if telemetry_path else None,
+        "original_manifest": original_identity, "factor_panel": panel_identity,
+        "l2_availability": availability,
+        "verifier": file_identity(Path(__file__).with_name("formal_raw_bank_diagnostics.py")),
+        "reducer": file_identity(Path(__file__).with_name("formal_mechanism_distributions.py")),
+        "retention_implementation": file_identity(Path(__file__)),
+        "components": component_rows, "retained_files": retained,
+        "diagnostic_tables": diagnostics, "diagnostics_status": diagnostics_status,
+        "quality_checks": quality_checks,
+        "day_commit": _compact_day_commit(
+            manifest, diagnostics=diagnostics, telemetry_sha256=telemetry_sha
+        ),
+    }
+    if legacy is not None:
+        receipt["migration"] = legacy["migration"]
+    return receipt
+
+
+def verified_retention(root, *, local=False):
+    root = Path(root)
+    if local:
+        receipt, _ = _read_local_committed(root)
+        retained_root = root
+    else:
+        receipt = json.loads((root / "retention.json").read_text(encoding="utf-8"))
+        retained_root = root
+    schema = receipt.get("schema_version")
+    if schema not in {LEGACY_SCHEMA, SCHEMA} or receipt.get("full_order_validation") is not True:
+        raise ValueError("daily retention verification is missing")
+    for name, sha in receipt["retained_files"].items():
+        path = retained_root / name
+        if Path(name).is_absolute() or not path.resolve().is_relative_to(retained_root.resolve()):
+            raise ValueError("retained audit file escapes its root")
+        if file_identity(path)["file_sha256"] != sha:
+            raise ValueError("retained audit summary or archive content changed")
+    _identity_matches(
+        Path(receipt["factor_panel"]["path"]), receipt["factor_panel"],
+        label="retained factor panel",
+    )
+    if receipt.get("l2_availability"):
+        for name, identity in receipt["l2_availability"].items():
+            _identity_matches(Path(identity["path"]), identity, label=f"L2 availability {name}")
+    if schema == SCHEMA:
+        if "manifest.json.gz" in receipt["retained_files"]:
+            raise ValueError("compact retention may not depend on the old manifest archive")
+        day_commit = receipt.get("day_commit")
+        if (
+            not isinstance(day_commit, dict)
+            or day_commit.get("schema_version") != DAY_COMMIT_SCHEMA
+            or day_commit.get("date") != receipt.get("date")
+            or day_commit.get("panel_parquet_sha256") != receipt["factor_panel"]["file_sha256"]
+        ):
+            raise ValueError("compact day commit identity differs")
+    return receipt
+
+
+def migrate_legacy_retention(output_root, manifest, *, outbox_root):
+    from .formal_day_buckets import formal_day_bucket_root
+
+    root = formal_day_bucket_root(
+        output_root, manifest["date"], window_token=manifest["factor_window_token"]
+    )
+    outbox = retention_outbox_dir(outbox_root, root)
+    try:
+        existing, _ = _read_local_committed(outbox)
+        if existing.get("schema_version") == SCHEMA:
+            return verified_retention(outbox, local=True)
+    except FileNotFoundError:
+        pass
+    legacy_path = outbox / "retention.json"
+    if not legacy_path.is_file():
+        raise FileNotFoundError(legacy_path)
+    legacy = json.loads(legacy_path.read_text(encoding="utf-8"))
+    if legacy.get("schema_version") != LEGACY_SCHEMA:
+        raise ValueError("legacy retention receipt schema differs")
+    commit = json.loads((outbox / "local_commit.json").read_text(encoding="utf-8"))
+    legacy_sha = file_identity(legacy_path)["file_sha256"]
+    if commit.get("receipt_sha256") != legacy_sha:
+        raise ValueError("legacy local commit differs from its receipt")
+    for name, sha in legacy["retained_files"].items():
+        if file_identity(outbox / name)["file_sha256"] != sha:
+            raise ValueError("legacy retained file hash differs")
+    archive = outbox / "manifest.json.gz"
+    original = gzip.decompress(archive.read_bytes())
+    if hashlib.sha256(original).hexdigest() != legacy["original_manifest"]["file_sha256"]:
+        raise ValueError("legacy original manifest archive hash differs")
+    original_manifest = json.loads(original)
+    if original_manifest.get("metadata", {}).get("bucket_count") != legacy.get("bucket_count"):
+        raise ValueError("legacy original manifest identity differs")
+    if manifest_digest(manifest) != legacy.get("telemetry_content_sha256"):
+        raise ValueError("legacy telemetry content hash differs")
+    _identity_matches(
+        Path(legacy["factor_panel"]["path"]), legacy["factor_panel"],
+        label="legacy factor panel",
+    )
+    migration = {
+        "source_schema_version": LEGACY_SCHEMA,
+        "source_receipt_sha256": legacy_sha,
+        "source_local_commit_sha256": file_identity(outbox / "local_commit.json")["file_sha256"],
+        "source_manifest_archive_sha256": file_identity(archive)["file_sha256"],
+        "source_manifest_uncompressed_bytes": len(original),
+        "migration_implementation": file_identity(Path(__file__)),
+        "migrated_unix": time.time(),
+    }
+    receipt = _prepare_v2_receipt(
+        output_root, manifest, root=root, outbox=outbox,
+        workers=int(legacy.get("verification_workers", 1)),
+        legacy={**legacy, "migration": migration}, detail_output_root=output_root,
+    )
+    _commit_local(outbox, receipt)
+    verified_retention(outbox, local=True)
+    archive.unlink()
+    legacy_path.unlink()
+    _fsync_directory(outbox)
+    return verified_retention(outbox, local=True)
+
+
+def _publish_v2(root, outbox, receipt, prepared, object_publication=None):
+    for name, sha in receipt["retained_files"].items():
+        publish_file(
+            outbox / name, root / name, expected_sha256=sha,
+            object_publication=object_publication,
+        )
+    publish_file(
+        prepared, root / "retention.json",
+        expected_sha256=file_identity(prepared)["file_sha256"],
+        object_publication=object_publication,
+    )
+    return verified_retention(root)
+
+
+def retire_day(output_root, manifest, *, outbox_root, object_publication=None,
+               bootstrap=False, workers=1, detail_output_root=None):
+    from .formal_day_buckets import formal_day_bucket_root
+
+    retention_root = formal_day_bucket_root(
+        output_root, manifest["date"], window_token=manifest["factor_window_token"]
+    )
+    root = formal_day_bucket_root(
+        detail_output_root or output_root, manifest["date"],
+        window_token=manifest["factor_window_token"],
+    )
+    outbox = retention_outbox_dir(outbox_root, retention_root)
+    receipt_path = retention_root / "retention.json"
+    if receipt_path.exists():
+        receipt = verified_retention(retention_root)
+        if receipt.get("schema_version") != SCHEMA:
+            raise ValueError("published legacy retention must be migrated before release")
+        if receipt["telemetry_content_sha256"] != manifest_digest(manifest) and receipt.get("day_commit") != manifest:
+            raise ValueError("retention telemetry content changed")
         outbox.mkdir(parents=True, exist_ok=True)
-        prepared = outbox / "retention.json"
-        local_commit = outbox / "local_commit.json"
-        if prepared.exists():
-            receipt = json.loads(prepared.read_text(encoding="utf-8"))
-            if receipt["root"] != str(root.resolve()) or receipt["telemetry_content_sha256"] != manifest_digest(manifest):
-                raise ValueError("prepared retention belongs to a different day")
-            for name, sha in receipt["retained_files"].items():
-                if file_identity(outbox / name)["file_sha256"] != sha:
-                    raise ValueError("prepared retention file changed")
-            for component in receipt["components"]:
-                path = _owned(root, component["relative_path"])
-                if not path.exists() and local_commit.exists():
-                    if json.loads(local_commit.read_text())["receipt_sha256"] != file_identity(prepared)["file_sha256"]:
-                        raise ValueError("local retention commit differs from prepared receipt")
-                    continue
-                if file_identity(path)["file_sha256"] != component["sha256"]:
-                    raise ValueError("prepared audit component changed before publication")
-        else:
-            original = (root / "manifest.json").read_bytes()
-            bucket = json.loads(original)
-            entries = bucket["metadata"]["entries"]
-            if set(entries) != set(RAW_BANK_AUDIT_SCHEMAS):
-                raise ValueError("daily retention requires exactly the four raw-bank audit kinds")
-            codes = sorted(manifest["expected_codes"])
-            if any(sorted(values) != codes for values in entries.values()):
-                raise ValueError("daily retention stock coverage differs")
-            components = resolve_artifact_components(root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION)
-            mappings = {tuple(entry["metadata"]["consensus_groups"])
-                        for entry in entries["raw_consensus_orders"].values()
-                        if entry["metadata"].get("consensus_groups")}
-            if len(mappings) > 1:
-                raise ValueError("consensus group mapping differs between stocks")
-            groups = next(iter(mappings), ())
-            total = pd.DataFrame(columns=[*KEYS, "count"]).set_index(KEYS).astype(np.int64)
-            def collect(kind, frame):
-                nonlocal total
-                if kind in METRICS:
-                    total = combine_distribution_counts(total, reduce_order_distribution(kind, frame, groups))
-            def collect_counts(counts):
-                nonlocal total
-                total = combine_distribution_counts(total, counts)
-            checked = verify_published_order_audits(output_root, manifest,
-                distribution_sink=collect, distribution_counts_sink=collect_counts,
-                workers=workers, consensus_groups=groups, require_details=True)
-            total.reset_index().to_parquet(outbox / "distribution_counts.parquet", index=False)
-            with (outbox / "distribution_counts.parquet").open("rb+") as stream:
-                os.fsync(stream.fileno())
-            _save(outbox / "manifest.json.gz", gzip.compress(original, compresslevel=6, mtime=0))
-            if hashlib.sha256(gzip.decompress((outbox / "manifest.json.gz").read_bytes())).hexdigest() != checked["manifest"]["file_sha256"]:
-                raise ValueError("audit manifest archive differs from verified source")
-            receipt = dict(schema_version=SCHEMA, root=str(root.resolve()), date=manifest["date"],
-                factor_window_token=manifest["factor_window_token"], bucket_count=bucket["metadata"]["bucket_count"],
-                expected_codes=codes, kinds=sorted(entries), row_counts=checked["row_counts"],
-                full_order_validation=True, verified_unix=time.time(),
-                verification_workers=workers,
-                telemetry_content_sha256=manifest_digest(manifest), original_manifest=checked["manifest"],
-                factor_panel=panel_identity,
-                verifier=file_identity(Path(__file__).with_name("formal_raw_bank_diagnostics.py")),
-                reducer=file_identity(Path(__file__).with_name("formal_mechanism_distributions.py")),
-                components=[dict(relative_path=str(path.relative_to(root)), byte_size=path.stat().st_size,
-                                 sha256=bucket["metadata"]["component_file_sha256"][name])
-                            for name, path in sorted(components.items())],
-                retained_files={name:file_identity(outbox / name)["file_sha256"]
-                                for name in ("distribution_counts.parquet", "manifest.json.gz")})
-            _save(prepared, json.dumps(receipt, ensure_ascii=False, separators=(",", ":")).encode())
-            if os.name == "posix":
-                descriptor = os.open(outbox, os.O_RDONLY | os.O_DIRECTORY)
-                try:
-                    os.fsync(descriptor)
-                finally:
-                    os.close(descriptor)
-        # 满桶恢复以持久化本地收据为提交点；远端回读成功前保留整个恢复包。
-        if bootstrap:
-            _save(local_commit, json.dumps(dict(receipt_sha256=file_identity(prepared)["file_sha256"])).encode())
-            if os.name == "posix":
-                descriptor = os.open(outbox, os.O_RDONLY | os.O_DIRECTORY)
-                try:
-                    os.fsync(descriptor)
-                finally:
-                    os.close(descriptor)
-            _release_details(root, receipt)
+    else:
         try:
-            for name, sha in receipt["retained_files"].items():
-                publish_file(outbox / name, root / name, expected_sha256=sha, object_publication=object_publication)
-            # 收据曾被 exists 探测；通过挂载写入以更新 S3FS 的负缓存。
-            _save(receipt_path, prepared.read_bytes())
-            receipt_sha = file_identity(prepared)["file_sha256"]
-            if file_identity(receipt_path)["file_sha256"] != receipt_sha:
-                raise ValueError("retention receipt file readback differs")
-            if object_publication is not None and object_publication.readback_sha256(receipt_path) != receipt_sha:
-                raise ValueError("retention receipt object readback differs")
+            existing, prepared = _read_local_committed(outbox)
+        except FileNotFoundError:
+            existing, prepared = None, None
+        if existing is not None and existing.get("schema_version") == LEGACY_SCHEMA:
+            receipt = migrate_legacy_retention(output_root, manifest, outbox_root=outbox_root)
+            _, prepared = _read_local_committed(outbox)
+        elif existing is not None:
+            receipt = verified_retention(outbox, local=True)
+            if receipt["telemetry_content_sha256"] != manifest_digest(manifest):
+                raise ValueError("prepared retention belongs to a different day")
+        else:
+            receipt = _prepare_v2_receipt(
+                output_root, manifest, root=root, outbox=outbox, workers=workers,
+                detail_output_root=detail_output_root,
+            )
+            receipt["root"] = str(retention_root.resolve())
+            if root.resolve() != retention_root.resolve():
+                receipt["transient_detail_root"] = str(root.resolve())
+            prepared = _commit_local(outbox, receipt)
+        try:
+            receipt = _publish_v2(
+                retention_root, outbox, receipt, prepared, object_publication
+            )
         except (OSError, RuntimeError):
             if not bootstrap:
                 raise
-            return {**receipt, "publication_pending": True, "local_outbox": str(outbox)}
-        receipt = verified_retention(root)
-    # 收据发布完成后可重复删除，崩溃恢复不会再次要求已经释放的明细。
-    _release_details(root, receipt)
-    _save(root / "release.json", json.dumps(dict(schema_version=SCHEMA,
-        retention=file_identity(receipt_path), completed_unix=time.time()), separators=(",", ":")).encode())
+            progress = _release_details(
+                root, receipt, outbox=outbox,
+                object_publication=(
+                    object_publication
+                    if root.resolve() == retention_root.resolve()
+                    else None
+                ),
+            )
+            return {
+                **receipt, "publication_pending": True, "local_outbox": str(outbox),
+                "release_progress": progress,
+            }
+    progress = _release_details(
+        root, receipt, outbox=outbox,
+        object_publication=(
+            object_publication
+            if root.resolve() == retention_root.resolve()
+            else None
+        ),
+    )
+    release_payload = {
+        "schema_version": "raw-bank-detail-release-v2",
+        "retention": file_identity(receipt_path),
+        "released_files": progress["released_files"],
+        "released_bytes": progress["released_bytes"],
+        "completed_unix": time.time(),
+    }
+    local_release = outbox / "release.json"
+    _save(local_release, json.dumps(release_payload, separators=(",", ":")).encode())
+    publish_file(
+        local_release, retention_root / "release.json",
+        expected_sha256=file_identity(local_release)["file_sha256"],
+        object_publication=object_publication,
+    )
+    verified_retention(retention_root)
     if outbox.exists():
         if not outbox.resolve().is_relative_to(Path(outbox_root).resolve()) or outbox.is_symlink():
             raise ValueError("retention outbox cleanup escapes its local root")
         shutil.rmtree(outbox)
     return receipt
+
+
+def release_full_telemetry(output_root, manifest, receipt, *, outbox_root,
+                           object_publication=None):
+    """Release a full day manifest only after compact v2 evidence is durable."""
+    if receipt.get("schema_version") != SCHEMA:
+        raise ValueError("full telemetry release requires compact retention v2")
+    retention_root = Path(str(receipt["root"]))
+    outbox = retention_outbox_dir(outbox_root, retention_root)
+    completed = retention_root / "telemetry_release.json"
+    if completed.is_file():
+        return _read_json(completed)
+    path = _telemetry_path(
+        Path(output_root), str(manifest["date"]), str(manifest["factor_window_token"])
+    )
+    if path is None:
+        pending = outbox / "telemetry_release.pending.json"
+        if not pending.is_file():
+            return {"released": False, "reason": "already_absent_without_release_receipt"}
+        prepared = _read_json(pending)
+        result = {**prepared, "status": "released", "completed_unix": time.time()}
+        local = outbox / "telemetry_release.json"
+        _save(local, json.dumps(result, sort_keys=True, separators=(",", ":")).encode())
+        publish_file(local, completed, expected_sha256=file_identity(local)["file_sha256"],
+                     object_publication=object_publication)
+        return result
+    expected = receipt.get("telemetry_file")
+    if not expected or Path(expected["path"]).resolve() != path.resolve():
+        raise ValueError("full telemetry path differs from compact retention")
+    _identity_matches(path, expected, label="full telemetry")
+    prepared = {
+        "schema_version": "raw-bank-full-telemetry-release-v1",
+        "status": "prepared", "date": manifest["date"],
+        "retention": file_identity(retention_root / "retention.json"),
+        "telemetry": expected, "prepared_unix": time.time(),
+    }
+    pending = outbox / "telemetry_release.pending.json"
+    _save(pending, json.dumps(prepared, sort_keys=True, separators=(",", ":")).encode())
+    released = _delete_verified(path, expected["file_sha256"], object_publication)
+    result = {**prepared, "status": "released", "released": True,
+              "path": str(path), "released_bytes": released,
+              "completed_unix": time.time()}
+    local = outbox / "telemetry_release.json"
+    _save(local, json.dumps(result, sort_keys=True, separators=(",", ":")).encode())
+    publish_file(local, completed, expected_sha256=file_identity(local)["file_sha256"],
+                 object_publication=object_publication)
+    pending.unlink(missing_ok=True)
+    return result
+
+
+def release_factor_blocks(output_root, manifest, receipt, *, outbox_root,
+                          object_publication=None):
+    """Release legacy compatibility blocks after full panel equivalence proof."""
+    from .formal_artifact_commit import verify_factor_blocks_against_panel
+    from .paths import formal_panel_root, formal_panel_shard_path
+
+    retention_root = Path(str(receipt["root"]))
+    completed = retention_root / "factor_block_release.json"
+    if completed.is_file():
+        return _read_json(completed)
+    block_root = (
+        formal_panel_root(output_root, window_token=manifest["factor_window_token"])
+        / "factor_blocks" / f"date={manifest['date']}"
+    )
+    outbox = retention_outbox_dir(outbox_root, retention_root)
+    pending = outbox / "factor_block_release.pending.json"
+    if pending.is_file():
+        prepared = _read_json(pending)
+    else:
+        if not block_root.is_dir():
+            return {"released": False, "reason": "already_absent_without_release_receipt"}
+        panel = formal_panel_shard_path(
+            output_root, manifest["date"], window_token=manifest["factor_window_token"]
+        )
+        equivalence = verify_factor_blocks_against_panel(
+            block_root, panel, require_source_binding=False
+        )
+        files = []
+        for path in sorted(item for item in block_root.rglob("*") if item.is_file()):
+            if path.is_symlink() or not path.resolve().is_relative_to(block_root.resolve()):
+                raise ValueError("factor block retirement target escapes its day root")
+            identity = file_identity(path)
+            files.append({
+                "path": str(path.resolve()), "relative_path": str(path.relative_to(block_root)),
+                "file_sha256": identity["file_sha256"], "byte_size": path.stat().st_size,
+            })
+        prepared = {
+            "schema_version": "raw-bank-factor-block-release-v1",
+            "status": "prepared", "date": manifest["date"],
+            "retention": file_identity(retention_root / "retention.json"),
+            "equivalence": equivalence, "files": files, "prepared_unix": time.time(),
+        }
+        _save(pending, json.dumps(prepared, sort_keys=True, separators=(",", ":")).encode())
+    released_bytes = 0
+    for row in prepared["files"]:
+        released_bytes += _delete_verified(
+            Path(row["path"]), row["file_sha256"], object_publication
+        )
+    result = {**prepared, "status": "released", "released": True,
+              "released_files": len(prepared["files"]),
+              "released_bytes": released_bytes, "completed_unix": time.time()}
+    local = outbox / "factor_block_release.json"
+    _save(local, json.dumps(result, sort_keys=True, separators=(",", ":")).encode())
+    publish_file(local, completed, expected_sha256=file_identity(local)["file_sha256"],
+                 object_publication=object_publication)
+    pending.unlink(missing_ok=True)
+    for directory in sorted(
+        (item for item in block_root.rglob("*") if item.is_dir()),
+        key=lambda item: len(item.parts), reverse=True,
+    ):
+        try:
+            directory.rmdir()
+        except OSError:
+            pass
+    try:
+        block_root.rmdir()
+    except OSError:
+        pass
+    return result
+
+
+def build_retention_inventory(output_root, dates: Sequence[str], *, window_token: str,
+                              outbox_root):
+    """Return a read-only, exact per-day protection and deletion inventory."""
+    from .formal_artifact_commit import resolve_artifact_components
+    from .formal_day_buckets import DAY_BUCKET_SCHEMA_VERSION, formal_day_bucket_root
+    from .paths import (
+        formal_l2_availability_manifest_path, formal_l2_availability_path,
+        formal_panel_root, formal_panel_shard_path,
+    )
+
+    output_root, outbox_root = Path(output_root), Path(outbox_root)
+    rows, total_bytes, total_files = [], 0, 0
+    for day in dates:
+        root = formal_day_bucket_root(output_root, day, window_token=window_token)
+        outbox = retention_outbox_dir(outbox_root, root)
+        panel = formal_panel_shard_path(output_root, day, window_token=window_token)
+        availability = formal_l2_availability_path(output_root, day, window_token=window_token)
+        availability_manifest = formal_l2_availability_manifest_path(
+            output_root, day, window_token=window_token
+        )
+        protected = {
+            "factor_panel": file_identity(panel) if panel.is_file() else None,
+            "l2_availability": file_identity(availability) if availability.is_file() else None,
+            "l2_availability_manifest": (
+                file_identity(availability_manifest) if availability_manifest.is_file() else None
+            ),
+        }
+        targets, state = [], "missing"
+        if (root / "retention.json").is_file():
+            receipt = json.loads((root / "retention.json").read_text(encoding="utf-8"))
+            state = "released_v2" if receipt.get("schema_version") == SCHEMA else "released_legacy"
+        elif (outbox / "local_commit.json").is_file():
+            receipt, _ = _read_local_committed(outbox)
+            state = "local_v2_committed" if receipt.get("schema_version") == SCHEMA else "legacy_migration_required"
+            archive = outbox / "manifest.json.gz"
+            if receipt.get("schema_version") == LEGACY_SCHEMA and archive.is_file():
+                targets.append({
+                    "path": str(archive.resolve()), "bytes": int(archive.stat().st_size),
+                    "kind": "replaced_legacy_manifest_archive",
+                })
+        elif (root / "manifest.json").is_file():
+            state = "details_ready"
+            try:
+                components = resolve_artifact_components(
+                    root, expected_artifact_schema=DAY_BUCKET_SCHEMA_VERSION
+                )
+            except (FileNotFoundError, ValueError):
+                state = "details_invalid"
+            else:
+                for path in components.values():
+                    targets.append({
+                        "path": str(path.resolve()), "bytes": int(path.stat().st_size),
+                        "kind": "verified_order_audit_component",
+                    })
+                manifest_path = root / "manifest.json"
+                targets.append({
+                    "path": str(manifest_path.resolve()),
+                    "bytes": int(manifest_path.stat().st_size),
+                    "kind": "replaced_order_audit_manifest",
+                })
+        telemetry = _telemetry_path(output_root, day, window_token)
+        long_term_targets = []
+        if telemetry is not None:
+            long_term_targets.append({
+                "path": str(telemetry.resolve()), "bytes": int(telemetry.stat().st_size),
+                "kind": "full_day_telemetry",
+            })
+        block_root = (
+            formal_panel_root(output_root, window_token=window_token)
+            / "factor_blocks" / f"date={day}"
+        )
+        if block_root.is_dir():
+            for path in sorted(item for item in block_root.rglob("*") if item.is_file()):
+                long_term_targets.append({
+                    "path": str(path.resolve()), "bytes": int(path.stat().st_size),
+                    "kind": "compatibility_factor_block",
+                })
+        row = {
+            "date": day, "state": state, "day_root": str(root.resolve()),
+            "outbox": str(outbox.resolve()), "protected": protected,
+            "telemetry": file_identity(telemetry) if telemetry else None,
+            "delete_targets": sorted(targets, key=lambda value: value["path"]),
+            "long_term_delete_targets": long_term_targets,
+            "estimated_delete_files": len(targets),
+            "estimated_delete_bytes": sum(item["bytes"] for item in targets),
+            "estimated_long_term_delete_files": len(long_term_targets),
+            "estimated_long_term_delete_bytes": sum(item["bytes"] for item in long_term_targets),
+        }
+        total_files += row["estimated_delete_files"]
+        total_bytes += row["estimated_delete_bytes"]
+        rows.append(row)
+    return {
+        "schema_version": INVENTORY_SCHEMA, "created_unix": time.time(),
+        "output_root": str(output_root.resolve()), "outbox_root": str(outbox_root.resolve()),
+        "window_token": window_token, "day_count": len(rows),
+        "estimated_delete_files": total_files, "estimated_delete_bytes": total_bytes,
+        "estimated_long_term_delete_files": sum(row["estimated_long_term_delete_files"] for row in rows),
+        "estimated_long_term_delete_bytes": sum(row["estimated_long_term_delete_bytes"] for row in rows),
+        "days": rows,
+    }

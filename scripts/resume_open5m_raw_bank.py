@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""保留原计算身份，以每日审计释放及独立本地日志恢复全期计算。"""
+"""Prepare, clean, or resume raw-bank production as manually separated stages."""
 
 import argparse
 import hashlib
@@ -149,7 +149,8 @@ def run(args):
         acceptance = guarded_command(plan["acceptance_argv"], control, guard_script, stage="acceptance")
         business_guard[business_guard.index("--expected-revision") + 1] = revision
         business_guard += ["--resume-source-revision", original_revision,
-                           "--audit-retention-outbox", str(control.parent / "audit-retention-outbox")]
+                           "--audit-retention-outbox", str(control.parent / "audit-retention-outbox"),
+                           "--output-policy", "production_compact_v1"]
         acceptance += ["--guard-pointer", str(control / "business_guard.path")]
         business = business_guard[business_guard.index("--") + 1:]
         if Path(option(business, "--output-root")).resolve() != root or option(business, "--expected-revision") != revision:
@@ -176,28 +177,37 @@ def run(args):
         write_json(control / "production_resume_plan.json", resumed)
         status.update(business_revision=revision, guard_revision=guard_revision,
                       output_root=str(root), date_count=len(plan["dates"]))
-        if args.prepare_only:
+        if args.stage == "prepare":
             status["phase"] = "ready"
             return 0
-        if args.bootstrap_days:
+        if args.stage == "cleanup":
             bootstrap_guard = guarded_command(plan["business_argv"], control, guard_script, stage="retention")
             bootstrap_guard = bootstrap_guard[:bootstrap_guard.index("--") + 1] + [business[0],
                 "scripts/retire_open5m_raw_bank_audits.py", "--run-root", str(root),
                 "--outbox-root", str(control.parent / "audit-retention-outbox"),
+                "--inventory-path", str(control / "retention_inventory.json"),
+                "--status-path", str(control / "retention_status.json"),
                 "--object-publication-prefix", option(business, "--object-publication-prefix"),
                 "--object-publication-mount", option(business, "--object-publication-mount"),
-                "--bootstrap", "--limit", str(args.bootstrap_days)]
+                "--mode", "all", "--allow-pending-publication",
+                "--release-long-term-artifacts"]
             bootstrap_guard[bootstrap_guard.index("--watchdog-path") + 1] = str(control / "retention.log")
             write_json(control / "retention_launch_plan.json", bootstrap_guard)
             execute_stage(bootstrap_guard, stage="retention", repo=repo, env=env, control=control, status=status)
+            status.update(phase="cleanup_exited", completed_unix=time.time())
+            return 0
+        acceptance_record = json.loads(args.cleanup_acceptance.read_text(encoding="utf-8"))
+        if acceptance_record.get("status") not in {"accepted", "passed"}:
+            raise ValueError("production resume requires accepted cleanup evidence")
+        resumed["cleanup_acceptance"] = {
+            "path": str(args.cleanup_acceptance.resolve()),
+            "sha256": hashlib.sha256(args.cleanup_acceptance.read_bytes()).hexdigest(),
+        }
+        write_json(control / "production_resume_plan.json", resumed)
         storage_probe(business, control)
         execute_stage(business_guard, stage="business", repo=repo, env=env, control=control, status=status)
-        execute_stage(acceptance, stage="acceptance", repo=repo, env=env, control=control, status=status)
-        result = json.loads((root / "FACTOR_BANK_RESULT.json").read_text())
-        if not (result["business_correctness_passed"] and result["full_universe"]
-                and result["dates"] == plan["dates"] and len(result["factor_files"]) == len(plan["dates"])):
-            raise ValueError("全期业务验收未通过")
-        status.update(phase="complete", accepted=True, completed_unix=time.time())
+        status.update(phase="business_exited", completed_unix=time.time(),
+                      acceptance_automatic=False)
         return 0
     except BaseException as exc:
         status.update(phase="storage_blocked" if isinstance(exc, StorageUnavailable) else "failed",
@@ -213,6 +223,9 @@ if __name__ == "__main__":
     parser.add_argument("--run-root", type=Path, required=True)
     parser.add_argument("--control-root", type=Path, required=True)
     parser.add_argument("--guard-script", type=Path, required=True)
-    parser.add_argument("--prepare-only", action="store_true")
-    parser.add_argument("--bootstrap-days", type=int, default=5)
-    raise SystemExit(run(parser.parse_args()))
+    parser.add_argument("--stage", choices=("prepare", "cleanup", "production"), default="prepare")
+    parser.add_argument("--cleanup-acceptance", type=Path)
+    args = parser.parse_args()
+    if args.stage == "production" and args.cleanup_acceptance is None:
+        parser.error("--cleanup-acceptance is required for production")
+    raise SystemExit(run(args))

@@ -2,6 +2,7 @@
 """Evaluate accepted 601-day raw-bank panels with frozen daily-equal statistics."""
 
 import argparse
+import gzip
 import hashlib
 import html
 import json
@@ -187,15 +188,39 @@ def export_diagnostics(accepted, root, local_temp_root):
             if receipt["source"] != source or any(file_identity(destination / item["name"])["file_sha256"] != item["sha256"] for item in receipt["files"]):
                 raise ValueError("diagnostic recovery source or published artifact differs")
         else:
-            tables = diagnostic_tables(json.loads(Path(source["path"]).read_text()))
             with tempfile.TemporaryDirectory(prefix="raw-bank-diagnostics-", dir=local_temp_root) as local:
                 local = Path(local)
-                for name, table in tables.items():
-                    table.to_parquet(local / f"{name}.parquet", index=False)
+                if source.get("artifact") == "compact_retention_receipt":
+                    compact = json.loads(Path(source["path"]).read_text(encoding="utf-8"))
+                    table_records = compact.get("diagnostic_tables", {})
+                    if compact.get("diagnostics_status") != "complete" or not table_records:
+                        raise ValueError("compact retention diagnostics are incomplete")
+                    for name, record in table_records.items():
+                        if record.get("empty"):
+                            pd.DataFrame(columns=record.get("columns", ())).to_parquet(
+                                local / f"{name}.parquet", index=False
+                            )
+                            continue
+                        path = Path(source["path"]).parent / record["path"]
+                        if file_identity(path)["file_sha256"] != record["sha256"]:
+                            raise ValueError("compact diagnostic table hash differs")
+                        shutil.copyfile(path, local / f"{name}.parquet")
+                    missing_rows = int(table_records.get("missing_evidence", {}).get("rows", 0))
+                    stock_count = int(table_records.get("stock_conditions", {}).get("rows", 0))
+                else:
+                    payload = Path(source["path"]).read_bytes()
+                    if source.get("compression") == "gzip":
+                        payload = gzip.decompress(payload)
+                    elif source.get("compression") is not None:
+                        raise ValueError("unsupported diagnostic manifest compression")
+                    tables = diagnostic_tables(json.loads(payload))
+                    for name, table in tables.items():
+                        table.to_parquet(local / f"{name}.parquet", index=False)
+                    missing_rows = len(tables["missing_evidence"])
+                    stock_count = len(tables["stock_conditions"])
                 files = publish_outputs(local, destination)
             receipt = dict(source=source, files=files,
-                missing_evidence_rows=len(tables["missing_evidence"]),
-                stock_count=len(tables["stock_conditions"]))
+                missing_evidence_rows=missing_rows, stock_count=stock_count)
             atomic_write_json(receipt_path, receipt)
         receipts.append(receipt)
     return dict(date_count=len(receipts), stock_count=sum(row["stock_count"] for row in receipts),

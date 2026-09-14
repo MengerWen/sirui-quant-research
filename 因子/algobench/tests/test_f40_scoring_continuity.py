@@ -100,6 +100,34 @@ def test_persistent_matching_reuses_exact_edges_and_keeps_path_scale_independent
     assert np.any(a != b)
 
 
+def test_f40_cleanup_keeps_active_references_and_rejects_corruption(tmp_path, monkeypatch):
+    monkeypatch.setattr(cache, "MIN_CACHE_EDGES", 0)
+    episodes, orders, params = graph_case(15)
+    settings = _settings(tmp_path)
+    with f40_execution(settings):
+        stages.match_f40_sources(episodes, orders, params, raw_units_per_tick=1.)
+    receipt = Path(next(iter(settings.cache_entries.values())))
+    plan = cache.plan_matching_cache_cleanup(
+        [settings.cache_root], reference_roots=[settings.reference_root],
+        max_total_bytes=0,
+    )
+    assert plan["entries"][0]["active_reference"] is True
+    assert plan["entries"][0]["action"] == "retain"
+    assert cache.execute_matching_cache_cleanup(
+        plan, reference_roots=[settings.reference_root]
+    ) == {"deleted_files": 0, "deleted_bytes": 0}
+    receipt.with_suffix(".parquet").write_bytes(b"corrupt")
+    broken = cache.plan_matching_cache_cleanup(
+        [settings.cache_root], reference_roots=[settings.reference_root],
+        max_total_bytes=0,
+    )
+    assert broken["entries"][0]["state"] == "corrupt"
+    with pytest.raises(ValueError, match="corrupt"):
+        cache.execute_matching_cache_cleanup(
+            broken, reference_roots=[settings.reference_root]
+        )
+
+
 @pytest.mark.parametrize("change", ["input", "penalty", "tick", "order", "stock"])
 def test_matching_reuse_requires_identical_dependencies(tmp_path, monkeypatch, change):
     monkeypatch.setattr(cache, "MIN_CACHE_EDGES", 0)

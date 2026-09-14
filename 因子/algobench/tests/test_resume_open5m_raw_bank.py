@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -47,3 +48,43 @@ def test_failed_quota_probe_has_durable_local_reason(tmp_path):
     saved = json.loads((tmp_path/"storage_probe.json").read_text())
     assert saved["error_codes"] == ["XMinioAdminBucketQuotaExceeded"]
     assert saved["status"] == "failed"
+
+
+def test_cleanup_controller_stops_batch_on_first_failed_day(tmp_path, monkeypatch):
+    import retire_open5m_raw_bank_audits as cleanup
+
+    run_root = tmp_path / "run"
+    run_root.mkdir()
+    days = ["2024-01-02", "2024-01-03", "2024-01-04"]
+    (run_root / "run_identity.json").write_text(json.dumps({"dates": days}))
+    inventory = {
+        "schema_version": "raw-bank-retention-inventory-v1",
+        "estimated_delete_files": 3, "estimated_delete_bytes": 30,
+        "estimated_long_term_delete_files": 0, "estimated_long_term_delete_bytes": 0,
+        "days": [{"date": day, "state": "details_ready"} for day in days],
+    }
+    monkeypatch.setattr(cleanup, "build_retention_inventory", lambda *a, **k: inventory)
+    monkeypatch.setattr(cleanup, "_persistent_filesystem", lambda path: "ext4")
+    monkeypatch.setattr(cleanup, "_read_manifest", lambda root, day, token: {
+        "date": day, "factor_window_token": token, "pending_calibration_count": 0,
+    })
+    calls = []
+
+    def retire(root, manifest, **kwargs):
+        calls.append(manifest["date"])
+        raise ValueError("identity drift")
+
+    monkeypatch.setattr(cleanup, "retire_day", retire)
+    args = SimpleNamespace(
+        run_root=run_root, outbox_root=tmp_path / "outbox",
+        inventory_path=tmp_path / "inventory.json", status_path=tmp_path / "status.json",
+        mode="release", start=None, end=None, window_token="win_0930_0935",
+        object_publication_mount=tmp_path, object_publication_prefix="company/bucket",
+        allow_pending_publication=True, workers=1, limit=0,
+        outbox_hard_limit_bytes=1024,
+    )
+    with pytest.raises(ValueError, match="identity drift"):
+        cleanup.run(args)
+    assert calls == [days[0]]
+    status = json.loads(args.status_path.read_text())
+    assert status["status"] == "failed" and status["current_date"] == days[0]

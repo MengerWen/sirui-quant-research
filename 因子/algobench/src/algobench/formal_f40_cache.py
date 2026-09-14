@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import time
 
 import numpy as np
 import pandas as pd
@@ -101,6 +102,117 @@ def validate_matching_references(root):
         _load(receipt, record["identity"])
         count += 1
     return count
+
+
+def plan_matching_cache_cleanup(
+    cache_roots,
+    *,
+    reference_roots=(),
+    max_age_days: float | None = None,
+    max_total_bytes: int | None = None,
+    now: float | None = None,
+):
+    """Inventory F40 cache pairs and select only unreferenced valid entries."""
+    from .formal_f40_stages import file_sha256
+
+    current = float(time.time() if now is None else now)
+    active: set[Path] = set()
+    corrupt_references = []
+    for reference_root in reference_roots:
+        for path in sorted(Path(reference_root).glob("*/*.json")):
+            try:
+                ref = json.loads(path.read_text(encoding="utf-8"))
+                receipt = Path(ref["receipt"]).resolve()
+                if ref.get("schema_version") != SCHEMA or file_sha256(receipt) != ref.get("receipt_sha256"):
+                    raise ValueError("reference hash mismatch")
+                active.add(receipt)
+            except (OSError, KeyError, ValueError, json.JSONDecodeError) as exc:
+                corrupt_references.append({"path": str(path.resolve()), "error": str(exc)})
+    entries = []
+    for cache_root in cache_roots:
+        root = Path(cache_root).resolve()
+        for receipt in sorted(root.glob("*/*.json")):
+            data = receipt.with_suffix(".parquet")
+            state, error = "valid", None
+            try:
+                record = json.loads(receipt.read_text(encoding="utf-8"))
+                if record.get("key") != receipt.stem or not data.is_file():
+                    raise ValueError("cache pair identity is incomplete")
+                if file_sha256(data) != record.get("edges_sha256"):
+                    raise ValueError("cache edge hash mismatch")
+                receipt_sha = file_sha256(receipt)
+                data_sha = file_sha256(data)
+            except (OSError, ValueError, json.JSONDecodeError) as exc:
+                state, error = "corrupt", str(exc)
+                receipt_sha = file_sha256(receipt) if receipt.is_file() else None
+                data_sha = file_sha256(data) if data.is_file() else None
+            modified = min(
+                [path.stat().st_mtime for path in (receipt, data) if path.exists()],
+                default=current,
+            )
+            entries.append({
+                "cache_root": str(root), "receipt": str(receipt.resolve()),
+                "data": str(data.resolve()), "receipt_sha256": receipt_sha,
+                "data_sha256": data_sha,
+                "bytes": sum(path.stat().st_size for path in (receipt, data) if path.exists()),
+                "modified_unix": modified,
+                "age_days": (current - modified) / 86400,
+                "active_reference": receipt.resolve() in active,
+                "state": state, "error": error,
+            })
+    total = sum(item["bytes"] for item in entries if item["state"] == "valid")
+    remaining = total
+    selected = []
+    for item in sorted(entries, key=lambda row: (row["modified_unix"], row["receipt"])):
+        expired = max_age_days is not None and item["age_days"] > float(max_age_days)
+        over_capacity = max_total_bytes is not None and remaining > int(max_total_bytes)
+        if item["state"] == "valid" and not item["active_reference"] and (expired or over_capacity):
+            item["action"] = "delete"
+            selected.append(item)
+            remaining -= item["bytes"]
+        else:
+            item["action"] = "retain"
+    return {
+        "schema_version": "f40-cache-cleanup-plan-v1", "created_unix": current,
+        "total_bytes": total, "retained_bytes": remaining,
+        "delete_bytes": total - remaining, "entries": entries,
+        "corrupt_references": corrupt_references,
+    }
+
+
+def execute_matching_cache_cleanup(plan, *, reference_roots=()):
+    """Execute one reviewed plan; corruption or newly active references stops deletion."""
+    from .formal_f40_stages import file_sha256
+
+    if plan.get("schema_version") != "f40-cache-cleanup-plan-v1":
+        raise ValueError("F40 cleanup plan schema differs")
+    if plan.get("corrupt_references") or any(
+        row.get("state") == "corrupt" for row in plan.get("entries", ())
+    ):
+        raise ValueError("F40 cleanup refuses corrupt cache or reference evidence")
+    active = set()
+    for root in reference_roots:
+        for path in Path(root).glob("*/*.json"):
+            ref = json.loads(path.read_text(encoding="utf-8"))
+            active.add(Path(ref["receipt"]).resolve())
+    deleted_files, deleted_bytes = 0, 0
+    for row in plan.get("entries", ()):
+        if row.get("action") != "delete":
+            continue
+        receipt, data = Path(row["receipt"]), Path(row["data"])
+        root = Path(row["cache_root"]).resolve()
+        if receipt.resolve() in active:
+            raise ValueError("F40 cache became actively referenced after inventory")
+        for path, key in ((receipt, "receipt_sha256"), (data, "data_sha256")):
+            if not path.resolve().is_relative_to(root) or path.is_symlink():
+                raise ValueError("F40 cleanup target escapes cache root")
+            if file_sha256(path) != row[key]:
+                raise ValueError("F40 cleanup target changed after inventory")
+        for path in (data, receipt):
+            deleted_bytes += path.stat().st_size
+            path.unlink()
+            deleted_files += 1
+    return {"deleted_files": deleted_files, "deleted_bytes": deleted_bytes}
 
 
 def cached_f40_matching(episodes, orders, parameters, tick, settings, compute):

@@ -16,7 +16,10 @@ def verify_published_order_audits(output_root, manifest, *, distribution_sink=No
     if not require_details and (root / "retention.json").exists():
         from .formal_audit_retention import verified_retention, manifest_digest
         receipt = verified_retention(root)
-        if receipt["telemetry_content_sha256"] != manifest_digest(manifest):
+        if (
+            receipt.get("day_commit") != manifest
+            and receipt["telemetry_content_sha256"] != manifest_digest(manifest)
+        ):
             raise ValueError("retained audit telemetry differs from verified day")
         return dict(date=manifest["date"], row_counts=receipt["row_counts"],
                     manifest=file_identity(root / "retention.json"), retention=receipt)

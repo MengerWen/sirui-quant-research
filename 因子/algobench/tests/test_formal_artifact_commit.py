@@ -4,14 +4,20 @@ import json
 import os
 from pathlib import Path
 
+import numpy as np
+import pandas as pd
 import pytest
 
 from algobench.formal_artifact_commit import (
     ArtifactComponent,
     begin_artifact_generation,
+    export_factor_blocks_from_panel,
     list_uncommitted_generations,
     resolve_artifact_components,
 )
+
+REPO = Path(__file__).resolve().parents[3]
+RAW_BANK_REGISTRY = REPO / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml"
 
 
 def _component(generation, name: str = "data.parquet") -> ArtifactComponent:
@@ -158,3 +164,33 @@ def test_resume_resolution_is_stable_and_orphan_listing_is_read_only(
     assert orphan.generation_root in listed
     assert orphan_component.read_bytes() == b"partial"
     assert committed.generation_root not in listed
+
+
+def test_temporary_factor_block_export_is_exact_and_expiring(tmp_path: Path) -> None:
+    from algobench.formal_preregister_loader import load_count_proxy_registry
+
+    registry = load_count_proxy_registry(RAW_BANK_REGISTRY)
+    panel = pd.DataFrame({
+        "date": ["2024-01-02"], "code": ["000001"],
+        **{
+            factor_id: [np.nan if index == 0 else float(index)]
+            for index, factor_id in enumerate(registry.factor_ids)
+        },
+    })
+    panel_path = tmp_path / "panel.parquet"
+    panel.to_parquet(panel_path, index=False)
+    manifest, evidence = export_factor_blocks_from_panel(
+        panel_path, tmp_path / "temporary-blocks",
+        registry_path=RAW_BANK_REGISTRY, window_hash="window",
+        denominator_schema_hash="denominator", context_schema_hash="context",
+        expires_at="2026-09-15T00:00:00+08:00", block_columns=64,
+    )
+    assert manifest.is_file()
+    assert evidence == {
+        "schema_version": "factor-block-panel-equivalence-v1",
+        "panel_sha256": __import__("hashlib").sha256(panel_path.read_bytes()).hexdigest(),
+        "factor_count": len(registry.factor_ids), "row_count": 1,
+        "block_count": 5,
+    }
+    payload = json.loads(manifest.read_text())
+    assert payload["metadata"]["expires_at"] == "2026-09-15T00:00:00+08:00"

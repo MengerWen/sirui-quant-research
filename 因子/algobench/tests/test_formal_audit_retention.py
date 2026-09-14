@@ -7,7 +7,19 @@ import tempfile
 import pandas as pd
 import pytest
 
-from algobench.formal_audit_retention import retire_day, verified_retention
+from algobench.formal_audit_retention import (
+    LEGACY_SCHEMA,
+    SCHEMA,
+    build_retention_inventory,
+    manifest_digest,
+    migrate_legacy_retention,
+    retention_outbox_dir,
+    retention_manifest_record,
+    release_full_telemetry,
+    release_factor_blocks,
+    retire_day,
+    verified_retention,
+)
 from algobench.formal_day_buckets import formal_day_bucket_root, day_bucket_committed, read_day_bucket_table
 from algobench.formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
 from algobench.formal_raw_bank_diagnostics import verify_published_order_audits
@@ -40,7 +52,9 @@ def test_daily_release_preserves_exact_counts_coverage_and_annual_evaluation(day
     receipt = retire_day(output, manifest, outbox_root=base/"outbox")
     from algobench.formal_raw_bank_startup import file_identity
     assert file_identity(receipt["factor_panel"]["path"]) == receipt["factor_panel"]
-    assert gzip.decompress((root/"manifest.json.gz").read_bytes()) == original
+    assert receipt["schema_version"] == SCHEMA
+    assert receipt["day_commit"]["panel_parquet_sha256"] == manifest["panel_parquet_sha256"]
+    assert not (root/"manifest.json.gz").exists()
     pd.testing.assert_frame_equal(pd.read_parquet(root/"distribution_counts.parquet").set_index(KEYS).sort_index(), counts.sort_index())
     assert not list(root.rglob("bucket=*.parquet")) and not (root/"manifest.json").exists()
     assert receipt == retire_day(output, manifest, outbox_root=base/"outbox")
@@ -67,6 +81,127 @@ def test_daily_release_preserves_exact_counts_coverage_and_annual_evaluation(day
         verified_retention(root)
 
 
+def test_compact_receipt_does_not_require_the_original_manifest_archive(day):
+    base, output, manifest = day
+    root = formal_day_bucket_root(output, manifest["date"], window_token=manifest["factor_window_token"])
+
+    receipt = retire_day(output, manifest, outbox_root=base/"outbox")
+
+    assert receipt["schema_version"] == SCHEMA
+    assert receipt["retained_files"] == {
+        "distribution_counts.parquet": receipt["retained_files"]["distribution_counts.parquet"]
+    }
+    assert receipt["day_commit"]["schema_version"] == "raw-bank-compact-day-commit-v1"
+    assert verified_retention(root)["day_commit"] == receipt["day_commit"]
+    assert not list(root.rglob("manifest.json.gz"))
+
+
+def test_compact_reference_survives_full_telemetry_release(day):
+    from algobench.formal_panel import resolve_day_manifest
+    from algobench.paths import formal_panel_telemetry_path
+
+    base, output, manifest = day
+    telemetry = formal_panel_telemetry_path(
+        output, manifest["date"], window_token=manifest["factor_window_token"]
+    )
+    telemetry.parent.mkdir(parents=True, exist_ok=True)
+    telemetry.write_text(json.dumps(manifest), encoding="utf-8")
+    receipt = retire_day(output, manifest, outbox_root=base / "outbox")
+    record = retention_manifest_record(receipt)
+    assert resolve_day_manifest(record) == receipt["day_commit"]
+    released = release_full_telemetry(
+        output, manifest, receipt, outbox_root=base / "outbox"
+    )
+    assert released["status"] == "released" and not telemetry.exists()
+    assert resolve_day_manifest(record) == receipt["day_commit"]
+    assert (Path(receipt["root"]) / "telemetry_release.json").is_file()
+
+
+def test_factor_blocks_release_only_after_exact_wide_panel_comparison(day):
+    from algobench.formal_artifact_commit import write_factor_block_generation
+    from algobench.paths import formal_panel_root, formal_panel_shard_path
+
+    base, output, manifest = day
+    panel = formal_panel_shard_path(
+        output, manifest["date"], window_token=manifest["factor_window_token"]
+    )
+    block_root = (
+        formal_panel_root(output, window_token=manifest["factor_window_token"])
+        / "factor_blocks" / f"date={manifest['date']}"
+    )
+    write_factor_block_generation(
+        block_root, pd.read_parquet(panel), factor_columns=["factor"],
+        registry_hash="registry", window_hash="window",
+        denominator_schema_hash="denominator", context_schema_hash="context",
+    )
+    receipt = retire_day(output, manifest, outbox_root=base / "outbox")
+    released = release_factor_blocks(
+        output, manifest, receipt, outbox_root=base / "outbox"
+    )
+    assert released["status"] == "released"
+    assert released["equivalence"]["factor_count"] == 1
+    assert not list(block_root.rglob("*"))
+    assert (Path(receipt["root"]) / "factor_block_release.json").is_file()
+
+
+def test_legacy_local_commit_migrates_after_details_were_legally_released(day):
+    base, output, manifest = day
+    root = formal_day_bucket_root(output, manifest["date"], window_token=manifest["factor_window_token"])
+    original = (root/"manifest.json").read_bytes()
+    first = retire_day(output, manifest, outbox_root=base/"first")
+    outbox = retention_outbox_dir(base/"legacy", root)
+    outbox.mkdir(parents=True)
+    source_counts = root/"distribution_counts.parquet"
+    (outbox/"distribution_counts.parquet").write_bytes(source_counts.read_bytes())
+    (outbox/"manifest.json.gz").write_bytes(gzip.compress(original, mtime=0))
+    legacy = {
+        **first,
+        "schema_version": LEGACY_SCHEMA,
+        "retained_files": {
+            "distribution_counts.parquet": first["retained_files"]["distribution_counts.parquet"],
+            "manifest.json.gz": __import__("hashlib").sha256((outbox/"manifest.json.gz").read_bytes()).hexdigest(),
+        },
+    }
+    legacy.pop("day_commit")
+    prepared = outbox/"retention.json"
+    prepared.write_text(json.dumps(legacy, separators=(",", ":")), encoding="utf-8")
+    receipt_sha = __import__("hashlib").sha256(prepared.read_bytes()).hexdigest()
+    (outbox/"local_commit.json").write_text(json.dumps({"receipt_sha256": receipt_sha}), encoding="utf-8")
+
+    migrated = migrate_legacy_retention(output, manifest, outbox_root=base/"legacy")
+
+    assert migrated["schema_version"] == SCHEMA
+    assert migrated["migration"]["source_schema_version"] == LEGACY_SCHEMA
+    assert migrated["migration"]["source_receipt_sha256"] == receipt_sha
+    assert manifest_digest(manifest) == migrated["telemetry_content_sha256"]
+    assert not (outbox/"manifest.json.gz").exists()
+    assert verified_retention(outbox, local=True)["day_commit"]["date"] == manifest["date"]
+
+
+def test_inventory_is_read_only_and_lists_protected_and_exact_delete_targets(day):
+    base, output, manifest = day
+    root = formal_day_bucket_root(output, manifest["date"], window_token=manifest["factor_window_token"])
+    before = sorted((str(path.relative_to(base)), path.stat().st_size) for path in base.rglob("*") if path.is_file())
+
+    inventory = build_retention_inventory(
+        output,
+        [manifest["date"]],
+        window_token=manifest["factor_window_token"],
+        outbox_root=base/"outbox",
+    )
+
+    after = sorted((str(path.relative_to(base)), path.stat().st_size) for path in base.rglob("*") if path.is_file())
+    row = inventory["days"][0]
+    assert before == after
+    assert inventory["schema_version"] == "raw-bank-retention-inventory-v1"
+    assert row["protected"]["factor_panel"]["file_sha256"] == manifest["panel_parquet_sha256"]
+    assert row["state"] == "details_ready"
+    assert {item["path"] for item in row["delete_targets"]} == {
+        str((root/"manifest.json").resolve()),
+        *(str(path.resolve()) for path in root.rglob("bucket=*.parquet")),
+    }
+
+
 def test_failed_verification_preserves_all_details(day):
     base, output, manifest = day
     root = formal_day_bucket_root(output, manifest["date"], window_token=manifest["factor_window_token"])
@@ -89,7 +224,7 @@ def test_full_bucket_recovery_uses_durable_prepared_receipt(day, monkeypatch):
     assert receipt["publication_pending"]
     assert not (root/"manifest.json").exists()
     assert not list(root.rglob("bucket=*.parquet"))
-    assert len(list((base/"outbox").rglob("retention.json"))) == 1
+    assert len(list((base/"outbox").rglob("retention.v2.json"))) == 1
     assert len(list((base/"outbox").rglob("local_commit.json"))) == 1
     assert pd.read_parquet(Path(receipt["local_outbox"])/"distribution_counts.parquet")["count"].sum() > 0
     monkeypatch.setattr(module, "publish_file", publish)

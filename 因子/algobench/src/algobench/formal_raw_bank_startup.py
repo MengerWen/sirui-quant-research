@@ -159,6 +159,17 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
             "dates": dates, "list_sha256": list_identity(dates), "accepted_l1_equal": True},
         "selected_dates": {"dates": selected, "list_sha256": list_identity(selected)},
         "day_manifest_retention": "verified_disk_reference",
+        "output_policy": {
+            "schema_version": getattr(args, "output_policy", "diagnostic_full_v1"),
+            "authoritative_factor_source": "daily_wide_panel",
+            "factor_blocks_persistent": getattr(args, "output_policy", "diagnostic_full_v1") == "diagnostic_full_v1",
+            "full_telemetry_persistent": getattr(args, "output_policy", "diagnostic_full_v1") == "diagnostic_full_v1",
+            "order_audit_storage": (
+                "bounded_transient"
+                if getattr(args, "output_policy", "diagnostic_full_v1") == "production_compact_v1"
+                else "published_diagnostic"
+            ),
+        },
         "day_manifest_compression": "gzip" if getattr(args, "compress_day_manifests", False) else None,
         "day_bucket_publication": {"workers": settings.derived_publication_workers,
             "staging_root": "effective_derived_scratch_root", "readback_sha256": True,

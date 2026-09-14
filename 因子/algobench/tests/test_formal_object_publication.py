@@ -1,6 +1,7 @@
 import hashlib
 from pathlib import Path
 import shutil
+from types import SimpleNamespace
 
 import pytest
 
@@ -66,3 +67,39 @@ def test_mapping_preflight_binds_client_and_existing_reference(tmp_path, monkeyp
     monkeypatch.setattr(ObjectPublication, "readback_sha256", lambda self, path: "0"*64)
     with pytest.raises(ValueError, match="mount mapping"):
         startup.object_publication_identity(cfg, args)
+
+
+def test_object_deletion_verifies_remote_bytes_and_proves_absence(tmp_path, monkeypatch):
+    mount = tmp_path / "mount"
+    target = mount / "days/2024-01-02/a.parquet"
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b"verified")
+    publisher = ObjectPublication(str(mount), "company/bucket")
+    expected = hashlib.sha256(target.read_bytes()).hexdigest()
+    calls = []
+
+    monkeypatch.setattr(
+        ObjectPublication, "readback_sha256", lambda self, path: expected
+    )
+
+    def run(argv, **kwargs):
+        calls.append(argv[1:])
+        return SimpleNamespace(returncode=0 if argv[1] == "rm" else 1)
+
+    monkeypatch.setattr("algobench.prescreen_runtime.subprocess.run", run)
+    publisher.remove_verified(target, expected_sha256=expected)
+    assert calls == [
+        ["rm", "--force", "company/bucket/days/2024-01-02/a.parquet"],
+        ["stat", "company/bucket/days/2024-01-02/a.parquet"],
+    ]
+
+
+def test_object_deletion_refuses_hash_drift(tmp_path, monkeypatch):
+    mount = tmp_path / "mount"
+    target = mount / "days/a.parquet"
+    target.parent.mkdir(parents=True)
+    target.write_bytes(b"changed")
+    publisher = ObjectPublication(str(mount), "company/bucket")
+    monkeypatch.setattr(ObjectPublication, "readback_sha256", lambda self, path: "0" * 64)
+    with pytest.raises(ValueError, match="readback mismatch"):
+        publisher.remove_verified(target, expected_sha256="1" * 64)
