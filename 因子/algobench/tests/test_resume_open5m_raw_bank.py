@@ -8,7 +8,10 @@ from types import SimpleNamespace
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
-from resume_open5m_raw_bank import guarded_command, execute_stage, storage_probe, StorageUnavailable
+from resume_open5m_raw_bank import (
+    cleanup_acceptance_bytes, guarded_command, execute_stage, storage_probe,
+    StorageUnavailable,
+)
 
 
 def test_recovery_keeps_resource_lock_and_moves_control_files(tmp_path):
@@ -75,6 +78,26 @@ def test_failed_quota_probe_has_durable_local_reason(tmp_path):
     saved = json.loads((tmp_path/"storage_probe.json").read_text())
     assert saved["error_codes"] == ["XMinioAdminBucketQuotaExceeded"]
     assert saved["status"] == "failed"
+
+
+def test_cleanup_acceptance_falls_back_to_object_client_on_fuse_permission_error(tmp_path):
+    mount = tmp_path / "mount"
+    path = mount / "outputs" / "acceptance.json"
+    business = ["--object-publication-mount", str(mount),
+                "--object-publication-prefix", "quota/wenjie"]
+    payload = b'{"passed":true}'
+
+    def denied(_):
+        raise PermissionError("stale FUSE ownership")
+
+    def object_read(argv, **kwargs):
+        assert argv == ["mc", "cat", "quota/wenjie/outputs/acceptance.json"]
+        return subprocess.CompletedProcess(argv, 0, payload, b"")
+
+    actual, source = cleanup_acceptance_bytes(
+        path, business, runner=object_read, reader=denied)
+    assert actual == payload
+    assert source["read_via"] == "object_client"
 
 
 def test_cleanup_controller_stops_batch_on_first_failed_day(tmp_path, monkeypatch):

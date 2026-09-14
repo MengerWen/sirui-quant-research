@@ -90,6 +90,27 @@ def storage_probe(business, control, *, runner=subprocess.run):
         write_json(Path(control) / "storage_probe.json", record)
 
 
+def cleanup_acceptance_bytes(path, business, *, runner=subprocess.run, reader=None):
+    """Read cleanup evidence through S3 directly when FUSE metadata denies access."""
+    path = Path(path)
+    reader = reader or Path.read_bytes
+    try:
+        return reader(path), {"path": str(path.resolve()), "read_via": "s3fs"}
+    except PermissionError:
+        mount = Path(option(business, "--object-publication-mount")).resolve()
+        resolved = path.resolve()
+        if not resolved.is_relative_to(mount):
+            raise
+        key = option(business, "--object-publication-prefix").rstrip("/")
+        key += "/" + resolved.relative_to(mount).as_posix()
+        result = runner(["mc", "cat", key], capture_output=True, timeout=45)
+        if result.returncode:
+            raise StorageUnavailable("无法通过对象存储读取清理验收记录")
+        return result.stdout, {
+            "path": str(resolved), "read_via": "object_client", "object_key": key,
+        }
+
+
 def guarded_command(original, control, guard_script, *, stage):
     separator = original.index("--")
     guard, business = list(original[:separator]), list(original[separator + 1:])
@@ -239,13 +260,15 @@ def run(args):
             execute_stage(bootstrap_guard, stage="retention", repo=repo, env=env, control=control, status=status)
             status.update(phase="cleanup_exited", completed_unix=time.time())
             return 0
-        acceptance_record = json.loads(args.cleanup_acceptance.read_text(encoding="utf-8"))
+        acceptance_bytes, acceptance_source = cleanup_acceptance_bytes(
+            args.cleanup_acceptance, business)
+        acceptance_record = json.loads(acceptance_bytes.decode("utf-8"))
         if not (acceptance_record.get("status") in {"accepted", "passed"}
                 or acceptance_record.get("passed") is True):
             raise ValueError("production resume requires accepted cleanup evidence")
         resumed["cleanup_acceptance"] = {
-            "path": str(args.cleanup_acceptance.resolve()),
-            "sha256": hashlib.sha256(args.cleanup_acceptance.read_bytes()).hexdigest(),
+            **acceptance_source,
+            "sha256": hashlib.sha256(acceptance_bytes).hexdigest(),
         }
         write_json(control / "production_resume_plan.json", resumed)
         storage_probe(business, control)
