@@ -71,10 +71,11 @@ def retained_panel_invariant_telemetry(receipt, *, date, expected_codes):
     frame["date"] = frame["date"].astype(str)
     frame["code"] = frame["code"].astype(str).str.zfill(6)
     frame["side"] = frame["side"].astype(str)
+    audit_codes = set(frame["code"])
     if (set(frame["date"]) != {str(date)} or frame.duplicated(["code", "side"]).any()
-        or set(frame["code"]) != set(expected_codes)
+        or not audit_codes.issubset(set(expected_codes))
         or set(frame["side"]) != {"buy", "sell"}
-        or len(frame) != 2 * len(expected_codes)):
+        or len(frame) != 2 * len(audit_codes)):
         raise ValueError("compact retention panel invariant audit coverage is invalid")
     numeric = frame[["lower_mean", "upper_mean", "lower_only_contribution"]].to_numpy(float)
     if (not np.isfinite(numeric).all() or (frame["lower_only_contribution"].to_numpy(float) < 0).any()

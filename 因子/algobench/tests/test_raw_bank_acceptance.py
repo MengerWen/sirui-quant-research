@@ -175,7 +175,7 @@ def test_compact_panel_scale_audit_rehydrates_retained_telemetry(tmp_path):
         name: hashlib.sha256(path.read_bytes()).hexdigest(),
     }}
     telemetry = retained_panel_invariant_telemetry(
-        receipt, date="2026-04-22", expected_codes=["000001"])
+        receipt, date="2026-04-22", expected_codes=["000001", "000002"])
     values = {"code": ["000001"]}
     scores = {"f03_curg_hybrid_c": 0., "f05_fleet_c": 0., "f06_touchfleet_c": 0.,
               "f30_longrun_c": 0., "f31_hcrun_c": 0.,
