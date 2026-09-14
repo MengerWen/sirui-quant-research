@@ -1,0 +1,11 @@
+{
+  "checked_unix": 1789371652.193271,
+  "target": "quota/wenjie/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/storage-probes/09a37912056649eaa3fe22702bfbf81c.txt",
+  "status": "failed",
+  "error_codes": [
+    "XMinioAdminBucketQuotaExceeded"
+  ],
+  "exit_code": 1,
+  "error_type": "StorageUnavailable",
+  "error": "对象存储写入失败：XMinioAdminBucketQuotaExceeded"
+}

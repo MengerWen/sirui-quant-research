@@ -1,0 +1,112 @@
+{
+  "schema_version": "disk-quota-recovery-receipt-v1",
+  "created_unix": 1789369495.145967,
+  "reason": "wenjie ext4 user byte quota reached during uncommitted 2024-03-18 outbox write",
+  "quota_before": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\nDisk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 10000000* 10000000 10000000          131774       0       0        \n /dev/nvme0n1p1       0       0       0               0       0       0        \n",
+  "failed_day": {
+    "date": "2024-03-18",
+    "outbox": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/audit-retention-outbox/380dc80e429e3a8cf3e3",
+    "legacy_receipt_sha256": "671cc2ccf176a7edda387a5e3de65090b9b2a0235f73d26038552578d6e506b2",
+    "uncommitted_files": [
+      {
+        "path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/audit-retention-outbox/380dc80e429e3a8cf3e3/quality_v1__candidate_degrees.parquet",
+        "bytes": 209896,
+        "sha256": "e397b367d076985b7352e8d0f9b6412b3f3cccffa439ea0b8ca095c83f9e5b63"
+      },
+      {
+        "path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/audit-retention-outbox/380dc80e429e3a8cf3e3/quality_v1__candidate_matching.parquet",
+        "bytes": 17028,
+        "sha256": "c4d2b9aa23b55e729a321e4882aa1a104cfd30bf0db9815ad46a8345e2581a10"
+      },
+      {
+        "path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/audit-retention-outbox/380dc80e429e3a8cf3e3/quality_v1__component_coverage.parquet",
+        "bytes": 7809,
+        "sha256": "6f8e2152927b56c9a6bab1780c31a3c45721d24c44269dcaddffdeafcb7c6e23"
+      },
+      {
+        "path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/audit-retention-outbox/380dc80e429e3a8cf3e3/quality_v1__context_version_comparison.parquet",
+        "bytes": 1044771,
+        "sha256": "938acc71abe61de65534453b02095aa42884aa272433d8363b9d53dde7f314dc"
+      },
+      {
+        "path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/audit-retention-outbox/380dc80e429e3a8cf3e3/quality_v1__context_version_coverage.parquet",
+        "bytes": 9928,
+        "sha256": "f75b27d2296233403a0cd274112db6759c73842d3a1ecb3f6d262da51e95d71c"
+      },
+      {
+        "path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/audit-retention-outbox/380dc80e429e3a8cf3e3/quality_v1__f63_scale_comparison.parquet",
+        "bytes": 19445,
+        "sha256": "6bbe31669e07c75bb1615395991d105e18b27ba8dd8c36fd440ac7e0907a72f9"
+      },
+      {
+        "path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/audit-retention-outbox/380dc80e429e3a8cf3e3/quality_v1__mechanism_maxima.parquet",
+        "bytes": 20098,
+        "sha256": "a59c7a2a8e7e7cabd3c77e77860c76b2dcbc2de65f7ddaafe75c0f8932f6e6c0"
+      },
+      {
+        "path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/audit-retention-outbox/380dc80e429e3a8cf3e3/quality_v1__mechanism_ties.parquet",
+        "bytes": 569756,
+        "sha256": "b86f5d136e7b2661c0874c5c370ec86d7336adf9cce6ba99c80d97ca3960469f"
+      },
+      {
+        "path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/audit-retention-outbox/380dc80e429e3a8cf3e3/quality_v1__mechanism_winners.parquet",
+        "bytes": 2640752,
+        "sha256": "5f6d93e3310b829c625b8b35e548c3fa638579920d0c4c0432b74fe86bbd8645"
+      },
+      {
+        "path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/audit-retention-outbox/380dc80e429e3a8cf3e3/quality_v1__missing_evidence.parquet",
+        "bytes": 1824,
+        "sha256": "1a4ff6043e0590708f725ce1e007548df09ef903e2750aaf3fb9766d4e55b631"
+      },
+      {
+        "path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/audit-retention-outbox/380dc80e429e3a8cf3e3/quality_v1__panel_invariant_audit.parquet",
+        "bytes": 153017,
+        "sha256": "337d10e11d383feaeead55ca56d32bb7fcf76feaed0afda02c6aaeb56cc35472"
+      },
+      {
+        "path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/audit-retention-outbox/380dc80e429e3a8cf3e3/quality_v1__purpose_activities.parquet",
+        "bytes": 10305,
+        "sha256": "bbc01421acaff056e1a6328ca38873fdf6b70d4a53efc07f0eafc7eaccb1a4f2"
+      },
+      {
+        "path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/audit-retention-outbox/380dc80e429e3a8cf3e3/quality_v1__purpose_recovery_coverage.parquet",
+        "bytes": 11784,
+        "sha256": "6bd393437f1ff56d6c32f7f83428ed009c921a9b2d7d08d7961165fbb56291c0"
+      }
+    ]
+  },
+  "removed_rebuildable_vscode_server_caches": [
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-08d4889f9ec4a1685d257b9b95de036c8e1ce1e5",
+      "logical_bytes": 709141279,
+      "file_count": 3031,
+      "mtime_ns": 1787756966148695670
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-520fb30b2d3d324b4cb2342f6e88e2cd93751de1",
+      "logical_bytes": 725751147,
+      "file_count": 3061,
+      "mtime_ns": 1788361769570376084
+    },
+    {
+      "path": "/home/wenjie/.vscode-server/cli/servers/Stable-a44adf7f53e00964ab890f9f8758a334f1fc15bc",
+      "logical_bytes": 725793587,
+      "file_count": 3061,
+      "mtime_ns": 1788448170714435431
+    }
+  ],
+  "preserved": [
+    "all 48 committed retention outboxes and status/guard/log evidence",
+    "2024-03-18 retention.json, local_commit.json, distribution_counts.parquet, manifest.json.gz",
+    "two newest Stable server caches, all extensions, user configuration, workspace storage",
+    "source checkouts, production outputs, factor panels, L2 availability, telemetry and factor blocks"
+  ],
+  "completed_unix": 1789369495.2516017,
+  "quota_after": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\nDisk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 7853972  10000000 10000000          120609       0       0        \n /dev/nvme0n1p1       0       0       0               0       0       0        \n",
+  "verification": {
+    "uncommitted_files_absent": true,
+    "cache_targets_absent": true,
+    "legacy_commit_still_matches": true,
+    "retention_v2_absent": true
+  }
+}

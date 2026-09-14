@@ -1,5 +1,7 @@
 # 旧因子存储清理配额恢复交接
 
+> 当前状态已更新：用户要求在 `2024-04-08` 完成后暂停。运行进程已退出，下一日期为 `2024-04-09`。接续请先读取 [暂停封存报告](2026-09-14-old-factor-pause-and-resource-storage-replan.md) 和 [16 核与 tmp/S3FS 方案](../../PLAN/2026-09-14-old-factor-16core-tmp-s3fs-replan.md)。下文为恢复批次启动时的历史记录。
+
 ## 结论
 
 历史清理在原批次完成 48/219 个交易日后，于 `2024-03-18` 写本地 outbox 时退出。根分区仍有约 307 GB 可用、inode 使用率约 3%；真正的限制是 wenjie 在 ext4 `/dev/sdi2` 上的用户字节配额：退出后为 `9,999,996 / 10,000,000` blocks。guard 记录业务退出码 1、`termination_reason=command_nonzero_exit`、`killed_by_guard=false`，watchdog 未触发。

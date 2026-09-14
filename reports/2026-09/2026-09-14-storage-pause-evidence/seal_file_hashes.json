@@ -1,0 +1,62 @@
+[
+  {
+    "path": "/tmp/sirui-storage-pause-ipj1t5zl/2026-09-14-disk-quota-recovery-r01.json",
+    "bytes": 6396,
+    "sha256": "a9b1874938a7be275c06b44c9868817c516bc0626807e7280f36987581c18108"
+  },
+  {
+    "path": "/tmp/sirui-storage-pause-ipj1t5zl/2026-09-14-user-day-boundary-pause.json",
+    "bytes": 25096,
+    "sha256": "f915d1f1c568e77c91716e8907065645463d0e0633a21dc8b0d2674c559d4e0d"
+  },
+  {
+    "path": "/tmp/sirui-storage-pause-ipj1t5zl/background-47b554c1-resume-r02-guard.path",
+    "bytes": 222,
+    "sha256": "1b9253eae59a3024d2f13464e0940de71c17dbb0dbde8fb3b78a012244fc3a6a"
+  },
+  {
+    "path": "/tmp/sirui-storage-pause-ipj1t5zl/background-47b554c1-resume-r02-inventory.json",
+    "bytes": 7330582,
+    "sha256": "779795cb753d888661a9898e6bcd20c3fff5a769aca112782b09308e677a9b73"
+  },
+  {
+    "path": "/tmp/sirui-storage-pause-ipj1t5zl/background-47b554c1-resume-r02-recovery.json",
+    "bytes": 1237,
+    "sha256": "8432267ad9f4cec9b1d54154587d74ed9a585b8614e96ee5c7a1c7172f6018a0"
+  },
+  {
+    "path": "/tmp/sirui-storage-pause-ipj1t5zl/background-47b554c1-resume-r02-status.json",
+    "bytes": 18969,
+    "sha256": "36d51fdca24d77d12862a4cc4a143cab2aab3e8552a554ac42e934f1a37fb0a2"
+  },
+  {
+    "path": "/tmp/sirui-storage-pause-ipj1t5zl/background-47b554c1-resume-r02.log",
+    "bytes": 17041,
+    "sha256": "73eb45517a24e1a1ae4da0ef6e3e62af904e7a0b919a619bbf87487f1d3fce18"
+  },
+  {
+    "path": "/tmp/sirui-storage-pause-ipj1t5zl/background-47b554c1-status-r01.json",
+    "bytes": 58818,
+    "sha256": "70be48dd4d5ea14e59b4606bdff8d8aea682f029c8e8e7aa9a5b5e72443b0715"
+  },
+  {
+    "path": "/tmp/sirui-storage-pause-ipj1t5zl/pause_seal.json",
+    "bytes": 647682,
+    "sha256": "102f5a4df71bafcc1c1162bb6319012e3af61fcbeb07496d1351463d7ad3c8a4"
+  },
+  {
+    "path": "/tmp/sirui-storage-pause-ipj1t5zl/retention-inventory-r02.json",
+    "bytes": 8026669,
+    "sha256": "ea9832dd7116a7830b2447849528a700e294d96683740357a8a293c980f8b731"
+  },
+  {
+    "path": "/tmp/sirui-storage-pause-ipj1t5zl/storage-cleanup-background-47b554c1-resume-r02_20260914T070702Z_3dd871360320413da131c4e22e6a501b.json",
+    "bytes": 4881,
+    "sha256": "9362e04a73ccf4751462e8a96136f15ec7098836f793190099c3a6cbefa52236"
+  },
+  {
+    "path": "/tmp/sirui-storage-pause-ipj1t5zl/storage_probe.json",
+    "bytes": 424,
+    "sha256": "30c3be079b8ccf082e283123296a93540742dd93f01f3dc7397bd8b42799cbe2"
+  }
+]

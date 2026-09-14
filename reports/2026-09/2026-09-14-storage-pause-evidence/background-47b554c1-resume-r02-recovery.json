@@ -1,0 +1,15 @@
+{
+  "schema_version": "storage-cleanup-resume-v1",
+  "created_unix": 1789369622.0565186,
+  "git_revision": "47b554c153993ce4eaa78473304f4c38d1eabccb",
+  "resume_from": "2024-03-18",
+  "prior_completed_count": 48,
+  "prior_last_completed": "2024-03-15",
+  "prior_status": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/storage-cleanup-7e843743/background-47b554c1-status-r01.json",
+  "prior_guard_pointer": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/storage-cleanup-7e843743/background-47b554c1-guard-r01.path",
+  "quota_recovery_receipt": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/storage-cleanup-7e843743/2026-09-14-disk-quota-recovery-r01.json",
+  "inventory": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/storage-cleanup-7e843743/background-47b554c1-inventory-r01.json",
+  "status": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/storage-cleanup-7e843743/background-47b554c1-resume-r02-status.json",
+  "log": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/storage-cleanup-7e843743/background-47b554c1-resume-r02.log",
+  "guard_pointer": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/storage-cleanup-7e843743/background-47b554c1-resume-r02-guard.path"
+}

@@ -1,0 +1,190 @@
+{
+  "argv": [
+    "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02/bin/python",
+    "scripts/retire_open5m_raw_bank_audits.py",
+    "--run-root",
+    "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02",
+    "--outbox-root",
+    "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/audit-retention-outbox",
+    "--inventory-path",
+    "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/storage-cleanup-7e843743/background-47b554c1-inventory-r01.json",
+    "--status-path",
+    "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/storage-cleanup-7e843743/background-47b554c1-resume-r02-status.json",
+    "--mode",
+    "all",
+    "--start",
+    "2024-03-18",
+    "--end",
+    "2024-11-28",
+    "--object-publication-mount",
+    "/home/wenjie/hdd-store",
+    "--object-publication-prefix",
+    "quota/wenjie",
+    "--allow-pending-publication",
+    "--release-long-term-artifacts",
+    "--workers",
+    "4"
+  ],
+  "cleanup_elapsed_seconds": 0.0,
+  "cpu_quota": null,
+  "end_ts": "2026-09-14T07:39:35.445669Z",
+  "exit_code": 143,
+  "git_revision": "47b554c153993ce4eaa78473304f4c38d1eabccb",
+  "guard_error": "received signal 15",
+  "hostname": "dataserver-1",
+  "killed_by_guard": false,
+  "lock_name": "heavy_task",
+  "memory_high": null,
+  "memory_max": "100G",
+  "memory_swap_max": "0",
+  "mode": "systemd",
+  "name": "storage-cleanup-background-47b554c1-resume-r02",
+  "parent_slice": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0
+    },
+    "events_source": "memory.events.local",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0
+    },
+    "high": 128849018880,
+    "max": 137438953472,
+    "path": "/sys/fs/cgroup/user.slice/user-1005.slice",
+    "peak_bytes": 54124314624
+  },
+  "peak_source": null,
+  "psi_memory": {
+    "end": "",
+    "start": "some avg10=0.00 avg60=0.00 avg300=0.00 total=3171545849\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=3132219996"
+  },
+  "resource_evidence": {
+    "average_effective_cores": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "cpu_system_seconds": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "cpu_throttled_seconds": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "cpu_usage_seconds": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "cpu_user_seconds": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "io_read_bytes": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "io_read_operations": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "io_write_bytes": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "io_write_operations": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "memory_current_end_bytes": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "memory_peak_bytes": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "swap_peak_bytes": {
+      "source": null,
+      "status": "unavailable"
+    },
+    "wall_seconds": {
+      "source": null,
+      "status": "unavailable"
+    }
+  },
+  "resource_usage": {
+    "average_effective_cores": null,
+    "cpu_system_seconds": null,
+    "cpu_throttled_seconds": null,
+    "cpu_usage_seconds": null,
+    "cpu_user_seconds": null,
+    "io_read_bytes": null,
+    "io_read_operations": null,
+    "io_write_bytes": null,
+    "io_write_operations": null,
+    "memory_current_end_bytes": null,
+    "memory_peak_bytes": null,
+    "swap_peak_bytes": null,
+    "wall_seconds": null
+  },
+  "scope": {
+    "events_delta": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0
+    },
+    "events_end": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0
+    },
+    "events_source": "memory.events",
+    "events_start": {
+      "high": 0,
+      "low": 0,
+      "max": 0,
+      "oom": 0,
+      "oom_kill": 0
+    }
+  },
+  "scope_cleanup_by_guard": false,
+  "scope_empty_after_cleanup": null,
+  "scope_kill_escalated": false,
+  "scope_memory_peak_bytes": 0,
+  "scope_unit": null,
+  "sentinel_exit_code": null,
+  "start_ts": "2026-09-14T07:07:02.129855Z",
+  "termination_reason": "guard_signal",
+  "watchdog": {
+    "check_interval_seconds": 60.0,
+    "enabled": true,
+    "idle_seconds": 0.0,
+    "last_progress_source": null,
+    "last_progress_ts": null,
+    "paths": [
+      "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/storage-cleanup-7e843743/background-47b554c1-resume-r02.log"
+    ],
+    "termination_reason": null,
+    "timeout_seconds": 600.0,
+    "trigger_ts": null,
+    "triggered": false
+  }
+}
