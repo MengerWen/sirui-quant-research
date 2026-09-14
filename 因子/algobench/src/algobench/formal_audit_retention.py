@@ -93,6 +93,7 @@ def validate_storage_resume(repo, original, active):
         "scripts/cleanup_f40_matching_cache.py",
         "scripts/audit_open5m_l3_real_results.py",
         "scripts/benchmark_old_factor_resources.py",
+        "scripts/build_open5m_count_proxy_bank_result.py",
         "scripts/checkpoint_old_factor_storage.py",
         "scripts/execute_historical_factor_cleanup.py",
         "scripts/migrate_old_factor_work_roots.py",

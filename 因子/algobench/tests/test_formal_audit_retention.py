@@ -366,6 +366,7 @@ def test_storage_resume_preserves_parameters_and_rejects_formula_changes(tmp_pat
     validate_storage_resume(tmp_path, original, active)
     monkeypatch.setattr(subprocess, "check_output", lambda *a, **k: (
         "CONTEXT.md\n"
+        "scripts/build_open5m_count_proxy_bank_result.py\n"
         "scripts/checkpoint_old_factor_storage.py\n"
         "因子/algobench/src/algobench/historical_factor_retention.py\n"
     ))
