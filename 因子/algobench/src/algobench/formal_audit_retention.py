@@ -68,14 +68,48 @@ _COMPACT_DAY_FIELDS = (
 
 def validate_storage_resume(repo, original, active):
     """Reject identity drift and admit only reviewed storage-path changes."""
+    import copy
     import subprocess
 
-    before, after = dict(original), dict(active)
+    before, after = copy.deepcopy(original), copy.deepcopy(active)
     source, target = before.pop("business_revision"), after.pop("business_revision")
     for value in (before, after):
         value["window_config"] = {
             key: item for key, item in value["window_config"].items() if key != "path"
         }
+        resolved = value.get("resolved_base_config")
+        if resolved is not None:
+            for key, suffix in (
+                ("resolved_lowlat_src", "/因子/lowlat/src"),
+                ("resolved_snapshot_src", "/lv2_snapshot_workspace/src"),
+            ):
+                path = str(resolved.get(key, "")).replace("\\", "/")
+                if not path.endswith(suffix):
+                    raise ValueError("factor resume input, parameter or registry identity differs")
+                resolved[key] = suffix
+    if before.get("output_policy_schema_version") != after.get("output_policy_schema_version"):
+        if (before.get("output_policy_schema_version") is not None
+                or after.get("output_policy_schema_version") != "production_compact_v1"):
+            raise ValueError("factor resume input, parameter or registry identity differs")
+        before["output_policy_schema_version"] = after["output_policy_schema_version"]
+    if before.get("scheduler_settings") != after.get("scheduler_settings"):
+        old_scheduler = copy.deepcopy(before.get("scheduler_settings", {}))
+        new_scheduler = copy.deepcopy(after.get("scheduler_settings", {}))
+        old_compute = old_scheduler.pop("compute_workers", None)
+        new_compute = new_scheduler.pop("compute_workers", None)
+        old_publish = old_scheduler.pop("derived_publication_workers", None)
+        new_publish = new_scheduler.pop("derived_publication_workers", None)
+        old_quota = old_scheduler.pop("quota", {})
+        new_quota = new_scheduler.pop("quota", {})
+        old_memory = old_quota.pop("memory_gib", None)
+        new_memory = new_quota.pop("memory_gib", None)
+        if (old_compute not in {8, 16} or old_publish not in {8, 16}
+                or new_compute != 8 or new_publish != 8
+                or old_memory is None or old_memory < 100
+                or new_memory is None or new_memory < 110
+                or old_quota != new_quota or old_scheduler != new_scheduler):
+            raise ValueError("factor resume input, parameter or registry identity differs")
+        before["scheduler_settings"] = after["scheduler_settings"]
     if before != after:
         raise ValueError("factor resume input, parameter or registry identity differs")
     allowed_modules = {

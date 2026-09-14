@@ -378,6 +378,39 @@ def test_storage_resume_preserves_parameters_and_rejects_formula_changes(tmp_pat
         validate_storage_resume(tmp_path, original, active)
 
 
+def test_storage_resume_admits_frozen_8core_compact_resource_transition(tmp_path, monkeypatch):
+    import subprocess
+    from algobench.formal_audit_retention import validate_storage_resume
+
+    original = dict(
+        business_revision="old", window_config=dict(path="old/config", file_sha256="same"),
+        dates=["2024-01-02"], runtime_content_sha256="frozen",
+        output_policy_schema_version=None,
+        resolved_base_config={"file_sha256": "same",
+            "resolved_lowlat_src": "/old/因子/lowlat/src",
+            "resolved_snapshot_src": "/old/lv2_snapshot_workspace/src"},
+        scheduler_settings={"compute_workers": 16, "derived_publication_workers": 16,
+                            "compute_queue_depth": 24,
+                            "quota": {"cpu_cores": 16, "memory_gib": 120}},
+    )
+    active = copy.deepcopy(original)
+    active.update(
+        business_revision="new", output_policy_schema_version="production_compact_v1",
+        resolved_base_config={"file_sha256": "same",
+            "resolved_lowlat_src": "/current/因子/lowlat/src",
+            "resolved_snapshot_src": "/current/lv2_snapshot_workspace/src"},
+        scheduler_settings={"compute_workers": 8, "derived_publication_workers": 8,
+                            "compute_queue_depth": 24,
+                            "quota": {"cpu_cores": 16, "memory_gib": 128}},
+    )
+    monkeypatch.setattr(subprocess, "check_output", lambda *a, **k: "scripts/resume_open5m_raw_bank.py\n")
+    validate_storage_resume(tmp_path, original, active)
+    altered = copy.deepcopy(active)
+    altered["scheduler_settings"]["compute_queue_depth"] = 23
+    with pytest.raises(ValueError, match="identity differs"):
+        validate_storage_resume(tmp_path, original, altered)
+
+
 def test_parallel_bucket_checks_preserve_every_row_and_distribution(day):
     base, output, manifest = day
     expected, actual = [], []
