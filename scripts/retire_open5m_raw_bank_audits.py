@@ -126,13 +126,25 @@ def run(args):
                 workers=args.workers,
             )
             root = formal_day_bucket_root(args.run_root, day, window_token=args.window_token)
+            progress = receipt.get("release_progress", {})
+            actual_files = int(progress.get("released_files", 0))
+            actual_bytes = int(progress.get("released_bytes", 0))
+            if row["state"] == "legacy_migration_required":
+                archives = [
+                    item for item in row["delete_targets"]
+                    if item["kind"] == "replaced_legacy_manifest_archive"
+                ]
+                actual_files += len(archives)
+                actual_bytes += sum(item["bytes"] for item in archives)
             post = {
                 "date": day, "source_state": row["state"],
                 "receipt": file_identity(root / "retention.json") if (root / "retention.json").is_file() else None,
                 "publication_pending": bool(receipt.get("publication_pending")),
-                "released_files": len(receipt["components"]) + 1,
-                "released_bytes": sum(item["byte_size"] for item in receipt["components"])
+                "verified_scope_files": len(receipt["components"]) + 1,
+                "verified_scope_bytes": sum(item["byte_size"] for item in receipt["components"])
                     + int(receipt["original_manifest"].get("file_bytes", 0)),
+                "released_files": actual_files,
+                "released_bytes": actual_bytes,
                 "protected": {"factor_panel": receipt["factor_panel"], "l2_availability": receipt.get("l2_availability")},
                 "wall_seconds": time.perf_counter() - started,
             }
