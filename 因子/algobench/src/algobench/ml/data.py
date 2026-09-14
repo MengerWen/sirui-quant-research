@@ -11,6 +11,12 @@ from typing import Any, Iterable, Mapping, Sequence
 
 import numpy as np
 import pandas as pd
+
+from algobench.historical_factor_retention import (
+    RetentionContractError,
+    read_factor_block_day,
+    validate_unique_keys as validate_retained_unique_keys,
+)
 import pyarrow as pa
 import pyarrow.parquet as pq
 
@@ -220,48 +226,18 @@ def preflight_source(
 
 
 def validate_unique_keys(frame: pd.DataFrame, *, expected_date: str | None = None) -> None:
-    if not {"date", "code"}.issubset(frame.columns):
-        raise ContractError("date/code key columns missing")
-    dates = pd.to_datetime(frame["date"], errors="coerce").dt.strftime("%Y-%m-%d")
-    if dates.isna().any() or (expected_date is not None and not dates.eq(expected_date).all()):
-        raise ContractError("date key differs")
-    if frame["code"].isna().any() or frame.duplicated(["date", "code"]).any():
-        raise ContractError("duplicate/null (date,code) key")
+    try:
+        validate_retained_unique_keys(frame, expected_date=expected_date)
+    except RetentionContractError as exc:
+        raise ContractError(str(exc)) from exc
 
 
 def read_factor_day(source_root: str | Path, value: str, selected_factor_ids: Sequence[str]) -> pd.DataFrame:
-    base = Path(source_root) / f"output/panel_win0930_0935/factor_blocks/date={value}"
-    manifest = _read_json(base / "manifest.json")
-    generation = str(manifest["generation_id"])
-    selected = set(selected_factor_ids)
-    pieces: list[pd.DataFrame] = []
-    for block, component in zip(manifest["metadata"]["blocks"], manifest["components"], strict=True):
-        columns = [item for item in block["factor_ids"] if item in selected]
-        if not columns:
-            continue
-        path = base / "generations" / generation / component["relative_path"]
-        piece = pd.read_parquet(path, columns=["date", "code", *columns])
-        validate_unique_keys(piece, expected_date=value)
-        pieces.append(piece)
-    if not pieces:
-        raise ContractError(f"no selected factors found on {value}")
-    key_columns = ["date", "code"]
-    base_keys = pd.MultiIndex.from_frame(pieces[0][key_columns])
-    columns = [pieces[0][key_columns].reset_index(drop=True)]
-    for piece in pieces:
-        keys = pd.MultiIndex.from_frame(piece[key_columns])
-        if keys.equals(base_keys):
-            aligned = piece
-        else:
-            indexer = keys.get_indexer(base_keys)
-            if len(keys) != len(base_keys) or (indexer < 0).any():
-                raise ContractError(f"factor block key drift on {value}")
-            aligned = piece.iloc[indexer]
-        columns.append(aligned.drop(columns=key_columns).reset_index(drop=True))
-    merged = pd.concat(columns, axis=1, copy=False)
-    if list(merged.columns[2:]) != list(selected_factor_ids):
-        raise ContractError(f"selected factor order differs on {value}")
-    return merged
+    block_root = Path(source_root) / "output/panel_win0930_0935/factor_blocks"
+    try:
+        return read_factor_block_day(block_root, value, selected_factor_ids)
+    except RetentionContractError as exc:
+        raise ContractError(str(exc)) from exc
 
 
 def read_raw_bank_factor_day(

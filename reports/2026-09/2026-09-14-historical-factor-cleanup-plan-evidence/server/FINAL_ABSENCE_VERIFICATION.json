@@ -1,0 +1,56 @@
+{
+  "candidate_manifest_sha256": "91840e785f15b58befec8f338d248233cae8c1e11765592aee28ca723dff66c8",
+  "deletion_receipts": [
+    {
+      "path": "/tmp/historical-factor-cleanup-20260914-gaNZPy/work/A1_DELETION_RECEIPT.json",
+      "sha256": "a1406e358b4a376fd457754b9962a9a1f355a8d7cd0947f5799d56701a495534"
+    },
+    {
+      "path": "/tmp/historical-factor-cleanup-20260914-gaNZPy/work/A2_DELETION_RECEIPT.json",
+      "sha256": "20332ca92829b82c84a45d03721423f2f7d629671892e223bf8a81bb424d6599"
+    },
+    {
+      "path": "/tmp/historical-factor-cleanup-20260914-gaNZPy/work/A3_DELETION_RECEIPT.json",
+      "sha256": "84563e95eac8edeea02c57a0edb6a45f08b95f3885a6963b9eba102c7f3c23eb"
+    },
+    {
+      "path": "/tmp/historical-factor-cleanup-20260914-gaNZPy/work/A4_DELETION_RECEIPT.json",
+      "sha256": "8c7a3c9b7876ff8ee8b5960d422210b8b402369a0176b61c3e59f856d2fdd73b"
+    },
+    {
+      "path": "/tmp/historical-factor-cleanup-20260914-gaNZPy/work/A5_DELETION_RECEIPT.json",
+      "sha256": "fe8413e95239e9ab6f0bb9bcc9492a8b0f15ef3d59148604c64e031926517c52"
+    },
+    {
+      "path": "/tmp/historical-factor-cleanup-20260914-gaNZPy/work/A6_DELETION_RECEIPT.json",
+      "sha256": "dacfbeb776e93ee178c09e6d326575cd9071ad8ef767f68ad6dc2c297d8ea5f2"
+    },
+    {
+      "path": "/tmp/historical-factor-cleanup-20260914-gaNZPy/work/B_DELETION_RECEIPT.json",
+      "sha256": "6891118d22e7e6c9e7e7609b9394e7388ccf38c43b7636411f50ec9f21031e2e"
+    },
+    {
+      "path": "/tmp/historical-factor-cleanup-20260914-gaNZPy/work/C_DELETION_RECEIPT.json",
+      "sha256": "3891566d55e13a4dfaa8cbc27f0d75f66662e492d1268de71917522615781bdd"
+    },
+    {
+      "path": "/tmp/historical-factor-cleanup-20260914-gaNZPy/work/D_DELETION_RECEIPT.json",
+      "sha256": "dde6c6b955341c8ad338cdee4a8ffe59c1166eeda45a0822b02a63d07a18a616"
+    },
+    {
+      "path": "/tmp/historical-factor-cleanup-20260914-gaNZPy/work/SUPPLEMENTARY_DELETION_RECEIPT.json",
+      "sha256": "bff41effa3674e169a4c5834b041d1c557e943734f57ca645696efa519d8a878"
+    },
+    {
+      "path": "/tmp/historical-factor-cleanup-20260914-gaNZPy/work/CALIBRATION_RESIDUAL_DELETION_RECEIPT.json",
+      "sha256": "a4607b1c317ac57f834ff3d58cf0ee225f7ddf504bef8fa504566fbb09aff90c"
+    }
+  ],
+  "expected_absent_bytes": 87398967654,
+  "expected_absent_count": 5284,
+  "observed_absent_count": 5284,
+  "passed": true,
+  "remaining": [],
+  "schema_version": "historical_factor_cleanup_absence_verification_v1",
+  "verified_at": "2026-09-14T06:56:22.365939+00:00"
+}

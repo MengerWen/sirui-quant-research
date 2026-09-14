@@ -1,0 +1,248 @@
+{
+  "categories": [
+    "ml_cae",
+    "research_tables"
+  ],
+  "completed_at": "2026-09-14T06:54:11.719241+00:00",
+  "deleted": [
+    {
+      "bytes": 3856351,
+      "deleted_at": "2026-09-14T06:54:11.069685+00:00",
+      "etag": "988f514479ae4a104a9e0b1f42082cda",
+      "key": "outputs/sirui/algobench-benchmark/heavy-canary/20260720T234258Z-72ff7d2-20200102/placebo_sufficient/placebo_sufficient_v1/win_0930_1030/code=000725/date=2020-01-02/orders.parquet"
+    },
+    {
+      "bytes": 41861408,
+      "deleted_at": "2026-09-14T06:54:11.067022+00:00",
+      "etag": "0b6e910350ac74d9e9da52c390f0a235-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K10_SEED20260804.npz"
+    },
+    {
+      "bytes": 42007560,
+      "deleted_at": "2026-09-14T06:54:11.120316+00:00",
+      "etag": "40938d57ecc9a4a3ff232d667378b655-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K10_SEED20260817.npz"
+    },
+    {
+      "bytes": 41954857,
+      "deleted_at": "2026-09-14T06:54:10.986093+00:00",
+      "etag": "3eefa24bf52075e388367f4d4ad431dc-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K10_SEED20260831.npz"
+    },
+    {
+      "bytes": 9167685,
+      "deleted_at": "2026-09-14T06:54:11.119243+00:00",
+      "etag": "4f332e62cf04a6691cb1451082f38052",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K1_SEED20260804.npz"
+    },
+    {
+      "bytes": 9535053,
+      "deleted_at": "2026-09-14T06:54:11.056388+00:00",
+      "etag": "ba8e5afa43c2b4ca605c89581fd12fed",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K1_SEED20260817.npz"
+    },
+    {
+      "bytes": 9146321,
+      "deleted_at": "2026-09-14T06:54:10.985978+00:00",
+      "etag": "a7eb9303da3e8be94e42768ba008fa05",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K1_SEED20260831.npz"
+    },
+    {
+      "bytes": 12821753,
+      "deleted_at": "2026-09-14T06:54:11.119752+00:00",
+      "etag": "50fca8d1af3058bd00a5137c4f2b4009",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K2_SEED20260804.npz"
+    },
+    {
+      "bytes": 12971498,
+      "deleted_at": "2026-09-14T06:54:10.986428+00:00",
+      "etag": "9bff95a0799aff6740ede883242661b4",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K2_SEED20260817.npz"
+    },
+    {
+      "bytes": 13061209,
+      "deleted_at": "2026-09-14T06:54:11.047267+00:00",
+      "etag": "2e7d389eb09f1f3692fb46ad536e27a9",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K2_SEED20260831.npz"
+    },
+    {
+      "bytes": 16823259,
+      "deleted_at": "2026-09-14T06:54:11.026357+00:00",
+      "etag": "c171fd0a8ed17e31dfc0c452fcb46838",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K3_SEED20260804.npz"
+    },
+    {
+      "bytes": 16725651,
+      "deleted_at": "2026-09-14T06:54:11.087178+00:00",
+      "etag": "05379a0734acd6376d6e6dbfad2bff25",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K3_SEED20260817.npz"
+    },
+    {
+      "bytes": 16869312,
+      "deleted_at": "2026-09-14T06:54:11.119829+00:00",
+      "etag": "44485a1c2640ccce98b1cceacee3b130",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K3_SEED20260831.npz"
+    },
+    {
+      "bytes": 23891251,
+      "deleted_at": "2026-09-14T06:54:11.119638+00:00",
+      "etag": "8033dafb4a6fdfee431bc265d10f2da1",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K5_SEED20260804.npz"
+    },
+    {
+      "bytes": 24133014,
+      "deleted_at": "2026-09-14T06:54:11.120118+00:00",
+      "etag": "1b0bedc4065bca7c21d08a2267a854c8",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K5_SEED20260817.npz"
+    },
+    {
+      "bytes": 24138294,
+      "deleted_at": "2026-09-14T06:54:11.119114+00:00",
+      "etag": "c07ff4cd3b0851d7706916dd08334844",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K5_SEED20260831.npz"
+    },
+    {
+      "bytes": 34621346,
+      "deleted_at": "2026-09-14T06:54:11.120914+00:00",
+      "etag": "8891d6cb48382b299b2591e5e7117298-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K8_SEED20260804.npz"
+    },
+    {
+      "bytes": 34561323,
+      "deleted_at": "2026-09-14T06:54:11.119950+00:00",
+      "etag": "ff5731cbe7f26e892795533ba582fd57-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K8_SEED20260817.npz"
+    },
+    {
+      "bytes": 34117737,
+      "deleted_at": "2026-09-14T06:54:11.173207+00:00",
+      "etag": "4a80caf031917f668fd219363994dedf-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K8_SEED20260831.npz"
+    },
+    {
+      "bytes": 41861408,
+      "deleted_at": "2026-09-14T06:54:11.190859+00:00",
+      "etag": "0b6e910350ac74d9e9da52c390f0a235-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K10_SEED20260804.npz"
+    },
+    {
+      "bytes": 42007560,
+      "deleted_at": "2026-09-14T06:54:11.190051+00:00",
+      "etag": "40938d57ecc9a4a3ff232d667378b655-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K10_SEED20260817.npz"
+    },
+    {
+      "bytes": 41954857,
+      "deleted_at": "2026-09-14T06:54:11.253415+00:00",
+      "etag": "3eefa24bf52075e388367f4d4ad431dc-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K10_SEED20260831.npz"
+    },
+    {
+      "bytes": 9167685,
+      "deleted_at": "2026-09-14T06:54:11.220151+00:00",
+      "etag": "4f332e62cf04a6691cb1451082f38052",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K1_SEED20260804.npz"
+    },
+    {
+      "bytes": 9535053,
+      "deleted_at": "2026-09-14T06:54:11.198745+00:00",
+      "etag": "ba8e5afa43c2b4ca605c89581fd12fed",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K1_SEED20260817.npz"
+    },
+    {
+      "bytes": 9146321,
+      "deleted_at": "2026-09-14T06:54:11.255403+00:00",
+      "etag": "a7eb9303da3e8be94e42768ba008fa05",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K1_SEED20260831.npz"
+    },
+    {
+      "bytes": 12821753,
+      "deleted_at": "2026-09-14T06:54:11.279422+00:00",
+      "etag": "50fca8d1af3058bd00a5137c4f2b4009",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K2_SEED20260804.npz"
+    },
+    {
+      "bytes": 12971498,
+      "deleted_at": "2026-09-14T06:54:11.630294+00:00",
+      "etag": "9bff95a0799aff6740ede883242661b4",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K2_SEED20260817.npz"
+    },
+    {
+      "bytes": 13061209,
+      "deleted_at": "2026-09-14T06:54:11.632465+00:00",
+      "etag": "2e7d389eb09f1f3692fb46ad536e27a9",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K2_SEED20260831.npz"
+    },
+    {
+      "bytes": 16823259,
+      "deleted_at": "2026-09-14T06:54:11.320222+00:00",
+      "etag": "c171fd0a8ed17e31dfc0c452fcb46838",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K3_SEED20260804.npz"
+    },
+    {
+      "bytes": 16725651,
+      "deleted_at": "2026-09-14T06:54:11.614631+00:00",
+      "etag": "05379a0734acd6376d6e6dbfad2bff25",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K3_SEED20260817.npz"
+    },
+    {
+      "bytes": 16869312,
+      "deleted_at": "2026-09-14T06:54:11.645488+00:00",
+      "etag": "44485a1c2640ccce98b1cceacee3b130",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K3_SEED20260831.npz"
+    },
+    {
+      "bytes": 23891251,
+      "deleted_at": "2026-09-14T06:54:11.615317+00:00",
+      "etag": "8033dafb4a6fdfee431bc265d10f2da1",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K5_SEED20260804.npz"
+    },
+    {
+      "bytes": 24133014,
+      "deleted_at": "2026-09-14T06:54:11.527100+00:00",
+      "etag": "1b0bedc4065bca7c21d08a2267a854c8",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K5_SEED20260817.npz"
+    },
+    {
+      "bytes": 24138294,
+      "deleted_at": "2026-09-14T06:54:11.618209+00:00",
+      "etag": "c07ff4cd3b0851d7706916dd08334844",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K5_SEED20260831.npz"
+    },
+    {
+      "bytes": 34621346,
+      "deleted_at": "2026-09-14T06:54:11.644031+00:00",
+      "etag": "8891d6cb48382b299b2591e5e7117298-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K8_SEED20260804.npz"
+    },
+    {
+      "bytes": 34561323,
+      "deleted_at": "2026-09-14T06:54:11.335456+00:00",
+      "etag": "ff5731cbe7f26e892795533ba582fd57-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K8_SEED20260817.npz"
+    },
+    {
+      "bytes": 34117737,
+      "deleted_at": "2026-09-14T06:54:11.628780+00:00",
+      "etag": "4a80caf031917f668fd219363994dedf-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K8_SEED20260831.npz"
+    },
+    {
+      "bytes": 3454587,
+      "deleted_at": "2026-09-14T06:54:11.342463+00:00",
+      "etag": "18887cfbea7915becf3b4dfd87932a3b",
+      "key": "outputs/sirui/open3m-factor-structure/open3m_c_all_54_corr_pca_20250102_20260731_20260806T034045Z_6a9a06c5/pca_loadings.csv"
+    },
+    {
+      "bytes": 2253333,
+      "deleted_at": "2026-09-14T06:54:11.718246+00:00",
+      "etag": "8d956ee194a7a351d59108957de2aff5",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260804T093315Z_a429f9f9_5952f3e4/algobench/calibration/liquidity/liquidity_group_2026q2_dates_v1.parquet"
+    }
+  ],
+  "deleted_bytes": 846381333,
+  "deleted_count": 39,
+  "review_inventory_sha256": "0c3ee5490a3924b36b6359011e32e6c04b4813530052b6f6443200d90bb0daba",
+  "schema_version": "historical_factor_supplementary_deletion_v1",
+  "status": "complete"
+}

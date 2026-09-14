@@ -1,0 +1,283 @@
+{
+  "candidate_manifest_sha256": "91840e785f15b58befec8f338d248233cae8c1e11765592aee28ca723dff66c8",
+  "completed_at": "2026-09-14T06:08:25.069890+00:00",
+  "deleted": [
+    {
+      "bytes": 3661,
+      "deleted_at": "2026-09-14T06:08:25.068181+00:00",
+      "etag": "633a20837d7a09590982362adf22c3a6",
+      "key": "outputs/sirui/algobench-benchmark/gate-c-shadow/20260721T103329Z-6843517/repeat=1/panel_win0930_1030/scheduler/scheduler_2020-01-02_2020-01-02.jsonl"
+    },
+    {
+      "bytes": 3654,
+      "deleted_at": "2026-09-14T06:08:25.020403+00:00",
+      "etag": "f1d9a8aa327811364a5d3e129e9fbb65",
+      "key": "outputs/sirui/algobench-benchmark/gate-c-shadow/20260721T103329Z-6843517/repeat=2/panel_win0930_1030/scheduler/scheduler_2020-01-02_2020-01-02.jsonl"
+    },
+    {
+      "bytes": 4590,
+      "deleted_at": "2026-09-14T06:08:25.068493+00:00",
+      "etag": "0eb9f929e59f7b02e3cc473af327c4ae",
+      "key": "outputs/sirui/algobench-benchmark/heavy-canary/20260720T234258Z-72ff7d2-20200102/panel_win0930_1030/scheduler/scheduler_2020-01-02_2020-01-02.jsonl"
+    },
+    {
+      "bytes": 8505,
+      "deleted_at": "2026-09-14T06:08:25.022060+00:00",
+      "etag": "c8eb0b055905ef476dcbe77015b1ff0d",
+      "key": "outputs/sirui/algobench-benchmark/heavy-canary/20260721T051459Z-7878bea-20200102/panel_win0930_1030/scheduler/scheduler_2020-01-02_2020-01-02.jsonl"
+    },
+    {
+      "bytes": 58036,
+      "deleted_at": "2026-09-14T06:08:25.067714+00:00",
+      "etag": "913872a7aa0b98d8aab330994e7af4ba",
+      "key": "outputs/sirui/algobench/panel_win0930_1030/scheduler/scheduler_2020-06-29_2020-07-03.jsonl"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:08:24.985259+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/scheduler_manifest.failures.jsonl"
+    },
+    {
+      "bytes": 971449246,
+      "deleted_at": "2026-09-14T06:08:24.942435+00:00",
+      "etag": "fe86a9d409d78d0640717b08a4ebd411-92",
+      "key": "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/scheduler_manifest.jsonl"
+    },
+    {
+      "bytes": 1469540641,
+      "deleted_at": "2026-09-14T06:08:24.945138+00:00",
+      "etag": "d2ee4148030b1d39b04ba0e4cc921e41-3",
+      "key": "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/scheduler_progress.jsonl"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:08:24.960986+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-04-01_2026-06-30.failures.jsonl"
+    },
+    {
+      "bytes": 120776700,
+      "deleted_at": "2026-09-14T06:08:24.943200+00:00",
+      "etag": "9023535c69d1fc833678f8e4a6f89b91-11",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-04-01_2026-06-30.jsonl"
+    },
+    {
+      "bytes": 638797454,
+      "deleted_at": "2026-09-14T06:08:24.947590+00:00",
+      "etag": "32cd19d7d56c8d72d3321ef7a22937c0-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-04-01_2026-06-30.progress.jsonl"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:08:24.946886+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-06-03_2026-06-30.failures.jsonl"
+    },
+    {
+      "bytes": 56028863,
+      "deleted_at": "2026-09-14T06:08:24.946675+00:00",
+      "etag": "ec77f3fc25a9aff6ed04e1214c9ec9dd-5",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-06-03_2026-06-30.jsonl"
+    },
+    {
+      "bytes": 297792511,
+      "deleted_at": "2026-09-14T06:08:24.947261+00:00",
+      "etag": "aafcaf67e6d19661b1f194b12b1c2eba-1",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-06-03_2026-06-30.progress.jsonl"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:08:24.964397+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-23_2026-03-27.failures.jsonl"
+    },
+    {
+      "bytes": 7169268,
+      "deleted_at": "2026-09-14T06:08:24.678319+00:00",
+      "etag": "ce245fcf2d51e980e5770a41b080ffdf",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-23_2026-03-27.jsonl"
+    },
+    {
+      "bytes": 26851400,
+      "deleted_at": "2026-09-14T06:08:24.677890+00:00",
+      "etag": "32656de359849564ca653b31c8bdfacb-1",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-23_2026-03-27.progress.jsonl"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:08:24.946006+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/open3m-directional/open3m_directional_20260105_20260731_20260805T164201Z_6a9a06c/formal/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-01-05_2026-03-19.failures.jsonl"
+    },
+    {
+      "bytes": 68636504,
+      "deleted_at": "2026-09-14T06:08:24.716148+00:00",
+      "etag": "81973d3256a8263691b157504583e17e-6",
+      "key": "outputs/sirui/open3m-directional/open3m_directional_20260105_20260731_20260805T164201Z_6a9a06c/formal/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-01-05_2026-03-19.jsonl"
+    },
+    {
+      "bytes": 636395625,
+      "deleted_at": "2026-09-14T06:08:24.793739+00:00",
+      "etag": "3ed279c435ac78e5213e9ff26d176f0b-2",
+      "key": "outputs/sirui/open3m-directional/open3m_directional_20260105_20260731_20260805T164201Z_6a9a06c/formal/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-01-05_2026-03-19.progress.jsonl"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:08:24.734170+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/open3m-directional/open3m_directional_20260105_20260731_20260805T164201Z_6a9a06c/formal/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-30_2026-07-31.failures.jsonl"
+    },
+    {
+      "bytes": 2723,
+      "deleted_at": "2026-09-14T06:08:24.674679+00:00",
+      "etag": "3e493f9fab7b023221a8ed943f741387",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260803T093900Z_a429f9f9_405cfc8c/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-01-02_2025-12-31.failures.jsonl"
+    },
+    {
+      "bytes": 680950720,
+      "deleted_at": "2026-09-14T06:08:24.946531+00:00",
+      "etag": "cc9f40626f03f36f7b9a4b0adacb96a0-64",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260803T093900Z_a429f9f9_405cfc8c/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-01-02_2025-12-31.jsonl"
+    },
+    {
+      "bytes": 3614845845,
+      "deleted_at": "2026-09-14T06:08:24.965596+00:00",
+      "etag": "d7d313b81625839cc092fe573e6b22ab-7",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260803T093900Z_a429f9f9_405cfc8c/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-01-02_2025-12-31.progress.jsonl"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:08:24.764104+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260804T093315Z_a429f9f9_5952f3e4/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-26_2025-11-26.failures.jsonl"
+    },
+    {
+      "bytes": 2934529,
+      "deleted_at": "2026-09-14T06:08:24.946797+00:00",
+      "etag": "6392297483059ba7de55239e6329fb06",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260804T093315Z_a429f9f9_5952f3e4/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-26_2025-11-26.jsonl"
+    },
+    {
+      "bytes": 15557383,
+      "deleted_at": "2026-09-14T06:08:24.589727+00:00",
+      "etag": "6df82f7815c0fb58a50be0c01555c4a3",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260804T093315Z_a429f9f9_5952f3e4/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-11-26_2025-11-26.progress.jsonl"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:08:24.945604+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260802T171303Z_a429f9f9_aec963cc/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-01-05_2026-03-19.failures.jsonl"
+    },
+    {
+      "bytes": 141083570,
+      "deleted_at": "2026-09-14T06:08:24.945806+00:00",
+      "etag": "a57760e735bdbc9b25d0b9f5f92bfe0a-13",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260802T171303Z_a429f9f9_aec963cc/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-01-05_2026-03-19.jsonl"
+    },
+    {
+      "bytes": 749106762,
+      "deleted_at": "2026-09-14T06:08:24.464281+00:00",
+      "etag": "404af2c18ce148500d32702febfc9030-2",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260802T171303Z_a429f9f9_aec963cc/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-01-05_2026-03-19.progress.jsonl"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:08:24.462995+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260802T171303Z_a429f9f9_aec963cc/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-30_2026-07-16.failures.jsonl"
+    },
+    {
+      "bytes": 35396664,
+      "deleted_at": "2026-09-14T06:08:24.663038+00:00",
+      "etag": "6ec5de749839a65365f1d0b4f042c207-3",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260802T171303Z_a429f9f9_aec963cc/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-30_2026-07-16.jsonl"
+    },
+    {
+      "bytes": 188446375,
+      "deleted_at": "2026-09-14T06:08:24.660046+00:00",
+      "etag": "3380e9b6221ebbb42da9d1b963a7030c-1",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260802T171303Z_a429f9f9_aec963cc/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-30_2026-07-16.progress.jsonl"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:08:24.519157+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260803T032516Z_a429f9f9_38d65485/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-07-17_2026-07-31.failures.jsonl"
+    },
+    {
+      "bytes": 32443512,
+      "deleted_at": "2026-09-14T06:08:24.595803+00:00",
+      "etag": "105eab6acda9ec01d21f93e7242b1759-3",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260803T032516Z_a429f9f9_38d65485/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-07-17_2026-07-31.jsonl"
+    },
+    {
+      "bytes": 172488206,
+      "deleted_at": "2026-09-14T06:08:24.518476+00:00",
+      "etag": "8575fe5243412fd486788ef42d48f93d-1",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260803T032516Z_a429f9f9_38d65485/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-07-17_2026-07-31.progress.jsonl"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:08:24.594995+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-23_2026-03-27.failures.jsonl"
+    },
+    {
+      "bytes": 7166694,
+      "deleted_at": "2026-09-14T06:08:24.590711+00:00",
+      "etag": "a12fe70e32652c29467c783ea1a4c7b0",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-23_2026-03-27.jsonl"
+    },
+    {
+      "bytes": 26856237,
+      "deleted_at": "2026-09-14T06:08:24.595974+00:00",
+      "etag": "f6045893ce423a92c4095cf36a26a9d5-1",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-23_2026-03-27.progress.jsonl"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:08:24.479116+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-01-02_2026-03-20.failures.jsonl"
+    },
+    {
+      "bytes": 854031098,
+      "deleted_at": "2026-09-14T06:08:24.589453+00:00",
+      "etag": "dc49fee1ec06e80589423658f21768a3-81",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-01-02_2026-03-20.jsonl"
+    },
+    {
+      "bytes": 4365030140,
+      "deleted_at": "2026-09-14T06:08:24.464818+00:00",
+      "etag": "33ebed344c7120f47c28ff3135d2a6f5-9",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-01-02_2026-03-20.progress.jsonl"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:08:24.590121+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-30_2026-06-30.failures.jsonl"
+    },
+    {
+      "bytes": 182609878,
+      "deleted_at": "2026-09-14T06:08:24.622562+00:00",
+      "etag": "26d7941310472d3866cdd1bd94fe640c-17",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-30_2026-06-30.jsonl"
+    },
+    {
+      "bytes": 930187997,
+      "deleted_at": "2026-09-14T06:08:24.590336+00:00",
+      "etag": "95db546b616f2b1d17c2f8b99866b429-2",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-30_2026-06-30.progress.jsonl"
+    }
+  ],
+  "deleted_bytes": 16292654991,
+  "deleted_count": 45,
+  "directory_marker_count": 0,
+  "directory_markers": [],
+  "group": "A1_scheduler",
+  "schema_version": "historical_factor_deletion_receipt_v1",
+  "status": "complete"
+}

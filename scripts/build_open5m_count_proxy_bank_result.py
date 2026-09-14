@@ -14,6 +14,8 @@ import sys
 from typing import Mapping
 from uuid import uuid4
 
+import pandas as pd
+
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 ALGOBENCH_SRC = REPO_ROOT / "因子" / "algobench" / "src"
@@ -24,6 +26,10 @@ from algobench.cancel_phase_registry import CANCEL_PHASE_FAMILY_SIZES
 from algobench.formal_preregister_loader import (
     load_count_proxy_registry,
     require_approved_formal_registry,
+)
+from algobench.historical_factor_retention import (
+    logical_hash,
+    read_retained_day_summaries,
 )
 
 
@@ -53,6 +59,7 @@ def build_result(
     expected_frozen_gate_bundle_hash: str = DEFAULT_FROZEN_GATE_BUNDLE_HASH,
     interval_contract_path: str | Path | None = None,
     allow_unapproved_research_canary: bool = False,
+    retention_summary_path: str | Path | None = None,
 ) -> Path:
     if not re.fullmatch(r"[0-9a-f]{40}", expected_revision):
         raise ValueError("expected_revision must be a full lowercase Git SHA")
@@ -129,25 +136,52 @@ def build_result(
             "date=*.telemetry.json"
         )
     )
+    retained_evidence: list[str] = []
+    retained_mode = False
+    retained_rows: list[dict[str, object]] = []
     if not telemetry_paths:
-        raise ValueError("no successful panel telemetry was published")
+        if retention_summary_path is None:
+            raise ValueError("no panel telemetry or retained day summary was published")
+        retained_mode = True
+        retained = read_retained_day_summaries(retention_summary_path)
+        marker = f"/{root.name}/output/panel_win0930_0935/shards/"
+        retained = retained[retained["source_key"].astype(str).str.contains(marker, regex=False)]
+        for raw in retained.to_dict(orient="records"):
+            payload = {
+                key: (None if pd.isna(value) else value)
+                for key, value in raw.items()
+                if not key.endswith("_json")
+            }
+            for column in ("timing_seconds", "multi_window_execution"):
+                encoded = raw.get(f"{column}_json")
+                payload[column] = json.loads(encoded) if isinstance(encoded, str) else {}
+            retained_rows.append(payload)
+            retained_evidence.append(str(raw["source_key"]))
+        if not retained_rows:
+            raise ValueError("retained day summary has no rows for this output root")
     panel_days: list[str] = []
     panel_telemetry: list[dict[str, object]] = []
-    for path in telemetry_paths:
-        match = DATE_RE.fullmatch(path.name)
-        if not match:
-            continue
-        day = match.group(1)
+    telemetry_inputs = (
+        [(DATE_RE.fullmatch(path.name).group(1), _read_json(path)) for path in telemetry_paths]
+        if telemetry_paths
+        else [(str(payload["date"]), payload) for payload in retained_rows]
+    )
+    for day, payload in telemetry_inputs:
         if not start <= day <= end:
             continue
         if day in {"2026-03-23", "2026-03-24", "2026-03-25", "2026-03-26", "2026-03-27"}:
             raise ValueError("calibration dates may not enter the evaluation panel")
-        payload = _read_json(path)
         if payload.get("status") != "success":
             raise ValueError(f"panel day is incomplete: {day}")
-        columns = payload.get("formal_columns")
-        if columns != list(registry.factor_ids):
-            raise ValueError(f"panel factor inventory mismatch: {day}")
+        if retained_mode:
+            if payload.get("formal_column_count") != len(registry.factor_ids) or payload.get(
+                "formal_columns_sha256"
+            ) != logical_hash(list(registry.factor_ids)):
+                raise ValueError(f"retained panel factor inventory mismatch: {day}")
+        else:
+            columns = payload.get("formal_columns")
+            if columns != list(registry.factor_ids):
+                raise ValueError(f"panel factor inventory mismatch: {day}")
         if payload.get("registry_hash") != registry.registry_hash:
             raise ValueError(f"panel registry hash mismatch: {day}")
         if payload.get("quantity_gate_fraction") != 0.10:
@@ -335,7 +369,16 @@ def build_result(
                 if evaluation_guard is not None
                 else {}
             ),
-            "panel_telemetry": [str(path) for path in telemetry_paths],
+            **(
+                {
+                    "panel_telemetry_retention_summary": str(
+                        Path(retention_summary_path).resolve()
+                    ),
+                    "retired_panel_telemetry_keys": retained_evidence,
+                }
+                if retained_mode
+                else {"panel_telemetry": [str(path) for path in telemetry_paths]}
+            ),
         },
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
@@ -500,6 +543,7 @@ def _parse_args() -> argparse.Namespace:
         default=DEFAULT_FROZEN_GATE_BUNDLE_HASH,
     )
     parser.add_argument("--result-json", type=Path, required=True)
+    parser.add_argument("--retention-summary", type=Path)
     return parser.parse_args()
 
 
@@ -521,6 +565,7 @@ def main() -> int:
         allow_unapproved_research_canary=(
             args.allow_unapproved_research_canary
         ),
+        retention_summary_path=args.retention_summary,
     )
     print(json.dumps({"status": "complete", "result_json": str(result)}))
     return 0

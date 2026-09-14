@@ -1,0 +1,9 @@
+{"console_isolated": true, "console_pids": [56380], "pid": 56380, "console_signal_audit": true}
+......s..........                                                        [100%]
+============================== warnings summary ===============================
+tests/test_intraday_ml_data.py::test_build_separates_x_development_and_sealed_pointer
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench\src\algobench\ml\data.py:299: Pandas4Warning: The copy keyword is deprecated and will be removed in a future version. Copy-on-Write is active in pandas since 3.0 which utilizes a lazy copy mechanism that defers copies until necessary. Use .copy() to make an eager copy if necessary.
+    return pd.concat(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+16 passed, 1 skipped, 1 warning in 6.59s

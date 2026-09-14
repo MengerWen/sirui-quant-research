@@ -1,0 +1,181 @@
+{
+  "candidate_manifest_sha256": "91840e785f15b58befec8f338d248233cae8c1e11765592aee28ca723dff66c8",
+  "completed_at": "2026-09-14T06:13:31.910016+00:00",
+  "deleted": [
+    {
+      "bytes": 24927857,
+      "deleted_at": "2026-09-14T06:13:29.661400+00:00",
+      "etag": "60179c97b5622a702d9bf179960d652e-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T064401Z_a429f9f9_339fc893/evidence/original_failure/formal_log--formal.log"
+    },
+    {
+      "bytes": 24927857,
+      "deleted_at": "2026-09-14T06:13:29.573010+00:00",
+      "etag": "60179c97b5622a702d9bf179960d652e-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T093338Z_a429f9f9_979d16ce/evidence/original_failure/formal_log--formal.log"
+    },
+    {
+      "bytes": 24928356,
+      "deleted_at": "2026-09-14T06:13:29.572495+00:00",
+      "etag": "f49c0853ab76d4a6e1125c725410fef3-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T093338Z_a429f9f9_979d16ce/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log"
+    },
+    {
+      "bytes": 284106156,
+      "deleted_at": "2026-09-14T06:13:29.572700+00:00",
+      "etag": "188ae0b93a81dc2538702e3033d12fb8-27",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T093338Z_a429f9f9_979d16ce/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json"
+    },
+    {
+      "bytes": 24927857,
+      "deleted_at": "2026-09-14T06:13:28.170629+00:00",
+      "etag": "60179c97b5622a702d9bf179960d652e-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T101215Z_a429f9f9_9d29f9b2/evidence/original_failure/formal_log--formal.log"
+    },
+    {
+      "bytes": 24928356,
+      "deleted_at": "2026-09-14T06:13:27.650274+00:00",
+      "etag": "f49c0853ab76d4a6e1125c725410fef3-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T101215Z_a429f9f9_9d29f9b2/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log"
+    },
+    {
+      "bytes": 284106156,
+      "deleted_at": "2026-09-14T06:13:28.170184+00:00",
+      "etag": "188ae0b93a81dc2538702e3033d12fb8-27",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T101215Z_a429f9f9_9d29f9b2/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json"
+    },
+    {
+      "bytes": 24927857,
+      "deleted_at": "2026-09-14T06:13:31.905152+00:00",
+      "etag": "60179c97b5622a702d9bf179960d652e-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T111031Z_a429f9f9_1737ddeb/evidence/original_failure/formal_log--formal.log"
+    },
+    {
+      "bytes": 24928356,
+      "deleted_at": "2026-09-14T06:13:31.908056+00:00",
+      "etag": "f49c0853ab76d4a6e1125c725410fef3-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T111031Z_a429f9f9_1737ddeb/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log"
+    },
+    {
+      "bytes": 284106156,
+      "deleted_at": "2026-09-14T06:13:31.902625+00:00",
+      "etag": "188ae0b93a81dc2538702e3033d12fb8-27",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T111031Z_a429f9f9_1737ddeb/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json"
+    },
+    {
+      "bytes": 24927857,
+      "deleted_at": "2026-09-14T06:13:31.519190+00:00",
+      "etag": "60179c97b5622a702d9bf179960d652e-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T113433Z_a429f9f9_9f672282/evidence/original_failure/formal_log--formal.log"
+    },
+    {
+      "bytes": 24928356,
+      "deleted_at": "2026-09-14T06:13:31.518950+00:00",
+      "etag": "f49c0853ab76d4a6e1125c725410fef3-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T113433Z_a429f9f9_9f672282/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log"
+    },
+    {
+      "bytes": 284106156,
+      "deleted_at": "2026-09-14T06:13:31.191933+00:00",
+      "etag": "188ae0b93a81dc2538702e3033d12fb8-27",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T113433Z_a429f9f9_9f672282/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json"
+    },
+    {
+      "bytes": 24927857,
+      "deleted_at": "2026-09-14T06:13:27.576607+00:00",
+      "etag": "60179c97b5622a702d9bf179960d652e-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T114425Z_a429f9f9_56095840/evidence/original_failure/formal_log--formal.log"
+    },
+    {
+      "bytes": 24928356,
+      "deleted_at": "2026-09-14T06:13:31.902402+00:00",
+      "etag": "f49c0853ab76d4a6e1125c725410fef3-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T114425Z_a429f9f9_56095840/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log"
+    },
+    {
+      "bytes": 284106156,
+      "deleted_at": "2026-09-14T06:13:28.854980+00:00",
+      "etag": "188ae0b93a81dc2538702e3033d12fb8-27",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T114425Z_a429f9f9_56095840/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json"
+    },
+    {
+      "bytes": 24927857,
+      "deleted_at": "2026-09-14T06:13:27.164979+00:00",
+      "etag": "60179c97b5622a702d9bf179960d652e-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T115700Z_a429f9f9_42047dbf/evidence/original_failure/formal_log--formal.log"
+    },
+    {
+      "bytes": 24928356,
+      "deleted_at": "2026-09-14T06:13:31.515550+00:00",
+      "etag": "f49c0853ab76d4a6e1125c725410fef3-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T115700Z_a429f9f9_42047dbf/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log"
+    },
+    {
+      "bytes": 284106156,
+      "deleted_at": "2026-09-14T06:13:31.521843+00:00",
+      "etag": "188ae0b93a81dc2538702e3033d12fb8-27",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T115700Z_a429f9f9_42047dbf/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json"
+    },
+    {
+      "bytes": 24927857,
+      "deleted_at": "2026-09-14T06:13:31.515305+00:00",
+      "etag": "60179c97b5622a702d9bf179960d652e-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T121959Z_a429f9f9_e4555ee6/evidence/original_failure/formal_log--formal.log"
+    },
+    {
+      "bytes": 24928356,
+      "deleted_at": "2026-09-14T06:13:26.312451+00:00",
+      "etag": "f49c0853ab76d4a6e1125c725410fef3-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T121959Z_a429f9f9_e4555ee6/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log"
+    },
+    {
+      "bytes": 284106156,
+      "deleted_at": "2026-09-14T06:13:27.576968+00:00",
+      "etag": "188ae0b93a81dc2538702e3033d12fb8-27",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T121959Z_a429f9f9_e4555ee6/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json"
+    },
+    {
+      "bytes": 24927857,
+      "deleted_at": "2026-09-14T06:13:27.576482+00:00",
+      "etag": "60179c97b5622a702d9bf179960d652e-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T122926Z_a429f9f9_bfa916fd/evidence/original_failure/formal_log--formal.log"
+    },
+    {
+      "bytes": 24928356,
+      "deleted_at": "2026-09-14T06:13:31.904943+00:00",
+      "etag": "f49c0853ab76d4a6e1125c725410fef3-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T122926Z_a429f9f9_bfa916fd/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log"
+    },
+    {
+      "bytes": 284106156,
+      "deleted_at": "2026-09-14T06:13:31.904102+00:00",
+      "etag": "188ae0b93a81dc2538702e3033d12fb8-27",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T122926Z_a429f9f9_bfa916fd/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json"
+    },
+    {
+      "bytes": 24927857,
+      "deleted_at": "2026-09-14T06:13:26.141485+00:00",
+      "etag": "60179c97b5622a702d9bf179960d652e-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T141659Z_a429f9f9_bed5da05/evidence/original_failure/formal_log--formal.log"
+    },
+    {
+      "bytes": 24928356,
+      "deleted_at": "2026-09-14T06:13:31.519072+00:00",
+      "etag": "f49c0853ab76d4a6e1125c725410fef3-2",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T141659Z_a429f9f9_bed5da05/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log"
+    },
+    {
+      "bytes": 284106156,
+      "deleted_at": "2026-09-14T06:13:27.579974+00:00",
+      "etag": "188ae0b93a81dc2538702e3033d12fb8-27",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T141659Z_a429f9f9_bed5da05/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json"
+    }
+  ],
+  "deleted_bytes": 3030589178,
+  "deleted_count": 28,
+  "directory_marker_count": 0,
+  "directory_markers": [],
+  "group": "B_failure_duplicates",
+  "schema_version": "historical_factor_deletion_receipt_v1",
+  "status": "complete"
+}

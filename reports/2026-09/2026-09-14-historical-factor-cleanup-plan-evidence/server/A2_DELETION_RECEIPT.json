@@ -1,0 +1,19 @@
+{
+  "candidate_manifest_sha256": "91840e785f15b58befec8f338d248233cae8c1e11765592aee28ca723dff66c8",
+  "completed_at": "2026-09-14T06:09:40.885892+00:00",
+  "deleted": [
+    {
+      "bytes": 8444505154,
+      "deleted_at": "2026-09-14T06:09:40.885418+00:00",
+      "etag": "1410785108db5fedf4bf2c395ed5cafb-303",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/open5m_count_proxy_bank_evidence.tar.gz"
+    }
+  ],
+  "deleted_bytes": 8444505154,
+  "deleted_count": 1,
+  "directory_marker_count": 0,
+  "directory_markers": [],
+  "group": "A2_archive",
+  "schema_version": "historical_factor_deletion_receipt_v1",
+  "status": "complete"
+}

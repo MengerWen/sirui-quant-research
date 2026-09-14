@@ -10,8 +10,8 @@ panel alone cannot answer:
 * which columns retain daily cross-sectional Rank-IC in the development and
   2026Q2 observation windows.
 
-Only derived diagnostics are written.  Panel, telemetry and contribution-run
-artifacts are read-only.
+Only derived diagnostics are written. Factor blocks, compact context-quality
+tables and contribution-run artifacts are read-only.
 """
 
 from __future__ import annotations
@@ -35,6 +35,12 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 ALGOBENCH_SRC = str(REPO_ROOT / "因子" / "algobench" / "src")
 if ALGOBENCH_SRC not in sys.path:
     sys.path.insert(0, ALGOBENCH_SRC)
+
+from algobench.historical_factor_retention import (  # noqa: E402
+    aggregate_context_quality,
+    available_factor_dates,
+    read_factor_block_day,
+)
 
 PROJECTIONS = ("total", "buy", "sell", "net", "absnet")
 DEV_END = "2026-03-31"
@@ -149,13 +155,10 @@ def aggregate_context_coverage(
     }
 
 
-def _telemetry_day(job: tuple[str, str, tuple[str, ...]]) -> dict[str, Any]:
+def _quality_day(job: tuple[str, str, tuple[str, ...]]) -> dict[str, Any]:
     day, path_text, context_ids = job
-    with Path(path_text).open("r", encoding="utf-8") as handle:
-        document = json.load(handle)
-    summary = aggregate_context_coverage(
-        document["stock_proxy_bank_telemetry"], context_ids
-    )
+    quality = pd.read_parquet(path_text)
+    summary = aggregate_context_quality(quality, context_ids)
     summary["date"] = day
     return summary
 
@@ -173,14 +176,15 @@ def _panel_day(
 ) -> dict[str, Any]:
     (
         day,
-        path_text,
+        factor_block_root,
         factor_columns,
         component_positions,
         same_thickness_total,
         opponent_thickness_total,
         union_total,
     ) = job
-    frame = pd.read_parquet(path_text, columns=list(factor_columns))
+    frame = read_factor_block_day(factor_block_root, day, factor_columns)
+    frame = frame.loc[:, list(factor_columns)]
     values = frame.to_numpy(np.float64)
     finite = np.isfinite(values)
     finite_values = np.where(finite, values, 0.0)
@@ -291,7 +295,8 @@ def _effective_rank(correlation: np.ndarray) -> dict[str, float]:
 def _run(args: argparse.Namespace) -> None:
     from algobench.formal_preregister_loader import load_count_proxy_registry
 
-    panel_root = Path(args.panel_root).resolve()
+    factor_block_root = Path(args.factor_block_root).resolve()
+    context_quality_root = Path(args.context_quality_root).resolve()
     contribution_root = Path(args.contribution_root).resolve()
     registry_path = Path(args.registry_path).resolve()
     output_root = Path(args.output_root).resolve()
@@ -348,8 +353,12 @@ def _run(args: argparse.Namespace) -> None:
     ].iloc[0]
     all_index = {name: position for position, name in enumerate(extra_columns)}
 
-    panel_files = _dated_files(panel_root, "parquet")
-    telemetry_files = _dated_files(panel_root, "telemetry.json")
+    factor_dates = set(available_factor_dates(factor_block_root))
+    quality_files = {
+        path.parent.name[5:]: path
+        for path in context_quality_root.glob("date=*/context_quality.parquet")
+        if path.parent.name.startswith("date=")
+    }
     contribution_npz = contribution_root / "daily_ic_tensors.npz"
     factor_stats_path = contribution_root / "factor_period_stats.csv"
     contribution_result = contribution_root / "FACTOR_CONTRIBUTION_RESULT.json"
@@ -357,17 +366,17 @@ def _run(args: argparse.Namespace) -> None:
     dates = [str(value) for value in tensor["dates"].tolist()]
     if args.max_days:
         dates = dates[: args.max_days]
-    missing_panel = sorted(set(dates) - set(panel_files))
-    missing_telemetry = sorted(set(dates) - set(telemetry_files))
-    if missing_panel or missing_telemetry:
+    missing_panel = sorted(set(dates) - factor_dates)
+    missing_quality = sorted(set(dates) - set(quality_files))
+    if missing_panel or missing_quality:
         raise FileNotFoundError(
-            f"missing panel={missing_panel[:3]} telemetry={missing_telemetry[:3]}"
+            f"missing factor_blocks={missing_panel[:3]} quality={missing_quality[:3]}"
         )
 
     panel_jobs = [
         (
             day,
-            str(panel_files[day]),
+            str(factor_block_root),
             extra_columns,
             tuple(component_positions),
             all_index[same_total],
@@ -376,8 +385,8 @@ def _run(args: argparse.Namespace) -> None:
         )
         for day in dates
     ]
-    telemetry_jobs = [
-        (day, str(telemetry_files[day]), context_ids) for day in dates
+    quality_jobs = [
+        (day, str(quality_files[day]), context_ids) for day in dates
     ]
     panel_summaries = []
     telemetry_summaries = []
@@ -391,12 +400,12 @@ def _run(args: argparse.Namespace) -> None:
                     f"panel {position}/{len(panel_jobs)}\n", encoding="utf-8"
                 )
         for position, summary in enumerate(
-            pool.map(_telemetry_day, telemetry_jobs, chunksize=1), start=1
+            pool.map(_quality_day, quality_jobs, chunksize=1), start=1
         ):
             telemetry_summaries.append(summary)
-            if position % 10 == 0 or position == len(telemetry_jobs):
+            if position % 10 == 0 or position == len(quality_jobs):
                 progress.write_text(
-                    f"telemetry {position}/{len(telemetry_jobs)}\n", encoding="utf-8"
+                    f"quality {position}/{len(quality_jobs)}\n", encoding="utf-8"
                 )
 
     n_columns = len(extra_columns)
@@ -643,7 +652,8 @@ def _run(args: argparse.Namespace) -> None:
         "business_revision": _git_revision(),
         "registry_hash": registry.registry_hash,
         "inputs": {
-            "panel_root": str(panel_root),
+            "factor_block_root": str(factor_block_root),
+            "context_quality_root": str(context_quality_root),
             "contribution_root": str(contribution_root),
             "registry_path": str(registry_path),
             "registry_sha256": _sha256(registry_path),
@@ -685,7 +695,8 @@ def _run(args: argparse.Namespace) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--panel-root", required=True)
+    parser.add_argument("--factor-block-root", required=True)
+    parser.add_argument("--context-quality-root", required=True)
     parser.add_argument("--contribution-root", required=True)
     parser.add_argument("--registry-path", required=True)
     parser.add_argument("--output-root", required=True)

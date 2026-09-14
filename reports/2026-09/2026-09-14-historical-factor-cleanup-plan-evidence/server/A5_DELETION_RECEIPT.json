@@ -1,0 +1,163 @@
+{
+  "candidate_manifest_sha256": "91840e785f15b58befec8f338d248233cae8c1e11765592aee28ca723dff66c8",
+  "completed_at": "2026-09-14T06:10:32.163893+00:00",
+  "deleted": [
+    {
+      "bytes": 105202984,
+      "deleted_at": "2026-09-14T06:10:32.144490+00:00",
+      "etag": "f30cea3210707d1153a864a5d45f2363-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/lgb-binary-b9c212c-r1/cache/96c188d4286e2f44dc3438fa5c4683ccf55af1fb360086d24b7c4c4fa25986d0.bin"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:10:32.143892+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/ml-norf-performance-v2/lgb-binary-b9c212c-r1/cache/96c188d4286e2f44dc3438fa5c4683ccf55af1fb360086d24b7c4c4fa25986d0.lock"
+    },
+    {
+      "bytes": 108305792,
+      "deleted_at": "2026-09-14T06:10:32.144751+00:00",
+      "etag": "f8ebba791f7ac5f57f833cfbb078c4cc-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/booster_matrices/ea40e37c6051db5b7292956fed2e1e9df1a699bc428c9a260e886682333f31c2.bin"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:10:32.144700+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/booster_matrices/ea40e37c6051db5b7292956fed2e1e9df1a699bc428c9a260e886682333f31c2.lock"
+    },
+    {
+      "bytes": 32006968,
+      "deleted_at": "2026-09-14T06:10:32.160148+00:00",
+      "etag": "048ff49814d1e4c1e00a0b9ef62d1e56-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/fits/5861f6c8ea7d79333a8780ce2aa8b5c1c5143a87b9d22130785ec854e0748eec.dates.npy"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:10:32.162724+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/fits/5861f6c8ea7d79333a8780ce2aa8b5c1c5143a87b9d22130785ec854e0748eec.lock"
+    },
+    {
+      "bytes": 6,
+      "deleted_at": "2026-09-14T06:10:32.161660+00:00",
+      "etag": "28854bafa79a455c3ecdb40ef8b1149a",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/fits/5861f6c8ea7d79333a8780ce2aa8b5c1c5143a87b9d22130785ec854e0748eec.ready"
+    },
+    {
+      "bytes": 812973864,
+      "deleted_at": "2026-09-14T06:10:32.143774+00:00",
+      "etag": "489657433051ffc2ffe0479dbeeb8002-2",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/fits/5861f6c8ea7d79333a8780ce2aa8b5c1c5143a87b9d22130785ec854e0748eec.x.npy"
+    },
+    {
+      "bytes": 6401496,
+      "deleted_at": "2026-09-14T06:10:31.968124+00:00",
+      "etag": "fbe3893bcd2aaa19cd37defef9cecbb9",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/fits/5861f6c8ea7d79333a8780ce2aa8b5c1c5143a87b9d22130785ec854e0748eec.y.npy"
+    },
+    {
+      "bytes": 31087808,
+      "deleted_at": "2026-09-14T06:10:31.987914+00:00",
+      "etag": "d4185523ef2658d43641a8cb8a523241-1",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/fits/f28e3aa001795c1941e88e81fb4a7609592654ef8da82bc892e6541009de8135.dates.npy"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:10:31.968328+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/fits/f28e3aa001795c1941e88e81fb4a7609592654ef8da82bc892e6541009de8135.lock"
+    },
+    {
+      "bytes": 6,
+      "deleted_at": "2026-09-14T06:10:31.963803+00:00",
+      "etag": "28854bafa79a455c3ecdb40ef8b1149a",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/fits/f28e3aa001795c1941e88e81fb4a7609592654ef8da82bc892e6541009de8135.ready"
+    },
+    {
+      "bytes": 789627200,
+      "deleted_at": "2026-09-14T06:10:31.964035+00:00",
+      "etag": "73077dfadaf814962860c40b9b997b9b-2",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/fits/f28e3aa001795c1941e88e81fb4a7609592654ef8da82bc892e6541009de8135.x.npy"
+    },
+    {
+      "bytes": 6217664,
+      "deleted_at": "2026-09-14T06:10:31.985282+00:00",
+      "etag": "114a3a0337a95154d29af889affca484",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/fits/f28e3aa001795c1941e88e81fb4a7609592654ef8da82bc892e6541009de8135.y.npy"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:10:31.969132+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/weights/5861f6c8ea7d79333a8780ce2aa8b5c1c5143a87b9d22130785ec854e0748eec_H20.lock"
+    },
+    {
+      "bytes": 6401496,
+      "deleted_at": "2026-09-14T06:10:31.964962+00:00",
+      "etag": "02a3e5ea3f6c2a671784522469f82a26",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/weights/5861f6c8ea7d79333a8780ce2aa8b5c1c5143a87b9d22130785ec854e0748eec_H20.npy"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:10:31.987235+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/weights/f28e3aa001795c1941e88e81fb4a7609592654ef8da82bc892e6541009de8135_H120.lock"
+    },
+    {
+      "bytes": 6217664,
+      "deleted_at": "2026-09-14T06:10:31.966019+00:00",
+      "etag": "900f76b8a3b59e9a3d8e46dc37c08c83",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/weights/f28e3aa001795c1941e88e81fb4a7609592654ef8da82bc892e6541009de8135_H120.npy"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:10:31.968756+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/weights/f28e3aa001795c1941e88e81fb4a7609592654ef8da82bc892e6541009de8135_H20.lock"
+    },
+    {
+      "bytes": 6217664,
+      "deleted_at": "2026-09-14T06:10:31.965889+00:00",
+      "etag": "f75a21017a42b48e6c0b7569e156fa8e",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/weights/f28e3aa001795c1941e88e81fb4a7609592654ef8da82bc892e6541009de8135_H20.npy"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:10:31.966393+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/weights/f28e3aa001795c1941e88e81fb4a7609592654ef8da82bc892e6541009de8135_H40.lock"
+    },
+    {
+      "bytes": 6217664,
+      "deleted_at": "2026-09-14T06:10:31.966873+00:00",
+      "etag": "fa9b8fdc879058b404821aad01a0718b",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/weights/f28e3aa001795c1941e88e81fb4a7609592654ef8da82bc892e6541009de8135_H40.npy"
+    },
+    {
+      "bytes": 0,
+      "deleted_at": "2026-09-14T06:10:31.987090+00:00",
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/weights/f28e3aa001795c1941e88e81fb4a7609592654ef8da82bc892e6541009de8135_H60.lock"
+    },
+    {
+      "bytes": 6217664,
+      "deleted_at": "2026-09-14T06:10:31.948168+00:00",
+      "etag": "544aa6a2210a71298362d6b0659c25e4",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/weights/f28e3aa001795c1941e88e81fb4a7609592654ef8da82bc892e6541009de8135_H60.npy"
+    }
+  ],
+  "deleted_bytes": 1923095940,
+  "deleted_count": 24,
+  "directory_marker_count": 5,
+  "directory_markers": [
+    "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/weights/",
+    "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/fits/",
+    "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/booster_matrices/",
+    "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/",
+    "outputs/sirui/ml-norf-performance-v2/lgb-binary-b9c212c-r1/cache/"
+  ],
+  "group": "A5_ml_cache",
+  "schema_version": "historical_factor_deletion_receipt_v1",
+  "status": "complete"
+}

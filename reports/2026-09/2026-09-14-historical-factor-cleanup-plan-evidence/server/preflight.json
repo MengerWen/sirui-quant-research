@@ -1,0 +1,24 @@
+{
+  "active_candidate_processes": [],
+  "candidate_manifest": "/tmp/historical-factor-cleanup-20260914-gaNZPy/evidence/scoped-candidates.json",
+  "candidate_manifest_sha256": "91840e785f15b58befec8f338d248233cae8c1e11765592aee28ca723dff66c8",
+  "directory_marker_count": 74,
+  "groups": [
+    "A1_scheduler",
+    "A2_archive",
+    "A3_calibration_buckets",
+    "A4_calibration_archives",
+    "A5_ml_cache",
+    "A6_calibration_medians",
+    "B_failure_duplicates",
+    "C_telemetry_conversion",
+    "D_wide_panel_replacement"
+  ],
+  "matched_object_count": 5193,
+  "mismatches": [],
+  "object_bytes": 86464131111,
+  "object_count": 5267,
+  "observed_at": "2026-09-14T06:05:48.284161+00:00",
+  "passed": true,
+  "schema_version": "historical_factor_cleanup_preflight_v1"
+}

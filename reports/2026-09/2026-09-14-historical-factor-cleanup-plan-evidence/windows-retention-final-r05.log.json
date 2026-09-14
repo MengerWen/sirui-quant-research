@@ -1,0 +1,24 @@
+{
+  "started_at": "2026-09-14T06:59:00.201319+00:00",
+  "command": [
+    "C:\\Python313\\python.exe",
+    "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\scripts\\run_windows_pytest.py",
+    "--worker",
+    "-q",
+    "因子/algobench/tests/test_historical_factor_retention.py",
+    "因子/algobench/tests/test_historical_factor_cleanup.py",
+    "因子/algobench/tests/test_intraday_ml_data.py",
+    "因子/algobench/tests/test_build_open5m_count_proxy_bank_result.py",
+    "因子/algobench/tests/test_audit_open5m_l3_real_results.py"
+  ],
+  "cwd": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research",
+  "timeout_seconds": 600.0,
+  "timed_out": false,
+  "creation_flags": [
+    "CREATE_NO_WINDOW",
+    "CREATE_NEW_PROCESS_GROUP"
+  ],
+  "pid": 56380,
+  "exit_code": 0,
+  "wall_seconds": 7.459259299997939
+}

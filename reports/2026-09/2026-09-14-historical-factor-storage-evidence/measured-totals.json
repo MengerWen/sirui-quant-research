@@ -1,0 +1,34 @@
+{
+  "495_wide_panels": {
+    "objects": 354,
+    "bytes": 5221298430
+  },
+  "495_labels": {
+    "objects": 711,
+    "bytes": 48099708
+  },
+  "495_availability": {
+    "objects": 1063,
+    "bytes": 7468937
+  },
+  "legacy_all_day_telemetry": {
+    "objects": 1591,
+    "bytes": 39352873736
+  },
+  "legacy_all_scheduler_jsonl": {
+    "objects": 45,
+    "bytes": 16292654991
+  },
+  "3m_duplicate_original_failure": {
+    "objects": 100,
+    "bytes": 3340144890
+  },
+  "3m5m_original_calibration_buckets": {
+    "objects": 2006,
+    "bytes": 5881956628
+  },
+  "ml_performance_cache": {
+    "objects": 29,
+    "bytes": 1923095940
+  }
+}

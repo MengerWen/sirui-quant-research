@@ -1,0 +1,2137 @@
+{
+  "candidate_manifest_sha256": "91840e785f15b58befec8f338d248233cae8c1e11765592aee28ca723dff66c8",
+  "completed_at": "2026-09-14T06:53:15.529513+00:00",
+  "deleted": [
+    {
+      "bytes": 14663311,
+      "deleted_at": "2026-09-14T06:53:15.518379+00:00",
+      "etag": "d509def1c7c9c3b0f17dc94aae04a73d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-02.parquet"
+    },
+    {
+      "bytes": 14685673,
+      "deleted_at": "2026-09-14T06:53:15.527117+00:00",
+      "etag": "fd1b129d87d987b89fde00f7a99c2a5d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-03.parquet"
+    },
+    {
+      "bytes": 14690966,
+      "deleted_at": "2026-09-14T06:53:15.511617+00:00",
+      "etag": "088e0ca6c66d3080d41ff23d66e0d4ea",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-06.parquet"
+    },
+    {
+      "bytes": 14669092,
+      "deleted_at": "2026-09-14T06:53:15.527372+00:00",
+      "etag": "6c9d3dc869bb5d87954eb9dab0e1f089",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-07.parquet"
+    },
+    {
+      "bytes": 14665791,
+      "deleted_at": "2026-09-14T06:53:15.511833+00:00",
+      "etag": "2672e7fb9e11eb4f8e6aedd0dff74b46",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-08.parquet"
+    },
+    {
+      "bytes": 14657392,
+      "deleted_at": "2026-09-14T06:53:15.511799+00:00",
+      "etag": "6a8e35ec588dd45b539b92074938e355",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-09.parquet"
+    },
+    {
+      "bytes": 14677785,
+      "deleted_at": "2026-09-14T06:53:15.527918+00:00",
+      "etag": "3a800b6422d4948c24430071f54ec664",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-10.parquet"
+    },
+    {
+      "bytes": 14712141,
+      "deleted_at": "2026-09-14T06:53:15.511329+00:00",
+      "etag": "54d9a7507618f44d3c08fa49b71f59a6",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-13.parquet"
+    },
+    {
+      "bytes": 14667052,
+      "deleted_at": "2026-09-14T06:53:15.510901+00:00",
+      "etag": "5e96b068a7aa216b7c4bdef388bf16d7",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-14.parquet"
+    },
+    {
+      "bytes": 14674542,
+      "deleted_at": "2026-09-14T06:53:15.512065+00:00",
+      "etag": "92722453195897fbea89b403b5ce1559",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-15.parquet"
+    },
+    {
+      "bytes": 14672911,
+      "deleted_at": "2026-09-14T06:53:15.511726+00:00",
+      "etag": "9ea2a4e5d5209605b9d8a2efd281e5b6",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-16.parquet"
+    },
+    {
+      "bytes": 14676215,
+      "deleted_at": "2026-09-14T06:53:15.510986+00:00",
+      "etag": "74795d2c9d247b73ae85a4d880a93ef2",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-17.parquet"
+    },
+    {
+      "bytes": 14668903,
+      "deleted_at": "2026-09-14T06:53:15.464796+00:00",
+      "etag": "35886a9b8935f5f2936802d2f0fb6c95",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-20.parquet"
+    },
+    {
+      "bytes": 14646754,
+      "deleted_at": "2026-09-14T06:53:15.464488+00:00",
+      "etag": "e686c9e78ab8aa079ac25a550c5d64e2",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-21.parquet"
+    },
+    {
+      "bytes": 14674852,
+      "deleted_at": "2026-09-14T06:53:15.463409+00:00",
+      "etag": "e9c611e44c438c0cba42df71159c0b17",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-22.parquet"
+    },
+    {
+      "bytes": 14695882,
+      "deleted_at": "2026-09-14T06:53:15.464732+00:00",
+      "etag": "f40787011ec9b479b8f034186942d8fa",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-23.parquet"
+    },
+    {
+      "bytes": 14702845,
+      "deleted_at": "2026-09-14T06:53:15.385046+00:00",
+      "etag": "97aa45ce0361776b2a82d3ffdd296efd",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-24.parquet"
+    },
+    {
+      "bytes": 14685537,
+      "deleted_at": "2026-09-14T06:53:15.359074+00:00",
+      "etag": "cd540362eae4ed9d08a4d16e44dd97ef",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-01-27.parquet"
+    },
+    {
+      "bytes": 14668701,
+      "deleted_at": "2026-09-14T06:53:15.319908+00:00",
+      "etag": "de5ab7acb513d96e2c5d5e66f838f9bb",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-05.parquet"
+    },
+    {
+      "bytes": 14679490,
+      "deleted_at": "2026-09-14T06:53:15.321540+00:00",
+      "etag": "037addbddefaae13b8ce97c7eac83be6",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-06.parquet"
+    },
+    {
+      "bytes": 14655138,
+      "deleted_at": "2026-09-14T06:53:15.292997+00:00",
+      "etag": "81c2f97944ad9fe9acc1ad07f2dfc8f2",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-07.parquet"
+    },
+    {
+      "bytes": 14658253,
+      "deleted_at": "2026-09-14T06:53:15.298446+00:00",
+      "etag": "7ab2330434a75ed7ad753fb09f586dcf",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-10.parquet"
+    },
+    {
+      "bytes": 14661105,
+      "deleted_at": "2026-09-14T06:53:15.357653+00:00",
+      "etag": "28007bb1433609463a40dfcde5875e39",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-11.parquet"
+    },
+    {
+      "bytes": 14667785,
+      "deleted_at": "2026-09-14T06:53:15.358890+00:00",
+      "etag": "ff824106ec00bab9e3aac524f7c7611d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-12.parquet"
+    },
+    {
+      "bytes": 14656832,
+      "deleted_at": "2026-09-14T06:53:15.357402+00:00",
+      "etag": "2d5d2f6f4abb44a40ada0d9dc65fcd1c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-13.parquet"
+    },
+    {
+      "bytes": 14678479,
+      "deleted_at": "2026-09-14T06:53:15.321051+00:00",
+      "etag": "8699589f1636b8d94a6677230e87db6b",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-14.parquet"
+    },
+    {
+      "bytes": 14646067,
+      "deleted_at": "2026-09-14T06:53:15.355622+00:00",
+      "etag": "d957248fe2eabd58a42068e021c466ba",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-17.parquet"
+    },
+    {
+      "bytes": 14658117,
+      "deleted_at": "2026-09-14T06:53:15.319995+00:00",
+      "etag": "491a9d11e7d2902c6861d6d8d3fb0c53",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-18.parquet"
+    },
+    {
+      "bytes": 14676396,
+      "deleted_at": "2026-09-14T06:53:15.296543+00:00",
+      "etag": "40035879ca4ca4fc89ea53211db8963a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-19.parquet"
+    },
+    {
+      "bytes": 14649085,
+      "deleted_at": "2026-09-14T06:53:15.320496+00:00",
+      "etag": "308ba0dbea87c3ea894f12147c377118",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-20.parquet"
+    },
+    {
+      "bytes": 14658666,
+      "deleted_at": "2026-09-14T06:53:15.320710+00:00",
+      "etag": "0f2cb74201894ea51a93f2d6c093a921",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-21.parquet"
+    },
+    {
+      "bytes": 14658565,
+      "deleted_at": "2026-09-14T06:53:15.299684+00:00",
+      "etag": "724c52492a704f1eb715dd80263df3bb",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-24.parquet"
+    },
+    {
+      "bytes": 14672760,
+      "deleted_at": "2026-09-14T06:53:15.237887+00:00",
+      "etag": "2bfca50fc2b295f3a2fc4af069cdbd17",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-25.parquet"
+    },
+    {
+      "bytes": 14661566,
+      "deleted_at": "2026-09-14T06:53:15.247124+00:00",
+      "etag": "7a880b911ce3a0898e81546cbd1ab02a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-26.parquet"
+    },
+    {
+      "bytes": 14653367,
+      "deleted_at": "2026-09-14T06:53:15.112279+00:00",
+      "etag": "22ceebed03d403f73ed61d709754f45e",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-27.parquet"
+    },
+    {
+      "bytes": 14648586,
+      "deleted_at": "2026-09-14T06:53:15.130952+00:00",
+      "etag": "f1a5d712e18e6390b72b394b76c5ed11",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-02-28.parquet"
+    },
+    {
+      "bytes": 14681505,
+      "deleted_at": "2026-09-14T06:53:15.126517+00:00",
+      "etag": "58a0cc8db90cdc96b92c0dd32e88dbbb",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-03.parquet"
+    },
+    {
+      "bytes": 14690761,
+      "deleted_at": "2026-09-14T06:53:15.113234+00:00",
+      "etag": "0d87aeef0d9268dee593625f5c90449d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-04.parquet"
+    },
+    {
+      "bytes": 14656002,
+      "deleted_at": "2026-09-14T06:53:15.128568+00:00",
+      "etag": "e5d84fba7d52b7a8a457830629270b39",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-05.parquet"
+    },
+    {
+      "bytes": 14645068,
+      "deleted_at": "2026-09-14T06:53:15.131655+00:00",
+      "etag": "4fc8f8c00a67f5cdba86bdc94d5799f4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-06.parquet"
+    },
+    {
+      "bytes": 14613253,
+      "deleted_at": "2026-09-14T06:53:15.111101+00:00",
+      "etag": "dc20a868ca80a007ba8f9dc39f85cae6",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-07.parquet"
+    },
+    {
+      "bytes": 14647846,
+      "deleted_at": "2026-09-14T06:53:15.114913+00:00",
+      "etag": "d1bd7a1c3fc1b2ccdf5a1cbf0c09d6b4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-10.parquet"
+    },
+    {
+      "bytes": 14687403,
+      "deleted_at": "2026-09-14T06:53:15.116070+00:00",
+      "etag": "c5bb65c22f3c55c96a0cf7a77c849d33",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-11.parquet"
+    },
+    {
+      "bytes": 14627418,
+      "deleted_at": "2026-09-14T06:53:15.093086+00:00",
+      "etag": "f97aa43c9675576d8346fa6cda28de83",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-12.parquet"
+    },
+    {
+      "bytes": 14645583,
+      "deleted_at": "2026-09-14T06:53:15.114846+00:00",
+      "etag": "115170bdc50abb00ccb8626019c5fac6",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-13.parquet"
+    },
+    {
+      "bytes": 14666687,
+      "deleted_at": "2026-09-14T06:53:15.034143+00:00",
+      "etag": "4fbba62b9421aa20979764bbf39c680d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-14.parquet"
+    },
+    {
+      "bytes": 14641998,
+      "deleted_at": "2026-09-14T06:53:15.064507+00:00",
+      "etag": "eb05cb62dcdcd809c4798edff6b7043b",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-17.parquet"
+    },
+    {
+      "bytes": 14670923,
+      "deleted_at": "2026-09-14T06:53:15.035889+00:00",
+      "etag": "03055f807a094aeea42efe60724afd8d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-18.parquet"
+    },
+    {
+      "bytes": 14666656,
+      "deleted_at": "2026-09-14T06:53:14.996362+00:00",
+      "etag": "f3f8d37cd8405245fccf067ed08d7a1b",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-19.parquet"
+    },
+    {
+      "bytes": 14646403,
+      "deleted_at": "2026-09-14T06:53:14.966138+00:00",
+      "etag": "6d1be5127edfc0ad3138ab13b7dac14a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-20.parquet"
+    },
+    {
+      "bytes": 14690337,
+      "deleted_at": "2026-09-14T06:53:14.966406+00:00",
+      "etag": "3e74fcbc4b84ab0db153e10a6f1675e6",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-21.parquet"
+    },
+    {
+      "bytes": 14711457,
+      "deleted_at": "2026-09-14T06:53:15.019820+00:00",
+      "etag": "647c36cf0080c92fbdaf293ea42eec9d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-24.parquet"
+    },
+    {
+      "bytes": 14719131,
+      "deleted_at": "2026-09-14T06:53:14.996734+00:00",
+      "etag": "72915480dc10804883a3350d32be0684",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-25.parquet"
+    },
+    {
+      "bytes": 14694867,
+      "deleted_at": "2026-09-14T06:53:14.964554+00:00",
+      "etag": "095f8ab26e0deab46de4997a787878e8",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-26.parquet"
+    },
+    {
+      "bytes": 14719967,
+      "deleted_at": "2026-09-14T06:53:14.942466+00:00",
+      "etag": "ec6af8067e6c2beeb9759e94f4edbe2c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-27.parquet"
+    },
+    {
+      "bytes": 14707224,
+      "deleted_at": "2026-09-14T06:53:14.965556+00:00",
+      "etag": "81c38888ef1e72e409d05f6e48401171",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-28.parquet"
+    },
+    {
+      "bytes": 14733532,
+      "deleted_at": "2026-09-14T06:53:14.966811+00:00",
+      "etag": "410adbcfde069d3ae83bbe485d4312ec",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-03-31.parquet"
+    },
+    {
+      "bytes": 14718295,
+      "deleted_at": "2026-09-14T06:53:14.944242+00:00",
+      "etag": "aa1772a41ddcbdb1f2cdf0d7b6f48bfd",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-01.parquet"
+    },
+    {
+      "bytes": 14726950,
+      "deleted_at": "2026-09-14T06:53:14.964390+00:00",
+      "etag": "e9d8d4f3bfeb338e28a17a4c299e293c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-02.parquet"
+    },
+    {
+      "bytes": 14767040,
+      "deleted_at": "2026-09-14T06:53:14.942351+00:00",
+      "etag": "dde7974be7cfdfdb078cf12f56d36807",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-03.parquet"
+    },
+    {
+      "bytes": 14598789,
+      "deleted_at": "2026-09-14T06:53:14.943171+00:00",
+      "etag": "c1cfeeb0edc99896fda3fc511519c9fa",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-07.parquet"
+    },
+    {
+      "bytes": 14634874,
+      "deleted_at": "2026-09-14T06:53:14.941240+00:00",
+      "etag": "a56366f9c5b2720da9ef2894602b6df6",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-08.parquet"
+    },
+    {
+      "bytes": 14673941,
+      "deleted_at": "2026-09-14T06:53:14.944113+00:00",
+      "etag": "d012ffd6e818b9d4c0be2008a5955db3",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-09.parquet"
+    },
+    {
+      "bytes": 14699472,
+      "deleted_at": "2026-09-14T06:53:14.880739+00:00",
+      "etag": "547b7971c3fe97f45997532b4a73deb4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-10.parquet"
+    },
+    {
+      "bytes": 14745256,
+      "deleted_at": "2026-09-14T06:53:14.859282+00:00",
+      "etag": "429d6ffe5ee8633e816aff1893754287",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-11.parquet"
+    },
+    {
+      "bytes": 14704864,
+      "deleted_at": "2026-09-14T06:53:14.860010+00:00",
+      "etag": "9d072283db4a5ea8afeeb077e4c2aeb5",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-14.parquet"
+    },
+    {
+      "bytes": 14708238,
+      "deleted_at": "2026-09-14T06:53:14.828730+00:00",
+      "etag": "e6ff8a09dd15c52ed1c98754ef679787",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-15.parquet"
+    },
+    {
+      "bytes": 14723492,
+      "deleted_at": "2026-09-14T06:53:14.840002+00:00",
+      "etag": "a6171c15562ea88527ad755e5f8b187a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-16.parquet"
+    },
+    {
+      "bytes": 14749393,
+      "deleted_at": "2026-09-14T06:53:14.858113+00:00",
+      "etag": "916ca59a1077f9d1ad28f41c23754ee0",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-17.parquet"
+    },
+    {
+      "bytes": 14741374,
+      "deleted_at": "2026-09-14T06:53:14.834626+00:00",
+      "etag": "5dd541204ad284bbf97fccfe2c1b640e",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-18.parquet"
+    },
+    {
+      "bytes": 14749474,
+      "deleted_at": "2026-09-14T06:53:14.806092+00:00",
+      "etag": "6a2941c6222ca6d15cfef0e7388fbff0",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-21.parquet"
+    },
+    {
+      "bytes": 14697969,
+      "deleted_at": "2026-09-14T06:53:14.858227+00:00",
+      "etag": "da5d727026d625ef0aeedb7029b54035",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-22.parquet"
+    },
+    {
+      "bytes": 14679459,
+      "deleted_at": "2026-09-14T06:53:14.858612+00:00",
+      "etag": "0818ce1ffee82f70a2d10a52e7ae9a7c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-23.parquet"
+    },
+    {
+      "bytes": 14702920,
+      "deleted_at": "2026-09-14T06:53:14.826989+00:00",
+      "etag": "27965183b6a1f47c63928c494c7b2807",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-24.parquet"
+    },
+    {
+      "bytes": 14724589,
+      "deleted_at": "2026-09-14T06:53:14.808626+00:00",
+      "etag": "ae336e08b9081db189b8494d2ea35fe7",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-25.parquet"
+    },
+    {
+      "bytes": 14717495,
+      "deleted_at": "2026-09-14T06:53:14.780340+00:00",
+      "etag": "bf13c474bc3de34a590626a7360bfdcc",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-28.parquet"
+    },
+    {
+      "bytes": 14652116,
+      "deleted_at": "2026-09-14T06:53:14.778122+00:00",
+      "etag": "11ac59674b0f50702a984c662b1131fd",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-29.parquet"
+    },
+    {
+      "bytes": 14681364,
+      "deleted_at": "2026-09-14T06:53:14.777740+00:00",
+      "etag": "fbb40b48aa831207ec903dc95300b623",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-04-30.parquet"
+    },
+    {
+      "bytes": 14677827,
+      "deleted_at": "2026-09-14T06:53:14.706844+00:00",
+      "etag": "b971ea7b4a441e46e4ed7bf567e79e2b",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-06.parquet"
+    },
+    {
+      "bytes": 14664122,
+      "deleted_at": "2026-09-14T06:53:14.758587+00:00",
+      "etag": "1d83ff3f748860cbe6891f1d07f6fdf4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-07.parquet"
+    },
+    {
+      "bytes": 14700597,
+      "deleted_at": "2026-09-14T06:53:14.706182+00:00",
+      "etag": "8830a67561ce87fb0c74f264727a8cb6",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-08.parquet"
+    },
+    {
+      "bytes": 14710788,
+      "deleted_at": "2026-09-14T06:53:14.703677+00:00",
+      "etag": "8be8019a3849aee7c91b32c38598d5f6",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-09.parquet"
+    },
+    {
+      "bytes": 14725457,
+      "deleted_at": "2026-09-14T06:53:14.694972+00:00",
+      "etag": "b59f379173eecc0e1396eb2c8b57324a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-12.parquet"
+    },
+    {
+      "bytes": 14706771,
+      "deleted_at": "2026-09-14T06:53:14.703992+00:00",
+      "etag": "c54bde0d3b68f0728e494fa9f67109b7",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-13.parquet"
+    },
+    {
+      "bytes": 14727890,
+      "deleted_at": "2026-09-14T06:53:14.758080+00:00",
+      "etag": "799581fcdf1bb0834906c9fb9c321bb4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-14.parquet"
+    },
+    {
+      "bytes": 14706014,
+      "deleted_at": "2026-09-14T06:53:14.596032+00:00",
+      "etag": "4d29ba08373e2193f4b137f7756725d5",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-15.parquet"
+    },
+    {
+      "bytes": 14744129,
+      "deleted_at": "2026-09-14T06:53:14.606954+00:00",
+      "etag": "fa0d50ab3ff56c50919fc80522e6a14c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-16.parquet"
+    },
+    {
+      "bytes": 14725285,
+      "deleted_at": "2026-09-14T06:53:14.598642+00:00",
+      "etag": "6f562586edfb2ca900cd28773863e027",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-19.parquet"
+    },
+    {
+      "bytes": 14702884,
+      "deleted_at": "2026-09-14T06:53:14.757236+00:00",
+      "etag": "a252998e47b99440f8d87850cca948ec",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-20.parquet"
+    },
+    {
+      "bytes": 14705907,
+      "deleted_at": "2026-09-14T06:53:14.705043+00:00",
+      "etag": "58342592dd9544d8065952757d75c5d2",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-21.parquet"
+    },
+    {
+      "bytes": 14712776,
+      "deleted_at": "2026-09-14T06:53:14.703835+00:00",
+      "etag": "e9bce8e648714c06f7bfdf7975a9c890",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-22.parquet"
+    },
+    {
+      "bytes": 14734605,
+      "deleted_at": "2026-09-14T06:53:14.665691+00:00",
+      "etag": "a264928322d2640bf35cc27d7f28e031",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-23.parquet"
+    },
+    {
+      "bytes": 14727279,
+      "deleted_at": "2026-09-14T06:53:14.777580+00:00",
+      "etag": "9901c5ba5d65caa1dd23d3f891c1593a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-26.parquet"
+    },
+    {
+      "bytes": 14688227,
+      "deleted_at": "2026-09-14T06:53:14.700689+00:00",
+      "etag": "135fbec306ede45eaaa77bdbaef17ea0",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-27.parquet"
+    },
+    {
+      "bytes": 14685614,
+      "deleted_at": "2026-09-14T06:53:14.704102+00:00",
+      "etag": "ad909c6be0e96ff956d5a6a94bf001b2",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-28.parquet"
+    },
+    {
+      "bytes": 14702121,
+      "deleted_at": "2026-09-14T06:53:14.591786+00:00",
+      "etag": "73afb4cf702edf3854b0c55c29f15dbf",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-29.parquet"
+    },
+    {
+      "bytes": 14688264,
+      "deleted_at": "2026-09-14T06:53:14.702247+00:00",
+      "etag": "c08d94f58eb44954973683315b91dad9",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-05-30.parquet"
+    },
+    {
+      "bytes": 14698767,
+      "deleted_at": "2026-09-14T06:53:14.599678+00:00",
+      "etag": "1b4074ad5d8339683de4681ddc6badf3",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-03.parquet"
+    },
+    {
+      "bytes": 14687425,
+      "deleted_at": "2026-09-14T06:53:14.507928+00:00",
+      "etag": "4c39c656bc4d92f0997878ed59c9ab72",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-04.parquet"
+    },
+    {
+      "bytes": 14706757,
+      "deleted_at": "2026-09-14T06:53:14.442293+00:00",
+      "etag": "531174dc1ac3f25ac994c14c94c8423e",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-05.parquet"
+    },
+    {
+      "bytes": 14687061,
+      "deleted_at": "2026-09-14T06:53:14.476602+00:00",
+      "etag": "6a6a09e5de0a5a1481c425411d259627",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-06.parquet"
+    },
+    {
+      "bytes": 14700127,
+      "deleted_at": "2026-09-14T06:53:14.475310+00:00",
+      "etag": "e61c00f3eccc1933760d6ca82898a608",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-09.parquet"
+    },
+    {
+      "bytes": 14691710,
+      "deleted_at": "2026-09-14T06:53:14.424596+00:00",
+      "etag": "203ddd5e19e6cc04449fb80aac37267e",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-10.parquet"
+    },
+    {
+      "bytes": 14715046,
+      "deleted_at": "2026-09-14T06:53:14.426059+00:00",
+      "etag": "378de917323dd6219f806f806105bf62",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-11.parquet"
+    },
+    {
+      "bytes": 14726920,
+      "deleted_at": "2026-09-14T06:53:14.422813+00:00",
+      "etag": "04726bf12d1e006acd23da04d918ea82",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-12.parquet"
+    },
+    {
+      "bytes": 14712518,
+      "deleted_at": "2026-09-14T06:53:14.379703+00:00",
+      "etag": "882963825c95599d1615c41f342f9014",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-13.parquet"
+    },
+    {
+      "bytes": 14740524,
+      "deleted_at": "2026-09-14T06:53:14.382847+00:00",
+      "etag": "bc47a83b97c625124a2340f36215eac3",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-16.parquet"
+    },
+    {
+      "bytes": 14726986,
+      "deleted_at": "2026-09-14T06:53:14.282432+00:00",
+      "etag": "91123bdb126d7261908e0c8071b66e07",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-17.parquet"
+    },
+    {
+      "bytes": 14730154,
+      "deleted_at": "2026-09-14T06:53:14.382913+00:00",
+      "etag": "35ec42fd6966a2116e0389c7596c1c51",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-18.parquet"
+    },
+    {
+      "bytes": 14705236,
+      "deleted_at": "2026-09-14T06:53:14.381271+00:00",
+      "etag": "4c3b7298186124a94a3e40cc8ac2da1b",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-19.parquet"
+    },
+    {
+      "bytes": 14754709,
+      "deleted_at": "2026-09-14T06:53:14.381439+00:00",
+      "etag": "583a802689cecb1fe9fa5ec0f46ab018",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-20.parquet"
+    },
+    {
+      "bytes": 14767089,
+      "deleted_at": "2026-09-14T06:53:14.131122+00:00",
+      "etag": "c50e8735e55619c91947e288a7ef8eb4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-23.parquet"
+    },
+    {
+      "bytes": 14701438,
+      "deleted_at": "2026-09-14T06:53:14.379408+00:00",
+      "etag": "15878e505540968ef497bfde5c1bfe3c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-24.parquet"
+    },
+    {
+      "bytes": 14714900,
+      "deleted_at": "2026-09-14T06:53:14.424752+00:00",
+      "etag": "1f04f68467b87c732f32313c8d70d060",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-25.parquet"
+    },
+    {
+      "bytes": 14692047,
+      "deleted_at": "2026-09-14T06:53:14.130772+00:00",
+      "etag": "1f7a42d0f66112273c2d03aaea1deb9a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-26.parquet"
+    },
+    {
+      "bytes": 14709333,
+      "deleted_at": "2026-09-14T06:53:14.340233+00:00",
+      "etag": "751b1344472186b4361631e2753374bf",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-27.parquet"
+    },
+    {
+      "bytes": 14721323,
+      "deleted_at": "2026-09-14T06:53:14.339080+00:00",
+      "etag": "623f8d4c82262f235d6cfe77670850ef",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-06-30.parquet"
+    },
+    {
+      "bytes": 14703226,
+      "deleted_at": "2026-09-14T06:53:14.426207+00:00",
+      "etag": "3457c9bd3d82751c397dc528cef993d6",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-01.parquet"
+    },
+    {
+      "bytes": 14715759,
+      "deleted_at": "2026-09-14T06:53:14.338592+00:00",
+      "etag": "611a7716b0d6f637bd4df9bda721e814",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-02.parquet"
+    },
+    {
+      "bytes": 14726351,
+      "deleted_at": "2026-09-14T06:53:14.130478+00:00",
+      "etag": "f3494b451c835a04ded4adafeb6e3d3a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-03.parquet"
+    },
+    {
+      "bytes": 14703794,
+      "deleted_at": "2026-09-14T06:53:14.381583+00:00",
+      "etag": "846d54e46369782360ee2fe7444d8241",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-04.parquet"
+    },
+    {
+      "bytes": 14725864,
+      "deleted_at": "2026-09-14T06:53:14.382988+00:00",
+      "etag": "8e4773c08385a95b95daa78165cf3ed8",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-07.parquet"
+    },
+    {
+      "bytes": 14704992,
+      "deleted_at": "2026-09-14T06:53:14.275108+00:00",
+      "etag": "5bb258b6ff81d17891da28a53a528931",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-08.parquet"
+    },
+    {
+      "bytes": 14677706,
+      "deleted_at": "2026-09-14T06:53:14.274511+00:00",
+      "etag": "bae53bde2ac8ad2a25f180f81ccef6c1",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-09.parquet"
+    },
+    {
+      "bytes": 14704028,
+      "deleted_at": "2026-09-14T06:53:13.901221+00:00",
+      "etag": "85a7035a84f9e1574122835d0b65505e",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-10.parquet"
+    },
+    {
+      "bytes": 14717431,
+      "deleted_at": "2026-09-14T06:53:13.901078+00:00",
+      "etag": "502dd20b7ce21200b9e035d45e7321b4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-11.parquet"
+    },
+    {
+      "bytes": 14722593,
+      "deleted_at": "2026-09-14T06:53:13.882623+00:00",
+      "etag": "877118911836bce3d9defac58e4383c7",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-14.parquet"
+    },
+    {
+      "bytes": 14723181,
+      "deleted_at": "2026-09-14T06:53:13.894833+00:00",
+      "etag": "b4dd332844851e65353601e9f50f60f0",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-15.parquet"
+    },
+    {
+      "bytes": 14730847,
+      "deleted_at": "2026-09-14T06:53:13.880566+00:00",
+      "etag": "e9e58c8f1a35d9c8f458c86c4f8aef76",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-16.parquet"
+    },
+    {
+      "bytes": 14726537,
+      "deleted_at": "2026-09-14T06:53:13.880901+00:00",
+      "etag": "627f070be24e7a9b2cc1e3aeeaca2c55",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-17.parquet"
+    },
+    {
+      "bytes": 14696468,
+      "deleted_at": "2026-09-14T06:53:13.902111+00:00",
+      "etag": "eb0ce8a96868ea7280aa7d8d52453772",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-18.parquet"
+    },
+    {
+      "bytes": 14700209,
+      "deleted_at": "2026-09-14T06:53:13.902017+00:00",
+      "etag": "b754b7d9bd25291533b908b9a7df50f2",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-21.parquet"
+    },
+    {
+      "bytes": 14660532,
+      "deleted_at": "2026-09-14T06:53:13.880086+00:00",
+      "etag": "94e4f9ace5488ea071d2c4c04266a53b",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-22.parquet"
+    },
+    {
+      "bytes": 14702499,
+      "deleted_at": "2026-09-14T06:53:13.902519+00:00",
+      "etag": "e111df34df659887bae0872863b580c4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-23.parquet"
+    },
+    {
+      "bytes": 14711575,
+      "deleted_at": "2026-09-14T06:53:13.880699+00:00",
+      "etag": "af377cd95760ecc294b14dfdcb78991a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-24.parquet"
+    },
+    {
+      "bytes": 14716253,
+      "deleted_at": "2026-09-14T06:53:13.853764+00:00",
+      "etag": "9ad09735b1f9368251529d41d7debe88",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-25.parquet"
+    },
+    {
+      "bytes": 14719514,
+      "deleted_at": "2026-09-14T06:53:13.880801+00:00",
+      "etag": "bff6a31e39b122b353a87b9464dcd159",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-28.parquet"
+    },
+    {
+      "bytes": 14717011,
+      "deleted_at": "2026-09-14T06:53:13.880225+00:00",
+      "etag": "e79a777c22af4ed7b8eec5dc3b21494a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-29.parquet"
+    },
+    {
+      "bytes": 14725010,
+      "deleted_at": "2026-09-14T06:53:13.853569+00:00",
+      "etag": "a5c7a0046430f0bfc911aac5989424d1",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-30.parquet"
+    },
+    {
+      "bytes": 14721079,
+      "deleted_at": "2026-09-14T06:53:13.827696+00:00",
+      "etag": "788028ac94fe88a3f647497100499f6c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-07-31.parquet"
+    },
+    {
+      "bytes": 14736479,
+      "deleted_at": "2026-09-14T06:53:13.800622+00:00",
+      "etag": "69159a9bf377acbbef5fc3d125c4df1d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-01.parquet"
+    },
+    {
+      "bytes": 14736286,
+      "deleted_at": "2026-09-14T06:53:13.801829+00:00",
+      "etag": "44fabd8cb6652058371f874c40e1fe51",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-04.parquet"
+    },
+    {
+      "bytes": 14715585,
+      "deleted_at": "2026-09-14T06:53:13.778779+00:00",
+      "etag": "3a9009afbd283281744e76d5fc4e8c92",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-05.parquet"
+    },
+    {
+      "bytes": 14728734,
+      "deleted_at": "2026-09-14T06:53:13.751774+00:00",
+      "etag": "204815b11c6a5fbf163fcea4167771f2",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-06.parquet"
+    },
+    {
+      "bytes": 14708872,
+      "deleted_at": "2026-09-14T06:53:13.775997+00:00",
+      "etag": "56c90b8362c704e51311a76d39cfdc64",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-07.parquet"
+    },
+    {
+      "bytes": 14711562,
+      "deleted_at": "2026-09-14T06:53:13.752683+00:00",
+      "etag": "5472643ac4f5c94b6970a211cd8a594b",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-08.parquet"
+    },
+    {
+      "bytes": 14748929,
+      "deleted_at": "2026-09-14T06:53:13.743590+00:00",
+      "etag": "83817c5489a213d01978b15a9d48dade",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-11.parquet"
+    },
+    {
+      "bytes": 14730260,
+      "deleted_at": "2026-09-14T06:53:13.761256+00:00",
+      "etag": "d2161571f518b5014882c4c2a856380c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-12.parquet"
+    },
+    {
+      "bytes": 14738895,
+      "deleted_at": "2026-09-14T06:53:13.731538+00:00",
+      "etag": "8f96fd79900f3dc1c3cd8d0442c27f9b",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-13.parquet"
+    },
+    {
+      "bytes": 14718461,
+      "deleted_at": "2026-09-14T06:53:13.671800+00:00",
+      "etag": "7e9e56fb095e9ee6818add13f66ec4ea",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-14.parquet"
+    },
+    {
+      "bytes": 14750447,
+      "deleted_at": "2026-09-14T06:53:13.660309+00:00",
+      "etag": "67412631ea36ba0d288968282ea896e8",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-15.parquet"
+    },
+    {
+      "bytes": 14740197,
+      "deleted_at": "2026-09-14T06:53:13.742121+00:00",
+      "etag": "fc385b92cdf30d7fc3d2e49fcc66dc8b",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-18.parquet"
+    },
+    {
+      "bytes": 14721677,
+      "deleted_at": "2026-09-14T06:53:13.673992+00:00",
+      "etag": "2da1193ca2b64ae0732abdb29c68d9fc",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-19.parquet"
+    },
+    {
+      "bytes": 14725170,
+      "deleted_at": "2026-09-14T06:53:13.732459+00:00",
+      "etag": "1a7b3392e5d13c37608f1d9c7ca8643d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-20.parquet"
+    },
+    {
+      "bytes": 14724618,
+      "deleted_at": "2026-09-14T06:53:13.683411+00:00",
+      "etag": "36549aa47efc23af26d297c36dc4143f",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-21.parquet"
+    },
+    {
+      "bytes": 14748249,
+      "deleted_at": "2026-09-14T06:53:13.763702+00:00",
+      "etag": "0e6c8fa2e2e044da999d0e64681f78c2",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-22.parquet"
+    },
+    {
+      "bytes": 14737283,
+      "deleted_at": "2026-09-14T06:53:13.738347+00:00",
+      "etag": "82a6383a487c0cea21813f26097bf4c6",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-25.parquet"
+    },
+    {
+      "bytes": 14759069,
+      "deleted_at": "2026-09-14T06:53:13.762003+00:00",
+      "etag": "80f9e9e8c8a47bbaa4506ad9ffa953cf",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-26.parquet"
+    },
+    {
+      "bytes": 14776626,
+      "deleted_at": "2026-09-14T06:53:13.744667+00:00",
+      "etag": "33051b25e7e61d6b5cd347f4280d11b9",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-27.parquet"
+    },
+    {
+      "bytes": 14773641,
+      "deleted_at": "2026-09-14T06:53:13.663998+00:00",
+      "etag": "879447ecb97bf9f40ea75071cba1371c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-28.parquet"
+    },
+    {
+      "bytes": 14772008,
+      "deleted_at": "2026-09-14T06:53:13.762215+00:00",
+      "etag": "98df3d46a0cc179a0d5b6e0cb5a2fc3a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-08-29.parquet"
+    },
+    {
+      "bytes": 14767993,
+      "deleted_at": "2026-09-14T06:53:13.682189+00:00",
+      "etag": "33fb45aa4d01f84e5d2102352bef2216",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-01.parquet"
+    },
+    {
+      "bytes": 14739928,
+      "deleted_at": "2026-09-14T06:53:13.507515+00:00",
+      "etag": "d5183147128168268f51bb81617c1c90",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-02.parquet"
+    },
+    {
+      "bytes": 14773012,
+      "deleted_at": "2026-09-14T06:53:13.506287+00:00",
+      "etag": "574ab3d675ebf75c6a5ca143184b4ce7",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-03.parquet"
+    },
+    {
+      "bytes": 14764476,
+      "deleted_at": "2026-09-14T06:53:13.545719+00:00",
+      "etag": "072271e7fc0f5021488b1ca859ed98d0",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-04.parquet"
+    },
+    {
+      "bytes": 14761472,
+      "deleted_at": "2026-09-14T06:53:13.471331+00:00",
+      "etag": "9dfdb5414285d78cbb4a0eb42c05353d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-05.parquet"
+    },
+    {
+      "bytes": 14748252,
+      "deleted_at": "2026-09-14T06:53:13.472912+00:00",
+      "etag": "c39722b89b01664af17e4197b347f94a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-08.parquet"
+    },
+    {
+      "bytes": 14745731,
+      "deleted_at": "2026-09-14T06:53:13.474293+00:00",
+      "etag": "3de8db8013bf9ae6aeeb4b7f71ae10b8",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-09.parquet"
+    },
+    {
+      "bytes": 14763797,
+      "deleted_at": "2026-09-14T06:53:13.544924+00:00",
+      "etag": "ffe210b034d1d49a016f7c9a24a6f3ea",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-10.parquet"
+    },
+    {
+      "bytes": 14754903,
+      "deleted_at": "2026-09-14T06:53:13.506517+00:00",
+      "etag": "93a30b7f43166b29b427da1749b74cac",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-11.parquet"
+    },
+    {
+      "bytes": 14739626,
+      "deleted_at": "2026-09-14T06:53:13.501658+00:00",
+      "etag": "bdecabe7a2a7938ec329007e77a0ae67",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-12.parquet"
+    },
+    {
+      "bytes": 14755868,
+      "deleted_at": "2026-09-14T06:53:13.501538+00:00",
+      "etag": "303e23adca18337ec29c67063369c0f6",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-15.parquet"
+    },
+    {
+      "bytes": 14711748,
+      "deleted_at": "2026-09-14T06:53:13.420903+00:00",
+      "etag": "276548f6b81f0968b0ef821b07f90839",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-16.parquet"
+    },
+    {
+      "bytes": 14735542,
+      "deleted_at": "2026-09-14T06:53:13.427977+00:00",
+      "etag": "b68030c0a76c68f85c0e0b6314315cf2",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-17.parquet"
+    },
+    {
+      "bytes": 14720260,
+      "deleted_at": "2026-09-14T06:53:13.384181+00:00",
+      "etag": "9962733677901a0beb1977e0f83ed0b5",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-18.parquet"
+    },
+    {
+      "bytes": 14749868,
+      "deleted_at": "2026-09-14T06:53:13.408900+00:00",
+      "etag": "8fd4698c016c53f3be51bc0f96c9aa2c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-19.parquet"
+    },
+    {
+      "bytes": 14753079,
+      "deleted_at": "2026-09-14T06:53:13.383834+00:00",
+      "etag": "8dbd84bbe1b8c40a4c665cb8e26f797c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-22.parquet"
+    },
+    {
+      "bytes": 14735306,
+      "deleted_at": "2026-09-14T06:53:13.382324+00:00",
+      "etag": "93e7f8efb29eaa7e3b51b6cb674ecc28",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-23.parquet"
+    },
+    {
+      "bytes": 14772217,
+      "deleted_at": "2026-09-14T06:53:13.404611+00:00",
+      "etag": "808035c84a97554e49ddedf5eeff5e4f",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-24.parquet"
+    },
+    {
+      "bytes": 14741120,
+      "deleted_at": "2026-09-14T06:53:13.379687+00:00",
+      "etag": "fc636ce67ddb2ef818f01f23ab5d83ea",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-25.parquet"
+    },
+    {
+      "bytes": 14762361,
+      "deleted_at": "2026-09-14T06:53:13.380000+00:00",
+      "etag": "d2dcd448ca766a1be603a7813ea20a8b",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-26.parquet"
+    },
+    {
+      "bytes": 14780967,
+      "deleted_at": "2026-09-14T06:53:13.367461+00:00",
+      "etag": "8b7352892f5c7c4f0b596c1b86da0d19",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-29.parquet"
+    },
+    {
+      "bytes": 14743878,
+      "deleted_at": "2026-09-14T06:53:13.386740+00:00",
+      "etag": "d171030eee13d82b7594e343677864a4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-09-30.parquet"
+    },
+    {
+      "bytes": 14728355,
+      "deleted_at": "2026-09-14T06:53:13.386143+00:00",
+      "etag": "abd57c0b48672102657c44e3daa44253",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-09.parquet"
+    },
+    {
+      "bytes": 14750763,
+      "deleted_at": "2026-09-14T06:53:13.386072+00:00",
+      "etag": "6c2c8a63ffa5c5b2248059c6b65bda96",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-10.parquet"
+    },
+    {
+      "bytes": 14761010,
+      "deleted_at": "2026-09-14T06:53:13.344413+00:00",
+      "etag": "652cdb6609b86e4dc03a7fc3a87d58e7",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-13.parquet"
+    },
+    {
+      "bytes": 14756461,
+      "deleted_at": "2026-09-14T06:53:13.329088+00:00",
+      "etag": "2c45dd08d33fc8708d139da9b9c3f10a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-14.parquet"
+    },
+    {
+      "bytes": 14756262,
+      "deleted_at": "2026-09-14T06:53:13.347714+00:00",
+      "etag": "4b19f7b4e70809d9660d6106ec359c8d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-15.parquet"
+    },
+    {
+      "bytes": 14750934,
+      "deleted_at": "2026-09-14T06:53:13.286353+00:00",
+      "etag": "2c12b4383087e73e730d11a244280bb4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-16.parquet"
+    },
+    {
+      "bytes": 14765429,
+      "deleted_at": "2026-09-14T06:53:13.267848+00:00",
+      "etag": "9b8546b5b94b30f53c81319f337fe5fa",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-17.parquet"
+    },
+    {
+      "bytes": 14783255,
+      "deleted_at": "2026-09-14T06:53:13.269424+00:00",
+      "etag": "95c5c29cfe45059292bb4553810abe0c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-20.parquet"
+    },
+    {
+      "bytes": 14763137,
+      "deleted_at": "2026-09-14T06:53:13.193188+00:00",
+      "etag": "658017bb1e572dd6e82ae1c83b508c25",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-21.parquet"
+    },
+    {
+      "bytes": 14786783,
+      "deleted_at": "2026-09-14T06:53:13.244444+00:00",
+      "etag": "bb4515c33f91fec5150370d8428b7475",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-22.parquet"
+    },
+    {
+      "bytes": 14791534,
+      "deleted_at": "2026-09-14T06:53:13.236322+00:00",
+      "etag": "788efabd1bafb1443925e2f216e8b991",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-23.parquet"
+    },
+    {
+      "bytes": 14772532,
+      "deleted_at": "2026-09-14T06:53:13.235958+00:00",
+      "etag": "452c6a0192ea5c6b17d0bcf5560afcf4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-24.parquet"
+    },
+    {
+      "bytes": 14755806,
+      "deleted_at": "2026-09-14T06:53:13.192671+00:00",
+      "etag": "33dc1f6563b9489ccc39a44a6757f9be",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-27.parquet"
+    },
+    {
+      "bytes": 14766455,
+      "deleted_at": "2026-09-14T06:53:13.261669+00:00",
+      "etag": "836ac277eaf376566495b0e677d6b942",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-28.parquet"
+    },
+    {
+      "bytes": 14753517,
+      "deleted_at": "2026-09-14T06:53:13.236881+00:00",
+      "etag": "a463f07dec3b3ea51e023e53d4be0405",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-29.parquet"
+    },
+    {
+      "bytes": 14764392,
+      "deleted_at": "2026-09-14T06:53:13.236142+00:00",
+      "etag": "a01ac5e82042f27bbd847ad99acee228",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-30.parquet"
+    },
+    {
+      "bytes": 14763672,
+      "deleted_at": "2026-09-14T06:53:13.147422+00:00",
+      "etag": "e2e49dc2262e9c2db701bb683361a83c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-10-31.parquet"
+    },
+    {
+      "bytes": 14779104,
+      "deleted_at": "2026-09-14T06:53:13.190458+00:00",
+      "etag": "164f88fb6dbdff4de31fe0b0f638fccf",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-03.parquet"
+    },
+    {
+      "bytes": 14775744,
+      "deleted_at": "2026-09-14T06:53:13.221395+00:00",
+      "etag": "5f20ad5385b051052a03411dbce0050d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-04.parquet"
+    },
+    {
+      "bytes": 14813147,
+      "deleted_at": "2026-09-14T06:53:13.082592+00:00",
+      "etag": "07dc40774af46a576ddfd2cb08714cec",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-05.parquet"
+    },
+    {
+      "bytes": 14777678,
+      "deleted_at": "2026-09-14T06:53:13.081469+00:00",
+      "etag": "e8449dd4bed434eec75b4874b7ec8c02",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-06.parquet"
+    },
+    {
+      "bytes": 14785042,
+      "deleted_at": "2026-09-14T06:53:13.222450+00:00",
+      "etag": "ea30abb94b104b8bb1b879632ebd4eb1",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-07.parquet"
+    },
+    {
+      "bytes": 14768510,
+      "deleted_at": "2026-09-14T06:53:13.085538+00:00",
+      "etag": "4e89611cb31fc49f2cbbe6bdd3ab0fd5",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-10.parquet"
+    },
+    {
+      "bytes": 14747813,
+      "deleted_at": "2026-09-14T06:53:13.221012+00:00",
+      "etag": "3fda79467d7120ffaeafde42999065f5",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-11.parquet"
+    },
+    {
+      "bytes": 14777649,
+      "deleted_at": "2026-09-14T06:53:13.081944+00:00",
+      "etag": "4ebe3f68ed8812f44fcf7e43af0900c1",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-12.parquet"
+    },
+    {
+      "bytes": 14789796,
+      "deleted_at": "2026-09-14T06:53:13.082836+00:00",
+      "etag": "c550584423591875e8469927bad54aa9",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-13.parquet"
+    },
+    {
+      "bytes": 14781842,
+      "deleted_at": "2026-09-14T06:53:13.221169+00:00",
+      "etag": "3dc041e9002c370e05afaaebd45ef55d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-14.parquet"
+    },
+    {
+      "bytes": 14782705,
+      "deleted_at": "2026-09-14T06:53:12.943524+00:00",
+      "etag": "7c4f466b819c7e63f060ce84e03e8d75",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-17.parquet"
+    },
+    {
+      "bytes": 14782359,
+      "deleted_at": "2026-09-14T06:53:12.947910+00:00",
+      "etag": "6b926e4f5477473eb707ff02cba6bc42",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-18.parquet"
+    },
+    {
+      "bytes": 14806736,
+      "deleted_at": "2026-09-14T06:53:12.985292+00:00",
+      "etag": "6ac93a1fb50a309294db25292a1cd6f1",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-19.parquet"
+    },
+    {
+      "bytes": 14783391,
+      "deleted_at": "2026-09-14T06:53:12.885060+00:00",
+      "etag": "f88cd9c2a01321756a6532b28d2b0960",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-20.parquet"
+    },
+    {
+      "bytes": 14797867,
+      "deleted_at": "2026-09-14T06:53:13.110361+00:00",
+      "etag": "5e2dc2ae2d2483a209f25fbf242e304d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-21.parquet"
+    },
+    {
+      "bytes": 14811022,
+      "deleted_at": "2026-09-14T06:53:12.943097+00:00",
+      "etag": "b1112d428c54bb37fa04cc0027c432aa",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-24.parquet"
+    },
+    {
+      "bytes": 14779712,
+      "deleted_at": "2026-09-14T06:53:13.110089+00:00",
+      "etag": "7371f4ed1c7230dd8890703e396a498c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-25.parquet"
+    },
+    {
+      "bytes": 14761509,
+      "deleted_at": "2026-09-14T06:53:13.079662+00:00",
+      "etag": "ccd959904a994ee6da1996a909c1e7d3",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-26.parquet"
+    },
+    {
+      "bytes": 14765401,
+      "deleted_at": "2026-09-14T06:53:13.079457+00:00",
+      "etag": "1313080693b65d856f8479cdbfbf2cfd",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-27.parquet"
+    },
+    {
+      "bytes": 14760906,
+      "deleted_at": "2026-09-14T06:53:13.078928+00:00",
+      "etag": "997dfed341009e5e127340c1d4897f55",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-11-28.parquet"
+    },
+    {
+      "bytes": 14742981,
+      "deleted_at": "2026-09-14T06:53:12.943901+00:00",
+      "etag": "9a55a6846defd7d0414e256c68b360d4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-01.parquet"
+    },
+    {
+      "bytes": 14747729,
+      "deleted_at": "2026-09-14T06:53:12.942265+00:00",
+      "etag": "521da744170b5f1bb34b8b04588d4b23",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-02.parquet"
+    },
+    {
+      "bytes": 14773705,
+      "deleted_at": "2026-09-14T06:53:12.942005+00:00",
+      "etag": "737b6bde9449ff9f3c680aaa51f10e9c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-03.parquet"
+    },
+    {
+      "bytes": 14772342,
+      "deleted_at": "2026-09-14T06:53:12.976874+00:00",
+      "etag": "1aee4109f4d804e736fea575696cbafe",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-04.parquet"
+    },
+    {
+      "bytes": 14776027,
+      "deleted_at": "2026-09-14T06:53:12.942128+00:00",
+      "etag": "8ab0d6ea232749098285347e53dab043",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-05.parquet"
+    },
+    {
+      "bytes": 14725221,
+      "deleted_at": "2026-09-14T06:53:13.008557+00:00",
+      "etag": "2641da01aba9aeec7eaeef29a5e7f68e",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-08.parquet"
+    },
+    {
+      "bytes": 14729437,
+      "deleted_at": "2026-09-14T06:53:12.783751+00:00",
+      "etag": "c28c212ddddbfb367096587a67281300",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-09.parquet"
+    },
+    {
+      "bytes": 14735851,
+      "deleted_at": "2026-09-14T06:53:12.792977+00:00",
+      "etag": "346b519d089b7f52392572aaac9c8c6a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-10.parquet"
+    },
+    {
+      "bytes": 14737625,
+      "deleted_at": "2026-09-14T06:53:12.788507+00:00",
+      "etag": "f92844780e480831e4b59b28a64daaba",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-11.parquet"
+    },
+    {
+      "bytes": 14742270,
+      "deleted_at": "2026-09-14T06:53:12.654830+00:00",
+      "etag": "6d561319fa3e6d2327dc5cd0d9ebfea3",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-12.parquet"
+    },
+    {
+      "bytes": 14764635,
+      "deleted_at": "2026-09-14T06:53:12.656035+00:00",
+      "etag": "a8788584c4884532419f1d94eb5e12b9",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-15.parquet"
+    },
+    {
+      "bytes": 14745022,
+      "deleted_at": "2026-09-14T06:53:12.784578+00:00",
+      "etag": "332a5dc188b9ea29943e3716db67dec7",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-16.parquet"
+    },
+    {
+      "bytes": 14761072,
+      "deleted_at": "2026-09-14T06:53:12.634714+00:00",
+      "etag": "d7db7bb98b74be5b0ae2babe1e388e19",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-17.parquet"
+    },
+    {
+      "bytes": 14758512,
+      "deleted_at": "2026-09-14T06:53:12.783583+00:00",
+      "etag": "46cc84c1793fe0da7433c6a56fadc778",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-18.parquet"
+    },
+    {
+      "bytes": 14746321,
+      "deleted_at": "2026-09-14T06:53:12.730539+00:00",
+      "etag": "1ef32e5dba54eb9e23eee254ce2b0b49",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-19.parquet"
+    },
+    {
+      "bytes": 14738138,
+      "deleted_at": "2026-09-14T06:53:12.604607+00:00",
+      "etag": "089d3eca7880e87ef35c954bb6c4ca34",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-22.parquet"
+    },
+    {
+      "bytes": 14726729,
+      "deleted_at": "2026-09-14T06:53:12.730320+00:00",
+      "etag": "8e17d03ed5b28baa7f24e7eec4de2434",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-23.parquet"
+    },
+    {
+      "bytes": 14739562,
+      "deleted_at": "2026-09-14T06:53:12.570623+00:00",
+      "etag": "41528604f87532cdcace60255e81e588",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-24.parquet"
+    },
+    {
+      "bytes": 14693511,
+      "deleted_at": "2026-09-14T06:53:12.730669+00:00",
+      "etag": "3c31532c8f670f5417c3701fb06ad8bd",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-25.parquet"
+    },
+    {
+      "bytes": 14676467,
+      "deleted_at": "2026-09-14T06:53:12.728523+00:00",
+      "etag": "3e02a4637687213bf7b1ea7f4c181ab4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-26.parquet"
+    },
+    {
+      "bytes": 14743827,
+      "deleted_at": "2026-09-14T06:53:12.562307+00:00",
+      "etag": "aeddfd926483d226cac06614924d78aa",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-29.parquet"
+    },
+    {
+      "bytes": 14747357,
+      "deleted_at": "2026-09-14T06:53:12.570136+00:00",
+      "etag": "c826fecf2241e4355df32a903abaf6c1",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-30.parquet"
+    },
+    {
+      "bytes": 14763255,
+      "deleted_at": "2026-09-14T06:53:12.730586+00:00",
+      "etag": "0f8350d7107f40bfa15555cd9b8b6644",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2025-12-31.parquet"
+    },
+    {
+      "bytes": 14764823,
+      "deleted_at": "2026-09-14T06:53:12.540283+00:00",
+      "etag": "72a121c8d15b72d822d513477a7095dc",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-05.parquet"
+    },
+    {
+      "bytes": 14735227,
+      "deleted_at": "2026-09-14T06:53:12.519742+00:00",
+      "etag": "b2b0d66a9fc48c54538f2ffb2708f1a3",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-06.parquet"
+    },
+    {
+      "bytes": 14722990,
+      "deleted_at": "2026-09-14T06:53:12.495979+00:00",
+      "etag": "17f23fbfa76a875d5c1eb2c217da5383",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-07.parquet"
+    },
+    {
+      "bytes": 14740599,
+      "deleted_at": "2026-09-14T06:53:12.582342+00:00",
+      "etag": "b6d369fef50a421f42a29868c3fe0d27",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-08.parquet"
+    },
+    {
+      "bytes": 14753381,
+      "deleted_at": "2026-09-14T06:53:12.494755+00:00",
+      "etag": "ab4f99155ad68aa37c4a15b456be99f0",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-09.parquet"
+    },
+    {
+      "bytes": 14755244,
+      "deleted_at": "2026-09-14T06:53:12.545399+00:00",
+      "etag": "f7068a7d7db814da7c58b89786ab4d67",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-12.parquet"
+    },
+    {
+      "bytes": 14758899,
+      "deleted_at": "2026-09-14T06:53:12.493453+00:00",
+      "etag": "e9062cff99480f2e5049e0538e81fd67",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-13.parquet"
+    },
+    {
+      "bytes": 14751438,
+      "deleted_at": "2026-09-14T06:53:12.437108+00:00",
+      "etag": "2a62859a149f4dab13b1f90f87b3e00c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-14.parquet"
+    },
+    {
+      "bytes": 14763586,
+      "deleted_at": "2026-09-14T06:53:12.438959+00:00",
+      "etag": "70b888f2bd76c970458de61611c3842e",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-15.parquet"
+    },
+    {
+      "bytes": 14730230,
+      "deleted_at": "2026-09-14T06:53:12.543714+00:00",
+      "etag": "c27eb0fdfa4a9d9fc364a1f25a0c81b3",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-16.parquet"
+    },
+    {
+      "bytes": 14740432,
+      "deleted_at": "2026-09-14T06:53:12.689040+00:00",
+      "etag": "abebba71be43c404fec4bb8a78039306",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-19.parquet"
+    },
+    {
+      "bytes": 14765131,
+      "deleted_at": "2026-09-14T06:53:12.410195+00:00",
+      "etag": "d7bcd6e0d70d0748f36fbcab3c842873",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-20.parquet"
+    },
+    {
+      "bytes": 14798865,
+      "deleted_at": "2026-09-14T06:53:12.474725+00:00",
+      "etag": "4cb9c72f35ce9df57d1734b1376db10c",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-21.parquet"
+    },
+    {
+      "bytes": 14757375,
+      "deleted_at": "2026-09-14T06:53:12.475963+00:00",
+      "etag": "16139ed741f68716315d150862fb797a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-22.parquet"
+    },
+    {
+      "bytes": 14774024,
+      "deleted_at": "2026-09-14T06:53:12.408460+00:00",
+      "etag": "5be1a2cbf49f27e9e4ea9ae50b908c50",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-23.parquet"
+    },
+    {
+      "bytes": 14774824,
+      "deleted_at": "2026-09-14T06:53:12.417655+00:00",
+      "etag": "b8081cf65cda44bd2dd084d358a5edce",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-26.parquet"
+    },
+    {
+      "bytes": 14796754,
+      "deleted_at": "2026-09-14T06:53:12.417912+00:00",
+      "etag": "e67f0cf124a888e8f1f9de297f546049",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-27.parquet"
+    },
+    {
+      "bytes": 14788193,
+      "deleted_at": "2026-09-14T06:53:12.415784+00:00",
+      "etag": "d1ac3fbdfa184d9e09d06187b10b07eb",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-28.parquet"
+    },
+    {
+      "bytes": 14807256,
+      "deleted_at": "2026-09-14T06:53:12.472787+00:00",
+      "etag": "2ed35129d1ddfd0ed335d9099bbd3636",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-29.parquet"
+    },
+    {
+      "bytes": 14804964,
+      "deleted_at": "2026-09-14T06:53:12.341010+00:00",
+      "etag": "60a58b96248faebf2465ff4516dc6e30",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-01-30.parquet"
+    },
+    {
+      "bytes": 14746805,
+      "deleted_at": "2026-09-14T06:53:12.352970+00:00",
+      "etag": "ced578d6ebd3ad7b8475aa4f9641a0bf",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-02-02.parquet"
+    },
+    {
+      "bytes": 14798426,
+      "deleted_at": "2026-09-14T06:53:12.353198+00:00",
+      "etag": "f20e357230fc41ab61b12a456ddfc20f",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-02-03.parquet"
+    },
+    {
+      "bytes": 14805537,
+      "deleted_at": "2026-09-14T06:53:12.475898+00:00",
+      "etag": "02adf696b4709472f6444becfa611934",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-02-04.parquet"
+    },
+    {
+      "bytes": 14807133,
+      "deleted_at": "2026-09-14T06:53:12.473697+00:00",
+      "etag": "55585c3cfbfeed7403bde2cdb57221d4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-02-05.parquet"
+    },
+    {
+      "bytes": 14803865,
+      "deleted_at": "2026-09-14T06:53:12.351576+00:00",
+      "etag": "a4835a5e22f780d065128b5a009bbfce",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-02-06.parquet"
+    },
+    {
+      "bytes": 14782844,
+      "deleted_at": "2026-09-14T06:53:12.331413+00:00",
+      "etag": "72306c5502681b7931bf1b0824f15086",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-02-09.parquet"
+    },
+    {
+      "bytes": 14791826,
+      "deleted_at": "2026-09-14T06:53:12.331631+00:00",
+      "etag": "3c746499dbc408f619b23c418c295dfe",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-02-10.parquet"
+    },
+    {
+      "bytes": 14785296,
+      "deleted_at": "2026-09-14T06:53:12.303812+00:00",
+      "etag": "c652e7f869d48ad6d6513c3e66cd6474",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-02-11.parquet"
+    },
+    {
+      "bytes": 14789900,
+      "deleted_at": "2026-09-14T06:53:12.304009+00:00",
+      "etag": "63ea1dc32a9a5aef4b13bd97902e1685",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-02-12.parquet"
+    },
+    {
+      "bytes": 14798487,
+      "deleted_at": "2026-09-14T06:53:12.475562+00:00",
+      "etag": "5b02da7da9996fc0bf3d5b397f77af48",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-02-13.parquet"
+    },
+    {
+      "bytes": 14788049,
+      "deleted_at": "2026-09-14T06:53:12.471157+00:00",
+      "etag": "a0aa99038aa41116874d3be4c30d5a90",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-02-24.parquet"
+    },
+    {
+      "bytes": 14796015,
+      "deleted_at": "2026-09-14T06:53:12.253351+00:00",
+      "etag": "3445c08b827b9a088f19757b325f6fea",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-02-25.parquet"
+    },
+    {
+      "bytes": 14794600,
+      "deleted_at": "2026-09-14T06:53:12.277176+00:00",
+      "etag": "f3ad05c2fcc38de7013e0d01e0efe65f",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-02-26.parquet"
+    },
+    {
+      "bytes": 14807683,
+      "deleted_at": "2026-09-14T06:53:12.226462+00:00",
+      "etag": "893000b5556855649a0e92ef6cd1c306",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-02-27.parquet"
+    },
+    {
+      "bytes": 14802328,
+      "deleted_at": "2026-09-14T06:53:12.276876+00:00",
+      "etag": "d1727e2bb54c0efc0028cda44e90b7b0",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-02.parquet"
+    },
+    {
+      "bytes": 14793124,
+      "deleted_at": "2026-09-14T06:53:12.226225+00:00",
+      "etag": "a1c99c20f1f13e67a3233dcae5245e60",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-03.parquet"
+    },
+    {
+      "bytes": 14819040,
+      "deleted_at": "2026-09-14T06:53:12.226372+00:00",
+      "etag": "69ffeb4d39aea294a8097a5ae82e13eb",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-04.parquet"
+    },
+    {
+      "bytes": 14807292,
+      "deleted_at": "2026-09-14T06:53:12.249055+00:00",
+      "etag": "bfdbacf8c3b618b5dce59ec5ad8a8524",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-05.parquet"
+    },
+    {
+      "bytes": 14833753,
+      "deleted_at": "2026-09-14T06:53:12.224383+00:00",
+      "etag": "129668ecac893a48f3b9b4ec378b2fdc",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-06.parquet"
+    },
+    {
+      "bytes": 14833204,
+      "deleted_at": "2026-09-14T06:53:12.253465+00:00",
+      "etag": "3d7ef41905ef4324cbc38383ae6af092",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-09.parquet"
+    },
+    {
+      "bytes": 14790829,
+      "deleted_at": "2026-09-14T06:53:12.254627+00:00",
+      "etag": "7fd2b690929ae0eb4eb14a5386cc42f7",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-10.parquet"
+    },
+    {
+      "bytes": 14803346,
+      "deleted_at": "2026-09-14T06:53:12.225686+00:00",
+      "etag": "532a4088f5140e642d934fb241ea7e56",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-11.parquet"
+    },
+    {
+      "bytes": 14805489,
+      "deleted_at": "2026-09-14T06:53:12.253258+00:00",
+      "etag": "16042eff3ffb4a537eff499b7eaed2bb",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-12.parquet"
+    },
+    {
+      "bytes": 14834080,
+      "deleted_at": "2026-09-14T06:53:12.253764+00:00",
+      "etag": "ed27ddd43a7471cc2197dc0a4baf0d2d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-13.parquet"
+    },
+    {
+      "bytes": 14836490,
+      "deleted_at": "2026-09-14T06:53:12.254325+00:00",
+      "etag": "55bad84310ecf25a8888e076b481c7d6",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-16.parquet"
+    },
+    {
+      "bytes": 14805193,
+      "deleted_at": "2026-09-14T06:53:12.277332+00:00",
+      "etag": "5ed5fd76703b000d2e088f523a85861f",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-17.parquet"
+    },
+    {
+      "bytes": 14819722,
+      "deleted_at": "2026-09-14T06:53:12.224519+00:00",
+      "etag": "ea1819d329e2a2bcd0d522e991dfed46",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-18.parquet"
+    },
+    {
+      "bytes": 14822234,
+      "deleted_at": "2026-09-14T06:53:12.067337+00:00",
+      "etag": "526e8b06db43d528a2fbbc3c3abece89",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-19.parquet"
+    },
+    {
+      "bytes": 14822742,
+      "deleted_at": "2026-09-14T06:53:11.719663+00:00",
+      "etag": "4ec8ad831def8c7f83e3a31f75c2ca57",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-20.parquet"
+    },
+    {
+      "bytes": 14849529,
+      "deleted_at": "2026-09-14T06:53:11.719465+00:00",
+      "etag": "cd0ee2639b91f75566afdcfad58974dc",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-30.parquet"
+    },
+    {
+      "bytes": 14861560,
+      "deleted_at": "2026-09-14T06:53:12.118412+00:00",
+      "etag": "a50214b86ca7f6f9d0a7e921d2f7bf48",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-03-31.parquet"
+    },
+    {
+      "bytes": 14846545,
+      "deleted_at": "2026-09-14T06:53:12.065680+00:00",
+      "etag": "b03929a8466defa51f5995eac84dd607",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-01.parquet"
+    },
+    {
+      "bytes": 14837823,
+      "deleted_at": "2026-09-14T06:53:11.595336+00:00",
+      "etag": "d17f4ee37593dddd9ae080e391ee5042",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-02.parquet"
+    },
+    {
+      "bytes": 14852451,
+      "deleted_at": "2026-09-14T06:53:12.066579+00:00",
+      "etag": "a9cb809650ce948fbf125430bc31252e",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-03.parquet"
+    },
+    {
+      "bytes": 14834198,
+      "deleted_at": "2026-09-14T06:53:12.066451+00:00",
+      "etag": "07e9b9868108a0c8bd03de4622657eb7",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-07.parquet"
+    },
+    {
+      "bytes": 14827849,
+      "deleted_at": "2026-09-14T06:53:11.508424+00:00",
+      "etag": "8d33ca15d183122938a7b5a31c577f60",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-08.parquet"
+    },
+    {
+      "bytes": 14852926,
+      "deleted_at": "2026-09-14T06:53:11.911834+00:00",
+      "etag": "65f27a92aa48f09329a45bbf9483357e",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-09.parquet"
+    },
+    {
+      "bytes": 14822120,
+      "deleted_at": "2026-09-14T06:53:11.508941+00:00",
+      "etag": "61f1beffe08f6898ffdddb1cfce6823e",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-10.parquet"
+    },
+    {
+      "bytes": 14856400,
+      "deleted_at": "2026-09-14T06:53:11.526119+00:00",
+      "etag": "bc5bb9a9c98a0b9964cc9d570c060ea4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-13.parquet"
+    },
+    {
+      "bytes": 14842589,
+      "deleted_at": "2026-09-14T06:53:11.911247+00:00",
+      "etag": "424777f7abc68ec5c7031100ef956ba2",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-14.parquet"
+    },
+    {
+      "bytes": 14812051,
+      "deleted_at": "2026-09-14T06:53:12.065259+00:00",
+      "etag": "8e55ef6043cc88b40258e6a40192621f",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-15.parquet"
+    },
+    {
+      "bytes": 14845799,
+      "deleted_at": "2026-09-14T06:53:11.423577+00:00",
+      "etag": "a50143ea14fbbede16a9ff0bc57c25ad",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-16.parquet"
+    },
+    {
+      "bytes": 14844642,
+      "deleted_at": "2026-09-14T06:53:12.066365+00:00",
+      "etag": "f9b4f928dc3c936930f65d1f19663cb1",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-17.parquet"
+    },
+    {
+      "bytes": 14832379,
+      "deleted_at": "2026-09-14T06:53:11.423743+00:00",
+      "etag": "affbe9fc0c0380ad07e5a95d70cf914f",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-20.parquet"
+    },
+    {
+      "bytes": 14806359,
+      "deleted_at": "2026-09-14T06:53:11.378383+00:00",
+      "etag": "63935557fe16946b9e1c385c90890a88",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-21.parquet"
+    },
+    {
+      "bytes": 14813607,
+      "deleted_at": "2026-09-14T06:53:11.237567+00:00",
+      "etag": "98de09d23c5a7cf3805824e57eca445d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-22.parquet"
+    },
+    {
+      "bytes": 14795625,
+      "deleted_at": "2026-09-14T06:53:11.912032+00:00",
+      "etag": "52fa19d93772af0bf576162dc9f5cbb2",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-23.parquet"
+    },
+    {
+      "bytes": 14823548,
+      "deleted_at": "2026-09-14T06:53:11.911349+00:00",
+      "etag": "9dcd2e42f26db045aee45613d4f86ea4",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-24.parquet"
+    },
+    {
+      "bytes": 14823460,
+      "deleted_at": "2026-09-14T06:53:11.911927+00:00",
+      "etag": "58a2d8f54085b0dc35827c209c29bbee",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-27.parquet"
+    },
+    {
+      "bytes": 14805902,
+      "deleted_at": "2026-09-14T06:53:11.164181+00:00",
+      "etag": "38bbdfb27938cc865a626f11df35674f",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-28.parquet"
+    },
+    {
+      "bytes": 14711428,
+      "deleted_at": "2026-09-14T06:53:11.528883+00:00",
+      "etag": "f8ce46c6d6f02dcbd0f9f2fc273a08bd",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-29.parquet"
+    },
+    {
+      "bytes": 14729098,
+      "deleted_at": "2026-09-14T06:53:11.106303+00:00",
+      "etag": "1d3f66dc9bf6570af030f0a246f57ce3",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-04-30.parquet"
+    },
+    {
+      "bytes": 14731556,
+      "deleted_at": "2026-09-14T06:53:11.108022+00:00",
+      "etag": "5e3cda805eec8809aef2b9e53be0a6af",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-06.parquet"
+    },
+    {
+      "bytes": 14787180,
+      "deleted_at": "2026-09-14T06:53:11.255731+00:00",
+      "etag": "8ded7a1b0961f9bc04eb5f1ec0a0d24f",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-07.parquet"
+    },
+    {
+      "bytes": 14776114,
+      "deleted_at": "2026-09-14T06:53:10.994703+00:00",
+      "etag": "58bf569e0b33bfddcde19af2a1c9ff0f",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-08.parquet"
+    },
+    {
+      "bytes": 14798910,
+      "deleted_at": "2026-09-14T06:53:11.425711+00:00",
+      "etag": "6db1875ebc727dadcf31efbd7f45ce4f",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-11.parquet"
+    },
+    {
+      "bytes": 14785133,
+      "deleted_at": "2026-09-14T06:53:10.872448+00:00",
+      "etag": "3ab21827d82e1f7d829701200831821e",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-12.parquet"
+    },
+    {
+      "bytes": 14814001,
+      "deleted_at": "2026-09-14T06:53:11.208935+00:00",
+      "etag": "4efade7c603e5c3df57cdda926ff1fa6",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-13.parquet"
+    },
+    {
+      "bytes": 14818811,
+      "deleted_at": "2026-09-14T06:53:11.236085+00:00",
+      "etag": "de1f370ea3305b4b0b9b0d12b4f4eefa",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-14.parquet"
+    },
+    {
+      "bytes": 14811232,
+      "deleted_at": "2026-09-14T06:53:11.425468+00:00",
+      "etag": "6cb284fb075024a4eebb059de71bde45",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-15.parquet"
+    },
+    {
+      "bytes": 14827358,
+      "deleted_at": "2026-09-14T06:53:10.882175+00:00",
+      "etag": "d1db322f3b48590ef1d677e7880ae7d8",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-18.parquet"
+    },
+    {
+      "bytes": 14812234,
+      "deleted_at": "2026-09-14T06:53:11.291303+00:00",
+      "etag": "9c4789e40b78dc0713aa1128ba320b0f",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-19.parquet"
+    },
+    {
+      "bytes": 14814755,
+      "deleted_at": "2026-09-14T06:53:11.209112+00:00",
+      "etag": "3f3f1c4bf08de54c59ade45ad131e6e0",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-20.parquet"
+    },
+    {
+      "bytes": 14802203,
+      "deleted_at": "2026-09-14T06:53:10.783836+00:00",
+      "etag": "4e953ca67416d7f11ac0841b8047d321",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-21.parquet"
+    },
+    {
+      "bytes": 14857661,
+      "deleted_at": "2026-09-14T06:53:10.783289+00:00",
+      "etag": "2fe2c90a103f78d190b1bb04169cb7e7",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-22.parquet"
+    },
+    {
+      "bytes": 14827484,
+      "deleted_at": "2026-09-14T06:53:10.782978+00:00",
+      "etag": "f76be27fd71e0e3e1393787e76afacca",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-25.parquet"
+    },
+    {
+      "bytes": 14832072,
+      "deleted_at": "2026-09-14T06:53:10.784336+00:00",
+      "etag": "684fc23efd051a741c22805afae8188a",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-26.parquet"
+    },
+    {
+      "bytes": 14834138,
+      "deleted_at": "2026-09-14T06:53:10.781441+00:00",
+      "etag": "b67f1c54e87a0cc0f43dc7d4ee9c1bff",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-27.parquet"
+    },
+    {
+      "bytes": 14852772,
+      "deleted_at": "2026-09-14T06:53:10.782854+00:00",
+      "etag": "52d3f01e729b2d2a951f6df99d1375d9",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-28.parquet"
+    },
+    {
+      "bytes": 14852348,
+      "deleted_at": "2026-09-14T06:53:11.131735+00:00",
+      "etag": "e08ce5fccc1c3d8ec73ba7b4e1791240",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-05-29.parquet"
+    },
+    {
+      "bytes": 14845608,
+      "deleted_at": "2026-09-14T06:53:11.235517+00:00",
+      "etag": "642de0e62d993b15414bc8183217e9fb",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-01.parquet"
+    },
+    {
+      "bytes": 14852977,
+      "deleted_at": "2026-09-14T06:53:11.062252+00:00",
+      "etag": "c039b0c487ce602c735609aad3eb5d25",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-02.parquet"
+    },
+    {
+      "bytes": 14846101,
+      "deleted_at": "2026-09-14T06:53:10.783893+00:00",
+      "etag": "f959dcf6e4ebbd041b3b52d54917a4bc",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-03.parquet"
+    },
+    {
+      "bytes": 14854350,
+      "deleted_at": "2026-09-14T06:53:11.238839+00:00",
+      "etag": "230a5bc27b35041a6187dcfeaf15a0ff",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-04.parquet"
+    },
+    {
+      "bytes": 14879065,
+      "deleted_at": "2026-09-14T06:53:11.257644+00:00",
+      "etag": "cf41a957e9a3ec3ef695f44adb066bae",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-05.parquet"
+    },
+    {
+      "bytes": 14879481,
+      "deleted_at": "2026-09-14T06:53:10.694188+00:00",
+      "etag": "463d53dccc28ffa68ba350c039eb37e2",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-08.parquet"
+    },
+    {
+      "bytes": 14883823,
+      "deleted_at": "2026-09-14T06:53:10.699099+00:00",
+      "etag": "11854135df2c0cc77283218aed3cb9ba",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-09.parquet"
+    },
+    {
+      "bytes": 14859634,
+      "deleted_at": "2026-09-14T06:53:10.692319+00:00",
+      "etag": "82c0ffdd41b89254cb9360fb01780086",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-10.parquet"
+    },
+    {
+      "bytes": 14869716,
+      "deleted_at": "2026-09-14T06:53:10.693759+00:00",
+      "etag": "5b8e8376caf7484362d89843e0bf1a6b",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-11.parquet"
+    },
+    {
+      "bytes": 14868047,
+      "deleted_at": "2026-09-14T06:53:10.694428+00:00",
+      "etag": "177f2f8315441beae25870e768020634",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-12.parquet"
+    },
+    {
+      "bytes": 14850417,
+      "deleted_at": "2026-09-14T06:53:10.694272+00:00",
+      "etag": "a69b34a4c4e041e1ca189076e1b3523f",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-15.parquet"
+    },
+    {
+      "bytes": 14860717,
+      "deleted_at": "2026-09-14T06:53:10.983339+00:00",
+      "etag": "8fbb369acdcf9b60c839cd72dc444cd1",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-16.parquet"
+    },
+    {
+      "bytes": 14856543,
+      "deleted_at": "2026-09-14T06:53:10.692187+00:00",
+      "etag": "93e802c65c366f8114fb7361a279c1b1",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-17.parquet"
+    },
+    {
+      "bytes": 14858930,
+      "deleted_at": "2026-09-14T06:53:10.983642+00:00",
+      "etag": "e5c33f41c9a434d1ffacb007054c24f2",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-18.parquet"
+    },
+    {
+      "bytes": 14875723,
+      "deleted_at": "2026-09-14T06:53:10.697692+00:00",
+      "etag": "89cad2153ab836c1b8bf83e3e4536951",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-22.parquet"
+    },
+    {
+      "bytes": 14889028,
+      "deleted_at": "2026-09-14T06:53:10.692881+00:00",
+      "etag": "3ff303f82c7f728fdf58a7690f4e7e3f",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-23.parquet"
+    },
+    {
+      "bytes": 14879733,
+      "deleted_at": "2026-09-14T06:53:10.692997+00:00",
+      "etag": "f646e2566167425ef88e295ef774a9bb",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-24.parquet"
+    },
+    {
+      "bytes": 14895442,
+      "deleted_at": "2026-09-14T06:53:11.129935+00:00",
+      "etag": "8e4a4e9a22a02c0a6fa04c6a94308064",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-25.parquet"
+    },
+    {
+      "bytes": 14892560,
+      "deleted_at": "2026-09-14T06:53:10.986857+00:00",
+      "etag": "e8749fef1bda1bf1d6dc87f8dd467d49",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-26.parquet"
+    },
+    {
+      "bytes": 14892620,
+      "deleted_at": "2026-09-14T06:53:10.696080+00:00",
+      "etag": "1793442b339a34bdd36ec4c79f7fcb3d",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-29.parquet"
+    },
+    {
+      "bytes": 14887147,
+      "deleted_at": "2026-09-14T06:53:10.692425+00:00",
+      "etag": "73beb1a242bc786d4b7f4a85c1941a73",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/shards/date=2026-06-30.parquet"
+    }
+  ],
+  "deleted_bytes": 5221298430,
+  "deleted_count": 354,
+  "directory_marker_count": 0,
+  "directory_markers": [],
+  "group": "D_wide_panel_replacement",
+  "schema_version": "historical_factor_deletion_receipt_v1",
+  "status": "complete"
+}

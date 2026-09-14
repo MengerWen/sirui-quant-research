@@ -1,0 +1,189 @@
+{
+  "candidate_manifest_sha256": "91840e785f15b58befec8f338d248233cae8c1e11765592aee28ca723dff66c8",
+  "created_at": "2026-09-14T06:13:11.180468+00:00",
+  "groups": [
+    {
+      "canonical": {
+        "bytes": 24927857,
+        "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/logs/formal.log",
+        "sha256": "b8fbd2e338332efd1489c20c14a99dac4a4966ac1e88c00d20a0187fcf664976"
+      },
+      "duplicates": [
+        {
+          "bytes": 24927857,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T064401Z_a429f9f9_339fc893/evidence/original_failure/formal_log--formal.log",
+          "sha256": "b8fbd2e338332efd1489c20c14a99dac4a4966ac1e88c00d20a0187fcf664976"
+        },
+        {
+          "bytes": 24927857,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T093338Z_a429f9f9_979d16ce/evidence/original_failure/formal_log--formal.log",
+          "sha256": "b8fbd2e338332efd1489c20c14a99dac4a4966ac1e88c00d20a0187fcf664976"
+        },
+        {
+          "bytes": 24927857,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T101215Z_a429f9f9_9d29f9b2/evidence/original_failure/formal_log--formal.log",
+          "sha256": "b8fbd2e338332efd1489c20c14a99dac4a4966ac1e88c00d20a0187fcf664976"
+        },
+        {
+          "bytes": 24927857,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T111031Z_a429f9f9_1737ddeb/evidence/original_failure/formal_log--formal.log",
+          "sha256": "b8fbd2e338332efd1489c20c14a99dac4a4966ac1e88c00d20a0187fcf664976"
+        },
+        {
+          "bytes": 24927857,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T113433Z_a429f9f9_9f672282/evidence/original_failure/formal_log--formal.log",
+          "sha256": "b8fbd2e338332efd1489c20c14a99dac4a4966ac1e88c00d20a0187fcf664976"
+        },
+        {
+          "bytes": 24927857,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T114425Z_a429f9f9_56095840/evidence/original_failure/formal_log--formal.log",
+          "sha256": "b8fbd2e338332efd1489c20c14a99dac4a4966ac1e88c00d20a0187fcf664976"
+        },
+        {
+          "bytes": 24927857,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T115700Z_a429f9f9_42047dbf/evidence/original_failure/formal_log--formal.log",
+          "sha256": "b8fbd2e338332efd1489c20c14a99dac4a4966ac1e88c00d20a0187fcf664976"
+        },
+        {
+          "bytes": 24927857,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T121959Z_a429f9f9_e4555ee6/evidence/original_failure/formal_log--formal.log",
+          "sha256": "b8fbd2e338332efd1489c20c14a99dac4a4966ac1e88c00d20a0187fcf664976"
+        },
+        {
+          "bytes": 24927857,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T122926Z_a429f9f9_bfa916fd/evidence/original_failure/formal_log--formal.log",
+          "sha256": "b8fbd2e338332efd1489c20c14a99dac4a4966ac1e88c00d20a0187fcf664976"
+        },
+        {
+          "bytes": 24927857,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T141659Z_a429f9f9_bed5da05/evidence/original_failure/formal_log--formal.log",
+          "sha256": "b8fbd2e338332efd1489c20c14a99dac4a4966ac1e88c00d20a0187fcf664976"
+        }
+      ],
+      "identity": {
+        "bytes": 24927857,
+        "etag": "60179c97b5622a702d9bf179960d652e-2"
+      }
+    },
+    {
+      "canonical": {
+        "bytes": 24928356,
+        "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T064401Z_a429f9f9_339fc893/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+        "sha256": "e5864225a01ec4d27452fafffb711f2cca9ae94ab0aa78bd54b954372596ceb1"
+      },
+      "duplicates": [
+        {
+          "bytes": 24928356,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T093338Z_a429f9f9_979d16ce/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+          "sha256": "e5864225a01ec4d27452fafffb711f2cca9ae94ab0aa78bd54b954372596ceb1"
+        },
+        {
+          "bytes": 24928356,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T101215Z_a429f9f9_9d29f9b2/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+          "sha256": "e5864225a01ec4d27452fafffb711f2cca9ae94ab0aa78bd54b954372596ceb1"
+        },
+        {
+          "bytes": 24928356,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T111031Z_a429f9f9_1737ddeb/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+          "sha256": "e5864225a01ec4d27452fafffb711f2cca9ae94ab0aa78bd54b954372596ceb1"
+        },
+        {
+          "bytes": 24928356,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T113433Z_a429f9f9_9f672282/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+          "sha256": "e5864225a01ec4d27452fafffb711f2cca9ae94ab0aa78bd54b954372596ceb1"
+        },
+        {
+          "bytes": 24928356,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T114425Z_a429f9f9_56095840/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+          "sha256": "e5864225a01ec4d27452fafffb711f2cca9ae94ab0aa78bd54b954372596ceb1"
+        },
+        {
+          "bytes": 24928356,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T115700Z_a429f9f9_42047dbf/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+          "sha256": "e5864225a01ec4d27452fafffb711f2cca9ae94ab0aa78bd54b954372596ceb1"
+        },
+        {
+          "bytes": 24928356,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T121959Z_a429f9f9_e4555ee6/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+          "sha256": "e5864225a01ec4d27452fafffb711f2cca9ae94ab0aa78bd54b954372596ceb1"
+        },
+        {
+          "bytes": 24928356,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T122926Z_a429f9f9_bfa916fd/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+          "sha256": "e5864225a01ec4d27452fafffb711f2cca9ae94ab0aa78bd54b954372596ceb1"
+        },
+        {
+          "bytes": 24928356,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T141659Z_a429f9f9_bed5da05/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+          "sha256": "e5864225a01ec4d27452fafffb711f2cca9ae94ab0aa78bd54b954372596ceb1"
+        }
+      ],
+      "identity": {
+        "bytes": 24928356,
+        "etag": "f49c0853ab76d4a6e1125c725410fef3-2"
+      }
+    },
+    {
+      "canonical": {
+        "bytes": 284106156,
+        "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T064401Z_a429f9f9_339fc893/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+        "sha256": "d118a5f4c8ba1fdf1fdffbe873721979c7bf997a11747da2c1b699567027a071"
+      },
+      "duplicates": [
+        {
+          "bytes": 284106156,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T093338Z_a429f9f9_979d16ce/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+          "sha256": "d118a5f4c8ba1fdf1fdffbe873721979c7bf997a11747da2c1b699567027a071"
+        },
+        {
+          "bytes": 284106156,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T101215Z_a429f9f9_9d29f9b2/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+          "sha256": "d118a5f4c8ba1fdf1fdffbe873721979c7bf997a11747da2c1b699567027a071"
+        },
+        {
+          "bytes": 284106156,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T111031Z_a429f9f9_1737ddeb/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+          "sha256": "d118a5f4c8ba1fdf1fdffbe873721979c7bf997a11747da2c1b699567027a071"
+        },
+        {
+          "bytes": 284106156,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T113433Z_a429f9f9_9f672282/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+          "sha256": "d118a5f4c8ba1fdf1fdffbe873721979c7bf997a11747da2c1b699567027a071"
+        },
+        {
+          "bytes": 284106156,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T114425Z_a429f9f9_56095840/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+          "sha256": "d118a5f4c8ba1fdf1fdffbe873721979c7bf997a11747da2c1b699567027a071"
+        },
+        {
+          "bytes": 284106156,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T115700Z_a429f9f9_42047dbf/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+          "sha256": "d118a5f4c8ba1fdf1fdffbe873721979c7bf997a11747da2c1b699567027a071"
+        },
+        {
+          "bytes": 284106156,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T121959Z_a429f9f9_e4555ee6/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+          "sha256": "d118a5f4c8ba1fdf1fdffbe873721979c7bf997a11747da2c1b699567027a071"
+        },
+        {
+          "bytes": 284106156,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T122926Z_a429f9f9_bfa916fd/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+          "sha256": "d118a5f4c8ba1fdf1fdffbe873721979c7bf997a11747da2c1b699567027a071"
+        },
+        {
+          "bytes": 284106156,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T141659Z_a429f9f9_bed5da05/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+          "sha256": "d118a5f4c8ba1fdf1fdffbe873721979c7bf997a11747da2c1b699567027a071"
+        }
+      ],
+      "identity": {
+        "bytes": 284106156,
+        "etag": "188ae0b93a81dc2538702e3033d12fb8-27"
+      }
+    }
+  ],
+  "passed": true,
+  "schema_version": "historical_factor_duplicate_retention_v1",
+  "verified_duplicate_bytes": 3030589178,
+  "verified_duplicate_count": 28
+}

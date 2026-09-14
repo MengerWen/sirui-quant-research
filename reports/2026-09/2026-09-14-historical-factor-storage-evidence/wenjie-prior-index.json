@@ -1,0 +1,7023 @@
+{
+  "source": "2026-09-11 objects-before.jsonl; historical snapshot only",
+  "groups": {
+    "outputs/sirui/": [
+      1,
+      0
+    ],
+    "outputs/sirui/algobench-benchmark": [
+      235,
+      30283164
+    ],
+    "outputs/sirui/algobench-zero-pair-final": [
+      15,
+      5282870
+    ],
+    "outputs/sirui/algobench": [
+      6278,
+      2080340802
+    ],
+    "outputs/sirui/calibration-benchmarks": [
+      13764,
+      141026604791
+    ],
+    "outputs/sirui/calibration-date-selection": [
+      19,
+      305425
+    ],
+    "outputs/sirui/diagnostics": [
+      5,
+      5780
+    ],
+    "outputs/sirui/environment": [
+      33,
+      3746715
+    ],
+    "outputs/sirui/formal-results": [
+      55,
+      56857
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db": [
+      1839,
+      3648408025
+    ],
+    "outputs/sirui/imported": [
+      3,
+      0
+    ],
+    "outputs/sirui/intraday_ml_scheduler_core_canary": [
+      179,
+      142352
+    ],
+    "outputs/sirui/l2-three-second-gate-audit": [
+      1835,
+      260111926
+    ],
+    "outputs/sirui/ml-family-canaries": [
+      275,
+      2575673
+    ],
+    "outputs/sirui/ml-no-rf-all14-posthoc": [
+      52,
+      234154402
+    ],
+    "outputs/sirui/ml-no-rf-contract": [
+      107,
+      1937936
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix": [
+      257,
+      663177
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2": [
+      137,
+      467336
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure": [
+      163,
+      405145
+    ],
+    "outputs/sirui/ml-no-rf-development": [
+      2973,
+      1866774902
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only": [
+      38,
+      22853
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix": [
+      288,
+      547448
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v10": [
+      20,
+      36710
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v11": [
+      21,
+      39538
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v12": [
+      41,
+      76875
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v13": [
+      37,
+      94671
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2": [
+      155,
+      269942
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v3": [
+      19,
+      35186
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v4": [
+      19,
+      35186
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v5": [
+      19,
+      35186
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v6": [
+      20,
+      36652
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v7": [
+      20,
+      36648
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v8": [
+      20,
+      36689
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v9": [
+      20,
+      36689
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle": [
+      85,
+      30174
+    ],
+    "outputs/sirui/ml-norf-performance-v2": [
+      6717,
+      5694369702
+    ],
+    "outputs/sirui/ml-resource-calibration-v2": [
+      1169,
+      18825922
+    ],
+    "outputs/sirui/ml-rf-screening-contract": [
+      40,
+      341450
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471": [
+      17,
+      108103
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-b-20260903-8a24563": [
+      3,
+      291
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-c-20260903-332dbbb": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb": [
+      17,
+      108078
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d": [
+      17,
+      108079
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-f-20260903-3d6b7e9": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9": [
+      17,
+      108118
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-h-20260903-62e86e3": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3": [
+      17,
+      108102
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b": [
+      17,
+      108095
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb": [
+      17,
+      108036
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d": [
+      17,
+      108066
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c": [
+      17,
+      108065
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa": [
+      17,
+      108064
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-p-20260903-c077b69": [
+      3,
+      866
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69": [
+      17,
+      108319
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164": [
+      17,
+      108312
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277": [
+      17,
+      108316
+    ],
+    "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7": [
+      17,
+      108131
+    ],
+    "outputs/sirui/new-factor-prescreen-c14-capture-20260903-c75702c": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a": [
+      19,
+      157905
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b": [
+      20,
+      158923
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-5312df8": [
+      6,
+      5874
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd": [
+      15,
+      130128
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-c0b9299": [
+      15,
+      130139
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-cd6ec8a": [
+      15,
+      130134
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b": [
+      17,
+      139703
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-09268a7": [
+      15,
+      129617
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-c75702c": [
+      15,
+      129608
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-d0c152a": [
+      15,
+      129642
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-eb707b1": [
+      15,
+      129625
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f161e04": [
+      15,
+      129860
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f8db0b0": [
+      15,
+      129636
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d": [
+      20,
+      118837
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d": [
+      139,
+      885393
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0": [
+      1880,
+      12750204
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1": [
+      5098,
+      36295047
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T190801Z-fbccbd5": [
+      11,
+      20091
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910": [
+      9638,
+      71083597
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-b": [
+      3,
+      4727
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c": [
+      17,
+      139718
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9": [
+      3,
+      307
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-222841-1626186": [
+      6,
+      2429
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-232032-a15961e": [
+      6,
+      3637
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-234401-ceebd91": [
+      6,
+      6117
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004632-272879b": [
+      5,
+      641
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b": [
+      18,
+      129477
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239": [
+      19,
+      150309
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-010631-3852e81": [
+      2,
+      79
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47": [
+      18,
+      150303
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2": [
+      17,
+      140212
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm": [
+      17,
+      140282
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385": [
+      17,
+      139967
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1639aee": [
+      15,
+      129865
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1eb6827": [
+      15,
+      129860
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-2b05f40": [
+      15,
+      129871
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-5675232": [
+      15,
+      129862
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-c5337ba": [
+      15,
+      129875
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-1028c0c": [
+      15,
+      129740
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-2b05f40": [
+      15,
+      129722
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-e0c7717": [
+      15,
+      129735
+    ],
+    "outputs/sirui/new-factor-query-pyarrow-20260903-3d6b7e9": [
+      3,
+      473
+    ],
+    "outputs/sirui/old-factor-bank": [
+      6102,
+      21923779283
+    ],
+    "outputs/sirui/open3m-all-order-count-comparison": [
+      50,
+      1572007770
+    ],
+    "outputs/sirui/open3m-continuous-feasibility": [
+      3414,
+      11481826206
+    ],
+    "outputs/sirui/open3m-directional": [
+      632,
+      9384339816
+    ],
+    "outputs/sirui/open3m-factor-structure": [
+      48,
+      9348444
+    ],
+    "outputs/sirui/open3m-fixed-history": [
+      13041,
+      26259213955
+    ],
+    "outputs/sirui/open3m-interday-count-comparison": [
+      1269,
+      219887827
+    ],
+    "outputs/sirui/open3m-interval-extension": [
+      2620,
+      287657604
+    ],
+    "outputs/sirui/open5m-calibration": [
+      1070,
+      3447691453
+    ],
+    "outputs/sirui/open5m-cancel-lag-reference": [
+      3,
+      53342
+    ],
+    "outputs/sirui/open5m-cancel-lag": [
+      2479,
+      234566887
+    ],
+    "outputs/sirui/open5m-frozen": [
+      4,
+      1033673
+    ],
+    "outputs/sirui/open5m-ml-smoke-runtime": [
+      18,
+      2324
+    ],
+    "outputs/sirui/open5m-ml": [
+      6,
+      1327339
+    ],
+    "outputs/sirui/open5m-readiness": [
+      3,
+      3401
+    ],
+    "outputs/sirui/open5m_count_proxy_bank": [
+      7127,
+      45219747687
+    ],
+    "outputs/sirui/open5m_factor_contribution": [
+      23,
+      15137297
+    ],
+    "outputs/sirui/open5m_l3_audit": [
+      21,
+      604990
+    ],
+    "outputs/sirui/profile-prescreen-300274-79f6131-2": [
+      3,
+      7182
+    ],
+    "outputs/sirui/profile-prescreen-300274-79f6131-warm": [
+      3,
+      5404
+    ],
+    "outputs/sirui/profile-prescreen-300274-79f6131": [
+      3,
+      1270
+    ],
+    "outputs/sirui/profile-prescreen-300274-ad33c4b-warm": [
+      3,
+      4698
+    ],
+    "outputs/sirui/profile-prescreen-300274-ad33c4b": [
+      3,
+      4883
+    ],
+    "outputs/sirui/storage-cleanup-audit-20260902T030729Z": [
+      3,
+      3793
+    ],
+    "outputs/sirui/storage-cleanup": [
+      5,
+      182967
+    ],
+    "scratch/sirui/": [
+      1,
+      0
+    ],
+    "scratch/sirui/.last_contribution_run_root": [
+      1,
+      129
+    ],
+    "scratch/sirui/.locks": [
+      2,
+      0
+    ],
+    "scratch/sirui/calibration-benchmarks": [
+      2,
+      536
+    ],
+    "scratch/sirui/calibration-date-selection": [
+      2,
+      0
+    ],
+    "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db": [
+      10,
+      5113600000
+    ],
+    "scratch/sirui/guard-tmp": [
+      4,
+      0
+    ],
+    "scratch/sirui/l2-three-second-gate-audit": [
+      3,
+      0
+    ],
+    "scratch/sirui/locks": [
+      6,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-formal-input-v13": [
+      10,
+      33121
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle": [
+      41,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145038Z_8056b592": [
+      90,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145603Z_79a8457b": [
+      4,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4": [
+      6,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150439Z_8f05440d": [
+      4,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150636Z_0117ae9a": [
+      4,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-a-20260903-171a471": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-d-20260903-332dbbb": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-e-20260903-7e9310d": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-l-20260903-bb449fb": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-o-20260903-f0510fa": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-q-20260903-c077b69": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-r-20260903-ba87164": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-s-20260903-e084277": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-cold-a-20260903-5312df8": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d": [
+      2,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1": [
+      2,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-full-history-20260903T190801Z-fbccbd5": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c": [
+      1,
+      0
+    ],
+    "scratch/sirui/old-factor-bank": [
+      7,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-lag": [
+      2,
+      0
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke": [
+      13,
+      1325943
+    ],
+    "scratch/sirui/open5m_l3_audit": [
+      2,
+      0
+    ]
+  },
+  "roots": {
+    "outputs/sirui/": [
+      1,
+      0
+    ],
+    "outputs/sirui/algobench-benchmark/": [
+      1,
+      0
+    ],
+    "outputs/sirui/algobench-benchmark/gate-b": [
+      1,
+      0
+    ],
+    "outputs/sirui/algobench-benchmark/gate-c-shadow": [
+      65,
+      9106
+    ],
+    "outputs/sirui/algobench-benchmark/heavy-canary": [
+      126,
+      25746929
+    ],
+    "outputs/sirui/algobench-benchmark/single-day": [
+      42,
+      4527129
+    ],
+    "outputs/sirui/algobench-zero-pair-final/": [
+      1,
+      0
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T024200Z-0c3ca6e-full-store-legacy.launcher.log": [
+      1,
+      283563
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T024200Z-0c3ca6e-full-store-legacy.launcher.pid": [
+      1,
+      7
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T024200Z-0c3ca6e-full-store-legacy": [
+      3,
+      1479730
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T031400Z-0c3ca6e-shadow-shadow-event-shadow.launcher.log": [
+      1,
+      283864
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T031400Z-0c3ca6e-shadow-shadow-event-shadow": [
+      3,
+      1506876
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T034100Z-0c3ca6e-sufficient-stream-event-fused.launcher.log": [
+      1,
+      283473
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T034100Z-0c3ca6e-sufficient-stream-event-fused.launcher.pid": [
+      1,
+      7
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T034100Z-0c3ca6e-sufficient-stream-event-fused": [
+      3,
+      1445350
+    ],
+    "outputs/sirui/algobench/": [
+      1,
+      0
+    ],
+    "outputs/sirui/algobench/.pair-candidate-staging": [
+      780,
+      1507439015
+    ],
+    "outputs/sirui/algobench/anchors": [
+      1414,
+      203636524
+    ],
+    "outputs/sirui/algobench/attention": [
+      169,
+      65800150
+    ],
+    "outputs/sirui/algobench/labels_d1_1030": [
+      3,
+      5752
+    ],
+    "outputs/sirui/algobench/panel_win0930_1030": [
+      14,
+      5477819
+    ],
+    "outputs/sirui/algobench/performance": [
+      2,
+      9477
+    ],
+    "outputs/sirui/algobench/placebo_sufficient": [
+      3092,
+      294000171
+    ],
+    "outputs/sirui/algobench/reports": [
+      803,
+      3971894
+    ],
+    "outputs/sirui/calibration-benchmarks/": [
+      1,
+      0
+    ],
+    "outputs/sirui/calibration-benchmarks/benchmark-selection-a15961e": [
+      3,
+      187867
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-day-20260422-55b38c5-a1-0649": [
+      6,
+      1481
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-day-20260422-871cd72-a1-0656": [
+      6,
+      1481
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-day-20260422-a772c94-a1-0703": [
+      6,
+      1481
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-day-20260422-ac4cb86-a1-1918": [
+      14,
+      13388940
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-day-20260422-aea0e6c-a1-2146": [
+      13,
+      376219
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-day-20260422-eac217a-a1-0701": [
+      6,
+      2751
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-day-20260422-f18c8ba-a1-0636": [
+      6,
+      1480
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-day-20260422-f4c2f22-a1-2211": [
+      13,
+      1337330
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-profile-002428-55b38c5-0652": [
+      8,
+      1509317
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-000001-1bfceb4-2220": [
+      7,
+      4603
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-000001-1c80c47-1908": [
+      5,
+      2733
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-000001-1c80c47-190929": [
+      8,
+      12133
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-000001-1c80c47-1910": [
+      8,
+      6435
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-000001-2bd46dc-1914": [
+      8,
+      6387
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-000001-a61bb83-2155": [
+      7,
+      4605
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-000001-ac4cb86-1917": [
+      8,
+      6204
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-000001-aea0e6c-2144": [
+      7,
+      4606
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-000001-c5d5c29-2204": [
+      7,
+      4605
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-000001-f4c2f22-2210": [
+      7,
+      4605
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-002428-1bfceb4-2219": [
+      7,
+      4605
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-002428-52f60e9-2223": [
+      7,
+      4605
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-002428-55b38c5-0647": [
+      7,
+      4606
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-002428-871cd72-0655": [
+      7,
+      4606
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-002428-c690bb7-0631": [
+      7,
+      4774
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-002428-dd98b44-0627": [
+      7,
+      4640
+    ],
+    "outputs/sirui/calibration-benchmarks/cal-smoke-002428-f18c8ba-0633": [
+      7,
+      4606
+    ],
+    "outputs/sirui/calibration-benchmarks/calibration-generation-canary-2024-01-08-a91a27d-r01": [
+      18,
+      6262
+    ],
+    "outputs/sirui/calibration-benchmarks/calibration-generation-canary-2026-01-07-a91a27d-r01": [
+      11,
+      128926
+    ],
+    "outputs/sirui/calibration-benchmarks/calibration-nine-20260422-a0727ab-r28": [
+      17,
+      8528
+    ],
+    "outputs/sirui/calibration-benchmarks/calibration-nine-20260422-a3d8689-r25": [
+      17,
+      8445
+    ],
+    "outputs/sirui/calibration-benchmarks/calibration-nine-20260422-f983496-r29": [
+      17,
+      8534
+    ],
+    "outputs/sirui/calibration-benchmarks/calibration-nine-l1regime200-151fc93-r01": [
+      25,
+      1374492
+    ],
+    "outputs/sirui/calibration-benchmarks/calibration-nine-l1regime200-d4ab0ca-r01": [
+      1049,
+      29712661498
+    ],
+    "outputs/sirui/calibration-benchmarks/calibration-nine-l1regime200-eed7730-r01": [
+      23,
+      74867
+    ],
+    "outputs/sirui/calibration-benchmarks/calibration-pool-canary-2024-01-08-eed7730-r01": [
+      18,
+      6202
+    ],
+    "outputs/sirui/calibration-benchmarks/calibration-pool-canary-2026-01-07-eed7730-r01": [
+      18,
+      6198
+    ],
+    "outputs/sirui/calibration-benchmarks/calibration-ready-20260422-43769ae-r11": [
+      47,
+      4342843
+    ],
+    "outputs/sirui/calibration-benchmarks/calibration-ready-20260422-af44aeb-r10": [
+      16,
+      13804
+    ],
+    "outputs/sirui/calibration-benchmarks/calibration-worker-recycle-2026-01-07-151fc93-r01": [
+      16,
+      6030
+    ],
+    "outputs/sirui/calibration-benchmarks/canary-open5m-nine-2026-01-15-d1bb6db-r01": [
+      4,
+      1230
+    ],
+    "outputs/sirui/calibration-benchmarks/canary-open5m-nine-2026-01-15-da40ddc-r01": [
+      20,
+      1641620
+    ],
+    "outputs/sirui/calibration-benchmarks/canary-open5m-nine-2026-01-15-da40ddc-r02": [
+      12,
+      4084
+    ],
+    "outputs/sirui/calibration-benchmarks/cleanup-handoff-20260908-ba44786": [
+      5,
+      1445088
+    ],
+    "outputs/sirui/calibration-benchmarks/cleanup-redundant-20260908-857f23c": [
+      7,
+      3481639
+    ],
+    "outputs/sirui/calibration-benchmarks/cleanup-stage-a-20260908-ed50592": [
+      9,
+      43645
+    ],
+    "outputs/sirui/calibration-benchmarks/cleanup-storage-20260909": [
+      10,
+      1600048
+    ],
+    "outputs/sirui/calibration-benchmarks/cleanup-storage-20260910": [
+      6,
+      22421932
+    ],
+    "outputs/sirui/calibration-benchmarks/collect-2026-04-22-02025c1-r04": [
+      40,
+      17225167
+    ],
+    "outputs/sirui/calibration-benchmarks/collect-2026-04-22-2736dbe-r02": [
+      39,
+      17200297
+    ],
+    "outputs/sirui/calibration-benchmarks/collect-2026-04-22-2afe1d9-r09": [
+      39,
+      17776533
+    ],
+    "outputs/sirui/calibration-benchmarks/collect-2026-04-22-4c1811a-r03": [
+      40,
+      17222087
+    ],
+    "outputs/sirui/calibration-benchmarks/collect-2026-04-22-8a3a71d-r06": [
+      39,
+      17769531
+    ],
+    "outputs/sirui/calibration-benchmarks/collect-2026-04-22-9714b12-r05": [
+      40,
+      17770291
+    ],
+    "outputs/sirui/calibration-benchmarks/collect-2026-04-22-b52e13a-r08": [
+      39,
+      17775896
+    ],
+    "outputs/sirui/calibration-benchmarks/collect-2026-04-22-cb2b22a-r07": [
+      39,
+      17776719
+    ],
+    "outputs/sirui/calibration-benchmarks/collect-2026-04-22-d8ad6c1-r01": [
+      38,
+      17224426
+    ],
+    "outputs/sirui/calibration-benchmarks/f40-memory-0962499-acceptance": [
+      4,
+      4113
+    ],
+    "outputs/sirui/calibration-benchmarks/f40-memory-0962499-days01": [
+      16,
+      7173983
+    ],
+    "outputs/sirui/calibration-benchmarks/f40-memory-0962499-days02": [
+      16,
+      7410425
+    ],
+    "outputs/sirui/calibration-benchmarks/f40-memory-c6c3c10-heavy01": [
+      13,
+      1492285
+    ],
+    "outputs/sirui/calibration-benchmarks/frozen-parameters-200-43fb858-r17": [
+      177,
+      999482
+    ],
+    "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6a63eed-r13": [
+      19,
+      17726821
+    ],
+    "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16": [
+      6151,
+      110771165571
+    ],
+    "outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r18": [
+      7,
+      7201
+    ],
+    "outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19": [
+      1997,
+      136529187
+    ],
+    "outputs/sirui/calibration-benchmarks/frozen-parameters-200-ba44786-r12": [
+      25,
+      23793
+    ],
+    "outputs/sirui/calibration-benchmarks/frozen-parameters-200-bfc6aef-r15": [
+      1511,
+      3949956
+    ],
+    "outputs/sirui/calibration-benchmarks/frozen-parameters-200-fea4994-r14": [
+      1514,
+      2124958
+    ],
+    "outputs/sirui/calibration-benchmarks/open5m-calibration-20260422-3852e81-attempt3-20260902T1708Z": [
+      15,
+      38997438
+    ],
+    "outputs/sirui/calibration-benchmarks/open5m-calibration-20260422-e98e506-attempt2-20260902T1704Z": [
+      7,
+      4749
+    ],
+    "outputs/sirui/calibration-benchmarks/open5m-calibration-20260422-f972a51-attempt1-20260902T165602Z": [
+      5,
+      2917
+    ],
+    "outputs/sirui/calibration-benchmarks/open5m-calibration-raw-baseline-20260422-a15961e-attempt2": [
+      31,
+      83752509
+    ],
+    "outputs/sirui/calibration-benchmarks/open5m-calibration-raw-baseline-20260422-a15961e": [
+      6,
+      3658
+    ],
+    "outputs/sirui/calibration-benchmarks/open5m-calibration-single-stock-000001-20260422-1c80c47-20260902T190607Z": [
+      5,
+      3831
+    ],
+    "outputs/sirui/calibration-benchmarks/parameter-preflight-ba44786": [
+      3,
+      908545
+    ],
+    "outputs/sirui/calibration-benchmarks/profile-2026-04-22-002361-ed50592-d01": [
+      19,
+      803426
+    ],
+    "outputs/sirui/calibration-benchmarks/raw-bank-20260422-13e41a7-r08": [
+      22,
+      761494
+    ],
+    "outputs/sirui/calibration-benchmarks/raw-bank-20260422-86751d8-r07": [
+      18,
+      431033
+    ],
+    "outputs/sirui/calibration-benchmarks/raw-bank-20260422-87d8918-r06": [
+      23,
+      14060026
+    ],
+    "outputs/sirui/calibration-benchmarks/raw-stock-002361-857f23c-r09": [
+      39,
+      1340940
+    ],
+    "outputs/sirui/calibration-benchmarks/readiness-20260909-023818": [
+      2,
+      4036
+    ],
+    "outputs/sirui/calibration-benchmarks/repair-20260422-0105f01-r04": [
+      12,
+      144304
+    ],
+    "outputs/sirui/calibration-benchmarks/repair-20260422-453f46e-r01": [
+      38,
+      1634188
+    ],
+    "outputs/sirui/calibration-benchmarks/repair-20260422-e7c0c05-r05": [
+      52,
+      4634377
+    ],
+    "outputs/sirui/calibration-benchmarks/repair-f40-20260422-72e5aaa-r02": [
+      46,
+      2984122
+    ],
+    "outputs/sirui/calibration-benchmarks/repair-f40-20260422-cff3e62-r03": [
+      46,
+      2984365
+    ],
+    "outputs/sirui/calibration-benchmarks/selected-collection-60s-20260908-preflight": [
+      4,
+      616491
+    ],
+    "outputs/sirui/calibration-date-selection/": [
+      1,
+      0
+    ],
+    "outputs/sirui/calibration-date-selection/l1-regime-date-selection-20260904-2c7d768-r01": [
+      18,
+      305425
+    ],
+    "outputs/sirui/diagnostics/": [
+      1,
+      0
+    ],
+    "outputs/sirui/diagnostics/2026-09-06-label-performance": [
+      4,
+      5780
+    ],
+    "outputs/sirui/environment/": [
+      1,
+      0
+    ],
+    "outputs/sirui/environment/shared-py314": [
+      32,
+      3746715
+    ],
+    "outputs/sirui/formal-results/": [
+      1,
+      0
+    ],
+    "outputs/sirui/formal-results/01_formal_results": [
+      7,
+      733
+    ],
+    "outputs/sirui/formal-results/02_required_dependencies": [
+      22,
+      2357
+    ],
+    "outputs/sirui/formal-results/03_derived_research": [
+      21,
+      51170
+    ],
+    "outputs/sirui/formal-results/README.md": [
+      1,
+      2296
+    ],
+    "outputs/sirui/formal-results/l1-regime-calibration-dates-2024-2026q2": [
+      1,
+      109
+    ],
+    "outputs/sirui/formal-results/new-factor-prescreen-full-history-2024-2026h1-080e910": [
+      1,
+      95
+    ],
+    "outputs/sirui/formal-results/open5m-kernel-calibration-2024-2026q2": [
+      1,
+      97
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/": [
+      1,
+      0
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/BUSINESS_VALIDATION.json": [
+      1,
+      7099
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FINAL_EVIDENCE_MANIFEST.json": [
+      1,
+      1170
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FOCUSED_TEST.exit_code": [
+      1,
+      2
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FOCUSED_TEST.log": [
+      1,
+      9823
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FOCUSED_TEST_LOCALFS.exit_code": [
+      1,
+      2
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FOCUSED_TEST_LOCALFS.log": [
+      1,
+      261
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FROZEN_KERNEL_SCALE_BUNDLE.json": [
+      1,
+      13836
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FULL_FAILURES_ISOLATED.exit_code": [
+      1,
+      2
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FULL_FAILURES_ISOLATED.log": [
+      1,
+      24575
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FULL_TEST.exit_code": [
+      1,
+      2
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FULL_TEST.log": [
+      1,
+      45407
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/ONE_DAY_CALIBRATION_BENCHMARK_COMPARISON.json": [
+      1,
+      3971
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/OPEN5M_KERNEL_CALIBRATION_RESULT.json": [
+      1,
+      1505
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/RESEARCH_MANIFEST.json": [
+      1,
+      39287
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/SELECTED_RUN_COMPLETE.json": [
+      1,
+      11464
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/SOURCE_UNIVERSE.parquet": [
+      1,
+      1720389
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/TEST_VALIDATION.json": [
+      1,
+      3084
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/completed_dates": [
+      602,
+      1227235
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/date_medians.parquet": [
+      1,
+      28881
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/date_medians": [
+      602,
+      6560516
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/evidence": [
+      2,
+      3654
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/formal.log": [
+      1,
+      148
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/guard_manifest.json": [
+      1,
+      177
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/launcher.log": [
+      1,
+      340
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/launcher.pid": [
+      1,
+      7
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/launcher.sh": [
+      1,
+      1672
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/performance": [
+      2,
+      733667
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/progress.json": [
+      1,
+      11863
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/scheduler_manifest.failures.jsonl": [
+      1,
+      0
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/scheduler_manifest.jsonl": [
+      1,
+      971449246
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/scheduler_progress.checkpoint.json": [
+      1,
+      442
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/scheduler_progress.jsonl": [
+      1,
+      1469540641
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/stock_day_medians": [
+      602,
+      1196967657
+    ],
+    "outputs/sirui/imported/": [
+      1,
+      0
+    ],
+    "outputs/sirui/imported/wangly": [
+      2,
+      0
+    ],
+    "outputs/sirui/intraday_ml_scheduler_core_canary/": [
+      1,
+      0
+    ],
+    "outputs/sirui/intraday_ml_scheduler_core_canary/runs": [
+      178,
+      142352
+    ],
+    "outputs/sirui/l2-three-second-gate-audit/": [
+      1,
+      0
+    ],
+    "outputs/sirui/l2-three-second-gate-audit/l2_three_second_gate_audit_20240102_20260630_20260827T074855Z_792b9362": [
+      5,
+      2195
+    ],
+    "outputs/sirui/l2-three-second-gate-audit/l2gate_240102_260630_20260827T074933Z_792b9362": [
+      1829,
+      260109731
+    ],
+    "outputs/sirui/ml-family-canaries/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_ae_cpu_gpu_canary_20260814T132135Z_935fe56c": [
+      17,
+      447696
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_algebra_canary_20260814T131753Z_935fe56c": [
+      42,
+      176339
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_boosting_canary_20260814T110329Z_45d9a965": [
+      14,
+      52138
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_boosting_canary_20260814T122311Z_935fe56c": [
+      5,
+      7457
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_boosting_canary_20260814T122530Z_935fe56c": [
+      49,
+      424644
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_boosting_checkpoint_diag_20260814T122050Z_935fe56c": [
+      7,
+      4382
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_mixed_scheduler_canary_20260814T132746Z_935fe56c": [
+      12,
+      10982
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_mixed_scheduler_canary_retry_20260814T134016Z_4eeb0f12": [
+      45,
+      989634
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_raw_canary_20260813T142534Z_9c448163": [
+      9,
+      39148
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_raw_canary_20260814T082745Z_45d9a965": [
+      12,
+      5181
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_raw_canary_retry_20260814T083451Z_45d9a965": [
+      13,
+      84732
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_raw_rf_short_regression_20260814T125019Z_935fe56c": [
+      12,
+      11863
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_raw_rf_short_regression_retry_20260814T125240Z_935fe56c": [
+      21,
+      143625
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_rf_canary_20260814T091453Z_45d9a965": [
+      16,
+      177852
+    ],
+    "outputs/sirui/ml-no-rf-all14-posthoc/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-all14-posthoc/mlnorf_all14_posthoc_20260819T162446Z_c7358ee8": [
+      51,
+      234154402
+    ],
+    "outputs/sirui/ml-no-rf-contract/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-contract/ml_no_rf_contract_20260816T095544Z_acb95ca5": [
+      106,
+      1937936
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_autofix_20260817T032531Z_0098dce8": [
+      29,
+      64615
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T034008Z_a5e0c437": [
+      5,
+      14036
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T034043Z_a5e0c437": [
+      5,
+      14036
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T034111Z_a5e0c437": [
+      17,
+      58991
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T034843Z_8295f48c": [
+      17,
+      58991
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T035751Z_10097803": [
+      17,
+      58991
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T040553Z_3309cb6f": [
+      17,
+      58991
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T043922Z_f94a7077.stdout.log": [
+      1,
+      669
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T043922Z_f94a7077": [
+      5,
+      14036
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T043955Z_f94a7077.stdout.log": [
+      1,
+      2526
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T043955Z_f94a7077": [
+      17,
+      58991
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T052500Z_a8627add.log": [
+      1,
+      2526
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T052500Z_a8627add": [
+      17,
+      58991
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T054600Z_5ee7d2c.log": [
+      1,
+      2526
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T054600Z_5ee7d2c": [
+      17,
+      58977
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T063300Z_6376b01": [
+      19,
+      61700
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T064800Z_fd17b0a": [
+      19,
+      61700
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_fd_autofix_20260817T062400Z_6376b01": [
+      9,
+      2666
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_lineage_autofix_20260817T064500Z_fd17b0a": [
+      6,
+      1684
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_manifest_auth_autofix_20260817T033741Z_a5e0c437": [
+      4,
+      781
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_preflight_evidence_autofix_20260817T034640Z_8295f48c": [
+      4,
+      781
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_raw_scheduler_autofix_20260817T043551Z_f94a7077": [
+      2,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_raw_scheduler_autofix_20260817T043607Z_f94a7077": [
+      4,
+      892
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_raw_scheduler_verification_20260817T043909Z_f94a7077": [
+      4,
+      806
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_retry_backoff_autofix_20260817T052000Z_a8627add": [
+      5,
+      1359
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_source_review_autofix_20260817T040352Z_3309cb6f": [
+      4,
+      781
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_typed_policy_autofix_20260817T054500Z_5ee7d2c": [
+      5,
+      1353
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_typed_preflight_autofix_20260817T035551Z_10097803": [
+      4,
+      781
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-01b377f": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-1b194a3": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-5918521": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-7f446d9": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-809e71b": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-9b7f5e7": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-da20af3": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-e5cdec5": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_20260817T012957Z_254c3eb7": [
+      25,
+      54230
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_20260817T013714Z_b2d7b4ee": [
+      25,
+      54251
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_20260817T014345Z_b3e7f34f": [
+      25,
+      54251
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_6644ee3c": [
+      14,
+      52852
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_be083065": [
+      5,
+      14014
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_be083065_2": [
+      5,
+      14014
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_be083065_3": [
+      5,
+      14014
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_c3f5ed2d": [
+      17,
+      57211
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_d9e2ebe8": [
+      17,
+      57211
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_review_20260817T014644Z_b3e7f34f": [
+      4,
+      2415
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_review_20260817T014714Z_b3e7f34f": [
+      20,
+      30682
+    ],
+    "outputs/sirui/ml-no-rf-development/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260817T065100Z_fd17b0a": [
+      102,
+      1361185
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T150819Z_4862ccb": [
+      153,
+      13397550
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T154414Z_a8433223": [
+      152,
+      13397800
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T160158Z_9c2ff690": [
+      186,
+      36746218
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T172457Z_a901f46a": [
+      183,
+      36933042
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T194216Z_70ff0f82": [
+      143,
+      10103071
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T202615Z_e1f318b6": [
+      175,
+      40340418
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T211425Z_1c0220df": [
+      167,
+      30660669
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T220518Z_381f314c": [
+      185,
+      17217780
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T224857Z_7eb0bb7b": [
+      362,
+      144634105
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T233815Z_bdb999ad": [
+      166,
+      24291514
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T004038Z_4696a8a6": [
+      193,
+      214512411
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae": [
+      792,
+      1283166826
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_preflight_20260816T104917Z.acb95ca5": [
+      13,
+      12313
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only/mlnorf_devonly_final_20260819T145038Z_8056b592": [
+      7,
+      2732
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only/mlnorf_devonly_final_20260819T145603Z_79a8457b": [
+      7,
+      2732
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only/mlnorf_devonly_final_20260819T150011Z_4ca864b4": [
+      7,
+      2708
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only/mlnorf_devonly_final_20260819T150439Z_8f05440d": [
+      7,
+      2708
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only/mlnorf_devonly_final_20260819T150636Z_0117ae9a": [
+      9,
+      11973
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_3h_78f877b3e8": [
+      19,
+      35095
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_3h_cf371d49b6": [
+      19,
+      35089
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T024224Z_6a710507": [
+      54,
+      106554
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T032908Z_0098dce8": [
+      18,
+      36504
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T034148Z_a5e0c437": [
+      17,
+      34538
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T034901Z_8295f48c": [
+      18,
+      36080
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T035811Z_10097803": [
+      18,
+      36077
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T040610Z_3309cb6f": [
+      18,
+      36075
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T044022Z_f94a7077.build.stdout.log": [
+      1,
+      584
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T044022Z_f94a7077": [
+      19,
+      37388
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T052700Z_a8627add.log": [
+      1,
+      584
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T052700Z_a8627add": [
+      20,
+      37598
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T055000Z_5ee7d2c.log": [
+      1,
+      583
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T055000Z_5ee7d2c": [
+      20,
+      37576
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T063500Z_6376b01": [
+      22,
+      38559
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T064900Z_fd17b0a": [
+      22,
+      38564
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v10/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v10/mlnorf_formal_input_381f314": [
+      19,
+      36710
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v11/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v11/mlnorf_formal_input_7eb0bb7": [
+      20,
+      39538
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v12/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v12/mlnorf_formal_input_4696a8a": [
+      19,
+      36627
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v12/mlnorf_formal_input_bdb999a": [
+      21,
+      40248
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v13/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v13/canary-9145eca": [
+      17,
+      58041
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v13/mlnorf_formal_input_9145eca": [
+      19,
+      36630
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_01b377f": [
+      19,
+      33524
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_1b194a3": [
+      19,
+      33524
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_5918521": [
+      19,
+      33524
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_7f446d9": [
+      19,
+      33524
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_809e71b": [
+      19,
+      33527
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_9b7f5e7": [
+      19,
+      33524
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_d9e2ebe8": [
+      21,
+      35271
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_e5cdec5": [
+      19,
+      33524
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v3/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v3/mlnorf_formal_input_4862ccb": [
+      18,
+      35186
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v4/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v4/mlnorf_formal_input_a843322": [
+      18,
+      35186
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v5/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v5/mlnorf_formal_input_9c2ff69": [
+      18,
+      35186
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v6/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v6/mlnorf_formal_input_a901f46": [
+      19,
+      36652
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v7/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v7/mlnorf_formal_input_70ff0f8": [
+      19,
+      36648
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v8/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v8/mlnorf_formal_input_e1f318b": [
+      19,
+      36689
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v9/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v9/mlnorf_formal_input_1c0220d": [
+      19,
+      36689
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T134056Z_d47efb4": [
+      8,
+      2533
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T134120Z_d47efb4": [
+      3,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T134529Z_d2386e9": [
+      9,
+      3189
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T135423Z_8421e4b": [
+      8,
+      2996
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T140633Z_9f97ac6": [
+      8,
+      2952
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T140923Z_70038b5": [
+      8,
+      2942
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T141241Z_9c705a6": [
+      8,
+      3224
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T141708Z_6851815": [
+      8,
+      3224
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T142042Z_a8f3066": [
+      8,
+      2916
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T142323Z_c299f4a": [
+      8,
+      3388
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T142919Z_017ec11": [
+      8,
+      2810
+    ],
+    "outputs/sirui/ml-norf-performance-v2/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-07a8de1": [
+      2,
+      1242
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-07a8de1756": [
+      2,
+      1242
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-1c0220d": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-21dd2e3": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-246c1e5": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-381f314": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-4862ccb": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-4d25b1d571b85b5be40bb832cf38476b72a9a470-clean": [
+      2,
+      1242
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-4d25b1d571b85b5be40bb832cf38476b72a9a470": [
+      2,
+      1241
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-6156a7f": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-6644ee3ce79f304a52fb6db03c741af6c08a10e8": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-70ff0f8": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-78f877b3e8": [
+      2,
+      1242
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-794d8d82a8930fbc4b703f9f2f5fb2e30812cd6b": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-7eb0bb7": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-924f0264a46709c15d5cd2983ef91f1d90e29df6": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-9473f2a": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-9c2ff69": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-a843322": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-a901f46": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-bdb999a": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-be08306589ca45933dabc19d373db086cdf1e12b": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-bf53506-correct": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-c3f5ed2d4e4db705c29af7d7b2a2aad4e64a935c": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-ca241a44695f2be9fc91a6f0030229b6941d48a1": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-cf371d49b6-v2": [
+      2,
+      1241
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-cf371d49b6": [
+      2,
+      1241
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-d9e2ebe8fe4977b8f3ea62669ef316f19ae26654": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-e1f318b": [
+      4,
+      2405
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-e2e7dc4": [
+      2,
+      1242
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-01b377f": [
+      2,
+      1114350
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-07a8de1756": [
+      2,
+      1104835
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-145bae1": [
+      2,
+      923771
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-1b194a3": [
+      2,
+      1114350
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-1c0220d": [
+      2,
+      905231
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-21dd2e3": [
+      2,
+      904974
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-246c1e5": [
+      2,
+      905145
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-381f314": [
+      2,
+      905145
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-4696a8a": [
+      2,
+      905125
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-4862ccb": [
+      2,
+      904976
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-4d25b1d571b85b5be40bb832cf38476b72a9a470": [
+      2,
+      875270
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-539f0f2": [
+      2,
+      923709
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-5918521": [
+      2,
+      1114350
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-6156a7f": [
+      2,
+      905007
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-6644ee3ce79f304a52fb6db03c741af6c08a10e8": [
+      2,
+      875054
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-70ff0f8": [
+      2,
+      904974
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-78f877b3e8": [
+      2,
+      1104835
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-794d8d82a8930fbc4b703f9f2f5fb2e30812cd6b": [
+      2,
+      875181
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-7eb0bb7": [
+      2,
+      905145
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-7f446d9": [
+      2,
+      1115833
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-809e71b": [
+      2,
+      1115874
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-884232b": [
+      2,
+      1115649
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-9145eca": [
+      2,
+      905125
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-924f0264a46709c15d5cd2983ef91f1d90e29df6": [
+      2,
+      875152
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-9473f2a": [
+      2,
+      905145
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-9b7f5e7": [
+      2,
+      1114350
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-9c2ff69": [
+      2,
+      904976
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-a843322": [
+      2,
+      904976
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-a901f46": [
+      2,
+      904976
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-bc734c0": [
+      2,
+      874302
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-bdb999a": [
+      2,
+      905145
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-be08306589ca45933dabc19d373db086cdf1e12b": [
+      2,
+      875054
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-bf53506": [
+      2,
+      904984
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-c3f5ed2d4e4db705c29af7d7b2a2aad4e64a935c": [
+      2,
+      875054
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-ca241a44695f2be9fc91a6f0030229b6941d48a1": [
+      2,
+      875104
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-cf371d49b6": [
+      2,
+      1104841
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-d9e2ebe8fe4977b8f3ea62669ef316f19ae26654": [
+      2,
+      875054
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-da20af3": [
+      2,
+      1115874
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-de326ce": [
+      2,
+      906766
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-e1f318b": [
+      2,
+      904974
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-e2e7dc4": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-e5cdec5": [
+      2,
+      1114350
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-batch1048576-084547c-k40": [
+      4,
+      2833
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-batch524288-084547c-k40": [
+      4,
+      2829
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-073c5d5-k10": [
+      2,
+      1616
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-073c5d5-k20": [
+      2,
+      1616
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-073c5d5-k40": [
+      2,
+      1612
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-073c5d5-k5": [
+      2,
+      1613
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2446993-k10": [
+      2,
+      1616
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2446993-k20": [
+      2,
+      1613
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2446993-k40": [
+      2,
+      1615
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2446993-k5": [
+      2,
+      1613
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2874ece-k10": [
+      2,
+      1610
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2874ece-k20": [
+      2,
+      1614
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2874ece-k40": [
+      2,
+      1613
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2874ece-k5": [
+      2,
+      1611
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-57737a7-k10": [
+      2,
+      1626
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-57737a7-k20": [
+      2,
+      1627
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-57737a7-k40": [
+      2,
+      1629
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-57737a7-k5": [
+      2,
+      1626
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-e2e7dc4-k10": [
+      2,
+      1633
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-e2e7dc4-k20": [
+      2,
+      1634
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-e2e7dc4-k40": [
+      2,
+      1633
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-e2e7dc4-k5": [
+      2,
+      1632
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-k10": [
+      2,
+      1496
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-k20": [
+      2,
+      1496
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-k40": [
+      2,
+      1498
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-k5": [
+      2,
+      1498
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-v2-k10": [
+      2,
+      1628
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-v2-k20": [
+      2,
+      1629
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-v2-k40": [
+      2,
+      1628
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-v2-k5": [
+      2,
+      1627
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-f125a2f-k10": [
+      2,
+      1534
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-f125a2f-k20": [
+      2,
+      1534
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-f125a2f-k40": [
+      2,
+      1533
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-f125a2f-k5": [
+      2,
+      1534
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-f125a2f": [
+      2,
+      2039
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-order-57737a7": [
+      2,
+      4341
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-order-a4aa449": [
+      2,
+      3513
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-shared-heads-1f7b783": [
+      2,
+      1365
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-tensor-reuse-96d9f80-k40": [
+      2,
+      1627
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-tf32-cdc4b71-k40": [
+      2,
+      1633
+    ],
+    "outputs/sirui/ml-norf-performance-v2/artifact-verification-ac38a3a": [
+      2,
+      1062
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-ensemble-60ad479": [
+      2,
+      1910
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-ensemble-8842c23": [
+      2,
+      1909
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-ensemble-parallel-71aa985": [
+      2,
+      2331
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-equivalence-ac38a3a": [
+      2,
+      2236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-equivalence-e913728": [
+      2,
+      2235
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-group-8dee41f": [
+      2,
+      2129
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-group-8e40b34": [
+      2,
+      2126
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-groups-0edf467": [
+      2,
+      1837
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-groups-375b309": [
+      4,
+      4214
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-groups-c22202e": [
+      2,
+      1784
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-groups-e1d591d": [
+      2,
+      1839
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-lofo-629c14e": [
+      2,
+      2398
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-lofo-88cd2ba": [
+      4,
+      5767
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-lofo-8dee41f": [
+      3,
+      16732
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-lofo-a253685": [
+      2,
+      2345
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-lofo-be49ffb": [
+      2,
+      2399
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-lofo-f0c849c": [
+      2,
+      2384
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-lofo-parallel-aa21d67": [
+      2,
+      2769
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-permutation-e183909": [
+      9,
+      9202
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-rank-0d941a9": [
+      7,
+      10287
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-repeat-8dee41f": [
+      2,
+      2147
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-shap-b71c0a7": [
+      4,
+      3823
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-units-455ebc2": [
+      2,
+      1883
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-units-508a8de": [
+      5,
+      7741
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-units-ac38a3a": [
+      2,
+      2209
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-381f314": [
+      2,
+      14302
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-4696a8a": [
+      2,
+      14853
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-4d25b1d": [
+      2,
+      13026
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-503b45c": [
+      2,
+      13188
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-577a459": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-794d8d8": [
+      2,
+      12384
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-8dee41f": [
+      2,
+      14290
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-9145eca": [
+      2,
+      14853
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-9473f2a": [
+      2,
+      14302
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-ac38a3a": [
+      2,
+      13165
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-be08306": [
+      2,
+      12386
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-ca241a4": [
+      2,
+      12386
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-cc36976": [
+      2,
+      12938
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-e2e7dc4": [
+      2,
+      12932
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-e545fa4": [
+      2,
+      9498
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend": [
+      2,
+      9417
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-1c0220d": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-246c1e5": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-381f314": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-4696a8a": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-4862ccb": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-70ff0f8": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-78f877b3e8-v2": [
+      17,
+      57043
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-78f877b3e8": [
+      5,
+      14014
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-7eb0bb7": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-9473f2a": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-9c2ff69": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-a843322": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-a901f46": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-bdb999a": [
+      18,
+      60677
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-cf371d49b6": [
+      17,
+      57001
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-e1f318b": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/cleanup-4862ccb": [
+      2,
+      7870
+    ],
+    "outputs/sirui/ml-norf-performance-v2/coarse-ac38a3a": [
+      4,
+      159625
+    ],
+    "outputs/sirui/ml-norf-performance-v2/coarse-d7a3365": [
+      4,
+      159612
+    ],
+    "outputs/sirui/ml-norf-performance-v2/coarse-e545fa4": [
+      2,
+      60879
+    ],
+    "outputs/sirui/ml-norf-performance-v2/concurrency-e96602c": [
+      2,
+      5044
+    ],
+    "outputs/sirui/ml-norf-performance-v2/control-overhead-ac38a3a": [
+      2,
+      1596
+    ],
+    "outputs/sirui/ml-norf-performance-v2/cpu-df07620": [
+      7,
+      4134
+    ],
+    "outputs/sirui/ml-norf-performance-v2/cpu-groups-392a859": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-norf-performance-v2/cpu-groups-87bda46": [
+      5,
+      2829
+    ],
+    "outputs/sirui/ml-norf-performance-v2/cpu": [
+      7,
+      5212
+    ],
+    "outputs/sirui/ml-norf-performance-v2/dataset-adoption-f0cbf61": [
+      2,
+      1254
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-01b377f": [
+      4,
+      405332
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-1b194a3": [
+      4,
+      405332
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-1c0220d": [
+      4,
+      642085
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-246c1e5": [
+      4,
+      642085
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-381f314": [
+      4,
+      642085
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-4696a8a": [
+      4,
+      642139
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-4862ccb": [
+      4,
+      642085
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-5918521": [
+      4,
+      405260
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-6644ee3ce79f304a52fb6db03c741af6c08a10e8": [
+      4,
+      404184
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-70ff0f8": [
+      4,
+      642085
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-78f877b3e8": [
+      4,
+      404124
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-7eb0bb7": [
+      4,
+      642157
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-7f446d9": [
+      4,
+      405332
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-809e71b": [
+      4,
+      405332
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-9145eca": [
+      4,
+      642211
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-9473f2a": [
+      4,
+      642085
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-9b7f5e7": [
+      4,
+      405260
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-9c2ff69": [
+      4,
+      642157
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-a843322": [
+      4,
+      642157
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-a901f46": [
+      4,
+      642157
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-bdb999a": [
+      4,
+      642085
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-be08306589ca45933dabc19d373db086cdf1e12b": [
+      4,
+      404184
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-c3f5ed2d4e4db705c29af7d7b2a2aad4e64a935c": [
+      4,
+      404184
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-cf371d49b6": [
+      4,
+      404124
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-d9e2ebe8fe4977b8f3ea62669ef316f19ae26654": [
+      4,
+      404184
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-da20af3": [
+      4,
+      405332
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-e1f318b": [
+      4,
+      642085
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-e545fa4": [
+      4,
+      404046
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-e5cdec5": [
+      4,
+      405260
+    ],
+    "outputs/sirui/ml-norf-performance-v2/factor-sign-4e3318e": [
+      2,
+      588
+    ],
+    "outputs/sirui/ml-norf-performance-v2/factor-sign-d0cbcd9": [
+      2,
+      812
+    ],
+    "outputs/sirui/ml-norf-performance-v2/gpu-lightgbm-allrows-cc36976": [
+      2,
+      1174
+    ],
+    "outputs/sirui/ml-norf-performance-v2/gpu-lightgbm-fullprecision-9c9b2e2": [
+      2,
+      1174
+    ],
+    "outputs/sirui/ml-norf-performance-v2/gpu-threads-060f125": [
+      5,
+      13415
+    ],
+    "outputs/sirui/ml-norf-performance-v2/gpu-threads-4696a8a": [
+      3,
+      7119
+    ],
+    "outputs/sirui/ml-norf-performance-v2/gpu-threads-629c14e": [
+      3,
+      6881
+    ],
+    "outputs/sirui/ml-norf-performance-v2/gpu-threads-820152c": [
+      3,
+      7121
+    ],
+    "outputs/sirui/ml-norf-performance-v2/gpu": [
+      70,
+      47891
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lgb-binary-b9c212c-r1": [
+      7,
+      105209124
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lgb-predict-threads-3960244": [
+      2,
+      1577
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lightgbm-build": [
+      4405,
+      271549532
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lightgbm-failure-replay-54b532a": [
+      3,
+      2448
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lightgbm-failure-replay-d1f2972": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lightgbm-failure-replay-d848208": [
+      4,
+      2524
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lightgbm-failure-replay-f516854": [
+      3,
+      3557
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lightgbm-patched-820152c": [
+      13,
+      50757320
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lightgbm-quantization-21dd2e3": [
+      2,
+      64222
+    ],
+    "outputs/sirui/ml-norf-performance-v2/linear": [
+      8,
+      53060
+    ],
+    "outputs/sirui/ml-norf-performance-v2/nonmodel": [
+      5,
+      3420
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overhead-05db9a1": [
+      2,
+      18765
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overhead-21dd2e3": [
+      2,
+      18769
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overhead-6156a7f": [
+      2,
+      19892
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overhead-aa9cc49": [
+      2,
+      18662
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overhead-bf53506": [
+      2,
+      18662
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overlap-2d72fa6": [
+      2,
+      1106
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overlap-401873c": [
+      4,
+      2549
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overlap-d2d85cf": [
+      4,
+      2436
+    ],
+    "outputs/sirui/ml-norf-performance-v2/pbo-tail-3a88452": [
+      2,
+      1063
+    ],
+    "outputs/sirui/ml-norf-performance-v2/portfolio-overhead-629c14e": [
+      5,
+      194619
+    ],
+    "outputs/sirui/ml-norf-performance-v2/portfolio-reference-a9ee3e7": [
+      5,
+      194560
+    ],
+    "outputs/sirui/ml-norf-performance-v2/postrun-3d0c164": [
+      95,
+      4434018
+    ],
+    "outputs/sirui/ml-norf-performance-v2/postrun-b1d39ad": [
+      2,
+      1631
+    ],
+    "outputs/sirui/ml-norf-performance-v2/pspline-stream-ce162ee": [
+      3,
+      4504
+    ],
+    "outputs/sirui/ml-norf-performance-v2/real_dataset": [
+      1041,
+      4367781858
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-381f314": [
+      3,
+      18981
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-4696a8a": [
+      3,
+      18981
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-4d25b1d571b85b5be40bb832cf38476b72a9a470": [
+      3,
+      17114
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-503b45c": [
+      3,
+      18964
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-529092d": [
+      3,
+      16871
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-539f0f2": [
+      3,
+      13278
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-577a459": [
+      3,
+      17474
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-8842c23": [
+      3,
+      18969
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-8dee41f": [
+      3,
+      18969
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-9145eca": [
+      3,
+      18981
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-9473f2a": [
+      3,
+      18981
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-145bae1": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-539f0f2": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-b779af8": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-b779af847": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-bc734c0": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-de326ce": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-e545fa4": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-e545fa4d": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-be08306": [
+      3,
+      16871
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-ca241a4": [
+      3,
+      16869
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-cleanup-da20af3": [
+      2,
+      794
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-de326ce": [
+      3,
+      14161
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-e2e7dc4": [
+      3,
+      17474
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-e545fa4": [
+      3,
+      13268
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-headroom-7f446d9": [
+      2,
+      1241
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-headroom-809e71b": [
+      2,
+      1234
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-headroom-884232b": [
+      2,
+      1241
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-headroom-da20af3": [
+      2,
+      1234
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-headroom-v1": [
+      2,
+      4401
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-v1": [
+      3,
+      12788
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-v2": [
+      3,
+      12862
+    ],
+    "outputs/sirui/ml-norf-performance-v2/runtime-adaptation-4696a8a": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/runtime-adaptation-9145eca": [
+      2,
+      1241
+    ],
+    "outputs/sirui/ml-norf-performance-v2/structural-timing-df07620": [
+      2,
+      2196
+    ],
+    "outputs/sirui/ml-norf-performance-v2/structural-timing-eb12e7c": [
+      2,
+      2288
+    ],
+    "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1": [
+      43,
+      418717281
+    ],
+    "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2": [
+      43,
+      418717281
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-01b377f": [
+      2,
+      436
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-1b194a3": [
+      2,
+      436
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-1c0220d": [
+      6,
+      3486
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-246c1e5": [
+      3,
+      2451
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-381f314": [
+      2,
+      1892
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-4696a8a": [
+      5,
+      5178
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-4862ccb": [
+      3,
+      2417
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-5918521": [
+      2,
+      491
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-70ff0f8": [
+      2,
+      1915
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-78f877b3e8-v2": [
+      2,
+      538
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-78f877b3e8": [
+      2,
+      538
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-7eb0bb7": [
+      2,
+      753
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-7f446d9": [
+      3,
+      918
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-809e71b": [
+      3,
+      918
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-9473f2a": [
+      3,
+      2694
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-9b7f5e7": [
+      2,
+      491
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-9c2ff69": [
+      3,
+      2683
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-a843322": [
+      3,
+      2526
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-a901f46": [
+      3,
+      1462
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-bdb999a": [
+      3,
+      2353
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-be08306589ca45933dabc19d373db086cdf1e12b": [
+      2,
+      592
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-c3f5ed2d4e4db705c29af7d7b2a2aad4e64a935c": [
+      2,
+      446
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-cf371d49b6": [
+      2,
+      619
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-d9e2ebe8fe4977b8f3ea62669ef316f19ae26654": [
+      2,
+      446
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-e1f318b": [
+      3,
+      1381
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-e5cdec5": [
+      2,
+      491
+    ],
+    "outputs/sirui/ml-norf-performance-v2/xgb-inplace-759b332": [
+      2,
+      1546
+    ],
+    "outputs/sirui/ml-resource-calibration-v2/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-resource-calibration-v2/ml_resource_calibration_v2_20260814T155334Z_4eeb0f12": [
+      1168,
+      18825922
+    ],
+    "outputs/sirui/ml-rf-screening-contract/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-rf-screening-contract/ml_rf_screening_contract_20260815T133427Z_5c64964f": [
+      13,
+      27683
+    ],
+    "outputs/sirui/ml-rf-screening-contract/ml_rf_screening_contract_20260815T135430Z_27a9713c": [
+      26,
+      313767
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/PRESCREEN_RESULT.json": [
+      1,
+      2741
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/actual_summary.parquet": [
+      1,
+      4787
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/candidate_summary.parquet": [
+      1,
+      4206
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/daily_persistence.parquet": [
+      1,
+      3763
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/evidence": [
+      2,
+      884
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/formal.log": [
+      1,
+      8682
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/guard_manifest.json": [
+      1,
+      160
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/mechanism_prescreen.html": [
+      1,
+      54634
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/performance": [
+      3,
+      14530
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/run_manifest.json": [
+      1,
+      870
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/top_modes.parquet": [
+      1,
+      5855
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-b-20260903-8a24563/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-b-20260903-8a24563/formal.log": [
+      1,
+      131
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-b-20260903-8a24563/guard_manifest.json": [
+      1,
+      160
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-c-20260903-332dbbb/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/PRESCREEN_RESULT.json": [
+      1,
+      2741
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/actual_summary.parquet": [
+      1,
+      4787
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/candidate_summary.parquet": [
+      1,
+      4206
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/daily_persistence.parquet": [
+      1,
+      3763
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/evidence": [
+      2,
+      884
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/formal.log": [
+      1,
+      8667
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/guard_manifest.json": [
+      1,
+      160
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/mechanism_prescreen.html": [
+      1,
+      54634
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/performance": [
+      3,
+      14520
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/run_manifest.json": [
+      1,
+      870
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/top_modes.parquet": [
+      1,
+      5855
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/PRESCREEN_RESULT.json": [
+      1,
+      2741
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/actual_summary.parquet": [
+      1,
+      4787
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/candidate_summary.parquet": [
+      1,
+      4206
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/daily_persistence.parquet": [
+      1,
+      3763
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/evidence": [
+      2,
+      884
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/formal.log": [
+      1,
+      8667
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/guard_manifest.json": [
+      1,
+      160
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/mechanism_prescreen.html": [
+      1,
+      54634
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/performance": [
+      3,
+      14521
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/run_manifest.json": [
+      1,
+      870
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/top_modes.parquet": [
+      1,
+      5855
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-f-20260903-3d6b7e9/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/PRESCREEN_RESULT.json": [
+      1,
+      2741
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/actual_summary.parquet": [
+      1,
+      4787
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/candidate_summary.parquet": [
+      1,
+      4206
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/daily_persistence.parquet": [
+      1,
+      3763
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/evidence": [
+      2,
+      884
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/formal.log": [
+      1,
+      8691
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/guard_manifest.json": [
+      1,
+      160
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/mechanism_prescreen.html": [
+      1,
+      54634
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/performance": [
+      3,
+      14536
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/run_manifest.json": [
+      1,
+      870
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/top_modes.parquet": [
+      1,
+      5855
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-h-20260903-62e86e3/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/PRESCREEN_RESULT.json": [
+      1,
+      2741
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/actual_summary.parquet": [
+      1,
+      4787
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/candidate_summary.parquet": [
+      1,
+      4206
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/daily_persistence.parquet": [
+      1,
+      3763
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/evidence": [
+      2,
+      884
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/formal.log": [
+      1,
+      8682
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/guard_manifest.json": [
+      1,
+      160
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/mechanism_prescreen.html": [
+      1,
+      54634
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/performance": [
+      3,
+      14529
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/run_manifest.json": [
+      1,
+      870
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/top_modes.parquet": [
+      1,
+      5855
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/PRESCREEN_RESULT.json": [
+      1,
+      2741
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/actual_summary.parquet": [
+      1,
+      4787
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/candidate_summary.parquet": [
+      1,
+      4206
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/daily_persistence.parquet": [
+      1,
+      3763
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/evidence": [
+      2,
+      884
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/formal.log": [
+      1,
+      8684
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/guard_manifest.json": [
+      1,
+      151
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/mechanism_prescreen.html": [
+      1,
+      54634
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/performance": [
+      3,
+      14529
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/run_manifest.json": [
+      1,
+      870
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/top_modes.parquet": [
+      1,
+      5855
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/PRESCREEN_RESULT.json": [
+      1,
+      2741
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/actual_summary.parquet": [
+      1,
+      4787
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/candidate_summary.parquet": [
+      1,
+      4206
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/daily_persistence.parquet": [
+      1,
+      3763
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/evidence": [
+      2,
+      884
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/formal.log": [
+      1,
+      8639
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/guard_manifest.json": [
+      1,
+      151
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/mechanism_prescreen.html": [
+      1,
+      54634
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/performance": [
+      3,
+      14515
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/run_manifest.json": [
+      1,
+      870
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/top_modes.parquet": [
+      1,
+      5855
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/PRESCREEN_RESULT.json": [
+      1,
+      2741
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/actual_summary.parquet": [
+      1,
+      4787
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/candidate_summary.parquet": [
+      1,
+      4206
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/daily_persistence.parquet": [
+      1,
+      3763
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/evidence": [
+      2,
+      884
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/formal.log": [
+      1,
+      8663
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/guard_manifest.json": [
+      1,
+      151
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/mechanism_prescreen.html": [
+      1,
+      54634
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/performance": [
+      3,
+      14521
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/run_manifest.json": [
+      1,
+      870
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/top_modes.parquet": [
+      1,
+      5855
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/PRESCREEN_RESULT.json": [
+      1,
+      2741
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/actual_summary.parquet": [
+      1,
+      4787
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/candidate_summary.parquet": [
+      1,
+      4206
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/daily_persistence.parquet": [
+      1,
+      3763
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/evidence": [
+      2,
+      884
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/formal.log": [
+      1,
+      8663
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/guard_manifest.json": [
+      1,
+      151
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/mechanism_prescreen.html": [
+      1,
+      54634
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/performance": [
+      3,
+      14520
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/run_manifest.json": [
+      1,
+      870
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/top_modes.parquet": [
+      1,
+      5855
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/PRESCREEN_RESULT.json": [
+      1,
+      2741
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/actual_summary.parquet": [
+      1,
+      4787
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/candidate_summary.parquet": [
+      1,
+      4206
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/daily_persistence.parquet": [
+      1,
+      3763
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/evidence": [
+      2,
+      884
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/formal.log": [
+      1,
+      8662
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/guard_manifest.json": [
+      1,
+      151
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/mechanism_prescreen.html": [
+      1,
+      54634
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/performance": [
+      3,
+      14520
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/run_manifest.json": [
+      1,
+      870
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/top_modes.parquet": [
+      1,
+      5855
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-p-20260903-c077b69/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-p-20260903-c077b69/formal.log": [
+      1,
+      715
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-p-20260903-c077b69/guard_manifest.json": [
+      1,
+      151
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/PRESCREEN_RESULT.json": [
+      1,
+      2741
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/actual_summary.parquet": [
+      1,
+      4787
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/candidate_summary.parquet": [
+      1,
+      4206
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/daily_persistence.parquet": [
+      1,
+      3763
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/evidence": [
+      2,
+      884
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/formal.log": [
+      1,
+      8911
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/guard_manifest.json": [
+      1,
+      151
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/mechanism_prescreen.html": [
+      1,
+      54634
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/performance": [
+      3,
+      14526
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/run_manifest.json": [
+      1,
+      870
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/top_modes.parquet": [
+      1,
+      5855
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/PRESCREEN_RESULT.json": [
+      1,
+      2741
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/actual_summary.parquet": [
+      1,
+      4787
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/candidate_summary.parquet": [
+      1,
+      4206
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/daily_persistence.parquet": [
+      1,
+      3763
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/evidence": [
+      2,
+      884
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/formal.log": [
+      1,
+      8907
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/guard_manifest.json": [
+      1,
+      151
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/mechanism_prescreen.html": [
+      1,
+      54634
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/performance": [
+      3,
+      14523
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/run_manifest.json": [
+      1,
+      870
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/top_modes.parquet": [
+      1,
+      5855
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/PRESCREEN_RESULT.json": [
+      1,
+      2741
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/actual_summary.parquet": [
+      1,
+      4787
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/candidate_summary.parquet": [
+      1,
+      4206
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/daily_persistence.parquet": [
+      1,
+      3763
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/evidence": [
+      2,
+      884
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/formal.log": [
+      1,
+      8910
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/guard_manifest.json": [
+      1,
+      151
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/mechanism_prescreen.html": [
+      1,
+      54634
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/performance": [
+      3,
+      14524
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/run_manifest.json": [
+      1,
+      870
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/top_modes.parquet": [
+      1,
+      5855
+    ],
+    "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/PRESCREEN_RESULT.json": [
+      1,
+      2741
+    ],
+    "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/actual_summary.parquet": [
+      1,
+      4787
+    ],
+    "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/candidate_summary.parquet": [
+      1,
+      4206
+    ],
+    "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/daily_persistence.parquet": [
+      1,
+      3763
+    ],
+    "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/evidence": [
+      2,
+      884
+    ],
+    "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/formal.log": [
+      1,
+      8698
+    ],
+    "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/guard_manifest.json": [
+      1,
+      163
+    ],
+    "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/mechanism_prescreen.html": [
+      1,
+      54634
+    ],
+    "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/performance": [
+      3,
+      14539
+    ],
+    "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/run_manifest.json": [
+      1,
+      870
+    ],
+    "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/top_modes.parquet": [
+      1,
+      5855
+    ],
+    "outputs/sirui/new-factor-prescreen-c14-capture-20260903-c75702c/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/daily_persistence.parquet": [
+      1,
+      5748
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/formal.log": [
+      1,
+      9904
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/guard_manifest.json": [
+      1,
+      168
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/launcher.log": [
+      1,
+      10087
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/mechanism_prescreen.html": [
+      1,
+      75437
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/null_summary.parquet": [
+      1,
+      10005
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/performance": [
+      4,
+      22746
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/run_manifest.json": [
+      1,
+      849
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/top_modes.parquet": [
+      1,
+      7637
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/daily_persistence.parquet": [
+      1,
+      5748
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/formal.log": [
+      1,
+      9913
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/guard_manifest.json": [
+      1,
+      168
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/launcher.log": [
+      1,
+      10096
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/mechanism_prescreen.html": [
+      1,
+      75437
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/null_summary.parquet": [
+      1,
+      10005
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/performance": [
+      5,
+      23746
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/run_manifest.json": [
+      1,
+      849
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/top_modes.parquet": [
+      1,
+      7637
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-5312df8/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-5312df8/formal.log": [
+      1,
+      2364
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-5312df8/guard_manifest.json": [
+      1,
+      161
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-5312df8/launcher.log": [
+      1,
+      2540
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-5312df8/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-5312df8/launcher.sh": [
+      1,
+      801
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/daily_persistence.parquet": [
+      1,
+      5711
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/mechanism_prescreen.html": [
+      1,
+      75782
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/null_summary.parquet": [
+      1,
+      9953
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/performance": [
+      3,
+      14922
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/run_manifest.json": [
+      1,
+      849
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/top_modes.parquet": [
+      1,
+      7587
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-c0b9299/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-c0b9299/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-c0b9299/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-c0b9299/daily_persistence.parquet": [
+      1,
+      5711
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-c0b9299/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-c0b9299/mechanism_prescreen.html": [
+      1,
+      75782
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-c0b9299/null_summary.parquet": [
+      1,
+      9951
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-c0b9299/performance": [
+      3,
+      14934
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-c0b9299/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-c0b9299/run_manifest.json": [
+      1,
+      849
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-c0b9299/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-c0b9299/top_modes.parquet": [
+      1,
+      7588
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-cd6ec8a/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-cd6ec8a/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-cd6ec8a/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-cd6ec8a/daily_persistence.parquet": [
+      1,
+      5711
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-cd6ec8a/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-cd6ec8a/mechanism_prescreen.html": [
+      1,
+      75782
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-cd6ec8a/null_summary.parquet": [
+      1,
+      9952
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-cd6ec8a/performance": [
+      3,
+      14926
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-cd6ec8a/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-cd6ec8a/run_manifest.json": [
+      1,
+      849
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-cd6ec8a/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-cold-a-20260903-cd6ec8a/top_modes.parquet": [
+      1,
+      7590
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/formal.log": [
+      1,
+      9931
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/guard_manifest.json": [
+      1,
+      166
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/mechanism_prescreen.html": [
+      1,
+      75365
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/null_summary.parquet": [
+      1,
+      9841
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/performance": [
+      3,
+      14959
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/top_modes.parquet": [
+      1,
+      7561
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-09268a7/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-09268a7/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-09268a7/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-09268a7/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-09268a7/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-09268a7/mechanism_prescreen.html": [
+      1,
+      75365
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-09268a7/null_summary.parquet": [
+      1,
+      9851
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-09268a7/performance": [
+      3,
+      14956
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-09268a7/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-09268a7/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-09268a7/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-09268a7/top_modes.parquet": [
+      1,
+      7565
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-c75702c/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-c75702c/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-c75702c/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-c75702c/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-c75702c/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-c75702c/mechanism_prescreen.html": [
+      1,
+      75365
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-c75702c/null_summary.parquet": [
+      1,
+      9848
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-c75702c/performance": [
+      3,
+      14943
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-c75702c/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-c75702c/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-c75702c/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-c75702c/top_modes.parquet": [
+      1,
+      7572
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-d0c152a/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-d0c152a/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-d0c152a/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-d0c152a/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-d0c152a/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-d0c152a/mechanism_prescreen.html": [
+      1,
+      75365
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-d0c152a/null_summary.parquet": [
+      1,
+      9853
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-d0c152a/performance": [
+      3,
+      14978
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-d0c152a/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-d0c152a/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-d0c152a/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-d0c152a/top_modes.parquet": [
+      1,
+      7566
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-eb707b1/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-eb707b1/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-eb707b1/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-eb707b1/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-eb707b1/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-eb707b1/mechanism_prescreen.html": [
+      1,
+      75365
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-eb707b1/null_summary.parquet": [
+      1,
+      9852
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-eb707b1/performance": [
+      3,
+      14967
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-eb707b1/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-eb707b1/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-eb707b1/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-eb707b1/top_modes.parquet": [
+      1,
+      7561
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f161e04/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f161e04/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f161e04/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f161e04/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f161e04/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f161e04/mechanism_prescreen.html": [
+      1,
+      75663
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f161e04/null_summary.parquet": [
+      1,
+      9811
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f161e04/performance": [
+      3,
+      14944
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f161e04/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f161e04/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f161e04/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f161e04/top_modes.parquet": [
+      1,
+      7562
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f8db0b0/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f8db0b0/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f8db0b0/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f8db0b0/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f8db0b0/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f8db0b0/mechanism_prescreen.html": [
+      1,
+      75365
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f8db0b0/null_summary.parquet": [
+      1,
+      9868
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f8db0b0/performance": [
+      3,
+      14959
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f8db0b0/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f8db0b0/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f8db0b0/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f8db0b0/top_modes.parquet": [
+      1,
+      7564
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/PRESCREEN_RESULT.json": [
+      1,
+      2741
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/actual_summary.parquet": [
+      1,
+      4787
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/candidate_summary.parquet": [
+      1,
+      4206
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/daily_persistence.parquet": [
+      1,
+      3763
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/evidence": [
+      2,
+      884
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/formal.log": [
+      1,
+      9004
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/guard_manifest.json": [
+      1,
+      174
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/launcher.log": [
+      1,
+      9193
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/launcher.sh": [
+      1,
+      1109
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/mechanism_prescreen.html": [
+      1,
+      54634
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/performance": [
+      3,
+      14618
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/run_manifest.json": [
+      1,
+      870
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/top_modes.parquet": [
+      1,
+      5855
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d/.staging": [
+      2,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d/daily": [
+      129,
+      819569
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d/formal.log": [
+      1,
+      25361
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d/guard_manifest.json": [
+      1,
+      175
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d/launcher.log": [
+      1,
+      25551
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d/launcher.sh": [
+      1,
+      1244
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d/progress.json": [
+      1,
+      519
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d/run_manifest.json": [
+      1,
+      12966
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/.staging": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/daily": [
+      1841,
+      11781278
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/formal.log": [
+      1,
+      377818
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/guard_manifest.json": [
+      1,
+      175
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/launcher.log": [
+      1,
+      378008
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/launcher.sh": [
+      1,
+      1244
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/progress.json": [
+      1,
+      542
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/rejected": [
+      31,
+      198173
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/run_manifest.json": [
+      1,
+      12966
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1/.staging": [
+      2,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1/daily": [
+      5089,
+      32584667
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1/formal.log": [
+      1,
+      1847641
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1/guard_manifest.json": [
+      1,
+      175
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1/launcher.log": [
+      1,
+      1847831
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1/launcher.sh": [
+      1,
+      1244
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1/progress.json": [
+      1,
+      523
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1/run_manifest.json": [
+      1,
+      12966
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T190801Z-fbccbd5/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T190801Z-fbccbd5/.staging": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T190801Z-fbccbd5/formal.log": [
+      1,
+      2499
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T190801Z-fbccbd5/guard_manifest.json": [
+      1,
+      175
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T190801Z-fbccbd5/launcher.log": [
+      1,
+      2689
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T190801Z-fbccbd5/launcher.sh": [
+      1,
+      1244
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T190801Z-fbccbd5/progress.json": [
+      1,
+      518
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T190801Z-fbccbd5/rejected": [
+      3,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T190801Z-fbccbd5/run_manifest.json": [
+      1,
+      12966
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/.staging": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/PRESCREEN_RESULT.json": [
+      1,
+      12933
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/actual_summary.parquet": [
+      1,
+      4832
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/candidate_summary.parquet": [
+      1,
+      8197
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/daily": [
+      9617,
+      61638472
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/daily_persistence.parquet": [
+      1,
+      312794
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/evidence": [
+      2,
+      863587
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/formal.log": [
+      1,
+      1941953
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/guard_manifest.json": [
+      1,
+      175
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/launcher.log": [
+      1,
+      1942143
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/launcher.sh": [
+      1,
+      1244
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/mechanism_prescreen.html": [
+      1,
+      4316884
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/performance": [
+      3,
+      11211
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/progress.json": [
+      1,
+      569
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/quality.json": [
+      1,
+      1250
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/run_manifest.json": [
+      1,
+      13198
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/shape_bins.parquet": [
+      1,
+      8201
+    ],
+    "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/top_modes.parquet": [
+      1,
+      5954
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-b/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-b/formal.log": [
+      1,
+      4557
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-b/guard_manifest.json": [
+      1,
+      170
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/formal.log": [
+      1,
+      9933
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/guard_manifest.json": [
+      1,
+      170
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/mechanism_prescreen.html": [
+      1,
+      75365
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/null_summary.parquet": [
+      1,
+      9849
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/performance": [
+      3,
+      14957
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/top_modes.parquet": [
+      1,
+      7564
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9/formal.log": [
+      1,
+      139
+    ],
+    "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9/guard_manifest.json": [
+      1,
+      168
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-222841-1626186/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-222841-1626186/formal.log": [
+      1,
+      470
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-222841-1626186/guard_manifest.json": [
+      1,
+      169
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-222841-1626186/launcher.log": [
+      1,
+      654
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-222841-1626186/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-222841-1626186/launcher.sh": [
+      1,
+      1128
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-232032-a15961e/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-232032-a15961e/formal.log": [
+      1,
+      1073
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-232032-a15961e/guard_manifest.json": [
+      1,
+      169
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-232032-a15961e/launcher.log": [
+      1,
+      1257
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-232032-a15961e/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-232032-a15961e/launcher.sh": [
+      1,
+      1130
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-234401-ceebd91/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-234401-ceebd91/formal.log": [
+      1,
+      2314
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-234401-ceebd91/guard_manifest.json": [
+      1,
+      169
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-234401-ceebd91/launcher.log": [
+      1,
+      2498
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-234401-ceebd91/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260902-234401-ceebd91/launcher.sh": [
+      1,
+      1128
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004632-272879b/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004632-272879b/formal.log": [
+      1,
+      140
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004632-272879b/guard_manifest.json": [
+      1,
+      169
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004632-272879b/launcher.log": [
+      1,
+      324
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004632-272879b/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/daily_persistence.parquet": [
+      1,
+      5748
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/formal.log": [
+      1,
+      3420
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/guard_manifest.json": [
+      1,
+      169
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/launcher.log": [
+      1,
+      3604
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/mechanism_prescreen.html": [
+      1,
+      75663
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/null_summary.parquet": [
+      1,
+      9951
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/performance": [
+      2,
+      7116
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/top_modes.parquet": [
+      1,
+      7621
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/daily_persistence.parquet": [
+      1,
+      5748
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/formal.log": [
+      1,
+      9921
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/guard_manifest.json": [
+      1,
+      169
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/launcher.log": [
+      1,
+      10105
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/mechanism_prescreen.html": [
+      1,
+      75663
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/null_summary.parquet": [
+      1,
+      9950
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/performance": [
+      3,
+      14943
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/top_modes.parquet": [
+      1,
+      7625
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-010631-3852e81/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-010631-3852e81/launcher.log": [
+      1,
+      79
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/daily_persistence.parquet": [
+      1,
+      5748
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/formal.log": [
+      1,
+      9908
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/guard_manifest.json": [
+      1,
+      169
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/launcher.log": [
+      1,
+      10092
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/mechanism_prescreen.html": [
+      1,
+      75663
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/null_summary.parquet": [
+      1,
+      9974
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/performance": [
+      3,
+      14942
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/top_modes.parquet": [
+      1,
+      7630
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/daily_persistence.parquet": [
+      1,
+      5748
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/formal.log": [
+      1,
+      9939
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/guard_manifest.json": [
+      1,
+      169
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/mechanism_prescreen.html": [
+      1,
+      75663
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/null_summary.parquet": [
+      1,
+      9936
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/performance": [
+      3,
+      14969
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/top_modes.parquet": [
+      1,
+      7611
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/daily_persistence.parquet": [
+      1,
+      5748
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/formal.log": [
+      1,
+      9967
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/guard_manifest.json": [
+      1,
+      174
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/mechanism_prescreen.html": [
+      1,
+      75663
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/null_summary.parquet": [
+      1,
+      9948
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/performance": [
+      3,
+      14985
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/top_modes.parquet": [
+      1,
+      7620
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/formal.log": [
+      1,
+      9906
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/guard_manifest.json": [
+      1,
+      169
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/mechanism_prescreen.html": [
+      1,
+      75663
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/null_summary.parquet": [
+      1,
+      9834
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/performance": [
+      3,
+      14944
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/top_modes.parquet": [
+      1,
+      7571
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1639aee/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1639aee/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1639aee/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1639aee/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1639aee/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1639aee/mechanism_prescreen.html": [
+      1,
+      75663
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1639aee/null_summary.parquet": [
+      1,
+      9825
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1639aee/performance": [
+      3,
+      14941
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1639aee/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1639aee/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1639aee/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1639aee/top_modes.parquet": [
+      1,
+      7556
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1eb6827/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1eb6827/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1eb6827/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1eb6827/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1eb6827/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1eb6827/mechanism_prescreen.html": [
+      1,
+      75663
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1eb6827/null_summary.parquet": [
+      1,
+      9817
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1eb6827/performance": [
+      3,
+      14939
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1eb6827/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1eb6827/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1eb6827/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-1eb6827/top_modes.parquet": [
+      1,
+      7561
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-2b05f40/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-2b05f40/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-2b05f40/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-2b05f40/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-2b05f40/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-2b05f40/mechanism_prescreen.html": [
+      1,
+      75663
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-2b05f40/null_summary.parquet": [
+      1,
+      9820
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-2b05f40/performance": [
+      3,
+      14951
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-2b05f40/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-2b05f40/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-2b05f40/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-2b05f40/top_modes.parquet": [
+      1,
+      7557
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-5675232/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-5675232/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-5675232/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-5675232/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-5675232/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-5675232/mechanism_prescreen.html": [
+      1,
+      75663
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-5675232/null_summary.parquet": [
+      1,
+      9804
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-5675232/performance": [
+      3,
+      14963
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-5675232/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-5675232/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-5675232/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-5675232/top_modes.parquet": [
+      1,
+      7552
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-c5337ba/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-c5337ba/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-c5337ba/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-c5337ba/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-c5337ba/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-c5337ba/mechanism_prescreen.html": [
+      1,
+      75663
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-c5337ba/null_summary.parquet": [
+      1,
+      9824
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-c5337ba/performance": [
+      3,
+      14944
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-c5337ba/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-c5337ba/run_manifest.json": [
+      1,
+      853
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-c5337ba/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-profile-20260903-c5337ba/top_modes.parquet": [
+      1,
+      7564
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-1028c0c/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-1028c0c/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-1028c0c/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-1028c0c/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-1028c0c/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-1028c0c/mechanism_prescreen.html": [
+      1,
+      75437
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-1028c0c/null_summary.parquet": [
+      1,
+      9868
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-1028c0c/performance": [
+      3,
+      14977
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-1028c0c/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-1028c0c/run_manifest.json": [
+      1,
+      856
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-1028c0c/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-1028c0c/top_modes.parquet": [
+      1,
+      7575
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-2b05f40/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-2b05f40/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-2b05f40/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-2b05f40/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-2b05f40/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-2b05f40/mechanism_prescreen.html": [
+      1,
+      75437
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-2b05f40/null_summary.parquet": [
+      1,
+      9869
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-2b05f40/performance": [
+      3,
+      14961
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-2b05f40/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-2b05f40/run_manifest.json": [
+      1,
+      856
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-2b05f40/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-2b05f40/top_modes.parquet": [
+      1,
+      7572
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-e0c7717/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-e0c7717/PRESCREEN_RESULT.json": [
+      1,
+      3208
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-e0c7717/candidate_summary.parquet": [
+      1,
+      4243
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-e0c7717/daily_persistence.parquet": [
+      1,
+      5703
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-e0c7717/evidence": [
+      2,
+      882
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-e0c7717/mechanism_prescreen.html": [
+      1,
+      75437
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-e0c7717/null_summary.parquet": [
+      1,
+      9869
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-e0c7717/performance": [
+      3,
+      14975
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-e0c7717/quality.json": [
+      1,
+      810
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-e0c7717/run_manifest.json": [
+      1,
+      856
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-e0c7717/shape_bins.parquet": [
+      1,
+      6181
+    ],
+    "outputs/sirui/new-factor-prescreen-research-profile-20260903-e0c7717/top_modes.parquet": [
+      1,
+      7571
+    ],
+    "outputs/sirui/new-factor-query-pyarrow-20260903-3d6b7e9/": [
+      1,
+      0
+    ],
+    "outputs/sirui/new-factor-query-pyarrow-20260903-3d6b7e9/formal.log": [
+      1,
+      315
+    ],
+    "outputs/sirui/new-factor-query-pyarrow-20260903-3d6b7e9/guard_manifest.json": [
+      1,
+      158
+    ],
+    "outputs/sirui/old-factor-bank/": [
+      1,
+      0
+    ],
+    "outputs/sirui/old-factor-bank/canary-1d69206e-20260422-002361-r14": [
+      75,
+      36892895
+    ],
+    "outputs/sirui/old-factor-bank/canary-1d69206e-20260422-002808-r14": [
+      69,
+      2095960
+    ],
+    "outputs/sirui/old-factor-bank/canary-30ac0fe0-20260113-002195-r01": [
+      75,
+      115383848
+    ],
+    "outputs/sirui/old-factor-bank/canary-30ac0fe0-20260113-002202-r01": [
+      75,
+      95032096
+    ],
+    "outputs/sirui/old-factor-bank/canary-30ac0fe0-20260422-002361-r15": [
+      75,
+      35535078
+    ],
+    "outputs/sirui/old-factor-bank/canary-30ac0fe0-20260422-002808-r15": [
+      69,
+      1961117
+    ],
+    "outputs/sirui/old-factor-bank/canary-38660abd-20260422-000001-shadow-r06": [
+      32,
+      1213555
+    ],
+    "outputs/sirui/old-factor-bank/canary-3d3b2e3c-20260422-002361-r11": [
+      73,
+      37122803
+    ],
+    "outputs/sirui/old-factor-bank/canary-3d3b2e3c-20260422-300169-r11": [
+      66,
+      2906453
+    ],
+    "outputs/sirui/old-factor-bank/canary-4e227220-20260422-002361-r10": [
+      70,
+      15186215
+    ],
+    "outputs/sirui/old-factor-bank/canary-4e227220-20260422-300169-r10": [
+      64,
+      2549721
+    ],
+    "outputs/sirui/old-factor-bank/canary-4e227220-20260422-300175-r10": [
+      64,
+      2430238
+    ],
+    "outputs/sirui/old-factor-bank/canary-563cbaf0-20260422-000001-shadow-r05": [
+      33,
+      1185153
+    ],
+    "outputs/sirui/old-factor-bank/canary-5dd55f0d-20260422-000001-optimized-r03": [
+      50,
+      2489926
+    ],
+    "outputs/sirui/old-factor-bank/canary-5dd55f0d-20260422-000001-reference-r03": [
+      33,
+      1338693
+    ],
+    "outputs/sirui/old-factor-bank/canary-6d9624c3-20260422-002361-r12": [
+      73,
+      36898339
+    ],
+    "outputs/sirui/old-factor-bank/canary-6d9624c3-20260422-300169-r12": [
+      66,
+      2671897
+    ],
+    "outputs/sirui/old-factor-bank/canary-72ea3daf-20260422-002361-r13": [
+      73,
+      36872854
+    ],
+    "outputs/sirui/old-factor-bank/canary-72ea3daf-20260422-002808-r13": [
+      66,
+      2084806
+    ],
+    "outputs/sirui/old-factor-bank/canary-938be782-20260113-002195-r02": [
+      76,
+      113818997
+    ],
+    "outputs/sirui/old-factor-bank/canary-938be782-20260113-002202-r02": [
+      76,
+      93755620
+    ],
+    "outputs/sirui/old-factor-bank/canary-938be782-20260422-002361-r16": [
+      75,
+      34679209
+    ],
+    "outputs/sirui/old-factor-bank/canary-938be782-20260422-002808-r16": [
+      69,
+      1898215
+    ],
+    "outputs/sirui/old-factor-bank/canary-9e5ac574-20260422-000001-optimized-r02": [
+      50,
+      2487350
+    ],
+    "outputs/sirui/old-factor-bank/canary-ad0cd994-20260113-002195-r03": [
+      76,
+      113810662
+    ],
+    "outputs/sirui/old-factor-bank/canary-ad0cd994-20260113-002202-r03": [
+      76,
+      93746915
+    ],
+    "outputs/sirui/old-factor-bank/canary-ad0cd994-20260422-002361-r17": [
+      76,
+      34677098
+    ],
+    "outputs/sirui/old-factor-bank/canary-ad0cd994-20260422-002808-r17": [
+      70,
+      1895986
+    ],
+    "outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-optimized-r04": [
+      50,
+      2522994
+    ],
+    "outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-reference-r04": [
+      54,
+      2446210
+    ],
+    "outputs/sirui/old-factor-bank/canary-d324c55c-20260422-000001-reference-r08": [
+      61,
+      2612357
+    ],
+    "outputs/sirui/old-factor-bank/canary-d324c55c-20260422-000001-shadow-r07": [
+      65,
+      2722071
+    ],
+    "outputs/sirui/old-factor-bank/canary-e6f414e2-20260422-000001-r01": [
+      26,
+      1013861
+    ],
+    "outputs/sirui/old-factor-bank/cleanup-storage-20260911": [
+      17,
+      1057189671
+    ],
+    "outputs/sirui/old-factor-bank/comparison-5dd55f0d-20260422-000001-r03": [
+      6,
+      2341
+    ],
+    "outputs/sirui/old-factor-bank/comparison-cf0d1a49-20260422-000001-r04": [
+      6,
+      532540
+    ],
+    "outputs/sirui/old-factor-bank/deployment-55289d47.json": [
+      1,
+      391
+    ],
+    "outputs/sirui/old-factor-bank/deployment-938be782.json": [
+      1,
+      270
+    ],
+    "outputs/sirui/old-factor-bank/deployment-ad0cd994.json": [
+      1,
+      271
+    ],
+    "outputs/sirui/old-factor-bank/deployment-bb832b7e.json": [
+      1,
+      577
+    ],
+    "outputs/sirui/old-factor-bank/explore-cf0d1a49-20260422-e4-c8-q16-p2-r01": [
+      6,
+      37451
+    ],
+    "outputs/sirui/old-factor-bank/full-1d69206e-20260113-e8c16q24p1-r01": [
+      21,
+      232535
+    ],
+    "outputs/sirui/old-factor-bank/full-1d69206e-20260422-e8c16q24p1-r05": [
+      386,
+      2033854838
+    ],
+    "outputs/sirui/old-factor-bank/full-30ac0fe0-20260422-e8c16q24p1-r06": [
+      386,
+      2033908527
+    ],
+    "outputs/sirui/old-factor-bank/full-4a69de0a-20260422-e8c16q24p1-profile002361-r01": [
+      85,
+      12239260
+    ],
+    "outputs/sirui/old-factor-bank/full-4e227220-20260422-e8c16q24p1-r02": [
+      316,
+      883341201
+    ],
+    "outputs/sirui/old-factor-bank/full-55289d47-20260113-e8c16q24p1-m64k50-r02": [
+      481,
+      4150047839
+    ],
+    "outputs/sirui/old-factor-bank/full-55289d47-20260422-e8c16q24p1-m64k50-r07": [
+      387,
+      2671624223
+    ],
+    "outputs/sirui/old-factor-bank/full-6d9624c3-20260422-e8c16q24p1-r03": [
+      90,
+      26596376
+    ],
+    "outputs/sirui/old-factor-bank/full-72ea3daf-20260422-e8c16q24p1-r04": [
+      384,
+      2033939180
+    ],
+    "outputs/sirui/old-factor-bank/full-a890b681-20260422-e8c16q24p1-m64k50-ext4-r01": [
+      4,
+      4162
+    ],
+    "outputs/sirui/old-factor-bank/full-a890b681-20260422-e8c16q24p1-m64k50-ext4-r02": [
+      85,
+      13172908
+    ],
+    "outputs/sirui/old-factor-bank/full-bb832b7e-20260113-e8c16q24p1-m64k50-pub8-reclaim-r03": [
+      160,
+      29821382
+    ],
+    "outputs/sirui/old-factor-bank/full-bb832b7e-20260422-e8c16q24p1-m64k50-pub8-reclaim-r08": [
+      6,
+      35654
+    ],
+    "outputs/sirui/old-factor-bank/full-bb832b7e-20260422-e8c16q24p1-m64k50-pub8-reclaim-r09": [
+      387,
+      2686571311
+    ],
+    "outputs/sirui/old-factor-bank/full-c54c066c-20260422-e8c16q24p1-m64k50-spool-r01": [
+      387,
+      2686629242
+    ],
+    "outputs/sirui/old-factor-bank/full-d324c55c-20260422-e4c8q16p2-r01": [
+      246,
+      647085055
+    ],
+    "outputs/sirui/old-factor-bank/gpu-reduction-probe-r01": [
+      6,
+      7524
+    ],
+    "outputs/sirui/old-factor-bank/inefficiency-analysis-20260911": [
+      7,
+      197494
+    ],
+    "outputs/sirui/old-factor-bank/linux-response-tests-563cbaf0.log": [
+      1,
+      2017
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-1d69206e.json": [
+      1,
+      1546
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-1d69206e.log": [
+      1,
+      351
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-2951b472.log": [
+      1,
+      750
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-30ac0fe0.json": [
+      1,
+      2083
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-30ac0fe0.log": [
+      1,
+      431
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-38660abd.log": [
+      1,
+      180
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-3d3b2e3c.json": [
+      1,
+      1182
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-3d3b2e3c.log": [
+      1,
+      261
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-4e227220.json": [
+      1,
+      599
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-4e227220.log": [
+      1,
+      271
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-55289d47-guard": [
+      3,
+      1082
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-55289d47.json": [
+      1,
+      6195
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-55289d47.log": [
+      1,
+      777
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-563cbaf0.log": [
+      1,
+      180
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-6d9624c3.json": [
+      1,
+      1323
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-6d9624c3.log": [
+      1,
+      261
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-72ea3daf.json": [
+      1,
+      1395
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-72ea3daf.log": [
+      1,
+      341
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-938be782-guard": [
+      3,
+      932
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-938be782.json": [
+      1,
+      5679
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-938be782.log": [
+      1,
+      627
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-ad0cd994-guard": [
+      3,
+      1012
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-ad0cd994.json": [
+      1,
+      5817
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-ad0cd994.log": [
+      1,
+      707
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-bb832b7e-guard": [
+      3,
+      1082
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-bb832b7e.json": [
+      1,
+      6452
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-bb832b7e.log": [
+      1,
+      777
+    ],
+    "outputs/sirui/old-factor-bank/linux-tests-d324c55c.log": [
+      1,
+      181
+    ],
+    "outputs/sirui/old-factor-bank/optimization-20260911": [
+      4,
+      36360
+    ],
+    "outputs/sirui/old-factor-bank/pause-request-20260911.json": [
+      1,
+      2891
+    ],
+    "outputs/sirui/old-factor-bank/pause-verification-20260911.json": [
+      1,
+      6125
+    ],
+    "outputs/sirui/old-factor-bank/pending-validation-consolidation.json": [
+      1,
+      443
+    ],
+    "outputs/sirui/old-factor-bank/pending-validation-consolidation.jsonl": [
+      1,
+      327
+    ],
+    "outputs/sirui/old-factor-bank/pending-validation-memory-admission.json": [
+      1,
+      305
+    ],
+    "outputs/sirui/old-factor-bank/profile-d324c55c-20260422-002361-r09": [
+      62,
+      13105220
+    ],
+    "outputs/sirui/old-factor-bank/python-runtime-stage-r01": [
+      6,
+      1866532
+    ],
+    "outputs/sirui/old-factor-bank/python-runtime-stage-r02": [
+      7,
+      7602675
+    ],
+    "outputs/sirui/old-factor-bank/resource-check-30ac0fe0-20260910T1927.json": [
+      1,
+      9440
+    ],
+    "outputs/sirui/old-factor-bank/resource-check-30ac0fe0-20260910T1948.json": [
+      1,
+      7313
+    ],
+    "outputs/sirui/old-factor-bank/resource-check-30ac0fe0-20260910T2011.json": [
+      1,
+      2188
+    ],
+    "outputs/sirui/old-factor-bank/resource-check-938be782-20260910T2032.json": [
+      1,
+      771
+    ],
+    "outputs/sirui/old-factor-bank/resource-check-938be782-20260910T2054.json": [
+      1,
+      623
+    ],
+    "outputs/sirui/old-factor-bank/resource-check-ad0cd994-20260910T2136.json": [
+      1,
+      11104
+    ],
+    "outputs/sirui/old-factor-bank/resource-check-ad0cd994-20260910T2156.json": [
+      1,
+      593
+    ],
+    "outputs/sirui/old-factor-bank/sparse-assignment-probe-r01": [
+      5,
+      3527
+    ],
+    "outputs/sirui/old-factor-bank/startup-f25429c6": [
+      2,
+      38186
+    ],
+    "outputs/sirui/old-factor-bank/style-source-audit.json": [
+      1,
+      27786
+    ],
+    "outputs/sirui/old-factor-bank/worker-preload-6d9624c3.log": [
+      1,
+      968
+    ],
+    "outputs/sirui/open3m-all-order-count-comparison/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9.launcher.log": [
+      1,
+      222236
+    ],
+    "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9": [
+      48,
+      1571785534
+    ],
+    "outputs/sirui/open3m-continuous-feasibility/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9": [
+      2344,
+      8709843792
+    ],
+    "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155": [
+      1069,
+      2771982414
+    ],
+    "outputs/sirui/open3m-directional/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open3m-directional/open3m_directional_20260105_20260731_20260805T164201Z_6a9a06c": [
+      631,
+      9384339816
+    ],
+    "outputs/sirui/open3m-factor-structure/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open3m-factor-structure/open3m_c_all_54_corr_pca_20250102_20260731_20260806T034045Z_6a9a06c5.log": [
+      1,
+      40734
+    ],
+    "outputs/sirui/open3m-factor-structure/open3m_c_all_54_corr_pca_20250102_20260731_20260806T034045Z_6a9a06c5": [
+      22,
+      4611556
+    ],
+    "outputs/sirui/open3m-factor-structure/open3m_c_all_54_corr_pca_20250102_20260731_20260806T034657Z_6a9a06c5.log": [
+      1,
+      46277
+    ],
+    "outputs/sirui/open3m-factor-structure/open3m_c_all_54_corr_pca_20250102_20260731_20260806T034657Z_6a9a06c5": [
+      23,
+      4649877
+    ],
+    "outputs/sirui/open3m-fixed-history/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260803T093900Z_a429f9f9_405cfc8c": [
+      2641,
+      19353819117
+    ],
+    "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260804T093315Z_a429f9f9_5952f3e4": [
+      4383,
+      336755464
+    ],
+    "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260802T171303Z_a429f9f9_aec963cc": [
+      2972,
+      5339871745
+    ],
+    "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260803T032516Z_a429f9f9_38d65485": [
+      3044,
+      1228767629
+    ],
+    "outputs/sirui/open3m-interday-count-comparison/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open3m-interday-count-comparison/open3m_interday_count_20250102_20260731_20260805T000000Z_a429f9f9": [
+      103,
+      3678101
+    ],
+    "outputs/sirui/open3m-interday-count-comparison/open3m_interday_count_boundary_l1_20250102_20260731_20260805T090000Z_a429f9f9": [
+      1165,
+      216209726
+    ],
+    "outputs/sirui/open3m-interval-extension/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open3m-interval-extension/open3m_interval_20260330_20260716_20260731T063604Z_a429f9f9_9fa7ed90": [
+      2619,
+      287657604
+    ],
+    "outputs/sirui/open5m-calibration/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169": [
+      1069,
+      3447691453
+    ],
+    "outputs/sirui/open5m-cancel-lag-reference/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-cancel-lag-reference/xshg_instruments_20260630.parquet": [
+      1,
+      52809
+    ],
+    "outputs/sirui/open5m-cancel-lag-reference/xshg_instruments_20260630.parquet.manifest.json": [
+      1,
+      533
+    ],
+    "outputs/sirui/open5m-cancel-lag/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-cancel-lag/acceptance_fullmarket_20260105_20260820T011148Z_55a72509": [
+      27,
+      7414969
+    ],
+    "outputs/sirui/open5m-cancel-lag/open5m_cancel_lag_20260105_20260630_20260820T011241Z_55a72509": [
+      618,
+      85827229
+    ],
+    "outputs/sirui/open5m-cancel-lag/szse_lag_20240102_20260630_20260824T0911Z_1483d236": [
+      1833,
+      141324689
+    ],
+    "outputs/sirui/open5m-frozen/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-frozen/open5m_frozen_20260806T165400_493ee169": [
+      3,
+      1033673
+    ],
+    "outputs/sirui/open5m-ml-smoke-runtime/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-ml-smoke-runtime/54002d358a702ad69a41ffa0c7d55c1331194966": [
+      15,
+      1370
+    ],
+    "outputs/sirui/open5m-ml-smoke-runtime/8f2ee1e5eca9320e50ed8233266c7fb7e53ba835": [
+      2,
+      954
+    ],
+    "outputs/sirui/open5m-ml/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-ml/environment_identities": [
+      5,
+      1327339
+    ],
+    "outputs/sirui/open5m-readiness/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-readiness/open5m_20250102_20260630_ced0f4b06c9b46e9c22d191715d9edc21a09b3bf": [
+      2,
+      3401
+    ],
+    "outputs/sirui/open5m_count_proxy_bank/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443": [
+      7126,
+      45219747687
+    ],
+    "outputs/sirui/open5m_factor_contribution/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m_factor_contribution/open5m_contribution_20250102_20260630_20260829T164856CST_6bb6c77": [
+      22,
+      15137297
+    ],
+    "outputs/sirui/open5m_l3_audit/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m_l3_audit/open5m_l3_real_results_20250102_20260630_20260829T171012CST_6acabc6": [
+      20,
+      604990
+    ],
+    "outputs/sirui/profile-prescreen-300274-79f6131-2/": [
+      1,
+      0
+    ],
+    "outputs/sirui/profile-prescreen-300274-79f6131-2/guard.json": [
+      1,
+      151
+    ],
+    "outputs/sirui/profile-prescreen-300274-79f6131-2/profile.log": [
+      1,
+      7031
+    ],
+    "outputs/sirui/profile-prescreen-300274-79f6131-warm/": [
+      1,
+      0
+    ],
+    "outputs/sirui/profile-prescreen-300274-79f6131-warm/guard.json": [
+      1,
+      154
+    ],
+    "outputs/sirui/profile-prescreen-300274-79f6131-warm/profile.log": [
+      1,
+      5250
+    ],
+    "outputs/sirui/profile-prescreen-300274-79f6131/": [
+      1,
+      0
+    ],
+    "outputs/sirui/profile-prescreen-300274-79f6131/guard.json": [
+      1,
+      149
+    ],
+    "outputs/sirui/profile-prescreen-300274-79f6131/profile.log": [
+      1,
+      1121
+    ],
+    "outputs/sirui/profile-prescreen-300274-ad33c4b-warm/": [
+      1,
+      0
+    ],
+    "outputs/sirui/profile-prescreen-300274-ad33c4b-warm/guard.json": [
+      1,
+      154
+    ],
+    "outputs/sirui/profile-prescreen-300274-ad33c4b-warm/profile.log": [
+      1,
+      4544
+    ],
+    "outputs/sirui/profile-prescreen-300274-ad33c4b/": [
+      1,
+      0
+    ],
+    "outputs/sirui/profile-prescreen-300274-ad33c4b/guard.json": [
+      1,
+      149
+    ],
+    "outputs/sirui/profile-prescreen-300274-ad33c4b/profile.log": [
+      1,
+      4734
+    ],
+    "outputs/sirui/storage-cleanup-audit-20260902T030729Z/": [
+      1,
+      0
+    ],
+    "outputs/sirui/storage-cleanup-audit-20260902T030729Z/SHA256SUMS": [
+      1,
+      160
+    ],
+    "outputs/sirui/storage-cleanup-audit-20260902T030729Z/removed_paths.tsv": [
+      1,
+      3633
+    ],
+    "outputs/sirui/storage-cleanup/cleanup-20260911-r01": [
+      5,
+      182967
+    ],
+    "scratch/sirui/": [
+      1,
+      0
+    ],
+    "scratch/sirui/.last_contribution_run_root": [
+      1,
+      129
+    ],
+    "scratch/sirui/.locks/": [
+      1,
+      0
+    ],
+    "scratch/sirui/.locks/heavy_task.lock": [
+      1,
+      0
+    ],
+    "scratch/sirui/calibration-benchmarks/": [
+      1,
+      0
+    ],
+    "scratch/sirui/calibration-benchmarks/storage_cleanup.json": [
+      1,
+      536
+    ],
+    "scratch/sirui/calibration-date-selection/": [
+      1,
+      0
+    ],
+    "scratch/sirui/calibration-date-selection/l1-regime-date-selection-20260904-2c7d768-r01": [
+      1,
+      0
+    ],
+    "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/": [
+      1,
+      0
+    ],
+    "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319": [
+      9,
+      5113600000
+    ],
+    "scratch/sirui/guard-tmp/": [
+      1,
+      0
+    ],
+    "scratch/sirui/guard-tmp/guard-rawbank-full-4a69de0a-20260422-e8c16q24p1-profile002361--5b9fa054.scope-osk7h9wc": [
+      3,
+      0
+    ],
+    "scratch/sirui/l2-three-second-gate-audit/": [
+      1,
+      0
+    ],
+    "scratch/sirui/l2-three-second-gate-audit/l2_three_second_gate_audit_20240102_20260630_20260827T074855Z_792b9362": [
+      1,
+      0
+    ],
+    "scratch/sirui/l2-three-second-gate-audit/l2gate_240102_260630_20260827T074933Z_792b9362": [
+      1,
+      0
+    ],
+    "scratch/sirui/locks/": [
+      1,
+      0
+    ],
+    "scratch/sirui/locks/gpu0.lock": [
+      1,
+      0
+    ],
+    "scratch/sirui/locks/heavy_task.lock": [
+      1,
+      0
+    ],
+    "scratch/sirui/locks/ml-rf-floor-r3.lock": [
+      1,
+      0
+    ],
+    "scratch/sirui/locks/runtime_contract_canary.lock": [
+      1,
+      0
+    ],
+    "scratch/sirui/locks/runtime_contract_v2.lock": [
+      1,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-formal-input-v13/": [
+      1,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-formal-input-v13/canary-9145eca": [
+      7,
+      32908
+    ],
+    "scratch/sirui/ml-no-rf-formal-input-v13/mlnorf_formal_input_9145eca": [
+      2,
+      213
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/": [
+      1,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T134056Z_d47efb4": [
+      1,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T134120Z_d47efb4": [
+      1,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T134529Z_d2386e9": [
+      4,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T135423Z_8421e4b": [
+      4,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T140633Z_9f97ac6": [
+      4,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T140923Z_70038b5": [
+      4,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T141241Z_9c705a6": [
+      4,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T141708Z_6851815": [
+      4,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T142042Z_a8f3066": [
+      4,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T142323Z_c299f4a": [
+      5,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T142919Z_017ec11": [
+      5,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145038Z_8056b592/": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145038Z_8056b592/final_evaluation_20260819T145211Z_9145ecae": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145038Z_8056b592/final_prediction_20260819T145042Z_9145ecae": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145038Z_8056b592/global_scheduler": [
+      86,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145038Z_8056b592/study_shared_cache": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145603Z_79a8457b/": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145603Z_79a8457b/final_evaluation_20260819T145607Z_9145ecae": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145603Z_79a8457b/global_scheduler": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145603Z_79a8457b/study_shared_cache": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4/": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4/final_evaluation_20260819T150018Z_9145ecae": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4/global_scheduler": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4/result_build_20260819T150052Z_9145ecae": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4/study_shared_cache": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4/validate_20260819T150054Z_9145ecae": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150439Z_8f05440d/": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150439Z_8f05440d/global_scheduler": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150439Z_8f05440d/study_shared_cache": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150439Z_8f05440d/validate_20260819T150447Z_9145ecae": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150636Z_0117ae9a/": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150636Z_0117ae9a/global_scheduler": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150636Z_0117ae9a/study_shared_cache": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150636Z_0117ae9a/validate_20260819T150643Z_9145ecae": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-a-20260903-171a471/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-q-20260903-c077b69/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-r-20260903-ba87164/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-30s-s-20260903-e084277/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-cold-a-20260903-5312df8/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d/date=2024-01-12.bb8407128ba34f1ba30b202cd906caee": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1/date=2025-04-29.148dab37156c41d7ad6c0028babd6c9b": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-full-history-20260903T190801Z-fbccbd5/": [
+      1,
+      0
+    ],
+    "scratch/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/": [
+      1,
+      0
+    ],
+    "scratch/sirui/old-factor-bank/": [
+      1,
+      0
+    ],
+    "scratch/sirui/old-factor-bank/canary-5dd55f0d-20260422-000001-optimized-r03": [
+      1,
+      0
+    ],
+    "scratch/sirui/old-factor-bank/canary-5dd55f0d-20260422-000001-reference-r03": [
+      1,
+      0
+    ],
+    "scratch/sirui/old-factor-bank/canary-9e5ac574-20260422-000001-optimized-r02": [
+      1,
+      0
+    ],
+    "scratch/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-optimized-r04": [
+      1,
+      0
+    ],
+    "scratch/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-reference-r04": [
+      1,
+      0
+    ],
+    "scratch/sirui/old-factor-bank/explore-cf0d1a49-20260422-e4-c8-q16-p2-r01": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-lag/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-lag/szse_lag_20240102_20260630_20260824T0911Z_1483d236": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/FACTOR_CONTRIBUTION_RESULT.json": [
+      1,
+      146948
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/daily_ic_tensors.npz": [
+      1,
+      70455
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/factor_period_stats.csv": [
+      1,
+      216113
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/flow_progress.txt": [
+      1,
+      11
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/progress.txt": [
+      1,
+      5
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/registry_snapshot": [
+      5,
+      329762
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/style_attribution.csv": [
+      1,
+      102636
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/window_order_flow.parquet": [
+      1,
+      460013
+    ],
+    "scratch/sirui/open5m_l3_audit/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m_l3_audit/open5m_l3_real_results_20250102_20260630_20260829T171012CST_6acabc6": [
+      1,
+      0
+    ]
+  }
+}

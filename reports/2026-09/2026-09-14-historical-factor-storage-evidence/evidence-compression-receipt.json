@@ -1,0 +1,42 @@
+[
+  {
+    "source": "wenjie-live-objects.jsonl",
+    "retained": "wenjie-live-objects.jsonl.gz",
+    "source_bytes": 7687816,
+    "compressed_bytes": 752781,
+    "source_sha256": "99de15239791ec31636bd2be54f9d266bd4f518a2a6068e4641930b299362a16",
+    "compressed_sha256": "cdb1ccb9063ba5400adfcfc7f57b5e48b5836caaa2695bd3505f6ea6022cb3bb"
+  },
+  {
+    "source": "wenjie-recovery-objects.jsonl",
+    "retained": "wenjie-recovery-objects.jsonl.gz",
+    "source_bytes": 8827707,
+    "compressed_bytes": 959066,
+    "source_sha256": "6e71f352362752c147f4a8169ac2910ff9bc9060e46cc5434077d59e7ba56678",
+    "compressed_sha256": "2f8234ce081c569d701738dd2fc1dd5b3d40950869d4c24aeabb0a5d15e25d26"
+  },
+  {
+    "source": "wenjie-combined-objects.jsonl",
+    "retained": "wenjie-combined-objects.jsonl.gz",
+    "source_bytes": 16700068,
+    "compressed_bytes": 1707000,
+    "source_sha256": "dfac0608f2f120b9b3114bd9a0613c3614f7385be6e5b79eb0df7399bcd9bdf6",
+    "compressed_sha256": "24983198735f56e5f62f0ece03d51c793f60f2cf35e77dedda16c511f174609f"
+  },
+  {
+    "source": "live-manifests.jsonl",
+    "retained": "live-manifests.jsonl.gz",
+    "source_bytes": 3077646,
+    "compressed_bytes": 470642,
+    "source_sha256": "681cc44b58765ba815ac46bb47de8f6fe130b76a50cee321258106b50e6b6323",
+    "compressed_sha256": "6b25369fe2bf3a9617a745e916fdcaf258f2a1293c97b354ce89e324312628e3"
+  },
+  {
+    "source": "live-dependency-manifests.jsonl",
+    "retained": "live-dependency-manifests.jsonl.gz",
+    "source_bytes": 633298,
+    "compressed_bytes": 90130,
+    "source_sha256": "b82e02b5c45d87b99fff2d2929ab484cc883aa1abe16c7f32c526cd5211a7510",
+    "compressed_sha256": "026f3d5bb54e40892e74dee8a149365106fe4e8e5ac2b85809da168942d20ce5"
+  }
+]

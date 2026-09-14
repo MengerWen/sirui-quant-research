@@ -1,0 +1,422 @@
+[
+  {
+    "root": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\outputs",
+    "bytes": 22000,
+    "groups": {
+      "algobench/.pair-candidate-staging": [
+        1,
+        22000
+      ]
+    },
+    "largest": [
+      [
+        22000,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\outputs\\algobench\\.pair-candidate-staging\\win_0930_1030\\.pair-0bd35e92016a.parquet"
+      ]
+    ]
+  },
+  {
+    "root": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\outputs",
+    "bytes": 35547722,
+    "groups": {
+      "019fb610-f78e-7e82-b023-48b8b31fc088/factor_html_report_work": [
+        5,
+        35436447
+      ],
+      "019fb610-f78e-7e82-b023-48b8b31fc088/因子_IC_RankIC_ICIR_详尽排名_20260731.xlsx": [
+        1,
+        111275
+      ]
+    },
+    "largest": [
+      [
+        35284373,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\outputs\\019fb610-f78e-7e82-b023-48b8b31fc088\\factor_html_report_work\\formal_notebooks.tar.gz"
+      ],
+      [
+        111275,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\outputs\\019fb610-f78e-7e82-b023-48b8b31fc088\\因子_IC_RankIC_ICIR_详尽排名_20260731.xlsx"
+      ],
+      [
+        85159,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\outputs\\019fb610-f78e-7e82-b023-48b8b31fc088\\factor_html_report_work\\generate_report.py"
+      ],
+      [
+        46428,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\outputs\\019fb610-f78e-7e82-b023-48b8b31fc088\\factor_html_report_work\\factor_content.py"
+      ],
+      [
+        13178,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\outputs\\019fb610-f78e-7e82-b023-48b8b31fc088\\factor_html_report_work\\validate_report.py"
+      ],
+      [
+        7309,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\outputs\\019fb610-f78e-7e82-b023-48b8b31fc088\\factor_html_report_work\\extract_notebooks.py"
+      ]
+    ]
+  },
+  {
+    "root": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output",
+    "bytes": 273629752,
+    "groups": {
+      "depth-match-implementation/full-history-review": [
+        169,
+        166512501
+      ],
+      "depth-match-implementation/2026-09-08-depth-match-full-history-review.zip": [
+        1,
+        83890025
+      ],
+      "depth-match-implementation/synthetic-smoke": [
+        190,
+        22969401
+      ],
+      "depth-match-implementation/io-test-i05": [
+        22,
+        132667
+      ],
+      "depth-match-implementation/profile-i02.txt": [
+        1,
+        22760
+      ],
+      "depth-match-implementation/deploy-i01.txt": [
+        1,
+        15495
+      ],
+      "depth-match-implementation/monitor-full-i01.txt": [
+        1,
+        14462
+      ],
+      "depth-match-implementation/write_acceptance_report.py": [
+        1,
+        10838
+      ],
+      "depth-match-implementation/acceptance-summary.txt": [
+        1,
+        6567
+      ],
+      "depth-match-implementation/profile-i04.txt": [
+        1,
+        5338
+      ],
+      "depth-match-implementation/collect_acceptance.py": [
+        1,
+        4018
+      ],
+      "depth-match-implementation/monitor-i01.txt": [
+        1,
+        3980
+      ],
+      "depth-match-implementation/regression-final.txt": [
+        1,
+        3750
+      ],
+      "depth-match-implementation/regression-i03.txt": [
+        1,
+        3750
+      ],
+      "depth-match-implementation/regression-i04.txt": [
+        1,
+        3750
+      ],
+      "depth-match-implementation/deploy-and-launch.ps1": [
+        1,
+        3410
+      ],
+      "depth-match-implementation/finalize-full-i01.txt": [
+        1,
+        3317
+      ],
+      "depth-match-implementation/regression.txt": [
+        1,
+        3084
+      ],
+      "depth-match-implementation/finalize-i05.txt": [
+        1,
+        2858
+      ],
+      "depth-match-implementation/result-i01.txt": [
+        1,
+        2827
+      ],
+      "depth-match-implementation/initial-status.txt": [
+        1,
+        2043
+      ],
+      "depth-match-implementation/monitor-i02.txt": [
+        1,
+        1824
+      ],
+      "depth-match-implementation/report-smoke.txt": [
+        1,
+        1535
+      ],
+      "depth-match-implementation/launch-i05.txt": [
+        1,
+        1441
+      ],
+      "depth-match-implementation/launch-i03.txt": [
+        1,
+        1285
+      ],
+      "depth-match-implementation/launch-i04.txt": [
+        1,
+        1246
+      ],
+      "depth-match-implementation/monitor-full.ps1": [
+        1,
+        915
+      ],
+      "depth-match-implementation/launch-i02.txt": [
+        1,
+        827
+      ],
+      "depth-match-implementation/start-i02.txt": [
+        1,
+        548
+      ],
+      "depth-match-implementation/launch-full-i01.txt": [
+        1,
+        545
+      ],
+      "depth-match-implementation/diagnose-000008.txt": [
+        1,
+        530
+      ],
+      "depth-match-implementation/launch-i01.txt": [
+        1,
+        493
+      ],
+      "depth-match-implementation/query-test-i04": [
+        1,
+        450
+      ],
+      "depth-match-implementation/synthetic-browser-audit.json": [
+        1,
+        337
+      ],
+      "depth-match-implementation/full-preview-server-error.log": [
+        1,
+        254
+      ],
+      "depth-match-implementation/preview-server-error.log": [
+        1,
+        254
+      ],
+      "depth-match-implementation/io-regression-i05.txt": [
+        1,
+        183
+      ],
+      "depth-match-implementation/io-short-regression-i05.txt": [
+        1,
+        101
+      ],
+      "depth-match-implementation/query-regression-i04.txt": [
+        1,
+        101
+      ],
+      "depth-match-implementation/initial-head.txt": [
+        1,
+        42
+      ],
+      "depth-match-implementation/full-preview-server.log": [
+        1,
+        0
+      ],
+      "depth-match-implementation/preview-server.log": [
+        1,
+        0
+      ]
+    },
+    "largest": [
+      [
+        107067416,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output\\depth-match-implementation\\full-history-review\\2026-09-08-depth-match-factor-evaluation.show.html"
+      ],
+      [
+        83890025,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output\\depth-match-implementation\\2026-09-08-depth-match-full-history-review.zip"
+      ],
+      [
+        25028377,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output\\depth-match-implementation\\full-history-review\\evaluation\\decile_daily.csv"
+      ],
+      [
+        16528209,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output\\depth-match-implementation\\synthetic-smoke\\report\\2026-09-08-depth-match-factor-evaluation.show.html"
+      ],
+      [
+        3670356,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output\\depth-match-implementation\\full-history-review\\evaluation\\daily_ic.csv"
+      ],
+      [
+        2894762,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output\\depth-match-implementation\\full-history-review\\evaluation\\independent_ic_audit.json"
+      ],
+      [
+        2411314,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output\\depth-match-implementation\\full-history-review\\evaluation\\decile_summary.csv"
+      ],
+      [
+        1357807,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output\\depth-match-implementation\\full-history-review\\evaluation\\group_diagnostics.csv"
+      ],
+      [
+        1115548,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output\\depth-match-implementation\\full-history-review\\evaluation\\stability.csv"
+      ],
+      [
+        858156,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output\\depth-match-implementation\\full-history-review\\evaluation\\daily_ic.parquet"
+      ],
+      [
+        743709,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output\\depth-match-implementation\\full-history-review\\evaluation\\decile_spread.csv"
+      ],
+      [
+        740305,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output\\depth-match-implementation\\full-history-review\\evaluation\\group_dispersion.csv"
+      ],
+      [
+        525297,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output\\depth-match-implementation\\full-history-review\\evaluation\\period_summary.csv"
+      ],
+      [
+        406119,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output\\depth-match-implementation\\full-history-review\\assets\\dm03_price_room_buy-scatter.png"
+      ],
+      [
+        404856,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\sirui-quant-research\\.local-output\\depth-match-implementation\\full-history-review\\assets\\dm03_price_room_sell-scatter.png"
+      ]
+    ]
+  },
+  {
+    "root": "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence",
+    "bytes": 2465603,
+    "groups": {
+      "20260721T124436Z-da8adc5-20200102-reverted-full-phasefix/single_day_benchmark_result.json": [
+        1,
+        679037
+      ],
+      "20260721T120612Z-da8adc5-20200102-reverted-full/single_day_benchmark_result.json": [
+        1,
+        673176
+      ],
+      "20260721T124436Z-da8adc5-20200102-reverted-full-phasefix/single_day_benchmark_evidence.tar.gz": [
+        1,
+        462277
+      ],
+      "20260721T120612Z-da8adc5-20200102-reverted-full/single_day_benchmark_evidence.tar.gz": [
+        1,
+        456882
+      ],
+      "event-3s-stats-20260727T052205Z-f8c79c61/per_stock_3s_event_stats.csv": [
+        1,
+        131240
+      ],
+      "event-3s-stats-20260727T052205Z-f8c79c61/diagnostics_001399.json": [
+        1,
+        19023
+      ],
+      "20260721T124436Z-da8adc5-20200102-reverted-full-phasefix/SUMMARY.md": [
+        1,
+        10379
+      ],
+      "event-3s-stats-20260727T052205Z-f8c79c61/result.json": [
+        1,
+        9888
+      ],
+      "event-3s-stats-20260727T052205Z-f8c79c61/evidence_001399_bucket_detail.json": [
+        1,
+        9847
+      ],
+      "20260721T120612Z-da8adc5-20200102-reverted-full/SUMMARY.md": [
+        1,
+        9138
+      ],
+      "event-3s-stats-20260727T052205Z-f8c79c61/guard_manifest.json": [
+        1,
+        3908
+      ],
+      "event-3s-stats-20260727T052205Z-f8c79c61/daily_bar_001399.tsv": [
+        1,
+        330
+      ],
+      "event-3s-stats-20260727T052205Z-f8c79c61/instrument_001399.tsv": [
+        1,
+        272
+      ],
+      "20260721T120612Z-da8adc5-20200102-reverted-full/single_day_benchmark_evidence.tar.gz.sha256": [
+        1,
+        103
+      ],
+      "20260721T124436Z-da8adc5-20200102-reverted-full-phasefix/single_day_benchmark_evidence.tar.gz.sha256": [
+        1,
+        103
+      ]
+    },
+    "largest": [
+      [
+        679037,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence\\20260721T124436Z-da8adc5-20200102-reverted-full-phasefix\\single_day_benchmark_result.json"
+      ],
+      [
+        673176,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence\\20260721T120612Z-da8adc5-20200102-reverted-full\\single_day_benchmark_result.json"
+      ],
+      [
+        462277,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence\\20260721T124436Z-da8adc5-20200102-reverted-full-phasefix\\single_day_benchmark_evidence.tar.gz"
+      ],
+      [
+        456882,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence\\20260721T120612Z-da8adc5-20200102-reverted-full\\single_day_benchmark_evidence.tar.gz"
+      ],
+      [
+        131240,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence\\event-3s-stats-20260727T052205Z-f8c79c61\\per_stock_3s_event_stats.csv"
+      ],
+      [
+        19023,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence\\event-3s-stats-20260727T052205Z-f8c79c61\\diagnostics_001399.json"
+      ],
+      [
+        10379,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence\\20260721T124436Z-da8adc5-20200102-reverted-full-phasefix\\SUMMARY.md"
+      ],
+      [
+        9888,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence\\event-3s-stats-20260727T052205Z-f8c79c61\\result.json"
+      ],
+      [
+        9847,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence\\event-3s-stats-20260727T052205Z-f8c79c61\\evidence_001399_bucket_detail.json"
+      ],
+      [
+        9138,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence\\20260721T120612Z-da8adc5-20200102-reverted-full\\SUMMARY.md"
+      ],
+      [
+        3908,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence\\event-3s-stats-20260727T052205Z-f8c79c61\\guard_manifest.json"
+      ],
+      [
+        330,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence\\event-3s-stats-20260727T052205Z-f8c79c61\\daily_bar_001399.tsv"
+      ],
+      [
+        272,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence\\event-3s-stats-20260727T052205Z-f8c79c61\\instrument_001399.tsv"
+      ],
+      [
+        103,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence\\20260721T124436Z-da8adc5-20200102-reverted-full-phasefix\\single_day_benchmark_evidence.tar.gz.sha256"
+      ],
+      [
+        103,
+        "D:\\MG\\_GitLinked\\Quant_Research-Trading\\26 Summer\\❗思瑞投资\\benchmark-evidence\\20260721T120612Z-da8adc5-20200102-reverted-full\\single_day_benchmark_evidence.tar.gz.sha256"
+      ]
+    ]
+  }
+]

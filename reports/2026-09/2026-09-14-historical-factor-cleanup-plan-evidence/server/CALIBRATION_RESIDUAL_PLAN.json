@@ -1,0 +1,715 @@
+{
+  "created_at": "2026-09-14T06:54:21.889090+00:00",
+  "delete_bytes": 88455210,
+  "delete_object_count": 70,
+  "full_inventory_sha256": "24983198735f56e5f62f0ece03d51c793f60f2cf35e77dedda16c511f174609f",
+  "objects_to_delete": [
+    {
+      "etag": "\"a1b79107a0ec581f27c8ea2a04d68697-1\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/INTRADAY_FEASIBILITY_RESULT.json",
+      "modified": "2026-07-29T19:53:39.842000+00:00",
+      "size": 37224311
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/calibration/liquidity/",
+      "modified": "2026-07-29T19:46:44.560000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"75ef22e5cf7d0670afd4b209901974c0\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/calibration/liquidity/MANIFEST.json",
+      "modified": "2026-07-29T19:46:50.697000+00:00",
+      "size": 1438
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/calibration/liquidity/input/",
+      "modified": "2026-07-29T19:46:44.583000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d065535147838b36d920e8c854622213\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/calibration/liquidity/input/MANIFEST.json",
+      "modified": "2026-07-29T19:46:44.770000+00:00",
+      "size": 1525
+    },
+    {
+      "etag": "\"d75f619b5e4ab6e40079cc8533dd0654\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/calibration/liquidity/input/l1_turnover_rate_2026q2_calibweek_v1.parquet",
+      "modified": "2026-07-29T19:46:44.702000+00:00",
+      "size": 158929
+    },
+    {
+      "etag": "\"ee09e68aadb586aaf2e6630d2e97c81b\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/calibration/liquidity/input/l1_turnover_rate_2026q2_calibweek_v1.sql",
+      "modified": "2026-07-29T19:46:44.615000+00:00",
+      "size": 279
+    },
+    {
+      "etag": "\"b60cb31054bc19bd88bb3947761fbd09\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/calibration/liquidity/liquidity_group_2026q2_calibweek_v1.parquet",
+      "modified": "2026-07-29T19:46:50.589000+00:00",
+      "size": 41183
+    },
+    {
+      "etag": "\"8ec0210559d832a274bd9fdaa8284845\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/calibration/liquidity/liquidity_group_2026q2_dates_v1.parquet",
+      "modified": "2026-07-29T19:46:50.656000+00:00",
+      "size": 223728
+    },
+    {
+      "etag": "\"d807707ad88fca6cea21e9711ef1eb1d\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-23_2026-03-27.progress.checkpoint.json",
+      "modified": "2026-07-29T19:46:41.137000+00:00",
+      "size": 637
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/",
+      "modified": "2026-07-29T19:36:39.251000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/date=2026-03-23/",
+      "modified": "2026-07-29T19:36:39.271000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"6eb673eb5a63691e9c7e637fada19085\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/date=2026-03-23/availability.manifest.json",
+      "modified": "2026-07-29T19:36:40.337000+00:00",
+      "size": 2225
+    },
+    {
+      "etag": "\"e76a219e17bd03446dfa74b2ec66b107\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/date=2026-03-23/availability.parquet",
+      "modified": "2026-07-29T19:36:39.483000+00:00",
+      "size": 18867
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/date=2026-03-24/",
+      "modified": "2026-07-29T19:39:08.433000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"9d2f286ea5e1b4c6958b4cb91f9dde24\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/date=2026-03-24/availability.manifest.json",
+      "modified": "2026-07-29T19:39:08.539000+00:00",
+      "size": 2225
+    },
+    {
+      "etag": "\"e9cf17ff0a2e11c20aadefd7cc502036\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/date=2026-03-24/availability.parquet",
+      "modified": "2026-07-29T19:39:08.494000+00:00",
+      "size": 18841
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/date=2026-03-25/",
+      "modified": "2026-07-29T19:41:47.164000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"a2da6a0076c7232d88543f268ae481ae\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/date=2026-03-25/availability.manifest.json",
+      "modified": "2026-07-29T19:41:47.390000+00:00",
+      "size": 2225
+    },
+    {
+      "etag": "\"e3c2f021758c93b5b2855e972b82edff\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/date=2026-03-25/availability.parquet",
+      "modified": "2026-07-29T19:41:47.237000+00:00",
+      "size": 18840
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/date=2026-03-26/",
+      "modified": "2026-07-29T19:44:22.189000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"ed024448d4096ff33e027b4ccd7336b1\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/date=2026-03-26/availability.manifest.json",
+      "modified": "2026-07-29T19:44:22.336000+00:00",
+      "size": 2225
+    },
+    {
+      "etag": "\"7594203339c458efd59f864dc36dec28\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/date=2026-03-26/availability.parquet",
+      "modified": "2026-07-29T19:44:22.240000+00:00",
+      "size": 18836
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/date=2026-03-27/",
+      "modified": "2026-07-29T19:46:39.075000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"38ca1a923d6073079c03c61546754fd9\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/date=2026-03-27/availability.manifest.json",
+      "modified": "2026-07-29T19:46:39.530000+00:00",
+      "size": 2225
+    },
+    {
+      "etag": "\"2a3ca2edda111f309540294d6a7be0e2\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/l2_availability/date=2026-03-27/availability.parquet",
+      "modified": "2026-07-29T19:46:39.234000+00:00",
+      "size": 18833
+    },
+    {
+      "etag": "\"621c4666c9cc8e56eb81bb5d70cfeed1\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/shards/date=2026-03-23.parquet",
+      "modified": "2026-07-29T19:36:39.074000+00:00",
+      "size": 920077
+    },
+    {
+      "etag": "\"7d69cda5a90fdb0c4679afe7cdf23942\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/shards/date=2026-03-24.parquet",
+      "modified": "2026-07-29T19:39:08.407000+00:00",
+      "size": 920077
+    },
+    {
+      "etag": "\"be163f25c01b3d6e65aa060df18d7bc8\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/shards/date=2026-03-25.parquet",
+      "modified": "2026-07-29T19:41:47.113000+00:00",
+      "size": 920081
+    },
+    {
+      "etag": "\"67dfd4ed10f6edd984a2aaa0d38aed3f\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/shards/date=2026-03-26.parquet",
+      "modified": "2026-07-29T19:44:22.124000+00:00",
+      "size": 920081
+    },
+    {
+      "etag": "\"34adba52d360ce5ec67ae89bb68614cf\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/shards/date=2026-03-27.parquet",
+      "modified": "2026-07-29T19:46:39.057000+00:00",
+      "size": 920081
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/performance/",
+      "modified": "2026-07-29T19:33:31.789000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"8c78fb0fa623e2f1c2a18d9b8cfd238b\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/performance/query_telemetry.jsonl",
+      "modified": "2026-07-29T19:43:20.335000+00:00",
+      "size": 9222
+    },
+    {
+      "etag": "\"372234a8efaab1bc2d06e8372ae02a5b\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/logs/formal.log",
+      "modified": "2026-07-29T19:53:33.564000+00:00",
+      "size": 1867165
+    },
+    {
+      "etag": "\"9f1165debd0c30a656df2521f4c853f4\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/performance/resource_samples.jsonl",
+      "modified": "2026-07-29T19:53:38.676000+00:00",
+      "size": 475
+    },
+    {
+      "etag": "\"fe9ce68b71f88b3dd8e6d9752a6ec523-1\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/INTRADAY_FEASIBILITY_RESULT.json",
+      "modified": "2026-08-06T08:52:31.896000+00:00",
+      "size": 37210271
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/calibration/liquidity/",
+      "modified": "2026-08-06T08:44:18.460000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"36552baa8f1fe47a5959a8bd5febde48\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/calibration/liquidity/MANIFEST.json",
+      "modified": "2026-08-06T08:44:24.736000+00:00",
+      "size": 1429
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/calibration/liquidity/input/",
+      "modified": "2026-08-06T08:44:18.649000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"7253892241fd0218ae238928ebca6223\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/calibration/liquidity/input/MANIFEST.json",
+      "modified": "2026-08-06T08:44:19.008000+00:00",
+      "size": 1525
+    },
+    {
+      "etag": "\"3cb583d7950e794a430b20b6e90d4bd2\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/calibration/liquidity/input/l1_turnover_rate_2026q2_calibweek_v1.parquet",
+      "modified": "2026-08-06T08:44:18.918000+00:00",
+      "size": 158929
+    },
+    {
+      "etag": "\"ee09e68aadb586aaf2e6630d2e97c81b\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/calibration/liquidity/input/l1_turnover_rate_2026q2_calibweek_v1.sql",
+      "modified": "2026-08-06T08:44:18.697000+00:00",
+      "size": 279
+    },
+    {
+      "etag": "\"b60cb31054bc19bd88bb3947761fbd09\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/calibration/liquidity/liquidity_group_2026q2_calibweek_v1.parquet",
+      "modified": "2026-08-06T08:44:24.530000+00:00",
+      "size": 41183
+    },
+    {
+      "etag": "\"8ec0210559d832a274bd9fdaa8284845\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/calibration/liquidity/liquidity_group_2026q2_dates_v1.parquet",
+      "modified": "2026-08-06T08:44:24.666000+00:00",
+      "size": 223728
+    },
+    {
+      "etag": "\"b5027005cc05264a4bfedbe90ac83b22\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-23_2026-03-27.progress.checkpoint.json",
+      "modified": "2026-08-06T08:44:12.853000+00:00",
+      "size": 600
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/",
+      "modified": "2026-08-06T08:31:47.605000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/date=2026-03-23/",
+      "modified": "2026-08-06T08:31:47.642000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"742f06cdce0ad3a6aadcb3b5e70b5a58\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/date=2026-03-23/availability.manifest.json",
+      "modified": "2026-08-06T08:31:48.695000+00:00",
+      "size": 2228
+    },
+    {
+      "etag": "\"e76a219e17bd03446dfa74b2ec66b107\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/date=2026-03-23/availability.parquet",
+      "modified": "2026-08-06T08:31:47.726000+00:00",
+      "size": 18867
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/date=2026-03-24/",
+      "modified": "2026-08-06T08:34:52.768000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"41eae4b5c01179640f08613d8d9374f7\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/date=2026-03-24/availability.manifest.json",
+      "modified": "2026-08-06T08:34:52.953000+00:00",
+      "size": 2225
+    },
+    {
+      "etag": "\"e9cf17ff0a2e11c20aadefd7cc502036\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/date=2026-03-24/availability.parquet",
+      "modified": "2026-08-06T08:34:52.865000+00:00",
+      "size": 18841
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/date=2026-03-25/",
+      "modified": "2026-08-06T08:38:12.459000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"875c3fa01feda2321cd536820c8ca77a\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/date=2026-03-25/availability.manifest.json",
+      "modified": "2026-08-06T08:38:12.703000+00:00",
+      "size": 2225
+    },
+    {
+      "etag": "\"e3c2f021758c93b5b2855e972b82edff\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/date=2026-03-25/availability.parquet",
+      "modified": "2026-08-06T08:38:12.616000+00:00",
+      "size": 18840
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/date=2026-03-26/",
+      "modified": "2026-08-06T08:41:18.896000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"016fd9ec0882f8752e61192fda38742c\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/date=2026-03-26/availability.manifest.json",
+      "modified": "2026-08-06T08:41:19.112000+00:00",
+      "size": 2225
+    },
+    {
+      "etag": "\"7594203339c458efd59f864dc36dec28\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/date=2026-03-26/availability.parquet",
+      "modified": "2026-08-06T08:41:19.066000+00:00",
+      "size": 18836
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/date=2026-03-27/",
+      "modified": "2026-08-06T08:44:10.621000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"4612c08e89ae6d307489451bde1b2c0d\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/date=2026-03-27/availability.manifest.json",
+      "modified": "2026-08-06T08:44:10.743000+00:00",
+      "size": 2225
+    },
+    {
+      "etag": "\"2a3ca2edda111f309540294d6a7be0e2\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/l2_availability/date=2026-03-27/availability.parquet",
+      "modified": "2026-08-06T08:44:10.687000+00:00",
+      "size": 18833
+    },
+    {
+      "etag": "\"00fb2028c9a4923283977adbdb951e29\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/shards/date=2026-03-23.parquet",
+      "modified": "2026-08-06T08:31:47.587000+00:00",
+      "size": 920077
+    },
+    {
+      "etag": "\"17c808a91fd81b58727d3c707a60f582\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/shards/date=2026-03-24.parquet",
+      "modified": "2026-08-06T08:34:52.746000+00:00",
+      "size": 920077
+    },
+    {
+      "etag": "\"a0c950afd7da3395888750c40d0e2059\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/shards/date=2026-03-25.parquet",
+      "modified": "2026-08-06T08:38:12.436000+00:00",
+      "size": 920081
+    },
+    {
+      "etag": "\"d5a982e378012182948520bd5d8ba11a\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/shards/date=2026-03-26.parquet",
+      "modified": "2026-08-06T08:41:18.793000+00:00",
+      "size": 920081
+    },
+    {
+      "etag": "\"0041311e6b9cca343b5c18bf1128d5b7\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/shards/date=2026-03-27.parquet",
+      "modified": "2026-08-06T08:44:10.582000+00:00",
+      "size": 920081
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/performance/",
+      "modified": "2026-08-06T08:27:47.483000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"b3d5fa8ee4eff2acb507eb59ff480c3e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/performance/query_telemetry.jsonl",
+      "modified": "2026-08-06T08:39:56.208000+00:00",
+      "size": 9244
+    },
+    {
+      "etag": "\"c82fdab26c0554e2ef93e85a93923aa9\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/logs/formal.log",
+      "modified": "2026-08-06T08:52:25.527000+00:00",
+      "size": 1867166
+    },
+    {
+      "etag": "\"b25e87f13f957aa50a0c88c6e1124a02\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/performance/resource_samples.jsonl",
+      "modified": "2026-08-06T08:52:30.615000+00:00",
+      "size": 483
+    }
+  ],
+  "retained_bytes": 5646875,
+  "retained_object_count": 46,
+  "retained_objects": [
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/",
+      "modified": "2026-07-29T19:31:50.098000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"f12fb4041b7022669d738127a31238ac\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/.launcher-owned",
+      "modified": "2026-07-29T19:31:50.379000+00:00",
+      "size": 41
+    },
+    {
+      "etag": "\"a1a521798d3ab4578e425c8f4cce250d\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/RUN_MANIFEST.json",
+      "modified": "2026-07-29T19:31:51.310000+00:00",
+      "size": 3336
+    },
+    {
+      "etag": "\"8aa1499026928f2dc43fabafcac8bb57\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/SERVER_TASK_RESULT.json",
+      "modified": "2026-07-29T19:53:32.853000+00:00",
+      "size": 113
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/",
+      "modified": "2026-07-29T19:32:07.563000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/anchors/",
+      "modified": "2026-07-29T19:46:50.791000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/anchors/raw/",
+      "modified": "2026-07-29T19:46:50.826000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"1f1a847c264963d86dd1f923c5790c17\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/anchors/raw/reference",
+      "modified": "2026-07-29T19:46:50.854000+00:00",
+      "size": 68
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/calibration/",
+      "modified": "2026-07-29T19:46:44.526000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/formal_multiwindow/",
+      "modified": "2026-07-29T19:32:07.634000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/formal_multiwindow/formal_multiwindow_runner_v2/",
+      "modified": "2026-07-29T19:32:07.652000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"ea0cc0007d34b1b057f3bc1b2659952b\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/formal_multiwindow/formal_multiwindow_runner_v2/complete_2026-03-23_2026-03-27.json",
+      "modified": "2026-07-29T19:46:41.754000+00:00",
+      "size": 2317
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/",
+      "modified": "2026-07-29T19:32:07.693000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/",
+      "modified": "2026-07-29T19:36:38.582000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/shards/",
+      "modified": "2026-07-29T19:36:38.778000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"8d5b66d81bd6ab9da2fdd526b3cd1077\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/fixed_candidate_policy_report.json",
+      "modified": "2026-07-29T19:53:35.076000+00:00",
+      "size": 2807909
+    },
+    {
+      "etag": "\"17fbd2058c53ec7b9e34eb17e05bef04\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/fixed_candidate_policy_report.md",
+      "modified": "2026-07-29T19:53:35.090000+00:00",
+      "size": 418
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/guards/",
+      "modified": "2026-07-29T19:31:50.216000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"dfd6d35e8a69a70110e57dad407b8a72\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/guards/formal.manifest_path",
+      "modified": "2026-07-29T19:53:33.784000+00:00",
+      "size": 144
+    },
+    {
+      "etag": "\"93d63844132bc17cb3c93ecf33f724b6\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/kernel_scales.json",
+      "modified": "2026-07-29T19:53:32.712000+00:00",
+      "size": 7725
+    },
+    {
+      "etag": "\"25d06af00d963ffc18dd1ea442e43436\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/kernel_scales.md",
+      "modified": "2026-07-29T19:53:32.742000+00:00",
+      "size": 1430
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/logs/",
+      "modified": "2026-07-29T19:31:50.204000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/performance/",
+      "modified": "2026-07-29T19:31:50.318000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/",
+      "modified": "2026-08-06T08:25:31.163000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"eea923703205e8eba85c86df9a642673\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/.launcher-owned",
+      "modified": "2026-08-06T08:25:31.277000+00:00",
+      "size": 41
+    },
+    {
+      "etag": "\"4ecd6c6aac7382df9ed33afc882e8363\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/RUN_MANIFEST.json",
+      "modified": "2026-08-06T08:25:32.144000+00:00",
+      "size": 3246
+    },
+    {
+      "etag": "\"2ea54631c133f06d607268c5584b5ea9\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/SERVER_TASK_RESULT.json",
+      "modified": "2026-08-06T08:52:24.889000+00:00",
+      "size": 113
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/",
+      "modified": "2026-08-06T08:25:48.683000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/anchors/",
+      "modified": "2026-08-06T08:44:24.825000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/anchors/raw/",
+      "modified": "2026-08-06T08:44:24.844000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"1f1a847c264963d86dd1f923c5790c17\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/anchors/raw/reference",
+      "modified": "2026-08-06T08:44:24.862000+00:00",
+      "size": 68
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/calibration/",
+      "modified": "2026-08-06T08:44:18.246000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/formal_multiwindow/",
+      "modified": "2026-08-06T08:25:48.766000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/formal_multiwindow/formal_multiwindow_runner_v2/",
+      "modified": "2026-08-06T08:25:48.788000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"203dff2f05772cc0876e79ad39d2817c\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/formal_multiwindow/formal_multiwindow_runner_v2/complete_2026-03-23_2026-03-27.json",
+      "modified": "2026-08-06T08:44:13.559000+00:00",
+      "size": 2272
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/",
+      "modified": "2026-08-06T08:25:48.811000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/",
+      "modified": "2026-08-06T08:31:47.205000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/shards/",
+      "modified": "2026-08-06T08:31:47.359000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"205fdcd30894e8411b6bffcc82d690ac\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/fixed_candidate_policy_report.json",
+      "modified": "2026-08-06T08:52:27.013000+00:00",
+      "size": 2807915
+    },
+    {
+      "etag": "\"39f4b8786d2b7b3066df31ca821c2a65\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/fixed_candidate_policy_report.md",
+      "modified": "2026-08-06T08:52:27.036000+00:00",
+      "size": 418
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/guards/",
+      "modified": "2026-08-06T08:25:31.219000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"9340bb05721634f9ff4025baf6d4a209\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/guards/formal.manifest_path",
+      "modified": "2026-08-06T08:52:25.712000+00:00",
+      "size": 144
+    },
+    {
+      "etag": "\"987fb671cbee7fba095729d5b8bd8eb1\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/kernel_scales.json",
+      "modified": "2026-08-06T08:52:24.598000+00:00",
+      "size": 7726
+    },
+    {
+      "etag": "\"895081409211307cf89eeefed26df308\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/kernel_scales.md",
+      "modified": "2026-08-06T08:52:24.783000+00:00",
+      "size": 1431
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/logs/",
+      "modified": "2026-08-06T08:25:31.207000+00:00",
+      "size": 0
+    },
+    {
+      "etag": "\"d41d8cd98f00b204e9800998ecf8427e\"",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/performance/",
+      "modified": "2026-08-06T08:25:31.238000+00:00",
+      "size": 0
+    }
+  ],
+  "roots": [
+    "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155",
+    "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169"
+  ],
+  "schema_version": "historical_factor_calibration_residual_plan_v1",
+  "scoped_candidate_manifest_sha256": "91840e785f15b58befec8f338d248233cae8c1e11765592aee28ca723dff66c8",
+  "selection_rule": "Delete calibration process results, logs, sample panels, availability, liquidity intermediates, performance telemetry and checkpoints; retain frozen parameters and compact final manifests/reports."
+}

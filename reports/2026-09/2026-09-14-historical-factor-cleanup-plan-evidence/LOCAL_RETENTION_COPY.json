@@ -1,0 +1,18 @@
+{
+  "schema_version": "historical_factor_local_retention_copy_v1",
+  "verified_at": "2026-09-14T14:57:51.1304914+08:00",
+  "root": "server/C_retained_r04",
+  "summary": {
+    "path": "server/C_retained_r04/telemetry_day_summaries.parquet",
+    "rows": 1591,
+    "sha256": "cde7c41673c7b3fc0ea96d6addf2082c03307efb6f648478423f8a8c069c384b"
+  },
+  "context_quality": {
+    "days": 354,
+    "rows": 1014445,
+    "bytes": 23108963,
+    "tree_sha256": "a480bf197cdf30bc7c35565a1de76d4224f159823f903fc95b710731ede04573"
+  },
+  "matches_server_retained_state_receipt": true,
+  "passed": true
+}

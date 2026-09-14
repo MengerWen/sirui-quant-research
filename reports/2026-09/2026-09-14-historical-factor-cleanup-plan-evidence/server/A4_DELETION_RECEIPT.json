@@ -1,0 +1,57 @@
+{
+  "candidate_manifest_sha256": "91840e785f15b58befec8f338d248233cae8c1e11765592aee28ca723dff66c8",
+  "completed_at": "2026-09-14T06:10:31.475901+00:00",
+  "deleted": [
+    {
+      "bytes": 344064000,
+      "deleted_at": "2026-09-14T06:10:31.444732+00:00",
+      "etag": "a6ad78bea728e0640b2e6355c775d864-32",
+      "key": "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319/candidate_archives/date=2024-12-31-a4cc66eb53927620.tar"
+    },
+    {
+      "bytes": 271544320,
+      "deleted_at": "2026-09-14T06:10:31.444566+00:00",
+      "etag": "e61acad46deeb981413abe5f40bd4594-25",
+      "key": "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319/candidate_archives/date=2025-03-31-24056a44cab193a5.tar"
+    },
+    {
+      "bytes": 359198720,
+      "deleted_at": "2026-09-14T06:10:31.473929+00:00",
+      "etag": "1cb562bb7f13ee7483803fccb6321142-34",
+      "key": "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319/candidate_archives/date=2025-06-30-ff8f503f06a762e8.tar"
+    },
+    {
+      "bytes": 656527360,
+      "deleted_at": "2026-09-14T06:10:31.475274+00:00",
+      "etag": "8a81ea5bbc61212fec709df7b04ed0de-62",
+      "key": "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319/candidate_archives/date=2025-09-30-2167209e0e857c7d.tar"
+    },
+    {
+      "bytes": 840140800,
+      "deleted_at": "2026-09-14T06:10:31.442086+00:00",
+      "etag": "ced8d0ce5dad8c27ca7bff72f5bdaad6-80",
+      "key": "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319/candidate_archives/date=2025-12-31-dd5e53e51a3d29df.tar"
+    },
+    {
+      "bytes": 1220505600,
+      "deleted_at": "2026-09-14T06:10:31.445587+00:00",
+      "etag": "a4cf662a70cecdb5a2675c19d7182461-116",
+      "key": "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319/candidate_archives/date=2026-03-31-bd99900e7664bc55.tar"
+    },
+    {
+      "bytes": 1421619200,
+      "deleted_at": "2026-09-14T06:10:31.475166+00:00",
+      "etag": "f98720792107036fea82c4ae50adae41-135",
+      "key": "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319/candidate_archives/date=2026-06-30-310f4e3a780ae711.tar"
+    }
+  ],
+  "deleted_bytes": 5113600000,
+  "deleted_count": 7,
+  "directory_marker_count": 1,
+  "directory_markers": [
+    "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319/candidate_archives/"
+  ],
+  "group": "A4_calibration_archives",
+  "schema_version": "historical_factor_deletion_receipt_v1",
+  "status": "complete"
+}

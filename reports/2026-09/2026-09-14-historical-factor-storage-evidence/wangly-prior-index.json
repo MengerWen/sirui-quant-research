@@ -1,0 +1,859 @@
+{
+  "source": "2026-09-11 objects-before.jsonl; historical snapshot only",
+  "groups": {
+    "outputs/sirui/": [
+      1,
+      0
+    ],
+    "outputs/sirui/acceptance": [
+      50,
+      33842
+    ],
+    "outputs/sirui/algobench": [
+      598,
+      183783251
+    ],
+    "outputs/sirui/c33-cross-stock-prescreen": [
+      3,
+      22
+    ],
+    "outputs/sirui/diagnostics": [
+      10,
+      3615
+    ],
+    "outputs/sirui/environment": [
+      30,
+      5001419
+    ],
+    "outputs/sirui/formal-results": [
+      8,
+      904
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z": [
+      21,
+      917398
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z": [
+      21,
+      917504
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z": [
+      22,
+      922370
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z": [
+      22,
+      922912
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z": [
+      21,
+      917415
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-b55d89e2d1b3-20260905T113108Z": [
+      8,
+      3694
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z": [
+      21,
+      916681
+    ],
+    "outputs/sirui/published": [
+      50276,
+      127029134895
+    ],
+    "outputs/sirui/storage-cleanup": [
+      5,
+      119071
+    ],
+    "scratch/sirui/": [
+      1,
+      0
+    ],
+    "scratch/sirui/c33-cross-stock-prescreen": [
+      55,
+      3458306
+    ],
+    "scratch/sirui/c7-exact-depth-pattern": [
+      20,
+      0
+    ],
+    "scratch/sirui/guard-tmp": [
+      1,
+      0
+    ],
+    "scratch/sirui/locks": [
+      2,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen": [
+      621,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-2024-2026q2-e4f11f940374-20260905T122117Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-directions": [
+      2,
+      0
+    ],
+    "scratch/sirui/open5m-depth-match": [
+      7,
+      0
+    ],
+    "scratch/sirui/open5m-order-qty-distribution": [
+      7,
+      17784517
+    ]
+  },
+  "roots": {
+    "outputs/sirui/": [
+      1,
+      0
+    ],
+    "outputs/sirui/acceptance/": [
+      1,
+      0
+    ],
+    "outputs/sirui/acceptance/mechanical-cancel-history": [
+      49,
+      33842
+    ],
+    "outputs/sirui/algobench/": [
+      1,
+      0
+    ],
+    "outputs/sirui/algobench/anchors": [
+      342,
+      117712645
+    ],
+    "outputs/sirui/algobench/attention": [
+      169,
+      65653131
+    ],
+    "outputs/sirui/algobench/performance": [
+      2,
+      4656
+    ],
+    "outputs/sirui/algobench/reports": [
+      84,
+      412819
+    ],
+    "outputs/sirui/c33-cross-stock-prescreen/": [
+      1,
+      0
+    ],
+    "outputs/sirui/c33-cross-stock-prescreen/preflight-20260909T105421Z": [
+      2,
+      22
+    ],
+    "outputs/sirui/diagnostics/": [
+      1,
+      0
+    ],
+    "outputs/sirui/diagnostics/2026-09-06-label-performance": [
+      9,
+      3615
+    ],
+    "outputs/sirui/environment/": [
+      1,
+      0
+    ],
+    "outputs/sirui/environment/shared-py314": [
+      29,
+      5001419
+    ],
+    "outputs/sirui/formal-results/": [
+      1,
+      0
+    ],
+    "outputs/sirui/formal-results/c7-exact-depth-pattern-2024-2026q2": [
+      1,
+      132
+    ],
+    "outputs/sirui/formal-results/cancel-phase-buy-sell-2024-2026q2-63e21702470e": [
+      1,
+      123
+    ],
+    "outputs/sirui/formal-results/day-20260630-2c7fb65a-r16-20260910T010554Z": [
+      1,
+      117
+    ],
+    "outputs/sirui/formal-results/day-20260630-ade15bc9-r15-20260909T195759Z": [
+      1,
+      117
+    ],
+    "outputs/sirui/formal-results/mechanical-cancel-prescreen-2024-2026q2": [
+      1,
+      130
+    ],
+    "outputs/sirui/formal-results/open5m-cancel-phase-2024-2026q2-e4f11f940374-20260905T122117Z": [
+      1,
+      140
+    ],
+    "outputs/sirui/formal-results/open5m-order-qty-distribution-2024-2026q2": [
+      1,
+      145
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/CANCEL_PHASE_BENCHMARK_RESULT.json": [
+      1,
+      4107
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/evidence": [
+      2,
+      1354
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/formal.log": [
+      1,
+      186
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/guard_manifest.json": [
+      1,
+      5356
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/guard_manifest.path": [
+      1,
+      146
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/hot_root.txt": [
+      1,
+      32
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/launcher.log": [
+      1,
+      474
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/launcher.sh": [
+      1,
+      2080
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/panel": [
+      9,
+      903540
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/progress.json": [
+      1,
+      115
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/CANCEL_PHASE_BENCHMARK_RESULT.json": [
+      1,
+      4167
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/evidence": [
+      2,
+      1354
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/formal.log": [
+      1,
+      187
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/guard_manifest.json": [
+      1,
+      5334
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/guard_manifest.path": [
+      1,
+      146
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/hot_root.txt": [
+      1,
+      32
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/launcher.log": [
+      1,
+      465
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/launcher.sh": [
+      1,
+      2080
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/panel": [
+      9,
+      903616
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/progress.json": [
+      1,
+      115
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/CANCEL_PHASE_BENCHMARK_RESULT.json": [
+      1,
+      4325
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/benchmark_comparison.json": [
+      1,
+      4620
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/evidence": [
+      2,
+      1446
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/formal.log": [
+      1,
+      186
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/guard_manifest.json": [
+      1,
+      5335
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/guard_manifest.path": [
+      1,
+      146
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/hot_root.txt": [
+      1,
+      32
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/launcher.log": [
+      1,
+      465
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/launcher.sh": [
+      1,
+      2080
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/panel": [
+      9,
+      903612
+    ],
+    "outputs/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/progress.json": [
+      1,
+      115
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/CANCEL_PHASE_BENCHMARK_RESULT.json": [
+      1,
+      4258
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/benchmark_comparison.json": [
+      1,
+      5998
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/evidence": [
+      2,
+      1446
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/formal.log": [
+      1,
+      187
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/guard_manifest.json": [
+      1,
+      5360
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/guard_manifest.path": [
+      1,
+      146
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/hot_root.txt": [
+      1,
+      32
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/launcher.log": [
+      1,
+      465
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/launcher.sh": [
+      1,
+      2092
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/panel": [
+      9,
+      902805
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/progress.json": [
+      1,
+      115
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/CANCEL_PHASE_BENCHMARK_RESULT.json": [
+      1,
+      4112
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/evidence": [
+      2,
+      1354
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/formal.log": [
+      1,
+      186
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/guard_manifest.json": [
+      1,
+      5367
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/guard_manifest.path": [
+      1,
+      146
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/hot_root.txt": [
+      1,
+      32
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/launcher.log": [
+      1,
+      1278
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/launcher.sh": [
+      1,
+      2013
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/panel": [
+      9,
+      902804
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/progress.json": [
+      1,
+      115
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-b55d89e2d1b3-20260905T113108Z/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-b55d89e2d1b3-20260905T113108Z/CANCEL_PHASE_BENCHMARK_RESULT.json": [
+      1,
+      381
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-b55d89e2d1b3-20260905T113108Z/evidence": [
+      2,
+      416
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-b55d89e2d1b3-20260905T113108Z/hot_root.txt": [
+      1,
+      32
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-b55d89e2d1b3-20260905T113108Z/launcher.log": [
+      1,
+      860
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-b55d89e2d1b3-20260905T113108Z/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-b55d89e2d1b3-20260905T113108Z/launcher.sh": [
+      1,
+      1997
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/CANCEL_PHASE_BENCHMARK_RESULT.json": [
+      1,
+      4106
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/evidence": [
+      2,
+      1354
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/formal.log": [
+      1,
+      187
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/guard_manifest.json": [
+      1,
+      5363
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/guard_manifest.path": [
+      1,
+      146
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/hot_root.txt": [
+      1,
+      32
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/launcher.log": [
+      1,
+      476
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/launcher.pid": [
+      1,
+      8
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/launcher.sh": [
+      1,
+      2092
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/panel": [
+      9,
+      902802
+    ],
+    "outputs/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/progress.json": [
+      1,
+      115
+    ],
+    "outputs/sirui/published/": [
+      1,
+      0
+    ],
+    "outputs/sirui/published/acceptance": [
+      1,
+      0
+    ],
+    "outputs/sirui/published/c33-cross-stock-prescreen": [
+      716,
+      35451365700
+    ],
+    "outputs/sirui/published/c7-exact-depth-pattern": [
+      4593,
+      496256486
+    ],
+    "outputs/sirui/published/mechanical-cancel-prescreen": [
+      24495,
+      87166088284
+    ],
+    "outputs/sirui/published/open5m-cancel-phase-2024-2026q2": [
+      5526,
+      952724350
+    ],
+    "outputs/sirui/published/open5m-cancel-phase-directions": [
+      7278,
+      1057863124
+    ],
+    "outputs/sirui/published/open5m-depth-match": [
+      4590,
+      1846091239
+    ],
+    "outputs/sirui/published/open5m-order-qty-distribution-canary": [
+      28,
+      75470
+    ],
+    "outputs/sirui/published/open5m-order-qty-distribution-preflight": [
+      8,
+      42719
+    ],
+    "outputs/sirui/published/open5m-order-qty-distribution": [
+      3040,
+      58627523
+    ],
+    "outputs/sirui/storage-cleanup/cleanup-20260911-r01": [
+      5,
+      119071
+    ],
+    "scratch/sirui/": [
+      1,
+      0
+    ],
+    "scratch/sirui/c33-cross-stock-prescreen/": [
+      1,
+      0
+    ],
+    "scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r01-114109": [
+      3,
+      0
+    ],
+    "scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r02-121810": [
+      3,
+      0
+    ],
+    "scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r03-130107": [
+      3,
+      0
+    ],
+    "scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r04-132443": [
+      3,
+      0
+    ],
+    "scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r05-135042": [
+      3,
+      0
+    ],
+    "scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r06-142204": [
+      3,
+      0
+    ],
+    "scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r07-144519": [
+      29,
+      3458284
+    ],
+    "scratch/sirui/c33-cross-stock-prescreen/c33-20260910-r08-160524": [
+      3,
+      0
+    ],
+    "scratch/sirui/c33-cross-stock-prescreen/c33-20260910-r09-164645": [
+      1,
+      0
+    ],
+    "scratch/sirui/c33-cross-stock-prescreen/c33-20260911-v2-baseline-r01": [
+      1,
+      0
+    ],
+    "scratch/sirui/c33-cross-stock-prescreen/preflight-20260909T105421Z": [
+      2,
+      22
+    ],
+    "scratch/sirui/c7-exact-depth-pattern/": [
+      1,
+      0
+    ],
+    "scratch/sirui/c7-exact-depth-pattern/c7-exact-depth-pattern-full-20240101-20260630-20260904T191612Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/c7-exact-depth-pattern/c7-exact-depth-pattern-gate-20260401-20260904T180504Z": [
+      2,
+      0
+    ],
+    "scratch/sirui/c7-exact-depth-pattern/c7-exact-depth-pattern-gate-20260401-20260904T181801Z": [
+      2,
+      0
+    ],
+    "scratch/sirui/c7-exact-depth-pattern/c7-exact-depth-pattern-gate-20260401-20260904T182720Z": [
+      2,
+      0
+    ],
+    "scratch/sirui/c7-exact-depth-pattern/c7-exact-depth-pattern-gate-20260401-20260904T183555Z": [
+      2,
+      0
+    ],
+    "scratch/sirui/c7-exact-depth-pattern/c7-exact-depth-pattern-gate-20260401-20260904T184026Z": [
+      2,
+      0
+    ],
+    "scratch/sirui/c7-exact-depth-pattern/c7-exact-depth-pattern-gate-20260401-20260904T184418Z": [
+      2,
+      0
+    ],
+    "scratch/sirui/c7-exact-depth-pattern/c7-exact-depth-pattern-gate-20260401-20260904T190652Z": [
+      2,
+      0
+    ],
+    "scratch/sirui/c7-exact-depth-pattern/c7-exact-depth-pattern-gate-20260401-20260904T191127Z": [
+      2,
+      0
+    ],
+    "scratch/sirui/c7-exact-depth-pattern/c7-exact-depth-pattern-gate-20260401-20260904T191453Z": [
+      2,
+      0
+    ],
+    "scratch/sirui/guard-tmp/": [
+      1,
+      0
+    ],
+    "scratch/sirui/locks/": [
+      1,
+      0
+    ],
+    "scratch/sirui/locks/heavy_task.lock": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-085fc8b0-r10-20260909T193033Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-2409a8a0-r09-20260909T192450Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-2c7fb65a-r16-20260910T010554Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-42f41c4f-r06-20260909T184904Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-5af762f1-r08-20260909T190522Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-65ecd273-r11-20260909T193833Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-67b182d0-r04-20260909T183248Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-8e1b11eb-r07-20260909T185709Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-92c5df91-r12-20260909T194350Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-a3e1aa35-r05-20260909T183935Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-ade15bc9-r14-20260909T195449Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-ade15bc9-r15-20260909T195759Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-b0f69a12-r02-20260909T181209Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-b9acce81-r01-20260909T174746Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-cfa69099-r13-20260909T194841Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/day-20260630-eb2ec0fb-r03-20260909T182330Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/history-20240102-20260630-5c17a7db6b54-20260910T031937Z": [
+      484,
+      0
+    ],
+    "scratch/sirui/mechanical-cancel-prescreen/history-20240102-20260630-8e448a69d12c-20260910T012642Z": [
+      120,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-2024-2026q2-e4f11f940374-20260905T122117Z/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-30s-20260630-593bda452989-20260905T120102Z/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121009Z/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-30s-20260630-c0cd21bf2334-20260905T121118Z/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-benchmark-20260630-16f3b1e20dd8-20260905T114244Z/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-benchmark-20260630-6257c2aa82ef-20260905T113259Z/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-benchmark-20260630-db405a9cd117-20260905T113735Z/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-directions/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-phase-directions/cancel-phase-bs-63e21702470e-20260909T033315Z": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-depth-match/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-depth-match/20260908T092114Z-single-day-i01-ed50592": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-depth-match/20260908T092856Z-single-day-i02-ca250fa": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-depth-match/20260908T094032Z-single-day-i03-63948f2": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-depth-match/20260908T095227Z-single-day-i04-9ad04ab": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-depth-match/20260908T095616Z-single-day-i05-147ab55": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-depth-match/20260908T100452Z-full-history-i01-147ab55": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-order-qty-distribution/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-order-qty-distribution/open5m-order-qty-distribution-szse-2024-2026q2-20260904-ea60f4d53482": [
+      2,
+      0
+    ],
+    "scratch/sirui/open5m-order-qty-distribution/report-font": [
+      3,
+      17774135
+    ],
+    "scratch/sirui/open5m-order-qty-distribution/validate_open5m_order_qty_run.py": [
+      1,
+      10382
+    ]
+  }
+}

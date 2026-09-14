@@ -1,0 +1,30 @@
+{
+  "candidate_group_bytes": 12199113682,
+  "candidate_manifest_sha256": "91840e785f15b58befec8f338d248233cae8c1e11765592aee28ca723dff66c8",
+  "created_at": "2026-09-14T06:06:26.688461+00:00",
+  "removed_groups": [
+    "A3_calibration_buckets",
+    "A4_calibration_archives",
+    "A6_calibration_medians"
+  ],
+  "retained_parameter_set_sha256": "88b685100905eecd5bfd30bd17c76721a21a9985ba280be6d59c31d7a65fe065",
+  "retained_parameters": [
+    {
+      "bytes": 13836,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FROZEN_KERNEL_SCALE_BUNDLE.json",
+      "sha256": "821ff7f2424f1bdaa52e7d4ffa3e75f8fff0dfe8b88c9034a898691a580791cd"
+    },
+    {
+      "bytes": 2807915,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/fixed_candidate_policy_report.json",
+      "sha256": "e86f18086a2625abe11fe9619abc17a90633de7332616872e94c1c8078918e7e"
+    },
+    {
+      "bytes": 2807909,
+      "path": "/home/wenjie/hdd-store/outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/fixed_candidate_policy_report.json",
+      "sha256": "5b0e50f57cc3babc063c04fe1b0f19db36b4394e76500b15bb108fcec6d40bc3"
+    }
+  ],
+  "runtime_rule": "Historical scoring loads frozen parameters only; calibration buckets, candidate archives and median intermediates are not runtime inputs.",
+  "schema_version": "historical_factor_frozen_parameter_retention_v1"
+}

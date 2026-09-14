@@ -1,0 +1,2666 @@
+{
+  "checks": {
+    "calibration_final_objects": {
+      "count": 46,
+      "items": [
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "f12fb4041b7022669d738127a31238ac",
+          "expected_size": 41,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/.launcher-owned",
+          "last_modified": "2026-07-30T03:31:50+08:00",
+          "observed_etag": "f12fb4041b7022669d738127a31238ac",
+          "observed_size": 41,
+          "status": "match"
+        },
+        {
+          "expected_etag": "a1a521798d3ab4578e425c8f4cce250d",
+          "expected_size": 3336,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/RUN_MANIFEST.json",
+          "last_modified": "2026-07-30T03:31:51+08:00",
+          "observed_etag": "a1a521798d3ab4578e425c8f4cce250d",
+          "observed_size": 3336,
+          "status": "match"
+        },
+        {
+          "expected_etag": "8aa1499026928f2dc43fabafcac8bb57",
+          "expected_size": 113,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/SERVER_TASK_RESULT.json",
+          "last_modified": "2026-07-30T03:53:32+08:00",
+          "observed_etag": "8aa1499026928f2dc43fabafcac8bb57",
+          "observed_size": 113,
+          "status": "match"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/anchors/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/anchors/raw/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "1f1a847c264963d86dd1f923c5790c17",
+          "expected_size": 68,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/anchors/raw/reference",
+          "last_modified": "2026-07-30T03:46:50+08:00",
+          "observed_etag": "1f1a847c264963d86dd1f923c5790c17",
+          "observed_size": 68,
+          "status": "match"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/calibration/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/formal_multiwindow/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/formal_multiwindow/formal_multiwindow_runner_v2/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "ea0cc0007d34b1b057f3bc1b2659952b",
+          "expected_size": 2317,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/formal_multiwindow/formal_multiwindow_runner_v2/complete_2026-03-23_2026-03-27.json",
+          "last_modified": "2026-07-30T03:46:41+08:00",
+          "observed_etag": "ea0cc0007d34b1b057f3bc1b2659952b",
+          "observed_size": 2317,
+          "status": "match"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/panel_win0930_0933/shards/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "8d5b66d81bd6ab9da2fdd526b3cd1077",
+          "expected_size": 2807909,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/fixed_candidate_policy_report.json",
+          "last_modified": "2026-07-30T03:53:35+08:00",
+          "observed_etag": "8d5b66d81bd6ab9da2fdd526b3cd1077",
+          "observed_size": 2807909,
+          "status": "match"
+        },
+        {
+          "expected_etag": "17fbd2058c53ec7b9e34eb17e05bef04",
+          "expected_size": 418,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/fixed_candidate_policy_report.md",
+          "last_modified": "2026-07-30T03:53:35+08:00",
+          "observed_etag": "17fbd2058c53ec7b9e34eb17e05bef04",
+          "observed_size": 418,
+          "status": "match"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/guards/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "dfd6d35e8a69a70110e57dad407b8a72",
+          "expected_size": 144,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/guards/formal.manifest_path",
+          "last_modified": "2026-07-30T03:53:33+08:00",
+          "observed_etag": "dfd6d35e8a69a70110e57dad407b8a72",
+          "observed_size": 144,
+          "status": "match"
+        },
+        {
+          "expected_etag": "93d63844132bc17cb3c93ecf33f724b6",
+          "expected_size": 7725,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/kernel_scales.json",
+          "last_modified": "2026-07-30T03:53:32+08:00",
+          "observed_etag": "93d63844132bc17cb3c93ecf33f724b6",
+          "observed_size": 7725,
+          "status": "match"
+        },
+        {
+          "expected_etag": "25d06af00d963ffc18dd1ea442e43436",
+          "expected_size": 1430,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/kernel_scales.md",
+          "last_modified": "2026-07-30T03:53:32+08:00",
+          "observed_etag": "25d06af00d963ffc18dd1ea442e43436",
+          "observed_size": 1430,
+          "status": "match"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/logs/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/performance/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "eea923703205e8eba85c86df9a642673",
+          "expected_size": 41,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/.launcher-owned",
+          "last_modified": "2026-08-06T16:25:31+08:00",
+          "observed_etag": "eea923703205e8eba85c86df9a642673",
+          "observed_size": 41,
+          "status": "match"
+        },
+        {
+          "expected_etag": "4ecd6c6aac7382df9ed33afc882e8363",
+          "expected_size": 3246,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/RUN_MANIFEST.json",
+          "last_modified": "2026-08-06T16:25:32+08:00",
+          "observed_etag": "4ecd6c6aac7382df9ed33afc882e8363",
+          "observed_size": 3246,
+          "status": "match"
+        },
+        {
+          "expected_etag": "2ea54631c133f06d607268c5584b5ea9",
+          "expected_size": 113,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/SERVER_TASK_RESULT.json",
+          "last_modified": "2026-08-06T16:52:24+08:00",
+          "observed_etag": "2ea54631c133f06d607268c5584b5ea9",
+          "observed_size": 113,
+          "status": "match"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/anchors/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/anchors/raw/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "1f1a847c264963d86dd1f923c5790c17",
+          "expected_size": 68,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/anchors/raw/reference",
+          "last_modified": "2026-08-06T16:44:24+08:00",
+          "observed_etag": "1f1a847c264963d86dd1f923c5790c17",
+          "observed_size": 68,
+          "status": "match"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/calibration/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/formal_multiwindow/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/formal_multiwindow/formal_multiwindow_runner_v2/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "203dff2f05772cc0876e79ad39d2817c",
+          "expected_size": 2272,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/formal_multiwindow/formal_multiwindow_runner_v2/complete_2026-03-23_2026-03-27.json",
+          "last_modified": "2026-08-06T16:44:13+08:00",
+          "observed_etag": "203dff2f05772cc0876e79ad39d2817c",
+          "observed_size": 2272,
+          "status": "match"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/panel_win0930_0935/shards/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "205fdcd30894e8411b6bffcc82d690ac",
+          "expected_size": 2807915,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/fixed_candidate_policy_report.json",
+          "last_modified": "2026-08-06T16:52:27+08:00",
+          "observed_etag": "205fdcd30894e8411b6bffcc82d690ac",
+          "observed_size": 2807915,
+          "status": "match"
+        },
+        {
+          "expected_etag": "39f4b8786d2b7b3066df31ca821c2a65",
+          "expected_size": 418,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/fixed_candidate_policy_report.md",
+          "last_modified": "2026-08-06T16:52:27+08:00",
+          "observed_etag": "39f4b8786d2b7b3066df31ca821c2a65",
+          "observed_size": 418,
+          "status": "match"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/guards/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "9340bb05721634f9ff4025baf6d4a209",
+          "expected_size": 144,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/guards/formal.manifest_path",
+          "last_modified": "2026-08-06T16:52:25+08:00",
+          "observed_etag": "9340bb05721634f9ff4025baf6d4a209",
+          "observed_size": 144,
+          "status": "match"
+        },
+        {
+          "expected_etag": "987fb671cbee7fba095729d5b8bd8eb1",
+          "expected_size": 7726,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/kernel_scales.json",
+          "last_modified": "2026-08-06T16:52:24+08:00",
+          "observed_etag": "987fb671cbee7fba095729d5b8bd8eb1",
+          "observed_size": 7726,
+          "status": "match"
+        },
+        {
+          "expected_etag": "895081409211307cf89eeefed26df308",
+          "expected_size": 1431,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/kernel_scales.md",
+          "last_modified": "2026-08-06T16:52:24+08:00",
+          "observed_etag": "895081409211307cf89eeefed26df308",
+          "observed_size": 1431,
+          "status": "match"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/logs/",
+          "status": "directory_marker"
+        },
+        {
+          "expected_etag": "d41d8cd98f00b204e9800998ecf8427e",
+          "expected_size": 0,
+          "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/performance/",
+          "status": "directory_marker"
+        }
+      ],
+      "passed": true
+    },
+    "factor_block_manifests": {
+      "count": 354,
+      "items": [
+        {
+          "date": "2025-01-02",
+          "expected_sha256": "149ced98cb9ce3ff31e6455320a792e884629be7aa76b96f84af395ebabd1e2c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-02/manifest.json",
+          "sha256": "149ced98cb9ce3ff31e6455320a792e884629be7aa76b96f84af395ebabd1e2c"
+        },
+        {
+          "date": "2025-01-03",
+          "expected_sha256": "1c8b233ffa20d356b90594396a7e620868025bcfcc2d59ecc7756f0ec6621b4b",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-03/manifest.json",
+          "sha256": "1c8b233ffa20d356b90594396a7e620868025bcfcc2d59ecc7756f0ec6621b4b"
+        },
+        {
+          "date": "2025-01-06",
+          "expected_sha256": "23ad9914105c19353f03d957dd736c50f2b2a908a295a62d683b1417dd62f7ac",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-06/manifest.json",
+          "sha256": "23ad9914105c19353f03d957dd736c50f2b2a908a295a62d683b1417dd62f7ac"
+        },
+        {
+          "date": "2025-01-07",
+          "expected_sha256": "6ed0bb089466e65f1a73bcefaa40b2a525e0e3ac9319f9f42e5e657a0217fae5",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-07/manifest.json",
+          "sha256": "6ed0bb089466e65f1a73bcefaa40b2a525e0e3ac9319f9f42e5e657a0217fae5"
+        },
+        {
+          "date": "2025-01-08",
+          "expected_sha256": "b7c1fe4c6eb16584c0e73e810405a255c7c2c51f13b3ed390c605bced82b90f4",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-08/manifest.json",
+          "sha256": "b7c1fe4c6eb16584c0e73e810405a255c7c2c51f13b3ed390c605bced82b90f4"
+        },
+        {
+          "date": "2025-01-09",
+          "expected_sha256": "37a34500e44651369319fa8a96867274372a1e2471e0353185f1b9c2e59fb599",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-09/manifest.json",
+          "sha256": "37a34500e44651369319fa8a96867274372a1e2471e0353185f1b9c2e59fb599"
+        },
+        {
+          "date": "2025-01-10",
+          "expected_sha256": "6a403f469aff625415552d62c3df474edff95f016841c33721ba6a4aac2c9561",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-10/manifest.json",
+          "sha256": "6a403f469aff625415552d62c3df474edff95f016841c33721ba6a4aac2c9561"
+        },
+        {
+          "date": "2025-01-13",
+          "expected_sha256": "c445d687a9ea6020d564c886c0a30086ea0c709ee2a881fc200f3dd80c01e043",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-13/manifest.json",
+          "sha256": "c445d687a9ea6020d564c886c0a30086ea0c709ee2a881fc200f3dd80c01e043"
+        },
+        {
+          "date": "2025-01-14",
+          "expected_sha256": "8bf965552e99bf13ee0fbdae66899e2b229c914245d1a699d192476887931d41",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-14/manifest.json",
+          "sha256": "8bf965552e99bf13ee0fbdae66899e2b229c914245d1a699d192476887931d41"
+        },
+        {
+          "date": "2025-01-15",
+          "expected_sha256": "4330552ea143aa8586608986c9df6bc72693b9318bf523c14d733eb6bf0f5f08",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-15/manifest.json",
+          "sha256": "4330552ea143aa8586608986c9df6bc72693b9318bf523c14d733eb6bf0f5f08"
+        },
+        {
+          "date": "2025-01-16",
+          "expected_sha256": "f8f924dde05e231078f6e81b04e03b9bd45d81680e97c1dd59c8f3a9fb8fe6db",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-16/manifest.json",
+          "sha256": "f8f924dde05e231078f6e81b04e03b9bd45d81680e97c1dd59c8f3a9fb8fe6db"
+        },
+        {
+          "date": "2025-01-17",
+          "expected_sha256": "12663964b031e4f0e48913671c88f0c05b7ae62073b7f737e5fd843a0ed546b6",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-17/manifest.json",
+          "sha256": "12663964b031e4f0e48913671c88f0c05b7ae62073b7f737e5fd843a0ed546b6"
+        },
+        {
+          "date": "2025-01-20",
+          "expected_sha256": "d0f27b4013a5fd983397a1fc615c65e540c6057f54077fdee17e958a883bd10f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-20/manifest.json",
+          "sha256": "d0f27b4013a5fd983397a1fc615c65e540c6057f54077fdee17e958a883bd10f"
+        },
+        {
+          "date": "2025-01-21",
+          "expected_sha256": "a47433560f987bd94411e235cfeba050674dccf93e8eaf3e75eef1590752fcf2",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-21/manifest.json",
+          "sha256": "a47433560f987bd94411e235cfeba050674dccf93e8eaf3e75eef1590752fcf2"
+        },
+        {
+          "date": "2025-01-22",
+          "expected_sha256": "e536a7e891f6a92e7875c89e05ae46bbfb0ec045b65265bd788f4d27fc795952",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-22/manifest.json",
+          "sha256": "e536a7e891f6a92e7875c89e05ae46bbfb0ec045b65265bd788f4d27fc795952"
+        },
+        {
+          "date": "2025-01-23",
+          "expected_sha256": "188d3a92ceb42a7cf9f2e53bdbf1e08393403d3f6aa67b905b8ecbd68c8b1154",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-23/manifest.json",
+          "sha256": "188d3a92ceb42a7cf9f2e53bdbf1e08393403d3f6aa67b905b8ecbd68c8b1154"
+        },
+        {
+          "date": "2025-01-24",
+          "expected_sha256": "aa6f05076ba4819e28b7f54c43318ea5548793be111e1be0cef3438a2cddc185",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-24/manifest.json",
+          "sha256": "aa6f05076ba4819e28b7f54c43318ea5548793be111e1be0cef3438a2cddc185"
+        },
+        {
+          "date": "2025-01-27",
+          "expected_sha256": "7d770beaa08bc3149c87c86412fd61dbafeda9998a42ecfeda708c25c2a47a6b",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-01-27/manifest.json",
+          "sha256": "7d770beaa08bc3149c87c86412fd61dbafeda9998a42ecfeda708c25c2a47a6b"
+        },
+        {
+          "date": "2025-02-05",
+          "expected_sha256": "1f2e43e918f43239293806b2f9545a3fbe104fbce41fd91f89b438f02daaa9cb",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-05/manifest.json",
+          "sha256": "1f2e43e918f43239293806b2f9545a3fbe104fbce41fd91f89b438f02daaa9cb"
+        },
+        {
+          "date": "2025-02-06",
+          "expected_sha256": "6265a54939aaa4e7c1c78bebb98bbe3c4a8e1ab1faa73e09dc72dbff8c42824a",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-06/manifest.json",
+          "sha256": "6265a54939aaa4e7c1c78bebb98bbe3c4a8e1ab1faa73e09dc72dbff8c42824a"
+        },
+        {
+          "date": "2025-02-07",
+          "expected_sha256": "670767d321da814cc27f6e961c050dda37da4c80647436d5f5c598dc535c0928",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-07/manifest.json",
+          "sha256": "670767d321da814cc27f6e961c050dda37da4c80647436d5f5c598dc535c0928"
+        },
+        {
+          "date": "2025-02-10",
+          "expected_sha256": "833a8765a14c491e8691f901d107dff0db972d9fe43944fa938e9a221d6f5bb7",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-10/manifest.json",
+          "sha256": "833a8765a14c491e8691f901d107dff0db972d9fe43944fa938e9a221d6f5bb7"
+        },
+        {
+          "date": "2025-02-11",
+          "expected_sha256": "ee1e1ab8592f8d7dce7ea719a331480a6b04748f92e46728b8c847c7551e9758",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-11/manifest.json",
+          "sha256": "ee1e1ab8592f8d7dce7ea719a331480a6b04748f92e46728b8c847c7551e9758"
+        },
+        {
+          "date": "2025-02-12",
+          "expected_sha256": "ea3310fe2032a7e724bb2633ccf9405a5bb2ad450631bb0877edac00661fe4e6",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-12/manifest.json",
+          "sha256": "ea3310fe2032a7e724bb2633ccf9405a5bb2ad450631bb0877edac00661fe4e6"
+        },
+        {
+          "date": "2025-02-13",
+          "expected_sha256": "291ca26180f6ebeefd9c80d7827031c5a317f1295c2b0e5a4debb635644be788",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-13/manifest.json",
+          "sha256": "291ca26180f6ebeefd9c80d7827031c5a317f1295c2b0e5a4debb635644be788"
+        },
+        {
+          "date": "2025-02-14",
+          "expected_sha256": "59d30f2516ef9f0dc2c91fef7b5476e85450ee68ae401ded56fe1bab1a2cd026",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-14/manifest.json",
+          "sha256": "59d30f2516ef9f0dc2c91fef7b5476e85450ee68ae401ded56fe1bab1a2cd026"
+        },
+        {
+          "date": "2025-02-17",
+          "expected_sha256": "180e9df088a18f9196d1195e52ce02f88e29918f5dc2680a44b16c4eab69f9a2",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-17/manifest.json",
+          "sha256": "180e9df088a18f9196d1195e52ce02f88e29918f5dc2680a44b16c4eab69f9a2"
+        },
+        {
+          "date": "2025-02-18",
+          "expected_sha256": "a23f72f268462371a595d27a008985ac874f0165d2fe8f4847ee028854d32acf",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-18/manifest.json",
+          "sha256": "a23f72f268462371a595d27a008985ac874f0165d2fe8f4847ee028854d32acf"
+        },
+        {
+          "date": "2025-02-19",
+          "expected_sha256": "9b02a9d698d3cfe7809002ff18f2bb9524e5540652852c2ebf4c5a9c423c0855",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-19/manifest.json",
+          "sha256": "9b02a9d698d3cfe7809002ff18f2bb9524e5540652852c2ebf4c5a9c423c0855"
+        },
+        {
+          "date": "2025-02-20",
+          "expected_sha256": "bfa2e94e66d493af8639586b77975d72d49b1bffabba7eb133bae860979d8e69",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-20/manifest.json",
+          "sha256": "bfa2e94e66d493af8639586b77975d72d49b1bffabba7eb133bae860979d8e69"
+        },
+        {
+          "date": "2025-02-21",
+          "expected_sha256": "b93ed345d6bc1cbcedabec7ba423d032f04fe4c965a2f1d549d3671de241838e",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-21/manifest.json",
+          "sha256": "b93ed345d6bc1cbcedabec7ba423d032f04fe4c965a2f1d549d3671de241838e"
+        },
+        {
+          "date": "2025-02-24",
+          "expected_sha256": "783ea3dbff1e26ea8eeb17e09f84fa7bbe4a2c09fcd8d022491ad47a53f2b496",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-24/manifest.json",
+          "sha256": "783ea3dbff1e26ea8eeb17e09f84fa7bbe4a2c09fcd8d022491ad47a53f2b496"
+        },
+        {
+          "date": "2025-02-25",
+          "expected_sha256": "8bed60f8295c159c597e7b70700499a73ebbd3d1a33388fb76ce3fd0c753caa5",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-25/manifest.json",
+          "sha256": "8bed60f8295c159c597e7b70700499a73ebbd3d1a33388fb76ce3fd0c753caa5"
+        },
+        {
+          "date": "2025-02-26",
+          "expected_sha256": "1fd576259efa6e107b93ee49b0d5986796abeb2eccfea831492058790a88c948",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-26/manifest.json",
+          "sha256": "1fd576259efa6e107b93ee49b0d5986796abeb2eccfea831492058790a88c948"
+        },
+        {
+          "date": "2025-02-27",
+          "expected_sha256": "7d81bce116512ae5e30e337c42ac315b93bba7f8eb4fe52800328d38739be69b",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-27/manifest.json",
+          "sha256": "7d81bce116512ae5e30e337c42ac315b93bba7f8eb4fe52800328d38739be69b"
+        },
+        {
+          "date": "2025-02-28",
+          "expected_sha256": "e1988d362f03cdb3d939b821b85712b1cafe0241a848d78908b43f22d8e51f68",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-02-28/manifest.json",
+          "sha256": "e1988d362f03cdb3d939b821b85712b1cafe0241a848d78908b43f22d8e51f68"
+        },
+        {
+          "date": "2025-03-03",
+          "expected_sha256": "7b75f3433e06c583c4e3d834ff4f866a79da4588ebaff82f55fe0242c161fa78",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-03/manifest.json",
+          "sha256": "7b75f3433e06c583c4e3d834ff4f866a79da4588ebaff82f55fe0242c161fa78"
+        },
+        {
+          "date": "2025-03-04",
+          "expected_sha256": "7be36295655f27dcdf750b2647e091b45c05ca1f07c2bc65630c18eeca991d97",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-04/manifest.json",
+          "sha256": "7be36295655f27dcdf750b2647e091b45c05ca1f07c2bc65630c18eeca991d97"
+        },
+        {
+          "date": "2025-03-05",
+          "expected_sha256": "2d2973e7e78cfec8fa7410e7171233522dafb25268798afb2bd4691b7c4fdb73",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-05/manifest.json",
+          "sha256": "2d2973e7e78cfec8fa7410e7171233522dafb25268798afb2bd4691b7c4fdb73"
+        },
+        {
+          "date": "2025-03-06",
+          "expected_sha256": "85a9af75fb0f264a5522f537ba5bad433390d4700c0a936118343d90026bc1eb",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-06/manifest.json",
+          "sha256": "85a9af75fb0f264a5522f537ba5bad433390d4700c0a936118343d90026bc1eb"
+        },
+        {
+          "date": "2025-03-07",
+          "expected_sha256": "6590ad5ef1b333fd615ede6494ad0c8f7279f6904bc6d06c55ea15f059eae983",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-07/manifest.json",
+          "sha256": "6590ad5ef1b333fd615ede6494ad0c8f7279f6904bc6d06c55ea15f059eae983"
+        },
+        {
+          "date": "2025-03-10",
+          "expected_sha256": "cfa880f5fd345ad6407ebf7228d1b95b584edfe6d7fe0c9a644453142a3ed6a5",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-10/manifest.json",
+          "sha256": "cfa880f5fd345ad6407ebf7228d1b95b584edfe6d7fe0c9a644453142a3ed6a5"
+        },
+        {
+          "date": "2025-03-11",
+          "expected_sha256": "470b2d18125c979fdd1e5b767f4548b2116ef0866b7df7382ea36f416bae7bff",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-11/manifest.json",
+          "sha256": "470b2d18125c979fdd1e5b767f4548b2116ef0866b7df7382ea36f416bae7bff"
+        },
+        {
+          "date": "2025-03-12",
+          "expected_sha256": "3c02e73342dc8532b0c384e32b806f93607f02953e050298c51ad39015fc534c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-12/manifest.json",
+          "sha256": "3c02e73342dc8532b0c384e32b806f93607f02953e050298c51ad39015fc534c"
+        },
+        {
+          "date": "2025-03-13",
+          "expected_sha256": "496e37f8ffc649c6a91bb5347bd2f556b8f52eaeb01989f243215c554f0e9e98",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-13/manifest.json",
+          "sha256": "496e37f8ffc649c6a91bb5347bd2f556b8f52eaeb01989f243215c554f0e9e98"
+        },
+        {
+          "date": "2025-03-14",
+          "expected_sha256": "712b69da96e9c10f9cbdb1d261d90983d91bea5a1a535f0ead67be2064fb1027",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-14/manifest.json",
+          "sha256": "712b69da96e9c10f9cbdb1d261d90983d91bea5a1a535f0ead67be2064fb1027"
+        },
+        {
+          "date": "2025-03-17",
+          "expected_sha256": "a37654364f48c256549d113155af8231cec5b5d05e1b5e22e8a66cd57dba187c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-17/manifest.json",
+          "sha256": "a37654364f48c256549d113155af8231cec5b5d05e1b5e22e8a66cd57dba187c"
+        },
+        {
+          "date": "2025-03-18",
+          "expected_sha256": "afab5adff6881f1ba6264ceaaef2d114a7d598a4ec43376865f75c2ba59bfeac",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-18/manifest.json",
+          "sha256": "afab5adff6881f1ba6264ceaaef2d114a7d598a4ec43376865f75c2ba59bfeac"
+        },
+        {
+          "date": "2025-03-19",
+          "expected_sha256": "8b1c1b66380af358ad89e4c1339c9d226ae61ba0d33d703a0d47ccf9f3ea2dbd",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-19/manifest.json",
+          "sha256": "8b1c1b66380af358ad89e4c1339c9d226ae61ba0d33d703a0d47ccf9f3ea2dbd"
+        },
+        {
+          "date": "2025-03-20",
+          "expected_sha256": "2acb87d4ee770c109bca16307eec6d88a32b6e52339c277ea5ef9c547482b372",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-20/manifest.json",
+          "sha256": "2acb87d4ee770c109bca16307eec6d88a32b6e52339c277ea5ef9c547482b372"
+        },
+        {
+          "date": "2025-03-21",
+          "expected_sha256": "97425d54bf0e39deac2064fb8e5416faaca81b054bde0f42b962c16f0a38ef98",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-21/manifest.json",
+          "sha256": "97425d54bf0e39deac2064fb8e5416faaca81b054bde0f42b962c16f0a38ef98"
+        },
+        {
+          "date": "2025-03-24",
+          "expected_sha256": "919da641b406a7d1f2589d2df3cfdf76c88c7a1a5d6b014291d8fe6ece95a241",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-24/manifest.json",
+          "sha256": "919da641b406a7d1f2589d2df3cfdf76c88c7a1a5d6b014291d8fe6ece95a241"
+        },
+        {
+          "date": "2025-03-25",
+          "expected_sha256": "47b66b1cc53901acdbd1ed34ff15856ddd895139007a46369d32da557f9ac03f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-25/manifest.json",
+          "sha256": "47b66b1cc53901acdbd1ed34ff15856ddd895139007a46369d32da557f9ac03f"
+        },
+        {
+          "date": "2025-03-26",
+          "expected_sha256": "bf94c85f6cd816d1b8d49f66027a6d2213bd457ad98bcf4aa7b8105935b66481",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-26/manifest.json",
+          "sha256": "bf94c85f6cd816d1b8d49f66027a6d2213bd457ad98bcf4aa7b8105935b66481"
+        },
+        {
+          "date": "2025-03-27",
+          "expected_sha256": "0085a7088f21926cc934a7d752df8a50b4953057ab34e3e5b6ceb041617c4b3f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-27/manifest.json",
+          "sha256": "0085a7088f21926cc934a7d752df8a50b4953057ab34e3e5b6ceb041617c4b3f"
+        },
+        {
+          "date": "2025-03-28",
+          "expected_sha256": "c56427a2c72d180c629468de8d3b9320fbb47ce93bdbeffccfbe3f2978487784",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-28/manifest.json",
+          "sha256": "c56427a2c72d180c629468de8d3b9320fbb47ce93bdbeffccfbe3f2978487784"
+        },
+        {
+          "date": "2025-03-31",
+          "expected_sha256": "eef2be63118f46524aa97c12dc1b4a1e21b8c56bd8ea29d1d875935bb1f081d3",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-03-31/manifest.json",
+          "sha256": "eef2be63118f46524aa97c12dc1b4a1e21b8c56bd8ea29d1d875935bb1f081d3"
+        },
+        {
+          "date": "2025-04-01",
+          "expected_sha256": "72131c05b26db5e6c2eb3ca22b1ebd386761d3b426b43fba091287cd670f79f7",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-01/manifest.json",
+          "sha256": "72131c05b26db5e6c2eb3ca22b1ebd386761d3b426b43fba091287cd670f79f7"
+        },
+        {
+          "date": "2025-04-02",
+          "expected_sha256": "796cd1d9dac65c0758efc36c44ee9fbd5bde216a5193d2eb0dd666660350c70c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-02/manifest.json",
+          "sha256": "796cd1d9dac65c0758efc36c44ee9fbd5bde216a5193d2eb0dd666660350c70c"
+        },
+        {
+          "date": "2025-04-03",
+          "expected_sha256": "33ad203a00993ccef573c6e5ea0db4e2d76eb194e84ec36a476dcf9c746d39f1",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-03/manifest.json",
+          "sha256": "33ad203a00993ccef573c6e5ea0db4e2d76eb194e84ec36a476dcf9c746d39f1"
+        },
+        {
+          "date": "2025-04-07",
+          "expected_sha256": "48487edc25c0c28f9972630ce84230e67984f64bfdecd0cfc9699ce3a2ceb73e",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-07/manifest.json",
+          "sha256": "48487edc25c0c28f9972630ce84230e67984f64bfdecd0cfc9699ce3a2ceb73e"
+        },
+        {
+          "date": "2025-04-08",
+          "expected_sha256": "976b497adcc311883f13fb71b6a44ec92b999aec590af97d5fce85489e2ed887",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-08/manifest.json",
+          "sha256": "976b497adcc311883f13fb71b6a44ec92b999aec590af97d5fce85489e2ed887"
+        },
+        {
+          "date": "2025-04-09",
+          "expected_sha256": "74fb8f0a1b39cce85920d4eb907e88e7abfc43e09c02b8cfd65976b85337f96d",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-09/manifest.json",
+          "sha256": "74fb8f0a1b39cce85920d4eb907e88e7abfc43e09c02b8cfd65976b85337f96d"
+        },
+        {
+          "date": "2025-04-10",
+          "expected_sha256": "64abef7e69282fe7b70ba8d3a62e6c05bd6b8156e9ccdb8d06688942188ee801",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-10/manifest.json",
+          "sha256": "64abef7e69282fe7b70ba8d3a62e6c05bd6b8156e9ccdb8d06688942188ee801"
+        },
+        {
+          "date": "2025-04-11",
+          "expected_sha256": "a94428466577945ee3e1ddc6fef829b2ee1fc2e8d55b72dcf671513d80820b58",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-11/manifest.json",
+          "sha256": "a94428466577945ee3e1ddc6fef829b2ee1fc2e8d55b72dcf671513d80820b58"
+        },
+        {
+          "date": "2025-04-14",
+          "expected_sha256": "503b7569ca9b662dd15f6f0ed312d5f50184f310809ac8631ea431296d5d7872",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-14/manifest.json",
+          "sha256": "503b7569ca9b662dd15f6f0ed312d5f50184f310809ac8631ea431296d5d7872"
+        },
+        {
+          "date": "2025-04-15",
+          "expected_sha256": "4c921fa2827e320a495ce547f6f5d1555aed862e28902854b186e061d5bb0ba0",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-15/manifest.json",
+          "sha256": "4c921fa2827e320a495ce547f6f5d1555aed862e28902854b186e061d5bb0ba0"
+        },
+        {
+          "date": "2025-04-16",
+          "expected_sha256": "a1222f93104409476e673554c35af8aee2edb603e567cbad899f02f2835eff74",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-16/manifest.json",
+          "sha256": "a1222f93104409476e673554c35af8aee2edb603e567cbad899f02f2835eff74"
+        },
+        {
+          "date": "2025-04-17",
+          "expected_sha256": "0383dd4569ac36a89295fc34ebecd8e956bdc38e96be450a2dcefc38e2493bb0",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-17/manifest.json",
+          "sha256": "0383dd4569ac36a89295fc34ebecd8e956bdc38e96be450a2dcefc38e2493bb0"
+        },
+        {
+          "date": "2025-04-18",
+          "expected_sha256": "ba046aa6ce9d4c5f8149600716a881c1c35aafcd4edc1abde79d61c0eddf1e21",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-18/manifest.json",
+          "sha256": "ba046aa6ce9d4c5f8149600716a881c1c35aafcd4edc1abde79d61c0eddf1e21"
+        },
+        {
+          "date": "2025-04-21",
+          "expected_sha256": "a82adef18946b9e2d5c4bcfbeecf75b3fcbf72cb2a71e1c0c9f7143580c5e1f3",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-21/manifest.json",
+          "sha256": "a82adef18946b9e2d5c4bcfbeecf75b3fcbf72cb2a71e1c0c9f7143580c5e1f3"
+        },
+        {
+          "date": "2025-04-22",
+          "expected_sha256": "7d31403860ff9bc0b03fc5e1f7931ece1141a850730bb075f33f5858937d134f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-22/manifest.json",
+          "sha256": "7d31403860ff9bc0b03fc5e1f7931ece1141a850730bb075f33f5858937d134f"
+        },
+        {
+          "date": "2025-04-23",
+          "expected_sha256": "a176a7654aa8f6cb344fd314818b6e0bfceaffeebc468586bfe0d993b5a981d3",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-23/manifest.json",
+          "sha256": "a176a7654aa8f6cb344fd314818b6e0bfceaffeebc468586bfe0d993b5a981d3"
+        },
+        {
+          "date": "2025-04-24",
+          "expected_sha256": "aa076db0a5d292944b1b8a5d790c5f5724225f6e4a2c7a1913c0758499b78062",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-24/manifest.json",
+          "sha256": "aa076db0a5d292944b1b8a5d790c5f5724225f6e4a2c7a1913c0758499b78062"
+        },
+        {
+          "date": "2025-04-25",
+          "expected_sha256": "b2f1e57b534724964f4b4b14e49b1e1fa1e2ac6a84d7c819175f231827a9661f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-25/manifest.json",
+          "sha256": "b2f1e57b534724964f4b4b14e49b1e1fa1e2ac6a84d7c819175f231827a9661f"
+        },
+        {
+          "date": "2025-04-28",
+          "expected_sha256": "e406e51ff82830deb66342eee414e45be2909750ea60b2a1e97875202f475872",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-28/manifest.json",
+          "sha256": "e406e51ff82830deb66342eee414e45be2909750ea60b2a1e97875202f475872"
+        },
+        {
+          "date": "2025-04-29",
+          "expected_sha256": "c263e835e5817eeebe9b74eb6595efcc35038dc6116afd64f215a53cfbe6ee85",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-29/manifest.json",
+          "sha256": "c263e835e5817eeebe9b74eb6595efcc35038dc6116afd64f215a53cfbe6ee85"
+        },
+        {
+          "date": "2025-04-30",
+          "expected_sha256": "f876da4518c00343e6ea8d86128546e94c45e88171cd7d0c278f7efd38754401",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-04-30/manifest.json",
+          "sha256": "f876da4518c00343e6ea8d86128546e94c45e88171cd7d0c278f7efd38754401"
+        },
+        {
+          "date": "2025-05-06",
+          "expected_sha256": "08e2467d740a8a803645005bf940caa53df66e0a07c7e5f738fce27b2733a5d4",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-06/manifest.json",
+          "sha256": "08e2467d740a8a803645005bf940caa53df66e0a07c7e5f738fce27b2733a5d4"
+        },
+        {
+          "date": "2025-05-07",
+          "expected_sha256": "0f9c954b77a2060ffcf63e9059ca6047e0a1df70bc69949bbadb9a8c5271553a",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-07/manifest.json",
+          "sha256": "0f9c954b77a2060ffcf63e9059ca6047e0a1df70bc69949bbadb9a8c5271553a"
+        },
+        {
+          "date": "2025-05-08",
+          "expected_sha256": "7b857de07386818379b494ffc95741bc4c4ed8630840671f2b3ffd0a714b8ad3",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-08/manifest.json",
+          "sha256": "7b857de07386818379b494ffc95741bc4c4ed8630840671f2b3ffd0a714b8ad3"
+        },
+        {
+          "date": "2025-05-09",
+          "expected_sha256": "e45f54dbc5868b87310d73b46892c73544c20c3999c75937f54af5c353dba9c0",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-09/manifest.json",
+          "sha256": "e45f54dbc5868b87310d73b46892c73544c20c3999c75937f54af5c353dba9c0"
+        },
+        {
+          "date": "2025-05-12",
+          "expected_sha256": "8c0ede699cb9cc90c1d0dcb5bde85612390103f9fad58e3af2f7333e14f5b406",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-12/manifest.json",
+          "sha256": "8c0ede699cb9cc90c1d0dcb5bde85612390103f9fad58e3af2f7333e14f5b406"
+        },
+        {
+          "date": "2025-05-13",
+          "expected_sha256": "4dcfd7e8e4d134554f2d8a23d8a53e9f27e116e96951206c76836f8795ff2ae0",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-13/manifest.json",
+          "sha256": "4dcfd7e8e4d134554f2d8a23d8a53e9f27e116e96951206c76836f8795ff2ae0"
+        },
+        {
+          "date": "2025-05-14",
+          "expected_sha256": "b5b092a44ec64de5ae3cabe83521d52f43cce166e49aea06a31ecffcbcb7aa50",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-14/manifest.json",
+          "sha256": "b5b092a44ec64de5ae3cabe83521d52f43cce166e49aea06a31ecffcbcb7aa50"
+        },
+        {
+          "date": "2025-05-15",
+          "expected_sha256": "81ef2698c6335af4cddbf557bc7018b68f84369a5e8f853d895a513789435877",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-15/manifest.json",
+          "sha256": "81ef2698c6335af4cddbf557bc7018b68f84369a5e8f853d895a513789435877"
+        },
+        {
+          "date": "2025-05-16",
+          "expected_sha256": "19b66bd43002928821f3e23b142fd611b1baab3105c46d60039d55fb7c6b89ff",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-16/manifest.json",
+          "sha256": "19b66bd43002928821f3e23b142fd611b1baab3105c46d60039d55fb7c6b89ff"
+        },
+        {
+          "date": "2025-05-19",
+          "expected_sha256": "74e8203216b5caf448c8467a7c162bbdf3bce8294ca47ea2b6a03b042c04fd7c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-19/manifest.json",
+          "sha256": "74e8203216b5caf448c8467a7c162bbdf3bce8294ca47ea2b6a03b042c04fd7c"
+        },
+        {
+          "date": "2025-05-20",
+          "expected_sha256": "851922417820bbefda803e7c1038f5c74ce4925f607ee152b5bbc7d283ea848a",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-20/manifest.json",
+          "sha256": "851922417820bbefda803e7c1038f5c74ce4925f607ee152b5bbc7d283ea848a"
+        },
+        {
+          "date": "2025-05-21",
+          "expected_sha256": "d8836eaf70d015f9096bf0cd2e2bb6186f3d09d37e8c62aea6c0c1f5d696a735",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-21/manifest.json",
+          "sha256": "d8836eaf70d015f9096bf0cd2e2bb6186f3d09d37e8c62aea6c0c1f5d696a735"
+        },
+        {
+          "date": "2025-05-22",
+          "expected_sha256": "decf13bea0ec058ffcff8a5cafe3213659ac268bc25c36f21f8815b5d94bf89b",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-22/manifest.json",
+          "sha256": "decf13bea0ec058ffcff8a5cafe3213659ac268bc25c36f21f8815b5d94bf89b"
+        },
+        {
+          "date": "2025-05-23",
+          "expected_sha256": "7244beee89d9b8aa77c002ef46ea4c44dd53cf3dca24dda1249b2f2ec623c2a0",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-23/manifest.json",
+          "sha256": "7244beee89d9b8aa77c002ef46ea4c44dd53cf3dca24dda1249b2f2ec623c2a0"
+        },
+        {
+          "date": "2025-05-26",
+          "expected_sha256": "130d71d0fc40f8389be4f721091491e56eccc68d23fd576e6b53696bebfd4e95",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-26/manifest.json",
+          "sha256": "130d71d0fc40f8389be4f721091491e56eccc68d23fd576e6b53696bebfd4e95"
+        },
+        {
+          "date": "2025-05-27",
+          "expected_sha256": "483da65e76eadcb09754cafceb5be7ee5b802f39c088c63bf27f696ccf9b85b6",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-27/manifest.json",
+          "sha256": "483da65e76eadcb09754cafceb5be7ee5b802f39c088c63bf27f696ccf9b85b6"
+        },
+        {
+          "date": "2025-05-28",
+          "expected_sha256": "82f7b467372d81747f634218743719c2e3462336c8db12beb29faa12495869d4",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-28/manifest.json",
+          "sha256": "82f7b467372d81747f634218743719c2e3462336c8db12beb29faa12495869d4"
+        },
+        {
+          "date": "2025-05-29",
+          "expected_sha256": "264d997d59344e828318b836efc4e0b6023d157c93b3f745045c119187214a0c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-29/manifest.json",
+          "sha256": "264d997d59344e828318b836efc4e0b6023d157c93b3f745045c119187214a0c"
+        },
+        {
+          "date": "2025-05-30",
+          "expected_sha256": "acf18afa7b911df5fd66f1243cc4da0df8c867dd05031c11902f4baa51c728ae",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-05-30/manifest.json",
+          "sha256": "acf18afa7b911df5fd66f1243cc4da0df8c867dd05031c11902f4baa51c728ae"
+        },
+        {
+          "date": "2025-06-03",
+          "expected_sha256": "6858dbbb9e28ca6b73146fce4a978b6822fb05e9591bca0015f497f638f88345",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-03/manifest.json",
+          "sha256": "6858dbbb9e28ca6b73146fce4a978b6822fb05e9591bca0015f497f638f88345"
+        },
+        {
+          "date": "2025-06-04",
+          "expected_sha256": "c1c06dcfb408f33a7da87d10e70a5f1e58830d6cd35326e607b0717c8f7afd82",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-04/manifest.json",
+          "sha256": "c1c06dcfb408f33a7da87d10e70a5f1e58830d6cd35326e607b0717c8f7afd82"
+        },
+        {
+          "date": "2025-06-05",
+          "expected_sha256": "8ea20e4b53643ec7a75f0e808c1fc738d467fe99738a325e82e60cd9795162c3",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-05/manifest.json",
+          "sha256": "8ea20e4b53643ec7a75f0e808c1fc738d467fe99738a325e82e60cd9795162c3"
+        },
+        {
+          "date": "2025-06-06",
+          "expected_sha256": "e18597e0498b31bca59be1e34ce3ca8472b7002be13e5dc305a8f24c8de885ef",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-06/manifest.json",
+          "sha256": "e18597e0498b31bca59be1e34ce3ca8472b7002be13e5dc305a8f24c8de885ef"
+        },
+        {
+          "date": "2025-06-09",
+          "expected_sha256": "a18a231e1fba1b6dcb154f9235bbc61ac262b2efcf1b5833139185613be1a0ba",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-09/manifest.json",
+          "sha256": "a18a231e1fba1b6dcb154f9235bbc61ac262b2efcf1b5833139185613be1a0ba"
+        },
+        {
+          "date": "2025-06-10",
+          "expected_sha256": "c236f3db02782ec1336e580ebbe785a37daea70ea25bf0f9364a4a24d6de1822",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-10/manifest.json",
+          "sha256": "c236f3db02782ec1336e580ebbe785a37daea70ea25bf0f9364a4a24d6de1822"
+        },
+        {
+          "date": "2025-06-11",
+          "expected_sha256": "6490e934846cc82f9811cb588c66602267a60b108fb7c8b593ecfd6a55f12cef",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-11/manifest.json",
+          "sha256": "6490e934846cc82f9811cb588c66602267a60b108fb7c8b593ecfd6a55f12cef"
+        },
+        {
+          "date": "2025-06-12",
+          "expected_sha256": "6f6b0c314d01e9b7d0c40deed4a8711b3ee7d577438c98bbf79c33fb6c93c46a",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-12/manifest.json",
+          "sha256": "6f6b0c314d01e9b7d0c40deed4a8711b3ee7d577438c98bbf79c33fb6c93c46a"
+        },
+        {
+          "date": "2025-06-13",
+          "expected_sha256": "e81787dc08e751573e1dbbf230788d3f9e0cbf013d66961128c73b79bf1eb193",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-13/manifest.json",
+          "sha256": "e81787dc08e751573e1dbbf230788d3f9e0cbf013d66961128c73b79bf1eb193"
+        },
+        {
+          "date": "2025-06-16",
+          "expected_sha256": "ac1882639fc864ca22a4c48999d468857254839d388acbd4a89998c4efb95319",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-16/manifest.json",
+          "sha256": "ac1882639fc864ca22a4c48999d468857254839d388acbd4a89998c4efb95319"
+        },
+        {
+          "date": "2025-06-17",
+          "expected_sha256": "6ca95cd2dffa4fc7bdd1004ebc559b5a7e9a09048ee79ac9bd72c060fd8b96dc",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-17/manifest.json",
+          "sha256": "6ca95cd2dffa4fc7bdd1004ebc559b5a7e9a09048ee79ac9bd72c060fd8b96dc"
+        },
+        {
+          "date": "2025-06-18",
+          "expected_sha256": "5b91e49c685b81e510b7fe5699acb42ad25fa5ec7673808cc57f3805e4bb592f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-18/manifest.json",
+          "sha256": "5b91e49c685b81e510b7fe5699acb42ad25fa5ec7673808cc57f3805e4bb592f"
+        },
+        {
+          "date": "2025-06-19",
+          "expected_sha256": "418ff8e128965d627c14d1e5cb6de7c7d175886b49d302fd50b9132978b817b8",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-19/manifest.json",
+          "sha256": "418ff8e128965d627c14d1e5cb6de7c7d175886b49d302fd50b9132978b817b8"
+        },
+        {
+          "date": "2025-06-20",
+          "expected_sha256": "5eeebd58194d596edc418acc325a945cc5a861fbfdf3bae7aace224816ccb0ea",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-20/manifest.json",
+          "sha256": "5eeebd58194d596edc418acc325a945cc5a861fbfdf3bae7aace224816ccb0ea"
+        },
+        {
+          "date": "2025-06-23",
+          "expected_sha256": "10ef916643108a693ab8bd0fbed6ff9aafe8bb0e9f379fbb16d77b69f0c63bc6",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-23/manifest.json",
+          "sha256": "10ef916643108a693ab8bd0fbed6ff9aafe8bb0e9f379fbb16d77b69f0c63bc6"
+        },
+        {
+          "date": "2025-06-24",
+          "expected_sha256": "8922501f84130dc296b6df32ecd6b303ee611814c05939836983e5a2f34d639d",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-24/manifest.json",
+          "sha256": "8922501f84130dc296b6df32ecd6b303ee611814c05939836983e5a2f34d639d"
+        },
+        {
+          "date": "2025-06-25",
+          "expected_sha256": "567e817998a2320dfa84aed7545ca7cf6110a59ab15b7e30c2b9d6d50a2257f9",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-25/manifest.json",
+          "sha256": "567e817998a2320dfa84aed7545ca7cf6110a59ab15b7e30c2b9d6d50a2257f9"
+        },
+        {
+          "date": "2025-06-26",
+          "expected_sha256": "e69840ecda6c5ef1da6e7126cffc6bbb4b7fc67223ab3e0e7fc1b77f733a1cb7",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-26/manifest.json",
+          "sha256": "e69840ecda6c5ef1da6e7126cffc6bbb4b7fc67223ab3e0e7fc1b77f733a1cb7"
+        },
+        {
+          "date": "2025-06-27",
+          "expected_sha256": "452e8a43a1b4220e090c9f4206ccf1c5345ab63361aa8dc044902a1eb17d493b",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-27/manifest.json",
+          "sha256": "452e8a43a1b4220e090c9f4206ccf1c5345ab63361aa8dc044902a1eb17d493b"
+        },
+        {
+          "date": "2025-06-30",
+          "expected_sha256": "41225b34c5064c2cfeb3ccdce7a17efbd3f806ba249aac0eaab90fe52cee2763",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-06-30/manifest.json",
+          "sha256": "41225b34c5064c2cfeb3ccdce7a17efbd3f806ba249aac0eaab90fe52cee2763"
+        },
+        {
+          "date": "2025-07-01",
+          "expected_sha256": "6550ee89b559f14353ba91338908c37cb2e9ef1f009d4951a156e6a638004357",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-01/manifest.json",
+          "sha256": "6550ee89b559f14353ba91338908c37cb2e9ef1f009d4951a156e6a638004357"
+        },
+        {
+          "date": "2025-07-02",
+          "expected_sha256": "562be506ab1e277358b78735104a265c98705926d1e632cc31c7c8d291bbe9bb",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-02/manifest.json",
+          "sha256": "562be506ab1e277358b78735104a265c98705926d1e632cc31c7c8d291bbe9bb"
+        },
+        {
+          "date": "2025-07-03",
+          "expected_sha256": "fc475409582f5dbf984bce6d92545957bb05c7c16246c5ac08ce57315266c5fd",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-03/manifest.json",
+          "sha256": "fc475409582f5dbf984bce6d92545957bb05c7c16246c5ac08ce57315266c5fd"
+        },
+        {
+          "date": "2025-07-04",
+          "expected_sha256": "30fe0e8ecf86771f60274990de01e3d2d3aa84e432b1699c4140d6a56b44db6a",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-04/manifest.json",
+          "sha256": "30fe0e8ecf86771f60274990de01e3d2d3aa84e432b1699c4140d6a56b44db6a"
+        },
+        {
+          "date": "2025-07-07",
+          "expected_sha256": "6d4e5898677d5c89ca37ea591db7123f9474aa71583553922aadd5cdc25f47f9",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-07/manifest.json",
+          "sha256": "6d4e5898677d5c89ca37ea591db7123f9474aa71583553922aadd5cdc25f47f9"
+        },
+        {
+          "date": "2025-07-08",
+          "expected_sha256": "1abec00715bf6f9e460a9c80b53644857cb48833604e6a2f5098d5e8c9ee451c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-08/manifest.json",
+          "sha256": "1abec00715bf6f9e460a9c80b53644857cb48833604e6a2f5098d5e8c9ee451c"
+        },
+        {
+          "date": "2025-07-09",
+          "expected_sha256": "45f450a8788d22e8f92a1eedad39c9700c6d309db59b1da8fd2ab259cdcd9ec6",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-09/manifest.json",
+          "sha256": "45f450a8788d22e8f92a1eedad39c9700c6d309db59b1da8fd2ab259cdcd9ec6"
+        },
+        {
+          "date": "2025-07-10",
+          "expected_sha256": "0c1479c06985e3db6171fe11335c06bb02a492632f534014292eeb702ea5674e",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-10/manifest.json",
+          "sha256": "0c1479c06985e3db6171fe11335c06bb02a492632f534014292eeb702ea5674e"
+        },
+        {
+          "date": "2025-07-11",
+          "expected_sha256": "226648d78a9d085dc246a3317250d64add47d498df412a2abe475094a737b1b0",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-11/manifest.json",
+          "sha256": "226648d78a9d085dc246a3317250d64add47d498df412a2abe475094a737b1b0"
+        },
+        {
+          "date": "2025-07-14",
+          "expected_sha256": "917a4fe6c595075ea904e9f78d6ff66216bf2c2841dd45e159fa29a893cdf571",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-14/manifest.json",
+          "sha256": "917a4fe6c595075ea904e9f78d6ff66216bf2c2841dd45e159fa29a893cdf571"
+        },
+        {
+          "date": "2025-07-15",
+          "expected_sha256": "f95a2f9f798dc426456233b2799159c11dbd986da4ac776d4ecb00a24a5a12fb",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-15/manifest.json",
+          "sha256": "f95a2f9f798dc426456233b2799159c11dbd986da4ac776d4ecb00a24a5a12fb"
+        },
+        {
+          "date": "2025-07-16",
+          "expected_sha256": "c7538c013c6f0f87d38f0ee9d4140238b4e98279b94a05d017195c0b0c35c8d5",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-16/manifest.json",
+          "sha256": "c7538c013c6f0f87d38f0ee9d4140238b4e98279b94a05d017195c0b0c35c8d5"
+        },
+        {
+          "date": "2025-07-17",
+          "expected_sha256": "49d929b8e33bec095b4fd3d9702e09c64bc3781e9174d900def9aa7b9d431e57",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-17/manifest.json",
+          "sha256": "49d929b8e33bec095b4fd3d9702e09c64bc3781e9174d900def9aa7b9d431e57"
+        },
+        {
+          "date": "2025-07-18",
+          "expected_sha256": "4588bf5c5c2a3a8f86db49bf7017e17545cd962a4d539f55020a76f951fddfd8",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-18/manifest.json",
+          "sha256": "4588bf5c5c2a3a8f86db49bf7017e17545cd962a4d539f55020a76f951fddfd8"
+        },
+        {
+          "date": "2025-07-21",
+          "expected_sha256": "56ec7cdc525963f052acbe84e5a9ca07c2ee549503c668f241871ff9832cc684",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-21/manifest.json",
+          "sha256": "56ec7cdc525963f052acbe84e5a9ca07c2ee549503c668f241871ff9832cc684"
+        },
+        {
+          "date": "2025-07-22",
+          "expected_sha256": "dc395aca2d341c0a198cbd39a827658a0210e7a2c9f7e203c4e92dd876253df3",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-22/manifest.json",
+          "sha256": "dc395aca2d341c0a198cbd39a827658a0210e7a2c9f7e203c4e92dd876253df3"
+        },
+        {
+          "date": "2025-07-23",
+          "expected_sha256": "df9d44ecd3da60f5b6dce0b05c4d17fca923dfba1572083de236d5d224391769",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-23/manifest.json",
+          "sha256": "df9d44ecd3da60f5b6dce0b05c4d17fca923dfba1572083de236d5d224391769"
+        },
+        {
+          "date": "2025-07-24",
+          "expected_sha256": "cc309b4445ce320ddf979882574e96aa175e218e1c504d1de907f9d2ca10ea0f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-24/manifest.json",
+          "sha256": "cc309b4445ce320ddf979882574e96aa175e218e1c504d1de907f9d2ca10ea0f"
+        },
+        {
+          "date": "2025-07-25",
+          "expected_sha256": "ac8193e83cda947fde742e5fbc7ae6a52f4d0d86470eb706e92e46b28d5f24b7",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-25/manifest.json",
+          "sha256": "ac8193e83cda947fde742e5fbc7ae6a52f4d0d86470eb706e92e46b28d5f24b7"
+        },
+        {
+          "date": "2025-07-28",
+          "expected_sha256": "356c5d044ba1aa49b4861d5645ee849d8e972c9f3b8dfba2b856a74b84e549f7",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-28/manifest.json",
+          "sha256": "356c5d044ba1aa49b4861d5645ee849d8e972c9f3b8dfba2b856a74b84e549f7"
+        },
+        {
+          "date": "2025-07-29",
+          "expected_sha256": "af1590bc2ed320513d3cee721ab688f9f8e1df1ba664a3c5d8372169c7380042",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-29/manifest.json",
+          "sha256": "af1590bc2ed320513d3cee721ab688f9f8e1df1ba664a3c5d8372169c7380042"
+        },
+        {
+          "date": "2025-07-30",
+          "expected_sha256": "42692a587a2cde95743a16f6ea71f22d5a5b50d1a81625642a3c5f5776e026b6",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-30/manifest.json",
+          "sha256": "42692a587a2cde95743a16f6ea71f22d5a5b50d1a81625642a3c5f5776e026b6"
+        },
+        {
+          "date": "2025-07-31",
+          "expected_sha256": "99c068b375c388a024b5020f15f490958579241e1fb2cf6315f55eef914cc914",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-07-31/manifest.json",
+          "sha256": "99c068b375c388a024b5020f15f490958579241e1fb2cf6315f55eef914cc914"
+        },
+        {
+          "date": "2025-08-01",
+          "expected_sha256": "202d57813a4bb68ea4a1acde432edab91cf0344ad0185a57ec25788496dc6896",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-01/manifest.json",
+          "sha256": "202d57813a4bb68ea4a1acde432edab91cf0344ad0185a57ec25788496dc6896"
+        },
+        {
+          "date": "2025-08-04",
+          "expected_sha256": "1f22425d26a0c6c2e745963eae5d0354be775d893e41f201e486be51cb23c8b7",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-04/manifest.json",
+          "sha256": "1f22425d26a0c6c2e745963eae5d0354be775d893e41f201e486be51cb23c8b7"
+        },
+        {
+          "date": "2025-08-05",
+          "expected_sha256": "8c4a516964e10f96c277fad92a478f83f2cb6baf1b5b3fcd65cbb80858e9ac10",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-05/manifest.json",
+          "sha256": "8c4a516964e10f96c277fad92a478f83f2cb6baf1b5b3fcd65cbb80858e9ac10"
+        },
+        {
+          "date": "2025-08-06",
+          "expected_sha256": "d2a09389f258eb0300b0de539c5a20327106883f23c2589a40e0147b1215169d",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-06/manifest.json",
+          "sha256": "d2a09389f258eb0300b0de539c5a20327106883f23c2589a40e0147b1215169d"
+        },
+        {
+          "date": "2025-08-07",
+          "expected_sha256": "87c2dcb4818d5db68a9e0631d41c978c3911cc1695dc1dc5228b9cbd1ebc589a",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-07/manifest.json",
+          "sha256": "87c2dcb4818d5db68a9e0631d41c978c3911cc1695dc1dc5228b9cbd1ebc589a"
+        },
+        {
+          "date": "2025-08-08",
+          "expected_sha256": "2c1bb9d32c42b534eee8a87deb50332b22b325cd55c952d8a459fa92bb854646",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-08/manifest.json",
+          "sha256": "2c1bb9d32c42b534eee8a87deb50332b22b325cd55c952d8a459fa92bb854646"
+        },
+        {
+          "date": "2025-08-11",
+          "expected_sha256": "351cffa4b8e6827d7cf88ef4957ac46e8f08e5478954028690c83c518dce85d4",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-11/manifest.json",
+          "sha256": "351cffa4b8e6827d7cf88ef4957ac46e8f08e5478954028690c83c518dce85d4"
+        },
+        {
+          "date": "2025-08-12",
+          "expected_sha256": "5accd3237c4d9f1cbdbe8d7c0d0fb80594b3948f826ae70c3a300bbfd159ba73",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-12/manifest.json",
+          "sha256": "5accd3237c4d9f1cbdbe8d7c0d0fb80594b3948f826ae70c3a300bbfd159ba73"
+        },
+        {
+          "date": "2025-08-13",
+          "expected_sha256": "67e26e3bc74a7d0f84def246a4efb796c433f374270e7017a4244455055a6b4d",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-13/manifest.json",
+          "sha256": "67e26e3bc74a7d0f84def246a4efb796c433f374270e7017a4244455055a6b4d"
+        },
+        {
+          "date": "2025-08-14",
+          "expected_sha256": "4af4e79a4d4942deaffa8ba28d9f5b4cc0997c3856f232d22ec21e21023481c2",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-14/manifest.json",
+          "sha256": "4af4e79a4d4942deaffa8ba28d9f5b4cc0997c3856f232d22ec21e21023481c2"
+        },
+        {
+          "date": "2025-08-15",
+          "expected_sha256": "c021fc681c5fbcb839762c5fbb6bd15d46100d9d272ceed421f38f3766e3753f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-15/manifest.json",
+          "sha256": "c021fc681c5fbcb839762c5fbb6bd15d46100d9d272ceed421f38f3766e3753f"
+        },
+        {
+          "date": "2025-08-18",
+          "expected_sha256": "b3385d7bd6212fa1527203fc86f322688c5a317e4344735f38b05086de787d14",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-18/manifest.json",
+          "sha256": "b3385d7bd6212fa1527203fc86f322688c5a317e4344735f38b05086de787d14"
+        },
+        {
+          "date": "2025-08-19",
+          "expected_sha256": "f6eebd0d30c1554d5fd83a57561f688a70f72c6a8ab5cf74c01ad86af027c80d",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-19/manifest.json",
+          "sha256": "f6eebd0d30c1554d5fd83a57561f688a70f72c6a8ab5cf74c01ad86af027c80d"
+        },
+        {
+          "date": "2025-08-20",
+          "expected_sha256": "5d1531161b58ca4d971f9d6aedf4cf97b689d9c83f24ec6a0134e28c24e49f99",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-20/manifest.json",
+          "sha256": "5d1531161b58ca4d971f9d6aedf4cf97b689d9c83f24ec6a0134e28c24e49f99"
+        },
+        {
+          "date": "2025-08-21",
+          "expected_sha256": "05a75c9a198be731e826ca4dba6b283aab07964ebbf6bfffe4ce7f1fce6a0e34",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-21/manifest.json",
+          "sha256": "05a75c9a198be731e826ca4dba6b283aab07964ebbf6bfffe4ce7f1fce6a0e34"
+        },
+        {
+          "date": "2025-08-22",
+          "expected_sha256": "27db55ce712c5cf8c7d4c35feb1a99cd7f0d8a284ddadee0c3e3d972bf35663b",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-22/manifest.json",
+          "sha256": "27db55ce712c5cf8c7d4c35feb1a99cd7f0d8a284ddadee0c3e3d972bf35663b"
+        },
+        {
+          "date": "2025-08-25",
+          "expected_sha256": "6710bced40a1053830e3fef28625e607b7d757de03f4c2f863cf62adc704b59e",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-25/manifest.json",
+          "sha256": "6710bced40a1053830e3fef28625e607b7d757de03f4c2f863cf62adc704b59e"
+        },
+        {
+          "date": "2025-08-26",
+          "expected_sha256": "9baf42ee505fef84f72b2dfadca33cd136a691798130526d8caabed233b9932e",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-26/manifest.json",
+          "sha256": "9baf42ee505fef84f72b2dfadca33cd136a691798130526d8caabed233b9932e"
+        },
+        {
+          "date": "2025-08-27",
+          "expected_sha256": "bef966e8a4e6d8747276a31782e086da563bd2aa959b088b8d7c650a7b59b5bd",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-27/manifest.json",
+          "sha256": "bef966e8a4e6d8747276a31782e086da563bd2aa959b088b8d7c650a7b59b5bd"
+        },
+        {
+          "date": "2025-08-28",
+          "expected_sha256": "59e3473c767f19596b2999fa01dc6f1fc54ca164c8b5d4d884cd2b6947685fc0",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-28/manifest.json",
+          "sha256": "59e3473c767f19596b2999fa01dc6f1fc54ca164c8b5d4d884cd2b6947685fc0"
+        },
+        {
+          "date": "2025-08-29",
+          "expected_sha256": "3de85e428dc9d7745ea2e76fee8e4884f149c6042ce0f59a55eddc2d1fd5173b",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-08-29/manifest.json",
+          "sha256": "3de85e428dc9d7745ea2e76fee8e4884f149c6042ce0f59a55eddc2d1fd5173b"
+        },
+        {
+          "date": "2025-09-01",
+          "expected_sha256": "632959fcd5638f5a2b7327a0e2eb0c1461a221bd8df18a894c6d4167ad89b819",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-01/manifest.json",
+          "sha256": "632959fcd5638f5a2b7327a0e2eb0c1461a221bd8df18a894c6d4167ad89b819"
+        },
+        {
+          "date": "2025-09-02",
+          "expected_sha256": "e9cb4dd48983db76c40f0ded65b60e5850903e3dce8c4442c466348715312f06",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-02/manifest.json",
+          "sha256": "e9cb4dd48983db76c40f0ded65b60e5850903e3dce8c4442c466348715312f06"
+        },
+        {
+          "date": "2025-09-03",
+          "expected_sha256": "b113573a87722656efb944132506a0782859be77367c93c5be87ef587b867c15",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-03/manifest.json",
+          "sha256": "b113573a87722656efb944132506a0782859be77367c93c5be87ef587b867c15"
+        },
+        {
+          "date": "2025-09-04",
+          "expected_sha256": "8b1b3252524f8e1017c2398eaf76d00c099a0c823957927f1dda0915eed47152",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-04/manifest.json",
+          "sha256": "8b1b3252524f8e1017c2398eaf76d00c099a0c823957927f1dda0915eed47152"
+        },
+        {
+          "date": "2025-09-05",
+          "expected_sha256": "fafa05ca5558c43563f94fb1bd33c62fab638e079f02a57b13d60f73ec7185ae",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-05/manifest.json",
+          "sha256": "fafa05ca5558c43563f94fb1bd33c62fab638e079f02a57b13d60f73ec7185ae"
+        },
+        {
+          "date": "2025-09-08",
+          "expected_sha256": "b265a4a5eaa096ba145c64d967f42edac7a97d0945f0c63547a1e40cd4b8b5d3",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-08/manifest.json",
+          "sha256": "b265a4a5eaa096ba145c64d967f42edac7a97d0945f0c63547a1e40cd4b8b5d3"
+        },
+        {
+          "date": "2025-09-09",
+          "expected_sha256": "451fe784d17ebbe79bb023c28f1066491849175f3e8cfdc3424006a2cb6a2329",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-09/manifest.json",
+          "sha256": "451fe784d17ebbe79bb023c28f1066491849175f3e8cfdc3424006a2cb6a2329"
+        },
+        {
+          "date": "2025-09-10",
+          "expected_sha256": "cad27f3e3831f47d02ed49f380ef8a2e1573fd882f85ca592e9cf5858be0037b",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-10/manifest.json",
+          "sha256": "cad27f3e3831f47d02ed49f380ef8a2e1573fd882f85ca592e9cf5858be0037b"
+        },
+        {
+          "date": "2025-09-11",
+          "expected_sha256": "83c74820f80f704ff38d8a84fc1baaa16baac56ba0623581f9e4fbdf73b1516a",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-11/manifest.json",
+          "sha256": "83c74820f80f704ff38d8a84fc1baaa16baac56ba0623581f9e4fbdf73b1516a"
+        },
+        {
+          "date": "2025-09-12",
+          "expected_sha256": "25f8865a2bfcd595180d7f9f1085f806688b3e1c960caaf3ef45632de4bf68d5",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-12/manifest.json",
+          "sha256": "25f8865a2bfcd595180d7f9f1085f806688b3e1c960caaf3ef45632de4bf68d5"
+        },
+        {
+          "date": "2025-09-15",
+          "expected_sha256": "17b201b82a0fe2934c30efb98cf5ff7871874f7f27fd558847d9b3978c9aba64",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-15/manifest.json",
+          "sha256": "17b201b82a0fe2934c30efb98cf5ff7871874f7f27fd558847d9b3978c9aba64"
+        },
+        {
+          "date": "2025-09-16",
+          "expected_sha256": "6380378cc5df4f68c70316f12033b8e45d9001a215c65da0e20b329ccdf4c165",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-16/manifest.json",
+          "sha256": "6380378cc5df4f68c70316f12033b8e45d9001a215c65da0e20b329ccdf4c165"
+        },
+        {
+          "date": "2025-09-17",
+          "expected_sha256": "99e44e1cb70d1e574a2ca311e2baccf0ccb9424b65c04f48b7279d520a8c3e36",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-17/manifest.json",
+          "sha256": "99e44e1cb70d1e574a2ca311e2baccf0ccb9424b65c04f48b7279d520a8c3e36"
+        },
+        {
+          "date": "2025-09-18",
+          "expected_sha256": "6eca6b3220363fc9648a7247fb847de459967e737a51a356fc5b167d883b129b",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-18/manifest.json",
+          "sha256": "6eca6b3220363fc9648a7247fb847de459967e737a51a356fc5b167d883b129b"
+        },
+        {
+          "date": "2025-09-19",
+          "expected_sha256": "21ae0617bee220ab09be6c21a2283eae21a762d6ee9ad7202dbb0b4cd7c4992c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-19/manifest.json",
+          "sha256": "21ae0617bee220ab09be6c21a2283eae21a762d6ee9ad7202dbb0b4cd7c4992c"
+        },
+        {
+          "date": "2025-09-22",
+          "expected_sha256": "6ba0035fa0bd14960378fce503a94372d0221e501d886044559747f0801a844c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-22/manifest.json",
+          "sha256": "6ba0035fa0bd14960378fce503a94372d0221e501d886044559747f0801a844c"
+        },
+        {
+          "date": "2025-09-23",
+          "expected_sha256": "a0d93cba20a650f5e07888785deeba5006e5d068ec978b3db9d1b696a7a05134",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-23/manifest.json",
+          "sha256": "a0d93cba20a650f5e07888785deeba5006e5d068ec978b3db9d1b696a7a05134"
+        },
+        {
+          "date": "2025-09-24",
+          "expected_sha256": "334e27e5a7f2977cba2903fd34f0468377a2b2c713c4e154b2811195f2201ef7",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-24/manifest.json",
+          "sha256": "334e27e5a7f2977cba2903fd34f0468377a2b2c713c4e154b2811195f2201ef7"
+        },
+        {
+          "date": "2025-09-25",
+          "expected_sha256": "2cdd4543a0f94a0d769eb8e983caf55ab8d1ce1c49f217dde66935377b7053b1",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-25/manifest.json",
+          "sha256": "2cdd4543a0f94a0d769eb8e983caf55ab8d1ce1c49f217dde66935377b7053b1"
+        },
+        {
+          "date": "2025-09-26",
+          "expected_sha256": "13456d77c42567cdfae89381c5cc627e89c8aa060869368ce9a2c3f3751fdbbc",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-26/manifest.json",
+          "sha256": "13456d77c42567cdfae89381c5cc627e89c8aa060869368ce9a2c3f3751fdbbc"
+        },
+        {
+          "date": "2025-09-29",
+          "expected_sha256": "45eb79fef58e74a554393d72a7cbd41f08ecbd9be2fe179f4952baab75aa8dcf",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-29/manifest.json",
+          "sha256": "45eb79fef58e74a554393d72a7cbd41f08ecbd9be2fe179f4952baab75aa8dcf"
+        },
+        {
+          "date": "2025-09-30",
+          "expected_sha256": "b154cc0b64f63d51bcc7b5a21e12aab95e4b172468b04def034797c2d9ca4b24",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-09-30/manifest.json",
+          "sha256": "b154cc0b64f63d51bcc7b5a21e12aab95e4b172468b04def034797c2d9ca4b24"
+        },
+        {
+          "date": "2025-10-09",
+          "expected_sha256": "ef3afbe02b5036e5191b0b512d56608b875c3452756c9db5019b496e9e495cd5",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-09/manifest.json",
+          "sha256": "ef3afbe02b5036e5191b0b512d56608b875c3452756c9db5019b496e9e495cd5"
+        },
+        {
+          "date": "2025-10-10",
+          "expected_sha256": "41371b161ac08c5c4369080f936ba61d6031c79d8841908edd6ad19b4ec1f30d",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-10/manifest.json",
+          "sha256": "41371b161ac08c5c4369080f936ba61d6031c79d8841908edd6ad19b4ec1f30d"
+        },
+        {
+          "date": "2025-10-13",
+          "expected_sha256": "36f69371d6464f003d19558465bc2f8c5491e2148af92c6bb370e9ea085647ca",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-13/manifest.json",
+          "sha256": "36f69371d6464f003d19558465bc2f8c5491e2148af92c6bb370e9ea085647ca"
+        },
+        {
+          "date": "2025-10-14",
+          "expected_sha256": "183261fb23793caab7e00a04b3c9923456719e0072715bdcef594ebd94919cab",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-14/manifest.json",
+          "sha256": "183261fb23793caab7e00a04b3c9923456719e0072715bdcef594ebd94919cab"
+        },
+        {
+          "date": "2025-10-15",
+          "expected_sha256": "c161b8b1281e8755e139999c694df6fe863a9cce3173611cb91244e9b44e5538",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-15/manifest.json",
+          "sha256": "c161b8b1281e8755e139999c694df6fe863a9cce3173611cb91244e9b44e5538"
+        },
+        {
+          "date": "2025-10-16",
+          "expected_sha256": "fa428cf46dd8162600935253a70fce457a7692aa664305d7e7eb63a11e2f79a3",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-16/manifest.json",
+          "sha256": "fa428cf46dd8162600935253a70fce457a7692aa664305d7e7eb63a11e2f79a3"
+        },
+        {
+          "date": "2025-10-17",
+          "expected_sha256": "e4d3425907439208269bdac08a4bc205caaff968c3088494e7fa4907cdac6526",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-17/manifest.json",
+          "sha256": "e4d3425907439208269bdac08a4bc205caaff968c3088494e7fa4907cdac6526"
+        },
+        {
+          "date": "2025-10-20",
+          "expected_sha256": "2e2529b10e6f6dd0200179a4ed3d421bd7312474fd645f761af192cbd530ad26",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-20/manifest.json",
+          "sha256": "2e2529b10e6f6dd0200179a4ed3d421bd7312474fd645f761af192cbd530ad26"
+        },
+        {
+          "date": "2025-10-21",
+          "expected_sha256": "aae51314ece12da25e0eb1882d1082e6fbbda4892257f23efa846a03021cbb7b",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-21/manifest.json",
+          "sha256": "aae51314ece12da25e0eb1882d1082e6fbbda4892257f23efa846a03021cbb7b"
+        },
+        {
+          "date": "2025-10-22",
+          "expected_sha256": "9440054c005982b585b243fc4efb9d5c7177fc0b93d312ebe055b0b9271b7753",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-22/manifest.json",
+          "sha256": "9440054c005982b585b243fc4efb9d5c7177fc0b93d312ebe055b0b9271b7753"
+        },
+        {
+          "date": "2025-10-23",
+          "expected_sha256": "9734d24fbc53228d308d6bc66892e45d6d59c9952d5a9ab70494e886de0394d9",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-23/manifest.json",
+          "sha256": "9734d24fbc53228d308d6bc66892e45d6d59c9952d5a9ab70494e886de0394d9"
+        },
+        {
+          "date": "2025-10-24",
+          "expected_sha256": "e3bb8acf2b3a27a65f9a8e86422bb6ea8716e96bb7a499ad665908d5b3b80ce8",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-24/manifest.json",
+          "sha256": "e3bb8acf2b3a27a65f9a8e86422bb6ea8716e96bb7a499ad665908d5b3b80ce8"
+        },
+        {
+          "date": "2025-10-27",
+          "expected_sha256": "3327c9605fe2e049c3232504ca62606b11da4a86ac9743f38605743096a95255",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-27/manifest.json",
+          "sha256": "3327c9605fe2e049c3232504ca62606b11da4a86ac9743f38605743096a95255"
+        },
+        {
+          "date": "2025-10-28",
+          "expected_sha256": "d372445eccd92a7830cc585947aad5df504454c79c9e2804682398a6381c9492",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-28/manifest.json",
+          "sha256": "d372445eccd92a7830cc585947aad5df504454c79c9e2804682398a6381c9492"
+        },
+        {
+          "date": "2025-10-29",
+          "expected_sha256": "59398b6ec378f37106b9f7eeb91ffd56d5e095b3c053ca4e16fc5359906527b4",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-29/manifest.json",
+          "sha256": "59398b6ec378f37106b9f7eeb91ffd56d5e095b3c053ca4e16fc5359906527b4"
+        },
+        {
+          "date": "2025-10-30",
+          "expected_sha256": "66b9dce017a0e1317e86a4d78570961eda71667ba27fff0cb9e0e9d40a50db40",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-30/manifest.json",
+          "sha256": "66b9dce017a0e1317e86a4d78570961eda71667ba27fff0cb9e0e9d40a50db40"
+        },
+        {
+          "date": "2025-10-31",
+          "expected_sha256": "df0d569e1feed004bb5550be42dbefdf1f434194ae8d2dfc920304a080e784fa",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-10-31/manifest.json",
+          "sha256": "df0d569e1feed004bb5550be42dbefdf1f434194ae8d2dfc920304a080e784fa"
+        },
+        {
+          "date": "2025-11-03",
+          "expected_sha256": "870f89b1713f0fa0190b3b3a6eb647bb1e24a53958e961f0be47a2517f844234",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-03/manifest.json",
+          "sha256": "870f89b1713f0fa0190b3b3a6eb647bb1e24a53958e961f0be47a2517f844234"
+        },
+        {
+          "date": "2025-11-04",
+          "expected_sha256": "8b6b9fe49811e3ad1664022028288e2df4bc98248acfa58177ef29f51e4bd093",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-04/manifest.json",
+          "sha256": "8b6b9fe49811e3ad1664022028288e2df4bc98248acfa58177ef29f51e4bd093"
+        },
+        {
+          "date": "2025-11-05",
+          "expected_sha256": "9b039e7a27e42df1c445f47da61c1537d5e00c89b465103f05f40b257302f05c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-05/manifest.json",
+          "sha256": "9b039e7a27e42df1c445f47da61c1537d5e00c89b465103f05f40b257302f05c"
+        },
+        {
+          "date": "2025-11-06",
+          "expected_sha256": "504718ef31d00b25b06757aa19221c4741fe6738d10e2baf5b971dd0c347b2bb",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-06/manifest.json",
+          "sha256": "504718ef31d00b25b06757aa19221c4741fe6738d10e2baf5b971dd0c347b2bb"
+        },
+        {
+          "date": "2025-11-07",
+          "expected_sha256": "78c9bbaef39a255594ae3b42c83f9c389dda9edf22d5991c8f6bd1c85247c37e",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-07/manifest.json",
+          "sha256": "78c9bbaef39a255594ae3b42c83f9c389dda9edf22d5991c8f6bd1c85247c37e"
+        },
+        {
+          "date": "2025-11-10",
+          "expected_sha256": "5482396bfaea79490015b83a283a48f7e3e0c27c204674be71feed74c3f0dc35",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-10/manifest.json",
+          "sha256": "5482396bfaea79490015b83a283a48f7e3e0c27c204674be71feed74c3f0dc35"
+        },
+        {
+          "date": "2025-11-11",
+          "expected_sha256": "5187d25371b12811263de323503e82fd003ded479414d27cc85725f68b297e1d",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-11/manifest.json",
+          "sha256": "5187d25371b12811263de323503e82fd003ded479414d27cc85725f68b297e1d"
+        },
+        {
+          "date": "2025-11-12",
+          "expected_sha256": "251e365c32d563a858e32b11ef6632d80e093eabeec9f3b33785805f38fbc92d",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-12/manifest.json",
+          "sha256": "251e365c32d563a858e32b11ef6632d80e093eabeec9f3b33785805f38fbc92d"
+        },
+        {
+          "date": "2025-11-13",
+          "expected_sha256": "9ffbc888cfe90e1b8b271541e8a9cd8589bfb884a863ae6722e55c1be8d148a3",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-13/manifest.json",
+          "sha256": "9ffbc888cfe90e1b8b271541e8a9cd8589bfb884a863ae6722e55c1be8d148a3"
+        },
+        {
+          "date": "2025-11-14",
+          "expected_sha256": "75a0096a24a0d4ba93ebdc05e18a873730b5b939012c4fdcdfd2aa5acb503a70",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-14/manifest.json",
+          "sha256": "75a0096a24a0d4ba93ebdc05e18a873730b5b939012c4fdcdfd2aa5acb503a70"
+        },
+        {
+          "date": "2025-11-17",
+          "expected_sha256": "6831758b3448004b0863966bf9c429cd67247e2b635a0315c4ac0590f1fbf061",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-17/manifest.json",
+          "sha256": "6831758b3448004b0863966bf9c429cd67247e2b635a0315c4ac0590f1fbf061"
+        },
+        {
+          "date": "2025-11-18",
+          "expected_sha256": "a08128d39bc37644e511d158c52d819ef427784b889cb19dde29bce2f2b0f63c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-18/manifest.json",
+          "sha256": "a08128d39bc37644e511d158c52d819ef427784b889cb19dde29bce2f2b0f63c"
+        },
+        {
+          "date": "2025-11-19",
+          "expected_sha256": "66d3fcc20c546b83b62d19dfe9614e73c4afca95cca472e81091c514141bfe60",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-19/manifest.json",
+          "sha256": "66d3fcc20c546b83b62d19dfe9614e73c4afca95cca472e81091c514141bfe60"
+        },
+        {
+          "date": "2025-11-20",
+          "expected_sha256": "2d0244472e0790564c16f6330150e050c609940c4d046dca55945543287c3281",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-20/manifest.json",
+          "sha256": "2d0244472e0790564c16f6330150e050c609940c4d046dca55945543287c3281"
+        },
+        {
+          "date": "2025-11-21",
+          "expected_sha256": "9d41c667e3fb7b419cb56054b6c76ddd75e3d855340611961532e2ddc3877ab9",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-21/manifest.json",
+          "sha256": "9d41c667e3fb7b419cb56054b6c76ddd75e3d855340611961532e2ddc3877ab9"
+        },
+        {
+          "date": "2025-11-24",
+          "expected_sha256": "4914e8f4c553f0fe90fced06f0c873cf2176bc373f31421dab86a0e069ce6a96",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-24/manifest.json",
+          "sha256": "4914e8f4c553f0fe90fced06f0c873cf2176bc373f31421dab86a0e069ce6a96"
+        },
+        {
+          "date": "2025-11-25",
+          "expected_sha256": "ab17a23605a6c5a606245e8da9e94a833a134623bde361c7da22733781455d6f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-25/manifest.json",
+          "sha256": "ab17a23605a6c5a606245e8da9e94a833a134623bde361c7da22733781455d6f"
+        },
+        {
+          "date": "2025-11-26",
+          "expected_sha256": "81ee9e23bdb0222d6e09076f22350eed4dbc047bc7040a973879987c1de606d2",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-26/manifest.json",
+          "sha256": "81ee9e23bdb0222d6e09076f22350eed4dbc047bc7040a973879987c1de606d2"
+        },
+        {
+          "date": "2025-11-27",
+          "expected_sha256": "375159f0405fa4fe70963a19620c2e6a93f8d71cd7516b421a32a3f40318e8ba",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-27/manifest.json",
+          "sha256": "375159f0405fa4fe70963a19620c2e6a93f8d71cd7516b421a32a3f40318e8ba"
+        },
+        {
+          "date": "2025-11-28",
+          "expected_sha256": "055f049916db1fcf455e658a4ad404b84e1adc40ae2baef13562d19d6d5d9ae1",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-11-28/manifest.json",
+          "sha256": "055f049916db1fcf455e658a4ad404b84e1adc40ae2baef13562d19d6d5d9ae1"
+        },
+        {
+          "date": "2025-12-01",
+          "expected_sha256": "b4b0e0c2b722bf87d65d9c4def9305d60ab3c5244fc83e4a2c112b32457296b2",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-01/manifest.json",
+          "sha256": "b4b0e0c2b722bf87d65d9c4def9305d60ab3c5244fc83e4a2c112b32457296b2"
+        },
+        {
+          "date": "2025-12-02",
+          "expected_sha256": "68f971fa9da5d9e8107ce52e2a1170ed87461eb21d1a651314a31260684508be",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-02/manifest.json",
+          "sha256": "68f971fa9da5d9e8107ce52e2a1170ed87461eb21d1a651314a31260684508be"
+        },
+        {
+          "date": "2025-12-03",
+          "expected_sha256": "80f157e6e055aefc15c372cb3013c8051e7fff0b1e047a6528ebd6cfd5a2bc0f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-03/manifest.json",
+          "sha256": "80f157e6e055aefc15c372cb3013c8051e7fff0b1e047a6528ebd6cfd5a2bc0f"
+        },
+        {
+          "date": "2025-12-04",
+          "expected_sha256": "5606c53e2d44298877be1f5a9d73b299faabb9b8919818a36e6467e5cb3cb5d0",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-04/manifest.json",
+          "sha256": "5606c53e2d44298877be1f5a9d73b299faabb9b8919818a36e6467e5cb3cb5d0"
+        },
+        {
+          "date": "2025-12-05",
+          "expected_sha256": "74148dc452c64a56eeb317c6bdcd92102e83cc13dcbfdd3a0e1dab738bf47029",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-05/manifest.json",
+          "sha256": "74148dc452c64a56eeb317c6bdcd92102e83cc13dcbfdd3a0e1dab738bf47029"
+        },
+        {
+          "date": "2025-12-08",
+          "expected_sha256": "f019c0a364db394f633238343ec4a1c422cb303e28813b9091a38bad48253b5c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-08/manifest.json",
+          "sha256": "f019c0a364db394f633238343ec4a1c422cb303e28813b9091a38bad48253b5c"
+        },
+        {
+          "date": "2025-12-09",
+          "expected_sha256": "665512cd232d726514756f86bee421f0ffe917838d0f505909fce9b8e158a339",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-09/manifest.json",
+          "sha256": "665512cd232d726514756f86bee421f0ffe917838d0f505909fce9b8e158a339"
+        },
+        {
+          "date": "2025-12-10",
+          "expected_sha256": "4e2922bb2a8bcd20ddb1ebd9ab467837cf57ad5cd0ba1c57b623449ffa0f0a21",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-10/manifest.json",
+          "sha256": "4e2922bb2a8bcd20ddb1ebd9ab467837cf57ad5cd0ba1c57b623449ffa0f0a21"
+        },
+        {
+          "date": "2025-12-11",
+          "expected_sha256": "4a7bed0ad642aa970726cd43b85c13139dc407f0f0bbcf99a4e6686f34b43567",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-11/manifest.json",
+          "sha256": "4a7bed0ad642aa970726cd43b85c13139dc407f0f0bbcf99a4e6686f34b43567"
+        },
+        {
+          "date": "2025-12-12",
+          "expected_sha256": "b255e6ae94c32ef2e1c7585795c1e53bff66b285878b06e9ae01df8e7c618f17",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-12/manifest.json",
+          "sha256": "b255e6ae94c32ef2e1c7585795c1e53bff66b285878b06e9ae01df8e7c618f17"
+        },
+        {
+          "date": "2025-12-15",
+          "expected_sha256": "2891c94d9357aa0b0de41dce30df742eb6212c5ef6bc1d29ae67a2d088caa8df",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-15/manifest.json",
+          "sha256": "2891c94d9357aa0b0de41dce30df742eb6212c5ef6bc1d29ae67a2d088caa8df"
+        },
+        {
+          "date": "2025-12-16",
+          "expected_sha256": "2ad768d31918f583e0adbe30ce8c8ebac345d8a14904f9a300e4b3fdcd951b42",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-16/manifest.json",
+          "sha256": "2ad768d31918f583e0adbe30ce8c8ebac345d8a14904f9a300e4b3fdcd951b42"
+        },
+        {
+          "date": "2025-12-17",
+          "expected_sha256": "77aa9890fc886cc82034d27823245959a8d5435f9f5a98844d3317f1c4c1585c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-17/manifest.json",
+          "sha256": "77aa9890fc886cc82034d27823245959a8d5435f9f5a98844d3317f1c4c1585c"
+        },
+        {
+          "date": "2025-12-18",
+          "expected_sha256": "009744b76349f1cd45747228e1a4b24d03c92435db437a8db50243eda0dc810a",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-18/manifest.json",
+          "sha256": "009744b76349f1cd45747228e1a4b24d03c92435db437a8db50243eda0dc810a"
+        },
+        {
+          "date": "2025-12-19",
+          "expected_sha256": "2c8f1fa113971c0d4e25a764becaae901a749cfa86e6e4b957889f3ca82d3a65",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-19/manifest.json",
+          "sha256": "2c8f1fa113971c0d4e25a764becaae901a749cfa86e6e4b957889f3ca82d3a65"
+        },
+        {
+          "date": "2025-12-22",
+          "expected_sha256": "98c5fdcb45fcebbfae6a64aa89cf9d25d225cb932b575c21f960c688fd5d0512",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-22/manifest.json",
+          "sha256": "98c5fdcb45fcebbfae6a64aa89cf9d25d225cb932b575c21f960c688fd5d0512"
+        },
+        {
+          "date": "2025-12-23",
+          "expected_sha256": "927f6c09c7322cf1a8cbef7b0042b5e94b30ef3bb718730f0b2a30967a71fa6a",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-23/manifest.json",
+          "sha256": "927f6c09c7322cf1a8cbef7b0042b5e94b30ef3bb718730f0b2a30967a71fa6a"
+        },
+        {
+          "date": "2025-12-24",
+          "expected_sha256": "ae24d0b23a397562a49bbf3a3a4be095b9ef5679ae21285feb38b40c03faed06",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-24/manifest.json",
+          "sha256": "ae24d0b23a397562a49bbf3a3a4be095b9ef5679ae21285feb38b40c03faed06"
+        },
+        {
+          "date": "2025-12-25",
+          "expected_sha256": "d76c06c0d8e52d5ab12bb0be47179857eafa2d4deac9689680ba60fef4233615",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-25/manifest.json",
+          "sha256": "d76c06c0d8e52d5ab12bb0be47179857eafa2d4deac9689680ba60fef4233615"
+        },
+        {
+          "date": "2025-12-26",
+          "expected_sha256": "bdf05836429c9f56b34ae43d7983d8e012876a8094bbd842b5d439c3b734bd21",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-26/manifest.json",
+          "sha256": "bdf05836429c9f56b34ae43d7983d8e012876a8094bbd842b5d439c3b734bd21"
+        },
+        {
+          "date": "2025-12-29",
+          "expected_sha256": "26c53f3a19f19eeb1fadea2c9a62010af7d325103aad0ba43cf3425ba8343401",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-29/manifest.json",
+          "sha256": "26c53f3a19f19eeb1fadea2c9a62010af7d325103aad0ba43cf3425ba8343401"
+        },
+        {
+          "date": "2025-12-30",
+          "expected_sha256": "b46a5e56db4f1e8b265fcb061c5b66d94b32b353ea51a1ad8e972cbe43465869",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-30/manifest.json",
+          "sha256": "b46a5e56db4f1e8b265fcb061c5b66d94b32b353ea51a1ad8e972cbe43465869"
+        },
+        {
+          "date": "2025-12-31",
+          "expected_sha256": "bdbc3a311b675a4dd9c2c20f5b7ae0a4db1e24f40d5a8b440eaafc3c85d09877",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2025-12-31/manifest.json",
+          "sha256": "bdbc3a311b675a4dd9c2c20f5b7ae0a4db1e24f40d5a8b440eaafc3c85d09877"
+        },
+        {
+          "date": "2026-01-05",
+          "expected_sha256": "8249374a7782eedc64d39ee8c2bea39c02d06d90662ea213fc582f893c481f3a",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-05/manifest.json",
+          "sha256": "8249374a7782eedc64d39ee8c2bea39c02d06d90662ea213fc582f893c481f3a"
+        },
+        {
+          "date": "2026-01-06",
+          "expected_sha256": "6339c93d2fe554a43633bcbc91cb98bc74ca4e013d15a84b201a706ca83f270e",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-06/manifest.json",
+          "sha256": "6339c93d2fe554a43633bcbc91cb98bc74ca4e013d15a84b201a706ca83f270e"
+        },
+        {
+          "date": "2026-01-07",
+          "expected_sha256": "2d0fb9dbb15190d47dca8151fc59ff074ec67b1dca3523575cd4c116e392b874",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-07/manifest.json",
+          "sha256": "2d0fb9dbb15190d47dca8151fc59ff074ec67b1dca3523575cd4c116e392b874"
+        },
+        {
+          "date": "2026-01-08",
+          "expected_sha256": "32974b781ab2ad37f6b11368b49bcf819593f5239ad28b3849209d3a0897e083",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-08/manifest.json",
+          "sha256": "32974b781ab2ad37f6b11368b49bcf819593f5239ad28b3849209d3a0897e083"
+        },
+        {
+          "date": "2026-01-09",
+          "expected_sha256": "d35fcc6eec3a7bf85c4e55933d63872692178adc2e6b4ef4927d8696dd5d28cf",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-09/manifest.json",
+          "sha256": "d35fcc6eec3a7bf85c4e55933d63872692178adc2e6b4ef4927d8696dd5d28cf"
+        },
+        {
+          "date": "2026-01-12",
+          "expected_sha256": "151ffc1e89898e85f3c3a24283955855c230c8c33c9b57a8276841d01441cb61",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-12/manifest.json",
+          "sha256": "151ffc1e89898e85f3c3a24283955855c230c8c33c9b57a8276841d01441cb61"
+        },
+        {
+          "date": "2026-01-13",
+          "expected_sha256": "cde16677634710bd6052106ffd31a8444ca0f09b179cd9f086acef481372866c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-13/manifest.json",
+          "sha256": "cde16677634710bd6052106ffd31a8444ca0f09b179cd9f086acef481372866c"
+        },
+        {
+          "date": "2026-01-14",
+          "expected_sha256": "dd53eb19c91907a4cb8b9648ef23021fb9d83fb597ed8d447712f9dd4bd0537a",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-14/manifest.json",
+          "sha256": "dd53eb19c91907a4cb8b9648ef23021fb9d83fb597ed8d447712f9dd4bd0537a"
+        },
+        {
+          "date": "2026-01-15",
+          "expected_sha256": "364db80c9a119f143c63e25f7956721577310f844b6c03292c5f022a864d8f70",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-15/manifest.json",
+          "sha256": "364db80c9a119f143c63e25f7956721577310f844b6c03292c5f022a864d8f70"
+        },
+        {
+          "date": "2026-01-16",
+          "expected_sha256": "99f513832e2599cd9f02bc71b5d4785c0ba3e1dc42e1c1d096366fbd2ff784dd",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-16/manifest.json",
+          "sha256": "99f513832e2599cd9f02bc71b5d4785c0ba3e1dc42e1c1d096366fbd2ff784dd"
+        },
+        {
+          "date": "2026-01-19",
+          "expected_sha256": "d15c3580a57e4859eb0bb17cf106d14342011eba87fcb4b441e32e339611e3b1",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-19/manifest.json",
+          "sha256": "d15c3580a57e4859eb0bb17cf106d14342011eba87fcb4b441e32e339611e3b1"
+        },
+        {
+          "date": "2026-01-20",
+          "expected_sha256": "adb705863301fcaee82e1dc29f7178d68b0a6c65ca12878f10e0df0d3a62571e",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-20/manifest.json",
+          "sha256": "adb705863301fcaee82e1dc29f7178d68b0a6c65ca12878f10e0df0d3a62571e"
+        },
+        {
+          "date": "2026-01-21",
+          "expected_sha256": "ead6969689bda17e009f881d4d67ab6abb4071e16bf3daf53e3b4f56d12378b7",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-21/manifest.json",
+          "sha256": "ead6969689bda17e009f881d4d67ab6abb4071e16bf3daf53e3b4f56d12378b7"
+        },
+        {
+          "date": "2026-01-22",
+          "expected_sha256": "4ecb8dedc0ab81156b3fc813f36fe32e514263dbfbd8d0b52ae6d005f69ace85",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-22/manifest.json",
+          "sha256": "4ecb8dedc0ab81156b3fc813f36fe32e514263dbfbd8d0b52ae6d005f69ace85"
+        },
+        {
+          "date": "2026-01-23",
+          "expected_sha256": "b17ee388f5a57b61541dbd37be5889177d902f20b49d134f1adbfb078c145c18",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-23/manifest.json",
+          "sha256": "b17ee388f5a57b61541dbd37be5889177d902f20b49d134f1adbfb078c145c18"
+        },
+        {
+          "date": "2026-01-26",
+          "expected_sha256": "25bc0e9875a16a98487339a7b292edf863cc755447161d3b9b787f6801521da7",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-26/manifest.json",
+          "sha256": "25bc0e9875a16a98487339a7b292edf863cc755447161d3b9b787f6801521da7"
+        },
+        {
+          "date": "2026-01-27",
+          "expected_sha256": "ff0789e57de436df660f902eef5baafe5e23ec71374e7f4c354c4f33d59835aa",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-27/manifest.json",
+          "sha256": "ff0789e57de436df660f902eef5baafe5e23ec71374e7f4c354c4f33d59835aa"
+        },
+        {
+          "date": "2026-01-28",
+          "expected_sha256": "195ec5b92f6d2957f88320977c61e9c630e38fc2e6e69380a41d2ce6cbc6c2f4",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-28/manifest.json",
+          "sha256": "195ec5b92f6d2957f88320977c61e9c630e38fc2e6e69380a41d2ce6cbc6c2f4"
+        },
+        {
+          "date": "2026-01-29",
+          "expected_sha256": "890b7547c2ffa015d43a3a5f3c912839ef62f56976528685073b9b3d7c9713b8",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-29/manifest.json",
+          "sha256": "890b7547c2ffa015d43a3a5f3c912839ef62f56976528685073b9b3d7c9713b8"
+        },
+        {
+          "date": "2026-01-30",
+          "expected_sha256": "a6956955eb2afcd3a60b35affd4c9670859ba511d22c17f2e0ddef7a2ae5c498",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-01-30/manifest.json",
+          "sha256": "a6956955eb2afcd3a60b35affd4c9670859ba511d22c17f2e0ddef7a2ae5c498"
+        },
+        {
+          "date": "2026-02-02",
+          "expected_sha256": "ef1baa6974eb71c09853833cfa01e7df14e300b3c70f30022078025ededf2881",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-02-02/manifest.json",
+          "sha256": "ef1baa6974eb71c09853833cfa01e7df14e300b3c70f30022078025ededf2881"
+        },
+        {
+          "date": "2026-02-03",
+          "expected_sha256": "562ccc04ca4f6f79228557bf258fbd6d4ba24907fdcf881361a95138fd4bc4f4",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-02-03/manifest.json",
+          "sha256": "562ccc04ca4f6f79228557bf258fbd6d4ba24907fdcf881361a95138fd4bc4f4"
+        },
+        {
+          "date": "2026-02-04",
+          "expected_sha256": "aaf875f79ef5356c09a83861eed2057fb122302379b7f7dfc77ca0c05cc04983",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-02-04/manifest.json",
+          "sha256": "aaf875f79ef5356c09a83861eed2057fb122302379b7f7dfc77ca0c05cc04983"
+        },
+        {
+          "date": "2026-02-05",
+          "expected_sha256": "09409c11ae6198e4329b1ce54dea3dc8ea0f7dc9c22421c76a25e9c43c352991",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-02-05/manifest.json",
+          "sha256": "09409c11ae6198e4329b1ce54dea3dc8ea0f7dc9c22421c76a25e9c43c352991"
+        },
+        {
+          "date": "2026-02-06",
+          "expected_sha256": "bfee4848b7471c361878c4cbe2b43f191c3f53bc39fdc6e52fe2856f53b88a84",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-02-06/manifest.json",
+          "sha256": "bfee4848b7471c361878c4cbe2b43f191c3f53bc39fdc6e52fe2856f53b88a84"
+        },
+        {
+          "date": "2026-02-09",
+          "expected_sha256": "26a24d30277561337f141ebd9dd590814e17abcdd269c5a6b1b72ccdaac41b9f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-02-09/manifest.json",
+          "sha256": "26a24d30277561337f141ebd9dd590814e17abcdd269c5a6b1b72ccdaac41b9f"
+        },
+        {
+          "date": "2026-02-10",
+          "expected_sha256": "bdcce0efd93a4dd37f366802f43fdb15279644248a33bbf19aa60abc057a9836",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-02-10/manifest.json",
+          "sha256": "bdcce0efd93a4dd37f366802f43fdb15279644248a33bbf19aa60abc057a9836"
+        },
+        {
+          "date": "2026-02-11",
+          "expected_sha256": "232232f7ac9a247897ef9fac90ec4e17f345a0d6f191c56611f1cd20dd433b75",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-02-11/manifest.json",
+          "sha256": "232232f7ac9a247897ef9fac90ec4e17f345a0d6f191c56611f1cd20dd433b75"
+        },
+        {
+          "date": "2026-02-12",
+          "expected_sha256": "6b82e71946aafc46d73250dd12797589e659319a48424703d249077092486753",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-02-12/manifest.json",
+          "sha256": "6b82e71946aafc46d73250dd12797589e659319a48424703d249077092486753"
+        },
+        {
+          "date": "2026-02-13",
+          "expected_sha256": "41c1a59829a33beeaeae7da94ef0bea0133eb209cd27a7abf1677f52375b8cc2",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-02-13/manifest.json",
+          "sha256": "41c1a59829a33beeaeae7da94ef0bea0133eb209cd27a7abf1677f52375b8cc2"
+        },
+        {
+          "date": "2026-02-24",
+          "expected_sha256": "724dec7408b10d0766a5f98d8a301869ee6e82a2c1c226e675c55de9b57cceac",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-02-24/manifest.json",
+          "sha256": "724dec7408b10d0766a5f98d8a301869ee6e82a2c1c226e675c55de9b57cceac"
+        },
+        {
+          "date": "2026-02-25",
+          "expected_sha256": "7b5c21a3f77e4ac9004467f498659ccd929add50bc64b21368762fbf66208f0f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-02-25/manifest.json",
+          "sha256": "7b5c21a3f77e4ac9004467f498659ccd929add50bc64b21368762fbf66208f0f"
+        },
+        {
+          "date": "2026-02-26",
+          "expected_sha256": "1d6956c9b0da6a6bc76b9a527519224b67fc9f409b3908a9835b1699e01d2c1f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-02-26/manifest.json",
+          "sha256": "1d6956c9b0da6a6bc76b9a527519224b67fc9f409b3908a9835b1699e01d2c1f"
+        },
+        {
+          "date": "2026-02-27",
+          "expected_sha256": "1b0061e3d58ef0d1151a432a30eae3e8d9ef8c7238ee212d9a0bb4b01e00c7db",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-02-27/manifest.json",
+          "sha256": "1b0061e3d58ef0d1151a432a30eae3e8d9ef8c7238ee212d9a0bb4b01e00c7db"
+        },
+        {
+          "date": "2026-03-02",
+          "expected_sha256": "f9d76fafea37c01952bffe33c78183263c5dd8b69b2f52f5cc3ce7b04e0cf239",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-02/manifest.json",
+          "sha256": "f9d76fafea37c01952bffe33c78183263c5dd8b69b2f52f5cc3ce7b04e0cf239"
+        },
+        {
+          "date": "2026-03-03",
+          "expected_sha256": "7783840bd90d07c774a44745cc9ee123af2e1c124e52c9f4c29f807fbc5f2d7f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-03/manifest.json",
+          "sha256": "7783840bd90d07c774a44745cc9ee123af2e1c124e52c9f4c29f807fbc5f2d7f"
+        },
+        {
+          "date": "2026-03-04",
+          "expected_sha256": "fd6adb1ee499b5b64ff1ba1843f4b0e96968a5f210334ee16b40311017a89deb",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-04/manifest.json",
+          "sha256": "fd6adb1ee499b5b64ff1ba1843f4b0e96968a5f210334ee16b40311017a89deb"
+        },
+        {
+          "date": "2026-03-05",
+          "expected_sha256": "86623ae33c8709c63d0990fce7b8e0d35f0200ac81ab7fcc72a4e16d2af28d2e",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-05/manifest.json",
+          "sha256": "86623ae33c8709c63d0990fce7b8e0d35f0200ac81ab7fcc72a4e16d2af28d2e"
+        },
+        {
+          "date": "2026-03-06",
+          "expected_sha256": "c4971ce2d785dcbbd499ecb995bd7a7fd2e3f84bf6791a3f704e76b792425570",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-06/manifest.json",
+          "sha256": "c4971ce2d785dcbbd499ecb995bd7a7fd2e3f84bf6791a3f704e76b792425570"
+        },
+        {
+          "date": "2026-03-09",
+          "expected_sha256": "c8659f7938d9b14f90f39bd96d82eac0e8b07f9c0bc5cd9cddd07479d0fb4efe",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-09/manifest.json",
+          "sha256": "c8659f7938d9b14f90f39bd96d82eac0e8b07f9c0bc5cd9cddd07479d0fb4efe"
+        },
+        {
+          "date": "2026-03-10",
+          "expected_sha256": "f50d6cb8e5b7023acb970e32ff67939cb277d075211e0435c43b8ef92d9c0a26",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-10/manifest.json",
+          "sha256": "f50d6cb8e5b7023acb970e32ff67939cb277d075211e0435c43b8ef92d9c0a26"
+        },
+        {
+          "date": "2026-03-11",
+          "expected_sha256": "95a45d10583b87f3b4ecf8046ecd4f5e6b6a2840ff5944d649395bdfb7ad66e9",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-11/manifest.json",
+          "sha256": "95a45d10583b87f3b4ecf8046ecd4f5e6b6a2840ff5944d649395bdfb7ad66e9"
+        },
+        {
+          "date": "2026-03-12",
+          "expected_sha256": "2f9f68504003ac8bbefd4da7cb6e8d13e89d6752b1b0b73952c41dc10cfbd3d5",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-12/manifest.json",
+          "sha256": "2f9f68504003ac8bbefd4da7cb6e8d13e89d6752b1b0b73952c41dc10cfbd3d5"
+        },
+        {
+          "date": "2026-03-13",
+          "expected_sha256": "aed1af9244492edea43029cf30435c4e74b6309719ff01707f9aaeeb90f4a5a7",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-13/manifest.json",
+          "sha256": "aed1af9244492edea43029cf30435c4e74b6309719ff01707f9aaeeb90f4a5a7"
+        },
+        {
+          "date": "2026-03-16",
+          "expected_sha256": "9203f7904c1ae42a61778006ac577e5b1e21f9d5fcf11d89426c03b8942bb38c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-16/manifest.json",
+          "sha256": "9203f7904c1ae42a61778006ac577e5b1e21f9d5fcf11d89426c03b8942bb38c"
+        },
+        {
+          "date": "2026-03-17",
+          "expected_sha256": "63dfd35dc7ca0ed9182403c58882bfb0a04841eea36190c9c86c15486f6a2342",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-17/manifest.json",
+          "sha256": "63dfd35dc7ca0ed9182403c58882bfb0a04841eea36190c9c86c15486f6a2342"
+        },
+        {
+          "date": "2026-03-18",
+          "expected_sha256": "c0df071f28c519b39282be4d8ac7f22366ee9111a1fcec39a9c72167f6972b46",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-18/manifest.json",
+          "sha256": "c0df071f28c519b39282be4d8ac7f22366ee9111a1fcec39a9c72167f6972b46"
+        },
+        {
+          "date": "2026-03-19",
+          "expected_sha256": "db747f1ce7b343993f7e995e3d447f771a8cbdfb30f3392c2e7f0dd5220c5000",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-19/manifest.json",
+          "sha256": "db747f1ce7b343993f7e995e3d447f771a8cbdfb30f3392c2e7f0dd5220c5000"
+        },
+        {
+          "date": "2026-03-20",
+          "expected_sha256": "b135ce93974aaaf1a3b65921ce7782cde73390e75e8442b8c4f1522ec3e8859e",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-20/manifest.json",
+          "sha256": "b135ce93974aaaf1a3b65921ce7782cde73390e75e8442b8c4f1522ec3e8859e"
+        },
+        {
+          "date": "2026-03-30",
+          "expected_sha256": "bb004f1f382f8c1284bc2e57ebb6e013fb40ebf04b92d9d58f65b0b7e4356f08",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-30/manifest.json",
+          "sha256": "bb004f1f382f8c1284bc2e57ebb6e013fb40ebf04b92d9d58f65b0b7e4356f08"
+        },
+        {
+          "date": "2026-03-31",
+          "expected_sha256": "3b75f299d4f48e69fb38f8b278c8f8cde012b4313ea538503e130ab0ce62fbd4",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-03-31/manifest.json",
+          "sha256": "3b75f299d4f48e69fb38f8b278c8f8cde012b4313ea538503e130ab0ce62fbd4"
+        },
+        {
+          "date": "2026-04-01",
+          "expected_sha256": "e0f0eca24f90d0006e81964fae459abd31ebad2ba209712e445df49ea2d4312b",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-01/manifest.json",
+          "sha256": "e0f0eca24f90d0006e81964fae459abd31ebad2ba209712e445df49ea2d4312b"
+        },
+        {
+          "date": "2026-04-02",
+          "expected_sha256": "c388db0c601cf2c6d22c0ce996dab0b4e157a8a1473f0684203484ce3b3f4480",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-02/manifest.json",
+          "sha256": "c388db0c601cf2c6d22c0ce996dab0b4e157a8a1473f0684203484ce3b3f4480"
+        },
+        {
+          "date": "2026-04-03",
+          "expected_sha256": "7627920e3a573843c45d28dadec2fbbec0cf50ad2b626e83192d0ed3c22edd92",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-03/manifest.json",
+          "sha256": "7627920e3a573843c45d28dadec2fbbec0cf50ad2b626e83192d0ed3c22edd92"
+        },
+        {
+          "date": "2026-04-07",
+          "expected_sha256": "4480b9c2b1d35b5648b3d1840d8b0029021f86e3ec9eaa3a08c57f5e2094feaf",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-07/manifest.json",
+          "sha256": "4480b9c2b1d35b5648b3d1840d8b0029021f86e3ec9eaa3a08c57f5e2094feaf"
+        },
+        {
+          "date": "2026-04-08",
+          "expected_sha256": "b5d94048581a10e7275a456a9a53e4d9ded8817d220658118a973b609e506875",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-08/manifest.json",
+          "sha256": "b5d94048581a10e7275a456a9a53e4d9ded8817d220658118a973b609e506875"
+        },
+        {
+          "date": "2026-04-09",
+          "expected_sha256": "cfa03fa9a05d49357e7c2cc3b3867af1626482393ba6f0c34a9fbb56fb69c82c",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-09/manifest.json",
+          "sha256": "cfa03fa9a05d49357e7c2cc3b3867af1626482393ba6f0c34a9fbb56fb69c82c"
+        },
+        {
+          "date": "2026-04-10",
+          "expected_sha256": "5a68e178b90a76cef0f6aaacf36a4275fe298a0f256c1f5c6733e931bdd5dc0a",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-10/manifest.json",
+          "sha256": "5a68e178b90a76cef0f6aaacf36a4275fe298a0f256c1f5c6733e931bdd5dc0a"
+        },
+        {
+          "date": "2026-04-13",
+          "expected_sha256": "ab7ea9a217f318e42001a8a0ad1c9179e3c9993919c88461239639b1b4671e2f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-13/manifest.json",
+          "sha256": "ab7ea9a217f318e42001a8a0ad1c9179e3c9993919c88461239639b1b4671e2f"
+        },
+        {
+          "date": "2026-04-14",
+          "expected_sha256": "bf10679728be563b2abed7ffc7f594ea25bde1d6a37233c4ade68636c6df374b",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-14/manifest.json",
+          "sha256": "bf10679728be563b2abed7ffc7f594ea25bde1d6a37233c4ade68636c6df374b"
+        },
+        {
+          "date": "2026-04-15",
+          "expected_sha256": "f6e58031c21e6e6485e92d058837977c839f6235209fcfc2ef2b3612cb2d20e8",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-15/manifest.json",
+          "sha256": "f6e58031c21e6e6485e92d058837977c839f6235209fcfc2ef2b3612cb2d20e8"
+        },
+        {
+          "date": "2026-04-16",
+          "expected_sha256": "324408c0e34cb0af6a51853076ead94d1a66663d90d87a07fa3d2f9e5a6fc925",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-16/manifest.json",
+          "sha256": "324408c0e34cb0af6a51853076ead94d1a66663d90d87a07fa3d2f9e5a6fc925"
+        },
+        {
+          "date": "2026-04-17",
+          "expected_sha256": "796389e4c29dee26c61bc10b847ade7742e432f1fbc7a5a2f8ed96694822b5cb",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-17/manifest.json",
+          "sha256": "796389e4c29dee26c61bc10b847ade7742e432f1fbc7a5a2f8ed96694822b5cb"
+        },
+        {
+          "date": "2026-04-20",
+          "expected_sha256": "28adac6348b739ce3261e576a47a771bc23b0c5e47b875cfdd45601e1397f88f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-20/manifest.json",
+          "sha256": "28adac6348b739ce3261e576a47a771bc23b0c5e47b875cfdd45601e1397f88f"
+        },
+        {
+          "date": "2026-04-21",
+          "expected_sha256": "be87cd80d847edadd4c2c274527f68f3918d97fe1f7f4d9d22880f8184a28c0d",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-21/manifest.json",
+          "sha256": "be87cd80d847edadd4c2c274527f68f3918d97fe1f7f4d9d22880f8184a28c0d"
+        },
+        {
+          "date": "2026-04-22",
+          "expected_sha256": "1f629125f83e19154eb1be3ae0986b1d36199a2596717c6903190400202f15b4",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-22/manifest.json",
+          "sha256": "1f629125f83e19154eb1be3ae0986b1d36199a2596717c6903190400202f15b4"
+        },
+        {
+          "date": "2026-04-23",
+          "expected_sha256": "3b7ec06e6e0d14bb5df3275e6ba685a78155c2804aa889933cd5ca401aa98051",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-23/manifest.json",
+          "sha256": "3b7ec06e6e0d14bb5df3275e6ba685a78155c2804aa889933cd5ca401aa98051"
+        },
+        {
+          "date": "2026-04-24",
+          "expected_sha256": "209ff699381a5a2ae73ea4a24214cd6e8b5871dc21246356f403a2c1980247f4",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-24/manifest.json",
+          "sha256": "209ff699381a5a2ae73ea4a24214cd6e8b5871dc21246356f403a2c1980247f4"
+        },
+        {
+          "date": "2026-04-27",
+          "expected_sha256": "ab8ca4912630481649e05c6596f584d25f560a046026673168d10bce3a10b1c0",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-27/manifest.json",
+          "sha256": "ab8ca4912630481649e05c6596f584d25f560a046026673168d10bce3a10b1c0"
+        },
+        {
+          "date": "2026-04-28",
+          "expected_sha256": "024b0406d1f2b2947a38cd26100f9f6bf7730b170732bf5d5e3aaa499aa0d0fe",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-28/manifest.json",
+          "sha256": "024b0406d1f2b2947a38cd26100f9f6bf7730b170732bf5d5e3aaa499aa0d0fe"
+        },
+        {
+          "date": "2026-04-29",
+          "expected_sha256": "301d36fca653fb34ac988771a9516edc2b5fd77ef85743b278420b2261700327",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-29/manifest.json",
+          "sha256": "301d36fca653fb34ac988771a9516edc2b5fd77ef85743b278420b2261700327"
+        },
+        {
+          "date": "2026-04-30",
+          "expected_sha256": "a7775906bd74703dcdc87075eb2216a9fe5f5ca5981e9948de83da5e3e6b54bd",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-04-30/manifest.json",
+          "sha256": "a7775906bd74703dcdc87075eb2216a9fe5f5ca5981e9948de83da5e3e6b54bd"
+        },
+        {
+          "date": "2026-05-06",
+          "expected_sha256": "33c26a3f7ba4aba3076b4c3aa929dedb812b158898524936285084173def025f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-06/manifest.json",
+          "sha256": "33c26a3f7ba4aba3076b4c3aa929dedb812b158898524936285084173def025f"
+        },
+        {
+          "date": "2026-05-07",
+          "expected_sha256": "786618f2b02e699a6089b7d2bca552cfee1ce941ae3741340d02c015a10578c7",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-07/manifest.json",
+          "sha256": "786618f2b02e699a6089b7d2bca552cfee1ce941ae3741340d02c015a10578c7"
+        },
+        {
+          "date": "2026-05-08",
+          "expected_sha256": "8c911e53f6b09e9eb9bc4d9797ba9c7865eedd9271df2995ae5b8dce235339f9",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-08/manifest.json",
+          "sha256": "8c911e53f6b09e9eb9bc4d9797ba9c7865eedd9271df2995ae5b8dce235339f9"
+        },
+        {
+          "date": "2026-05-11",
+          "expected_sha256": "a4f05e3a351b44b0550e66aae20fea2086a4f6bca05929495726fcce02c3b1dd",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-11/manifest.json",
+          "sha256": "a4f05e3a351b44b0550e66aae20fea2086a4f6bca05929495726fcce02c3b1dd"
+        },
+        {
+          "date": "2026-05-12",
+          "expected_sha256": "dfba9b2a39255d516c8bc4ec49edbd774a1d55b33ae14339e572526661f2300f",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-12/manifest.json",
+          "sha256": "dfba9b2a39255d516c8bc4ec49edbd774a1d55b33ae14339e572526661f2300f"
+        },
+        {
+          "date": "2026-05-13",
+          "expected_sha256": "25ddc147496951c074486643eddca705ef744adc8250b2bb78d12a27380cdcdd",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-13/manifest.json",
+          "sha256": "25ddc147496951c074486643eddca705ef744adc8250b2bb78d12a27380cdcdd"
+        },
+        {
+          "date": "2026-05-14",
+          "expected_sha256": "fe35c0e064d316f47833005492ef028eb08fb1dae9ccc21849283dda86067b0e",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-14/manifest.json",
+          "sha256": "fe35c0e064d316f47833005492ef028eb08fb1dae9ccc21849283dda86067b0e"
+        },
+        {
+          "date": "2026-05-15",
+          "expected_sha256": "12f0f3fb2e883ead61c1dd63d48c76f58c668146bef0f18789e9eea4874334db",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-15/manifest.json",
+          "sha256": "12f0f3fb2e883ead61c1dd63d48c76f58c668146bef0f18789e9eea4874334db"
+        },
+        {
+          "date": "2026-05-18",
+          "expected_sha256": "ee4801ea5a43a80e82890bb29ac2c27aeeabc088c8439c7807886cd11313d8d1",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-18/manifest.json",
+          "sha256": "ee4801ea5a43a80e82890bb29ac2c27aeeabc088c8439c7807886cd11313d8d1"
+        },
+        {
+          "date": "2026-05-19",
+          "expected_sha256": "a47cf55c858d0907f4288f0fde13c807f542fc7bc382990700cbadcc2b605e2d",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-19/manifest.json",
+          "sha256": "a47cf55c858d0907f4288f0fde13c807f542fc7bc382990700cbadcc2b605e2d"
+        },
+        {
+          "date": "2026-05-20",
+          "expected_sha256": "ecd47faa3e718d87304e1d072f965fac5b9a090f3928cdb582e9d3544ee29575",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-20/manifest.json",
+          "sha256": "ecd47faa3e718d87304e1d072f965fac5b9a090f3928cdb582e9d3544ee29575"
+        },
+        {
+          "date": "2026-05-21",
+          "expected_sha256": "cdf59319eb57c140494221a676a7653afd1faaa518ce8051871b5f111d0dae09",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-21/manifest.json",
+          "sha256": "cdf59319eb57c140494221a676a7653afd1faaa518ce8051871b5f111d0dae09"
+        },
+        {
+          "date": "2026-05-22",
+          "expected_sha256": "21ac253148ac48173b3ea391ed195e4e8019c3bc97c9a8b6241025cc769c7d35",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-22/manifest.json",
+          "sha256": "21ac253148ac48173b3ea391ed195e4e8019c3bc97c9a8b6241025cc769c7d35"
+        },
+        {
+          "date": "2026-05-25",
+          "expected_sha256": "64d2909edb664023db11f1cc65b50f8351a0371481b46a93bb913f1bbfd1c7e0",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-25/manifest.json",
+          "sha256": "64d2909edb664023db11f1cc65b50f8351a0371481b46a93bb913f1bbfd1c7e0"
+        },
+        {
+          "date": "2026-05-26",
+          "expected_sha256": "bd4d34cd99434564b51c43f679fde670c97f606f65b6a09d563ea6656976b478",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-26/manifest.json",
+          "sha256": "bd4d34cd99434564b51c43f679fde670c97f606f65b6a09d563ea6656976b478"
+        },
+        {
+          "date": "2026-05-27",
+          "expected_sha256": "4f380aa4ce5425b898e98c5ca471b4ad6f0bbda374c5949aadc24936b6f6f158",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-27/manifest.json",
+          "sha256": "4f380aa4ce5425b898e98c5ca471b4ad6f0bbda374c5949aadc24936b6f6f158"
+        },
+        {
+          "date": "2026-05-28",
+          "expected_sha256": "e195b7731644a37c944a6b999c579abe23eb5886dbac1115aea3c2020df88a09",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-28/manifest.json",
+          "sha256": "e195b7731644a37c944a6b999c579abe23eb5886dbac1115aea3c2020df88a09"
+        },
+        {
+          "date": "2026-05-29",
+          "expected_sha256": "394d8a56a90b1c04dae4290e0a4502251d024ad0359797f99d73a428115a5073",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-05-29/manifest.json",
+          "sha256": "394d8a56a90b1c04dae4290e0a4502251d024ad0359797f99d73a428115a5073"
+        },
+        {
+          "date": "2026-06-01",
+          "expected_sha256": "2b6702fb14e582c51255ae6c379d08783908068357a637b4c35264cdfe6b9767",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-01/manifest.json",
+          "sha256": "2b6702fb14e582c51255ae6c379d08783908068357a637b4c35264cdfe6b9767"
+        },
+        {
+          "date": "2026-06-02",
+          "expected_sha256": "e96c4d0f01b20741568457b2ad60b9a8e18f3fd02be3af120d34befaf9a292d9",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-02/manifest.json",
+          "sha256": "e96c4d0f01b20741568457b2ad60b9a8e18f3fd02be3af120d34befaf9a292d9"
+        },
+        {
+          "date": "2026-06-03",
+          "expected_sha256": "343d5f2b3883266ef20817c68633383e4c15b3e8dd9860ddf5a01de783e7b1f5",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-03/manifest.json",
+          "sha256": "343d5f2b3883266ef20817c68633383e4c15b3e8dd9860ddf5a01de783e7b1f5"
+        },
+        {
+          "date": "2026-06-04",
+          "expected_sha256": "b14950cb5c04719d700a392fdc74b4574696b37f8e44bdab5d464d3496c302f0",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-04/manifest.json",
+          "sha256": "b14950cb5c04719d700a392fdc74b4574696b37f8e44bdab5d464d3496c302f0"
+        },
+        {
+          "date": "2026-06-05",
+          "expected_sha256": "e531fe212b89e7d51675a1c89345612061b125b479c4f204a67b8f4abaad03b4",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-05/manifest.json",
+          "sha256": "e531fe212b89e7d51675a1c89345612061b125b479c4f204a67b8f4abaad03b4"
+        },
+        {
+          "date": "2026-06-08",
+          "expected_sha256": "ca4cf28fdfeb5bbc9cde24fc1dc233fecb3adc6984303fc47049b58b5bafb178",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-08/manifest.json",
+          "sha256": "ca4cf28fdfeb5bbc9cde24fc1dc233fecb3adc6984303fc47049b58b5bafb178"
+        },
+        {
+          "date": "2026-06-09",
+          "expected_sha256": "4b67efa660820f153c42cea58297b5bbf407ce0a31f63d90faa61a819d49a6ad",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-09/manifest.json",
+          "sha256": "4b67efa660820f153c42cea58297b5bbf407ce0a31f63d90faa61a819d49a6ad"
+        },
+        {
+          "date": "2026-06-10",
+          "expected_sha256": "683e7d7f9a4fca5fa868761343db1e69d8191308ac44d09f7df4fc2780e8af65",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-10/manifest.json",
+          "sha256": "683e7d7f9a4fca5fa868761343db1e69d8191308ac44d09f7df4fc2780e8af65"
+        },
+        {
+          "date": "2026-06-11",
+          "expected_sha256": "5eefa47657eedccb8bd5359bb1dddc3c6fca59cafe67afc2c132c8ee80838d23",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-11/manifest.json",
+          "sha256": "5eefa47657eedccb8bd5359bb1dddc3c6fca59cafe67afc2c132c8ee80838d23"
+        },
+        {
+          "date": "2026-06-12",
+          "expected_sha256": "782968f975dbb0bdbeb0bd92b8410499675adb685fcd70080f761f171e8b9a0e",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-12/manifest.json",
+          "sha256": "782968f975dbb0bdbeb0bd92b8410499675adb685fcd70080f761f171e8b9a0e"
+        },
+        {
+          "date": "2026-06-15",
+          "expected_sha256": "4c76a59eea8bb470cd758a235771d7cc601c3debe6993f688237d12523851b30",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-15/manifest.json",
+          "sha256": "4c76a59eea8bb470cd758a235771d7cc601c3debe6993f688237d12523851b30"
+        },
+        {
+          "date": "2026-06-16",
+          "expected_sha256": "11a0559e9c3a152128cad9c0e69f8aaa7eba786c741c459c3cbfe93beafac673",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-16/manifest.json",
+          "sha256": "11a0559e9c3a152128cad9c0e69f8aaa7eba786c741c459c3cbfe93beafac673"
+        },
+        {
+          "date": "2026-06-17",
+          "expected_sha256": "e7650a74e8e0ebecd8ef001bc405243d29cd2d510354434913b44327bdcbea22",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-17/manifest.json",
+          "sha256": "e7650a74e8e0ebecd8ef001bc405243d29cd2d510354434913b44327bdcbea22"
+        },
+        {
+          "date": "2026-06-18",
+          "expected_sha256": "0d40fcd0869c2085acbe9867a1ee98df04eab87ba254144c1559a1345a094b94",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-18/manifest.json",
+          "sha256": "0d40fcd0869c2085acbe9867a1ee98df04eab87ba254144c1559a1345a094b94"
+        },
+        {
+          "date": "2026-06-22",
+          "expected_sha256": "c161845cd2178cd24751055976853d67529aae125cc195ae47004e9006533764",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-22/manifest.json",
+          "sha256": "c161845cd2178cd24751055976853d67529aae125cc195ae47004e9006533764"
+        },
+        {
+          "date": "2026-06-23",
+          "expected_sha256": "b6eb926ecfca37a0ddf17fe97d176bc5cf69d5342919087958be9d5074034777",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-23/manifest.json",
+          "sha256": "b6eb926ecfca37a0ddf17fe97d176bc5cf69d5342919087958be9d5074034777"
+        },
+        {
+          "date": "2026-06-24",
+          "expected_sha256": "93a2592ec42665ad95d6e3996f345b27bbf3a80aa99645e0d93127bb82dc0110",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-24/manifest.json",
+          "sha256": "93a2592ec42665ad95d6e3996f345b27bbf3a80aa99645e0d93127bb82dc0110"
+        },
+        {
+          "date": "2026-06-25",
+          "expected_sha256": "37286a77d642615a9b27fdc8aa16d4c9612d095b02d4cd2ff82685b61f0792fc",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-25/manifest.json",
+          "sha256": "37286a77d642615a9b27fdc8aa16d4c9612d095b02d4cd2ff82685b61f0792fc"
+        },
+        {
+          "date": "2026-06-26",
+          "expected_sha256": "810884bf303836133ee3712a62cf2b852c0fce297c162ec704d15f48ab6acf98",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-26/manifest.json",
+          "sha256": "810884bf303836133ee3712a62cf2b852c0fce297c162ec704d15f48ab6acf98"
+        },
+        {
+          "date": "2026-06-29",
+          "expected_sha256": "e273f6f5f159452cf85548d4a9757d689262b5182134e2215e29a5fbf859f6ae",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-29/manifest.json",
+          "sha256": "e273f6f5f159452cf85548d4a9757d689262b5182134e2215e29a5fbf859f6ae"
+        },
+        {
+          "date": "2026-06-30",
+          "expected_sha256": "6e09fbbd8241d66673977d4cd5fb9021bd4cd8f57d88b0969345aa7ff0a4c2c9",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/panel_win0930_0935/factor_blocks/date=2026-06-30/manifest.json",
+          "sha256": "6e09fbbd8241d66673977d4cd5fb9021bd4cd8f57d88b0969345aa7ff0a4c2c9"
+        }
+      ],
+      "passed": true
+    },
+    "failure_evidence_canonical": {
+      "count": 3,
+      "items": [
+        {
+          "bytes": 24927857,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/logs/formal.log",
+          "observed_sha256": "b8fbd2e338332efd1489c20c14a99dac4a4966ac1e88c00d20a0187fcf664976",
+          "sha256": "b8fbd2e338332efd1489c20c14a99dac4a4966ac1e88c00d20a0187fcf664976"
+        },
+        {
+          "bytes": 24928356,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T064401Z_a429f9f9_339fc893/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+          "observed_sha256": "e5864225a01ec4d27452fafffb711f2cca9ae94ab0aa78bd54b954372596ceb1",
+          "sha256": "e5864225a01ec4d27452fafffb711f2cca9ae94ab0aa78bd54b954372596ceb1"
+        },
+        {
+          "bytes": 284106156,
+          "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T064401Z_a429f9f9_339fc893/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+          "observed_sha256": "d118a5f4c8ba1fdf1fdffbe873721979c7bf997a11747da2c1b699567027a071",
+          "sha256": "d118a5f4c8ba1fdf1fdffbe873721979c7bf997a11747da2c1b699567027a071"
+        }
+      ],
+      "passed": true
+    },
+    "frozen_parameters": {
+      "count": 3,
+      "items": [
+        {
+          "expected_sha256": "821ff7f2424f1bdaa52e7d4ffa3e75f8fff0dfe8b88c9034a898691a580791cd",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FROZEN_KERNEL_SCALE_BUNDLE.json",
+          "sha256": "821ff7f2424f1bdaa52e7d4ffa3e75f8fff0dfe8b88c9034a898691a580791cd"
+        },
+        {
+          "expected_sha256": "e86f18086a2625abe11fe9619abc17a90633de7332616872e94c1c8078918e7e",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/fixed_candidate_policy_report.json",
+          "sha256": "e86f18086a2625abe11fe9619abc17a90633de7332616872e94c1c8078918e7e"
+        },
+        {
+          "expected_sha256": "5b0e50f57cc3babc063c04fe1b0f19db36b4394e76500b15bb108fcec6d40bc3",
+          "path": "/home/wenjie/hdd-store/outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/fixed_candidate_policy_report.json",
+          "sha256": "5b0e50f57cc3babc063c04fe1b0f19db36b4394e76500b15bb108fcec6d40bc3"
+        }
+      ],
+      "passed": true
+    },
+    "supplementary_canonical": {
+      "count": 21,
+      "items": [
+        {
+          "category": "ml_cae",
+          "expected_sha256": "f80a0e9b26dc664ef86d6eb9e5962a5c52968ea3ce517b1141ba74a7b459dee7",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K10_SEED20260804.npz",
+          "sha256": "f80a0e9b26dc664ef86d6eb9e5962a5c52968ea3ce517b1141ba74a7b459dee7"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "d101510997d0d13ddc031a7476dc00eb353c8662dc74ce8b6530b943eb4d09bb",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K10_SEED20260817.npz",
+          "sha256": "d101510997d0d13ddc031a7476dc00eb353c8662dc74ce8b6530b943eb4d09bb"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "0dcca53f8337339011502e28658bcfad80ba3e7049cfd496ff72362ab8d6ea03",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K10_SEED20260831.npz",
+          "sha256": "0dcca53f8337339011502e28658bcfad80ba3e7049cfd496ff72362ab8d6ea03"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "7337a5dbda72398c3b68bdfd9aebc52b172c44c57569bee669ba0f056d89655c",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K1_SEED20260804.npz",
+          "sha256": "7337a5dbda72398c3b68bdfd9aebc52b172c44c57569bee669ba0f056d89655c"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "f83173dc8fbd8bb134beef58901586b7e25f7938af04de992e7a33bf37aa5070",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K1_SEED20260817.npz",
+          "sha256": "f83173dc8fbd8bb134beef58901586b7e25f7938af04de992e7a33bf37aa5070"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "6df7c97508354b0323f231027ca007a728dcacd89b7449d52fec20c131eb5505",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K1_SEED20260831.npz",
+          "sha256": "6df7c97508354b0323f231027ca007a728dcacd89b7449d52fec20c131eb5505"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "47a6df155fbd70f863d7b22897772ba392502fc0611b0c1964ff10399fb1e4f8",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K2_SEED20260804.npz",
+          "sha256": "47a6df155fbd70f863d7b22897772ba392502fc0611b0c1964ff10399fb1e4f8"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "db34fcb9a7491ebd144c210fe1189e7337210d336c491fc6fc1b4a5ad5d3bdc7",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K2_SEED20260817.npz",
+          "sha256": "db34fcb9a7491ebd144c210fe1189e7337210d336c491fc6fc1b4a5ad5d3bdc7"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "75865b9239df5241d8ea980fcda188c1f7691c0cb199582ab3720e55ef4e394c",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K2_SEED20260831.npz",
+          "sha256": "75865b9239df5241d8ea980fcda188c1f7691c0cb199582ab3720e55ef4e394c"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "95a024dbb50585a6ce017520161146f5c3bc3007145c6c11f3a2ec17b39f2180",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K3_SEED20260804.npz",
+          "sha256": "95a024dbb50585a6ce017520161146f5c3bc3007145c6c11f3a2ec17b39f2180"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "7ac30390d5e8afe94e09114ce5942d8584485215ddffd3f8a541edc3f9e1cf57",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K3_SEED20260817.npz",
+          "sha256": "7ac30390d5e8afe94e09114ce5942d8584485215ddffd3f8a541edc3f9e1cf57"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "d98e1fa490c5c20735194a62d76073ddc30efc86de691342370e2cd86e961309",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K3_SEED20260831.npz",
+          "sha256": "d98e1fa490c5c20735194a62d76073ddc30efc86de691342370e2cd86e961309"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "8ad9ebc88af5ae2ef12e7b3c687524692751d482c498d8a4f4bd86641aa4218a",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K5_SEED20260804.npz",
+          "sha256": "8ad9ebc88af5ae2ef12e7b3c687524692751d482c498d8a4f4bd86641aa4218a"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "38967a5c50d686008ea55fc7432b6ac8f5aa9e8a5f080ae4defcf81a922560a1",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K5_SEED20260817.npz",
+          "sha256": "38967a5c50d686008ea55fc7432b6ac8f5aa9e8a5f080ae4defcf81a922560a1"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "243786984dcfaeff061b7ee39f697acf0e8237331251d8f005b0c527c0e9d560",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K5_SEED20260831.npz",
+          "sha256": "243786984dcfaeff061b7ee39f697acf0e8237331251d8f005b0c527c0e9d560"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "15eb4ffaf7b3f9f5c3220c8131b73e57958ffe489adb38a6e84ffea8b9abe230",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K8_SEED20260804.npz",
+          "sha256": "15eb4ffaf7b3f9f5c3220c8131b73e57958ffe489adb38a6e84ffea8b9abe230"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "55ba3ec05c75dd9b718dbc65c24d9f739b86506cdaedf430b1c79aeae4e1f7f5",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K8_SEED20260817.npz",
+          "sha256": "55ba3ec05c75dd9b718dbc65c24d9f739b86506cdaedf430b1c79aeae4e1f7f5"
+        },
+        {
+          "category": "ml_cae",
+          "expected_sha256": "f6d0c824b66b4735e8b2b4426b6e9f4aa2d6c1a2c80bca7a680962c9ecd5b437",
+          "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K8_SEED20260831.npz",
+          "sha256": "f6d0c824b66b4735e8b2b4426b6e9f4aa2d6c1a2c80bca7a680962c9ecd5b437"
+        },
+        {
+          "category": "research_tables",
+          "expected_sha256": "841dbf1f4ffc2db44690fba427153cbb8ed1e260b19f75c39999a225b27c7215",
+          "key": "outputs/sirui/algobench-benchmark/heavy-canary/20260721T051459Z-7878bea-20200102/placebo_sufficient/placebo_sufficient_v1/win_0930_1030/code=000725/date=2020-01-02/generations/483b6fb1bffd/orders.parquet",
+          "sha256": "841dbf1f4ffc2db44690fba427153cbb8ed1e260b19f75c39999a225b27c7215"
+        },
+        {
+          "category": "research_tables",
+          "expected_sha256": "6cc2de42efb8e2a16de69708bac18222bb2895850f810e96a2b231e69798a8b5",
+          "key": "outputs/sirui/open3m-factor-structure/open3m_c_all_54_corr_pca_20250102_20260731_20260806T034657Z_6a9a06c5/pca_loadings.csv",
+          "sha256": "6cc2de42efb8e2a16de69708bac18222bb2895850f810e96a2b231e69798a8b5"
+        },
+        {
+          "category": "research_tables",
+          "expected_sha256": "58dcc4db38435b0f37d885b73b353ad55a52a3345663690028a26efcb9192bfb",
+          "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260803T093900Z_a429f9f9_405cfc8c/algobench/calibration/liquidity/liquidity_group_2026q2_dates_v1.parquet",
+          "sha256": "58dcc4db38435b0f37d885b73b353ad55a52a3345663690028a26efcb9192bfb"
+        }
+      ],
+      "passed": true
+    },
+    "telemetry_retention": {
+      "context_quality_bytes": 23108963,
+      "context_quality_days": 354,
+      "context_quality_rows": 1014445,
+      "context_quality_tree_sha256": "a480bf197cdf30bc7c35565a1de76d4224f159823f903fc95b710731ede04573",
+      "passed": true,
+      "summary_path": "/tmp/historical-factor-cleanup-20260914-gaNZPy/work/C_retained_r04/telemetry_day_summaries.parquet",
+      "summary_rows": 1591,
+      "summary_sha256": "cde7c41673c7b3fc0ea96d6addf2082c03307efb6f648478423f8a8c069c384b"
+    }
+  },
+  "passed": true,
+  "schema_version": "historical_factor_retained_state_verification_v1",
+  "verified_at": "2026-09-14T06:57:28.110968+00:00"
+}

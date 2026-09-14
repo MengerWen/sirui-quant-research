@@ -35,7 +35,6 @@ from typing import Any, Sequence
 
 import numpy as np
 import pandas as pd
-import pyarrow.parquet as pq
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 _ALGOBENCH_SRC = str(REPO_ROOT / "因子" / "algobench" / "src")
@@ -43,6 +42,10 @@ if _ALGOBENCH_SRC not in sys.path:
     sys.path.insert(0, _ALGOBENCH_SRC)
 
 from algobench.formal_preregister_loader import load_count_proxy_registry  # noqa: E402
+from algobench.historical_factor_retention import (  # noqa: E402
+    available_factor_dates,
+    read_factor_block_day,
+)
 
 from algobench.formal_style_evaluation import (
     STYLE_COLUMNS, PREV_STYLE_COLUMNS, _uniform_rank, _standardise, _residualise, _prepare_style,
@@ -67,8 +70,8 @@ CV_BLOCKS = 6
 
 
 def _day_payload(job):
-    day, panel_path, label_path, factor_columns, style_payload = job
-    panel = pd.read_parquet(panel_path, columns=["code", *factor_columns])
+    day, factor_block_root, label_path, factor_columns, style_payload = job
+    panel = read_factor_block_day(factor_block_root, day, factor_columns)
     label = pd.read_parquet(
         label_path, columns=["code", ANCHOR_PRICE_COLUMN, LABEL_COLUMN]
     )
@@ -179,8 +182,8 @@ def _day_payload(job):
 
 
 def _portfolio_day(payload):
-    day, panel_path, label_path, columns = payload
-    panel = pd.read_parquet(panel_path, columns=["code", *columns])
+    day, factor_block_root, label_path, columns = payload
+    panel = read_factor_block_day(factor_block_root, day, columns)
     label = pd.read_parquet(label_path, columns=["code", LABEL_COLUMN])
     panel["code"] = panel["code"].astype(str).str.zfill(6)
     label["code"] = label["code"].astype(str).str.zfill(6)
@@ -383,19 +386,18 @@ def run(args: argparse.Namespace) -> None:
             f"run_only={sorted(evaluated_formal - set(factor_columns))[:5]}"
         )
 
-    panel_root = Path(args.panel_root)
+    factor_block_root = Path(args.factor_block_root)
     label_root = Path(args.label_root)
-    panel_shards = _dated_shards(panel_root)
+    factor_dates = set(available_factor_dates(factor_block_root))
     label_shards = _dated_shards(label_root)
-    days = sorted(set(panel_shards) & set(label_shards))
+    days = sorted(factor_dates & set(label_shards))
     if args.max_days:
         days = days[: args.max_days]
-    missing_label = sorted(set(panel_shards) - set(label_shards))
+    missing_label = sorted(factor_dates - set(label_shards))
 
-    schema_names = set(pq.ParquetFile(panel_shards[days[0]]).schema_arrow.names)
-    absent = [c for c in factor_columns if c not in schema_names]
-    if absent:
-        raise ValueError(f"panel missing formal columns: {absent[:5]}")
+    if not days:
+        raise ValueError("factor blocks and labels have no common dates")
+    read_factor_block_day(factor_block_root, days[0], factor_columns)
 
     style_by_day = _prepare_style(Path(args.l1_bars))
     flow_raw = pd.read_parquet(args.order_flow)
@@ -420,7 +422,7 @@ def run(args: argparse.Namespace) -> None:
             rows = None
         payload = {"rows": rows.to_dict("list") if rows is not None else {}}
         jobs.append(
-            (day, str(panel_shards[day]), str(label_shards[day]), factor_columns, payload)
+            (day, str(factor_block_root), str(label_shards[day]), factor_columns, payload)
         )
 
     payloads: list[dict[str, Any]] = []
@@ -717,7 +719,8 @@ def run(args: argparse.Namespace) -> None:
                     ]
     needed = sorted({rid for members in portfolio_specs.values() for rid in members})
     stage2_jobs = [
-        (day, str(panel_shards[day]), str(label_shards[day]), needed) for day in list(dates)
+        (day, str(factor_block_root), str(label_shards[day]), needed)
+        for day in list(dates)
     ]
     stage2: list[dict[str, Any]] = []
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
@@ -765,7 +768,7 @@ def run(args: argparse.Namespace) -> None:
     results["portfolios"] = portfolios
 
     results["inputs"] = {
-        "panel_root": str(panel_root),
+        "factor_block_root": str(factor_block_root),
         "label_root": str(label_root),
         "published_daily_ic": str(args.published_daily_ic),
         "published_period_summary": str(args.published_period_summary),
@@ -809,7 +812,7 @@ def run(args: argparse.Namespace) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--panel-root", required=True)
+    parser.add_argument("--factor-block-root", required=True)
     parser.add_argument("--label-root", required=True)
     parser.add_argument("--published-daily-ic", required=True)
     parser.add_argument("--published-period-summary", required=True)

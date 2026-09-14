@@ -1,0 +1,4227 @@
+{
+  "source": "reports\\2026-09\\2026-09-14-historical-factor-storage-evidence\\wenjie-combined-objects.jsonl.gz",
+  "metadata": [
+    {
+      "record": "completion",
+      "complete": true,
+      "objects": 54536,
+      "bytes": 115688939137,
+      "unresolved_prefixes": [],
+      "finished_at": "2026-09-14T11:11:45.770671+08:00"
+    }
+  ],
+  "objects": 54536,
+  "bytes": 115688939137,
+  "groups": {
+    "outputs/sirui/open5m_count_proxy_bank": [
+      7127,
+      45219747687
+    ],
+    "outputs/sirui/open3m-fixed-history": [
+      13041,
+      26259213955
+    ],
+    "outputs/sirui/open3m-continuous-feasibility": [
+      3414,
+      11481826206
+    ],
+    "outputs/sirui/open3m-directional": [
+      632,
+      9384339816
+    ],
+    "outputs/sirui/ml-norf-performance-v2": [
+      6717,
+      5694369702
+    ],
+    "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db": [
+      10,
+      5113600000
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db": [
+      1839,
+      3648408025
+    ],
+    "outputs/sirui/open5m-calibration": [
+      1070,
+      3447691453
+    ],
+    "outputs/sirui/ml-no-rf-development": [
+      2973,
+      1866774902
+    ],
+    "outputs/sirui/open3m-all-order-count-comparison": [
+      50,
+      1572007770
+    ],
+    "outputs/sirui/algobench": [
+      5704,
+      673415629
+    ],
+    "outputs/sirui/open3m-interval-extension": [
+      2620,
+      287657604
+    ],
+    "outputs/sirui/l2-three-second-gate-audit": [
+      1835,
+      260111926
+    ],
+    "outputs/sirui/open5m-cancel-lag": [
+      2479,
+      234566887
+    ],
+    "outputs/sirui/ml-no-rf-all14-posthoc": [
+      52,
+      234154402
+    ],
+    "outputs/sirui/open3m-interday-count-comparison": [
+      1269,
+      219887827
+    ],
+    "outputs/sirui/algobench-benchmark": [
+      235,
+      30283164
+    ],
+    "outputs/sirui/ml-resource-calibration-v2": [
+      1169,
+      18825922
+    ],
+    "outputs/sirui/open5m_factor_contribution": [
+      23,
+      15137297
+    ],
+    "outputs/sirui/open3m-factor-structure": [
+      48,
+      9348444
+    ],
+    "outputs/sirui/algobench-zero-pair-final": [
+      15,
+      5282870
+    ],
+    "outputs/sirui/ml-family-canaries": [
+      275,
+      2575673
+    ],
+    "outputs/sirui/ml-no-rf-contract": [
+      107,
+      1937936
+    ],
+    "outputs/sirui/open5m-ml": [
+      6,
+      1327339
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke": [
+      13,
+      1325943
+    ],
+    "outputs/sirui/open5m-frozen": [
+      4,
+      1033673
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix": [
+      257,
+      663177
+    ],
+    "outputs/sirui/open5m_l3_audit": [
+      21,
+      604990
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix": [
+      288,
+      547448
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2": [
+      137,
+      467336
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure": [
+      163,
+      405145
+    ],
+    "outputs/sirui/ml-rf-screening-contract": [
+      40,
+      341450
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2": [
+      155,
+      269942
+    ],
+    "outputs/sirui/intraday_ml_scheduler_core_canary": [
+      179,
+      142352
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v13": [
+      37,
+      94671
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v12": [
+      41,
+      76875
+    ],
+    "outputs/sirui/open5m-cancel-lag-reference": [
+      3,
+      53342
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v11": [
+      21,
+      39538
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v10": [
+      20,
+      36710
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v9": [
+      20,
+      36689
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v8": [
+      20,
+      36689
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v6": [
+      20,
+      36652
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v7": [
+      20,
+      36648
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v5": [
+      19,
+      35186
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v4": [
+      19,
+      35186
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v3": [
+      19,
+      35186
+    ],
+    "scratch/sirui/ml-no-rf-formal-input-v13": [
+      10,
+      33121
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle": [
+      85,
+      30174
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only": [
+      38,
+      22853
+    ],
+    "outputs/sirui/open5m-readiness": [
+      3,
+      3401
+    ],
+    "outputs/sirui/open5m-ml-smoke-runtime": [
+      18,
+      2324
+    ],
+    "scratch/sirui/open5m-cancel-lag": [
+      2,
+      0
+    ],
+    "scratch/sirui/open5m_l3_audit": [
+      2,
+      0
+    ],
+    "scratch/sirui/l2-three-second-gate-audit": [
+      3,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle": [
+      41,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4": [
+      6,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150439Z_8f05440d": [
+      4,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145603Z_79a8457b": [
+      4,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150636Z_0117ae9a": [
+      4,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145038Z_8056b592": [
+      90,
+      0
+    ]
+  },
+  "runs": {
+    "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443": [
+      7126,
+      45219747687
+    ],
+    "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260803T093900Z_a429f9f9_405cfc8c": [
+      2641,
+      19353819117
+    ],
+    "outputs/sirui/open3m-directional/open3m_directional_20260105_20260731_20260805T164201Z_6a9a06c": [
+      631,
+      9384339816
+    ],
+    "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9": [
+      2344,
+      8709843792
+    ],
+    "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260802T171303Z_a429f9f9_aec963cc": [
+      2972,
+      5339871745
+    ],
+    "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319": [
+      9,
+      5113600000
+    ],
+    "outputs/sirui/ml-norf-performance-v2/real_dataset": [
+      1041,
+      4367781858
+    ],
+    "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169": [
+      1069,
+      3447691453
+    ],
+    "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155": [
+      1069,
+      2771982414
+    ],
+    "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9": [
+      48,
+      1571785534
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/scheduler_progress.jsonl": [
+      1,
+      1469540641
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae": [
+      792,
+      1283166826
+    ],
+    "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260803T032516Z_a429f9f9_38d65485": [
+      3044,
+      1228767629
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/stock_day_medians": [
+      602,
+      1196967657
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/scheduler_manifest.jsonl": [
+      1,
+      971449246
+    ],
+    "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2": [
+      43,
+      418717281
+    ],
+    "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1": [
+      43,
+      418717281
+    ],
+    "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260804T093315Z_a429f9f9_5952f3e4": [
+      4383,
+      336755464
+    ],
+    "outputs/sirui/algobench/placebo_sufficient": [
+      3092,
+      294000171
+    ],
+    "outputs/sirui/open3m-interval-extension/open3m_interval_20260330_20260716_20260731T063604Z_a429f9f9_9fa7ed90": [
+      2619,
+      287657604
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lightgbm-build": [
+      4405,
+      271549532
+    ],
+    "outputs/sirui/l2-three-second-gate-audit/l2gate_240102_260630_20260827T074933Z_792b9362": [
+      1829,
+      260109731
+    ],
+    "outputs/sirui/ml-no-rf-all14-posthoc/mlnorf_all14_posthoc_20260819T162446Z_c7358ee8": [
+      51,
+      234154402
+    ],
+    "outputs/sirui/open3m-interday-count-comparison/open3m_interday_count_boundary_l1_20250102_20260731_20260805T090000Z_a429f9f9": [
+      1165,
+      216209726
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T004038Z_4696a8a6": [
+      193,
+      214512411
+    ],
+    "outputs/sirui/algobench/anchors": [
+      1414,
+      203636524
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T224857Z_7eb0bb7b": [
+      362,
+      144634105
+    ],
+    "outputs/sirui/open5m-cancel-lag/szse_lag_20240102_20260630_20260824T0911Z_1483d236": [
+      1833,
+      141324689
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lgb-binary-b9c212c-r1": [
+      7,
+      105209124
+    ],
+    "outputs/sirui/algobench/.pair-candidate-staging": [
+      88,
+      99775511
+    ],
+    "outputs/sirui/open5m-cancel-lag/open5m_cancel_lag_20260105_20260630_20260820T011241Z_55a72509": [
+      618,
+      85827229
+    ],
+    "outputs/sirui/algobench/attention": [
+      169,
+      65800150
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lightgbm-patched-820152c": [
+      13,
+      50757320
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T202615Z_e1f318b6": [
+      175,
+      40340418
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T172457Z_a901f46a": [
+      183,
+      36933042
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T160158Z_9c2ff690": [
+      186,
+      36746218
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T211425Z_1c0220df": [
+      167,
+      30660669
+    ],
+    "outputs/sirui/algobench-benchmark/heavy-canary": [
+      126,
+      25746929
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T233815Z_bdb999ad": [
+      166,
+      24291514
+    ],
+    "outputs/sirui/ml-resource-calibration-v2/ml_resource_calibration_v2_20260814T155334Z_4eeb0f12": [
+      1168,
+      18825922
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T220518Z_381f314c": [
+      185,
+      17217780
+    ],
+    "outputs/sirui/open5m_factor_contribution/open5m_contribution_20250102_20260630_20260829T164856CST_6bb6c77": [
+      22,
+      15137297
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T154414Z_a8433223": [
+      152,
+      13397800
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T150819Z_4862ccb": [
+      153,
+      13397550
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T194216Z_70ff0f82": [
+      143,
+      10103071
+    ],
+    "outputs/sirui/open5m-cancel-lag/acceptance_fullmarket_20260105_20260820T011148Z_55a72509": [
+      27,
+      7414969
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/date_medians": [
+      602,
+      6560516
+    ],
+    "outputs/sirui/algobench/panel_win0930_1030": [
+      14,
+      5477819
+    ],
+    "outputs/sirui/algobench/reports": [
+      921,
+      4710225
+    ],
+    "outputs/sirui/open3m-factor-structure/open3m_c_all_54_corr_pca_20250102_20260731_20260806T034657Z_6a9a06c5": [
+      23,
+      4649877
+    ],
+    "outputs/sirui/open3m-factor-structure/open3m_c_all_54_corr_pca_20250102_20260731_20260806T034045Z_6a9a06c5": [
+      22,
+      4611556
+    ],
+    "outputs/sirui/algobench-benchmark/single-day": [
+      42,
+      4527129
+    ],
+    "outputs/sirui/ml-norf-performance-v2/postrun-3d0c164": [
+      95,
+      4434018
+    ],
+    "outputs/sirui/open3m-interday-count-comparison/open3m_interday_count_20250102_20260731_20260805T000000Z_a429f9f9": [
+      103,
+      3678101
+    ],
+    "outputs/sirui/ml-no-rf-contract/ml_no_rf_contract_20260816T095544Z_acb95ca5": [
+      106,
+      1937936
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/SOURCE_UNIVERSE.parquet": [
+      1,
+      1720389
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T031400Z-0c3ca6e-shadow-shadow-event-shadow": [
+      3,
+      1506876
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T024200Z-0c3ca6e-full-store-legacy": [
+      3,
+      1479730
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T034100Z-0c3ca6e-sufficient-stream-event-fused": [
+      3,
+      1445350
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_20260817T065100Z_fd17b0a": [
+      102,
+      1361185
+    ],
+    "outputs/sirui/open5m-ml/environment_identities": [
+      5,
+      1327339
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/completed_dates": [
+      602,
+      1227235
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-da20af3": [
+      2,
+      1115874
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-809e71b": [
+      2,
+      1115874
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-7f446d9": [
+      2,
+      1115833
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-884232b": [
+      2,
+      1115649
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-e5cdec5": [
+      2,
+      1114350
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-9b7f5e7": [
+      2,
+      1114350
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-5918521": [
+      2,
+      1114350
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-1b194a3": [
+      2,
+      1114350
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-01b377f": [
+      2,
+      1114350
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-cf371d49b6": [
+      2,
+      1104841
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-78f877b3e8": [
+      2,
+      1104835
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-07a8de1756": [
+      2,
+      1104835
+    ],
+    "outputs/sirui/open5m-frozen/open5m_frozen_20260806T165400_493ee169": [
+      3,
+      1033673
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_mixed_scheduler_canary_retry_20260814T134016Z_4eeb0f12": [
+      45,
+      989634
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-145bae1": [
+      2,
+      923771
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-539f0f2": [
+      2,
+      923709
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-de326ce": [
+      2,
+      906766
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-1c0220d": [
+      2,
+      905231
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-bdb999a": [
+      2,
+      905145
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-9473f2a": [
+      2,
+      905145
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-7eb0bb7": [
+      2,
+      905145
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-381f314": [
+      2,
+      905145
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-246c1e5": [
+      2,
+      905145
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-9145eca": [
+      2,
+      905125
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-4696a8a": [
+      2,
+      905125
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-6156a7f": [
+      2,
+      905007
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-bf53506": [
+      2,
+      904984
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-a901f46": [
+      2,
+      904976
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-a843322": [
+      2,
+      904976
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-9c2ff69": [
+      2,
+      904976
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-4862ccb": [
+      2,
+      904976
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-e1f318b": [
+      2,
+      904974
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-70ff0f8": [
+      2,
+      904974
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-21dd2e3": [
+      2,
+      904974
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-4d25b1d571b85b5be40bb832cf38476b72a9a470": [
+      2,
+      875270
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-794d8d82a8930fbc4b703f9f2f5fb2e30812cd6b": [
+      2,
+      875181
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-924f0264a46709c15d5cd2983ef91f1d90e29df6": [
+      2,
+      875152
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-ca241a44695f2be9fc91a6f0030229b6941d48a1": [
+      2,
+      875104
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-c3f5ed2d4e4db705c29af7d7b2a2aad4e64a935c": [
+      2,
+      875054
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-d9e2ebe8fe4977b8f3ea62669ef316f19ae26654": [
+      2,
+      875054
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-be08306589ca45933dabc19d373db086cdf1e12b": [
+      2,
+      875054
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-6644ee3ce79f304a52fb6db03c741af6c08a10e8": [
+      2,
+      875054
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-bc734c0": [
+      2,
+      874302
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/performance": [
+      2,
+      733667
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-9145eca": [
+      4,
+      642211
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-a901f46": [
+      4,
+      642157
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-a843322": [
+      4,
+      642157
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-9c2ff69": [
+      4,
+      642157
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-7eb0bb7": [
+      4,
+      642157
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-4696a8a": [
+      4,
+      642139
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-e1f318b": [
+      4,
+      642085
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-bdb999a": [
+      4,
+      642085
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-9473f2a": [
+      4,
+      642085
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-70ff0f8": [
+      4,
+      642085
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-4862ccb": [
+      4,
+      642085
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-381f314": [
+      4,
+      642085
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-246c1e5": [
+      4,
+      642085
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-1c0220d": [
+      4,
+      642085
+    ],
+    "outputs/sirui/open5m_l3_audit/open5m_l3_real_results_20250102_20260630_20260829T171012CST_6acabc6": [
+      20,
+      604990
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/window_order_flow.parquet": [
+      1,
+      460013
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_ae_cpu_gpu_canary_20260814T132135Z_935fe56c": [
+      17,
+      447696
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_boosting_canary_20260814T122530Z_935fe56c": [
+      49,
+      424644
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-da20af3": [
+      4,
+      405332
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-809e71b": [
+      4,
+      405332
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-7f446d9": [
+      4,
+      405332
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-1b194a3": [
+      4,
+      405332
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-01b377f": [
+      4,
+      405332
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-e5cdec5": [
+      4,
+      405260
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-9b7f5e7": [
+      4,
+      405260
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-5918521": [
+      4,
+      405260
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-d9e2ebe8fe4977b8f3ea62669ef316f19ae26654": [
+      4,
+      404184
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-c3f5ed2d4e4db705c29af7d7b2a2aad4e64a935c": [
+      4,
+      404184
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-be08306589ca45933dabc19d373db086cdf1e12b": [
+      4,
+      404184
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-6644ee3ce79f304a52fb6db03c741af6c08a10e8": [
+      4,
+      404184
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-cf371d49b6": [
+      4,
+      404124
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-78f877b3e8": [
+      4,
+      404124
+    ],
+    "outputs/sirui/ml-norf-performance-v2/environment-e545fa4": [
+      4,
+      404046
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/registry_snapshot": [
+      5,
+      329762
+    ],
+    "outputs/sirui/ml-rf-screening-contract/ml_rf_screening_contract_20260815T135430Z_27a9713c": [
+      26,
+      313767
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T031400Z-0c3ca6e-shadow-shadow-event-shadow.launcher.log": [
+      1,
+      283864
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T024200Z-0c3ca6e-full-store-legacy.launcher.log": [
+      1,
+      283563
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T034100Z-0c3ca6e-sufficient-stream-event-fused.launcher.log": [
+      1,
+      283473
+    ],
+    "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9.launcher.log": [
+      1,
+      222236
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/factor_period_stats.csv": [
+      1,
+      216113
+    ],
+    "outputs/sirui/ml-norf-performance-v2/portfolio-overhead-629c14e": [
+      5,
+      194619
+    ],
+    "outputs/sirui/ml-norf-performance-v2/portfolio-reference-a9ee3e7": [
+      5,
+      194560
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_rf_canary_20260814T091453Z_45d9a965": [
+      16,
+      177852
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_algebra_canary_20260814T131753Z_935fe56c": [
+      42,
+      176339
+    ],
+    "outputs/sirui/ml-norf-performance-v2/coarse-ac38a3a": [
+      4,
+      159625
+    ],
+    "outputs/sirui/ml-norf-performance-v2/coarse-d7a3365": [
+      4,
+      159612
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/FACTOR_CONTRIBUTION_RESULT.json": [
+      1,
+      146948
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_raw_rf_short_regression_retry_20260814T125240Z_935fe56c": [
+      21,
+      143625
+    ],
+    "outputs/sirui/intraday_ml_scheduler_core_canary/runs": [
+      178,
+      142352
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T024224Z_6a710507": [
+      54,
+      106554
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/style_attribution.csv": [
+      1,
+      102636
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_raw_canary_retry_20260814T083451Z_45d9a965": [
+      13,
+      84732
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/daily_ic_tensors.npz": [
+      1,
+      70455
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_autofix_20260817T032531Z_0098dce8": [
+      29,
+      64615
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lightgbm-quantization-21dd2e3": [
+      2,
+      64222
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T064800Z_fd17b0a": [
+      19,
+      61700
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T063300Z_6376b01": [
+      19,
+      61700
+    ],
+    "outputs/sirui/ml-norf-performance-v2/coarse-e545fa4": [
+      2,
+      60879
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-bdb999a": [
+      18,
+      60677
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T043955Z_f94a7077": [
+      17,
+      58991
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T052500Z_a8627add": [
+      17,
+      58991
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T040553Z_3309cb6f": [
+      17,
+      58991
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T034843Z_8295f48c": [
+      17,
+      58991
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T035751Z_10097803": [
+      17,
+      58991
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T034111Z_a5e0c437": [
+      17,
+      58991
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T054600Z_5ee7d2c": [
+      17,
+      58977
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-e5cdec5": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-da20af3": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-9b7f5e7": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-809e71b": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-7f446d9": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-5918521": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-01b377f": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/canary-1b194a3": [
+      17,
+      58417
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v13/canary-9145eca": [
+      17,
+      58041
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-a901f46": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-e1f318b": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-a843322": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-9c2ff69": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-7eb0bb7": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-9473f2a": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-70ff0f8": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-4862ccb": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-4696a8a": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-1c0220d": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-381f314": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-246c1e5": [
+      17,
+      57999
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_d9e2ebe8": [
+      17,
+      57211
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_c3f5ed2d": [
+      17,
+      57211
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-78f877b3e8-v2": [
+      17,
+      57043
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-cf371d49b6": [
+      17,
+      57001
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_20260817T014345Z_b3e7f34f": [
+      25,
+      54251
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_20260817T013714Z_b2d7b4ee": [
+      25,
+      54251
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_20260817T012957Z_254c3eb7": [
+      25,
+      54230
+    ],
+    "outputs/sirui/ml-norf-performance-v2/linear": [
+      8,
+      53060
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_6644ee3c": [
+      14,
+      52852
+    ],
+    "outputs/sirui/open5m-cancel-lag-reference/xshg_instruments_20260630.parquet": [
+      1,
+      52809
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_boosting_canary_20260814T110329Z_45d9a965": [
+      14,
+      52138
+    ],
+    "outputs/sirui/ml-norf-performance-v2/gpu": [
+      70,
+      47891
+    ],
+    "outputs/sirui/open3m-factor-structure/open3m_c_all_54_corr_pca_20250102_20260731_20260806T034657Z_6a9a06c5.log": [
+      1,
+      46277
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FULL_TEST.log": [
+      1,
+      45407
+    ],
+    "outputs/sirui/open3m-factor-structure/open3m_c_all_54_corr_pca_20250102_20260731_20260806T034045Z_6a9a06c5.log": [
+      1,
+      40734
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v12/mlnorf_formal_input_bdb999a": [
+      21,
+      40248
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v11/mlnorf_formal_input_7eb0bb7": [
+      20,
+      39538
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/RESEARCH_MANIFEST.json": [
+      1,
+      39287
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_raw_canary_20260813T142534Z_9c448163": [
+      9,
+      39148
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T064900Z_fd17b0a": [
+      22,
+      38564
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T063500Z_6376b01": [
+      22,
+      38559
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T052700Z_a8627add": [
+      20,
+      37598
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T055000Z_5ee7d2c": [
+      20,
+      37576
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T044022Z_f94a7077": [
+      19,
+      37388
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v10/mlnorf_formal_input_381f314": [
+      19,
+      36710
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v9/mlnorf_formal_input_1c0220d": [
+      19,
+      36689
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v8/mlnorf_formal_input_e1f318b": [
+      19,
+      36689
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v6/mlnorf_formal_input_a901f46": [
+      19,
+      36652
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v7/mlnorf_formal_input_70ff0f8": [
+      19,
+      36648
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v13/mlnorf_formal_input_9145eca": [
+      19,
+      36630
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v12/mlnorf_formal_input_4696a8a": [
+      19,
+      36627
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T032908Z_0098dce8": [
+      18,
+      36504
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T034901Z_8295f48c": [
+      18,
+      36080
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T035811Z_10097803": [
+      18,
+      36077
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T040610Z_3309cb6f": [
+      18,
+      36075
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_d9e2ebe8": [
+      21,
+      35271
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v5/mlnorf_formal_input_9c2ff69": [
+      18,
+      35186
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v4/mlnorf_formal_input_a843322": [
+      18,
+      35186
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v3/mlnorf_formal_input_4862ccb": [
+      18,
+      35186
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_3h_78f877b3e8": [
+      19,
+      35095
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_3h_cf371d49b6": [
+      19,
+      35089
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T034148Z_a5e0c437": [
+      17,
+      34538
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_809e71b": [
+      19,
+      33527
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_e5cdec5": [
+      19,
+      33524
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_9b7f5e7": [
+      19,
+      33524
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_7f446d9": [
+      19,
+      33524
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_5918521": [
+      19,
+      33524
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_1b194a3": [
+      19,
+      33524
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/mlnorf_formal_input_01b377f": [
+      19,
+      33524
+    ],
+    "scratch/sirui/ml-no-rf-formal-input-v13/canary-9145eca": [
+      7,
+      32908
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_review_20260817T014714Z_b3e7f34f": [
+      20,
+      30682
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/date_medians.parquet": [
+      1,
+      28881
+    ],
+    "outputs/sirui/ml-rf-screening-contract/ml_rf_screening_contract_20260815T133427Z_5c64964f": [
+      13,
+      27683
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FULL_FAILURES_ISOLATED.log": [
+      1,
+      24575
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overhead-6156a7f": [
+      2,
+      19892
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-9473f2a": [
+      3,
+      18981
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-9145eca": [
+      3,
+      18981
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-4696a8a": [
+      3,
+      18981
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-381f314": [
+      3,
+      18981
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-8842c23": [
+      3,
+      18969
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-8dee41f": [
+      3,
+      18969
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-503b45c": [
+      3,
+      18964
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overhead-21dd2e3": [
+      2,
+      18769
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overhead-05db9a1": [
+      2,
+      18765
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overhead-bf53506": [
+      2,
+      18662
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overhead-aa9cc49": [
+      2,
+      18662
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-e2e7dc4": [
+      3,
+      17474
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-577a459": [
+      3,
+      17474
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-4d25b1d571b85b5be40bb832cf38476b72a9a470": [
+      3,
+      17114
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-be08306": [
+      3,
+      16871
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-529092d": [
+      3,
+      16871
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-ca241a4": [
+      3,
+      16869
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-lofo-8dee41f": [
+      3,
+      16732
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-4696a8a": [
+      2,
+      14853
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-9145eca": [
+      2,
+      14853
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-9473f2a": [
+      2,
+      14302
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-381f314": [
+      2,
+      14302
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-8dee41f": [
+      2,
+      14290
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-de326ce": [
+      3,
+      14161
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T043922Z_f94a7077": [
+      5,
+      14036
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T034043Z_a5e0c437": [
+      5,
+      14036
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T034008Z_a5e0c437": [
+      5,
+      14036
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_be083065_3": [
+      5,
+      14014
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_be083065_2": [
+      5,
+      14014
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_canary_be083065": [
+      5,
+      14014
+    ],
+    "outputs/sirui/ml-norf-performance-v2/canary-78f877b3e8": [
+      5,
+      14014
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FROZEN_KERNEL_SCALE_BUNDLE.json": [
+      1,
+      13836
+    ],
+    "outputs/sirui/ml-norf-performance-v2/gpu-threads-060f125": [
+      5,
+      13415
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-539f0f2": [
+      3,
+      13278
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-e545fa4": [
+      3,
+      13268
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-503b45c": [
+      2,
+      13188
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-ac38a3a": [
+      2,
+      13165
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-4d25b1d": [
+      2,
+      13026
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-cc36976": [
+      2,
+      12938
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-e2e7dc4": [
+      2,
+      12932
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-v2": [
+      3,
+      12862
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-v1": [
+      3,
+      12788
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-ca241a4": [
+      2,
+      12386
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-be08306": [
+      2,
+      12386
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-794d8d8": [
+      2,
+      12384
+    ],
+    "outputs/sirui/ml-no-rf-development/mlnorf_development_preflight_20260816T104917Z.acb95ca5": [
+      13,
+      12313
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only/mlnorf_devonly_final_20260819T150636Z_0117ae9a": [
+      9,
+      11973
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/progress.json": [
+      1,
+      11863
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_raw_rf_short_regression_20260814T125019Z_935fe56c": [
+      12,
+      11863
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/SELECTED_RUN_COMPLETE.json": [
+      1,
+      11464
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_mixed_scheduler_canary_20260814T132746Z_935fe56c": [
+      12,
+      10982
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-rank-0d941a9": [
+      7,
+      10287
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FOCUSED_TEST.log": [
+      1,
+      9823
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-e545fa4": [
+      2,
+      9498
+    ],
+    "outputs/sirui/algobench/performance": [
+      2,
+      9477
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend": [
+      2,
+      9417
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-permutation-e183909": [
+      9,
+      9202
+    ],
+    "outputs/sirui/algobench-benchmark/gate-c-shadow": [
+      65,
+      9106
+    ],
+    "outputs/sirui/ml-norf-performance-v2/cleanup-4862ccb": [
+      2,
+      7870
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-units-508a8de": [
+      5,
+      7741
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_boosting_canary_20260814T122311Z_935fe56c": [
+      5,
+      7457
+    ],
+    "outputs/sirui/ml-norf-performance-v2/gpu-threads-820152c": [
+      3,
+      7121
+    ],
+    "outputs/sirui/ml-norf-performance-v2/gpu-threads-4696a8a": [
+      3,
+      7119
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/BUSINESS_VALIDATION.json": [
+      1,
+      7099
+    ],
+    "outputs/sirui/ml-norf-performance-v2/gpu-threads-629c14e": [
+      3,
+      6881
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-lofo-88cd2ba": [
+      4,
+      5767
+    ],
+    "outputs/sirui/algobench/labels_d1_1030": [
+      3,
+      5752
+    ],
+    "outputs/sirui/ml-norf-performance-v2/cpu": [
+      7,
+      5212
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_raw_canary_20260814T082745Z_45d9a965": [
+      12,
+      5181
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-4696a8a": [
+      5,
+      5178
+    ],
+    "outputs/sirui/ml-norf-performance-v2/concurrency-e96602c": [
+      2,
+      5044
+    ],
+    "outputs/sirui/ml-norf-performance-v2/pspline-stream-ce162ee": [
+      3,
+      4504
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-headroom-v1": [
+      2,
+      4401
+    ],
+    "outputs/sirui/ml-family-canaries/mlfam_boosting_checkpoint_diag_20260814T122050Z_935fe56c": [
+      7,
+      4382
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-order-57737a7": [
+      2,
+      4341
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-groups-375b309": [
+      4,
+      4214
+    ],
+    "outputs/sirui/ml-norf-performance-v2/cpu-df07620": [
+      7,
+      4134
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/ONE_DAY_CALIBRATION_BENCHMARK_COMPARISON.json": [
+      1,
+      3971
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-shap-b71c0a7": [
+      4,
+      3823
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/evidence": [
+      2,
+      3654
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lightgbm-failure-replay-f516854": [
+      3,
+      3557
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-order-a4aa449": [
+      2,
+      3513
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-1c0220d": [
+      6,
+      3486
+    ],
+    "outputs/sirui/ml-norf-performance-v2/nonmodel": [
+      5,
+      3420
+    ],
+    "outputs/sirui/open5m-readiness/open5m_20250102_20260630_ced0f4b06c9b46e9c22d191715d9edc21a09b3bf": [
+      2,
+      3401
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T142323Z_c299f4a": [
+      8,
+      3388
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T141708Z_6851815": [
+      8,
+      3224
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T141241Z_9c705a6": [
+      8,
+      3224
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T134529Z_d2386e9": [
+      9,
+      3189
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/TEST_VALIDATION.json": [
+      1,
+      3084
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T135423Z_8421e4b": [
+      8,
+      2996
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T140633Z_9f97ac6": [
+      8,
+      2952
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T140923Z_70038b5": [
+      8,
+      2942
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T142042Z_a8f3066": [
+      8,
+      2916
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-batch1048576-084547c-k40": [
+      4,
+      2833
+    ],
+    "outputs/sirui/ml-norf-performance-v2/cpu-groups-87bda46": [
+      5,
+      2829
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-batch524288-084547c-k40": [
+      4,
+      2829
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T142919Z_017ec11": [
+      8,
+      2810
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-lofo-parallel-aa21d67": [
+      2,
+      2769
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only/mlnorf_devonly_final_20260819T145603Z_79a8457b": [
+      7,
+      2732
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only/mlnorf_devonly_final_20260819T145038Z_8056b592": [
+      7,
+      2732
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only/mlnorf_devonly_final_20260819T150439Z_8f05440d": [
+      7,
+      2708
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only/mlnorf_devonly_final_20260819T150011Z_4ca864b4": [
+      7,
+      2708
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-9473f2a": [
+      3,
+      2694
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-9c2ff69": [
+      3,
+      2683
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_fd_autofix_20260817T062400Z_6376b01": [
+      9,
+      2666
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overlap-401873c": [
+      4,
+      2549
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T134056Z_d47efb4": [
+      8,
+      2533
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T043955Z_f94a7077.stdout.log": [
+      1,
+      2526
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T052500Z_a8627add.log": [
+      1,
+      2526
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T054600Z_5ee7d2c.log": [
+      1,
+      2526
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-a843322": [
+      3,
+      2526
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lightgbm-failure-replay-d848208": [
+      4,
+      2524
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-246c1e5": [
+      3,
+      2451
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lightgbm-failure-replay-54b532a": [
+      3,
+      2448
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overlap-d2d85cf": [
+      4,
+      2436
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-4862ccb": [
+      3,
+      2417
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/mlnorf_dag_closure_review_20260817T014644Z_b3e7f34f": [
+      4,
+      2415
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-e1f318b": [
+      4,
+      2405
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-lofo-be49ffb": [
+      2,
+      2399
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-lofo-629c14e": [
+      2,
+      2398
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-lofo-f0c849c": [
+      2,
+      2384
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-bdb999a": [
+      3,
+      2353
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-lofo-a253685": [
+      2,
+      2345
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-ensemble-parallel-71aa985": [
+      2,
+      2331
+    ],
+    "outputs/sirui/ml-norf-performance-v2/structural-timing-eb12e7c": [
+      2,
+      2288
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-equivalence-ac38a3a": [
+      2,
+      2236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-equivalence-e913728": [
+      2,
+      2235
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-units-ac38a3a": [
+      2,
+      2209
+    ],
+    "outputs/sirui/ml-norf-performance-v2/structural-timing-df07620": [
+      2,
+      2196
+    ],
+    "outputs/sirui/l2-three-second-gate-audit/l2_three_second_gate_audit_20240102_20260630_20260827T074855Z_792b9362": [
+      5,
+      2195
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-repeat-8dee41f": [
+      2,
+      2147
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-group-8dee41f": [
+      2,
+      2129
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-group-8e40b34": [
+      2,
+      2126
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-f125a2f": [
+      2,
+      2039
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-70ff0f8": [
+      2,
+      1915
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-ensemble-60ad479": [
+      2,
+      1910
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-ensemble-8842c23": [
+      2,
+      1909
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-381f314": [
+      2,
+      1892
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-units-455ebc2": [
+      2,
+      1883
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-groups-e1d591d": [
+      2,
+      1839
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-groups-0edf467": [
+      2,
+      1837
+    ],
+    "outputs/sirui/ml-norf-performance-v2/attribution-groups-c22202e": [
+      2,
+      1784
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_lineage_autofix_20260817T064500Z_fd17b0a": [
+      6,
+      1684
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/launcher.sh": [
+      1,
+      1672
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-e2e7dc4-k20": [
+      2,
+      1634
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-tf32-cdc4b71-k40": [
+      2,
+      1633
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-e2e7dc4-k40": [
+      2,
+      1633
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-e2e7dc4-k10": [
+      2,
+      1633
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-e2e7dc4-k5": [
+      2,
+      1632
+    ],
+    "outputs/sirui/ml-norf-performance-v2/postrun-b1d39ad": [
+      2,
+      1631
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-v2-k20": [
+      2,
+      1629
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-57737a7-k40": [
+      2,
+      1629
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-v2-k40": [
+      2,
+      1628
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-v2-k10": [
+      2,
+      1628
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-tensor-reuse-96d9f80-k40": [
+      2,
+      1627
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-v2-k5": [
+      2,
+      1627
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-57737a7-k20": [
+      2,
+      1627
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-57737a7-k5": [
+      2,
+      1626
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-57737a7-k10": [
+      2,
+      1626
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2446993-k10": [
+      2,
+      1616
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-073c5d5-k20": [
+      2,
+      1616
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-073c5d5-k10": [
+      2,
+      1616
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2446993-k40": [
+      2,
+      1615
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2874ece-k20": [
+      2,
+      1614
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2874ece-k40": [
+      2,
+      1613
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2446993-k5": [
+      2,
+      1613
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2446993-k20": [
+      2,
+      1613
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-073c5d5-k5": [
+      2,
+      1613
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-073c5d5-k40": [
+      2,
+      1612
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2874ece-k5": [
+      2,
+      1611
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-2874ece-k10": [
+      2,
+      1610
+    ],
+    "outputs/sirui/ml-norf-performance-v2/control-overhead-ac38a3a": [
+      2,
+      1596
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lgb-predict-threads-3960244": [
+      2,
+      1577
+    ],
+    "outputs/sirui/ml-norf-performance-v2/xgb-inplace-759b332": [
+      2,
+      1546
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-f125a2f-k5": [
+      2,
+      1534
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-f125a2f-k20": [
+      2,
+      1534
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-f125a2f-k10": [
+      2,
+      1534
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-f125a2f-k40": [
+      2,
+      1533
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/OPEN5M_KERNEL_CALIBRATION_RESULT.json": [
+      1,
+      1505
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-k5": [
+      2,
+      1498
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-k40": [
+      2,
+      1498
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-k20": [
+      2,
+      1496
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-complete-task-4d25b1d-k10": [
+      2,
+      1496
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-a901f46": [
+      3,
+      1462
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-e1f318b": [
+      3,
+      1381
+    ],
+    "outputs/sirui/open5m-ml-smoke-runtime/54002d358a702ad69a41ffa0c7d55c1331194966": [
+      15,
+      1370
+    ],
+    "outputs/sirui/ml-norf-performance-v2/ae-shared-heads-1f7b783": [
+      2,
+      1365
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_retry_backoff_autofix_20260817T052000Z_a8627add": [
+      5,
+      1359
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_typed_policy_autofix_20260817T054500Z_5ee7d2c": [
+      5,
+      1353
+    ],
+    "outputs/sirui/ml-norf-performance-v2/dataset-adoption-f0cbf61": [
+      2,
+      1254
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-e545fa4d": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-e545fa4": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-de326ce": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-b779af847": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-bc734c0": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-539f0f2": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-b779af8": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-adaptation-145bae1": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-d9e2ebe8fe4977b8f3ea62669ef316f19ae26654": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-ca241a44695f2be9fc91a6f0030229b6941d48a1": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-c3f5ed2d4e4db705c29af7d7b2a2aad4e64a935c": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-be08306589ca45933dabc19d373db086cdf1e12b": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-924f0264a46709c15d5cd2983ef91f1d90e29df6": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-794d8d82a8930fbc4b703f9f2f5fb2e30812cd6b": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-6644ee3ce79f304a52fb6db03c741af6c08a10e8": [
+      2,
+      1244
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-e2e7dc4": [
+      2,
+      1242
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-78f877b3e8": [
+      2,
+      1242
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-4d25b1d571b85b5be40bb832cf38476b72a9a470-clean": [
+      2,
+      1242
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-07a8de1756": [
+      2,
+      1242
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-07a8de1": [
+      2,
+      1242
+    ],
+    "outputs/sirui/ml-norf-performance-v2/runtime-adaptation-9145eca": [
+      2,
+      1241
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-headroom-884232b": [
+      2,
+      1241
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-headroom-7f446d9": [
+      2,
+      1241
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-cf371d49b6-v2": [
+      2,
+      1241
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-cf371d49b6": [
+      2,
+      1241
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-4d25b1d571b85b5be40bb832cf38476b72a9a470": [
+      2,
+      1241
+    ],
+    "outputs/sirui/ml-norf-performance-v2/runtime-adaptation-4696a8a": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-bf53506-correct": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-bdb999a": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-a901f46": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-a843322": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-9c2ff69": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-9473f2a": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-7eb0bb7": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-70ff0f8": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-381f314": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-6156a7f": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-246c1e5": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-4862ccb": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-21dd2e3": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-1c0220d": [
+      2,
+      1236
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-headroom-da20af3": [
+      2,
+      1234
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-headroom-809e71b": [
+      2,
+      1234
+    ],
+    "outputs/sirui/ml-norf-performance-v2/gpu-lightgbm-fullprecision-9c9b2e2": [
+      2,
+      1174
+    ],
+    "outputs/sirui/ml-norf-performance-v2/gpu-lightgbm-allrows-cc36976": [
+      2,
+      1174
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FINAL_EVIDENCE_MANIFEST.json": [
+      1,
+      1170
+    ],
+    "outputs/sirui/ml-norf-performance-v2/overlap-2d72fa6": [
+      2,
+      1106
+    ],
+    "outputs/sirui/ml-norf-performance-v2/pbo-tail-3a88452": [
+      2,
+      1063
+    ],
+    "outputs/sirui/ml-norf-performance-v2/artifact-verification-ac38a3a": [
+      2,
+      1062
+    ],
+    "outputs/sirui/open5m-ml-smoke-runtime/8f2ee1e5eca9320e50ed8233266c7fb7e53ba835": [
+      2,
+      954
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-809e71b": [
+      3,
+      918
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-7f446d9": [
+      3,
+      918
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_raw_scheduler_autofix_20260817T043607Z_f94a7077": [
+      4,
+      892
+    ],
+    "outputs/sirui/ml-norf-performance-v2/factor-sign-d0cbcd9": [
+      2,
+      812
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_raw_scheduler_verification_20260817T043909Z_f94a7077": [
+      4,
+      806
+    ],
+    "outputs/sirui/ml-norf-performance-v2/resource-cleanup-da20af3": [
+      2,
+      794
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_typed_preflight_autofix_20260817T035551Z_10097803": [
+      4,
+      781
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_source_review_autofix_20260817T040352Z_3309cb6f": [
+      4,
+      781
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_preflight_evidence_autofix_20260817T034640Z_8295f48c": [
+      4,
+      781
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_manifest_auth_autofix_20260817T033741Z_a5e0c437": [
+      4,
+      781
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-7eb0bb7": [
+      2,
+      753
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_controller_canary_20260817T043922Z_f94a7077.stdout.log": [
+      1,
+      669
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-cf371d49b6": [
+      2,
+      619
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-be08306589ca45933dabc19d373db086cdf1e12b": [
+      2,
+      592
+    ],
+    "outputs/sirui/ml-norf-performance-v2/factor-sign-4e3318e": [
+      2,
+      588
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T044022Z_f94a7077.build.stdout.log": [
+      1,
+      584
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T052700Z_a8627add.log": [
+      1,
+      584
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/mlnorf_formal_input_fix_20260817T055000Z_5ee7d2c.log": [
+      1,
+      583
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-78f877b3e8": [
+      2,
+      538
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-78f877b3e8-v2": [
+      2,
+      538
+    ],
+    "outputs/sirui/open5m-cancel-lag-reference/xshg_instruments_20260630.parquet.manifest.json": [
+      1,
+      533
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-e5cdec5": [
+      2,
+      491
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-9b7f5e7": [
+      2,
+      491
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-5918521": [
+      2,
+      491
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-d9e2ebe8fe4977b8f3ea62669ef316f19ae26654": [
+      2,
+      446
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-c3f5ed2d4e4db705c29af7d7b2a2aad4e64a935c": [
+      2,
+      446
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/scheduler_progress.checkpoint.json": [
+      1,
+      442
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-1b194a3": [
+      2,
+      436
+    ],
+    "outputs/sirui/ml-norf-performance-v2/verification-01b377f": [
+      2,
+      436
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/launcher.log": [
+      1,
+      340
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FOCUSED_TEST_LOCALFS.log": [
+      1,
+      261
+    ],
+    "scratch/sirui/ml-no-rf-formal-input-v13/mlnorf_formal_input_9145eca": [
+      2,
+      213
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/guard_manifest.json": [
+      1,
+      177
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/formal.log": [
+      1,
+      148
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/flow_progress.txt": [
+      1,
+      11
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/launcher.pid": [
+      1,
+      7
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T024200Z-0c3ca6e-full-store-legacy.launcher.pid": [
+      1,
+      7
+    ],
+    "outputs/sirui/algobench-zero-pair-final/20260722T034100Z-0c3ca6e-sufficient-stream-event-fused.launcher.pid": [
+      1,
+      7
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/progress.txt": [
+      1,
+      5
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FOCUSED_TEST.exit_code": [
+      1,
+      2
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FOCUSED_TEST_LOCALFS.exit_code": [
+      1,
+      2
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FULL_FAILURES_ISOLATED.exit_code": [
+      1,
+      2
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/FULL_TEST.exit_code": [
+      1,
+      2
+    ],
+    "scratch/sirui/open5m-cancel-lag/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m-cancel-lag/szse_lag_20240102_20260630_20260824T0911Z_1483d236": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m_l3_audit/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m_l3_audit/open5m_l3_real_results_20250102_20260630_20260829T171012CST_6acabc6": [
+      1,
+      0
+    ],
+    "scratch/sirui/l2-three-second-gate-audit/": [
+      1,
+      0
+    ],
+    "scratch/sirui/l2-three-second-gate-audit/l2gate_240102_260630_20260827T074933Z_792b9362": [
+      1,
+      0
+    ],
+    "scratch/sirui/l2-three-second-gate-audit/l2_three_second_gate_audit_20240102_20260630_20260827T074855Z_792b9362": [
+      1,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-formal-input-v13/": [
+      1,
+      0
+    ],
+    "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/": [
+      1,
+      0
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m_l3_audit/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m_count_proxy_bank/": [
+      1,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m_factor_contribution/": [
+      1,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T142919Z_017ec11": [
+      5,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T142323Z_c299f4a": [
+      5,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T142042Z_a8f3066": [
+      4,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T141708Z_6851815": [
+      4,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T141241Z_9c705a6": [
+      4,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T140923Z_70038b5": [
+      4,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T140633Z_9f97ac6": [
+      4,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T135423Z_8421e4b": [
+      4,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T134120Z_d47efb4": [
+      1,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T134056Z_d47efb4": [
+      1,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T134529Z_d2386e9": [
+      4,
+      0
+    ],
+    "outputs/sirui/open5m-readiness/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-ml/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-ml-smoke-runtime/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-frozen/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-calibration/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-cancel-lag-reference/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open3m-interval-extension/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open5m-cancel-lag/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open3m-interday-count-comparison/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open3m-fixed-history/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open3m-directional/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open3m-continuous-feasibility/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open3m-factor-structure/": [
+      1,
+      0
+    ],
+    "outputs/sirui/open3m-all-order-count-comparison/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-rf-screening-contract/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-resource-calibration-v2/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v9/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v8/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle/mlnorf_full_lifecycle_20260819T134120Z_d47efb4": [
+      3,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v7/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v6/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v5/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v4/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v3/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v13/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v12/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v11/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v10/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-development/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-contract/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-all14-posthoc/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix/mlnorf_raw_scheduler_autofix_20260817T043551Z_f94a7077": [
+      2,
+      0
+    ],
+    "outputs/sirui/l2-three-second-gate-audit/": [
+      1,
+      0
+    ],
+    "outputs/sirui/intraday_ml_scheduler_core_canary/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-family-canaries/": [
+      1,
+      0
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/": [
+      1,
+      0
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/scheduler_manifest.failures.jsonl": [
+      1,
+      0
+    ],
+    "outputs/sirui/algobench-zero-pair-final/": [
+      1,
+      0
+    ],
+    "outputs/sirui/algobench/": [
+      1,
+      0
+    ],
+    "outputs/sirui/algobench-benchmark/": [
+      1,
+      0
+    ],
+    "outputs/sirui/algobench-benchmark/gate-b": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4/": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4/validate_20260819T150054Z_9145ecae": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4/study_shared_cache": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4/result_build_20260819T150052Z_9145ecae": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4/global_scheduler": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4/final_evaluation_20260819T150018Z_9145ecae": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150439Z_8f05440d/": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150439Z_8f05440d/validate_20260819T150447Z_9145ecae": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150439Z_8f05440d/study_shared_cache": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150439Z_8f05440d/global_scheduler": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145603Z_79a8457b/": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145603Z_79a8457b/study_shared_cache": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145603Z_79a8457b/global_scheduler": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145603Z_79a8457b/final_evaluation_20260819T145607Z_9145ecae": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150636Z_0117ae9a/": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150636Z_0117ae9a/validate_20260819T150643Z_9145ecae": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150636Z_0117ae9a/study_shared_cache": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150636Z_0117ae9a/global_scheduler": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145038Z_8056b592/": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145038Z_8056b592/study_shared_cache": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145038Z_8056b592/global_scheduler": [
+      86,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145038Z_8056b592/final_prediction_20260819T145042Z_9145ecae": [
+      1,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145038Z_8056b592/final_evaluation_20260819T145211Z_9145ecae": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-norf-performance-v2/": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-norf-performance-v2/lightgbm-failure-replay-d1f2972": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-norf-performance-v2/cpu-groups-392a859": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-norf-performance-v2/backend-577a459": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-e2e7dc4": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-norf-performance-v2/admission-": [
+      1,
+      0
+    ],
+    "outputs/sirui/ml-norf-performance-v2/adaptation-": [
+      1,
+      0
+    ]
+  },
+  "categories": {
+    "scratch/sirui/open5m-cancel-lag|other": [
+      2,
+      0
+    ],
+    "scratch/sirui/open5m_l3_audit|other": [
+      2,
+      0
+    ],
+    "scratch/sirui/l2-three-second-gate-audit|other": [
+      3,
+      0
+    ],
+    "scratch/sirui/ml-no-rf-formal-input-v13|other": [
+      10,
+      33121
+    ],
+    "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db|other": [
+      10,
+      5113600000
+    ],
+    "scratch/sirui/open5m_factor_contribution_smoke|other": [
+      13,
+      1325943
+    ],
+    "outputs/sirui/open5m_l3_audit|other": [
+      18,
+      601407
+    ],
+    "outputs/sirui/open5m_count_proxy_bank|other": [
+      1449,
+      80459698
+    ],
+    "scratch/sirui/ml-no-rf-lifecycle|other": [
+      41,
+      0
+    ],
+    "outputs/sirui/open5m_factor_contribution|other": [
+      21,
+      15128865
+    ],
+    "outputs/sirui/open5m_l3_audit|log": [
+      3,
+      3583
+    ],
+    "outputs/sirui/open5m_count_proxy_bank|tar_gz": [
+      1,
+      8444505154
+    ],
+    "outputs/sirui/open5m_factor_contribution|log": [
+      2,
+      8432
+    ],
+    "outputs/sirui/open5m_count_proxy_bank|log": [
+      3,
+      211222446
+    ],
+    "outputs/sirui/open5m_count_proxy_bank|scheduler": [
+      9,
+      6331860341
+    ],
+    "outputs/sirui/open5m-readiness|other": [
+      3,
+      3401
+    ],
+    "outputs/sirui/open5m-ml|other": [
+      6,
+      1327339
+    ],
+    "outputs/sirui/open5m-ml-smoke-runtime|other": [
+      18,
+      2324
+    ],
+    "outputs/sirui/open5m-frozen|other": [
+      4,
+      1033673
+    ],
+    "outputs/sirui/open5m-calibration|other": [
+      1054,
+      3319397852
+    ],
+    "outputs/sirui/open5m-cancel-lag-reference|other": [
+      3,
+      53342
+    ],
+    "outputs/sirui/open3m-interval-extension|other": [
+      2391,
+      251035672
+    ],
+    "outputs/sirui/open5m-cancel-lag|other": [
+      2475,
+      234534851
+    ],
+    "outputs/sirui/open5m-cancel-lag|log": [
+      4,
+      32036
+    ],
+    "outputs/sirui/open5m-calibration|log": [
+      1,
+      1867166
+    ],
+    "outputs/sirui/open3m-interval-extension|tar_gz": [
+      1,
+      36498310
+    ],
+    "outputs/sirui/open3m-interval-extension|shards_parquet": [
+      144,
+      29952
+    ],
+    "outputs/sirui/open3m-interval-extension|day_telemetry_json": [
+      72,
+      14256
+    ],
+    "outputs/sirui/open3m-interval-extension|log": [
+      12,
+      79414
+    ],
+    "outputs/sirui/open5m-calibration|shards_parquet": [
+      5,
+      4600397
+    ],
+    "outputs/sirui/open5m-calibration|day_telemetry_json": [
+      5,
+      87802507
+    ],
+    "outputs/sirui/open5m-calibration|scheduler": [
+      5,
+      34023531
+    ],
+    "outputs/sirui/open3m-interday-count-comparison|other": [
+      842,
+      138693991
+    ],
+    "outputs/sirui/open3m-interday-count-comparison|log": [
+      1,
+      1821
+    ],
+    "outputs/sirui/open3m-interday-count-comparison|shards_parquet": [
+      426,
+      81192015
+    ],
+    "outputs/sirui/open3m-fixed-history|other": [
+      10021,
+      740127359
+    ],
+    "outputs/sirui/open3m-fixed-history|tar_gz": [
+      3,
+      132506542
+    ],
+    "outputs/sirui/open3m-fixed-history|scheduler": [
+      25,
+      5633259542
+    ],
+    "outputs/sirui/open3m-fixed-history|shards_parquet": [
+      1956,
+      7322783644
+    ],
+    "outputs/sirui/open3m-fixed-history|log": [
+      58,
+      182009768
+    ],
+    "outputs/sirui/open3m-directional|other": [
+      400,
+      819488018
+    ],
+    "outputs/sirui/open3m-continuous-feasibility|other": [
+      3165,
+      5793999960
+    ],
+    "outputs/sirui/open3m-factor-structure|other": [
+      46,
+      9261433
+    ],
+    "outputs/sirui/open3m-factor-structure|log": [
+      2,
+      87011
+    ],
+    "outputs/sirui/open3m-directional|log": [
+      5,
+      82634153
+    ],
+    "outputs/sirui/open3m-directional|scheduler": [
+      7,
+      705033370
+    ],
+    "outputs/sirui/open3m-directional|shards_parquet": [
+      110,
+      3317186518
+    ],
+    "outputs/sirui/open3m-directional|day_telemetry_json": [
+      110,
+      4459997757
+    ],
+    "outputs/sirui/open3m-continuous-feasibility|log": [
+      45,
+      548379247
+    ],
+    "outputs/sirui/open3m-continuous-feasibility|shards_parquet": [
+      125,
+      1469073801
+    ],
+    "outputs/sirui/open3m-continuous-feasibility|day_telemetry_json": [
+      65,
+      2522955135
+    ],
+    "outputs/sirui/open3m-continuous-feasibility|scheduler": [
+      14,
+      1147418063
+    ],
+    "outputs/sirui/open3m-all-order-count-comparison|other": [
+      49,
+      1571785534
+    ],
+    "outputs/sirui/open3m-all-order-count-comparison|log": [
+      1,
+      222236
+    ],
+    "outputs/sirui/ml-rf-screening-contract|other": [
+      34,
+      193808
+    ],
+    "outputs/sirui/ml-resource-calibration-v2|other": [
+      1064,
+      18192062
+    ],
+    "outputs/sirui/ml-rf-screening-contract|log": [
+      6,
+      147642
+    ],
+    "outputs/sirui/ml-resource-calibration-v2|log": [
+      105,
+      633860
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v9|other": [
+      20,
+      36689
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle|other": [
+      65,
+      21892
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v8|other": [
+      20,
+      36689
+    ],
+    "outputs/sirui/ml-no-rf-lifecycle|log": [
+      20,
+      8282
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v7|other": [
+      20,
+      36648
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v6|other": [
+      20,
+      36652
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v5|other": [
+      19,
+      35186
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v4|other": [
+      19,
+      35186
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v3|other": [
+      19,
+      35186
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v13|other": [
+      37,
+      94671
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v2|other": [
+      155,
+      269942
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v12|other": [
+      40,
+      76313
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v11|other": [
+      21,
+      39538
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v12|log": [
+      1,
+      562
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-v10|other": [
+      20,
+      36710
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only|other": [
+      28,
+      12303
+    ],
+    "outputs/sirui/ml-no-rf-final-development-only|log": [
+      10,
+      10550
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix|other": [
+      277,
+      538860
+    ],
+    "outputs/sirui/ml-no-rf-formal-input-fix|log": [
+      11,
+      8588
+    ],
+    "outputs/sirui/ml-no-rf-development|other": [
+      2797,
+      1865334336
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure|other": [
+      155,
+      396322
+    ],
+    "outputs/sirui/ml-no-rf-dag-closure|log": [
+      8,
+      8823
+    ],
+    "outputs/sirui/ml-no-rf-development|log": [
+      175,
+      1042286
+    ],
+    "outputs/sirui/ml-no-rf-development|tar_gz": [
+      1,
+      398280
+    ],
+    "outputs/sirui/ml-no-rf-contract|other": [
+      99,
+      1570216
+    ],
+    "outputs/sirui/ml-no-rf-all14-posthoc|other": [
+      50,
+      234153956
+    ],
+    "outputs/sirui/ml-no-rf-all14-posthoc|log": [
+      2,
+      446
+    ],
+    "outputs/sirui/ml-no-rf-controller-v2|other": [
+      137,
+      467336
+    ],
+    "outputs/sirui/ml-no-rf-contract|log": [
+      8,
+      367720
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix|other": [
+      235,
+      641324
+    ],
+    "outputs/sirui/ml-no-rf-controller-autofix|log": [
+      22,
+      21853
+    ],
+    "outputs/sirui/l2-three-second-gate-audit|other": [
+      1832,
+      260110620
+    ],
+    "outputs/sirui/intraday_ml_scheduler_core_canary|other": [
+      175,
+      139522
+    ],
+    "outputs/sirui/l2-three-second-gate-audit|log": [
+      3,
+      1306
+    ],
+    "outputs/sirui/ml-family-canaries|other": [
+      249,
+      1982840
+    ],
+    "outputs/sirui/ml-family-canaries|log": [
+      26,
+      592833
+    ],
+    "outputs/sirui/intraday_ml_scheduler_core_canary|log": [
+      4,
+      2830
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db|other": [
+      1833,
+      3648327471
+    ],
+    "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db|log": [
+      6,
+      80554
+    ],
+    "outputs/sirui/algobench-zero-pair-final|other": [
+      9,
+      323
+    ],
+    "outputs/sirui/algobench-zero-pair-final|log": [
+      3,
+      850900
+    ],
+    "outputs/sirui/algobench-zero-pair-final|tar_gz": [
+      3,
+      4431647
+    ],
+    "outputs/sirui/algobench|other": [
+      5669,
+      667883780
+    ],
+    "outputs/sirui/algobench|log": [
+      23,
+      54030
+    ],
+    "outputs/sirui/algobench|scheduler": [
+      2,
+      58036
+    ],
+    "outputs/sirui/algobench|shards_parquet": [
+      5,
+      5241070
+    ],
+    "outputs/sirui/algobench|day_telemetry_json": [
+      5,
+      178713
+    ],
+    "outputs/sirui/algobench-benchmark|other": [
+      206,
+      23505699
+    ],
+    "outputs/sirui/algobench-benchmark|log": [
+      10,
+      1758025
+    ],
+    "outputs/sirui/algobench-benchmark|tar_gz": [
+      7,
+      2768319
+    ],
+    "outputs/sirui/algobench-benchmark|shards_parquet": [
+      2,
+      2096287
+    ],
+    "outputs/sirui/algobench-benchmark|day_telemetry_json": [
+      2,
+      134424
+    ],
+    "outputs/sirui/algobench-benchmark|scheduler": [
+      8,
+      20410
+    ],
+    "outputs/sirui/open3m-fixed-history|day_telemetry_json": [
+      978,
+      12248527100
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150011Z_4ca864b4|other": [
+      6,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150439Z_8f05440d|other": [
+      4,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145603Z_79a8457b|other": [
+      4,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T150636Z_0117ae9a|other": [
+      4,
+      0
+    ],
+    "scratch/sirui/mlnorf_devonly_final_20260819T145038Z_8056b592|other": [
+      90,
+      0
+    ],
+    "outputs/sirui/ml-norf-performance-v2|other": [
+      6648,
+      3876013265
+    ],
+    "outputs/sirui/ml-norf-performance-v2|log": [
+      43,
+      463481
+    ],
+    "outputs/sirui/ml-norf-performance-v2|performance_cache": [
+      26,
+      1817892956
+    ],
+    "outputs/sirui/open5m_count_proxy_bank|shards_parquet": [
+      708,
+      5253914505
+    ],
+    "outputs/sirui/open5m_count_proxy_bank|day_telemetry_json": [
+      354,
+      20033263844
+    ],
+    "outputs/sirui/open5m_count_proxy_bank|factor_blocks": [
+      4603,
+      4864521699
+    ]
+  },
+  "largest": [
+    {
+      "record": "object",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/open5m_count_proxy_bank_evidence.tar.gz",
+      "size": 8444505154,
+      "etag": "\"1410785108db5fedf4bf2c395ed5cafb-303\"",
+      "modified": "2026-08-09T16:00:18.622000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-01-02_2026-03-20.progress.jsonl",
+      "size": 4365030140,
+      "etag": "\"33ebed344c7120f47c28ff3135d2a6f5-9\"",
+      "modified": "2026-08-09T08:49:03.249000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260803T093900Z_a429f9f9_405cfc8c/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-01-02_2025-12-31.progress.jsonl",
+      "size": 3614845845,
+      "etag": "\"d7d313b81625839cc092fe573e6b22ab-7\"",
+      "modified": "2026-08-04T02:04:56.423000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/scheduler_progress.jsonl",
+      "size": 1469540641,
+      "etag": "\"d2ee4148030b1d39b04ba0e4cc921e41-3\"",
+      "modified": "2026-08-28T13:57:41.570000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319/candidate_archives/date=2026-06-30-310f4e3a780ae711.tar",
+      "size": 1421619200,
+      "etag": "\"f98720792107036fea82c4ae50adae41-135\"",
+      "modified": "2026-08-28T13:57:04.588000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319/candidate_archives/date=2026-03-31-bd99900e7664bc55.tar",
+      "size": 1220505600,
+      "etag": "\"a4cf662a70cecdb5a2675c19d7182461-116\"",
+      "modified": "2026-08-28T13:05:05.983000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/scheduler_manifest.jsonl",
+      "size": 971449246,
+      "etag": "\"fe86a9d409d78d0640717b08a4ebd411-92\"",
+      "modified": "2026-08-28T13:58:05.539000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-30_2026-06-30.progress.jsonl",
+      "size": 930187997,
+      "etag": "\"95db546b616f2b1d17c2f8b99866b429-2\"",
+      "modified": "2026-08-09T15:46:04.971000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-01-02_2026-03-20.jsonl",
+      "size": 854031098,
+      "etag": "\"dc49fee1ec06e80589423658f21768a3-81\"",
+      "modified": "2026-08-09T08:49:31.834000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319/candidate_archives/date=2025-12-31-dd5e53e51a3d29df.tar",
+      "size": 840140800,
+      "etag": "\"ced8d0ce5dad8c27ca7bff72f5bdaad6-80\"",
+      "modified": "2026-08-28T12:15:35.630000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/fits/5861f6c8ea7d79333a8780ce2aa8b5c1c5143a87b9d22130785ec854e0748eec.x.npy",
+      "size": 812973864,
+      "etag": "\"489657433051ffc2ffe0479dbeeb8002-2\"",
+      "modified": "2026-08-18T10:05:13.765000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/fits/f28e3aa001795c1941e88e81fb4a7609592654ef8da82bc892e6541009de8135.x.npy",
+      "size": 789627200,
+      "etag": "\"73077dfadaf814962860c40b9b997b9b-2\"",
+      "modified": "2026-08-17T11:13:45.875000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260802T171303Z_a429f9f9_aec963cc/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-01-05_2026-03-19.progress.jsonl",
+      "size": 749106762,
+      "etag": "\"404af2c18ce148500d32702febfc9030-2\"",
+      "modified": "2026-08-02T22:37:21.334000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260803T093900Z_a429f9f9_405cfc8c/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2025-01-02_2025-12-31.jsonl",
+      "size": 680950720,
+      "etag": "\"cc9f40626f03f36f7b9a4b0adacb96a0-64\"",
+      "modified": "2026-08-04T02:05:18.480000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319/candidate_archives/date=2025-09-30-2167209e0e857c7d.tar",
+      "size": 656527360,
+      "etag": "\"8a81ea5bbc61212fec709df7b04ed0de-62\"",
+      "modified": "2026-08-28T11:32:08.351000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-04-01_2026-06-30.progress.jsonl",
+      "size": 638797454,
+      "etag": "\"32cd19d7d56c8d72d3321ef7a22937c0-2\"",
+      "modified": "2026-07-30T00:19:26.562000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-directional/open3m_directional_20260105_20260731_20260805T164201Z_6a9a06c/formal/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-01-05_2026-03-19.progress.jsonl",
+      "size": 636395625,
+      "etag": "\"3ed279c435ac78e5213e9ff26d176f0b-2\"",
+      "modified": "2026-08-05T21:29:06.165000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319/candidate_archives/date=2025-06-30-ff8f503f06a762e8.tar",
+      "size": 359198720,
+      "etag": "\"1cb562bb7f13ee7483803fccb6321142-34\"",
+      "modified": "2026-08-28T10:47:56.766000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319/candidate_archives/date=2024-12-31-a4cc66eb53927620.tar",
+      "size": 344064000,
+      "etag": "\"a6ad78bea728e0640b2e6355c775d864-32\"",
+      "modified": "2026-08-28T09:13:48.280000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-06-03_2026-06-30.progress.jsonl",
+      "size": 297792511,
+      "etag": "\"aafcaf67e6d19661b1f194b12b1c2eba-1\"",
+      "modified": "2026-07-30T08:44:04.562000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/INTRADAY_FEASIBILITY_RESULT.json",
+      "size": 284106156,
+      "etag": "\"43c11f31c50ba673a901af26b95d6253-1\"",
+      "modified": "2026-07-30T00:20:19.714000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T141659Z_a429f9f9_bed5da05/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+      "size": 284106156,
+      "etag": "\"188ae0b93a81dc2538702e3033d12fb8-27\"",
+      "modified": "2026-07-30T14:19:52.351000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T122926Z_a429f9f9_bfa916fd/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+      "size": 284106156,
+      "etag": "\"188ae0b93a81dc2538702e3033d12fb8-27\"",
+      "modified": "2026-07-30T12:31:33.755000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T115700Z_a429f9f9_42047dbf/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+      "size": 284106156,
+      "etag": "\"188ae0b93a81dc2538702e3033d12fb8-27\"",
+      "modified": "2026-07-30T12:01:06.578000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T121959Z_a429f9f9_e4555ee6/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+      "size": 284106156,
+      "etag": "\"188ae0b93a81dc2538702e3033d12fb8-27\"",
+      "modified": "2026-07-30T12:22:08.035000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T114425Z_a429f9f9_56095840/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+      "size": 284106156,
+      "etag": "\"188ae0b93a81dc2538702e3033d12fb8-27\"",
+      "modified": "2026-07-30T11:48:34.663000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T111031Z_a429f9f9_1737ddeb/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+      "size": 284106156,
+      "etag": "\"188ae0b93a81dc2538702e3033d12fb8-27\"",
+      "modified": "2026-07-30T11:13:33.222000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T101215Z_a429f9f9_9d29f9b2/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+      "size": 284106156,
+      "etag": "\"188ae0b93a81dc2538702e3033d12fb8-27\"",
+      "modified": "2026-07-30T10:22:04.604000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T113433Z_a429f9f9_9f672282/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+      "size": 284106156,
+      "etag": "\"188ae0b93a81dc2538702e3033d12fb8-27\"",
+      "modified": "2026-07-30T11:38:48.904000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T064401Z_a429f9f9_339fc893/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+      "size": 284106156,
+      "etag": "\"188ae0b93a81dc2538702e3033d12fb8-27\"",
+      "modified": "2026-07-30T06:49:02.666000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T093338Z_a429f9f9_979d16ce/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+      "size": 284106156,
+      "etag": "\"188ae0b93a81dc2538702e3033d12fb8-27\"",
+      "modified": "2026-07-30T09:40:47.684000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "scratch/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/calibration_4c95ae1e05db_988702569319/candidate_archives/date=2025-03-31-24056a44cab193a5.tar",
+      "size": 271544320,
+      "etag": "\"e61acad46deeb981413abe5f40bd4594-25\"",
+      "modified": "2026-08-28T10:06:29.432000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/ml-no-rf-all14-posthoc/mlnorf_all14_posthoc_20260819T162446Z_c7358ee8/output/prediction_build/predictions/SIGNED_SINGLE_FACTOR_SCORES.parquet",
+      "size": 194226775,
+      "etag": "\"748eaf61ace077adaee77733605ca7cc-1\"",
+      "modified": "2026-08-19T16:39:17.838000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/final_prediction_20260819T145042Z_9145ecae/output/predictions/SIGNED_SINGLE_FACTOR_SCORES.parquet",
+      "size": 194226755,
+      "etag": "\"d0185e4d9172a69cc298c38046b56d7a-1\"",
+      "modified": "2026-08-19T14:52:04.345000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260802T171303Z_a429f9f9_aec963cc/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-30_2026-07-16.progress.jsonl",
+      "size": 188446375,
+      "etag": "\"3380e9b6221ebbb42da9d1b963a7030c-1\"",
+      "modified": "2026-08-03T00:19:32.468000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/output/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-03-30_2026-06-30.jsonl",
+      "size": 182609878,
+      "etag": "\"26d7941310472d3866cdd1bd94fe640c-17\"",
+      "modified": "2026-08-09T15:46:10.428000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/run/logs/formal_panel.log",
+      "size": 173848879,
+      "etag": "\"8e4cbb1cadc60349d02961317415feef-16\"",
+      "modified": "2026-08-09T08:51:07.784000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260803T032516Z_a429f9f9_38d65485/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-07-17_2026-07-31.progress.jsonl",
+      "size": 172488206,
+      "etag": "\"8575fe5243412fd486788ef42d48f93d-1\"",
+      "modified": "2026-08-03T05:15:35.354000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/nonlinear_20260819T041221Z_9145ecae/output/NONLINEAR_OUTER_REFIT_MODELS.joblib",
+      "size": 166327379,
+      "etag": "\"f59e2cbef5b4ec5540275e2f8330316e-1\"",
+      "modified": "2026-08-19T05:37:14.504000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T004038Z_4696a8a6/runs/nonlinear_20260819T004142Z_4696a8a6/output/NONLINEAR_OUTER_REFIT_MODELS.joblib",
+      "size": 166327379,
+      "etag": "\"be6353d0e49177423bbd858ef01b422e-1\"",
+      "modified": "2026-08-19T02:07:47.261000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-directional/open3m_directional_20260105_20260731_20260805T164201Z_6a9a06c/comparison/derived_panel/month=2026-06.parquet",
+      "size": 152660780,
+      "etag": "\"5ff319e2901b96025cd564bfeb34ec37-1\"",
+      "modified": "2026-08-06T03:20:53.317000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-directional/open3m_directional_20260105_20260731_20260805T164201Z_6a9a06c/comparison/derived_panel/month=2026-04.parquet",
+      "size": 151705987,
+      "etag": "\"a120ea3117ea95f1a53c61c32e1c7d16-1\"",
+      "modified": "2026-08-06T03:20:47.534000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-directional/open3m_directional_20260105_20260731_20260805T164201Z_6a9a06c/comparison/derived_panel/month=2026-01.parquet",
+      "size": 143078512,
+      "etag": "\"06559c7e25e4fc0386116b6829a38883-1\"",
+      "modified": "2026-08-06T03:20:45.462000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20260105_latest_20260802T171303Z_a429f9f9_aec963cc/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-01-05_2026-03-19.jsonl",
+      "size": 141083570,
+      "etag": "\"a57760e735bdbc9b25d0b9f5f92bfe0a-13\"",
+      "modified": "2026-08-02T22:37:26.057000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260803T093900Z_a429f9f9_405cfc8c/continuations/open3m_fixed_history_20250102_20260731_20260803T093900Z_a429f9f9_405cfc8c/logs/panel_labels.log",
+      "size": 138572029,
+      "etag": "\"58a5c7ac1c4e8e3e38ebfbffd33db1ca-13\"",
+      "modified": "2026-08-04T02:05:39.593000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-directional/open3m_directional_20260105_20260731_20260805T164201Z_6a9a06c/comparison/derived_panel/month=2026-05.parquet",
+      "size": 129783941,
+      "etag": "\"7e6415c51b02b3593ac93ceeb07e107e-1\"",
+      "modified": "2026-08-06T03:20:52.241000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-04-01_2026-06-30.jsonl",
+      "size": 120776700,
+      "etag": "\"9023535c69d1fc833678f8e4a6f89b91-11\"",
+      "modified": "2026-07-30T00:19:30.240000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open5m-calibration/open5m_calibration_20260323_20260327_20260806T190000Z_493ee169/algobench/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-03-26/generations/82b5f946ed91/gate_calibration_candidates/bucket=027.parquet",
+      "size": 119638730,
+      "etag": "\"dd1cee6c11832da42c5c6a5878674aae-11\"",
+      "modified": "2026-08-06T08:40:56.364000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/ml-norf-performance-v2/lightgbm-build/LightGBM-clean/external_libs/eigen/.git/objects/pack/pack-8b7b3610c62464f6e3138e5ba882a3a7ef4a182b.pack",
+      "size": 112694404,
+      "etag": "\"8fe74134e74e26a98383d406bf2e61d6-1\"",
+      "modified": "2026-08-17T15:05:34.748000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-continuous-feasibility/open3m_five_day_kernel_calibration_20260729T192958Z_41036155/algobench/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0933/date=2026-03-26/generations/e7a0cc1d9300/gate_calibration_candidates/bucket=027.parquet",
+      "size": 109025249,
+      "etag": "\"29961c149e88feac06c425d17da06914-10\"",
+      "modified": "2026-07-29T19:43:59.877000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/ml-norf-performance-v2/real_dataset/.performance_cache/booster_matrices/ea40e37c6051db5b7292956fed2e1e9df1a699bc428c9a260e886682333f31c2.bin",
+      "size": 108305792,
+      "etag": "\"f8ebba791f7ac5f57f833cfbb078c4cc-1\"",
+      "modified": "2026-08-18T11:12:23.278000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-directional/open3m_directional_20260105_20260731_20260805T164201Z_6a9a06c/comparison/derived_panel/month=2026-03.parquet",
+      "size": 108278210,
+      "etag": "\"300a20b643c0d42d08c681a7b873278a-1\"",
+      "modified": "2026-08-06T03:20:43.761000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/ml-norf-performance-v2/lgb-binary-b9c212c-r1/cache/96c188d4286e2f44dc3438fa5c4683ccf55af1fb360086d24b7c4c4fa25986d0.bin",
+      "size": 105202984,
+      "etag": "\"f30cea3210707d1153a864a5d45f2363-1\"",
+      "modified": "2026-08-18T09:50:27.427000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-directional/open3m_directional_20260105_20260731_20260805T164201Z_6a9a06c/comparison/derived_panel/month=2026-02.parquet",
+      "size": 100688112,
+      "etag": "\"1bbf49f6539e43c861fb26720f5b1628-1\"",
+      "modified": "2026-08-06T03:20:41.611000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2025-07.parquet",
+      "size": 97954690,
+      "etag": "\"d49040cc35b8298c693af832f6067a33-1\"",
+      "modified": "2026-08-05T13:25:37.457000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2026-07.parquet",
+      "size": 95968738,
+      "etag": "\"2f4a4bcca521a5089461f7e2b4907c74-1\"",
+      "modified": "2026-08-05T13:25:57.322000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2026-06.parquet",
+      "size": 91707535,
+      "etag": "\"02b814ebadd8238c46f38bd5ea2c9112-1\"",
+      "modified": "2026-08-05T13:25:58.733000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2026-04.parquet",
+      "size": 91278541,
+      "etag": "\"6702f8d9e8f32cba18e6e8c299d30dc0-1\"",
+      "modified": "2026-08-05T13:25:51.947000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2025-08.parquet",
+      "size": 90616333,
+      "etag": "\"e2fa169e4713b343f65f4c5614a2e3ec-1\"",
+      "modified": "2026-08-05T13:25:38.698000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2025-09.parquet",
+      "size": 90036092,
+      "etag": "\"79f180cbe694d39e1fab738eaa352bd4-1\"",
+      "modified": "2026-08-05T13:25:43.546000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2025-12.parquet",
+      "size": 89275907,
+      "etag": "\"7546dede169bb66ab456887eb6941a3e-1\"",
+      "modified": "2026-08-05T13:25:45.879000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2025-03.parquet",
+      "size": 88739781,
+      "etag": "\"a600a606a69c13f1073b962402b4aa54-1\"",
+      "modified": "2026-08-05T13:25:31.651000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2026-01.parquet",
+      "size": 86413933,
+      "etag": "\"0ab87f062b95b9a057e7d71f1703fa91-1\"",
+      "modified": "2026-08-05T13:25:50.852000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2025-11.parquet",
+      "size": 86174998,
+      "etag": "\"740d6372ddaadd22977b98689ab0a18e-1\"",
+      "modified": "2026-08-05T13:25:44.899000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2025-04.parquet",
+      "size": 85486668,
+      "etag": "\"227a18747edaf6b38fe877210ff4ee8f-1\"",
+      "modified": "2026-08-05T13:25:28.098000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2025-05.parquet",
+      "size": 80942441,
+      "etag": "\"09b113d127ad2696cc2576afcd889505-1\"",
+      "modified": "2026-08-05T13:25:36.595000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2026-05.parquet",
+      "size": 78590840,
+      "etag": "\"2a3d0cf375901fe4ff7b4b75748ff0a1-1\"",
+      "modified": "2026-08-05T13:25:56.070000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2025-02.parquet",
+      "size": 76025000,
+      "etag": "\"805b802e76c644c4b4d445140e1204af-1\"",
+      "modified": "2026-08-05T13:25:29.306000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2025-01.parquet",
+      "size": 75963045,
+      "etag": "\"68af934b64be1bf2889a6c2082ca6476-1\"",
+      "modified": "2026-08-05T13:25:30.363000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T224857Z_7eb0bb7b/evidence/FAILED_LIGHTGBM_CUDA_20260818T225640Z/nonlinear_completed_shards/4c45dfa5bf661c4ce234a455de7cfa822cb765a85fcdf4c01b510010cb649b6e/SCORES.npz",
+      "size": 72740950,
+      "etag": "\"ac6f0fb2578275dc1d1a92d07f86f8a3-6\"",
+      "modified": "2026-08-18T23:00:50.387000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/attribution_20260819T095032Z_9145ecae/output/attribution_work/shared_validation/e8dbe6f15234b19f295feacdd890c3a372d2d6325cff27d595432065df0d86d8/features.parquet",
+      "size": 72043047,
+      "etag": "\"8c8d838e543a2afab7fff3996c2aee7c-1\"",
+      "modified": "2026-08-19T09:50:50.739000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/attribution_20260819T095032Z_9145ecae/output/attribution_work/shared_validation/090f9af6e59a7ddb5fc8e235d1727b9d4a0a32cbd556913e05df4de4e5ac8738/features.parquet",
+      "size": 71935602,
+      "etag": "\"2243e48a157c8695455db0902ea9218e-1\"",
+      "modified": "2026-08-19T09:50:42.256000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/attribution_20260819T095032Z_9145ecae/output/attribution_work/shared_validation/b188cb491343a090b3eb042de7383586ce2719a048668cca5ff5596d8aba00bc/features.parquet",
+      "size": 71921764,
+      "etag": "\"71f12f7d28e57b2ced9a8cb72b1d5f5d-1\"",
+      "modified": "2026-08-19T09:50:47.819000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/attribution_20260819T095032Z_9145ecae/output/attribution_work/shared_validation/742c4820dc092ede532325b7d75d6c045838a4ec931764b291256d9f348fe937/features.parquet",
+      "size": 71849518,
+      "etag": "\"7edb4879a682bcc80af97603461a9bad-1\"",
+      "modified": "2026-08-19T09:50:39.878000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/attribution_20260819T095032Z_9145ecae/output/attribution_work/shared_validation/483c36fca84c2a6ead692f7a2ac715d0cdb50774d1a1c6fb100ccddbaf4ba8ed/features.parquet",
+      "size": 71655712,
+      "etag": "\"0ccd38d37b056717d601747b0987a7f3-1\"",
+      "modified": "2026-08-19T09:50:45.136000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2025-10.parquet",
+      "size": 69146917,
+      "etag": "\"f3181714260561a9c22de4190d40569a-1\"",
+      "modified": "2026-08-05T13:25:42.173000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-directional/open3m_directional_20260105_20260731_20260805T164201Z_6a9a06c/formal/algobench/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2026-01-05_2026-03-19.jsonl",
+      "size": 68636504,
+      "etag": "\"81973d3256a8263691b157504583e17e-6\"",
+      "modified": "2026-08-05T21:29:08.912000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2026-03.parquet",
+      "size": 65614664,
+      "etag": "\"994ebfd2022838625ca7810edd3c21ba-1\"",
+      "modified": "2026-08-05T13:25:49.536000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2025-06.parquet",
+      "size": 64291806,
+      "etag": "\"50f7bfa1e7b9458d670a7eeb79a1f9e9-1\"",
+      "modified": "2026-08-05T13:25:35.318000+00:00"
+    },
+    {
+      "record": "object",
+      "key": "outputs/sirui/open3m-all-order-count-comparison/open3m_all_order_count_3targets_20250102_20260731_20260805T132329Z_a429f9f9/derived_panel/month=2026-02.parquet",
+      "size": 60949705,
+      "etag": "\"12f73736f9965d1525806813b74524e5-1\"",
+      "modified": "2026-08-05T13:25:48.493000+00:00"
+    }
+  ],
+  "duplicate_etag_candidates": [
+    {
+      "size": 284106156,
+      "etag": "\"188ae0b93a81dc2538702e3033d12fb8-27\"",
+      "keys": [
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T141659Z_a429f9f9_bed5da05/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T122926Z_a429f9f9_bfa916fd/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T115700Z_a429f9f9_42047dbf/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T121959Z_a429f9f9_e4555ee6/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T114425Z_a429f9f9_56095840/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T111031Z_a429f9f9_1737ddeb/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T101215Z_a429f9f9_9d29f9b2/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T113433Z_a429f9f9_9f672282/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T064401Z_a429f9f9_339fc893/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T093338Z_a429f9f9_979d16ce/evidence/original_failure/result--INTRADAY_FEASIBILITY_RESULT.json"
+      ],
+      "excess_bytes": 2556955404
+    },
+    {
+      "size": 24927857,
+      "etag": "\"60179c97b5622a702d9bf179960d652e-2\"",
+      "keys": [
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/logs/formal.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T141659Z_a429f9f9_bed5da05/evidence/original_failure/formal_log--formal.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T122926Z_a429f9f9_bfa916fd/evidence/original_failure/formal_log--formal.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T115700Z_a429f9f9_42047dbf/evidence/original_failure/formal_log--formal.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T121959Z_a429f9f9_e4555ee6/evidence/original_failure/formal_log--formal.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T114425Z_a429f9f9_56095840/evidence/original_failure/formal_log--formal.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T111031Z_a429f9f9_1737ddeb/evidence/original_failure/formal_log--formal.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T101215Z_a429f9f9_9d29f9b2/evidence/original_failure/formal_log--formal.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T113433Z_a429f9f9_9f672282/evidence/original_failure/formal_log--formal.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T064401Z_a429f9f9_339fc893/evidence/original_failure/formal_log--formal.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T093338Z_a429f9f9_979d16ce/evidence/original_failure/formal_log--formal.log"
+      ],
+      "excess_bytes": 249278570
+    },
+    {
+      "size": 24928356,
+      "etag": "\"f49c0853ab76d4a6e1125c725410fef3-2\"",
+      "keys": [
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T141659Z_a429f9f9_bed5da05/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T122926Z_a429f9f9_bfa916fd/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T115700Z_a429f9f9_42047dbf/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T121959Z_a429f9f9_e4555ee6/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T114425Z_a429f9f9_56095840/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T111031Z_a429f9f9_1737ddeb/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T101215Z_a429f9f9_9d29f9b2/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T113433Z_a429f9f9_9f672282/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T064401Z_a429f9f9_339fc893/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T093338Z_a429f9f9_979d16ce/evidence/original_failure/launcher_log--open3m_evaluation_full_20260729T205508Z_a429f9f9.launcher.log"
+      ],
+      "excess_bytes": 224355204
+    },
+    {
+      "size": 42007560,
+      "etag": "\"40938d57ecc9a4a3ff232d667378b655-1\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K10_SEED20260817.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K10_SEED20260817.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K10_SEED20260817.npz"
+      ],
+      "excess_bytes": 84015120
+    },
+    {
+      "size": 41954857,
+      "etag": "\"3eefa24bf52075e388367f4d4ad431dc-1\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K10_SEED20260831.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K10_SEED20260831.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K10_SEED20260831.npz"
+      ],
+      "excess_bytes": 83909714
+    },
+    {
+      "size": 41861408,
+      "etag": "\"0b6e910350ac74d9e9da52c390f0a235-1\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K10_SEED20260804.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K10_SEED20260804.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K10_SEED20260804.npz"
+      ],
+      "excess_bytes": 83722816
+    },
+    {
+      "size": 34621346,
+      "etag": "\"8891d6cb48382b299b2591e5e7117298-1\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K8_SEED20260804.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K8_SEED20260804.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K8_SEED20260804.npz"
+      ],
+      "excess_bytes": 69242692
+    },
+    {
+      "size": 34561323,
+      "etag": "\"ff5731cbe7f26e892795533ba582fd57-1\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K8_SEED20260817.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K8_SEED20260817.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K8_SEED20260817.npz"
+      ],
+      "excess_bytes": 69122646
+    },
+    {
+      "size": 34117737,
+      "etag": "\"4a80caf031917f668fd219363994dedf-1\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K8_SEED20260831.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K8_SEED20260831.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K8_SEED20260831.npz"
+      ],
+      "excess_bytes": 68235474
+    },
+    {
+      "size": 24138294,
+      "etag": "\"c07ff4cd3b0851d7706916dd08334844\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K5_SEED20260831.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K5_SEED20260831.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K5_SEED20260831.npz"
+      ],
+      "excess_bytes": 48276588
+    },
+    {
+      "size": 24133014,
+      "etag": "\"1b0bedc4065bca7c21d08a2267a854c8\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K5_SEED20260817.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K5_SEED20260817.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K5_SEED20260817.npz"
+      ],
+      "excess_bytes": 48266028
+    },
+    {
+      "size": 23891251,
+      "etag": "\"8033dafb4a6fdfee431bc265d10f2da1\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K5_SEED20260804.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K5_SEED20260804.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K5_SEED20260804.npz"
+      ],
+      "excess_bytes": 47782502
+    },
+    {
+      "size": 16869312,
+      "etag": "\"44485a1c2640ccce98b1cceacee3b130\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K3_SEED20260831.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K3_SEED20260831.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K3_SEED20260831.npz"
+      ],
+      "excess_bytes": 33738624
+    },
+    {
+      "size": 16823259,
+      "etag": "\"c171fd0a8ed17e31dfc0c452fcb46838\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K3_SEED20260804.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K3_SEED20260804.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K3_SEED20260804.npz"
+      ],
+      "excess_bytes": 33646518
+    },
+    {
+      "size": 16725651,
+      "etag": "\"05379a0734acd6376d6e6dbfad2bff25\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K3_SEED20260817.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K3_SEED20260817.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K3_SEED20260817.npz"
+      ],
+      "excess_bytes": 33451302
+    },
+    {
+      "size": 13061209,
+      "etag": "\"2e7d389eb09f1f3692fb46ad536e27a9\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K2_SEED20260831.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K2_SEED20260831.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K2_SEED20260831.npz"
+      ],
+      "excess_bytes": 26122418
+    },
+    {
+      "size": 12971498,
+      "etag": "\"9bff95a0799aff6740ede883242661b4\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K2_SEED20260817.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K2_SEED20260817.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K2_SEED20260817.npz"
+      ],
+      "excess_bytes": 25942996
+    },
+    {
+      "size": 12821753,
+      "etag": "\"50fca8d1af3058bd00a5137c4f2b4009\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K2_SEED20260804.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K2_SEED20260804.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K2_SEED20260804.npz"
+      ],
+      "excess_bytes": 25643506
+    },
+    {
+      "size": 20807736,
+      "etag": "\"1e24fcaa599c4770b46c41eaa2140a99-1\"",
+      "keys": [
+        "outputs/sirui/ml-norf-performance-v2/lightgbm-patched-820152c/lib_lightgbm.so",
+        "outputs/sirui/ml-norf-performance-v2/lightgbm-build/LightGBM-clean/lib_lightgbm.so"
+      ],
+      "excess_bytes": 20807736
+    },
+    {
+      "size": 9535053,
+      "etag": "\"ba8e5afa43c2b4ca605c89581fd12fed\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K1_SEED20260817.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K1_SEED20260817.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K1_SEED20260817.npz"
+      ],
+      "excess_bytes": 19070106
+    },
+    {
+      "size": 9167685,
+      "etag": "\"4f332e62cf04a6691cb1451082f38052\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K1_SEED20260804.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K1_SEED20260804.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K1_SEED20260804.npz"
+      ],
+      "excess_bytes": 18335370
+    },
+    {
+      "size": 9146321,
+      "etag": "\"a7eb9303da3e8be94e42768ba008fa05\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/structural_diagnosis_20260819T083129Z_9145ecae/output/diagnostics/CAE_K1_SEED20260831.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-c984034-r1/diagnostics/CAE_K1_SEED20260831.npz",
+        "outputs/sirui/ml-norf-performance-v2/structural-workers8-df07620-r2/diagnostics/CAE_K1_SEED20260831.npz"
+      ],
+      "excess_bytes": 18292642
+    },
+    {
+      "size": 11405825,
+      "etag": "\"d76652949ff63786ed0668ec78f30af1-1\"",
+      "keys": [
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T064401Z_a429f9f9_339fc893/logs/formal.log",
+        "outputs/sirui/open3m-continuous-feasibility/open3m_evaluation_full_20260729T205508Z_a429f9f9/continuations/open3m_evaluation_full_resume_20260730T093338Z_a429f9f9_979d16ce/evidence/prior_continuation/formal.log"
+      ],
+      "excess_bytes": 11405825
+    },
+    {
+      "size": 9100640,
+      "etag": "\"465ddc4175a3d2b5da5137daf1167fe9\"",
+      "keys": [
+        "outputs/sirui/ml-norf-performance-v2/lightgbm-patched-820152c/lightgbm-4.7.0-py3-none-any.whl",
+        "outputs/sirui/ml-norf-performance-v2/lightgbm-build/LightGBM-clean/dist/lightgbm-4.7.0-py3-none-any.whl"
+      ],
+      "excess_bytes": 9100640
+    },
+    {
+      "size": 6905725,
+      "etag": "\"299bd79f17ee4c7b1ae350dc0a8ad9c5\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/nonlinear_20260819T030119Z_9145ecae/output/execution/TASK_INVENTORY.json",
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/nonlinear_20260819T041221Z_9145ecae/output/execution/TASK_INVENTORY.json"
+      ],
+      "excess_bytes": 6905725
+    },
+    {
+      "size": 6905720,
+      "etag": "\"901da9e980c6e0477dd0f2983ca9c402\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T224857Z_7eb0bb7b/evidence/FAILED_LIGHTGBM_CUDA_20260818T225640Z/TASK_INVENTORY.json",
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T224857Z_7eb0bb7b/runs/nonlinear_20260818T224953Z_7eb0bb7b/output/execution/TASK_INVENTORY.json"
+      ],
+      "excess_bytes": 6905720
+    },
+    {
+      "size": 6905720,
+      "etag": "\"aa33ded8f9c99929580605a5bbbfa5af\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T202615Z_e1f318b6/runs/nonlinear_20260818T202700Z_e1f318b6/output/execution/TASK_INVENTORY.json",
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T202615Z_e1f318b6/evidence/GPU_STARVATION_TASK_INVENTORY.json"
+      ],
+      "excess_bytes": 6905720
+    },
+    {
+      "size": 6905720,
+      "etag": "\"8a5242ae14cc1792f1febc6234495c26\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T211425Z_1c0220df/runs/nonlinear_20260818T211515Z_1c0220df/output/execution/TASK_INVENTORY.json",
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T211425Z_1c0220df/evidence/STOP_NONLINEAR_TASK_INVENTORY.json"
+      ],
+      "excess_bytes": 6905720
+    },
+    {
+      "size": 6905720,
+      "etag": "\"7b39432d5e24b4ac00c1a540b858f975\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T220518Z_381f314c/evidence/FAILED_NONLINEAR_20260818T221128Z/STOP_NONLINEAR_TASK_INVENTORY.json",
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260818T220518Z_381f314c/runs/nonlinear_20260818T220729Z_381f314c/output/execution/TASK_INVENTORY.json"
+      ],
+      "excess_bytes": 6905720
+    },
+    {
+      "size": 3856351,
+      "etag": "\"988f514479ae4a104a9e0b1f42082cda\"",
+      "keys": [
+        "outputs/sirui/algobench-benchmark/heavy-canary/20260721T051459Z-7878bea-20200102/placebo_sufficient/placebo_sufficient_v1/win_0930_1030/code=000725/date=2020-01-02/generations/483b6fb1bffd/orders.parquet",
+        "outputs/sirui/algobench-benchmark/heavy-canary/20260720T234258Z-72ff7d2-20200102/placebo_sufficient/placebo_sufficient_v1/win_0930_1030/code=000725/date=2020-01-02/orders.parquet"
+      ],
+      "excess_bytes": 3856351
+    },
+    {
+      "size": 3454587,
+      "etag": "\"18887cfbea7915becf3b4dfd87932a3b\"",
+      "keys": [
+        "outputs/sirui/open3m-factor-structure/open3m_c_all_54_corr_pca_20250102_20260731_20260806T034657Z_6a9a06c5/pca_loadings.csv",
+        "outputs/sirui/open3m-factor-structure/open3m_c_all_54_corr_pca_20250102_20260731_20260806T034045Z_6a9a06c5/pca_loadings.csv"
+      ],
+      "excess_bytes": 3454587
+    },
+    {
+      "size": 1145441,
+      "etag": "\"91f3e9d9712805dba72f4a8cfd40bbca\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/attribution_20260819T093510Z_9145ecae/output/ATTRIBUTION_WORK_MANIFEST.json",
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/attribution_20260819T095032Z_9145ecae/output/ATTRIBUTION_WORK_MANIFEST.json",
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/attribution_20260819T091839Z_9145ecae/output/ATTRIBUTION_WORK_MANIFEST.json",
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/attribution_20260819T083429Z_9145ecae/output/ATTRIBUTION_WORK_MANIFEST.json"
+      ],
+      "excess_bytes": 3436323
+    },
+    {
+      "size": 3256870,
+      "etag": "\"84ad6e3d6a1b7a1fed44114097b2d0dd\"",
+      "keys": [
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/autoencoder_20260819T053714Z_9145ecae/output/execution/TASK_INVENTORY.json",
+        "outputs/sirui/ml-no-rf-development/mlnorf_development_20260819T025951Z_9145ecae/runs/autoencoder_20260819T080309Z_9145ecae/output/execution/TASK_INVENTORY.json"
+      ],
+      "excess_bytes": 3256870
+    },
+    {
+      "size": 2479271,
+      "etag": "\"8178c79fb07eccc322c81c87fa7a28ec\"",
+      "keys": [
+        "outputs/sirui/ml-norf-performance-v2/lightgbm-build/LightGBM-clean/examples/xendcg/rank.train",
+        "outputs/sirui/ml-norf-performance-v2/lightgbm-build/LightGBM-clean/examples/lambdarank/rank.train"
+      ],
+      "excess_bytes": 2479271
+    },
+    {
+      "size": 1228616,
+      "etag": "\"51374b98818ac86a32990cb3da2acbdf\"",
+      "keys": [
+        "outputs/sirui/ml-norf-performance-v2/lightgbm-build/LightGBM-clean/examples/regression/regression.train",
+        "outputs/sirui/ml-norf-performance-v2/lightgbm-build/LightGBM-clean/examples/parallel_learning/binary.train",
+        "outputs/sirui/ml-norf-performance-v2/lightgbm-build/LightGBM-clean/examples/binary_classification/binary.train"
+      ],
+      "excess_bytes": 2457232
+    },
+    {
+      "size": 2253333,
+      "etag": "\"8d956ee194a7a351d59108957de2aff5\"",
+      "keys": [
+        "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260803T093900Z_a429f9f9_405cfc8c/algobench/calibration/liquidity/liquidity_group_2026q2_dates_v1.parquet",
+        "outputs/sirui/open3m-fixed-history/open3m_fixed_history_20250102_20260731_20260804T093315Z_a429f9f9_5952f3e4/algobench/calibration/liquidity/liquidity_group_2026q2_dates_v1.parquet"
+      ],
+      "excess_bytes": 2253333
+    }
+  ]
+}
