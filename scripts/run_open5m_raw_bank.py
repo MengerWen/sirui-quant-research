@@ -224,7 +224,8 @@ def run(args):
             "worker_reclaim_threshold_mib": getattr(args, "worker_reclaim_threshold_mib", 0)},
         "f40_reuse_roots": [str(p.resolve()) for p in args.f40_reuse_root],
         "audit_retention": {"policy": "verified_daily" if getattr(args, "audit_retention_outbox", None) else "full_details",
-                            "verification_workers": 4 if getattr(args, "audit_retention_outbox", None) else 1,
+                            "verification_workers": getattr(args, "audit_workers", 4)
+                            if getattr(args, "audit_retention_outbox", None) else 1,
                             "output_policy_schema_version": output_policy,
                             "factor_blocks_persistent": output_policy == "diagnostic_full_v1",
                             "full_telemetry_persistent": output_policy == "diagnostic_full_v1"},
@@ -322,7 +323,7 @@ def main(argv=None):
     parser.add_argument("--worker-reclaim-threshold-mib", type=positive_int, default=0,
         help="With worker memory release, skip reclaim below this resident size; default every stock")
     parser.add_argument("--compute-memory-budget-gib", type=positive_int, default=0,
-        help="Optional estimated working-set admission budget; the 100 GiB guard remains authoritative")
+        help="Optional estimated working-set admission budget; the process guard remains authoritative")
     parser.add_argument("--compute-memory-bytes-per-input-row", type=positive_int, default=0,
         help="Measured conservative stock working-set estimate; set together with the admission budget")
     parser.add_argument("--local-temp-root", type=Path, default=Path.home() / ".cache/sirui-f40")

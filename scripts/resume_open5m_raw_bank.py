@@ -16,6 +16,11 @@ class StorageUnavailable(RuntimeError):
     pass
 
 
+PRODUCTION_MEMORY_MAX = "110000000000"
+PRODUCTION_CPU_QUOTA = "800%"
+PRODUCTION_WORKERS = "8"
+
+
 def write_json(path, value):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -31,6 +36,15 @@ def option(argv, name):
     if argv.count(name) != 1:
         raise ValueError(f"启动参数必须唯一：{name}")
     return argv[argv.index(name) + 1]
+
+
+def set_option(argv, name, value):
+    if argv.count(name) > 1:
+        raise ValueError(f"启动参数必须唯一：{name}")
+    if name in argv:
+        argv[argv.index(name) + 1] = str(value)
+    else:
+        argv.extend((name, str(value)))
 
 
 def storage_probe(business, control, *, runner=subprocess.run):
@@ -79,9 +93,12 @@ def storage_probe(business, control, *, runner=subprocess.run):
 def guarded_command(original, control, guard_script, *, stage):
     separator = original.index("--")
     guard, business = list(original[:separator]), list(original[separator + 1:])
-    if option(guard, "--memory-max") != "100G" or option(guard, "--lock-name") != "heavy_task":
-        raise ValueError("恢复必须保留 100G guard 和 heavy_task 账户锁")
+    if option(guard, "--memory-max") not in {"100G", PRODUCTION_MEMORY_MAX} or option(guard, "--lock-name") != "heavy_task":
+        raise ValueError("恢复必须来自 100G/110GB guard，并保留 heavy_task 账户锁")
     guard[1] = str(guard_script)
+    set_option(guard, "--memory-max", PRODUCTION_MEMORY_MAX)
+    set_option(guard, "--memory-swap-max", "0")
+    set_option(guard, "--cpu-quota", PRODUCTION_CPU_QUOTA)
     for name, value in (
         ("--name", stage + "-rawbank-resume-" + Path(control).name[-40:]),
         ("--manifest-out", str(Path(control) / (stage + "_guard.path"))),
@@ -89,8 +106,12 @@ def guarded_command(original, control, guard_script, *, stage):
     ):
         guard[guard.index(name) + 1] = value
     guard += ["--evidence-root", str(Path(control) / "guard-evidence")]
-    if stage == "business" and "--resume" not in business:
-        business.append("--resume")
+    if stage == "business":
+        for name in ("--extract-workers", "--compute-workers", "--publication-workers"):
+            set_option(business, name, PRODUCTION_WORKERS)
+        set_option(business, "--audit-workers", PRODUCTION_WORKERS)
+        if "--resume" not in business:
+            business.append("--resume")
     return [*guard, "--", *business]
 
 
@@ -197,7 +218,8 @@ def run(args):
             status.update(phase="cleanup_exited", completed_unix=time.time())
             return 0
         acceptance_record = json.loads(args.cleanup_acceptance.read_text(encoding="utf-8"))
-        if acceptance_record.get("status") not in {"accepted", "passed"}:
+        if not (acceptance_record.get("status") in {"accepted", "passed"}
+                or acceptance_record.get("passed") is True):
             raise ValueError("production resume requires accepted cleanup evidence")
         resumed["cleanup_acceptance"] = {
             "path": str(args.cleanup_acceptance.resolve()),

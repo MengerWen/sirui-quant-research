@@ -20,9 +20,25 @@ def test_recovery_keeps_resource_lock_and_moves_control_files(tmp_path):
     assert command[command.index("--log")+1] == str(tmp_path/"business.log")
     assert command[command.index("--evidence-root")+1] == str(tmp_path/"guard-evidence")
     assert command[command.index("--lock-name")+1] == "heavy_task"
+    assert command[command.index("--memory-max")+1] == "110000000000"
+    assert command[command.index("--memory-swap-max")+1] == "0"
+    assert command[command.index("--cpu-quota")+1] == "800%"
     assert command[command.index("--output-root")+1] == "bucket/output"
     assert command[-1] == "--resume"
     assert "--resume" not in original
+
+
+def test_business_recovery_clamps_parallelism_to_eight(tmp_path):
+    original = ["python", "scripts/run_guarded.py", "--memory-max", "100G",
+                "--lock-name", "heavy_task", "--name", "old", "--manifest-out", "pointer",
+                "--log", "log", "--", "python", "scripts/run_open5m_raw_bank.py",
+                "--output-root", "bucket/output", "--extract-workers", "8",
+                "--compute-workers", "16", "--publication-workers", "16"]
+    command = guarded_command(original, tmp_path, tmp_path/"guard.py", stage="business")
+    assert command[command.index("--extract-workers")+1] == "8"
+    assert command[command.index("--compute-workers")+1] == "8"
+    assert command[command.index("--publication-workers")+1] == "8"
+    assert command[command.index("--audit-workers")+1] == "8"
 
 
 def test_failed_business_preserves_exit_code_and_error_locally(tmp_path):
