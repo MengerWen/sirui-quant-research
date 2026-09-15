@@ -17,8 +17,9 @@ class StorageUnavailable(RuntimeError):
 
 
 PRODUCTION_MEMORY_MAX = "110000000000"
-PRODUCTION_CPU_QUOTA = "800%"
-PRODUCTION_WORKERS = "8"
+PRODUCTION_CPU_QUOTA = "1600%"
+PRODUCTION_COMPUTE_WORKERS = "16"
+PRODUCTION_SHARED_WORKERS = "8"
 
 
 def write_json(path, value):
@@ -128,9 +129,21 @@ def guarded_command(original, control, guard_script, *, stage):
         guard[guard.index(name) + 1] = value
     guard += ["--evidence-root", str(Path(control) / "guard-evidence")]
     if stage == "business":
-        for name in ("--extract-workers", "--compute-workers", "--publication-workers"):
-            set_option(business, name, PRODUCTION_WORKERS)
-        set_option(business, "--audit-workers", PRODUCTION_WORKERS)
+        for name in ("--extract-workers", "--publication-workers", "--audit-workers"):
+            set_option(business, name, PRODUCTION_SHARED_WORKERS)
+        for name, value in (
+            ("--compute-workers", PRODUCTION_COMPUTE_WORKERS),
+            ("--compute-queue-depth", "24"),
+            ("--materialized-day-limit", "2"),
+            ("--compute-ramp-initial-workers", PRODUCTION_SHARED_WORKERS),
+            ("--prefetch-queue-depth", "2"),
+            ("--day-callback-cpu-tokens", PRODUCTION_SHARED_WORKERS),
+            ("--memory-high-watermark-gib", "88"),
+            ("--memory-resume-watermark-gib", "80"),
+        ):
+            set_option(business, name, value)
+        if "--streaming-dispatch-after-extraction" not in business:
+            business.append("--streaming-dispatch-after-extraction")
         if "--resume" not in business:
             business.append("--resume")
     return [*guard, "--", *business]

@@ -105,6 +105,9 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     runner, args = arguments(tmp_path, monkeypatch,
         ["--compute-workers", "3", "--compute-queue-depth", "6", "--execution-variant", variant,
          "--compute-memory-budget-gib", "64", "--compute-memory-bytes-per-input-row", "45000",
+         "--memory-high-watermark-gib", "50", "--memory-resume-watermark-gib", "40",
+         "--compute-ramp-initial-workers", "2", "--materialized-day-limit", "2",
+         "--prefetch-queue-depth", "1", "--day-callback-cpu-tokens", "1",
          "--publication-workers", "8", "--release-worker-memory", "--worker-reclaim-threshold-mib", "1024",
          "--profile-stock", "002808", "--date", DAY1, "--f40-candidate-spool",
          "--streaming-dispatch-after-extraction",
@@ -156,6 +159,11 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     assert seen["settings"]["worker_internal_threads"] == 1
     assert seen["settings"]["streaming_memory_budget_bytes"] == 64 * 1024**3
     assert seen["settings"]["streaming_memory_bytes_per_input_row"] == 45000
+    assert seen["settings"]["streaming_memory_high_bytes"] == 50 * 1024**3
+    assert seen["settings"]["streaming_memory_resume_bytes"] == 40 * 1024**3
+    assert seen["settings"]["compute_ramp_initial_workers"] == 2
+    assert seen["settings"]["streaming_prefetch_queue_depth"] == 1
+    assert seen["settings"]["day_callback_cpu_tokens"] == 1
     assert seen["settings"]["derived_publication_workers"] == 8
     assert seen["settings"]["streaming_dispatch_after_extraction"] is True
     assert seen["settings"] == asdict(resolve_scheduler_settings(cfg, args))

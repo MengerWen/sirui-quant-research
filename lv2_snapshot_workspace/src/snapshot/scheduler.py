@@ -17,6 +17,7 @@ import heapq
 import json
 import os
 from pathlib import Path
+import queue
 import sys
 import threading
 import time
@@ -65,6 +66,80 @@ def _compute_worker_ready() -> int:
     return os.getpid()
 
 
+def _current_cgroup_memory_bytes() -> int:
+    """Read this process scope's cgroup-v2 memory without host-wide guesses."""
+
+    if sys.platform != "linux":
+        return 0
+    try:
+        relative = next(
+            line.split("::", 1)[1]
+            for line in Path("/proc/self/cgroup").read_text(
+                encoding="ascii"
+            ).splitlines()
+            if "::" in line
+        )
+        target = (
+            Path("/sys/fs/cgroup")
+            / relative.lstrip("/")
+            / "memory.current"
+        )
+        return int(target.read_text(encoding="ascii")) if target.is_file() else 0
+    except (OSError, StopIteration, ValueError):
+        return 0
+
+
+_PREFETCH_END = object()
+
+
+class _PrefetchedCodeStream:
+    """Bound one next-day stream while the current day is computing."""
+
+    def __init__(self, factory: Callable[[], Iterable[Any]], *, queue_depth: int) -> None:
+        self._factory = factory
+        self._queue: queue.Queue[object] = queue.Queue(maxsize=queue_depth)
+        self._stop = threading.Event()
+        self._error: BaseException | None = None
+        self._thread = threading.Thread(
+            target=self._produce,
+            name="snapshot-next-day-prefetch",
+            daemon=True,
+        )
+        self._thread.start()
+
+    def _put(self, item: object) -> bool:
+        while not self._stop.is_set():
+            try:
+                self._queue.put(item, timeout=0.2)
+                return True
+            except queue.Full:
+                continue
+        return False
+
+    def _produce(self) -> None:
+        try:
+            for item in self._factory():
+                if not self._put(item):
+                    return
+        except BaseException as exc:
+            self._error = exc
+        finally:
+            self._put(_PREFETCH_END)
+
+    def __iter__(self) -> Iterable[Any]:
+        while True:
+            item = self._queue.get()
+            if item is _PREFETCH_END:
+                if self._error is not None:
+                    raise self._error
+                return
+            yield item
+
+    def close(self) -> None:
+        self._stop.set()
+        self._thread.join(timeout=1.0)
+
+
 @dataclass(frozen=True)
 class ResourceQuota:
     cpu_cores: int = DEFAULT_CPU_QUOTA
@@ -106,6 +181,11 @@ class SchedulerSettings:
     streaming_dispatch_after_extraction: bool = False
     streaming_memory_budget_bytes: int = 0
     streaming_memory_bytes_per_input_row: int = 0
+    streaming_memory_high_bytes: int = 0
+    streaming_memory_resume_bytes: int = 0
+    streaming_prefetch_queue_depth: int = 0
+    compute_ramp_initial_workers: int | None = None
+    day_callback_cpu_tokens: int = 0
     derived_publication_workers: int | None = None
 
     def __post_init__(self) -> None:
@@ -193,6 +273,36 @@ class SchedulerSettings:
             raise ValueError("streaming memory budget and row estimate must be set together")
         if budget > self.quota.memory_gib * 0.8 * 1024**3:
             raise ValueError("streaming compute budget exceeds 80% of the memory quota")
+        high_bytes = int(self.streaming_memory_high_bytes)
+        resume_bytes = int(self.streaming_memory_resume_bytes)
+        if bool(high_bytes) != bool(resume_bytes):
+            raise ValueError("streaming memory high and resume thresholds must be set together")
+        if high_bytes:
+            quota_bytes = int(self.quota.memory_gib) * 1024**3
+            if not 0 < resume_bytes < high_bytes < quota_bytes:
+                raise ValueError(
+                    "streaming memory thresholds must satisfy 0 < resume < high < quota"
+                )
+        prefetch_depth = int(self.streaming_prefetch_queue_depth)
+        if prefetch_depth < 0:
+            raise ValueError("streaming_prefetch_queue_depth must be non-negative")
+        if prefetch_depth and materialized_day_limit != 2:
+            raise ValueError("streaming prefetch requires materialized_day_limit=2")
+        ramp_initial = (
+            compute_workers
+            if self.compute_ramp_initial_workers is None
+            else _positive_int(
+                self.compute_ramp_initial_workers,
+                "compute_ramp_initial_workers",
+            )
+        )
+        if ramp_initial > compute_workers:
+            raise ValueError("compute ramp initial workers exceed compute workers")
+        callback_tokens = int(self.day_callback_cpu_tokens)
+        if callback_tokens < 0 or callback_tokens >= self.quota.cpu_cores:
+            raise ValueError("day callback CPU tokens must be within the CPU quota")
+        if callback_tokens and materialized_day_limit != 2:
+            raise ValueError("day callback overlap requires materialized_day_limit=2")
         publication_workers = (min(4, compute_workers) if self.derived_publication_workers is None
             else _positive_int(self.derived_publication_workers, "derived_publication_workers"))
         if publication_workers > min(16, self.quota.cpu_cores):
@@ -222,6 +332,11 @@ class SchedulerSettings:
             "streaming_priority_lookahead",
             streaming_priority_lookahead,
         )
+        object.__setattr__(self, "streaming_memory_high_bytes", high_bytes)
+        object.__setattr__(self, "streaming_memory_resume_bytes", resume_bytes)
+        object.__setattr__(self, "streaming_prefetch_queue_depth", prefetch_depth)
+        object.__setattr__(self, "compute_ramp_initial_workers", ramp_initial)
+        object.__setattr__(self, "day_callback_cpu_tokens", callback_tokens)
 
     @classmethod
     def from_env(
@@ -238,6 +353,11 @@ class SchedulerSettings:
         streaming_dispatch_after_extraction: bool = False,
         streaming_memory_budget_bytes: int = 0,
         streaming_memory_bytes_per_input_row: int = 0,
+        streaming_memory_high_bytes: int = 0,
+        streaming_memory_resume_bytes: int = 0,
+        streaming_prefetch_queue_depth: int = 0,
+        compute_ramp_initial_workers: int | None = None,
+        day_callback_cpu_tokens: int = 0,
         derived_publication_workers: int | None = None,
         environ: Mapping[str, str] | None = None,
     ) -> "SchedulerSettings":
@@ -258,6 +378,11 @@ class SchedulerSettings:
             streaming_dispatch_after_extraction=streaming_dispatch_after_extraction,
             streaming_memory_budget_bytes=streaming_memory_budget_bytes,
             streaming_memory_bytes_per_input_row=streaming_memory_bytes_per_input_row,
+            streaming_memory_high_bytes=streaming_memory_high_bytes,
+            streaming_memory_resume_bytes=streaming_memory_resume_bytes,
+            streaming_prefetch_queue_depth=streaming_prefetch_queue_depth,
+            compute_ramp_initial_workers=compute_ramp_initial_workers,
+            day_callback_cpu_tokens=day_callback_cpu_tokens,
             derived_publication_workers=derived_publication_workers,
         )
 
@@ -407,6 +532,11 @@ class SchedulerRun:
                 self.settings.streaming_priority_lookahead
             ),
             "streaming_dispatch_after_extraction": self.settings.streaming_dispatch_after_extraction,
+            "streaming_memory_high_bytes": self.settings.streaming_memory_high_bytes,
+            "streaming_memory_resume_bytes": self.settings.streaming_memory_resume_bytes,
+            "streaming_prefetch_queue_depth": self.settings.streaming_prefetch_queue_depth,
+            "compute_ramp_initial_workers": self.settings.compute_ramp_initial_workers,
+            "day_callback_cpu_tokens": self.settings.day_callback_cpu_tokens,
             "max_materialized_days_observed": (
                 self.max_materialized_days_observed
             ),
@@ -685,6 +815,7 @@ class DailyScheduler:
         extraction_executor_factory: ExecutorFactory = ThreadPoolExecutor,
         compute_executor_factory: ExecutorFactory = ProcessPoolExecutor,
         telemetry_sink: TelemetrySink | None = None,
+        memory_reader: Callable[[], int] = _current_cgroup_memory_bytes,
     ) -> None:
         self.settings = settings
         self.loader = loader
@@ -694,6 +825,7 @@ class DailyScheduler:
         self.extraction_executor_factory = extraction_executor_factory
         self.compute_executor_factory = compute_executor_factory
         self.telemetry_sink = telemetry_sink
+        self.memory_reader = memory_reader
         self._consumers: list[RegisteredConsumer] = []
 
     def register(
@@ -1214,10 +1346,49 @@ class DailyScheduler:
         scheduler_queue_fill_seconds = 0.0
         scheduler_initial_queue_fill_seconds = 0.0
         scheduler_queue_ramp_seconds = 0.0
+        max_materialized_days_observed = 1
+        prefetched: _PrefetchedCodeStream | None = None
+        pending_callback: tuple[
+            Future[Any], int, int, int
+        ] | None = None
 
-        with self.compute_executor_factory(
-            max_workers=self.settings.compute_workers
-        ) as compute_executor:
+        def finish_pending_callback() -> None:
+            nonlocal callback_seconds
+            nonlocal pending_callback
+            if pending_callback is None:
+                return
+            future, date_index, task_start, task_end = pending_callback
+            callback_elapsed = float(future.result())
+            callback_seconds += callback_elapsed
+            date_records[date_index] = replace(
+                date_records[date_index],
+                day_callback_seconds=callback_elapsed,
+                day_commit_seconds=callback_elapsed,
+            )
+            task_records[task_start:task_end] = [
+                replace(row, payload=None)
+                for row in task_records[task_start:task_end]
+            ]
+            pending_callback = None
+
+        def invoke_callback(
+            date_record: DateRecord,
+            records: tuple[TaskRecord, ...],
+        ) -> float:
+            callback_started = time.perf_counter()
+            assert on_day_complete is not None
+            on_day_complete(date_record, records)
+            return time.perf_counter() - callback_started
+
+        with (
+            self.compute_executor_factory(
+                max_workers=self.settings.compute_workers
+            ) as compute_executor,
+            ThreadPoolExecutor(
+                max_workers=1,
+                thread_name_prefix="snapshot-day-commit",
+            ) as callback_executor,
+        ):
             if any(plan.prestart_compute_pool for plan in plans):
                 warmups = [
                     compute_executor.submit(_compute_worker_ready)
@@ -1225,20 +1396,49 @@ class DailyScheduler:
                 ]
                 for future in warmups:
                     future.result()
-            for plan in plans:
+            for plan_index, plan in enumerate(plans):
                 started = time.perf_counter()
                 records: list[TaskRecord] = []
                 consume: _ConsumeDayResult | None = None
                 extraction_seconds = 0.0
                 compute_seconds = 0.0
-                try:
-                    streamed = self._consume_code_stream(
-                        plan,
-                        compute_executor=compute_executor,
-                        failure_path=failure_jsonl_path,
-                        progress_path=worker_progress_path,
-                        progress_persistence=progress_persistence,
+                active_prefetch = prefetched
+                prefetched = None
+
+                def begin_next_prefetch() -> None:
+                    nonlocal prefetched
+                    nonlocal max_materialized_days_observed
+                    depth = self.settings.streaming_prefetch_queue_depth
+                    if not depth or plan_index + 1 >= len(plans):
+                        return
+                    next_plan = plans[plan_index + 1]
+                    prefetched = _PrefetchedCodeStream(
+                        lambda: self._open_code_stream(next_plan),
+                        queue_depth=depth,
                     )
+                    max_materialized_days_observed = 2
+
+                try:
+                    try:
+                        streamed = self._consume_code_stream(
+                            plan,
+                            compute_executor=compute_executor,
+                            failure_path=failure_jsonl_path,
+                            progress_path=worker_progress_path,
+                            progress_persistence=progress_persistence,
+                            prefetched_stream=active_prefetch,
+                            on_extraction_complete=begin_next_prefetch,
+                            background_callback=(
+                                lambda: (
+                                    pending_callback[0]
+                                    if pending_callback is not None
+                                    else None
+                                )
+                            ),
+                        )
+                    finally:
+                        if active_prefetch is not None:
+                            active_prefetch.close()
                     consume = streamed.consume
                     extraction_seconds = streamed.extraction_seconds
                     compute_seconds = streamed.compute_seconds
@@ -1349,20 +1549,7 @@ class DailyScheduler:
                     scheduler_queue_ramp_seconds += (
                         consume.scheduler_queue_ramp_seconds
                     )
-                    if on_day_complete is not None and not day_failed:
-                        callback_started = time.perf_counter()
-                        on_day_complete(date_record, tuple(records))
-                        callback_elapsed = time.perf_counter() - callback_started
-                        callback_seconds += callback_elapsed
-                        date_record = replace(
-                            date_record,
-                            day_callback_seconds=callback_elapsed,
-                            day_commit_seconds=callback_elapsed,
-                        )
-                        records = [
-                            replace(row, payload=None) for row in records
-                        ]
-                    elif (
+                    if (
                         day_failed
                         and not retain_successful_payloads_on_failure
                     ):
@@ -1371,6 +1558,39 @@ class DailyScheduler:
                         ]
                 task_records.extend(records)
                 date_records.append(date_record)
+                if on_day_complete is not None and date_record.status in {"done", "empty"}:
+                    if self.settings.day_callback_cpu_tokens:
+                        finish_pending_callback()
+                        task_start = len(task_records) - len(records)
+                        pending_callback = (
+                            callback_executor.submit(
+                                invoke_callback,
+                                date_record,
+                                tuple(records),
+                            ),
+                            len(date_records) - 1,
+                            task_start,
+                            len(task_records),
+                        )
+                    else:
+                        callback_elapsed = invoke_callback(
+                            date_record,
+                            tuple(records),
+                        )
+                        callback_seconds += callback_elapsed
+                        date_records[-1] = replace(
+                            date_record,
+                            day_callback_seconds=callback_elapsed,
+                            day_commit_seconds=callback_elapsed,
+                        )
+                        if records:
+                            task_records[-len(records):] = [
+                                replace(row, payload=None) for row in records
+                            ]
+
+            finish_pending_callback()
+            if prefetched is not None:
+                prefetched.close()
 
         if progress_persistence is not None:
             progress_persistence.publish_final()
@@ -1389,7 +1609,7 @@ class DailyScheduler:
             settings=self.settings,
             dates=tuple(date_records),
             tasks=tuple(task_records),
-            max_materialized_days_observed=1,
+            max_materialized_days_observed=max_materialized_days_observed,
             max_compute_tasks_in_flight_observed=max_compute_tasks_in_flight,
             max_busy_workers_observed=max_busy_workers,
             raw_day_parent_retained_bytes_current=0,
@@ -1439,6 +1659,22 @@ class DailyScheduler:
             result.write_manifest(manifest_path)
         return result
 
+    def _open_code_stream(self, plan: QueryPlan) -> Iterable[Any]:
+        if self.streaming_loader is None:
+            raise RuntimeError("streaming daily loader is not configured")
+        stream_query_count = sum(
+            plan.stream_query_shards_by_table.get(table, 1)
+            for table in plan.tables
+        )
+        parser_threads = self.settings.parser_threads_per_stream
+        if plan.shared_stream_parser_budget:
+            parser_threads = max(1, parser_threads // stream_query_count)
+        return self.streaming_loader(
+            plan,
+            arrow_threads=parser_threads,
+            telemetry_sink=self.telemetry_sink,
+        )
+
     def _consume_code_stream(
         self,
         plan: QueryPlan,
@@ -1447,6 +1683,9 @@ class DailyScheduler:
         failure_path: Path | None,
         progress_path: Path | None,
         progress_persistence: "_ProgressPersistence | None" = None,
+        prefetched_stream: Iterable[Any] | None = None,
+        on_extraction_complete: Callable[[], None] | None = None,
+        background_callback: Callable[[], Future[Any] | None] | None = None,
     ) -> _StreamingConsumeResult:
         if self.streaming_loader is None:
             raise RuntimeError("streaming daily loader is not configured")
@@ -1472,6 +1711,40 @@ class DailyScheduler:
         stream_started = time.perf_counter()
         first_compute_started: float | None = None
         ramp_started = stream_started
+        memory_throttled = False
+
+        def dispatch_limit() -> int:
+            nonlocal memory_throttled
+            callback = background_callback() if background_callback else None
+            if callback is not None and callback.done():
+                callback.result()
+            limit = min(
+                max_pending,
+                self.settings.compute_workers,
+                self.settings.compute_ramp_initial_workers + completed,
+            )
+            if callback is not None and not callback.done():
+                limit = min(
+                    limit,
+                    max(
+                        1,
+                        self.settings.quota.cpu_cores
+                        - self.settings.day_callback_cpu_tokens,
+                    ),
+                )
+            high = self.settings.streaming_memory_high_bytes
+            if high:
+                observed = self.memory_reader()
+                if observed >= high:
+                    memory_throttled = True
+                elif (
+                    memory_throttled
+                    and observed <= self.settings.streaming_memory_resume_bytes
+                ):
+                    memory_throttled = False
+                if memory_throttled:
+                    return 0
+            return limit
 
         def finish_future(future: Future[Any]) -> None:
             nonlocal completed
@@ -1530,7 +1803,8 @@ class DailyScheduler:
             nonlocal submitted
             nonlocal payload_peak
             fill_started = time.perf_counter()
-            while buffered and len(pending) < max_pending:
+            capacity = dispatch_limit()
+            while buffered and len(pending) < capacity:
                 held = []
                 selected = None
                 budget = self.settings.streaming_memory_budget_bytes
@@ -1601,20 +1875,10 @@ class DailyScheduler:
             queue_fill_seconds += time.perf_counter() - fill_started
 
         try:
-            stream_query_count = sum(
-                plan.stream_query_shards_by_table.get(table, 1)
-                for table in plan.tables
-            )
-            parser_threads = self.settings.parser_threads_per_stream
-            if plan.shared_stream_parser_budget:
-                parser_threads = max(
-                    1,
-                    parser_threads // stream_query_count,
-                )
-            stream = self.streaming_loader(
-                plan,
-                arrow_threads=parser_threads,
-                telemetry_sink=self.telemetry_sink,
+            stream = (
+                prefetched_stream
+                if prefetched_stream is not None
+                else self._open_code_stream(plan)
             )
             for raw in stream:
                 measure_started = time.perf_counter()
@@ -1645,11 +1909,15 @@ class DailyScheduler:
                 if progress_persistence is not None:
                     progress_persistence.publish_checkpoint()
             extraction_seconds = time.perf_counter() - stream_started
+            if on_extraction_complete is not None:
+                on_extraction_complete()
             while buffered or pending:
                 harvest_ready()
                 fill_pending()
                 if pending:
                     finish_future(next(as_completed(tuple(pending))))
+                elif buffered:
+                    time.sleep(0.1)
                 if progress_persistence is not None:
                     progress_persistence.publish_checkpoint()
         except BaseException:

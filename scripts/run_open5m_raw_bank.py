@@ -217,7 +217,10 @@ def run(args):
         "labels_built": args.build_labels, "performance_limit_seconds": 300., "passed": False,
         "resources": {**{name: getattr(args, name) for name in ("extract_workers", "compute_workers",
             "compute_queue_depth", "parser_threads", "materialized_day_limit",
-            "compute_memory_budget_gib", "compute_memory_bytes_per_input_row")},
+            "compute_memory_budget_gib", "compute_memory_bytes_per_input_row",
+            "memory_high_watermark_gib", "memory_resume_watermark_gib",
+            "compute_ramp_initial_workers", "prefetch_queue_depth",
+            "day_callback_cpu_tokens")},
             "publication_workers": effective["scheduler_settings"]["derived_publication_workers"],
             "streaming_dispatch_after_extraction": getattr(args, "streaming_dispatch_after_extraction", False),
             "release_worker_memory": getattr(args, "release_worker_memory", False),
@@ -326,6 +329,16 @@ def main(argv=None):
         help="Optional estimated working-set admission budget; the process guard remains authoritative")
     parser.add_argument("--compute-memory-bytes-per-input-row", type=positive_int, default=0,
         help="Measured conservative stock working-set estimate; set together with the admission budget")
+    parser.add_argument("--memory-high-watermark-gib", type=positive_int, default=0,
+        help="Pause new stock dispatch when the guarded cgroup reaches this memory use")
+    parser.add_argument("--memory-resume-watermark-gib", type=positive_int, default=0,
+        help="Resume stock dispatch after cgroup memory falls to this value")
+    parser.add_argument("--compute-ramp-initial-workers", type=positive_int,
+        help="Initial stock-task concurrency before completion-driven ramp-up")
+    parser.add_argument("--prefetch-queue-depth", type=positive_int, default=0,
+        help="Bounded next-day stock slices prefetched while the current day computes")
+    parser.add_argument("--day-callback-cpu-tokens", type=positive_int, default=0,
+        help="CPU tokens reserved while the prior day validates and publishes")
     parser.add_argument("--local-temp-root", type=Path, default=Path.home() / ".cache/sirui-f40")
     parser.add_argument("--local-spool-root", type=Path,
         help="Optional separate local filesystem for bulk temporary fragments and F40 candidates; locks stay in local-temp-root")

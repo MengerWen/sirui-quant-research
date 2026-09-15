@@ -45,8 +45,15 @@ def raw_bank_settings_factory(args):
 
 
 def raw_bank_settings_overrides(args):
+    high_gib = getattr(args, "memory_high_watermark_gib", 0)
+    resume_gib = getattr(args, "memory_resume_watermark_gib", 0)
     return dict(**streaming_memory_arguments(args),
         streaming_dispatch_after_extraction=getattr(args, "streaming_dispatch_after_extraction", False),
+        streaming_memory_high_bytes=high_gib * 1024**3,
+        streaming_memory_resume_bytes=resume_gib * 1024**3,
+        streaming_prefetch_queue_depth=getattr(args, "prefetch_queue_depth", 0),
+        compute_ramp_initial_workers=getattr(args, "compute_ramp_initial_workers", None),
+        day_callback_cpu_tokens=getattr(args, "day_callback_cpu_tokens", 0),
         derived_publication_workers=getattr(args, "publication_workers", None))
 
 

@@ -25,13 +25,13 @@ def test_recovery_keeps_resource_lock_and_moves_control_files(tmp_path):
     assert command[command.index("--lock-name")+1] == "heavy_task"
     assert command[command.index("--memory-max")+1] == "110000000000"
     assert command[command.index("--memory-swap-max")+1] == "0"
-    assert command[command.index("--cpu-quota")+1] == "800%"
+    assert command[command.index("--cpu-quota")+1] == "1600%"
     assert command[command.index("--output-root")+1] == "bucket/output"
     assert command[-1] == "--resume"
     assert "--resume" not in original
 
 
-def test_business_recovery_clamps_parallelism_to_eight(tmp_path):
+def test_business_recovery_uses_adaptive_sixteen_worker_schedule(tmp_path):
     original = ["python", "scripts/run_guarded.py", "--memory-max", "100G",
                 "--lock-name", "heavy_task", "--name", "old", "--manifest-out", "pointer",
                 "--log", "log", "--", "python", "scripts/run_open5m_raw_bank.py",
@@ -39,9 +39,17 @@ def test_business_recovery_clamps_parallelism_to_eight(tmp_path):
                 "--compute-workers", "16", "--publication-workers", "16"]
     command = guarded_command(original, tmp_path, tmp_path/"guard.py", stage="business")
     assert command[command.index("--extract-workers")+1] == "8"
-    assert command[command.index("--compute-workers")+1] == "8"
+    assert command[command.index("--compute-workers")+1] == "16"
     assert command[command.index("--publication-workers")+1] == "8"
     assert command[command.index("--audit-workers")+1] == "8"
+    assert command[command.index("--compute-queue-depth")+1] == "24"
+    assert command[command.index("--materialized-day-limit")+1] == "2"
+    assert command[command.index("--compute-ramp-initial-workers")+1] == "8"
+    assert command[command.index("--prefetch-queue-depth")+1] == "2"
+    assert command[command.index("--day-callback-cpu-tokens")+1] == "8"
+    assert command[command.index("--memory-high-watermark-gib")+1] == "88"
+    assert command[command.index("--memory-resume-watermark-gib")+1] == "80"
+    assert "--streaming-dispatch-after-extraction" in command
 
 
 def test_set_option_relocates_existing_or_missing_intermediate_path():

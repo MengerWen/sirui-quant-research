@@ -440,6 +440,171 @@ def test_multi_day_stream_reuses_compute_pool_and_commits_each_day() -> None:
     assert all(record.payload is None for record in result.tasks)
 
 
+def test_streaming_prefetch_starts_next_day_while_current_day_computes() -> None:
+    next_query_started = threading.Event()
+
+    def frame(code: str) -> pd.DataFrame:
+        return pd.DataFrame({"code": [code], "seq": [1]})
+
+    def streaming_loader(plan, **_kwargs):
+        if plan.date == "2024-01-03":
+            next_query_started.set()
+        yield RawCodeFrames(
+            date=plan.date,
+            code="000001",
+            order=frame("000001"),
+            trade=frame("000001"),
+            cancel=frame("000001"),
+        )
+
+    def consumer(item):
+        if item.date == "2024-01-02":
+            assert next_query_started.wait(2.0)
+        return ConsumerOutput()
+
+    settings = SchedulerSettings(
+        quota=ResourceQuota(cpu_cores=4, memory_gib=64),
+        compute_workers=1,
+        compute_queue_depth=1,
+        parser_threads_per_stream=1,
+        materialized_day_limit=2,
+        streaming_dispatch_after_extraction=True,
+        streaming_prefetch_queue_depth=1,
+    )
+    scheduler = DailyScheduler(
+        settings,
+        compute_executor_factory=ThreadPoolExecutor,
+    )
+    scheduler.streaming_loader = streaming_loader
+    scheduler.register("test", consumer)
+
+    result = scheduler.run([
+        QueryPlan.create(day, ["000001"], table_parallelism=3)
+        for day in ("2024-01-02", "2024-01-03")
+    ])
+
+    assert next_query_started.is_set()
+    assert result.max_materialized_days_observed == 2
+    assert [row.status for row in result.dates] == ["done", "done"]
+
+
+def test_day_commit_overlaps_next_day_compute_but_remains_ordered() -> None:
+    first_commit_started = threading.Event()
+    next_compute_started = threading.Event()
+    commits: list[str] = []
+
+    def frame(code: str) -> pd.DataFrame:
+        return pd.DataFrame({"code": [code], "seq": [1]})
+
+    def streaming_loader(plan, **_kwargs):
+        yield RawCodeFrames(
+            date=plan.date,
+            code="000001",
+            order=frame("000001"),
+            trade=frame("000001"),
+            cancel=frame("000001"),
+        )
+
+    def consumer(item):
+        if item.date == "2024-01-03":
+            assert first_commit_started.wait(2.0)
+            next_compute_started.set()
+        return ConsumerOutput(payload={"day": item.date})
+
+    def commit(date, _records):
+        commits.append(date.date)
+        if date.date == "2024-01-02":
+            first_commit_started.set()
+            assert next_compute_started.wait(2.0)
+
+    settings = SchedulerSettings(
+        quota=ResourceQuota(cpu_cores=4, memory_gib=64),
+        compute_workers=2,
+        compute_queue_depth=2,
+        parser_threads_per_stream=1,
+        materialized_day_limit=2,
+        day_callback_cpu_tokens=1,
+    )
+    scheduler = DailyScheduler(
+        settings,
+        compute_executor_factory=ThreadPoolExecutor,
+    )
+    scheduler.streaming_loader = streaming_loader
+    scheduler.register("test", consumer)
+
+    result = scheduler.run(
+        [
+            QueryPlan.create(day, ["000001"], table_parallelism=3)
+            for day in ("2024-01-02", "2024-01-03")
+        ],
+        on_day_complete=commit,
+    )
+
+    assert commits == ["2024-01-02", "2024-01-03"]
+    assert next_compute_started.is_set()
+    assert all(row.payload is None for row in result.tasks)
+    assert all(row.day_callback_seconds > 0 for row in result.dates)
+
+
+def test_cgroup_high_watermark_pauses_new_stock_dispatch() -> None:
+    memory = [0]
+    resumed = threading.Event()
+    submitted: list[tuple[str, bool]] = []
+
+    class RecordingPool(ThreadPoolExecutor):
+        def submit(self, fn, *args, **kwargs):
+            submitted.append((args[0].code, resumed.is_set()))
+            return super().submit(fn, *args, **kwargs)
+
+    def streaming_loader(plan, **_kwargs):
+        for index, code in enumerate(("000001", "000002")):
+            if index:
+                memory[0] = 10
+            frame = pd.DataFrame({"seq": [1]})
+            yield RawCodeFrames(
+                date=plan.date,
+                code=code,
+                order=frame,
+                trade=pd.DataFrame(),
+                cancel=pd.DataFrame(),
+            )
+
+    def consumer(item):
+        if item.code == "000001":
+            def release_memory():
+                time.sleep(0.1)
+                memory[0] = 5
+                resumed.set()
+
+            threading.Thread(target=release_memory, daemon=True).start()
+            assert resumed.wait(2.0)
+        return ConsumerOutput()
+
+    settings = SchedulerSettings(
+        quota=ResourceQuota(cpu_cores=4, memory_gib=64),
+        compute_workers=2,
+        compute_queue_depth=2,
+        parser_threads_per_stream=1,
+        streaming_priority_lookahead=1,
+        streaming_memory_high_bytes=10,
+        streaming_memory_resume_bytes=5,
+    )
+    scheduler = DailyScheduler(
+        settings,
+        compute_executor_factory=RecordingPool,
+        memory_reader=lambda: memory[0],
+    )
+    scheduler.streaming_loader = streaming_loader
+    scheduler.register("test", consumer)
+
+    result = scheduler.run([
+        QueryPlan.create("2024-01-02", ["000001", "000002"], table_parallelism=3)
+    ])
+
+    assert submitted == [("000001", False), ("000002", True)]
+    assert result.dates[0].status == "done"
+
+
 def test_streaming_memory_admission_overlaps_fitting_stocks_and_releases_failures():
     small_started = threading.Event()
     mutex = threading.Lock()
