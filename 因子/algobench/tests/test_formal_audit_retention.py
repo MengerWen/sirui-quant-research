@@ -378,7 +378,10 @@ def test_storage_resume_preserves_parameters_and_rejects_formula_changes(tmp_pat
         validate_storage_resume(tmp_path, original, active)
 
 
-def test_storage_resume_admits_adaptive_cross_day_resource_transition(tmp_path, monkeypatch):
+@pytest.mark.parametrize("ramp,tokens,overlap", [(8, 1, False), (16, 0, True)])
+def test_storage_resume_admits_production_cross_day_resource_transition(
+    tmp_path, monkeypatch, ramp, tokens, overlap
+):
     import subprocess
     from algobench.formal_audit_retention import validate_storage_resume
 
@@ -401,13 +404,15 @@ def test_storage_resume_admits_adaptive_cross_day_resource_transition(tmp_path, 
             "resolved_snapshot_src": "/current/lv2_snapshot_workspace/src"},
         scheduler_settings={"compute_workers": 16, "derived_publication_workers": 8,
                             "compute_queue_depth": 24, "materialized_day_limit": 2,
-                            "compute_ramp_initial_workers": 8,
+                            "compute_ramp_initial_workers": ramp,
                             "streaming_prefetch_queue_depth": 2,
-                            "day_callback_cpu_tokens": 1,
+                            "day_callback_cpu_tokens": tokens,
                             "streaming_memory_high_bytes": 88 * 1024**3,
                             "streaming_memory_resume_bytes": 80 * 1024**3,
                             "quota": {"cpu_cores": 16, "memory_gib": 128}},
     )
+    if overlap:
+        active["scheduler_settings"]["overlap_day_callbacks"] = True
     monkeypatch.setattr(subprocess, "check_output", lambda *a, **k: (
         "scripts/resume_open5m_raw_bank.py\n"
         "lv2_snapshot_workspace/src/snapshot/scheduler.py\n"
@@ -418,6 +423,11 @@ def test_storage_resume_admits_adaptive_cross_day_resource_transition(tmp_path, 
     altered["scheduler_settings"]["compute_queue_depth"] = 23
     with pytest.raises(ValueError, match="identity differs"):
         validate_storage_resume(tmp_path, original, altered)
+    if overlap:
+        altered = copy.deepcopy(active)
+        altered["scheduler_settings"]["overlap_day_callbacks"] = False
+        with pytest.raises(ValueError, match="identity differs"):
+            validate_storage_resume(tmp_path, original, altered)
 
 
 def test_parallel_bucket_checks_preserve_every_row_and_distribution(day):

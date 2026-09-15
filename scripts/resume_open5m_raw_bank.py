@@ -20,7 +20,7 @@ PRODUCTION_MEMORY_MAX = "110000000000"
 PRODUCTION_CPU_QUOTA = "1600%"
 PRODUCTION_COMPUTE_WORKERS = "16"
 PRODUCTION_SHARED_WORKERS = "8"
-PRODUCTION_CALLBACK_CPU_TOKENS = "1"
+PRODUCTION_CALLBACK_CPU_TOKENS = "0"
 
 
 def write_json(path, value):
@@ -136,7 +136,8 @@ def guarded_command(original, control, guard_script, *, stage):
             ("--compute-workers", PRODUCTION_COMPUTE_WORKERS),
             ("--compute-queue-depth", "24"),
             ("--materialized-day-limit", "2"),
-            ("--compute-ramp-initial-workers", PRODUCTION_SHARED_WORKERS),
+            ("--compute-ramp-initial-workers", PRODUCTION_COMPUTE_WORKERS),
+            ("--parser-threads", "1"),
             ("--prefetch-queue-depth", "2"),
             ("--day-callback-cpu-tokens", PRODUCTION_CALLBACK_CPU_TOKENS),
             ("--memory-high-watermark-gib", "88"),
@@ -145,6 +146,8 @@ def guarded_command(original, control, guard_script, *, stage):
             set_option(business, name, value)
         if "--streaming-dispatch-after-extraction" not in business:
             business.append("--streaming-dispatch-after-extraction")
+        if "--overlap-day-callbacks" not in business:
+            business.append("--overlap-day-callbacks")
         if "--resume" not in business:
             business.append("--resume")
     return [*guard, "--", *business]
@@ -235,6 +238,7 @@ def run(args):
         sirui_output_root = root.parent.parent
         env = os.environ.copy()
         env.update(SIRUI_REPO_ROOT=str(repo),
+                   SIRUI_CPU_QUOTA="16",
                    SIRUI_OUTPUT_ROOT=str(sirui_output_root),
                    PYTHONPATH=":".join(str(repo / p) for p in (
                        "因子/algobench/src", "lv2_snapshot_workspace/src", "因子/lowlat/src")),

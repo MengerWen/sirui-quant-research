@@ -104,6 +104,7 @@ def validate_storage_resume(repo, original, active):
         new_ramp = new_scheduler.pop("compute_ramp_initial_workers", None)
         new_prefetch = new_scheduler.pop("streaming_prefetch_queue_depth", None)
         new_callback_tokens = new_scheduler.pop("day_callback_cpu_tokens", None)
+        new_overlap = new_scheduler.pop("overlap_day_callbacks", False)
         new_memory_high = new_scheduler.pop("streaming_memory_high_bytes", None)
         new_memory_resume = new_scheduler.pop("streaming_memory_resume_bytes", None)
         old_quota = old_scheduler.pop("quota", {})
@@ -113,8 +114,9 @@ def validate_storage_resume(repo, original, active):
         if (old_compute not in {8, 16} or old_publish not in {8, 16}
                 or new_compute != 16 or new_publish != 8
                 or old_day_limit != 1 or new_day_limit != 2
-                or new_ramp != 8 or new_prefetch != 2
-                or new_callback_tokens != 1
+                or (new_ramp, new_callback_tokens, new_overlap)
+                    not in {(8, 1, False), (16, 0, True)}
+                or new_prefetch != 2
                 or new_memory_high != 88 * 1024**3
                 or new_memory_resume != 80 * 1024**3
                 or old_memory is None or old_memory < 100

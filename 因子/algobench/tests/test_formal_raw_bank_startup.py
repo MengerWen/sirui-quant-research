@@ -107,7 +107,8 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
          "--compute-memory-budget-gib", "64", "--compute-memory-bytes-per-input-row", "45000",
          "--memory-high-watermark-gib", "50", "--memory-resume-watermark-gib", "40",
          "--compute-ramp-initial-workers", "2", "--materialized-day-limit", "2",
-         "--prefetch-queue-depth", "1", "--day-callback-cpu-tokens", "1",
+         "--prefetch-queue-depth", "1", "--day-callback-cpu-tokens", "0",
+         "--overlap-day-callbacks",
          "--publication-workers", "8", "--release-worker-memory", "--worker-reclaim-threshold-mib", "1024",
          "--profile-stock", "002808", "--date", DAY1, "--f40-candidate-spool",
          "--streaming-dispatch-after-extraction",
@@ -163,7 +164,8 @@ def test_cli_reaches_real_window_scheduler_and_consumer(tmp_path, monkeypatch, v
     assert seen["settings"]["streaming_memory_resume_bytes"] == 40 * 1024**3
     assert seen["settings"]["compute_ramp_initial_workers"] == 2
     assert seen["settings"]["streaming_prefetch_queue_depth"] == 1
-    assert seen["settings"]["day_callback_cpu_tokens"] == 1
+    assert seen["settings"]["day_callback_cpu_tokens"] == 0
+    assert seen["settings"]["overlap_day_callbacks"] is True
     assert seen["settings"]["derived_publication_workers"] == 8
     assert seen["settings"]["streaming_dispatch_after_extraction"] is True
     assert seen["settings"] == asdict(resolve_scheduler_settings(cfg, args))

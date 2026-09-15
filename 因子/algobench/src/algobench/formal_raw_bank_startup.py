@@ -54,6 +54,7 @@ def raw_bank_settings_overrides(args):
         streaming_prefetch_queue_depth=getattr(args, "prefetch_queue_depth", 0),
         compute_ramp_initial_workers=getattr(args, "compute_ramp_initial_workers", None),
         day_callback_cpu_tokens=getattr(args, "day_callback_cpu_tokens", 0),
+        overlap_day_callbacks=getattr(args, "overlap_day_callbacks", False),
         derived_publication_workers=getattr(args, "publication_workers", None))
 
 

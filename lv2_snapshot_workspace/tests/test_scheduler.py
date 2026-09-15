@@ -546,6 +546,57 @@ def test_day_commit_overlaps_next_day_compute_but_remains_ordered() -> None:
     assert all(row.day_callback_seconds > 0 for row in result.dates)
 
 
+@pytest.mark.parametrize("overlap", [False, True])
+def test_sixteen_tasks_start_before_any_completion_on_each_day(overlap) -> None:
+    dates = ("2024-01-02", "2024-01-03")
+    codes = [f"{number:06d}" for number in range(16)]
+    barriers = {day: threading.Barrier(16) for day in dates}
+    commit_started = threading.Event()
+    next_batch_started = threading.Event()
+    commits = []
+
+    def streaming_loader(plan, **_kwargs):
+        for code in plan.codes:
+            frame = pd.DataFrame({"code": [code], "seq": [1]})
+            yield RawCodeFrames(date=plan.date, code=code,
+                                order=frame, trade=frame, cancel=frame)
+
+    def consumer(item):
+        if overlap and item.date == dates[1]:
+            assert commit_started.wait(5.0)
+        barriers[item.date].wait(5.0)
+        if item.date == dates[1]:
+            next_batch_started.set()
+        return ConsumerOutput(payload={"day": item.date})
+
+    def commit(date, _records):
+        commits.append(date.date)
+        if overlap and date.date == dates[0]:
+            commit_started.set()
+            assert next_batch_started.wait(5.0)
+
+    settings = SchedulerSettings(
+        quota=ResourceQuota(cpu_cores=16, memory_gib=128),
+        compute_workers=16, compute_queue_depth=24,
+        parser_threads_per_stream=1, materialized_day_limit=2,
+        overlap_day_callbacks=overlap, day_callback_cpu_tokens=0,
+    )
+    scheduler = DailyScheduler(settings, compute_executor_factory=ThreadPoolExecutor)
+    scheduler.streaming_loader = streaming_loader
+    scheduler.register("test", consumer)
+    result = scheduler.run(
+        [QueryPlan.create(day, codes, table_parallelism=3) for day in dates],
+        on_day_complete=commit,
+    )
+    assert commits == list(dates)
+    assert all(row.status == "done" for row in result.dates)
+    assert len(result.tasks) == 32
+    assert all(row.status == "done" for row in result.tasks)
+    assert next_batch_started.is_set()
+    assert settings.compute_ramp_initial_workers == 16
+    assert settings.worker_internal_threads == 1
+
+
 def test_cgroup_high_watermark_pauses_new_stock_dispatch() -> None:
     memory = [0]
     resumed = threading.Event()

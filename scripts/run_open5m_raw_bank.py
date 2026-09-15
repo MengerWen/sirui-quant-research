@@ -35,6 +35,13 @@ def positive_int(value):
     return number
 
 
+def nonnegative_int(value):
+    number = int(value)
+    if number < 0:
+        raise argparse.ArgumentTypeError("resource counts must be non-negative")
+    return number
+
+
 def bind_run_identity(root, identity, *, resume, source_revision=None):
     path = root / "run_identity.json"
     if path.exists():
@@ -220,7 +227,7 @@ def run(args):
             "compute_memory_budget_gib", "compute_memory_bytes_per_input_row",
             "memory_high_watermark_gib", "memory_resume_watermark_gib",
             "compute_ramp_initial_workers", "prefetch_queue_depth",
-            "day_callback_cpu_tokens")},
+            "day_callback_cpu_tokens", "overlap_day_callbacks")},
             "publication_workers": effective["scheduler_settings"]["derived_publication_workers"],
             "streaming_dispatch_after_extraction": getattr(args, "streaming_dispatch_after_extraction", False),
             "release_worker_memory": getattr(args, "release_worker_memory", False),
@@ -337,8 +344,10 @@ def main(argv=None):
         help="Initial stock-task concurrency before completion-driven ramp-up")
     parser.add_argument("--prefetch-queue-depth", type=positive_int, default=0,
         help="Bounded next-day stock slices prefetched while the current day computes")
-    parser.add_argument("--day-callback-cpu-tokens", type=positive_int, default=0,
+    parser.add_argument("--day-callback-cpu-tokens", type=nonnegative_int, default=0,
         help="CPU tokens reserved while the prior day validates and publishes")
+    parser.add_argument("--overlap-day-callbacks", action="store_true",
+        help="Validate and publish asynchronously alongside next-day computation")
     parser.add_argument("--local-temp-root", type=Path, default=Path.home() / ".cache/sirui-f40")
     parser.add_argument("--local-spool-root", type=Path,
         help="Optional separate local filesystem for bulk temporary fragments and F40 candidates; locks stay in local-temp-root")

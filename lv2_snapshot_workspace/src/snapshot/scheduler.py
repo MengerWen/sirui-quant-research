@@ -186,6 +186,7 @@ class SchedulerSettings:
     streaming_prefetch_queue_depth: int = 0
     compute_ramp_initial_workers: int | None = None
     day_callback_cpu_tokens: int = 0
+    overlap_day_callbacks: bool = False
     derived_publication_workers: int | None = None
 
     def __post_init__(self) -> None:
@@ -301,7 +302,7 @@ class SchedulerSettings:
         callback_tokens = int(self.day_callback_cpu_tokens)
         if callback_tokens < 0 or callback_tokens >= self.quota.cpu_cores:
             raise ValueError("day callback CPU tokens must be within the CPU quota")
-        if callback_tokens and materialized_day_limit != 2:
+        if (callback_tokens or self.overlap_day_callbacks) and materialized_day_limit != 2:
             raise ValueError("day callback overlap requires materialized_day_limit=2")
         publication_workers = (min(4, compute_workers) if self.derived_publication_workers is None
             else _positive_int(self.derived_publication_workers, "derived_publication_workers"))
@@ -358,6 +359,7 @@ class SchedulerSettings:
         streaming_prefetch_queue_depth: int = 0,
         compute_ramp_initial_workers: int | None = None,
         day_callback_cpu_tokens: int = 0,
+        overlap_day_callbacks: bool = False,
         derived_publication_workers: int | None = None,
         environ: Mapping[str, str] | None = None,
     ) -> "SchedulerSettings":
@@ -383,6 +385,7 @@ class SchedulerSettings:
             streaming_prefetch_queue_depth=streaming_prefetch_queue_depth,
             compute_ramp_initial_workers=compute_ramp_initial_workers,
             day_callback_cpu_tokens=day_callback_cpu_tokens,
+            overlap_day_callbacks=overlap_day_callbacks,
             derived_publication_workers=derived_publication_workers,
         )
 
@@ -537,6 +540,7 @@ class SchedulerRun:
             "streaming_prefetch_queue_depth": self.settings.streaming_prefetch_queue_depth,
             "compute_ramp_initial_workers": self.settings.compute_ramp_initial_workers,
             "day_callback_cpu_tokens": self.settings.day_callback_cpu_tokens,
+            "overlap_day_callbacks": self.settings.overlap_day_callbacks,
             "max_materialized_days_observed": (
                 self.max_materialized_days_observed
             ),
@@ -1559,7 +1563,7 @@ class DailyScheduler:
                 task_records.extend(records)
                 date_records.append(date_record)
                 if on_day_complete is not None and date_record.status in {"done", "empty"}:
-                    if self.settings.day_callback_cpu_tokens:
+                    if self.settings.overlap_day_callbacks or self.settings.day_callback_cpu_tokens:
                         finish_pending_callback()
                         task_start = len(task_records) - len(records)
                         pending_callback = (

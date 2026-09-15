@@ -1638,12 +1638,20 @@ def test_runner_uses_one_explicit_szse_plan_per_day_and_resumes_by_day(tmp_path)
             formal_l2_availability_path(tmp_path, day).parent.glob("*.tmp")
         )
 
+    panel_hashes = {
+        day: hashlib.sha256(formal_panel_shard_path(tmp_path, day).read_bytes()).hexdigest()
+        for day in (DAY1, DAY2)
+    }
     _FakeScheduler.calls = []
     second = _run(tmp_path, resume=True)
 
     assert second.processed_dates == ()
     assert second.skipped_dates == (DAY1, DAY2)
     assert _FakeScheduler.calls == []
+    assert panel_hashes == {
+        day: hashlib.sha256(formal_panel_shard_path(tmp_path, day).read_bytes()).hexdigest()
+        for day in (DAY1, DAY2)
+    }
 
 
 def test_evaluation_runner_does_not_commit_empty_training_day_bucket(
