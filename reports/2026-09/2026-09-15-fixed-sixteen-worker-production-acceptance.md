@@ -52,4 +52,10 @@ Linux guard：`/home/wenjie/.cache/sirui-f40/fixed16-validation-20260915-r02/gua
 
 固定 16 路配置的实现、自动化回归和三项线上验收均已通过。2026-09-15 16:07 的快照确认正式完成 287/601 日，最新完整日 2025-03-13，2025-03-17 正在计算；当前内存 36,445,196,288 字节，峰值 49,483,300,864 字节，swap 0，内存事件均为 0，服务器工作树干净。
 
+## 持久交接证据
+
+日期边界、284 日复用基线、首批并发、恢复复用、回调重叠和 CPU 采样证据均已发布到正式输出根下的 `control-wenjie/production-resume-fixed16-r08/`，逐文件实读 SHA-256 校验通过。
+
+当前交接文件为该目录的 `production-fixed16-handoff-20260915-r01.json`，SHA-256 为 `991f7c39c1eb18828ec3b403ca411529c7c0491dd70bff428a7bd3a71608694a`。公共入口 `control-wenjie/latest-production-resume-handoff.json` 已指向该文件，入口实读 SHA-256 为 `d80d02f999bfa5478cc43ebe8248592ae0427a11539fabd1e4095bd3652270c1`；原入口已保留。发布校验收据为新控制目录的 `fixed16-handoff-publication-20260915.json`。
+
 监控保留在当前会话，每小时检查一次，不创建 heartbeat、cron 或定时监控任务。601 日完整生产验收以全期日回执及最终 guard 结果为准。
