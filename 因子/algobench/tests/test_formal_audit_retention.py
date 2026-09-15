@@ -411,6 +411,7 @@ def test_storage_resume_admits_adaptive_cross_day_resource_transition(tmp_path, 
     monkeypatch.setattr(subprocess, "check_output", lambda *a, **k: (
         "scripts/resume_open5m_raw_bank.py\n"
         "lv2_snapshot_workspace/src/snapshot/scheduler.py\n"
+        "lv2_snapshot_workspace/tests/test_scheduler.py\n"
     ))
     validate_storage_resume(tmp_path, original, active)
     altered = copy.deepcopy(active)

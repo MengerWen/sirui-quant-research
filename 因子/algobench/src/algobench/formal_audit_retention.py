@@ -152,7 +152,10 @@ def validate_storage_resume(repo, original, active):
     ).splitlines()
     for name in names:
         allowed = (
-            name.startswith(("reports/", "因子/algobench/tests/", "PLAN/"))
+            name.startswith((
+                "reports/", "因子/algobench/tests/",
+                "lv2_snapshot_workspace/tests/", "PLAN/",
+            ))
             or name == "CONTEXT.md"
             or name in allowed_scripts
             or name == "因子/algobench/src/algobench/ml/data.py"
