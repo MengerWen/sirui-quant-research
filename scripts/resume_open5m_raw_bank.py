@@ -20,6 +20,7 @@ PRODUCTION_MEMORY_MAX = "110000000000"
 PRODUCTION_CPU_QUOTA = "1600%"
 PRODUCTION_COMPUTE_WORKERS = "16"
 PRODUCTION_SHARED_WORKERS = "8"
+PRODUCTION_CALLBACK_CPU_TOKENS = "1"
 
 
 def write_json(path, value):
@@ -137,7 +138,7 @@ def guarded_command(original, control, guard_script, *, stage):
             ("--materialized-day-limit", "2"),
             ("--compute-ramp-initial-workers", PRODUCTION_SHARED_WORKERS),
             ("--prefetch-queue-depth", "2"),
-            ("--day-callback-cpu-tokens", PRODUCTION_SHARED_WORKERS),
+            ("--day-callback-cpu-tokens", PRODUCTION_CALLBACK_CPU_TOKENS),
             ("--memory-high-watermark-gib", "88"),
             ("--memory-resume-watermark-gib", "80"),
         ):

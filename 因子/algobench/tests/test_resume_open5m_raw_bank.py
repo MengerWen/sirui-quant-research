@@ -46,7 +46,7 @@ def test_business_recovery_uses_adaptive_sixteen_worker_schedule(tmp_path):
     assert command[command.index("--materialized-day-limit")+1] == "2"
     assert command[command.index("--compute-ramp-initial-workers")+1] == "8"
     assert command[command.index("--prefetch-queue-depth")+1] == "2"
-    assert command[command.index("--day-callback-cpu-tokens")+1] == "8"
+    assert command[command.index("--day-callback-cpu-tokens")+1] == "1"
     assert command[command.index("--memory-high-watermark-gib")+1] == "88"
     assert command[command.index("--memory-resume-watermark-gib")+1] == "80"
     assert "--streaming-dispatch-after-extraction" in command

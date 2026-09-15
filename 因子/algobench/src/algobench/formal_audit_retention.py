@@ -114,7 +114,7 @@ def validate_storage_resume(repo, original, active):
                 or new_compute != 16 or new_publish != 8
                 or old_day_limit != 1 or new_day_limit != 2
                 or new_ramp != 8 or new_prefetch != 2
-                or new_callback_tokens != 8
+                or new_callback_tokens != 1
                 or new_memory_high != 88 * 1024**3
                 or new_memory_resume != 80 * 1024**3
                 or old_memory is None or old_memory < 100
