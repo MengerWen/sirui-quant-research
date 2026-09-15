@@ -378,7 +378,7 @@ def test_storage_resume_preserves_parameters_and_rejects_formula_changes(tmp_pat
         validate_storage_resume(tmp_path, original, active)
 
 
-def test_storage_resume_admits_frozen_8core_compact_resource_transition(tmp_path, monkeypatch):
+def test_storage_resume_admits_adaptive_cross_day_resource_transition(tmp_path, monkeypatch):
     import subprocess
     from algobench.formal_audit_retention import validate_storage_resume
 
@@ -390,7 +390,7 @@ def test_storage_resume_admits_frozen_8core_compact_resource_transition(tmp_path
             "resolved_lowlat_src": "/old/因子/lowlat/src",
             "resolved_snapshot_src": "/old/lv2_snapshot_workspace/src"},
         scheduler_settings={"compute_workers": 16, "derived_publication_workers": 16,
-                            "compute_queue_depth": 24,
+                            "compute_queue_depth": 24, "materialized_day_limit": 1,
                             "quota": {"cpu_cores": 16, "memory_gib": 120}},
     )
     active = copy.deepcopy(original)
@@ -399,11 +399,19 @@ def test_storage_resume_admits_frozen_8core_compact_resource_transition(tmp_path
         resolved_base_config={"file_sha256": "same",
             "resolved_lowlat_src": "/current/因子/lowlat/src",
             "resolved_snapshot_src": "/current/lv2_snapshot_workspace/src"},
-        scheduler_settings={"compute_workers": 8, "derived_publication_workers": 8,
-                            "compute_queue_depth": 24,
+        scheduler_settings={"compute_workers": 16, "derived_publication_workers": 8,
+                            "compute_queue_depth": 24, "materialized_day_limit": 2,
+                            "compute_ramp_initial_workers": 8,
+                            "streaming_prefetch_queue_depth": 2,
+                            "day_callback_cpu_tokens": 8,
+                            "streaming_memory_high_bytes": 88 * 1024**3,
+                            "streaming_memory_resume_bytes": 80 * 1024**3,
                             "quota": {"cpu_cores": 16, "memory_gib": 128}},
     )
-    monkeypatch.setattr(subprocess, "check_output", lambda *a, **k: "scripts/resume_open5m_raw_bank.py\n")
+    monkeypatch.setattr(subprocess, "check_output", lambda *a, **k: (
+        "scripts/resume_open5m_raw_bank.py\n"
+        "lv2_snapshot_workspace/src/snapshot/scheduler.py\n"
+    ))
     validate_storage_resume(tmp_path, original, active)
     altered = copy.deepcopy(active)
     altered["scheduler_settings"]["compute_queue_depth"] = 23

@@ -67,7 +67,7 @@ _COMPACT_DAY_FIELDS = (
 
 
 def validate_storage_resume(repo, original, active):
-    """Reject identity drift and admit only reviewed storage-path changes."""
+    """Reject business drift and admit reviewed storage and scheduling changes."""
     import copy
     import subprocess
 
@@ -99,12 +99,24 @@ def validate_storage_resume(repo, original, active):
         new_compute = new_scheduler.pop("compute_workers", None)
         old_publish = old_scheduler.pop("derived_publication_workers", None)
         new_publish = new_scheduler.pop("derived_publication_workers", None)
+        old_day_limit = old_scheduler.pop("materialized_day_limit", None)
+        new_day_limit = new_scheduler.pop("materialized_day_limit", None)
+        new_ramp = new_scheduler.pop("compute_ramp_initial_workers", None)
+        new_prefetch = new_scheduler.pop("streaming_prefetch_queue_depth", None)
+        new_callback_tokens = new_scheduler.pop("day_callback_cpu_tokens", None)
+        new_memory_high = new_scheduler.pop("streaming_memory_high_bytes", None)
+        new_memory_resume = new_scheduler.pop("streaming_memory_resume_bytes", None)
         old_quota = old_scheduler.pop("quota", {})
         new_quota = new_scheduler.pop("quota", {})
         old_memory = old_quota.pop("memory_gib", None)
         new_memory = new_quota.pop("memory_gib", None)
         if (old_compute not in {8, 16} or old_publish not in {8, 16}
-                or new_compute != 8 or new_publish != 8
+                or new_compute != 16 or new_publish != 8
+                or old_day_limit != 1 or new_day_limit != 2
+                or new_ramp != 8 or new_prefetch != 2
+                or new_callback_tokens != 8
+                or new_memory_high != 88 * 1024**3
+                or new_memory_resume != 80 * 1024**3
                 or old_memory is None or old_memory < 100
                 or new_memory is None or new_memory < 110
                 or old_quota != new_quota or old_scheduler != new_scheduler):
@@ -144,6 +156,7 @@ def validate_storage_resume(repo, original, active):
             or name == "CONTEXT.md"
             or name in allowed_scripts
             or name == "因子/algobench/src/algobench/ml/data.py"
+            or name == "lv2_snapshot_workspace/src/snapshot/scheduler.py"
             or (
                 name.startswith("因子/algobench/src/algobench/")
                 and Path(name).name in allowed_modules
