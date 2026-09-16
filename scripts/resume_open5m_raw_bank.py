@@ -280,6 +280,7 @@ def run(args):
                 stream.write(payload)
             set_option(business_guard, "--execution-dates-file", selected_path)
             set_option(business_guard, "--execution-record-root", control / "execution-records")
+            set_option(business_guard, "--watchdog-path", control / "execution-records" / "progress.json")
             set_option(business_guard, "--cpu-quota", str(max(caps[day] for day in selected_dates) * 100) + "%")
             execution_dates_identity = {"path": str(selected_path), "file_sha256": hashlib.sha256(payload).hexdigest(),
                                         "dates": selected_dates}
