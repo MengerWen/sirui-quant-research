@@ -72,6 +72,20 @@ def test_production_root_has_unambiguous_sirui_output_root(tmp_path):
     assert root.parent.parent == tmp_path / "outputs" / "sirui"
 
 
+def test_production_environment_fixes_cpu_memory_and_native_threads(tmp_path):
+    from resume_open5m_raw_bank import production_environment
+    inherited = {"SIRUI_CPU_QUOTA": "8", "SIRUI_MEM_QUOTA_GIB": "128", "SAFE_SETTING": "keep"}
+    env = production_environment(tmp_path / "repo", tmp_path / "output", tmp_path / "hot", environ=inherited)
+    assert env["SIRUI_CPU_QUOTA"] == "16"
+    assert env["SIRUI_MEM_QUOTA_GIB"] == "115"
+    assert env["SAFE_SETTING"] == "keep"
+    for name in ("NUMBA_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+                 "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS"):
+        assert env[name] == "1"
+    assert env["SIRUI_PROGRESS_HOT_ROOT"] == str(tmp_path / "hot/progress")
+    assert inherited == {"SIRUI_CPU_QUOTA": "8", "SIRUI_MEM_QUOTA_GIB": "128", "SAFE_SETTING": "keep"}
+
+
 def test_failed_business_preserves_exit_code_and_error_locally(tmp_path):
     status = {}
     with pytest.raises(RuntimeError, match="退出码"):

@@ -113,6 +113,23 @@ def cleanup_acceptance_bytes(path, business, *, runner=subprocess.run, reader=No
         }
 
 
+def production_environment(repo, sirui_output_root, temporary_root, *, environ=None):
+    env = dict(os.environ if environ is None else environ)
+    env.update(SIRUI_REPO_ROOT=str(repo), SIRUI_CPU_QUOTA="16",
+               SIRUI_MEM_QUOTA_GIB=str(int(PRODUCTION_MEMORY_MAX) // 1024**3),
+               SIRUI_OUTPUT_ROOT=str(sirui_output_root),
+               PYTHONPATH=":".join(str(repo / p) for p in (
+                   "因子/algobench/src", "lv2_snapshot_workspace/src", "因子/lowlat/src")),
+               NUMBA_CACHE_DIR=str(temporary_root / "numba"),
+               SIRUI_PROGRESS_HOT_ROOT=str(temporary_root / "progress"),
+               SIRUI_F40_TELEMETRY_DIR=str(temporary_root / "matching-events"),
+               SIRUI_GUARD_RUNTIME_ROOT=str(temporary_root / "guard-runtime"))
+    for name in ("NUMBA_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
+                 "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS"):
+        env[name] = "1"
+    return env
+
+
 def guarded_command(original, control, guard_script, *, stage):
     separator = original.index("--")
     guard, business = list(original[:separator]), list(original[separator + 1:])
@@ -236,19 +253,7 @@ def run(args):
         if root.parent.name != "old-factor-bank":
             raise ValueError("无法从生产根确定 SIRUI_OUTPUT_ROOT")
         sirui_output_root = root.parent.parent
-        env = os.environ.copy()
-        env.update(SIRUI_REPO_ROOT=str(repo),
-                   SIRUI_CPU_QUOTA="16",
-                   SIRUI_OUTPUT_ROOT=str(sirui_output_root),
-                   PYTHONPATH=":".join(str(repo / p) for p in (
-                       "因子/algobench/src", "lv2_snapshot_workspace/src", "因子/lowlat/src")),
-                   NUMBA_CACHE_DIR=str(temporary_root / "numba"),
-                   SIRUI_PROGRESS_HOT_ROOT=str(temporary_root / "progress"),
-                   SIRUI_F40_TELEMETRY_DIR=str(temporary_root / "matching-events"),
-                   SIRUI_GUARD_RUNTIME_ROOT=str(temporary_root / "guard-runtime"))
-        for name in ("NUMBA_NUM_THREADS", "OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS",
-                     "NUMEXPR_NUM_THREADS", "VECLIB_MAXIMUM_THREADS", "BLIS_NUM_THREADS"):
-            env[name] = "1"
+        env = production_environment(repo, sirui_output_root, temporary_root)
         resumed = {"source_plan_sha256": hashlib.sha256(source).hexdigest(),
                    "run_identity_sha256": hashlib.sha256(identity_bytes).hexdigest(),
                    "business_revision": revision, "original_business_revision": original_revision, "guard_revision": guard_revision,

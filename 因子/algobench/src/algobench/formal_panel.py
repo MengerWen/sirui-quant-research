@@ -4055,6 +4055,7 @@ def run_formal_windows(
                 ),
                 columns_by_table=FORMAL_L2_COLUMNS_BY_TABLE,
                 table_parallelism=FORMAL_L2_TABLE_PARALLELISM,
+                prestart_compute_pool=True,
             )
             for day in plan_days
         ]

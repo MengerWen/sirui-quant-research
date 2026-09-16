@@ -1110,6 +1110,11 @@ def test_daily_retention_callback_reads_committed_telemetry(tmp_path, monkeypatc
     assert len(checked) == len(result.window_runs) == len(calls)
 
 
+def test_formal_windows_prestart_the_configured_persistent_compute_pool(tmp_path, monkeypatch):
+    _run_multiwindow(tmp_path, monkeypatch)
+    assert all(plan.prestart_compute_pool for plan in _MultiWindowScheduler.calls[-1])
+
+
 def test_daily_retention_callback_can_replace_full_manifest_reference(tmp_path, monkeypatch):
     records = []
 

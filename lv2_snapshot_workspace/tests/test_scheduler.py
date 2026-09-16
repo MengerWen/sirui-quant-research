@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import inspect
 import json
 import multiprocessing
+import os
 from pathlib import Path
 import threading
 import time
@@ -23,6 +24,30 @@ from snapshot.scheduler import (
     ResourceQuota,
     SchedulerSettings,
 )
+
+
+@pytest.mark.skipif(os.name != "posix" or os.environ.get("SIRUI_FIXED_POOL_STARTUP_TEST") != "1",
+                    reason="原生 16 进程启动在独立 Linux guard 中验收")
+def test_prestarted_compute_pool_has_all_processes_before_extraction():
+    from concurrent.futures import ProcessPoolExecutor
+    from functools import partial
+    observed = []
+
+    def stream(plan, **kwargs):
+        observed.append(len(multiprocessing.active_children()))
+        yield RawCodeFrames(date=plan.date, code="000001", order=pd.DataFrame({"seq": [1]}),
+                            trade=pd.DataFrame(), cancel=pd.DataFrame())
+
+    scheduler = DailyScheduler(SchedulerSettings(quota=ResourceQuota(16, 115),
+        compute_workers=16, compute_queue_depth=24, parser_threads_per_stream=1,
+        streaming_memory_budget_bytes=1, streaming_memory_bytes_per_input_row=1),
+        compute_executor_factory=partial(ProcessPoolExecutor, mp_context=multiprocessing.get_context("forkserver")))
+    scheduler.streaming_loader = stream
+    scheduler.register("test", _Consumer("test"))
+    result = scheduler.run([QueryPlan.create("2026-01-09", ["000001"], table_parallelism=3,
+        shared_stream_parser_budget=True, prestart_compute_pool=True)])
+    assert observed == [16]
+    assert result.dates[0].status == "done"
 
 
 class _Consumer:
