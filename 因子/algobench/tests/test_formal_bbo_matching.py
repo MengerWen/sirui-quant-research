@@ -587,6 +587,25 @@ def test_complete_graph_preserves_signed_integer_boundaries_across_batches():
         [0, 0, wide[0], timestamp[0], wide[0], wide[0], timestamp[0], wide[0], len(keys)])
 
 
+def test_released_bbo_batch_preserves_graph_and_accepts_wider_next_input():
+    from algobench.formal_bbo_matching import BboEdgeAccumulator
+    index = np.arange(1, dtype=np.int64)
+    prepared = dict(positions=index, buy=np.ones(1, dtype=bool), new_id=index,
+        old_id=index, action_ts=index, action_seq=index, new_ts=index, new_seq=index)
+    accumulator = BboEdgeAccumulator()
+    def append():
+        accumulator.append_ranges(index, index + 1, index, np.ones(1), np.ones(1), index, prepared)
+    append()
+    accumulator.clear_batch()
+    wide = np.array([np.iinfo(np.int64).max], dtype=np.int64)
+    prepared["new_id"] = wide
+    prepared["action_seq"] = wide
+    append()
+    assert accumulator.count == 2
+    np.testing.assert_array_equal(accumulator.data[:, 0], np.zeros(9, dtype=np.int64))
+    np.testing.assert_array_equal(accumulator.data[:, 1], [0, 0, wide[0], 0, wide[0], 0, 0, 0, 1])
+
+
 def test_event_winners_span_candidate_blocks_before_global_insertion():
     from algobench.formal_bbo_matching import BboEdgeAccumulator
     class ObservedAccumulator(BboEdgeAccumulator):

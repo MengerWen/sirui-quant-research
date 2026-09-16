@@ -88,6 +88,8 @@ class BboIntervalAccumulator:
         return self.direct.count + self.fallback.count
 
     def clear_batch(self):
+        self.direct.clear_batch()
+        self.fallback.clear_batch()
         self._prepared = None
         self._encodings = {}
         self._order_codes = None

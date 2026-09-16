@@ -381,8 +381,11 @@ def test_storage_resume_preserves_parameters_and_rejects_formula_changes(tmp_pat
 @pytest.mark.parametrize("path,admitted", [
     ("decisions/2026-09-16-guard-memory-quota.md", True),
     ("decisions/calculation.py", False),
+    ("因子/algobench/src/algobench/formal_bbo_matching.py", True),
+    ("因子/algobench/src/algobench/formal_bbo_interval.py", True),
+    ("因子/algobench/src/algobench/formal_pair_reducers.py", False),
 ])
-def test_storage_resume_classifies_domain_decision_documents(tmp_path, monkeypatch, path, admitted):
+def test_storage_resume_classifies_reviewed_paths(tmp_path, monkeypatch, path, admitted):
     import subprocess
     from algobench.formal_audit_retention import validate_storage_resume
     original = {"business_revision": "old", "runtime_content_sha256": "frozen",

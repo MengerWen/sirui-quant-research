@@ -132,6 +132,7 @@ def validate_storage_resume(repo, original, active):
         "formal_artifact_commit.py", "formal_f40_cache.py",
         "formal_raw_bank_startup.py", "formal_mechanism_evaluation.py",
         "historical_factor_retention.py", "prescreen_runtime.py",
+        "formal_bbo_matching.py", "formal_bbo_interval.py",
     }
     allowed_scripts = {
         "scripts/run_guarded.py", "scripts/run_open5m_raw_bank.py",

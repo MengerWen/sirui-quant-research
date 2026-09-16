@@ -437,6 +437,7 @@ class BboEdgeAccumulator:
         self.scores = np.empty(0, dtype=np.float64)
         self.slots = np.full(16, -1, dtype=np.int32)
         self._event_workspace = None
+        self._width_prepared = None
         self.indexed_candidates_evaluated = 0
         self.indexed_nodes_visited = 0
 
@@ -483,8 +484,14 @@ class BboEdgeAccumulator:
                 return
 
     def _prepare_ranges(self, events, prepared):
-        self._ensure_width((events, (), prepared["new_id"], prepared["action_ts"],
-            prepared["action_seq"], prepared["old_id"], prepared["new_ts"], prepared["new_seq"], ()))
+        self._ensure_width((events, (), (), (), (), (), (), (), ()))
+        if prepared is not self._width_prepared:
+            self._ensure_width(((), (), prepared["new_id"], prepared["action_ts"],
+                prepared["action_seq"], prepared["old_id"], prepared["new_ts"], prepared["new_seq"], ()))
+            self._width_prepared = prepared
+
+    def clear_batch(self):
+        self._width_prepared = None
 
     def _reserve_data(self, needed):
         if needed > len(self.scores):
