@@ -36,7 +36,8 @@ def complete_graph(seed=5, *, tied=False, duplicate_event_key=False, components=
 
 @pytest.mark.parametrize("tied", [False, True])
 @pytest.mark.parametrize("seed", [1, 5, 9])
-def test_node_axes_and_complete_matching_equal_stable_edge_priority(tied, seed):
+@pytest.mark.parametrize("penalty", [0., .2])
+def test_node_axes_and_complete_matching_equal_stable_edge_priority(tied, seed, penalty):
     accumulator, ts, seq = complete_graph(seed, tied=tied)
     data = accumulator.data
     for side in (0, 1):
@@ -52,8 +53,8 @@ def test_node_axes_and_complete_matching_equal_stable_edge_priority(tied, seed):
         right[right_order] = pd.factorize(data[2, reference_positions[right_order]], sort=False)[0]
         np.testing.assert_array_equal(actual_left[ordered], left)
         np.testing.assert_array_equal(actual_right[ordered], right)
-    pd.testing.assert_frame_equal(accumulator.match(ts, seq, .2),
-        accumulator.match(ts, seq, .2, accelerated=False), check_exact=True)
+    pd.testing.assert_frame_equal(accumulator.match(ts, seq, penalty),
+        accumulator.match(ts, seq, penalty, accelerated=False), check_exact=True)
 
 
 def test_repeated_event_keys_keep_stable_edge_order():
@@ -64,7 +65,8 @@ def test_repeated_event_keys_keep_stable_edge_order():
 
 
 @pytest.mark.parametrize("penalty", [0., .5, .9, 2.])
-def test_node_axes_preserve_inactive_edges_components_and_unmatched_nodes(penalty):
+@pytest.mark.parametrize("dense", [False, True])
+def test_node_axes_preserve_inactive_edges_components_and_unmatched_nodes(penalty, dense):
     from algobench.formal_bbo_matching import _positive_numeric_pairs
     from algobench.formal_structural_calibration import _global_positive_matching_pairs
     accumulator, ts, seq = complete_graph(components=2)
@@ -72,7 +74,7 @@ def test_node_axes_preserve_inactive_edges_components_and_unmatched_nodes(penalt
     for side in (0, 1):
         positions = np.flatnonzero(accumulator.data[1] == side)
         left, right = _complete_graph_node_codes(accumulator.data, positions, ts, seq)
-        l, r = _positive_numeric_pairs(left, right, accumulator.scores[positions], penalty)
+        l, r = _positive_numeric_pairs(left, right, accumulator.scores[positions], penalty, dense=dense)
         graph = pd.DataFrame(dict(left=left, right=right, value=accumulator.scores[positions]))
         graph.attrs["unique_pairs"] = True
         expected = _global_positive_matching_pairs(graph, left="left", right="right", value="value", penalty=penalty)

@@ -72,13 +72,19 @@ def _complete_graph_node_codes(data, positions, ts, seq):
     return event_rank[event_codes], order_rank[order_codes]
 
 
-def _positive_numeric_pairs(left, right, values, penalty):
+def _positive_numeric_pairs(left, right, values, penalty, *, dense=False):
     adjusted = values - float(penalty)
     valid = np.isfinite(adjusted) & (adjusted > 0.)
     if not valid.any():
         return np.empty(0, dtype=np.int64), np.empty(0, dtype=np.int64)
-    left_ids, rows = np.unique(left[valid], return_inverse=True)
-    right_ids, columns = np.unique(right[valid], return_inverse=True)
+    if dense and valid.all():
+        # 完整图的节点轴已经连续编码，所有边仍有效时其排序重编码为恒等映射。
+        left_ids = np.arange(int(left.max()) + 1, dtype=np.int64)
+        right_ids = np.arange(int(right.max()) + 1, dtype=np.int64)
+        rows, columns = left, right
+    else:
+        left_ids, rows = np.unique(left[valid], return_inverse=True)
+        right_ids, columns = np.unique(right[valid], return_inverse=True)
     if max(len(left_ids), len(right_ids)) <= _DENSE_MATCHING_MAX_NODES:
         # Small graphs keep the existing dense objective and tie handling.
         graph = pd.DataFrame(dict(_left=left, _right=right, edge_score=values))
@@ -649,7 +655,7 @@ class BboEdgeAccumulator:
                 matched_left, matched_right = matched["_left"].to_numpy(dtype=np.int64), matched["_right"].to_numpy(dtype=np.int64)
             else:
                 left, right = codes
-                matched_left, matched_right = _positive_numeric_pairs(left, right, scores[positions], penalty)
+                matched_left, matched_right = _positive_numeric_pairs(left, right, scores[positions], penalty, dense=True)
             selected = unique_matching_edge_positions(left, right, matched_left,
                 matched_right, left_count=int(left.max())+1)
             winners = positions[selected]
