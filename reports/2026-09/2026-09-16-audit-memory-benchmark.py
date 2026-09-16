@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 
 
-def prepare(directory, copies):
+def prepare(directory, copies, row_limit=None):
     import pyarrow as pa
     import pyarrow.ipc as ipc
     import pyarrow.parquet as pq
@@ -26,6 +26,8 @@ def prepare(directory, copies):
     source = directory / "response.arrow"
     with pa.OSFile(str(source), "rb") as stream:
         table = ipc.open_file(stream).read_all()
+    if row_limit is not None:
+        table = table.slice(0, row_limit)
     parameters = json.loads((directory / "runtime_parameters.json").read_text())["parameters"]
     frame = table.drop(["date", "code"]).to_pandas()
     summary = response_winner_summary(frame, parameters["theta_wall_seconds"], parameters["theta_events"])
@@ -38,7 +40,7 @@ def prepare(directory, copies):
     entries["response_template_winners"] = {code: dict(row_count=len(table)) for code in codes}
     manifest = dict(date=table["date"][0].as_py(), stock_proxy_bank_telemetry=[
         dict(code=code, response_template_winners=summary) for code in codes])
-    payload = dict(manifest=manifest, entries=entries, copies=copies, source_rows=len(table),
+    payload = dict(manifest=manifest, entries=entries, copies=copies, source_rows=len(table), row_limit=row_limit,
         source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),
         bucket_sha256=hashlib.sha256(path.read_bytes()).hexdigest())
     (directory / "fixture.json").write_text(json.dumps(payload))
@@ -99,15 +101,20 @@ def main():
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--prepare", action="store_true")
     parser.add_argument("--copies", type=int, default=4)
+    parser.add_argument("--row-limit", type=int)
     parser.add_argument("--worker")
     parser.add_argument("--baseline", default="a42fe8c56be224048f05cf8085b95120260b71fc")
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if args.copies < 1 or (args.row_limit is not None and args.row_limit < 1):
+        parser.error("copies and row-limit must be positive")
     if args.prepare:
-        prepare(args.input, args.copies)
+        prepare(args.input, args.copies, args.row_limit)
     elif args.worker:
         print(json.dumps(worker(args.input, args.worker)))
     else:
+        if args.output is None:
+            parser.error("--output is required for a comparison")
         env = os.environ.copy()
         for key in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS", "NUMBA_NUM_THREADS"):
             env[key] = "1"
