@@ -33,8 +33,12 @@ def run(args):
         fragments = []
         for stock in range(args.stocks):
             code = f"{stock+1:06d}"
-            table = pa.table({**{f"value_{column}": rng.random(args.rows) for column in range(16)},
-                              "date": [day] * args.rows, "code": [code] * args.rows})
+            table = pa.table({"date": [day] * args.rows, "code": [code] * args.rows,
+                "episode_id": np.arange(args.rows, dtype=np.int64),
+                "replacement_order_id": np.arange(args.rows, dtype=np.int64) + args.rows,
+                "W": rng.random(args.rows), "episode_end_seq": np.arange(args.rows, dtype=np.int64),
+                "replacement_submit_seq": np.arange(args.rows, dtype=np.int64) + 1,
+                "source_order_id": np.arange(args.rows, dtype=np.int64)})
             fragments.append(write_derived_fragment(args.root / "scratch", run_id="memory-probe",
                 kind="f40_matching_edges", date=day, code=code, table=table,
                 schema_version="f40_matching_edges_v1", logical_fingerprint=f"{day}/{code}"))
