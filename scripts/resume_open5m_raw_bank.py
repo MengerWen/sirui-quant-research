@@ -246,6 +246,25 @@ def run(args):
             set_option(business_guard, name, value)
         business_guard += ["--resume-source-revision", original_revision,
                            "--output-policy", "production_compact_v1"]
+        day_policy_identity = None
+        if getattr(args, "day_resource_policy", None) is not None:
+            from algobench.formal_day_resources import load_day_resource_policy
+            day_policy, day_policy_sha = load_day_resource_policy(args.day_resource_policy)
+            if (day_policy["run_identity_sha256"] != hashlib.sha256(identity_bytes).hexdigest()
+                    or day_policy["runtime_content_sha256"] != identity["runtime_content_sha256"]
+                    or [row["date"] for row in day_policy["days"]]
+                        != [day for day in identity["dates"] if day > day_policy["after_date"]]):
+                raise ValueError("daily resource prescan differs from the original run identity or remaining calendar")
+            frozen_policy_path = control / "day_resource_policy.json"
+            payload = args.day_resource_policy.read_bytes()
+            if frozen_policy_path.exists():
+                if frozen_policy_path.read_bytes() != payload:
+                    raise ValueError("runtime control has a different frozen daily resource policy")
+            else:
+                with frozen_policy_path.open("xb") as stream:
+                    stream.write(payload)
+            set_option(business_guard, "--day-resource-policy", frozen_policy_path)
+            day_policy_identity = {"path": str(frozen_policy_path), "file_sha256": day_policy_sha}
         acceptance += ["--guard-pointer", str(control / "business_guard.path")]
         business = business_guard[business_guard.index("--") + 1:]
         if Path(option(business, "--output-root")).resolve() != root or option(business, "--expected-revision") != revision:
@@ -266,6 +285,8 @@ def run(args):
                    "date_count": len(plan["dates"]), "business_argv": business_guard,
                    "acceptance_argv": acceptance, "guard_runtime_root": env["SIRUI_GUARD_RUNTIME_ROOT"],
                    "progress_hot_root": env["SIRUI_PROGRESS_HOT_ROOT"]}
+        if day_policy_identity is not None:
+            resumed["day_resource_policy"] = day_policy_identity
         write_json(control / "production_resume_plan.json", resumed)
         status.update(business_revision=revision, guard_revision=guard_revision,
                       output_root=str(root), date_count=len(plan["dates"]))
@@ -316,6 +337,7 @@ def run(args):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-root", type=Path, required=True)
+    parser.add_argument("--day-resource-policy", type=Path)
     parser.add_argument("--control-root", type=Path, required=True)
     parser.add_argument("--guard-script", type=Path, required=True)
     parser.add_argument("--stage", choices=("prepare", "cleanup", "production"), default="prepare")

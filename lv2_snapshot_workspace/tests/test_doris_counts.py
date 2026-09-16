@@ -2,7 +2,8 @@ from types import SimpleNamespace
 
 import pytest
 
-from snapshot.io import DorisQueryError, build_count_sql, count_rows_by_code, make_query_spec
+from snapshot.io import DorisQueryError, make_query_spec
+from snapshot.resource_counts import build_count_sql, count_rows_by_code
 
 
 def test_counts_preserve_formal_universe_and_initialization_interval(monkeypatch):
@@ -18,14 +19,14 @@ def test_counts_preserve_formal_universe_and_initialization_interval(monkeypatch
         assert "--login-path=l2" in command
         assert kwargs["input"] == sql
         return SimpleNamespace(returncode=0, stdout="000001\t12\n002195\t947738\n", stderr="")
-    monkeypatch.setattr("snapshot.io.subprocess.run", run)
+    monkeypatch.setattr("snapshot.resource_counts.subprocess.run", run)
     assert count_rows_by_code(spec) == {"000001": 12, "002195": 947738}
 
 
 @pytest.mark.parametrize("output", ["000001\t-1\n", "000001\t1.5\n", "000001\t1\n000001\t2\n",
     "002195\t1\n", "NULL\t2\n", "code\tcount\n"])
 def test_counts_reject_unusable_resource_inventory(monkeypatch, output):
-    monkeypatch.setattr("snapshot.io.subprocess.run", lambda *a, **k:
+    monkeypatch.setattr("snapshot.resource_counts.subprocess.run", lambda *a, **k:
         SimpleNamespace(returncode=0, stdout=output, stderr=""))
     with pytest.raises(DorisQueryError):
         count_rows_by_code(make_query_spec("2026-01-13", "trade", ["000001"]))

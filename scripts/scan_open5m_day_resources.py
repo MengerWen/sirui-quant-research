@@ -15,9 +15,11 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 sys.path.insert(0, str(ROOT / "lv2_snapshot_workspace/src"))
 
 from algobench.config import load_config
-from algobench.formal_day_resources import SCHEMA, choose_day_workers
+from algobench.formal_day_resources import (SCHEMA, choose_day_workers, HEAVY_SINGLE_STOCK_ROWS,
+    HEAVY_TOP16_ROWS, HEAVY_STOCK_ROWS, HEAVY_STOCK_COUNT)
 from algobench.formal_reference import load_formal_universe
-from snapshot.io import count_rows_by_code, make_query_spec, validate_date
+from snapshot.io import make_query_spec, validate_date
+from snapshot.resource_counts import count_rows_by_code
 
 
 def read_published(path):
@@ -54,8 +56,11 @@ def scan(args):
     if envelope <= 0:
         raise ValueError("account memory has insufficient headroom for the prescan policy")
     args.output_root.mkdir(parents=True, exist_ok=True)
-    day_root = args.output_root / "days"
-    day_root.mkdir(exist_ok=True)
+    day_root = args.inventory_root if args.inventory_root is not None else args.output_root / "days"
+    if args.inventory_root is None:
+        day_root.mkdir(exist_ok=True)
+    elif not day_root.is_dir():
+        raise ValueError("reused aggregate inventory directory does not exist")
     started = time.monotonic()
     days = []
     for index, day in enumerate(dates, 1):
@@ -66,6 +71,8 @@ def scan(args):
             if inventory["date"] != day or inventory["expected_codes"] != codes:
                 raise ValueError("prescan checkpoint differs from the frozen universe")
         else:
+            if args.inventory_root is not None:
+                raise ValueError("reused aggregate inventory is incomplete")
             counts = {table: count_rows_by_code(make_query_spec(day, table, codes,
                 data_time_upper_bound=day + " 09:35:00"), timeout_s=args.query_timeout)
                 for table in ("order", "trade", "cancel")}
@@ -86,6 +93,7 @@ def scan(args):
             "top16_input_rows": sum(row["input_rows"] for row in ordered[:16]),
             "max_stock_input_rows": ordered[0]["input_rows"], "top_stocks": ordered[:16],
             "known_pressure_date": day in args.known_heavy_date,
+            "inventory_path": str(path),
             "inventory_sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
         days.append(record)
         progress = {"phase": "scanning", "completed": index, "total": len(dates),
@@ -100,6 +108,9 @@ def scan(args):
         "after_date": after, "default_compute_workers": 16,
         "bytes_per_input_row": args.bytes_per_row, "worker_overhead_bytes": args.worker_overhead_mib * 1024**2,
         "parent_memory_reserve_bytes": reserve, "compute_envelope_bytes": envelope,
+        "heavy_date_thresholds": {"single_stock_input_rows": HEAVY_SINGLE_STOCK_ROWS,
+            "top16_input_rows": HEAVY_TOP16_ROWS, "heavy_stock_input_rows": HEAVY_STOCK_ROWS,
+            "heavy_stock_count": HEAVY_STOCK_COUNT},
         "parent_at_scan": {"memory.current": parent_current, "memory.high": parent_high},
         "data_time_upper_bound": "09:35:00", "includes_preopen_initialization": True,
         "raw_rows_transferred": False, "factor_calculation_started": False,
@@ -114,6 +125,8 @@ def main():
     parser.add_argument("--run-root", type=Path, required=True)
     parser.add_argument("--after", required=True)
     parser.add_argument("--output-root", type=Path, required=True)
+    parser.add_argument("--inventory-root", type=Path,
+        help="Reuse a complete aggregate-count inventory without repeating Doris queries")
     parser.add_argument("--compute-envelope-gib", type=int, default=56)
     parser.add_argument("--parent-memory-reserve-gib", type=int, default=28)
     parser.add_argument("--bytes-per-row", type=int, default=20000)

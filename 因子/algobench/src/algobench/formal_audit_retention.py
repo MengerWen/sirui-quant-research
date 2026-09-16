@@ -95,6 +95,17 @@ def validate_storage_resume(repo, original, active):
     if before.get("scheduler_settings") != after.get("scheduler_settings"):
         old_scheduler = copy.deepcopy(before.get("scheduler_settings", {}))
         new_scheduler = copy.deepcopy(after.get("scheduler_settings", {}))
+        old_daily_workers = old_scheduler.pop("compute_workers_by_date", {})
+        old_daily_budgets = old_scheduler.pop("compute_memory_budget_by_date", {})
+        daily_workers = new_scheduler.pop("compute_workers_by_date", {})
+        daily_budgets = new_scheduler.pop("compute_memory_budget_by_date", {})
+        if (set(daily_workers) != set(daily_budgets)
+                or not set(daily_workers).issubset(after.get("dates", ()))
+                or any(type(value) is not int or value not in {1, 2, 4, 8, 12, 16} for value in daily_workers.values())
+                or any(type(value) is not int or not 0 < value <= 80 * 1024**3 for value in daily_budgets.values())
+                or (old_daily_workers and old_daily_workers != daily_workers)
+                or (old_daily_budgets and old_daily_budgets != daily_budgets)):
+            raise ValueError("factor resume daily resource policy differs from its approved envelope")
         old_compute = old_scheduler.pop("compute_workers", None)
         new_compute = new_scheduler.pop("compute_workers", None)
         old_publish = old_scheduler.pop("derived_publication_workers", None)
@@ -133,6 +144,7 @@ def validate_storage_resume(repo, original, active):
         "formal_raw_bank_startup.py", "formal_mechanism_evaluation.py",
         "historical_factor_retention.py", "prescreen_runtime.py",
         "formal_bbo_matching.py", "formal_bbo_interval.py",
+        "formal_day_resources.py",
     }
     allowed_scripts = {
         "scripts/run_guarded.py", "scripts/run_open5m_raw_bank.py",
@@ -148,6 +160,7 @@ def validate_storage_resume(repo, original, active):
         "scripts/migrate_old_factor_work_roots.py",
         "scripts/rank_open5m_factor_contribution.py",
         "scripts/run_old_factor_resource_comparison.py",
+        "scripts/scan_open5m_day_resources.py",
     }
     names = subprocess.check_output(
         ["git", "-c", "core.quotepath=false", "diff", "--name-only", source, target],
@@ -164,6 +177,7 @@ def validate_storage_resume(repo, original, active):
             or name in allowed_scripts
             or name == "因子/algobench/src/algobench/ml/data.py"
             or name == "lv2_snapshot_workspace/src/snapshot/scheduler.py"
+            or name == "lv2_snapshot_workspace/src/snapshot/resource_counts.py"
             or (
                 name.startswith("因子/algobench/src/algobench/")
                 and Path(name).name in allowed_modules

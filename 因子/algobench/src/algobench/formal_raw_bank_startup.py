@@ -55,7 +55,23 @@ def raw_bank_settings_overrides(args):
         compute_ramp_initial_workers=getattr(args, "compute_ramp_initial_workers", None),
         day_callback_cpu_tokens=getattr(args, "day_callback_cpu_tokens", 0),
         overlap_day_callbacks=getattr(args, "overlap_day_callbacks", False),
-        derived_publication_workers=getattr(args, "publication_workers", None))
+        derived_publication_workers=getattr(args, "publication_workers", None),
+        **day_resource_policy_arguments(args))
+
+
+def day_resource_policy_arguments(args):
+    path = getattr(args, "day_resource_policy", None)
+    if path is None:
+        return {}
+    from .formal_day_resources import load_day_resource_policy
+    policy, digest = load_day_resource_policy(Path(path))
+    previous = getattr(args, "_day_resource_policy_sha256", digest)
+    if previous != digest:
+        raise ValueError("daily resource policy changed during startup")
+    args._day_resource_policy_sha256 = digest
+    args._loaded_day_resource_policy = policy
+    return dict(compute_workers_by_date={row["date"]: row["compute_workers"] for row in policy["days"]},
+        compute_memory_budget_by_date={row["date"]: row["compute_memory_budget_bytes"] for row in policy["days"]})
 
 
 def object_publication_settings(args):
@@ -102,11 +118,18 @@ def resolve_scheduler_settings(cfg, args):
     return SchedulerSettings.from_env(**scheduler_arguments(args))
 
 
-def raw_bank_scheduler_factory():
+def raw_bank_scheduler_factory(args=None):
     """Use the existing scheduler with Linux forkserver kernel inheritance."""
     from snapshot.scheduler import DailyScheduler
+    from functools import partial
+    extra = {}
+    if args is not None and getattr(args, "day_resource_policy", None) is not None:
+        day_resource_policy_arguments(args)
+        from .formal_day_resources import parent_compute_headroom_bytes
+        extra["compute_memory_budget_reader"] = partial(parent_compute_headroom_bytes,
+            args._loaded_day_resource_policy["parent_memory_reserve_bytes"])
     if sys.platform != "linux":
-        return DailyScheduler
+        return partial(DailyScheduler, **extra) if extra else DailyScheduler
     import multiprocessing
     from concurrent.futures import ProcessPoolExecutor
     from functools import partial
@@ -115,7 +138,7 @@ def raw_bank_scheduler_factory():
     # and extraction proceed. First submit still waits for complete preload.
     from multiprocessing import forkserver
     forkserver.ensure_running()
-    return partial(DailyScheduler, compute_executor_factory=partial(
+    return partial(DailyScheduler, **extra, compute_executor_factory=partial(
         ProcessPoolExecutor, mp_context=multiprocessing.get_context("forkserver")))
 
 

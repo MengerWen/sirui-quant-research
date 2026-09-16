@@ -400,8 +400,9 @@ def test_storage_resume_classifies_reviewed_paths(tmp_path, monkeypatch, path, a
 
 
 @pytest.mark.parametrize("ramp,tokens,overlap", [(8, 1, False), (16, 0, True)])
+@pytest.mark.parametrize("daily_limit", [None, 4, 16])
 def test_storage_resume_admits_production_cross_day_resource_transition(
-    tmp_path, monkeypatch, ramp, tokens, overlap
+    tmp_path, monkeypatch, ramp, tokens, overlap, daily_limit
 ):
     import subprocess
     from algobench.formal_audit_retention import validate_storage_resume
@@ -434,6 +435,8 @@ def test_storage_resume_admits_production_cross_day_resource_transition(
     )
     if overlap:
         active["scheduler_settings"]["overlap_day_callbacks"] = True
+    active["scheduler_settings"]["compute_workers_by_date"] = ({"2024-01-02": daily_limit} if daily_limit else {})
+    active["scheduler_settings"]["compute_memory_budget_by_date"] = ({"2024-01-02": 50 * 1024**3} if daily_limit else {})
     monkeypatch.setattr(subprocess, "check_output", lambda *a, **k: (
         "scripts/resume_open5m_raw_bank.py\n"
         "lv2_snapshot_workspace/src/snapshot/scheduler.py\n"

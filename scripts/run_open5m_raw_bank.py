@@ -115,7 +115,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
             reference_root=str((args.output_root / "f40_references").resolve()), cache_index_path=str(index))
         with f40_execution(resources):
             outcome = run_formal_windows(cfg or load_config(args.config), evaluation_config=specs,
-                scheduler_factory=raw_bank_scheduler_factory(),
+                scheduler_factory=raw_bank_scheduler_factory(args),
                 settings_factory=raw_bank_settings_factory(args),
                 evaluation_ids=["intraday_open5m_vwap0944_0945_v1"], start=dates[0], end=dates[-1], dates=dates,
                 workers=args.extract_workers, compute_workers=args.compute_workers,
@@ -193,6 +193,15 @@ def run(args):
         raise ValueError("raw-bank registry is required")
     gate = load_frozen_gate_bundle(args.runtime_parameters, window_spec=window)
     cfg = load_config(args.config)
+    if getattr(args, "day_resource_policy", None) is not None:
+        from algobench.formal_raw_bank_startup import day_resource_policy_arguments
+        day_resource_policy_arguments(args)
+        policy = args._loaded_day_resource_policy
+        if (args.compute_workers != 16 or policy["runtime_content_sha256"] != runtime["bundle_content_sha256"]
+                or args.compute_memory_bytes_per_input_row != policy["bytes_per_input_row"]):
+            raise ValueError("daily resource policy differs from the frozen run or 16-worker default")
+        if args.resume and hashlib.sha256((args.output_root / "run_identity.json").read_bytes()).hexdigest() != policy["run_identity_sha256"]:
+            raise ValueError("daily resource prescan belongs to a different run identity")
     effective = startup_record(cfg, args, runtime, registry, registry_path, specs, specs_path)
     args.output_root.mkdir(parents=True, exist_ok=True)
     if args.preflight_only:
@@ -226,6 +235,8 @@ def run(args):
         "benchmark_parameters": runtime["structural_benchmark_only"], "formal_column_count": len(registry.formal_factor_ids),
         "diagnostic_column_count": len(registry.diagnostic_factor_ids),
         "labels_built": args.build_labels, "performance_limit_seconds": 300., "passed": False,
+        "day_resource_policy": ({"path": str(args.day_resource_policy), "file_sha256": args._day_resource_policy_sha256}
+            if getattr(args, "day_resource_policy", None) is not None else None),
         "resources": {**{name: getattr(args, name) for name in ("extract_workers", "compute_workers",
             "compute_queue_depth", "parser_threads", "materialized_day_limit",
             "compute_memory_budget_gib", "compute_memory_bytes_per_input_row",
@@ -324,6 +335,8 @@ def main(argv=None):
         help="Verified company-server dependency-copy receipt; binds the interpreter to the run identity")
     parser.add_argument("--extract-workers", type=positive_int, default=1)
     parser.add_argument("--compute-workers", type=positive_int, default=2)
+    parser.add_argument("--day-resource-policy", type=Path,
+        help="Complete frozen-run input prescan: 16 ordinary workers, fewer on heavy dates")
     parser.add_argument("--compute-queue-depth", type=positive_int, default=4)
     parser.add_argument("--parser-threads", type=positive_int, default=2)
     parser.add_argument("--materialized-day-limit", type=positive_int, default=1)

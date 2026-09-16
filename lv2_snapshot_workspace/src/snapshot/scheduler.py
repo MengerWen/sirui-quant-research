@@ -188,6 +188,8 @@ class SchedulerSettings:
     day_callback_cpu_tokens: int = 0
     overlap_day_callbacks: bool = False
     derived_publication_workers: int | None = None
+    compute_workers_by_date: Mapping[str, int] = field(default_factory=dict)
+    compute_memory_budget_by_date: Mapping[str, int] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         extract_workers = _positive_int(self.extract_workers, "extract_workers")
@@ -338,6 +340,20 @@ class SchedulerSettings:
         object.__setattr__(self, "streaming_prefetch_queue_depth", prefetch_depth)
         object.__setattr__(self, "compute_ramp_initial_workers", ramp_initial)
         object.__setattr__(self, "day_callback_cpu_tokens", callback_tokens)
+        from .io import validate_date
+        daily_workers = dict(self.compute_workers_by_date)
+        daily_budgets = dict(self.compute_memory_budget_by_date)
+        if set(daily_workers) != set(daily_budgets):
+            raise ValueError("daily worker limits and memory budgets must cover the same dates")
+        for day, limit in daily_workers.items():
+            validate_date(day)
+            if type(limit) is not int or not 1 <= limit <= compute_workers:
+                raise ValueError("daily compute worker limit exceeds the compute pool")
+            budget = daily_budgets[day]
+            if type(budget) is not int or not 0 < budget <= self.streaming_memory_budget_bytes:
+                raise ValueError("daily compute memory budget exceeds the streaming budget")
+        object.__setattr__(self, "compute_workers_by_date", dict(sorted(daily_workers.items())))
+        object.__setattr__(self, "compute_memory_budget_by_date", dict(sorted(daily_budgets.items())))
 
     @classmethod
     def from_env(
@@ -361,6 +377,8 @@ class SchedulerSettings:
         day_callback_cpu_tokens: int = 0,
         overlap_day_callbacks: bool = False,
         derived_publication_workers: int | None = None,
+        compute_workers_by_date: Mapping[str, int] | None = None,
+        compute_memory_budget_by_date: Mapping[str, int] | None = None,
         environ: Mapping[str, str] | None = None,
     ) -> "SchedulerSettings":
         return cls(
@@ -387,6 +405,8 @@ class SchedulerSettings:
             day_callback_cpu_tokens=day_callback_cpu_tokens,
             overlap_day_callbacks=overlap_day_callbacks,
             derived_publication_workers=derived_publication_workers,
+            compute_workers_by_date=compute_workers_by_date or {},
+            compute_memory_budget_by_date=compute_memory_budget_by_date or {},
         )
 
 
@@ -527,6 +547,8 @@ class SchedulerRun:
             "resource_quota": asdict(self.settings.quota),
             "extract_workers": self.settings.extract_workers,
             "compute_workers": self.settings.compute_workers,
+            "compute_workers_by_date": dict(self.settings.compute_workers_by_date),
+            "compute_memory_budget_by_date": dict(self.settings.compute_memory_budget_by_date),
             "compute_queue_depth": self.settings.compute_queue_depth,
             "parser_threads_per_stream": self.settings.parser_threads_per_stream,
             "materialized_day_limit": self.settings.materialized_day_limit,
@@ -820,6 +842,7 @@ class DailyScheduler:
         compute_executor_factory: ExecutorFactory = ProcessPoolExecutor,
         telemetry_sink: TelemetrySink | None = None,
         memory_reader: Callable[[], int] = _current_cgroup_memory_bytes,
+        compute_memory_budget_reader: Callable[[], int] | None = None,
     ) -> None:
         self.settings = settings
         self.loader = loader
@@ -830,6 +853,7 @@ class DailyScheduler:
         self.compute_executor_factory = compute_executor_factory
         self.telemetry_sink = telemetry_sink
         self.memory_reader = memory_reader
+        self.compute_memory_budget_reader = compute_memory_budget_reader
         self._consumers: list[RegisteredConsumer] = []
 
     def register(
@@ -1336,6 +1360,9 @@ class DailyScheduler:
         """Stream every day through one persistent bounded compute pool."""
 
         date_order = {plan.date: index for index, plan in enumerate(plans)}
+        if self.settings.compute_workers_by_date and any(
+                plan.date not in self.settings.compute_workers_by_date for plan in plans):
+            raise ValueError("daily resource prescan does not cover every scheduled date")
         date_records: list[DateRecord] = []
         task_records: list[TaskRecord] = []
         max_compute_tasks_in_flight = 0
@@ -1401,6 +1428,12 @@ class DailyScheduler:
                 for future in warmups:
                     future.result()
             for plan_index, plan in enumerate(plans):
+                day_workers = self.settings.compute_workers_by_date.get(plan.date, self.settings.compute_workers)
+                previous_workers = (self.settings.compute_workers_by_date.get(
+                    plans[plan_index - 1].date, self.settings.compute_workers) if plan_index else self.settings.compute_workers)
+                # Heavy-day compute and adjacent-day audits use separate memory envelopes.
+                if min(day_workers, previous_workers) < self.settings.compute_workers:
+                    finish_pending_callback()
                 started = time.perf_counter()
                 records: list[TaskRecord] = []
                 consume: _ConsumeDayResult | None = None
@@ -1725,6 +1758,7 @@ class DailyScheduler:
             limit = min(
                 max_pending,
                 self.settings.compute_workers,
+                self.settings.compute_workers_by_date.get(plan.date, self.settings.compute_workers),
                 self.settings.compute_ramp_initial_workers + completed,
             )
             if callback is not None and not callback.done():
@@ -1811,7 +1845,11 @@ class DailyScheduler:
             while buffered and len(pending) < capacity:
                 held = []
                 selected = None
-                budget = self.settings.streaming_memory_budget_bytes
+                static_budget = self.settings.compute_memory_budget_by_date.get(
+                    plan.date, self.settings.streaming_memory_budget_bytes)
+                budget = static_budget
+                if self.compute_memory_budget_reader is not None:
+                    budget = min(budget, max(0, int(self.compute_memory_budget_reader())))
                 row_bytes = self.settings.streaming_memory_bytes_per_input_row
                 reserved = sum(item.input_rows for item in pending.values()) * row_bytes
                 largest_pending = max((item.input_rows for item in pending.values()), default=0) * row_bytes
@@ -1823,12 +1861,12 @@ class DailyScheduler:
                 while buffered:
                     entry = heapq.heappop(buffered)
                     estimate = entry[-1].input_rows * row_bytes
-                    if budget and estimate > budget:
+                    if static_budget and estimate > static_budget:
                         raise ValueError(
                             f"stock {entry[-1].code} estimated compute bytes {estimate} "
-                            f"exceed streaming memory budget {budget}"
+                            f"exceed streaming memory budget {static_budget}"
                         )
-                    if not budget or estimate == 0 or (reserved + estimate <= budget
+                    if not static_budget or estimate == 0 or (reserved + estimate <= budget
                         and (not held or reserved + estimate <= backfill_ceiling)):
                         selected = entry
                         break
@@ -1836,6 +1874,8 @@ class DailyScheduler:
                 for entry in held:
                     heapq.heappush(buffered, entry)
                 if selected is None:
+                    if not pending and static_budget and held:
+                        raise ValueError("account memory headroom cannot admit one pending stock safely")
                     break
                 _, _, _, retained, item = selected
                 retained_current -= retained
