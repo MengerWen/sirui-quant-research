@@ -1,0 +1,15 @@
+{
+  "handoff": {
+    "object_key": "quota/wenjie/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/control-wenjie/heavy-three-r12/completed-handoff.json",
+    "sha256": "87f40e09273dba232acd1ca814022084523fab4595ed63bf5a2113708d1bfac0",
+    "readback_sha256": "87f40e09273dba232acd1ca814022084523fab4595ed63bf5a2113708d1bfac0",
+    "verified": true
+  },
+  "latest_pointer": {
+    "object_key": "quota/wenjie/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/control-wenjie/latest-production-resume-handoff.json",
+    "sha256": "3a2cf51d479541a300cd1049f6594938d04502d75d667ccd217ab3a16b5d1ff5",
+    "readback_sha256": "3a2cf51d479541a300cd1049f6594938d04502d75d667ccd217ab3a16b5d1ff5",
+    "verified": true
+  },
+  "verified_at": "2026-09-16T14:54:50.730774+00:00"
+}

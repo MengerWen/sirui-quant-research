@@ -1,0 +1,36 @@
+{
+  "date_count": 3,
+  "completed_task_count": 8624,
+  "maximum_active_stock_tasks": 8,
+  "failed_task_count": 0,
+  "unexpected_execution_dates": [],
+  "source_progress_path": "/tmp/sirui-old-factor-resume-production-heavy-three-r12/progress/formal-multi-6c13bf937eae41e4a514acde8323c7d2/scheduler-progress/scheduler_2026-01-13_2026-01-23.progress.jsonl",
+  "uncompressed_sha256": "8abff33c4160cd3607f2c685985fcd0d6636d21a9183b935e2a259315ade5660",
+  "gzip_sha256": "b2e8f1faadc53311c2c1a13c23f79ba84f384f97c1f27365a4f2095dca640215",
+  "days": {
+    "2026-01-13": {
+      "completed_tasks": 2871,
+      "first_task_start": "2026-09-16T14:03:32.940960Z",
+      "last_task_complete": "2026-09-16T14:19:07.802313Z",
+      "largest_input_stock": "002195",
+      "largest_input_rows": 947738,
+      "largest_task_seconds": 435.93607330322266
+    },
+    "2026-01-15": {
+      "completed_tasks": 2874,
+      "first_task_start": "2026-09-16T14:23:19.636506Z",
+      "last_task_complete": "2026-09-16T14:35:07.445118Z",
+      "largest_input_stock": "002131",
+      "largest_input_rows": 886315,
+      "largest_task_seconds": 491.5439963340759
+    },
+    "2026-01-23": {
+      "completed_tasks": 2879,
+      "first_task_start": "2026-09-16T14:38:17.662882Z",
+      "last_task_complete": "2026-09-16T14:48:11.358934Z",
+      "largest_input_stock": "002131",
+      "largest_input_rows": 1146666,
+      "largest_task_seconds": 593.6946785449982
+    }
+  }
+}

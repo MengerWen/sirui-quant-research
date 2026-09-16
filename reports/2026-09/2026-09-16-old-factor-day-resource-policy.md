@@ -1,6 +1,6 @@
 # 旧因子剩余日期资源扫描与并发清单
 
-剩余 111 个交易日已扫描完毕，覆盖 2026-01-12 至 2026-06-30。108 日配置 16 个计算进程，2026-01-13、2026-01-15、2026-01-23 三个重度日期配置 8 个。代码已部署至服务器干净 checkout，启动计划已完成 `prepare` 验证，正式计算保持暂停：已验证完成 490/601 日，剩余 111 日，没有新启动的因子计算或监控。
+资源扫描覆盖原剩余 111 个交易日，即 2026-01-12 至 2026-06-30。108 日配置 16 个计算进程，2026-01-13、2026-01-15、2026-01-23 三个重度日期配置 8 个。三个重度日期已单独完成计算与每日审核，当前已验证完成493/601日，其余108日未启动。执行结果见 [三日计算记录](2026-09-16-heavy-three-computation.md)。
 
 完整清单见 [daily_concurrency.csv](2026-09-16-day-resource-policy-evidence/daily_concurrency.csv)，冻结计划见 [day_resource_policy.json](2026-09-16-day-resource-policy-evidence/day_resource_policy.json)。
 
@@ -41,7 +41,7 @@ Linux 两次检查 guard 均正常退出、scope 已空、swap=0，scope 与账�
 
 | 项目 | 冻结值 |
 | --- | --- |
-| 已部署代码 revision | `91b14ff3132008054fb848b69e5ee44e695fbead` |
+| 日期资源策略实现 revision | `91b14ff3132008054fb848b69e5ee44e695fbead` |
 | 原业务 revision | `2c5cc452098ca51ebe758eaf2d7205392ae91419` |
 | 原运行身份 SHA-256 | `127594d97ba967278bf6419737eccf553237194d83a31a84e57f6006d0359915` |
 | R19 内容 SHA-256 | `40513893b34f31abf82ea5c7e54aa5d3be15456169e05ef0a52cd84f68826f27` |
@@ -49,6 +49,6 @@ Linux 两次检查 guard 均正常退出、scope 已空、swap=0，scope 与账�
 
 冻结计划已经复制到服务器准备控制目录 `/home/wenjie/.cache/sirui-f40/history-recovery-20260913/production-day-policy-prepare-20260916-r01/day_resource_policy.json`，复制前后哈希一致。`production_resume_plan.json` 保留 `--compute-workers 16`，通过 `--day-resource-policy` 引入全部 111 日的上限和预算；准备状态为 `ready`，没有执行业务 guard。实际恢复时应创建新的独立控制目录，沿用这份冻结计划和已有清理验收材料。
 
-最新交接记录已发布并逐字节读回验证，状态为 `paused_resource_policy_ready`，`automatic_restart_permitted=false`。交接文件 SHA-256 为 `8761792b15fdbacd3b9fccd83ce4d43390c0ea6189a9896b1fffee520721e501`，最新指针 SHA-256 为 `2aeedaf3a423dbe4b0adb70e9c342e08e4e603d33ed77c4b638ddec9dbcab1fb`。发布证明和服务器 guard 原件均在 [证据目录](2026-09-16-day-resource-policy-evidence/local-evidence-receipt.json)，13 份文件下载后哈希一致。
+资源准备阶段的交接及服务器guard证据保留在 [证据目录](2026-09-16-day-resource-policy-evidence/local-evidence-receipt.json)，13份文件下载后哈希一致。当前正式交接状态为 `heavy_three_complete_ready_for_normal`，允许另一个窗口接手108日；自动重启保持关闭。最新交接哈希与读回证明见 [三日交接发布记录](2026-09-16-heavy-three-evidence/completion-publication.json)。
 
-行数模型不能保证任意匹配图都符合估计。正式计算恢复后，需要用完整交易日的 guard 峰值、账号层资源事件、完整审核及耗时确认实际效果；当前尚未取得这套调度下的完整业务内存与性能验收。
+行数模型不能保证任意匹配图都符合估计。本次三日8核运行已取得完整计算、每日审核及资源证据；其余108日的16核实际峰值仍需在计算中监控。三日分组结果不构成单日300秒冷启动性能验收。

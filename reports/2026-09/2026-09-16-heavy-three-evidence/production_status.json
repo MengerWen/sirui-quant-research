@@ -1,0 +1,15 @@
+{
+  "phase": "business_exited",
+  "launcher_pid": 3314351,
+  "started_unix": 1789567154.6360984,
+  "control_root": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/production-heavy-three-r12",
+  "codex_monitoring": false,
+  "business_revision": "71b710ed8778e7939fb06b4b0888683ba9659c6f",
+  "guard_revision": "71b710ed8778e7939fb06b4b0888683ba9659c6f",
+  "output_root": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02",
+  "date_count": 601,
+  "business_guard_pid": 3314458,
+  "business_exit_code": 0,
+  "completed_unix": 1789570355.167245,
+  "acceptance_automatic": false
+}

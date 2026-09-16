@@ -1,0 +1,92 @@
+[
+  {
+    "name": "heavy_dates.json",
+    "sha256": "09df934baeaae688d30d89e47f8ad62a1e9a276daedb06bb3e878230eee39977",
+    "source_path": "/home/wenjie/.cache/sirui-f40/heavy-three-dates-20260916-r01/heavy_dates.json",
+    "verified": true
+  },
+  {
+    "name": "ordinary_dates.json",
+    "sha256": "5ecc9442d1348dc90fab21f47bdead6860155db55f9bac9c9f03eea511c91c9b",
+    "source_path": "/home/wenjie/.cache/sirui-f40/heavy-three-dates-20260916-r01/ordinary_dates.json",
+    "verified": true
+  },
+  {
+    "name": "launch_request.json",
+    "sha256": "db4615730418da3ad214eb637a13e75e63e5fc9cdd441ee6b9636d8f699622d9",
+    "source_path": "/home/wenjie/.cache/sirui-f40/heavy-three-dates-20260916-r01/launch_request.json",
+    "verified": true
+  },
+  {
+    "name": "stock-task-summary.json",
+    "sha256": "263891db18b1bd3ffb9fc240876846254581c55aa8d6417d21cbe6a2d42b0691",
+    "source_path": "/home/wenjie/.cache/sirui-f40/heavy-three-dates-20260916-r01/stock-task-summary.json",
+    "verified": true
+  },
+  {
+    "name": "completion-verification.json",
+    "sha256": "b69e2c10e776f81ae3050058865bb71e39e6ad92162721694314c5194522d4bb",
+    "source_path": "/home/wenjie/.cache/sirui-f40/heavy-three-dates-20260916-r01/completion-verification.json",
+    "verified": true
+  },
+  {
+    "name": "completed-handoff.json",
+    "sha256": "87f40e09273dba232acd1ca814022084523fab4595ed63bf5a2113708d1bfac0",
+    "source_path": "/home/wenjie/.cache/sirui-f40/heavy-three-dates-20260916-r01/completed-handoff.json",
+    "verified": true
+  },
+  {
+    "name": "completion-publication.json",
+    "sha256": "5e40b1af7783109f400685274a423b8dbb0bdf954597342b7f88fee65e530d6a",
+    "source_path": "/home/wenjie/.cache/sirui-f40/heavy-three-dates-20260916-r01/completion-publication.json",
+    "verified": true
+  },
+  {
+    "name": "linux-tests.log",
+    "sha256": "b06b1ca7b9236ae98fd98d9b4dee98b54557fe140fa7af54d4d023d4663133e5",
+    "source_path": "/home/wenjie/.cache/sirui-f40/heavy-three-dates-20260916-r01/linux-tests.log",
+    "verified": true
+  },
+  {
+    "name": "monitor.jsonl",
+    "sha256": "da5eb3806de0cfbc74d2353ce0d6850f96e8565ae5ca2fb6c059768617cad7e6",
+    "source_path": "/home/wenjie/.cache/sirui-f40/heavy-three-dates-20260916-r01/monitor.jsonl",
+    "verified": true
+  },
+  {
+    "name": "production_resume_plan.json",
+    "sha256": "bc5f8bf5755ce72e70f58cf955359d359b479aaccf5b63682008defa4f15543a",
+    "source_path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/production-heavy-three-r12/production_resume_plan.json",
+    "verified": true
+  },
+  {
+    "name": "production_status.json",
+    "sha256": "1bd042d88efe3b9f8dd11124b64d8407f5a9e29ed589eed1f079bd01b67caf39",
+    "source_path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/production-heavy-three-r12/production_status.json",
+    "verified": true
+  },
+  {
+    "name": "business.log",
+    "sha256": "17d9e1490a9ce26ce03440b18a58cfb95b0b5776ef3087f789b20a72e3eeff37",
+    "source_path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/production-heavy-three-r12/business.log",
+    "verified": true
+  },
+  {
+    "name": "result.json",
+    "sha256": "dc31a2f7fc945d3e6436d53709fa7eed6146949b0b9692042ca022831e6ade02",
+    "source_path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/production-heavy-three-r12/execution-records/result.json",
+    "verified": true
+  },
+  {
+    "name": "business-guard.json",
+    "sha256": "28ca8feb6a97d8a7b79d4d47f77ca528ca6776cf0c022222057dbd9ad76da7c8",
+    "source_path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/production-heavy-three-r12/guard-evidence/algobench/reports/guard/business-rawbank-resume-production-heavy-three-r12_20260916T135915Z_3ab5d2f53697453080559c000b2064f7.json",
+    "verified": true
+  },
+  {
+    "name": "linux-tests-guard.json",
+    "sha256": "03aeed854fa2646c196da1d7eb0a0547cf7a3199009bd8ea686cb1b23d138d86",
+    "source_path": "/home/wenjie/.cache/sirui-f40/heavy-three-dates-20260916-r01/guard-evidence/algobench/reports/guard/heavy-three-selection-linux-20260916-r01_20260916T135721Z_83bae9ded91d44f59b1af829741b3af1.json",
+    "verified": true
+  }
+]
