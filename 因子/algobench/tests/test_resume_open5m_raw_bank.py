@@ -14,8 +14,9 @@ from resume_open5m_raw_bank import (
 )
 
 
-def test_recovery_keeps_resource_lock_and_moves_control_files(tmp_path):
-    original = ["python", "scripts/run_guarded.py", "--memory-max", "100G", "--lock-name", "heavy_task",
+@pytest.mark.parametrize("source_memory_max", ["100G", "110000000000", "123480309760"])
+def test_recovery_keeps_resource_lock_and_moves_control_files(tmp_path, source_memory_max):
+    original = ["python", "scripts/run_guarded.py", "--memory-max", source_memory_max, "--lock-name", "heavy_task",
                 "--name", "old", "--manifest-out", "bucket/pointer", "--log", "bucket/log", "--",
                 "python", "scripts/run_open5m_raw_bank.py", "--output-root", "bucket/output"]
     command = guarded_command(original, tmp_path, tmp_path/"guard.py", stage="business")
@@ -23,7 +24,7 @@ def test_recovery_keeps_resource_lock_and_moves_control_files(tmp_path):
     assert command[command.index("--log")+1] == str(tmp_path/"business.log")
     assert command[command.index("--evidence-root")+1] == str(tmp_path/"guard-evidence")
     assert command[command.index("--lock-name")+1] == "heavy_task"
-    assert command[command.index("--memory-max")+1] == "110000000000"
+    assert command[command.index("--memory-max")+1] == "123480309760"
     assert command[command.index("--memory-swap-max")+1] == "0"
     assert command[command.index("--cpu-quota")+1] == "1600%"
     assert command[command.index("--output-root")+1] == "bucket/output"

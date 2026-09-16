@@ -30,6 +30,7 @@ def guard_acceptance(result, guard):
     memory_limit = {
         "100G": 100 * 1024**3,
         "110000000000": 110_000_000_000,
+        "123480309760": 123_480_309_760,
     }.get(guard.get("memory_max"))
     correct = bool(result.get("passed") and guard.get("exit_code") == 0
         and guard.get("sentinel_exit_code") == 0 and not guard.get("killed_by_guard")

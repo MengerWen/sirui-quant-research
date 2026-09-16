@@ -678,23 +678,37 @@ def test_guard_rejects_unsafe_name_arguments(option, value, tmp_path):
     assert caught.value.code == 2
 
 
+def test_cli_admits_115_gib_with_five_gib_parent_headroom(tmp_path, monkeypatch, capsys):
+    parent = _fake_cgroup(tmp_path / "parent")
+    monkeypatch.setattr(guard, "_discover_parent_slice", lambda: parent)
+    monkeypatch.setattr(guard, "_probe_systemd", lambda: False)
+    monkeypatch.setenv("SIRUI_SCRATCH_ROOT", str(tmp_path / "scratch"))
+    code = guard.main([
+        "--name", "memory-admission", "--memory-max", "123480309760",
+        "--manifest-out", str(tmp_path / "manifest.path"), "--",
+        sys.executable, "-c", "pass",
+    ])
+    assert code == 2
+    assert "systemd scope probe failed" in capsys.readouterr().err
+
+
 def test_preflight_enforces_project_limit_parent_headroom_and_small_quota(
     tmp_path,
 ):
     parent = _fake_cgroup(tmp_path / "parent")
 
-    snapshot = guard._preflight_parent(parent, 110_000_000_000)
+    snapshot = guard._preflight_parent(parent, 123_480_309_760)
     assert snapshot["high"] == 120 * GIB
-    with pytest.raises(guard.GuardError, match="project limit of 110 GB"):
-        guard._preflight_parent(parent, 110_000_000_001)
+    with pytest.raises(guard.GuardError, match="project limit of 115 GiB"):
+        guard._preflight_parent(parent, 123_480_309_761)
 
     tight_parent = _fake_cgroup(
         tmp_path / "tight-parent",
-        high=110_000_000_000 + 16 * GIB - 1,
+        high=120 * GIB - 1,
         maximum=128 * GIB,
     )
-    with pytest.raises(guard.GuardError, match="at least 16 GiB"):
-        guard._preflight_parent(tight_parent, 110_000_000_000)
+    with pytest.raises(guard.GuardError, match="at least 5 GiB"):
+        guard._preflight_parent(tight_parent, 123_480_309_760)
 
     guard._preflight_parent(parent, 256 * 1024**2)
 

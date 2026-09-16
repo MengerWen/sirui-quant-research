@@ -16,7 +16,7 @@ class StorageUnavailable(RuntimeError):
     pass
 
 
-PRODUCTION_MEMORY_MAX = "110000000000"
+PRODUCTION_MEMORY_MAX = "123480309760"
 PRODUCTION_CPU_QUOTA = "1600%"
 PRODUCTION_COMPUTE_WORKERS = "16"
 PRODUCTION_SHARED_WORKERS = "8"
@@ -116,8 +116,8 @@ def cleanup_acceptance_bytes(path, business, *, runner=subprocess.run, reader=No
 def guarded_command(original, control, guard_script, *, stage):
     separator = original.index("--")
     guard, business = list(original[:separator]), list(original[separator + 1:])
-    if option(guard, "--memory-max") not in {"100G", PRODUCTION_MEMORY_MAX} or option(guard, "--lock-name") != "heavy_task":
-        raise ValueError("恢复必须来自 100G/110GB guard，并保留 heavy_task 账户锁")
+    if option(guard, "--memory-max") not in {"100G", "110000000000", PRODUCTION_MEMORY_MAX} or option(guard, "--lock-name") != "heavy_task":
+        raise ValueError("恢复必须来自兼容的生产 guard，并保留 heavy_task 账户锁")
     guard[1] = str(guard_script)
     set_option(guard, "--memory-max", PRODUCTION_MEMORY_MAX)
     set_option(guard, "--memory-swap-max", "0")

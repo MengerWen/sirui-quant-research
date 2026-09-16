@@ -89,15 +89,19 @@ def test_process_startup_is_included_in_performance_gate():
     assert status["business_correctness_passed"] and not status["performance_passed"]
 
 
-def test_exact_110gb_guard_limit_is_accepted_and_enforced():
+@pytest.mark.parametrize("limit,peak,headroom", [
+    ("110000000000", 109_000_000_000, 1_000_000_000),
+    ("123480309760", 122_406_567_936, 1_073_741_824),
+])
+def test_exact_production_guard_limit_is_accepted_and_enforced(limit, peak, headroom):
     result, guard = sample()
-    guard["memory_max"] = "110000000000"
-    guard["resource_usage"]["memory_peak_bytes"] = 109_000_000_000
+    guard["memory_max"] = limit
+    guard["resource_usage"]["memory_peak_bytes"] = peak
     status = guard_acceptance(result, guard)
     assert status["business_correctness_passed"]
-    assert status["memory_limit_bytes"] == 110_000_000_000
-    assert status["memory_headroom_bytes"] == 1_000_000_000
-    guard["resource_usage"]["memory_peak_bytes"] = 110_000_000_001
+    assert status["memory_limit_bytes"] == int(limit)
+    assert status["memory_headroom_bytes"] == headroom
+    guard["resource_usage"]["memory_peak_bytes"] = int(limit) + 1
     assert not guard_acceptance(result, guard)["business_correctness_passed"]
 
 
