@@ -1,0 +1,220 @@
+{
+  "dates": [
+    "2026-01-09",
+    "2026-01-12"
+  ],
+  "diagnostic_only": true,
+  "fixed_pool_startup": {
+    "assertion": "before extraction, multiprocessing.active_children count equals 16 while only one stock task is allowed",
+    "exit_code": 0,
+    "guard": {
+      "cpu_quota": "1600%",
+      "exit_code": 0,
+      "memory_max": "123480309760",
+      "memory_swap_max": "0",
+      "parent_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "scope_events_delta": {
+        "high": 0,
+        "low": 0,
+        "max": 0,
+        "oom": 0,
+        "oom_group_kill": 0,
+        "oom_kill": 0,
+        "sock_throttled": 0
+      },
+      "scope_memory_peak_bytes": 1054593024,
+      "swap_peak_bytes": 0
+    },
+    "source_revision": "e4eacdab72e10f1d4c91b051646e53eec75bde1c",
+    "test": "lv2_snapshot_workspace/tests/test_scheduler.py::test_prestarted_compute_pool_has_all_processes_before_extraction",
+    "test_log_sha256": "fe584310b744abb306b78a0848924a0f356a0ad48fa658ed7578ccfc884de9ef"
+  },
+  "formal_output_untouched": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02",
+  "output_comparison": {
+    "2026-01-09": {
+      "panel_identical": true,
+      "panel_sha256": {
+        "r02": "eddf8d8e745fd492fd277bc30c2f20e1d756d9fc7f84d65b76e5cfb1a337dd53",
+        "r03": "eddf8d8e745fd492fd277bc30c2f20e1d756d9fc7f84d65b76e5cfb1a337dd53"
+      },
+      "retained_hashes_identical": true,
+      "retained_names_identical": true,
+      "retained_parquet_count": {
+        "r02": 21,
+        "r03": 21
+      }
+    },
+    "2026-01-12": {
+      "panel_identical": true,
+      "panel_sha256": {
+        "r02": "f08a0367951696042fce4a33ae481337745cbc59b87277b606b4455a1d6900fa",
+        "r03": "f08a0367951696042fce4a33ae481337745cbc59b87277b606b4455a1d6900fa"
+      },
+      "retained_hashes_identical": true,
+      "retained_names_identical": true,
+      "retained_parquet_count": {
+        "r02": 21,
+        "r03": 21
+      }
+    }
+  },
+  "runs": {
+    "r02": {
+      "day_end_events": [
+        {
+          "date": "2026-01-09",
+          "event": "daily_audit_released",
+          "publication_pending": false,
+          "released_bytes": 2165816538
+        },
+        {
+          "date": "2026-01-12",
+          "event": "daily_audit_released",
+          "publication_pending": false,
+          "released_bytes": 2578358251
+        }
+      ],
+      "failed_dates": [],
+      "guard": {
+        "average_effective_cores": 10.32329609077548,
+        "cpu_quota": "1600%",
+        "exit_code": 0,
+        "killed_by_guard": false,
+        "memory_current_end_bytes": 901541888,
+        "memory_max": "123480309760",
+        "memory_swap_max": "0",
+        "parent_events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "scope_events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "scope_memory_peak_bytes": 81235795968,
+        "swap_peak_bytes": 0
+      },
+      "main_memory": {
+        "last": {
+          "elapsed_seconds": 1183.7689111102372,
+          "private_dirty_bytes": 11665436672,
+          "pss_bytes": 12007084032,
+          "rss_bytes": 12097908736
+        },
+        "max_rss_bytes": 14651179008,
+        "sample_count": 109
+      },
+      "passed": true,
+      "processed_dates": [
+        "2026-01-09",
+        "2026-01-12"
+      ],
+      "sampling_errors": [],
+      "source_revision": "7d568d365507b1e81de7c4e63ec2e95a376b8ade",
+      "wall_seconds": 1191.582304470241
+    },
+    "r03": {
+      "day_end_events": [
+        {
+          "date": "2026-01-09",
+          "event": "daily_audit_released",
+          "publication_pending": false,
+          "released_bytes": 2165816538
+        },
+        {
+          "collected_objects": 80,
+          "date": "2026-01-09",
+          "event": "parent_memory_reclaimed",
+          "malloc_trim_result": 1,
+          "reclaim_seconds": 7.053519991226494,
+          "reclaimed": true,
+          "resident_after_bytes": 7706980352,
+          "resident_before_bytes": 11526692864
+        },
+        {
+          "date": "2026-01-12",
+          "event": "daily_audit_released",
+          "publication_pending": false,
+          "released_bytes": 2578358251
+        },
+        {
+          "collected_objects": 80,
+          "date": "2026-01-12",
+          "event": "parent_memory_reclaimed",
+          "malloc_trim_result": 1,
+          "reclaim_seconds": 3.605688980780542,
+          "reclaimed": true,
+          "resident_after_bytes": 7023792128,
+          "resident_before_bytes": 8837279744
+        }
+      ],
+      "failed_dates": [],
+      "guard": {
+        "average_effective_cores": 12.136418549431891,
+        "cpu_quota": "1600%",
+        "exit_code": 0,
+        "killed_by_guard": false,
+        "memory_current_end_bytes": 388939776,
+        "memory_max": "123480309760",
+        "memory_swap_max": "0",
+        "parent_events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "scope_events_delta": {
+          "high": 0,
+          "low": 0,
+          "max": 0,
+          "oom": 0,
+          "oom_group_kill": 0,
+          "oom_kill": 0,
+          "sock_throttled": 0
+        },
+        "scope_memory_peak_bytes": 78127513600,
+        "swap_peak_bytes": 0
+      },
+      "main_memory": {
+        "last": {
+          "elapsed_seconds": 1004.372466808185,
+          "private_dirty_bytes": 7852748800,
+          "pss_bytes": 8227164160,
+          "rss_bytes": 8792027136
+        },
+        "max_rss_bytes": 12764704768,
+        "sample_count": 92
+      },
+      "passed": true,
+      "processed_dates": [
+        "2026-01-09",
+        "2026-01-12"
+      ],
+      "sampling_errors": [],
+      "source_revision": "8049128d7a63bf383e49803b638a13ca486f41a2",
+      "wall_seconds": 1011.5630603516474
+    }
+  },
+  "schema": "fixed16_two_date_memory_comparison_v1"
+}
