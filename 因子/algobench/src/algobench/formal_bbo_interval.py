@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 
-from .formal_bbo_matching import BboEdgeAccumulator, _put_edge, njit
+from .formal_bbo_matching import BboEdgeAccumulator, _put_edge, _edge_value, _write_edge, njit
 
 
 def _accumulate_intervals(slots, row_starts, row_stops, row_offsets, event_sides,
@@ -37,18 +37,16 @@ def _accumulate_intervals(slots, row_starts, row_stops, row_offsets, event_sides
                 source = positions[original]
                 if row >= 0 and score == scores[row] and (
                         action_ts[original], action_seq[original], old_id[source]) >= (
-                        data[3][row], data[4][row], data[5][row]):
+                        _edge_value(data, 3, row), _edge_value(data, 4, row), _edge_value(data, 5, row)):
                     amplitude += 1
                     continue
                 if row < 0:
                     row = count
                     count += 1
                     slots[cell] = row
-                    data[0][row], data[1][row], data[2][row] = event, side, new_id[source]
                 scores[row] = score
-                data[3][row], data[4][row], data[5][row] = action_ts[original], action_seq[original], old_id[source]
-                data[6][row], data[7][row] = new_ts[original], new_seq[original]
-                data[8][row] = ordinal_offset + amplitude
+                _write_edge(data, row, event, side, new_id[source], action_ts[original],
+                    action_seq[original], old_id[source], new_ts[original], new_seq[original], ordinal_offset + amplitude)
             else:
                 original = sources[amplitude]
                 source = positions[original]
@@ -125,8 +123,8 @@ class BboIntervalAccumulator:
             self.fallback._reserve(limit)
             (self.direct.count, self.fallback.count, candidate, amplitude, consumed,
                 direct_count) = _accumulate_intervals(self.slots, self.starts, self.stops,
-                    self.offsets, self.event_sides, self.direct._columns, self.direct.scores, self.direct.count,
-                    self.fallback.slots, self.fallback._columns, self.fallback.scores, self.fallback.count,
+                    self.offsets, self.event_sides, self.direct._storage, self.direct.scores, self.direct.count,
+                    self.fallback.slots, self.fallback._storage, self.fallback.scores, self.fallback.count,
                     starts, stops, events, kernels, values, sources, codes, sides, *arrays,
                     candidate, amplitude, limit, self.source_count, _multiply)
             if consumed != limit:
@@ -155,12 +153,15 @@ class BboIntervalAccumulator:
         # 区间、订单 ID 和方向决定分区，同一图键始终进入同一个存储。
         result = _DirectEdgeStorage()
         for source in (self.direct, self.fallback):
-            result._ensure_width(source._columns)
+            result._ensure_width(tuple(column[:source.count] for column in source._columns))
         result._reserve(self.count)
         for source in (self.direct, self.fallback):
             stop = result.count + source.count
-            for target, column in zip(result._columns, source._columns):
-                target[result.count:stop] = column[:source.count]
+            if result._storage.shape[0] == source._storage.shape[0]:
+                result._storage[:, result.count:stop] = source._storage[:, :source.count]
+            else:
+                for target, column in zip(result._columns, source._columns):
+                    target[result.count:stop] = column[:source.count]
             result.scores[result.count:stop] = source.scores[:source.count]
             result.count = stop
         return result

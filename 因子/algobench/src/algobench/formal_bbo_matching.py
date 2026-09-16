@@ -239,37 +239,72 @@ def _edge_slot(event, side, replacement, mask):
 _edge_slot = njit(cache=True, inline="always")(_edge_slot) if njit else _edge_slot
 
 
+def _edge_value(data, column, row):
+    if data.shape[0] == 9:
+        return data[column, row]
+    if column == 3:
+        return data[0, row]
+    if column == 6:
+        return data[1, row]
+    if column == 8:
+        return data[2, row]
+    physical = 3 if column in (0, 1) else 4 if column in (2, 5) else 5
+    word = data[physical, row]
+    if column in (1, 5, 7):
+        return word >> 32
+    value = word & 0xffffffff
+    return value if value < 0x80000000 else value - 0x100000000
+
+
+def _pack_edge_integers(low, high):
+    return (np.int64(low) & 0xffffffff) | (np.int64(high) << np.int64(32))
+
+
+def _write_edge(data, row, event, side, replacement, action_ts, action_seq, cancel, new_ts, new_seq, ordinal):
+    if data.shape[0] == 6:
+        data[0, row], data[1, row], data[2, row] = action_ts, new_ts, ordinal
+        data[3, row] = _pack_edge_integers(event, side)
+        data[4, row] = _pack_edge_integers(replacement, cancel)
+        data[5, row] = _pack_edge_integers(action_seq, new_seq)
+    else:
+        data[0, row], data[1, row], data[2, row] = event, side, replacement
+        data[3, row], data[4, row], data[5, row] = action_ts, action_seq, cancel
+        data[6, row], data[7, row], data[8, row] = new_ts, new_seq, ordinal
+
+
+if njit:
+    _edge_value = njit(cache=True, inline="always")(_edge_value)
+    _pack_edge_integers = njit(cache=True, inline="always")(_pack_edge_integers)
+    _write_edge = njit(cache=True, inline="always")(_write_edge)
+
+
 def _rehash_edges_impl(slots, data, count):
     mask = len(slots) - 1
     for row in range(count):
-        slot = _edge_slot(data[0][row], data[1][row], data[2][row], mask)
+        slot = _edge_slot(_edge_value(data, 0, row), _edge_value(data, 1, row), _edge_value(data, 2, row), mask)
         while slots[slot] >= 0:
             slot = (slot + 1) & mask
         slots[slot] = row
 
 
 def _put_edge_impl(slots, data, scores, count, event, side, replacement, score,
-                   action_ts, action_seq, cancel, new_ts, new_seq, ordinal):
+        action_ts, action_seq, cancel, new_ts, new_seq, ordinal):
     mask = len(slots) - 1
     slot = _edge_slot(event, side, replacement, mask)
     row = slots[slot]
-    while row >= 0 and (data[0][row] != event or data[1][row] != side
-                        or data[2][row] != replacement):
+    while row >= 0 and (_edge_value(data, 0, row) != event or _edge_value(data, 1, row) != side
+                        or _edge_value(data, 2, row) != replacement):
         slot = (slot + 1) & mask
         row = slots[slot]
     if row < 0:
         row = count
         count += 1
         slots[slot] = row
-        data[0][row], data[1][row], data[2][row] = event, side, replacement
     elif score < scores[row] or (score == scores[row] and (action_ts, action_seq, cancel) >= (
-            data[3][row], data[4][row], data[5][row])):
+            _edge_value(data, 3, row), _edge_value(data, 4, row), _edge_value(data, 5, row))):
         return count
-    # 同一事件的时间与序号固定；完全同分保留第一条来源记录。
     scores[row] = score
-    data[3][row], data[4][row], data[5][row] = action_ts, action_seq, cancel
-    data[6][row], data[7][row] = new_ts, new_seq
-    data[8][row] = ordinal
+    _write_edge(data, row, event, side, replacement, action_ts, action_seq, cancel, new_ts, new_seq, ordinal)
     return count
 
 
@@ -398,7 +433,7 @@ class BboEdgeAccumulator:
     def __init__(self):
         self.count = 0
         self.source_count = 0
-        self._columns = tuple(np.empty(0, dtype=np.int64 if index in (3, 6, 8) else np.int32) for index in range(9))
+        self._set_storage(np.empty((6, 0), dtype=np.int64))
         self.scores = np.empty(0, dtype=np.float64)
         self.slots = np.full(16, -1, dtype=np.int32)
         self._event_workspace = None
@@ -408,26 +443,44 @@ class BboEdgeAccumulator:
     def append(self, event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq):
         self._ensure_width((event, side, replacement, action_ts, action_seq, cancel, new_ts, new_seq, ()))
         self._reserve(len(event))
-        self.count = _accumulate_edges(self.slots, self._columns, self.scores, self.count,
+        self.count = _accumulate_edges(self.slots, self._storage, self.scores, self.count,
             event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq, self.source_count)
         self.source_count += len(event)
 
+    def _set_storage(self, data):
+        # 时间及来源序号保留 int64；其余六列两两装入一个连续 int64 缓冲区。
+        # int32 视图只还原整数位模式，参与匹配的分数始终保持 float64。
+        self._storage = data
+        if data.shape[0] == 9:
+            self._columns = tuple(data[index] for index in range(9))
+        else:
+            low = 0 if np.little_endian else 1
+            halves = {index: data[index].view(np.int32) for index in (3, 4, 5)}
+            self._columns = (halves[3][low::2], halves[3][1-low::2], halves[4][low::2],
+                data[0], halves[5][low::2], halves[4][1-low::2], data[1], halves[5][1-low::2], data[2])
+
     @property
     def data(self):
-        return np.asarray(self._columns, dtype=np.int64)
+        return self._storage if self._storage.shape[0] == 9 else np.asarray(self._columns, dtype=np.int64)
 
     @data.setter
     def data(self, values):
-        self._columns = tuple(values[index] for index in range(9))
+        self._set_storage(np.asarray(values, dtype=np.int64))
 
     def _ensure_width(self, columns):
-        updated = list(self._columns)
+        # 任何键或序号超出 int32 时，完整图整体拓宽，保留已写入的所有边。
+        if self._storage.shape[0] == 9:
+            return
         bounds = np.iinfo(np.int32)
-        for index, values in enumerate(columns):
-            if updated[index].dtype == np.int32 and len(values) and (
+        for index in (0, 1, 2, 4, 5, 7):
+            values = columns[index]
+            if len(values) and getattr(values, "dtype", None) != np.dtype(np.int32) and (
                     values.min() < bounds.min or values.max() > bounds.max):
-                updated[index] = updated[index].astype(np.int64)
-        self._columns = tuple(updated)
+                data = np.empty((9, len(self.scores)), dtype=np.int64)
+                for target, source in zip(data, self._columns):
+                    target[:self.count] = source[:self.count]
+                self._set_storage(data)
+                return
 
     def _prepare_ranges(self, events, prepared):
         self._ensure_width((events, (), prepared["new_id"], prepared["action_ts"],
@@ -436,12 +489,12 @@ class BboEdgeAccumulator:
     def _reserve_data(self, needed):
         if needed > len(self.scores):
             capacity = max(16, len(self.scores) * 2, needed)
-            columns = tuple(np.empty(capacity, dtype=column.dtype) for column in self._columns)
+            data = np.empty((self._storage.shape[0], capacity), dtype=np.int64)
             scores = np.empty(capacity, dtype=np.float64)
-            for target, source in zip(columns, self._columns):
-                target[:self.count] = source[:self.count]
+            data[:, :self.count] = self._storage[:, :self.count]
             scores[:self.count] = self.scores[:self.count]
-            self._columns, self.scores = columns, scores
+            self._set_storage(data)
+            self.scores = scores
 
     def _reserve(self, incoming):
         needed = self.count + incoming
@@ -450,7 +503,7 @@ class BboEdgeAccumulator:
             capacity = 1 << (max(16, needed * 2) - 1).bit_length()
             dtype = np.int32 if needed <= np.iinfo(np.int32).max else np.int64
             self.slots = np.full(capacity, -1, dtype=dtype)
-            _rehash_edges(self.slots, self._columns, self.count)
+            _rehash_edges(self.slots, self._storage, self.count)
 
     def append_ranges(self, starts, stops, events, kernels, values, sources, prepared, *, block_size=250000):
         """Traverse every ragged candidate directly into the complete unique graph."""
@@ -465,7 +518,7 @@ class BboEdgeAccumulator:
             limit = min(block_size, remaining)
             self._reserve(limit)
             self.count, candidate, amplitude, consumed = _accumulate_ranges(
-                self.slots, self._columns, self.scores, self.count, starts, stops, events, kernels,
+                self.slots, self._storage, self.scores, self.count, starts, stops, events, kernels,
                 values, sources, *arrays, candidate, amplitude, limit, self.source_count)
             if consumed != limit:
                 raise RuntimeError("BBO range traversal did not cover its declared candidates")
@@ -510,13 +563,13 @@ class BboEdgeAccumulator:
             # 当前事件的唯一边跨块保留；预留其全部待归并边及本块最大新增量。
             self._reserve(limit + used)
             self.count, candidate, amplitude, consumed, current_event, used = _accumulate_event_ranges(
-                self.slots, self._columns, self.scores, self.count, starts, stops, events, kernels,
+                self.slots, self._storage, self.scores, self.count, starts, stops, events, kernels,
                 values, sources, *arrays, row_codes, order, offsets, local, local_scores, ordinals, touched, present,
                 candidate, amplitude, limit, self.source_count, current_event, used)
             if consumed != limit:
                 raise RuntimeError("BBO event traversal did not cover its declared candidates")
             remaining -= consumed
-        self.count = _flush_event_edges(self.slots, self._columns, self.scores, self.count, current_event,
+        self.count = _flush_event_edges(self.slots, self._storage, self.scores, self.count, current_event,
             local, local_scores, ordinals, touched, used, present, *arrays)
         self.source_count += total
 
@@ -547,7 +600,7 @@ class BboEdgeAccumulator:
             group_bases[active] = self.source_count + offsets[candidates] - starts[candidates]
             winners, scores, ordinals, visits, evaluated = index.query(group_kernels, group_bases, penalty, maxima=maxima, compact=True)
             self._reserve(int(np.count_nonzero(winners >= 0)))
-            self.count = _accumulate_indexed_edges(self.slots, self._columns, self.scores, self.count,
+            self.count = _accumulate_indexed_edges(self.slots, self._storage, self.scores, self.count,
                 events[candidates[0]], winners, scores, ordinals, index.sources, *arrays)
             self.indexed_nodes_visited += visits
             self.indexed_candidates_evaluated += evaluated

@@ -566,6 +566,27 @@ def test_complete_graph_storage_bounds_integer_memory_and_preserves_wide_keys():
     np.testing.assert_array_equal(accumulator.data[:, count], [0, 0, wide[0], wide[0], wide[0], wide[0], wide[0], wide[0], count])
 
 
+def test_complete_graph_preserves_signed_integer_boundaries_across_batches():
+    from algobench.formal_bbo_matching import BboEdgeAccumulator
+    bounds = np.iinfo(np.int32)
+    keys = np.array([bounds.min, bounds.max, -1, 0], dtype=np.int64)
+    event = np.arange(len(keys), dtype=np.int64)
+    side = event % 2
+    timestamp = np.full(len(keys), 1700000000000000000, dtype=np.int64)
+    accumulator = BboEdgeAccumulator()
+    accumulator.append(event, side, keys, np.ones(len(keys)), timestamp,
+        keys[::-1], keys, timestamp + 1, keys[::-1])
+    expected = np.vstack((event, side, keys, timestamp, keys[::-1], keys,
+        timestamp + 1, keys[::-1], event))
+    np.testing.assert_array_equal(accumulator.data[:, :len(keys)], expected)
+    wide = np.array([np.iinfo(np.int64).min], dtype=np.int64)
+    accumulator.append(event[:1], side[:1], wide, np.ones(1), timestamp[:1],
+        wide, wide, timestamp[:1], wide)
+    np.testing.assert_array_equal(accumulator.data[:, :len(keys)], expected)
+    np.testing.assert_array_equal(accumulator.data[:, len(keys)],
+        [0, 0, wide[0], timestamp[0], wide[0], wide[0], timestamp[0], wide[0], len(keys)])
+
+
 def test_event_winners_span_candidate_blocks_before_global_insertion():
     from algobench.formal_bbo_matching import BboEdgeAccumulator
     class ObservedAccumulator(BboEdgeAccumulator):
