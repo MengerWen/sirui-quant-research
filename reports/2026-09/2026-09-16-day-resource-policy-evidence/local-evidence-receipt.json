@@ -1,0 +1,80 @@
+[
+  {
+    "name": "day_resource_policy.json",
+    "sha256": "0dd8d93039f45f7fa350562e530c645aa6a01439d802188088c9fb3d58b05de7",
+    "source_path": "/home/wenjie/.cache/sirui-f40/day-resource-policy-20260916-r02/policy/day_resource_policy.json",
+    "verified": true
+  },
+  {
+    "name": "daily_concurrency.csv",
+    "sha256": "cb410b99f56a3f3feb7d4a638e4e7bea8b812b45abb424979a15dd9448ec18f8",
+    "source_path": "/home/wenjie/.cache/sirui-f40/day-resource-policy-20260916-r02/daily_concurrency.csv",
+    "verified": true
+  },
+  {
+    "name": "production_resume_plan.json",
+    "sha256": "8b0f57e29a0d68b3200bef6918a7fdaaa754960a684fb75a4aa621c80c43eead",
+    "source_path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/production-day-policy-prepare-20260916-r01/production_resume_plan.json",
+    "verified": true
+  },
+  {
+    "name": "production_status.json",
+    "sha256": "5f72feff3c88e72d43477fe7ee65bacc5ed3eaf603352434c0754d766c69a0c1",
+    "source_path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/production-day-policy-prepare-20260916-r01/production_status.json",
+    "verified": true
+  },
+  {
+    "name": "paused-resource-policy-ready.json",
+    "sha256": "8761792b15fdbacd3b9fccd83ce4d43390c0ea6189a9896b1fffee520721e501",
+    "source_path": "/home/wenjie/.cache/sirui-f40/day-resource-policy-20260916-r02/paused-resource-policy-ready.json",
+    "verified": true
+  },
+  {
+    "name": "handoff-publication.json",
+    "sha256": "c748ccf4d0b80a8b972ff11cd45f54c3a52659123dcfea89f92340a8aadb87b6",
+    "source_path": "/home/wenjie/.cache/sirui-f40/day-resource-policy-20260916-r02/handoff-publication.json",
+    "verified": true
+  },
+  {
+    "name": "latest-handoff-pointer.json",
+    "sha256": "2aeedaf3a423dbe4b0adb70e9c342e08e4e603d33ed77c4b638ddec9dbcab1fb",
+    "source_path": "/home/wenjie/.cache/sirui-f40/day-resource-policy-20260916-r02/latest-handoff-pointer.json",
+    "verified": true
+  },
+  {
+    "name": "linux-tests.log",
+    "sha256": "ffc4fbaee4fc045f67e10167a4e23e948b457b480eef1ecf7f9b265a6cf92fa6",
+    "source_path": "/home/wenjie/.cache/sirui-f40/day-resource-policy-20260916-r02/linux-tests.log",
+    "verified": true
+  },
+  {
+    "name": "native16.log",
+    "sha256": "f50a269010f9a616e2b0f09b688ea7c5799c23f21d838d4c3f81d2aad31869c6",
+    "source_path": "/home/wenjie/.cache/sirui-f40/day-resource-policy-20260916-r02/native16.log",
+    "verified": true
+  },
+  {
+    "name": "prescan-guard.json",
+    "sha256": "731ef168ce0408a92045db5d9a4043dd44c2edcf969721e5409e6e0b216044ae",
+    "source_path": "/home/wenjie/.cache/sirui-f40/day-prescan-20260916-r01/guard-evidence/algobench/reports/guard/old-factor-day-prescan-20260916-r01_20260916T131534Z_1ea31539f5cc4ca5b9a8c2f5e2919739.json",
+    "verified": true
+  },
+  {
+    "name": "policy-guard.json",
+    "sha256": "2e142f7ecc1e36bb53738fe13c6c06b8171cf4e3cbdebd0f3e5641317b3f10c3",
+    "source_path": "/home/wenjie/.cache/sirui-f40/day-resource-policy-20260916-r02/guard-evidence/algobench/reports/guard/old-factor-day-policy-20260916-r02_20260916T132938Z_e206c93871bb455483816e80c01c46a7.json",
+    "verified": true
+  },
+  {
+    "name": "linux-tests-guard.json",
+    "sha256": "b52a5abd207d0d8e2c998d8df8647535df782d0d7cbfc8b46b2289690ec4cdeb",
+    "source_path": "/home/wenjie/.cache/sirui-f40/day-resource-policy-20260916-r02/guard-evidence/algobench/reports/guard/old-factor-day-policy-linux-20260916-r02_20260916T132954Z_5a5c337a071647f3ae60db105e43aa91.json",
+    "verified": true
+  },
+  {
+    "name": "native16-guard.json",
+    "sha256": "c4863bee4cbfd4230bac431ab7b384fb6ce4b85cfdf60b0b0ae298cd4216b592",
+    "source_path": "/home/wenjie/.cache/sirui-f40/day-resource-policy-20260916-r02/guard-evidence/algobench/reports/guard/old-factor-day-policy-native16-20260916-r02_20260916T133109Z_600dfdeb79524327b78c4f11619ed049.json",
+    "verified": true
+  }
+]

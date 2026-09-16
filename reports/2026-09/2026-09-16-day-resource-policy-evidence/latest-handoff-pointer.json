@@ -1,0 +1,13 @@
+{
+  "phase": "paused_resource_policy_ready",
+  "updated_at": "2026-09-16T13:32:34.106372+00:00",
+  "handoff": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/control-wenjie/day-resource-policy-20260916-r02/paused-resource-policy-ready.json",
+  "handoff_sha256": "8761792b15fdbacd3b9fccd83ce4d43390c0ea6189a9896b1fffee520721e501",
+  "business_revision": "91b14ff3132008054fb848b69e5ee44e695fbead",
+  "completed_date_count": 490,
+  "total_date_count": 601,
+  "remaining_date_count": 111,
+  "acceptance_passed": false,
+  "handoff_path": "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/control-wenjie/day-resource-policy-20260916-r02/paused-resource-policy-ready.json",
+  "handoff_object_key": "quota/wenjie/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/control-wenjie/day-resource-policy-20260916-r02/paused-resource-policy-ready.json"
+}

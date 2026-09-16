@@ -1,0 +1,17 @@
+{
+  "updated_at": "2026-09-16T13:32:34.106372+00:00",
+  "handoff": {
+    "object_key": "quota/wenjie/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/control-wenjie/day-resource-policy-20260916-r02/paused-resource-policy-ready.json",
+    "sha256": "8761792b15fdbacd3b9fccd83ce4d43390c0ea6189a9896b1fffee520721e501",
+    "readback_sha256": "8761792b15fdbacd3b9fccd83ce4d43390c0ea6189a9896b1fffee520721e501",
+    "verified": true
+  },
+  "latest_pointer": {
+    "object_key": "quota/wenjie/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/control-wenjie/latest-production-resume-handoff.json",
+    "sha256": "2aeedaf3a423dbe4b0adb70e9c342e08e4e603d33ed77c4b638ddec9dbcab1fb",
+    "readback_sha256": "2aeedaf3a423dbe4b0adb70e9c342e08e4e603d33ed77c4b638ddec9dbcab1fb",
+    "verified": true
+  },
+  "previous_pointer_sha256": "f21b83333569c56f91f39b98a6de3bf6b7c8fb1922c1316d44dae712d2ad6b4d",
+  "factor_jobs_running": false
+}
