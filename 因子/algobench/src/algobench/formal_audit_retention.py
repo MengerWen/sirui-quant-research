@@ -159,6 +159,7 @@ def validate_storage_resume(repo, original, active):
                 "lv2_snapshot_workspace/tests/", "PLAN/",
             ))
             or name == "CONTEXT.md"
+            or (name.startswith("decisions/") and name.endswith(".md"))
             or name in allowed_scripts
             or name == "因子/algobench/src/algobench/ml/data.py"
             or name == "lv2_snapshot_workspace/src/snapshot/scheduler.py"

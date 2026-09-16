@@ -378,6 +378,24 @@ def test_storage_resume_preserves_parameters_and_rejects_formula_changes(tmp_pat
         validate_storage_resume(tmp_path, original, active)
 
 
+@pytest.mark.parametrize("path,admitted", [
+    ("decisions/2026-09-16-guard-memory-quota.md", True),
+    ("decisions/calculation.py", False),
+])
+def test_storage_resume_classifies_domain_decision_documents(tmp_path, monkeypatch, path, admitted):
+    import subprocess
+    from algobench.formal_audit_retention import validate_storage_resume
+    original = {"business_revision": "old", "runtime_content_sha256": "frozen",
+                "window_config": {"file_sha256": "same"}}
+    active = {**original, "business_revision": "new"}
+    monkeypatch.setattr(subprocess, "check_output", lambda *a, **k: path + "\n")
+    if admitted:
+        validate_storage_resume(tmp_path, original, active)
+    else:
+        with pytest.raises(ValueError, match="calculation source change"):
+            validate_storage_resume(tmp_path, original, active)
+
+
 @pytest.mark.parametrize("ramp,tokens,overlap", [(8, 1, False), (16, 0, True)])
 def test_storage_resume_admits_production_cross_day_resource_transition(
     tmp_path, monkeypatch, ramp, tokens, overlap
