@@ -1,0 +1,98 @@
+[
+  {
+    "revision": "a42fe8c56be224048f05cf8085b95120260b71fc",
+    "seconds": 2.0215573888272047,
+    "peak_rss_bytes": 1311739904,
+    "start_rss_bytes": 248856576,
+    "incremental_peak_bytes": 1062883328,
+    "counts": {
+      "response_template_winners": 524288,
+      "raw_consensus_orders": 0,
+      "f40_matching_edges": 0,
+      "f63_scale_comparison": 0
+    },
+    "distribution_sha256": "859d486b373eaff581eec8131267c4bb5658b5b3773092ed966ab90d38ee23b4",
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "arrow": "25.0.0"
+  },
+  {
+    "revision": "working",
+    "seconds": 1.900377077050507,
+    "peak_rss_bytes": 708288512,
+    "start_rss_bytes": 240963584,
+    "incremental_peak_bytes": 467324928,
+    "counts": {
+      "response_template_winners": 524288,
+      "raw_consensus_orders": 0,
+      "f40_matching_edges": 0,
+      "f63_scale_comparison": 0
+    },
+    "distribution_sha256": "859d486b373eaff581eec8131267c4bb5658b5b3773092ed966ab90d38ee23b4",
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "arrow": "25.0.0"
+  },
+  {
+    "revision": "working",
+    "seconds": 1.9810110116377473,
+    "peak_rss_bytes": 709562368,
+    "start_rss_bytes": 241139712,
+    "incremental_peak_bytes": 468422656,
+    "counts": {
+      "response_template_winners": 524288,
+      "raw_consensus_orders": 0,
+      "f40_matching_edges": 0,
+      "f63_scale_comparison": 0
+    },
+    "distribution_sha256": "859d486b373eaff581eec8131267c4bb5658b5b3773092ed966ab90d38ee23b4",
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "arrow": "25.0.0"
+  },
+  {
+    "revision": "a42fe8c56be224048f05cf8085b95120260b71fc",
+    "seconds": 1.9064653813838959,
+    "peak_rss_bytes": 1311260672,
+    "start_rss_bytes": 248766464,
+    "incremental_peak_bytes": 1062494208,
+    "counts": {
+      "response_template_winners": 524288,
+      "raw_consensus_orders": 0,
+      "f40_matching_edges": 0,
+      "f63_scale_comparison": 0
+    },
+    "distribution_sha256": "859d486b373eaff581eec8131267c4bb5658b5b3773092ed966ab90d38ee23b4",
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "arrow": "25.0.0"
+  },
+  {
+    "revision": "a42fe8c56be224048f05cf8085b95120260b71fc",
+    "seconds": 2.0251643853262067,
+    "peak_rss_bytes": 1312006144,
+    "start_rss_bytes": 249171968,
+    "incremental_peak_bytes": 1062834176,
+    "counts": {
+      "response_template_winners": 524288,
+      "raw_consensus_orders": 0,
+      "f40_matching_edges": 0,
+      "f63_scale_comparison": 0
+    },
+    "distribution_sha256": "859d486b373eaff581eec8131267c4bb5658b5b3773092ed966ab90d38ee23b4",
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "arrow": "25.0.0"
+  },
+  {
+    "revision": "working",
+    "seconds": 2.045781157910824,
+    "peak_rss_bytes": 708825088,
+    "start_rss_bytes": 241258496,
+    "incremental_peak_bytes": 467566592,
+    "counts": {
+      "response_template_winners": 524288,
+      "raw_consensus_orders": 0,
+      "f40_matching_edges": 0,
+      "f63_scale_comparison": 0
+    },
+    "distribution_sha256": "859d486b373eaff581eec8131267c4bb5658b5b3773092ed966ab90d38ee23b4",
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "arrow": "25.0.0"
+  }
+]
