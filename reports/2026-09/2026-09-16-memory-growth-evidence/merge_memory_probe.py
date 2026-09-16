@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 import time
 
-ROOT = Path(__file__).resolve().parents[4]
+ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 import numpy as np
 import pandas as pd
