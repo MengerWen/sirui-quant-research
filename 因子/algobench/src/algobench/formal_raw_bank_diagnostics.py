@@ -54,6 +54,61 @@ def _audit_stock_frames(table):
             yield names[int(code)], table.take(positions).to_pandas()
 
 
+def _audit_parquet_stock_frames(path, date):
+    """股票连续的桶按批读取；完整股票仍交给原有验证器。"""
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+    parquet = pq.ParquetFile(path)
+    runs, seen = [], set()
+    previous = None
+    for batch in parquet.iter_batches(batch_size=65536, columns=["code"], use_threads=False):
+        encoded = batch.column(0).dictionary_encode()
+        if encoded.null_count:
+            break
+        labels = encoded.indices.to_numpy()
+        names = encoded.dictionary.to_pylist()
+        bounds = np.r_[0, np.flatnonzero(labels[1:] != labels[:-1]) + 1, len(labels)]
+        for label, start, stop in zip(labels[bounds[:-1]], bounds[:-1], bounds[1:]):
+            code = names[int(label)]
+            if code != previous:
+                if code in seen:
+                    break
+                seen.add(code)
+                runs.append([code, 0])
+                previous = code
+            runs[-1][1] += int(stop - start)
+        else:
+            continue
+        break
+    else:
+        if not runs:
+            return
+        del batch, encoded, labels
+        batches = iter(parquet.iter_batches(batch_size=65536, use_threads=False))
+        batch, offset = None, 0
+        for code, count in runs:
+            parts, remaining = [], count
+            while remaining:
+                if batch is None or offset == batch.num_rows:
+                    batch, offset = next(batches), 0
+                    if set(batch.column(batch.schema.get_field_index("date")).unique().to_pylist()) != {date}:
+                        raise ValueError("order audit date differs from the committed factor day")
+                length = min(remaining, batch.num_rows - offset)
+                parts.append(batch.slice(offset, length))
+                offset += length
+                remaining -= length
+            table = pa.Table.from_batches(parts)
+            rows = table.to_pandas()
+            del table, parts
+            yield code, rows
+            del rows
+        return
+    table = parquet.read()
+    if table.num_rows and set(table["date"].unique().to_pylist()) != {date}:
+        raise ValueError("order audit date differs from the committed factor day")
+    yield from _audit_stock_frames(table)
+
+
 def _verify_audit_components(manifest, entries, components, published_hashes, distribution_sink,
                              *, distribution_columns=None):
     import pyarrow.parquet as pq
@@ -71,10 +126,15 @@ def _verify_audit_components(manifest, entries, components, published_hashes, di
                 continue
             if published_hashes is not None and file_identity(path)["file_sha256"] != published_hashes[name]:
                 raise ValueError("published bucket content differs from its readback hash")
-            table = pq.ParquetFile(path).read()
-            if table.num_rows and set(table["date"].unique().to_pylist()) != {manifest["date"]}:
-                raise ValueError("order audit date differs from the committed factor day")
-            for code, rows in _audit_stock_frames(table):
+            whole_bucket = distribution_sink is not None and distribution_columns is None
+            if whole_bucket:
+                table = pq.ParquetFile(path).read()
+                if table.num_rows and set(table["date"].unique().to_pylist()) != {manifest["date"]}:
+                    raise ValueError("order audit date differs from the committed factor day")
+                source = _audit_stock_frames(table)
+            else:
+                source = _audit_parquet_stock_frames(path, manifest["date"])
+            for code, rows in source:
                 if code in seen or code not in entries[kind] or len(rows) != entries[kind][code]["row_count"]:
                     raise ValueError("order audit stock coverage differs from committed entries")
                 seen.add(code)
@@ -92,13 +152,15 @@ def _verify_audit_components(manifest, entries, components, published_hashes, di
                       or rows["replacement_order_id"].duplicated().any()
                       or not np.isfinite(rows["W"]).all() or (rows["W"] <= 0).any()):
                     raise ValueError("persisted F40 edges differ from the accepted one-to-one matching")
+                if distribution_sink is not None and not whole_bucket:
+                    columns = distribution_columns.get(kind)
+                    distribution_sink(kind, rows.loc[:, columns] if columns is not None else rows)
                 del rows
-            if distribution_sink is not None:
-                columns = distribution_columns.get(kind) if distribution_columns is not None else None
-                frame = (table.select(columns) if columns is not None else table).to_pandas()
+            if whole_bucket:
+                frame = table.to_pandas()
                 distribution_sink(kind, frame)
                 del frame
-            del table
+                del table
         for code, entry in entries[kind].items():
             if int(entry["row_count"]) > 0 and code not in seen:
                 raise ValueError("committed order audit rows are missing")

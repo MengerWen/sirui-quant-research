@@ -37,18 +37,18 @@ def _accumulate_intervals(slots, row_starts, row_stops, row_offsets, event_sides
                 source = positions[original]
                 if row >= 0 and score == scores[row] and (
                         action_ts[original], action_seq[original], old_id[source]) >= (
-                        data[3, row], data[4, row], data[5, row]):
+                        data[3][row], data[4][row], data[5][row]):
                     amplitude += 1
                     continue
                 if row < 0:
                     row = count
                     count += 1
                     slots[cell] = row
-                    data[0, row], data[1, row], data[2, row] = event, side, new_id[source]
+                    data[0][row], data[1][row], data[2][row] = event, side, new_id[source]
                 scores[row] = score
-                data[3, row], data[4, row], data[5, row] = action_ts[original], action_seq[original], old_id[source]
-                data[6, row], data[7, row] = new_ts[original], new_seq[original]
-                data[8, row] = ordinal_offset + amplitude
+                data[3][row], data[4][row], data[5][row] = action_ts[original], action_seq[original], old_id[source]
+                data[6][row], data[7][row] = new_ts[original], new_seq[original]
+                data[8][row] = ordinal_offset + amplitude
             else:
                 original = sources[amplitude]
                 source = positions[original]
@@ -65,13 +65,7 @@ _accumulate_intervals = njit(cache=True, nogil=True)(_accumulate_intervals) if n
 
 class _DirectEdgeStorage(BboEdgeAccumulator):
     def _reserve(self, incoming):
-        needed = self.count + incoming
-        if needed > len(self.scores):
-            capacity = max(16, len(self.scores) * 2, needed)
-            data = np.empty((9, capacity), dtype=np.int64)
-            scores = np.empty(capacity, dtype=np.float64)
-            data[:, :self.count], scores[:self.count] = self.data[:, :self.count], self.scores[:self.count]
-            self.data, self.scores = data, scores
+        self._reserve_data(self.count + incoming)
 
 
 class BboIntervalAccumulator:
@@ -119,6 +113,8 @@ class BboIntervalAccumulator:
         remaining = int(np.sum(stops - starts, dtype=np.int64))
         if not remaining:
             return
+        self.direct._prepare_ranges(events, prepared)
+        self.fallback._prepare_ranges(events, prepared)
         codes, sides = self._encoding(prepared, sources)
         arrays = tuple(prepared[name] for name in (
             "positions", "new_id", "action_ts", "action_seq", "old_id", "new_ts", "new_seq"))
@@ -129,8 +125,8 @@ class BboIntervalAccumulator:
             self.fallback._reserve(limit)
             (self.direct.count, self.fallback.count, candidate, amplitude, consumed,
                 direct_count) = _accumulate_intervals(self.slots, self.starts, self.stops,
-                    self.offsets, self.event_sides, self.direct.data, self.direct.scores, self.direct.count,
-                    self.fallback.slots, self.fallback.data, self.fallback.scores, self.fallback.count,
+                    self.offsets, self.event_sides, self.direct._columns, self.direct.scores, self.direct.count,
+                    self.fallback.slots, self.fallback._columns, self.fallback.scores, self.fallback.count,
                     starts, stops, events, kernels, values, sources, codes, sides, *arrays,
                     candidate, amplitude, limit, self.source_count, _multiply)
             if consumed != limit:
@@ -158,10 +154,13 @@ class BboIntervalAccumulator:
             return self.fallback
         # 区间、订单 ID 和方向决定分区，同一图键始终进入同一个存储。
         result = _DirectEdgeStorage()
+        for source in (self.direct, self.fallback):
+            result._ensure_width(source._columns)
         result._reserve(self.count)
         for source in (self.direct, self.fallback):
             stop = result.count + source.count
-            result.data[:, result.count:stop] = source.data[:, :source.count]
+            for target, column in zip(result._columns, source._columns):
+                target[result.count:stop] = column[:source.count]
             result.scores[result.count:stop] = source.scores[:source.count]
             result.count = stop
         return result

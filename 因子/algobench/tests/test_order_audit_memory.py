@@ -10,10 +10,10 @@ import pyarrow.parquet as pq
 import pytest
 
 from algobench.formal_derived_fragments import RAW_BANK_AUDIT_SCHEMAS
-from algobench.formal_raw_bank_diagnostics import _audit_stock_frames, _verify_audit_components
+from algobench.formal_raw_bank_diagnostics import _audit_stock_frames, _audit_parquet_stock_frames, _verify_audit_components
 
 
-def test_bucket_verification_bounds_pandas_working_memory(tmp_path):
+def _edge_bucket(tmp_path):
     count, stocks = 1048576, 32
     codes = [f"{i:06d}" for i in range(stocks)]
     per_stock = count // stocks
@@ -30,19 +30,41 @@ def test_bucket_verification_bounds_pandas_working_memory(tmp_path):
     entries["f40_matching_edges"] = {code: dict(row_count=per_stock) for code in codes}
     manifest = dict(date="2026-01-09", stock_proxy_bank_telemetry=[dict(code=code,
         f40_matching=[dict(matched_edge_count=per_stock)]) for code in codes])
+    return manifest, entries, {"f40_matching_edges__0": path}
+
+
+def test_bucket_verification_bounds_pandas_working_memory(tmp_path):
+    manifest, entries, components = _edge_bucket(tmp_path)
     # 先导入校验器；预算测量只包含实际读取与校验。
     from algobench import formal_raw_consensus_audit, formal_f63_scale_audit, formal_response_audit
     gc.collect()
     tracemalloc.start()
     try:
-        counts = _verify_audit_components(manifest, entries,
-            {"f40_matching_edges__0": path}, None, None)
+        counts = _verify_audit_components(manifest, entries, components, None, None)
         _, peak = tracemalloc.get_traced_memory()
     finally:
         tracemalloc.stop()
-    assert counts["f40_matching_edges"] == count
+    assert counts["f40_matching_edges"] == 1048576
     print(f"pandas_peak_bytes={peak}")
     assert peak < 24 * 1024**2, f"pandas working memory {peak} exceeds 24 MiB"
+
+
+def test_bucket_verification_bounds_arrow_working_memory(tmp_path):
+    manifest, entries, components = _edge_bucket(tmp_path)
+    from algobench import formal_raw_consensus_audit, formal_f63_scale_audit, formal_response_audit
+    gc.collect()
+    original = pa.default_memory_pool()
+    observed = pa.proxy_memory_pool(original)
+    pa.set_memory_pool(observed)
+    try:
+        counts = _verify_audit_components(manifest, entries, components, None, None)
+        peak = observed.max_memory()
+    finally:
+        pa.set_memory_pool(original)
+        gc.collect()
+    assert counts["f40_matching_edges"] == 1048576
+    print(f"arrow_peak_bytes={peak}")
+    assert peak < 32 * 1024**2, f"Arrow working memory {peak} exceeds 32 MiB"
 
 
 @pytest.mark.parametrize("codes", [["a", "a", "b", "b"], ["a", "b", "a", "b"],
@@ -52,6 +74,20 @@ def test_stock_frames_preserve_group_order_and_values(codes):
                       "value": np.arange(len(codes)), "nested": [[i, i+1] for i in range(len(codes))]})
     expected = list(table.to_pandas().groupby("code", sort=False))
     actual = list(_audit_stock_frames(table))
+    assert [key for key, _ in actual] == [key for key, _ in expected]
+    for (_, frame), (_, original) in zip(actual, expected):
+        pd.testing.assert_frame_equal(frame, original.reset_index(drop=True))
+
+
+@pytest.mark.parametrize("codes", [["a", "a", "b", "b"], ["a", "b", "a", "b"],
+                                  ["a", None, "b", "a"], [], ["a"] * 65537 + ["b"] * 7])
+def test_parquet_stock_frames_preserve_complete_groups_across_batches(tmp_path, codes):
+    table = pa.table({"date": ["2026-01-13"] * len(codes), "code": pa.array(codes, type=pa.string()),
+                      "value": np.arange(len(codes)), "nested": [[i, i+1] for i in range(len(codes))]})
+    path = tmp_path / "bucket.parquet"
+    pq.write_table(table, path)
+    expected = list(table.to_pandas().groupby("code", sort=False))
+    actual = list(_audit_parquet_stock_frames(path, "2026-01-13"))
     assert [key for key, _ in actual] == [key for key, _ in expected]
     for (_, frame), (_, original) in zip(actual, expected):
         pd.testing.assert_frame_equal(frame, original.reset_index(drop=True))

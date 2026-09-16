@@ -23,18 +23,22 @@ _INDEXED_MIN_CANDIDATES = 1000000
 _INDEXED_MIN_DENSITY = 16
 
 
-def _first_action_per_order(data, positions, codes, count):
+def _first_action_per_order_impl(action_ts, action_seq, cancel, positions, codes, count):
     selected = np.full(count, -1, dtype=np.int64)
     for offset in range(len(positions)):
         position, code = positions[offset], codes[offset]
         previous = selected[code]
-        if previous < 0 or (data[3, position], data[4, position], data[5, position]) < (
-                data[3, previous], data[4, previous], data[5, previous]):
+        if previous < 0 or (action_ts[position], action_seq[position], cancel[position]) < (
+                action_ts[previous], action_seq[previous], cancel[previous]):
             selected[code] = position
     return selected
 
 
-_first_action_per_order = njit(cache=True, nogil=True)(_first_action_per_order) if njit else _first_action_per_order
+_first_action_kernel = njit(cache=True, nogil=True)(_first_action_per_order_impl) if njit else _first_action_per_order_impl
+
+
+def _first_action_per_order(data, positions, codes, count):
+    return _first_action_kernel(data[3], data[4], data[5], positions, codes, count)
 
 
 @lru_cache(maxsize=1)
@@ -43,13 +47,16 @@ def prepare_bbo_node_kernel():
         return
     from numba import types
     integer = types.Array(types.int64, 1, "A", readonly=True)
-    _first_action_per_order.compile((types.Array(types.int64, 2, "A", readonly=True), integer, integer, types.int64))
-    _first_action_per_order.disable_compile()
+    narrow = types.Array(types.int32, 1, "A", readonly=True)
+    for sequence in (narrow, integer):
+        for cancel in (narrow, integer):
+            _first_action_kernel.compile((integer, sequence, cancel, integer, integer, types.int64))
+    _first_action_kernel.disable_compile()
 
 
 def _complete_graph_node_codes(data, positions, ts, seq):
     """Recover the contractual node axes by sorting unique nodes, not edges."""
-    event_codes, events = pd.factorize(data[0, positions], sort=False)
+    event_codes, events = pd.factorize(data[0][positions], sort=False)
     event_order = np.lexsort((seq[events], ts[events]))
     ordered_events = events[event_order]
     if len(events) > 1 and np.any((ts[ordered_events[1:]] == ts[ordered_events[:-1]])
@@ -57,9 +64,9 @@ def _complete_graph_node_codes(data, positions, ts, seq):
         return None
     event_rank = np.empty(len(events), dtype=np.int64)
     event_rank[event_order] = np.arange(len(events))
-    order_codes, orders = pd.factorize(data[2, positions], sort=False)
+    order_codes, orders = pd.factorize(data[2][positions], sort=False)
     first = _first_action_per_order(data, positions, order_codes, len(orders))
-    order_priority = np.lexsort((data[2, first], data[5, first], data[4, first], data[3, first]))
+    order_priority = np.lexsort((data[2][first], data[5][first], data[4][first], data[3][first]))
     order_rank = np.empty(len(orders), dtype=np.int64)
     order_rank[order_priority] = np.arange(len(orders))
     return event_rank[event_codes], order_rank[order_codes]
@@ -235,7 +242,7 @@ _edge_slot = njit(cache=True, inline="always")(_edge_slot) if njit else _edge_sl
 def _rehash_edges_impl(slots, data, count):
     mask = len(slots) - 1
     for row in range(count):
-        slot = _edge_slot(data[0, row], data[1, row], data[2, row], mask)
+        slot = _edge_slot(data[0][row], data[1][row], data[2][row], mask)
         while slots[slot] >= 0:
             slot = (slot + 1) & mask
         slots[slot] = row
@@ -246,23 +253,23 @@ def _put_edge_impl(slots, data, scores, count, event, side, replacement, score,
     mask = len(slots) - 1
     slot = _edge_slot(event, side, replacement, mask)
     row = slots[slot]
-    while row >= 0 and (data[0, row] != event or data[1, row] != side
-                        or data[2, row] != replacement):
+    while row >= 0 and (data[0][row] != event or data[1][row] != side
+                        or data[2][row] != replacement):
         slot = (slot + 1) & mask
         row = slots[slot]
     if row < 0:
         row = count
         count += 1
         slots[slot] = row
-        data[0, row], data[1, row], data[2, row] = event, side, replacement
+        data[0][row], data[1][row], data[2][row] = event, side, replacement
     elif score < scores[row] or (score == scores[row] and (action_ts, action_seq, cancel) >= (
-            data[3, row], data[4, row], data[5, row])):
+            data[3][row], data[4][row], data[5][row])):
         return count
     # 同一事件的时间与序号固定；完全同分保留第一条来源记录。
     scores[row] = score
-    data[3, row], data[4, row], data[5, row] = action_ts, action_seq, cancel
-    data[6, row], data[7, row] = new_ts, new_seq
-    data[8, row] = ordinal
+    data[3][row], data[4][row], data[5][row] = action_ts, action_seq, cancel
+    data[6][row], data[7][row] = new_ts, new_seq
+    data[8][row] = ordinal
     return count
 
 
@@ -391,34 +398,63 @@ class BboEdgeAccumulator:
     def __init__(self):
         self.count = 0
         self.source_count = 0
-        self.data = np.empty((9, 0), dtype=np.int64)
+        self._columns = tuple(np.empty(0, dtype=np.int64 if index in (3, 6, 8) else np.int32) for index in range(9))
         self.scores = np.empty(0, dtype=np.float64)
-        self.slots = np.full(16, -1, dtype=np.int64)
+        self.slots = np.full(16, -1, dtype=np.int32)
         self._event_workspace = None
         self.indexed_candidates_evaluated = 0
         self.indexed_nodes_visited = 0
 
     def append(self, event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq):
+        self._ensure_width((event, side, replacement, action_ts, action_seq, cancel, new_ts, new_seq, ()))
         self._reserve(len(event))
-        self.count = _accumulate_edges(self.slots, self.data, self.scores, self.count,
+        self.count = _accumulate_edges(self.slots, self._columns, self.scores, self.count,
             event, side, replacement, score, action_ts, action_seq, cancel, new_ts, new_seq, self.source_count)
         self.source_count += len(event)
 
-    def _reserve(self, incoming):
-        needed = self.count + incoming
+    @property
+    def data(self):
+        return np.asarray(self._columns, dtype=np.int64)
+
+    @data.setter
+    def data(self, values):
+        self._columns = tuple(values[index] for index in range(9))
+
+    def _ensure_width(self, columns):
+        updated = list(self._columns)
+        bounds = np.iinfo(np.int32)
+        for index, values in enumerate(columns):
+            if updated[index].dtype == np.int32 and len(values) and (
+                    values.min() < bounds.min or values.max() > bounds.max):
+                updated[index] = updated[index].astype(np.int64)
+        self._columns = tuple(updated)
+
+    def _prepare_ranges(self, events, prepared):
+        self._ensure_width((events, (), prepared["new_id"], prepared["action_ts"],
+            prepared["action_seq"], prepared["old_id"], prepared["new_ts"], prepared["new_seq"], ()))
+
+    def _reserve_data(self, needed):
         if needed > len(self.scores):
             capacity = max(16, len(self.scores) * 2, needed)
-            data = np.empty((9, capacity), dtype=np.int64)
+            columns = tuple(np.empty(capacity, dtype=column.dtype) for column in self._columns)
             scores = np.empty(capacity, dtype=np.float64)
-            data[:, :self.count], scores[:self.count] = self.data[:, :self.count], self.scores[:self.count]
-            self.data, self.scores = data, scores
+            for target, source in zip(columns, self._columns):
+                target[:self.count] = source[:self.count]
+            scores[:self.count] = self.scores[:self.count]
+            self._columns, self.scores = columns, scores
+
+    def _reserve(self, incoming):
+        needed = self.count + incoming
+        self._reserve_data(needed)
         if needed * 2 > len(self.slots):
             capacity = 1 << (max(16, needed * 2) - 1).bit_length()
-            self.slots = np.full(capacity, -1, dtype=np.int64)
-            _rehash_edges(self.slots, self.data, self.count)
+            dtype = np.int32 if needed <= np.iinfo(np.int32).max else np.int64
+            self.slots = np.full(capacity, -1, dtype=dtype)
+            _rehash_edges(self.slots, self._columns, self.count)
 
     def append_ranges(self, starts, stops, events, kernels, values, sources, prepared, *, block_size=250000):
         """Traverse every ragged candidate directly into the complete unique graph."""
+        self._prepare_ranges(events, prepared)
         if block_size <= 0 or np.any(stops < starts):
             raise ValueError("invalid BBO candidate ranges or block size")
         remaining = int(np.sum(stops-starts, dtype=np.int64))
@@ -429,7 +465,7 @@ class BboEdgeAccumulator:
             limit = min(block_size, remaining)
             self._reserve(limit)
             self.count, candidate, amplitude, consumed = _accumulate_ranges(
-                self.slots, self.data, self.scores, self.count, starts, stops, events, kernels,
+                self.slots, self._columns, self.scores, self.count, starts, stops, events, kernels,
                 values, sources, *arrays, candidate, amplitude, limit, self.source_count)
             if consumed != limit:
                 raise RuntimeError("BBO range traversal did not cover its declared candidates")
@@ -439,6 +475,7 @@ class BboEdgeAccumulator:
     def append_event_ranges(self, starts, stops, events, kernels, values, sources, prepared, *,
             block_size=250000, replacement_encoding=None, amplitude_encoding=None):
         """先归并同一事件内的重复边，再交给原全图累加器；保持来源序号。"""
+        self._prepare_ranges(events, prepared)
         if block_size <= 0 or np.any(stops < starts):
             raise ValueError("invalid BBO candidate ranges or block size")
         lengths = stops - starts
@@ -473,17 +510,18 @@ class BboEdgeAccumulator:
             # 当前事件的唯一边跨块保留；预留其全部待归并边及本块最大新增量。
             self._reserve(limit + used)
             self.count, candidate, amplitude, consumed, current_event, used = _accumulate_event_ranges(
-                self.slots, self.data, self.scores, self.count, starts, stops, events, kernels,
+                self.slots, self._columns, self.scores, self.count, starts, stops, events, kernels,
                 values, sources, *arrays, row_codes, order, offsets, local, local_scores, ordinals, touched, present,
                 candidate, amplitude, limit, self.source_count, current_event, used)
             if consumed != limit:
                 raise RuntimeError("BBO event traversal did not cover its declared candidates")
             remaining -= consumed
-        self.count = _flush_event_edges(self.slots, self.data, self.scores, self.count, current_event,
+        self.count = _flush_event_edges(self.slots, self._columns, self.scores, self.count, current_event,
             local, local_scores, ordinals, touched, used, present, *arrays)
         self.source_count += total
 
     def append_indexed_event_ranges(self, starts, stops, events, kernels, groups, index, prepared, penalty):
+        self._prepare_ranges(events, prepared)
         lengths = stops - starts
         if np.any(lengths < 0):
             raise ValueError("invalid BBO candidate ranges")
@@ -509,7 +547,7 @@ class BboEdgeAccumulator:
             group_bases[active] = self.source_count + offsets[candidates] - starts[candidates]
             winners, scores, ordinals, visits, evaluated = index.query(group_kernels, group_bases, penalty, maxima=maxima, compact=True)
             self._reserve(int(np.count_nonzero(winners >= 0)))
-            self.count = _accumulate_indexed_edges(self.slots, self.data, self.scores, self.count,
+            self.count = _accumulate_indexed_edges(self.slots, self._columns, self.scores, self.count,
                 events[candidates[0]], winners, scores, ordinals, index.sources, *arrays)
             self.indexed_nodes_visited += visits
             self.indexed_candidates_evaluated += evaluated
@@ -517,8 +555,8 @@ class BboEdgeAccumulator:
         self.source_count += total
 
     def frame(self, ts, seq):
-        order = np.argsort(self.data[8, :self.count], kind="stable")
-        d = self.data[:, order]
+        order = np.argsort(self._columns[8][:self.count], kind="stable")
+        d = tuple(column[order].astype(np.int64, copy=False) for column in self._columns)
         return pd.DataFrame(dict(event_id=d[0], side=np.where(d[1] == 0, "B", "S"),
             episode_end_ts=ts[d[0]], episode_end_seq=seq[d[0]], action_ts=d[3], action_seq=d[4],
             cancel_order_id=d[5], replacement_order_id=d[2], replacement_submit_ts=d[6],
@@ -526,7 +564,7 @@ class BboEdgeAccumulator:
 
     def match(self, ts, seq, penalty, *, accelerated=True):
         """Rank the complete graph on numeric columns and expand matched rows only."""
-        d = self.data[:, :self.count]
+        d = tuple(column[:self.count] for column in self._columns)
         scores = self.scores[:self.count]
         selections = []
         for side in (0, 1):
@@ -538,13 +576,13 @@ class BboEdgeAccumulator:
             if codes is None:
                 # Stable edge ordering also handles distinct events with equal
                 # timestamp and sequence fields in external inputs.
-                order = np.lexsort((d[8, positions], -scores[positions], d[2, positions],
-                    d[5, positions], d[4, positions], d[3, positions], seq[d[0, positions]], ts[d[0, positions]]))
+                order = np.lexsort((d[8][positions], -scores[positions], d[2][positions],
+                    d[5][positions], d[4][positions], d[3][positions], seq[d[0][positions]], ts[d[0][positions]]))
                 positions = positions[order]
-                left = pd.factorize(d[0, positions], sort=False)[0]
-                action_order = np.lexsort((d[2, positions], d[5, positions], d[4, positions], d[3, positions]))
+                left = pd.factorize(d[0][positions], sort=False)[0]
+                action_order = np.lexsort((d[2][positions], d[5][positions], d[4][positions], d[3][positions]))
                 right = np.empty(len(positions), dtype=np.int64)
-                right[action_order] = pd.factorize(d[2, positions[action_order]], sort=False)[0]
+                right[action_order] = pd.factorize(d[2][positions[action_order]], sort=False)[0]
                 graph = pd.DataFrame(dict(_left=left, _right=right, edge_score=scores[positions]))
                 graph.attrs["unique_pairs"] = True
                 matched = _global_positive_matching_pairs(graph, left="_left", right="_right", value="edge_score", penalty=penalty)
@@ -555,18 +593,18 @@ class BboEdgeAccumulator:
             selected = unique_matching_edge_positions(left, right, matched_left,
                 matched_right, left_count=int(left.max())+1)
             winners = positions[selected]
-            order = np.lexsort((right[selected], d[7, winners], d[6, winners],
-                seq[d[0, winners]], ts[d[0, winners]]))
+            order = np.lexsort((right[selected], d[7][winners], d[6][winners],
+                seq[d[0][winners]], ts[d[0][winners]]))
             selections.append(winners[order])
         order = np.concatenate(selections) if selections else np.empty(0, dtype=np.int64)
-        selected = d[:, order]
+        selected = tuple(column[order].astype(np.int64, copy=False) for column in d)
         return pd.DataFrame(dict(event_id=selected[0], side=np.where(selected[1] == 0, "B", "S"),
             episode_end_ts=ts[selected[0]], episode_end_seq=seq[selected[0]], action_ts=selected[3], action_seq=selected[4],
             cancel_order_id=selected[5], replacement_order_id=selected[2], replacement_submit_ts=selected[6],
             replacement_submit_seq=selected[7], edge_score=scores[order]))
 
     def retained_bytes(self):
-        return (self.data.nbytes + self.scores.nbytes + self.slots.nbytes
+        return (sum(column.nbytes for column in self._columns) + self.scores.nbytes + self.slots.nbytes
             + sum(array.nbytes for array in self._event_workspace or ()))
 
 

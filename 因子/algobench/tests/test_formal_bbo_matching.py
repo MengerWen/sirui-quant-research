@@ -552,6 +552,20 @@ def test_contiguous_order_ids_have_bounded_hash_probe_work_and_complete_keys():
     assert displacement.mean() < 2 and displacement.max() < 128
 
 
+def test_complete_graph_storage_bounds_integer_memory_and_preserves_wide_keys():
+    from algobench.formal_bbo_matching import BboEdgeAccumulator
+    count = 262144
+    keys = np.arange(count, dtype=np.int64)
+    zero = np.zeros(count, dtype=np.int64)
+    accumulator = BboEdgeAccumulator()
+    accumulator.append(zero, zero, keys, np.ones(count), zero, keys, keys, zero, keys)
+    assert accumulator.count == count
+    assert accumulator.retained_bytes() <= 72 * count
+    wide = np.array([np.iinfo(np.int64).max], dtype=np.int64)
+    accumulator.append(zero[:1], zero[:1], wide, np.ones(1), wide, wide, wide, wide, wide)
+    np.testing.assert_array_equal(accumulator.data[:, count], [0, 0, wide[0], wide[0], wide[0], wide[0], wide[0], wide[0], count])
+
+
 def test_event_winners_span_candidate_blocks_before_global_insertion():
     from algobench.formal_bbo_matching import BboEdgeAccumulator
     class ObservedAccumulator(BboEdgeAccumulator):
