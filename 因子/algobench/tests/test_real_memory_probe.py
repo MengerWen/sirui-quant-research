@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 
 
-def probe():
+def probe(filename="real_memory_probe.py"):
     root = Path(__file__).resolve().parents[3]
-    path = root / "reports/2026-09/2026-09-16-memory-growth-evidence/real_memory_probe.py"
+    path = root / "reports/2026-09/2026-09-16-memory-growth-evidence" / filename
     spec = importlib.util.spec_from_file_location("real_memory_probe", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -47,3 +47,20 @@ def test_stop_boundaries(elapsed, scope, parent, expected):
               "parent_bytes": parent * module.GIB}
     assert module.stop_reason(sample, wall_limit=2700, scope_limit=96 * module.GIB,
                               parent_limit=116 * module.GIB) == expected
+
+
+def test_fragment_capture_reads_descriptors_and_excludes_incomplete_stock(tmp_path):
+    import pyarrow as pa
+    from algobench.formal_derived_fragments import write_derived_fragment
+    table = pa.table({"date": ["2026-01-09"], "code": ["000001"],
+                      "episode_id": [1], "replacement_order_id": [2], "W": [0.5],
+                      "episode_end_seq": [3], "replacement_submit_seq": [4], "source_order_id": [5]})
+    for code in ["000001", "000002"]:
+        write_derived_fragment(tmp_path, run_id="capture", kind="f40_matching_edges",
+                               date="2026-01-09", code=code, table=table,
+                               schema_version="f40_matching_edges_v1", logical_fingerprint=code)
+    capture = tmp_path / "capture/date=2026-01-09"
+    (capture / "code=000002/response_template_winners.arrow").write_bytes(b"incomplete")
+    fragments, rejected = probe("real_fragment_replay.py").load_capture(capture, code_limit=128)
+    assert [(f.code, f.kind, f.row_count) for f in fragments] == [("000001", "f40_matching_edges", 1)]
+    assert set(rejected) == {"000002"}
