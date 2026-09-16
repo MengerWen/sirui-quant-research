@@ -564,6 +564,26 @@ def test_scope_cleanup_stops_then_escalates_to_scope_wide_kill(
     assert cleanup["cleanup_elapsed_seconds"] >= 0
 
 
+def test_normal_command_exit_cleans_a_populated_scope(tmp_path, monkeypatch) -> None:
+    expected = {
+        "scope_cleanup_by_guard": True,
+        "scope_kill_escalated": False,
+        "scope_empty_after_cleanup": True,
+        "cleanup_elapsed_seconds": 0.25,
+    }
+    monkeypatch.setattr(guard, "_scope_is_empty", lambda _scope: False)
+    monkeypatch.setattr(guard, "_cleanup_scope", lambda unit, scope, **kwargs: expected)
+
+    cleanup = guard._cleanup_scope_after_command_exit(
+        "guard-orphan.scope",
+        tmp_path / "guard-orphan.scope",
+        wait_error=None,
+        poll_interval=0.1,
+    )
+
+    assert cleanup == expected
+
+
 def test_systemd_wait_loop_detects_oom_before_sentinel_and_cleans_scope(
     tmp_path,
     monkeypatch,

@@ -1043,6 +1043,23 @@ def _cleanup_scope(
     }
 
 
+def _cleanup_scope_after_command_exit(
+    unit: str,
+    scope: Path,
+    *,
+    wait_error: str | None,
+    poll_interval: float,
+) -> dict[str, Any]:
+    if wait_error is not None or not _scope_is_empty(scope):
+        return _cleanup_scope(unit, scope, poll_interval=poll_interval)
+    return {
+        "scope_cleanup_by_guard": False,
+        "scope_kill_escalated": False,
+        "scope_empty_after_cleanup": True,
+        "cleanup_elapsed_seconds": 0.0,
+    }
+
+
 def _reset_failed(unit: str) -> None:
     try:
         state = subprocess.run(
@@ -1425,18 +1442,12 @@ def _run_systemd(
                 managed,
                 timeout=SYSTEMD_RELEASE_WAIT_SECONDS,
             )
-            cleanup = {
-                "scope_cleanup_by_guard": False,
-                "scope_kill_escalated": False,
-                "scope_empty_after_cleanup": None,
-                "cleanup_elapsed_seconds": 0.0,
-            }
-            if wait_error is not None:
-                cleanup = _cleanup_scope(
-                    unit,
-                    scope,
-                    poll_interval=args.poll_interval,
-                )
+            cleanup = _cleanup_scope_after_command_exit(
+                unit,
+                scope,
+                wait_error=wait_error,
+                poll_interval=args.poll_interval,
+            )
             _reset_failed(unit)
             internal_error = wait_error
             if (
