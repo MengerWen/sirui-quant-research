@@ -50,6 +50,7 @@ def worker(capture, revision):
     batches = [(record, values) for record, values in batches if record["parameters"] == metadata["parameters"]]
 
     def execute(graph_digest=False):
+        started = time.perf_counter()
         inputs = object.__new__(bbo.BboResponseInputs)
         for name in ("ts", "seq", "bid", "ask", "bid_changed", "delta", "strength"):
             setattr(inputs, name, arrays["input__" + name])
@@ -59,6 +60,7 @@ def worker(capture, revision):
         inputs.changed_axes = {flag: np.flatnonzero(inputs.bid_changed == flag) for flag in (False, True)}
         inputs.clear_batch()
         collector = bbo.BboResponseCollector(SimpleNamespace(), ScoreParameters(**metadata["parameters"]), inputs=inputs)
+        initialized = time.perf_counter()
         for _, batch in batches:
             for name in ("ts", "seq", "bid", "ask", "bid_changed", "delta", "strength"):
                 np.testing.assert_array_equal(getattr(inputs, name), batch["input__" + name])
@@ -66,19 +68,22 @@ def worker(capture, revision):
             collector._consume_grouped(prepared)
             inputs.clear_batch()
         storage = collector._accumulator
+        consumed = time.perf_counter()
         retained = storage.retained_bytes()
         digest = None
         if graph_digest:
             graph = storage.frame(inputs.ts, inputs.seq)
             digest = frame_exactness_identity(graph)
             del graph
+        matching_started = time.perf_counter()
         result = collector.finish()
+        matched = time.perf_counter()
         observation = dict(graph=digest, matching=frame_exactness_identity(result.matches),
             best_sha256=hashlib.sha256(collector.best.view(np.uint64).tobytes()).hexdigest(),
             counts={name: result.telemetry[name] for name in ("positive_response_candidates", "penalty_rejected_candidates", "matching_graph_edges", "matched_edges")})
-        return retained, observation
+        return retained, observation, dict(initialize=initialized-started, consume=consumed-initialized, match=matched-matching_started)
 
-    _, exact = execute(graph_digest=True)
+    _, exact, _ = execute(graph_digest=True)
     gc.collect()
     if sys.platform == "linux":
         import ctypes
@@ -94,7 +99,7 @@ def worker(capture, revision):
     observer.start()
     started = time.perf_counter()
     try:
-        retained, observation = execute()
+        retained, observation, phases = execute()
     finally:
         seconds = time.perf_counter() - started
         peak[0] = max(peak[0], process.memory_info().rss)
@@ -104,6 +109,7 @@ def worker(capture, revision):
     assert observation == exact
     return dict(revision=revision, seconds=seconds, peak_rss_bytes=peak[0], start_rss_bytes=start_rss,
         incremental_peak_bytes=peak[0]-start_rss, retained_graph_bytes=retained, exact_observation=exact,
+        phase_seconds=phases,
         capture_sha256=[metadata["sha256"] for metadata, _ in batches], python=sys.version)
 
 
