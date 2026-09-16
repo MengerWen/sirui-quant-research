@@ -24,6 +24,12 @@ METRICS = {
     "f40_matching_edges": ("W",),
 }
 KEYS = ["kind", "mechanism", "side", "metric", "bin_id"]
+ORDER_DISTRIBUTION_COLUMNS = {
+    "raw_consensus_orders": ("mechanism_group", "side_code", "maximum", "runner_up"),
+    "response_template_winners": ("factor_id", "side_code", *METRICS["response_template_winners"]),
+    "f40_matching_edges": ("W",),
+    "f63_scale_comparison": (),
+}
 
 
 def distribution_counts(values):
@@ -41,7 +47,8 @@ def distribution_counts(values):
 def reduce_order_distribution(kind, frame, groups):
     if kind not in METRICS:
         raise ValueError("unknown mechanism distribution source")
-    data = frame.copy()
+    # 只共享只读统计列，避免复制身份、订单列表和其他审计载荷。
+    data = pd.DataFrame({name: frame[name] for name in ORDER_DISTRIBUTION_COLUMNS[kind]}, copy=False)
     if kind == "raw_consensus_orders":
         if not set(data.mechanism_group).issubset(range(len(groups))):
             raise ValueError("unknown consensus group in distribution evidence")

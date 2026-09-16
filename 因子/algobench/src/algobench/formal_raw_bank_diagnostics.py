@@ -37,7 +37,25 @@ def verify_published_order_audits(output_root, manifest, *, distribution_sink=No
     return dict(date=manifest["date"], row_counts=totals, manifest=file_identity(root / "manifest.json"))
 
 
-def _verify_audit_components(manifest, entries, components, published_hashes, distribution_sink):
+def _audit_stock_frames(table):
+    """顺序片段只转换当前股票；兼容历史桶内交错的股票顺序。"""
+    encoded = table["code"].combine_chunks().dictionary_encode()
+    codes = encoded.indices.to_numpy(zero_copy_only=False)
+    names = encoded.dictionary.to_pylist()
+    if not len(codes):
+        return
+    bounds = np.r_[0, np.flatnonzero(codes[1:] != codes[:-1]) + 1, len(codes)]
+    labels = codes[bounds[:-1]]
+    if len(set(labels)) == len(labels) and not pd.isna(labels).any():
+        for code, start, end in zip(labels, bounds[:-1], bounds[1:]):
+            yield names[int(code)], table.slice(int(start), int(end - start)).to_pandas()
+    else:
+        for code, positions in pd.Series(codes).groupby(codes, sort=False).indices.items():
+            yield names[int(code)], table.take(positions).to_pandas()
+
+
+def _verify_audit_components(manifest, entries, components, published_hashes, distribution_sink,
+                             *, distribution_columns=None):
     import pyarrow.parquet as pq
     from .formal_raw_consensus_audit import verify_order_audit
     from .formal_f63_scale_audit import verify_scale_audit
@@ -53,10 +71,10 @@ def _verify_audit_components(manifest, entries, components, published_hashes, di
                 continue
             if published_hashes is not None and file_identity(path)["file_sha256"] != published_hashes[name]:
                 raise ValueError("published bucket content differs from its readback hash")
-            frame = pq.ParquetFile(path).read().to_pandas()
-            if len(frame) and set(frame["date"]) != {manifest["date"]}:
+            table = pq.ParquetFile(path).read()
+            if table.num_rows and set(table["date"].unique().to_pylist()) != {manifest["date"]}:
                 raise ValueError("order audit date differs from the committed factor day")
-            for code, rows in frame.groupby("code", sort=False):
+            for code, rows in _audit_stock_frames(table):
                 if code in seen or code not in entries[kind] or len(rows) != entries[kind][code]["row_count"]:
                     raise ValueError("order audit stock coverage differs from committed entries")
                 seen.add(code)
@@ -74,8 +92,13 @@ def _verify_audit_components(manifest, entries, components, published_hashes, di
                       or rows["replacement_order_id"].duplicated().any()
                       or not np.isfinite(rows["W"]).all() or (rows["W"] <= 0).any()):
                     raise ValueError("persisted F40 edges differ from the accepted one-to-one matching")
+                del rows
             if distribution_sink is not None:
+                columns = distribution_columns.get(kind) if distribution_columns is not None else None
+                frame = (table.select(columns) if columns is not None else table).to_pandas()
                 distribution_sink(kind, frame)
+                del frame
+            del table
         for code, entry in entries[kind].items():
             if int(entry["row_count"]) > 0 and code not in seen:
                 raise ValueError("committed order audit rows are missing")
@@ -94,13 +117,14 @@ def _verify_audit_components(manifest, entries, components, published_hashes, di
 
 def _verify_audit_bucket(job):
     manifest, entries, components, hashes, groups, collect = job
-    from .formal_mechanism_distributions import METRICS, reduce_order_distribution, combine_distribution_counts
+    from .formal_mechanism_distributions import METRICS, reduce_order_distribution, combine_distribution_counts, ORDER_DISTRIBUTION_COLUMNS
     distribution = None
     def sink(kind, frame):
         nonlocal distribution
         if kind in METRICS:
             distribution = combine_distribution_counts(distribution, reduce_order_distribution(kind, frame, groups))
-    totals = _verify_audit_components(manifest, entries, components, hashes, sink if collect else None)
+    totals = _verify_audit_components(manifest, entries, components, hashes, sink if collect else None,
+        distribution_columns=ORDER_DISTRIBUTION_COLUMNS)
     return totals, distribution
 
 
