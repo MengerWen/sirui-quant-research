@@ -7,6 +7,7 @@ import multiprocessing
 from pathlib import Path
 import threading
 import time
+import weakref
 
 import pandas as pd
 import pytest
@@ -106,6 +107,42 @@ def _raw_day(
         for table, columns in TABLE_COLUMNS.items()
     }
     return RawDaySlice(plan=plan, table_frames=tables)
+
+
+def test_streaming_completed_dates_keep_bounded_input_and_payload_lifetimes() -> None:
+    dates = [day.strftime("%Y-%m-%d") for day in pd.date_range("2024-01-02", periods=8)]
+    references: list[tuple[str, weakref.ReferenceType]] = []
+
+    def streaming_loader(plan, **_kwargs):
+        for code in plan.codes:
+            frames = [pd.DataFrame({"code": [code], "seq": [1]}) for _ in range(3)]
+            references.extend((plan.date, weakref.ref(frame)) for frame in frames)
+            yield RawCodeFrames(date=plan.date, code=code, order=frames[0],
+                                trade=frames[1], cancel=frames[2])
+
+    def consume(item):
+        payload = pd.DataFrame({"value": [1]})
+        references.append((item.date, weakref.ref(payload)))
+        return ConsumerOutput(payload=payload)
+
+    def commit(date, records):
+        old_dates = set(dates[:max(0, dates.index(date.date) - 1)])
+        assert not [(day, ref) for day, ref in references if day in old_dates and ref() is not None]
+        assert len(records) == 2
+
+    scheduler = DailyScheduler(SchedulerSettings(
+        quota=ResourceQuota(cpu_cores=16, memory_gib=115), compute_workers=16,
+        compute_queue_depth=24, parser_threads_per_stream=1, materialized_day_limit=2,
+        streaming_dispatch_after_extraction=True, streaming_prefetch_queue_depth=2,
+        compute_ramp_initial_workers=16, overlap_day_callbacks=True, day_callback_cpu_tokens=0,
+    ), compute_executor_factory=ThreadPoolExecutor)
+    scheduler.streaming_loader = streaming_loader
+    scheduler.register("memory-lifetime", consume)
+    result = scheduler.run([QueryPlan.create(day, ["000001", "000002"], table_parallelism=3,
+                                            shared_stream_parser_budget=True) for day in dates],
+                           on_day_complete=commit)
+    assert all(row.status == "done" for row in result.dates), [(row.date, row.error) for row in result.dates]
+    assert all(row.payload is None for row in result.tasks)
 
 
 def test_resource_quota_comes_only_from_environment_and_enforces_caps() -> None:
