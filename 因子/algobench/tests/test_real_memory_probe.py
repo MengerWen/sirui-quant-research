@@ -49,6 +49,29 @@ def test_stop_boundaries(elapsed, scope, parent, expected):
                               parent_limit=116 * module.GIB) == expected
 
 
+def test_diagnostic_contract_uses_plan_dates_and_limits():
+    module = probe()
+    plan = {
+        "dates": ["2026-01-09", "2026-01-12", "2026-01-13"],
+        "wall_limit_seconds": 7200,
+        "scope_stop_bytes": 96 * module.GIB,
+        "parent_stop_bytes": 116 * module.GIB,
+    }
+    assert module.diagnostic_contract(plan) == (
+        plan["dates"], 7200, 96 * module.GIB, 116 * module.GIB,
+    )
+
+
+@pytest.mark.parametrize("dates", [[], ["2026-01-09", "2026-01-09"],
+                                    ["2026-01-12", "2026-01-09"]])
+def test_diagnostic_contract_rejects_missing_duplicate_or_unordered_dates(dates):
+    module = probe()
+    plan = {"dates": dates, "wall_limit_seconds": 7200,
+            "scope_stop_bytes": 96 * module.GIB, "parent_stop_bytes": 116 * module.GIB}
+    with pytest.raises(ValueError, match="诊断日期"):
+        module.diagnostic_contract(plan)
+
+
 def test_fragment_capture_reads_descriptors_and_excludes_incomplete_stock(tmp_path):
     import pyarrow as pa
     from algobench.formal_derived_fragments import write_derived_fragment

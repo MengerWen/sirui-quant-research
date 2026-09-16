@@ -1,4 +1,4 @@
-"""两日全市场隔离诊断：采集 cgroup 与进程内存，不提交正式运行。"""
+"""多日全市场隔离诊断：采集 cgroup 与进程内存，不提交正式运行。"""
 
 import argparse
 import hashlib
@@ -13,7 +13,20 @@ import time
 
 GIB = 1024**3
 ROOT = Path(__file__).resolve().parents[3]
-DATES = ["2026-01-09", "2026-01-12"]
+
+
+def diagnostic_contract(plan):
+    dates = list(plan.get("dates", ()))
+    if not dates or dates != sorted(set(dates)):
+        raise ValueError("诊断日期必须非空、唯一并按时间升序排列")
+    wall_limit = int(plan["wall_limit_seconds"])
+    scope_limit = int(plan["scope_stop_bytes"])
+    parent_limit = int(plan["parent_stop_bytes"])
+    if not 0 < wall_limit <= 7200:
+        raise ValueError("诊断时限必须在 1–7200 秒之间")
+    if scope_limit != 96 * GIB or parent_limit != 116 * GIB:
+        raise ValueError("诊断内存停止线必须为 scope 96 GiB、parent 116 GiB")
+    return dates, wall_limit, scope_limit, parent_limit
 
 
 def key_values(path):
@@ -59,6 +72,7 @@ def stop_reason(sample, *, wall_limit, scope_limit, parent_limit):
 
 def run(plan_path):
     plan = json.loads(plan_path.read_text())
+    dates, wall_limit, scope_limit, parent_limit = diagnostic_contract(plan)
     control = plan_path.parent
     output = Path(plan["output_root"])
     formal = Path(plan["formal_output_root"])
@@ -88,7 +102,7 @@ def run(plan_path):
     stopped = threading.Event()
     started = time.monotonic()
     errors = []
-    identity = {"diagnostic_only": True, "dates": DATES, "main_pid": os.getpid(),
+    identity = {"diagnostic_only": True, "dates": dates, "main_pid": os.getpid(),
                 "cgroup": str(cgroup), "formal_output_untouched": str(formal),
                 "plan_sha256": hashlib.sha256(plan_path.read_bytes()).hexdigest()}
     (control / "live.json").write_text(json.dumps(identity, ensure_ascii=False, indent=2))
@@ -98,7 +112,8 @@ def run(plan_path):
             while not stopped.is_set():
                 try:
                     sample = read_sample(cgroup, main_pid=os.getpid(), elapsed=time.monotonic() - started, parent=parent)
-                    reason = stop_reason(sample, wall_limit=2700, scope_limit=96 * GIB, parent_limit=116 * GIB)
+                    reason = stop_reason(sample, wall_limit=wall_limit,
+                                         scope_limit=scope_limit, parent_limit=parent_limit)
                     sample["stop_reason"] = reason
                     stream.write(json.dumps(sample) + "\n")
                     stream.flush()
@@ -144,11 +159,13 @@ def run(plan_path):
         gate = runner.load_frozen_gate_bundle(args.runtime_parameters, window_spec=window)
         effective = json.loads((output / "startup_preflight.json").read_text())
         (output / "DIAGNOSTIC_ONLY.json").write_text(json.dumps(identity, ensure_ascii=False))
-        outcome = runner.compute_panel(args, specs, window, DATES, registry_path, gate, cfg=cfg, effective_config=effective)
+        outcome = runner.compute_panel(args, specs, window, dates, registry_path, gate, cfg=cfg,
+                                       effective_config=effective)
         run_result = outcome.window_runs[window.window_id]
         result.update(processed_dates=list(run_result.processed_dates), failed_dates=list(run_result.failed_dates),
                       skipped_dates=list(run_result.skipped_dates))
-        result["passed"] = sorted(run_result.processed_dates) == DATES and not run_result.failed_dates and not run_result.skipped_dates
+        result["passed"] = (list(run_result.processed_dates) == dates
+                            and not run_result.failed_dates and not run_result.skipped_dates)
         return 0 if result["passed"] else 1
     except Exception as exc:
         result.update(error=f"{type(exc).__name__}: {exc}")
