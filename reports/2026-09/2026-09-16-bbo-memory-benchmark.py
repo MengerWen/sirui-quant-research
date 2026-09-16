@@ -47,6 +47,7 @@ def worker(capture, revision):
         batches.append((metadata, arrays))
     assert batches, "complete BBO captures are required"
     metadata, arrays = batches[0]
+    batches = [(record, values) for record, values in batches if record["parameters"] == metadata["parameters"]]
 
     def execute(graph_digest=False):
         inputs = object.__new__(bbo.BboResponseInputs)
