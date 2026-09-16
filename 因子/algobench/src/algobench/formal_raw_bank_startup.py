@@ -33,7 +33,7 @@ def scheduler_arguments(args):
 def streaming_memory_arguments(args):
     budget_gib = getattr(args, "compute_memory_budget_gib", 0)
     if budget_gib > 80:
-        raise ValueError("raw-bank compute estimate budget must leave 20 GiB inside the 100 GiB guard")
+        raise ValueError("raw-bank compute estimate budget must not exceed 80 GiB")
     return dict(streaming_memory_budget_bytes=budget_gib * 1024**3,
         streaming_memory_bytes_per_input_row=getattr(args, "compute_memory_bytes_per_input_row", 0))
 
@@ -119,6 +119,16 @@ def raw_bank_scheduler_factory():
         ProcessPoolExecutor, mp_context=multiprocessing.get_context("forkserver")))
 
 
+def retire_day_with_memory_reclaim(retirement, manifest):
+    """完整提交和释放后回收空闲页；下一日仍被引用的输入不受影响。"""
+    from .formal_worker_memory import reclaim_worker_memory
+    record = retirement(manifest)
+    reclaimed = reclaim_worker_memory()
+    print(json.dumps({"event": "parent_memory_reclaimed", "date": manifest["date"],
+                      **reclaimed}, ensure_ascii=False), flush=True)
+    return record
+
+
 def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_path):
     """Validate the complete calendar and separate file and loader identities."""
     dates = list(runtime["kernel_calibration"]["dates"])
@@ -185,6 +195,8 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
         "cli_resources": scheduler_arguments(args), "scheduler_settings": asdict(settings),
         "compute_process": {"start_method": "forkserver" if sys.platform == "linux" else "platform_default",
             "release_worker_memory": getattr(args, "release_worker_memory", False),
+            "parent_memory_reclaim_after_verified_day": bool(
+                getattr(args, "release_worker_memory", False) and getattr(args, "audit_retention_outbox", None)),
             "worker_reclaim_threshold_bytes": getattr(args, "worker_reclaim_threshold_mib", 0) * 1024**2,
             "preload_modules": ["algobench.formal_raw_bank_worker_startup"] if sys.platform == "linux" else [],
             "preload_start": "business_scheduler_factory_before_extraction",

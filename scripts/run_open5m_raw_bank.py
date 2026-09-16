@@ -10,6 +10,7 @@ import sys
 import time
 import tempfile
 from contextlib import ExitStack
+from functools import partial
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
@@ -25,7 +26,7 @@ from algobench.formal_structural_binding import validate_runtime_parameters
 from algobench.ml.artifacts import atomic_write_json
 from algobench.formal_f40_execution import F40Execution, f40_execution
 from algobench.formal_f40_cache import index_matching_cache, validate_matching_references
-from algobench.formal_raw_bank_startup import startup_record, raw_bank_scheduler_factory, raw_bank_settings_factory, object_publication_settings
+from algobench.formal_raw_bank_startup import startup_record, raw_bank_scheduler_factory, raw_bank_settings_factory, object_publication_settings, retire_day_with_memory_reclaim
 
 
 def positive_int(value):
@@ -102,6 +103,9 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
             atomic_write_json(args.output_root / "effective_config.json", {
                 **effective_config, "effective_derived_scratch_root": str(derived_root.resolve()),
                 "effective_f40_candidate_spool_root": str(candidate_root.resolve()) if candidate_root else None})
+        verified_day_callback = retirement
+        if retirement is not None and getattr(args, "release_worker_memory", False):
+            verified_day_callback = partial(retire_day_with_memory_reclaim, retirement)
         index = Path(local) / "matching-index.json"
         atomic_write_json(index, entries)
         resources = F40Execution(matching_lock=str(Path(local) / "matching.lock"),
@@ -131,7 +135,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 profile_output=args.output_root / "stock_profile.pstats" if profile_stock else None,
                 derived_scratch_root=derived_root, build_labels=args.build_labels,
                 retain_full_day_manifests=False,
-                on_verified_panel_day=retirement,
+                on_verified_panel_day=verified_day_callback,
                 output_policy=policy,
                 transient_audit_root=transient_audit_root,
                 object_publication=object_publication_settings(args),
@@ -231,6 +235,8 @@ def run(args):
             "publication_workers": effective["scheduler_settings"]["derived_publication_workers"],
             "streaming_dispatch_after_extraction": getattr(args, "streaming_dispatch_after_extraction", False),
             "release_worker_memory": getattr(args, "release_worker_memory", False),
+            "parent_memory_reclaim_after_verified_day": bool(
+                getattr(args, "release_worker_memory", False) and getattr(args, "audit_retention_outbox", None)),
             "worker_reclaim_threshold_mib": getattr(args, "worker_reclaim_threshold_mib", 0)},
         "f40_reuse_roots": [str(p.resolve()) for p in args.f40_reuse_root],
         "audit_retention": {"policy": "verified_daily" if getattr(args, "audit_retention_outbox", None) else "full_details",
