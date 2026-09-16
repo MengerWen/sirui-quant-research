@@ -265,6 +265,24 @@ def run(args):
                     stream.write(payload)
             set_option(business_guard, "--day-resource-policy", frozen_policy_path)
             day_policy_identity = {"path": str(frozen_policy_path), "file_sha256": day_policy_sha}
+        execution_dates_identity = None
+        if getattr(args, "execution_dates_file", None) is not None:
+            from algobench.formal_day_resources import load_execution_dates
+            selected_dates = load_execution_dates(args.execution_dates_file, identity["dates"])
+            if day_policy_identity is None or identity["labels_built"]:
+                raise ValueError("date-subset resume requires a frozen resource policy and factor-only identity")
+            caps = {row["date"]: row["compute_workers"] for row in day_policy["days"]}
+            if not set(selected_dates).issubset(caps):
+                raise ValueError("execution dates are missing from the resource prescan")
+            payload = args.execution_dates_file.read_bytes()
+            selected_path = control / "execution_dates.json"
+            with selected_path.open("xb") as stream:
+                stream.write(payload)
+            set_option(business_guard, "--execution-dates-file", selected_path)
+            set_option(business_guard, "--execution-record-root", control / "execution-records")
+            set_option(business_guard, "--cpu-quota", str(max(caps[day] for day in selected_dates) * 100) + "%")
+            execution_dates_identity = {"path": str(selected_path), "file_sha256": hashlib.sha256(payload).hexdigest(),
+                                        "dates": selected_dates}
         acceptance += ["--guard-pointer", str(control / "business_guard.path")]
         business = business_guard[business_guard.index("--") + 1:]
         if Path(option(business, "--output-root")).resolve() != root or option(business, "--expected-revision") != revision:
@@ -287,6 +305,8 @@ def run(args):
                    "progress_hot_root": env["SIRUI_PROGRESS_HOT_ROOT"]}
         if day_policy_identity is not None:
             resumed["day_resource_policy"] = day_policy_identity
+        if execution_dates_identity is not None:
+            resumed["execution_dates"] = execution_dates_identity
         write_json(control / "production_resume_plan.json", resumed)
         status.update(business_revision=revision, guard_revision=guard_revision,
                       output_root=str(root), date_count=len(plan["dates"]))
@@ -338,6 +358,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-root", type=Path, required=True)
     parser.add_argument("--day-resource-policy", type=Path)
+    parser.add_argument("--execution-dates-file", type=Path)
     parser.add_argument("--control-root", type=Path, required=True)
     parser.add_argument("--guard-script", type=Path, required=True)
     parser.add_argument("--stage", choices=("prepare", "cleanup", "production"), default="prepare")

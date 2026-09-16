@@ -100,7 +100,7 @@ def compute_panel(args, specs, window, dates, registry_path, gate, *, cfg=None, 
                 workers=getattr(args, "audit_workers", 4),
             )
         if effective_config is not None:
-            atomic_write_json(args.output_root / "effective_config.json", {
+            atomic_write_json((getattr(args, "execution_record_root", None) or args.output_root) / "effective_config.json", {
                 **effective_config, "effective_derived_scratch_root": str(derived_root.resolve()),
                 "effective_f40_candidate_spool_root": str(candidate_root.resolve()) if candidate_root else None})
         verified_day_callback = retirement
@@ -173,6 +173,9 @@ def run(args):
     window = specs.factor_windows["open5m_v1"]
     validate_runtime_parameters(runtime, window_spec=window)
     dates = [args.date] if args.date else runtime["kernel_calibration"]["dates"]
+    from algobench.formal_day_resources import execution_dates_arguments
+    execution_dates = execution_dates_arguments(args, dates)
+    record_root = getattr(args, "execution_record_root", None) or args.output_root
     if (args.diagnostic_stock or getattr(args, "profile_stock", None)) and not args.date:
         raise ValueError("stock profiling requires an explicit date")
     variant = getattr(args, "execution_variant", "optimized")
@@ -205,7 +208,7 @@ def run(args):
     effective = startup_record(cfg, args, runtime, registry, registry_path, specs, specs_path)
     args.output_root.mkdir(parents=True, exist_ok=True)
     if args.preflight_only:
-        atomic_write_json(args.output_root / "startup_preflight.json", effective)
+        atomic_write_json(record_root / "startup_preflight.json", effective)
         return 0
     bind_run_identity(args.output_root, {"schema_version": "open5m-raw-bank-resume-v2",
         "business_revision": revision,
@@ -224,10 +227,13 @@ def run(args):
         "diagnostic_stock": args.diagnostic_stock, "profile_stock": getattr(args, "profile_stock", None),
         "labels_built": args.build_labels}, resume=args.resume,
         source_revision=getattr(args, "resume_source_revision", None))
-    atomic_write_json(args.output_root / "effective_config.json", effective)
+    atomic_write_json(record_root / "effective_config.json", effective)
     validate_matching_references(args.output_root / "f40_references")
     result = {"schema_version": "open5m-raw-bank-run-v1", "business_revision": revision,
-        "dates": dates, "runtime_parameters": str(args.runtime_parameters.resolve()), "runtime_content_sha256": runtime["bundle_content_sha256"],
+        "dates": execution_dates, "contract_dates": dates,
+        "execution_dates_file_sha256": (hashlib.sha256(args.execution_dates_file.read_bytes()).hexdigest()
+            if getattr(args, "execution_dates_file", None) else None),
+        "runtime_parameters": str(args.runtime_parameters.resolve()), "runtime_content_sha256": runtime["bundle_content_sha256"],
         "registry_sha256": hashlib.sha256(registry_path.read_bytes()).hexdigest(), "full_factor_bank_benchmark": bool(args.date and not args.diagnostic_stock),
         "diagnostic_stock": args.diagnostic_stock, "profile_stock": getattr(args, "profile_stock", None),
         "profile_instrumented": bool(args.diagnostic_stock or getattr(args, "profile_stock", None)),
@@ -258,15 +264,15 @@ def run(args):
                             "full_telemetry_persistent": output_policy == "diagnostic_full_v1"},
         "f40_matching_cache": str((args.output_root / "f40_matches").resolve())}
     args.output_root.mkdir(parents=True, exist_ok=True)
-    atomic_write_json(args.output_root / "progress.json", {"phase": "raw_bank_start", "dates": dates})
+    atomic_write_json(record_root / "progress.json", {"phase": "raw_bank_start", "dates": execution_dates})
     phase_started = time.perf_counter()
     result["runner_phase_seconds"] = {"startup_validation": phase_started-started}
     try:
-        outcome = compute_panel(args, specs, window, dates, registry_path, gate, cfg=cfg, effective_config=effective)
+        outcome = compute_panel(args, specs, window, execution_dates, registry_path, gate, cfg=cfg, effective_config=effective)
         result["runner_phase_seconds"]["compute_panel"] = time.perf_counter()-phase_started
         phase_started = time.perf_counter()
         run_result = outcome.window_runs[window.window_id]
-        if run_result.failed_dates or sorted((*run_result.processed_dates, *run_result.skipped_dates)) != dates:
+        if run_result.failed_dates or sorted((*run_result.processed_dates, *run_result.skipped_dates)) != execution_dates:
             raise ValueError("factor panel has missing or failed dates")
         if args.build_labels:
             label_runs = outcome.label_runs
@@ -281,7 +287,7 @@ def run(args):
             values = frame[list(registry.factor_ids)].to_numpy(dtype=float)
             if np.isinf(values).any() or (np.abs(values[np.isfinite(values)]) > 1 + 1e-12).any():
                 raise ValueError("factor panel contains invalid bounded values")
-            if not set(frame["date"].astype(str)).issubset(set(dates)):
+            if not set(frame["date"].astype(str)).issubset(set(execution_dates)):
                 raise ValueError("factor panel contains an out-of-scope date")
             files.append({"path": str(path), "rows": len(frame), "columns": len(registry.factor_ids),
                 "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "finite_values": int(np.isfinite(values).sum())})
@@ -301,8 +307,8 @@ def run(args):
             and not args.build_labels and not args.resume and not args.f40_reuse_root and result["passed"] and result["wall_seconds"] <= 300.)
         result["single_day_300s_pass"] = None
         result["timing_scope"] = "runner body; process startup/import and guard resource evidence require post-exit acceptance"
-        atomic_write_json(args.output_root / "result.json", result)
-        atomic_write_json(args.output_root / "progress.json", {"phase": "complete" if result["passed"] else "failed", "wall_seconds": result["wall_seconds"]})
+        atomic_write_json(record_root / "result.json", result)
+        atomic_write_json(record_root / "progress.json", {"phase": "complete" if result["passed"] else "failed", "wall_seconds": result["wall_seconds"]})
     return 0
 
 
@@ -320,6 +326,10 @@ def main(argv=None):
     parser.add_argument("--execution-variant", choices=("optimized", "reference", "shadow"), default="optimized",
         help="Reference uses materialized pairs and legacy replay/response on one diagnostic stock-day")
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--execution-dates-file", type=Path,
+        help="Sorted JSON date list for this resume; the frozen calendar remains unchanged")
+    parser.add_argument("--execution-record-root", type=Path,
+        help="Separate records for the selected execution dates")
     parser.add_argument("--resume-source-revision", help="已校验的存储策略兼容版本；保留原运行身份")
     parser.add_argument("--audit-retention-outbox", type=Path, help="每日校验收据暂存目录；远端提交后释放")
     parser.add_argument("--audit-workers", type=int, choices=range(1, 17), default=4)

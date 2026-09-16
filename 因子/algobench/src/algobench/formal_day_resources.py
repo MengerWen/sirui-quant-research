@@ -11,6 +11,33 @@ HEAVY_STOCK_ROWS = 500000
 HEAVY_STOCK_COUNT = 4
 
 
+def load_execution_dates(path, calendar):
+    """Select work without changing the frozen business calendar."""
+    dates = json.loads(path.read_bytes())
+    if (not isinstance(dates, list) or not dates
+            or any(not isinstance(day, str) for day in dates)
+            or dates != sorted(set(dates)) or not set(dates).issubset(calendar)):
+        raise ValueError("execution dates must be a non-empty sorted unique subset of the frozen calendar")
+    return dates
+
+
+def execution_dates_arguments(args, calendar):
+    path = getattr(args, "execution_dates_file", None)
+    record_root = getattr(args, "execution_record_root", None)
+    if path is None:
+        if record_root is not None:
+            raise ValueError("execution records require an explicit execution dates file")
+        return list(calendar)
+    if (not args.resume or args.date or args.build_labels or args.diagnostic_stock
+            or getattr(args, "profile_stock", None) or record_root is None):
+        raise ValueError("date-subset execution requires a factor-only resume and separate execution records")
+    if record_root.resolve() in {args.output_root.resolve(), args.scratch_root.resolve()}:
+        raise ValueError("execution records must differ from factor output and scratch roots")
+    dates = load_execution_dates(path, calendar)
+    args._execution_dates = dates
+    return dates
+
+
 def choose_day_workers(input_rows, *, default_workers, memory_bytes, bytes_per_row,
                        worker_overhead_bytes, known_heavy=False):
     rows = sorted((int(value) for value in input_rows), reverse=True)

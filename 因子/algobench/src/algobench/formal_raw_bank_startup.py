@@ -171,7 +171,7 @@ def startup_record(cfg, args, runtime, registry, registry_path, specs, specs_pat
         raise ValueError("raw-bank base price_scale must match the accepted 10000 conversion")
     settings = resolve_scheduler_settings(cfg, args)
     binding = specs.evaluation("intraday_open5m_vwap0944_0945_v1")
-    selected = [args.date] if args.date else dates
+    selected = getattr(args, "_execution_dates", None) or ([args.date] if args.date else dates)
     return {
         "schema_version": "open5m-raw-bank-startup-v1",
         "base_config": {**file_identity(cfg.path), "loader_config_hash": cfg.config_hash,
