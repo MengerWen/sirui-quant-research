@@ -2,11 +2,17 @@
 """Measure the standardized-label tail to choose the soft-compression knee c.
 
 Label: VWAP([09:45, 09:46)) / VWAP([09:35, 09:36)) - 1 for XSHE ordinary A
-shares on the formal L1 calendar.  Each day is standardized with the project's
-robust same-day transform (median, 1.4826 * MAD, IQR/std fallbacks) without
-clipping, after the tradability exclusions of the selected sample variant.
+shares on the formal L1 calendar.  A stock-day enters the regression sample
+exactly when both minute VWAPs exist; suspension and minutes without trades
+leave the label missing.  Entry limit seals only block one direction (a
+limit-up seal blocks longs, a limit-down seal blocks shorts), so they stay in
+the regression sample and are applied per direction at portfolio
+construction.  Exit seals happen after the position is open and stay in the
+sample with the exit-minute VWAP.
 
-The soft compression under study keeps |z| <= c and maps the excess to
+Each day is standardized with the project's robust same-day transform
+(median, 1.4826 * MAD, IQR/std fallbacks) without clipping.  The soft
+compression under study keeps |z| <= c and maps the excess to
 sign(z) * (c + ln(1 + |z| - c)).
 """
 from __future__ import annotations
@@ -21,7 +27,7 @@ from pathlib import Path
 import subprocess
 import sys
 import time
-from typing import Iterable, Mapping, Sequence
+from typing import Iterable, Sequence
 
 import numpy as np
 import pandas as pd
@@ -36,33 +42,23 @@ EXIT_WINDOW = ("09:45:00", "09:46:00")
 # SZSE A-share prices tick at 0.01 CNY; half a tick separates a limit-price
 # print from the adjacent tradable price without float-equality fragility.
 LIMIT_TOLERANCE = 0.005
-# Registration-system listings on SZSE trade without price limits for their
-# first five sessions; every listing in the formal window follows that rule.
-NO_LIMIT_LISTING_SESSIONS = 5
+NEW_LISTING_SESSIONS = 5
 C_CANDIDATES = (2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 6.0, 8.0, 10.0)
 ABS_Z_QUANTILES = (0.5, 0.75, 0.9, 0.95, 0.975, 0.99, 0.995, 0.999, 0.9999)
 SIGNED_Z_QUANTILES = (0.0001, 0.001, 0.005, 0.01, 0.99, 0.995, 0.999, 0.9999)
 HARD_CLIP = 10.0
-
-# Every variant drops rows without a trade in either window.  The named
-# exclusions are applied on top, then each day is re-standardized.
-VARIANTS: Mapping[str, tuple[str, ...]] = {
-    "main": ("entry_limit_sealed", "new_listing_no_limit"),
-    "exclude_exit_sealed": ("entry_limit_sealed", "new_listing_no_limit", "exit_limit_sealed"),
-    "keep_new_listing": ("entry_limit_sealed",),
-    "trade_presence_only": (),
-}
+ANNOTATIONS = (
+    "long_blocked_at_entry", "short_blocked_at_entry",
+    "exit_limit_up_sealed", "exit_limit_down_sealed", "limit_unknown", "new_listing",
+)
 
 DAY_COLUMNS = (
     "date", "code", "board_type", "special_type", "listed_date", "listing_session",
     "prev_close", "limit_up", "limit_down", "daily_volume",
     "entry_vwap", "entry_qty", "entry_trades", "entry_min", "entry_max",
     "exit_vwap", "exit_qty", "exit_trades", "exit_min", "exit_max",
-    "duplicate_trade_keys", "ret",
-    "no_entry_trade", "no_exit_trade", "limit_unknown",
-    "entry_limit_up_sealed", "entry_limit_down_sealed",
-    "exit_limit_up_sealed", "exit_limit_down_sealed",
-    "entry_limit_sealed", "exit_limit_sealed", "new_listing_no_limit",
+    "duplicate_trade_keys", "ret", "suspended", "no_entry_trade", "no_exit_trade",
+    *ANNOTATIONS,
 )
 
 
@@ -123,7 +119,7 @@ def _numeric(frame: pd.DataFrame, columns: Iterable[str]) -> None:
 
 def assemble_day(day: str, reference: pd.DataFrame, trades: pd.DataFrame,
                  calendar: Sequence[str]) -> pd.DataFrame:
-    """Join one day's reference rows with window aggregates and tradability flags."""
+    """Join one day's reference rows with window aggregates and annotations."""
     ref = reference.copy()
     ref["code"] = ref["code"].astype(str).str.strip()
     listed = ref["listed_date"].fillna("").astype(str).str.slice(0, 10)
@@ -142,35 +138,34 @@ def assemble_day(day: str, reference: pd.DataFrame, trades: pd.DataFrame,
     trade["code"] = trade["code"].astype(str).str.strip()
     if trade["code"].duplicated().any():
         raise ValueError(f"{day}: duplicated trade aggregates")
-    numeric_trade = [c for c in trade.columns if c != "code"]
-    _numeric(trade, numeric_trade)
+    _numeric(trade, [c for c in trade.columns if c != "code"])
     frame = ref.merge(trade, on="code", how="left", validate="one_to_one")
 
+    def column(name: str, fill: object = np.nan) -> pd.Series:
+        return frame[name] if name in frame else pd.Series(fill, index=frame.index)
+
     for prefix in ("entry", "exit"):
-        qty = frame.get(f"{prefix}_qty", pd.Series(np.nan, index=frame.index)).fillna(0.0)
-        notional = frame.get(f"{prefix}_notional", pd.Series(np.nan, index=frame.index))
+        qty = column(f"{prefix}_qty").fillna(0.0).astype(float)
+        notional = column(f"{prefix}_notional").astype(float)
         frame[f"{prefix}_qty"] = qty
-        frame[f"{prefix}_trades"] = frame.get(
-            f"{prefix}_trades", pd.Series(0, index=frame.index)).fillna(0).astype("int64")
+        frame[f"{prefix}_trades"] = column(f"{prefix}_trades", 0).fillna(0).astype("int64")
         for bound in ("min", "max"):
-            frame[f"{prefix}_{bound}"] = frame.get(
-                f"{prefix}_{bound}", pd.Series(np.nan, index=frame.index)).astype(float)
-        frame[f"{prefix}_vwap"] = np.where(qty > 0, notional / qty.where(qty > 0), np.nan)
+            frame[f"{prefix}_{bound}"] = column(f"{prefix}_{bound}").astype(float)
+        frame[f"{prefix}_vwap"] = notional / qty.where(qty > 0)
         frame[f"no_{prefix}_trade"] = ~(qty > 0)
-    frame["duplicate_trade_keys"] = frame.get(
-        "duplicate_trade_keys", pd.Series(0, index=frame.index)).fillna(0).astype("int64")
+    frame["duplicate_trade_keys"] = column("duplicate_trade_keys", 0).fillna(0).astype("int64")
+    frame["suspended"] = ~frame["daily_volume"].gt(0)
     valid = frame["entry_vwap"].gt(0) & frame["exit_vwap"].gt(0)
-    frame["ret"] = np.where(valid, frame["exit_vwap"] / frame["entry_vwap"] - 1.0, np.nan)
+    frame["ret"] = (frame["exit_vwap"] / frame["entry_vwap"] - 1.0).where(valid)
 
     up, down = frame["limit_up"], frame["limit_down"]
     known = up.gt(0) & down.gt(0)
     frame["limit_unknown"] = ~known
-    for prefix in ("entry", "exit"):
-        lo, hi = frame[f"{prefix}_min"], frame[f"{prefix}_max"]
-        frame[f"{prefix}_limit_up_sealed"] = known & lo.ge(up - LIMIT_TOLERANCE)
-        frame[f"{prefix}_limit_down_sealed"] = known & hi.le(down + LIMIT_TOLERANCE)
-        frame[f"{prefix}_limit_sealed"] = (
-            frame[f"{prefix}_limit_up_sealed"] | frame[f"{prefix}_limit_down_sealed"])
+    # A minute is sealed when every print sits on the limit price.
+    frame["long_blocked_at_entry"] = known & frame["entry_min"].ge(up - LIMIT_TOLERANCE)
+    frame["short_blocked_at_entry"] = known & frame["entry_max"].le(down + LIMIT_TOLERANCE)
+    frame["exit_limit_up_sealed"] = known & frame["exit_min"].ge(up - LIMIT_TOLERANCE)
+    frame["exit_limit_down_sealed"] = known & frame["exit_max"].le(down + LIMIT_TOLERANCE)
 
     sessions = np.asarray(sorted(calendar))
     if day not in set(sessions):
@@ -182,20 +177,16 @@ def assemble_day(day: str, reference: pd.DataFrame, trades: pd.DataFrame,
     # their session count, and are old by construction.
     before_calendar = listed_dates < sessions[0]
     frame["listing_session"] = np.where(before_calendar, -1, day_pos - listed_pos + 1)
-    frame["new_listing_no_limit"] = ~before_calendar & frame["listing_session"].le(
-        NO_LIMIT_LISTING_SESSIONS)
+    frame["new_listing"] = ~before_calendar & frame["listing_session"].le(NEW_LISTING_SESSIONS)
     frame["date"] = day
     return frame.loc[:, list(DAY_COLUMNS)].sort_values("code", kind="mergesort").reset_index(drop=True)
 
 
-def standardize_variant(frame: pd.DataFrame, exclusions: Sequence[str]) -> pd.DataFrame:
-    """Return kept rows with same-day robust z; days below the size floor are dropped."""
+def standardize(frame: pd.DataFrame) -> pd.DataFrame:
+    """Return labelled rows with same-day robust z; days below the size floor are dropped."""
     parts = []
-    for day, rows in frame.groupby("date", sort=True):
-        keep = rows["ret"].notna()
-        for flag in exclusions:
-            keep &= ~rows[flag].astype(bool)
-        kept = rows.loc[keep, ["date", "code", "ret"]]
+    for _, rows in frame.groupby("date", sort=True):
+        kept = rows.loc[rows["ret"].notna(), ["date", "code", "ret", *ANNOTATIONS]]
         result = robust_transform_1d(
             kept["ret"].to_numpy(float),
             min_finite_count=minimum_cross_section_count(len(rows)),
@@ -204,13 +195,11 @@ def standardize_variant(frame: pd.DataFrame, exclusions: Sequence[str]) -> pd.Da
         )
         if result.telemetry.insufficient_flag:
             continue
-        kept = kept.assign(z=result.values, center=result.telemetry.center,
-                           scale=result.telemetry.scale,
-                           scale_source=result.telemetry.scale_source)
-        parts.append(kept)
-    if not parts:
-        return pd.DataFrame(columns=["date", "code", "ret", "z", "center", "scale", "scale_source"])
-    return pd.concat(parts, ignore_index=True)
+        parts.append(kept.assign(z=result.values, center=result.telemetry.center,
+                                 scale=result.telemetry.scale,
+                                 scale_source=result.telemetry.scale_source))
+    columns = ["date", "code", "ret", *ANNOTATIONS, "z", "center", "scale", "scale_source"]
+    return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=columns)
 
 
 def _quantiles(values: np.ndarray, probabilities: Sequence[float]) -> dict[str, float]:
@@ -234,8 +223,7 @@ def _top_share(z: np.ndarray, fraction: float) -> float:
     return float(energy[:k].sum() / total) if total > 0 else math.nan
 
 
-def summarize_variant(frame: pd.DataFrame, standardized: pd.DataFrame,
-                      exclusions: Sequence[str]) -> dict[str, object]:
+def summarize(frame: pd.DataFrame, standardized: pd.DataFrame) -> dict[str, object]:
     z = standardized["z"].to_numpy(float)
     abs_z = np.abs(z)
     by_day = standardized.groupby("date", sort=True)
@@ -262,16 +250,19 @@ def summarize_variant(frame: pd.DataFrame, standardized: pd.DataFrame,
             "compressed_top1pct_energy_share": _top_share(compressed, 0.01),
             "compressed_max_abs": float(np.max(np.abs(compressed))),
         })
-    dropped = {}
-    base = frame["ret"].notna()
-    for flag in exclusions:
-        dropped[flag] = int((base & frame[flag].astype(bool)).sum())
+    tail = abs_z > np.quantile(abs_z, 0.99)
+    labelled = frame["ret"].notna()
     return {
-        "exclusions": list(exclusions),
         "universe_rows": int(len(frame)),
-        "rows_with_both_trades": int(base.sum()),
-        "dropped_after_trade_presence": dropped,
-        "kept_rows": int(len(standardized)),
+        "missing_label": {
+            "suspended": int(frame["suspended"].sum()),
+            "no_entry_trade_not_suspended": int((frame["no_entry_trade"] & ~frame["suspended"]).sum()),
+            "no_exit_trade_only": int((frame["no_exit_trade"] & ~frame["no_entry_trade"]).sum()),
+            "total": int((~labelled).sum()),
+        },
+        "labelled_annotations": {a: int((labelled & frame[a]).sum()) for a in ANNOTATIONS},
+        "duplicate_trade_keys": int(frame["duplicate_trade_keys"].sum()),
+        "sample_rows": int(len(standardized)),
         "days": int(standardized["date"].nunique()),
         "days_below_size_floor": sorted(set(frame["date"]) - set(standardized["date"])),
         "scale_source_days": {
@@ -283,24 +274,15 @@ def summarize_variant(frame: pd.DataFrame, standardized: pd.DataFrame,
         "abs_z_quantiles": _quantiles(abs_z, ABS_Z_QUANTILES),
         "abs_z_max": float(abs_z.max()),
         "signed_z_quantiles": _quantiles(z, SIGNED_Z_QUANTILES),
-        "positive_tail_share_above_3": float(np.mean(z > 3) / max(np.mean(abs_z > 3), 1e-300)),
+        "positive_share_of_abs_z_above_3": float(np.sum(z > 3) / max(int(np.sum(abs_z > 3)), 1)),
         "daily_abs_z_p99": _distribution(day_p99.to_numpy(float)),
         "per_year": per_year,
+        "top1pct_rows": int(tail.sum()),
+        "top1pct_annotation_rates": {
+            a: float(standardized.loc[tail, a].astype(bool).mean()) for a in ANNOTATIONS},
         "raw_top1pct_energy_share": _top_share(z, 0.01),
         "hard_clip_10_rate": float(np.mean(abs_z > HARD_CLIP)),
         "c_candidates": candidates,
-    }
-
-
-def summarize(frame: pd.DataFrame) -> dict[str, object]:
-    flags = ("no_entry_trade", "no_exit_trade", "limit_unknown",
-             "entry_limit_up_sealed", "entry_limit_down_sealed",
-             "exit_limit_up_sealed", "exit_limit_down_sealed", "new_listing_no_limit")
-    return {
-        "flag_counts": {flag: int(frame[flag].astype(bool).sum()) for flag in flags},
-        "duplicate_trade_keys": int(frame["duplicate_trade_keys"].sum()),
-        "variants": {name: summarize_variant(frame, standardize_variant(frame, ex), ex)
-                     for name, ex in VARIANTS.items()},
     }
 
 
@@ -366,20 +348,26 @@ def run(out_root: Path, workers: int) -> dict[str, object]:
     panel = out_root / "label_panel.parquet"
     frame.to_parquet(panel, index=False)
     _atomic_json(progress, {"phase": "summarize", "completed_days": len(dates), "total_days": len(dates)})
+    standardized = standardize(frame)
+    standardized_path = out_root / "standardized_labels.parquet"
+    standardized.to_parquet(standardized_path, index=False)
     result = {
         "status": "success",
         "business_revision": revision,
         "script_sha256": _sha256(Path(__file__)),
-        "label": "VWAP[09:45,09:46) / VWAP[09:35,09:36) - 1",
+        "label": "VWAP[09:45,09:46) / VWAP[09:35,09:36) - 1; missing when either minute has no trade",
         "universe": "XSHE ordinary A shares (codes 0*/3*), listed_date <= d <= de_listed_date",
+        "sample": "every stock-day with both minute VWAPs; entry and exit seals are annotations",
         "dates": {"first": dates[0], "last": dates[-1], "count": len(dates)},
         "standardization": "same-day median / (1.4826*MAD), IQR/std fallback, no clip; "
                            "min count max(1000, ceil(0.5 * universe rows))",
         "soft_compression": "|z|<=c: z; else sign(z)*(c+ln(1+|z|-c))",
         "limit_tolerance": LIMIT_TOLERANCE,
-        "no_limit_listing_sessions": NO_LIMIT_LISTING_SESSIONS,
+        "new_listing_sessions": NEW_LISTING_SESSIONS,
         "panel": {"path": str(panel), "sha256": _sha256(panel), "rows": int(len(frame))},
-        **summarize(frame),
+        "standardized": {"path": str(standardized_path), "sha256": _sha256(standardized_path),
+                         "rows": int(len(standardized))},
+        **summarize(frame, standardized),
         "extract_seconds": extract_seconds,
         "wall_seconds": time.perf_counter() - started,
     }
