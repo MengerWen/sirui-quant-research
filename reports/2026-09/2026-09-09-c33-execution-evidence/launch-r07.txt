@@ -1,9 +1,0 @@
-1
-1600000 100000
-128849018880
-137438953472
-26320896
-PID=3752066
-RUN_ROOT=/home/wangly/hdd-store/outputs/sirui/published/c33-cross-stock-prescreen/c33-20260909-r07-144519
-SCRATCH=/home/wangly/hdd-store/scratch/sirui/c33-cross-stock-prescreen/c33-20260909-r07-144519
-REVISION=b3c02e8aa62a819ff9de04cac17d83babca54f81

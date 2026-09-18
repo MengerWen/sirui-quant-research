@@ -1,7 +1,0 @@
-HEAD=cffb8e02acebf2dca18df5d992cf0ea2c435b2ab
-RESOURCE
-128849018880
-137438953472
-25300992
-1600000 100000
-{"python": "3.14.4", "packages": {"numpy": "2.4.6", "pandas": "2.3.3", "numba": "0.66.0", "pyarrow": "25.0.0", "pytest": "9.1.1"}}
