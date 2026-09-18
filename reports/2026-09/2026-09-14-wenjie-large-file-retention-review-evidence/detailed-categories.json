@@ -1,0 +1,263 @@
+{
+  "r16": {
+    "other": {
+      "bytes": 3239931,
+      "files": 31,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/approval.json"
+    },
+    "daily_evidence/json/other": {
+      "bytes": 47705,
+      "files": 197,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/daily_evidence/date=2024-01-10/collection_timing.json"
+    },
+    "daily_evidence/jsonl/manifest": {
+      "bytes": 286338532,
+      "files": 396,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/daily_evidence/date=2024-01-10/scheduler_manifest.failures.jsonl"
+    },
+    "daily_evidence/jsonl/progress": {
+      "bytes": 3036549984,
+      "files": 198,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/daily_evidence/date=2024-01-10/scheduler_progress.jsonl"
+    },
+    "daily_supports/day_pack.arrow": {
+      "bytes": 11023168136,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/daily_supports/date=2024-01-03/day_pack.arrow"
+    },
+    "daily_supports/day_summary.json": {
+      "bytes": 429659,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/daily_supports/date=2024-01-03/day_summary.json"
+    },
+    "daily_supports/f40_source_validation.json": {
+      "bytes": 31800,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/daily_supports/date=2024-01-03/f40_source_validation.json"
+    },
+    "daily_supports/f40_sources.json": {
+      "bytes": 149278368,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/daily_supports/date=2024-01-03/f40_sources.json"
+    },
+    "daily_supports/f40_sources.tar": {
+      "bytes": 49220710400,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/daily_supports/date=2024-01-03/f40_sources.tar"
+    },
+    "daily_supports/input_receipt.json": {
+      "bytes": 243389,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/daily_supports/date=2024-01-03/input_receipt.json"
+    },
+    "daily_supports/receipt.json": {
+      "bytes": 188202,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/daily_supports/date=2024-01-03/receipt.json"
+    },
+    "daily_supports/manifest.json": {
+      "bytes": 217128,
+      "files": 1,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/daily_supports/manifest.json"
+    },
+    "f40_episode_cache/episodes.tar": {
+      "bytes": 38503956480,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_episode_cache/date=2024-01-03/94eb19fea4f549db8cc8af867a58f1025cf2e5a031026d469888b49c716cf010/episodes.tar"
+    },
+    "f40_episode_cache/manifest.json": {
+      "bytes": 226128219,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_episode_cache/date=2024-01-03/94eb19fea4f549db8cc8af867a58f1025cf2e5a031026d469888b49c716cf010/manifest.json"
+    },
+    "f40_stages/anchor/json": {
+      "bytes": 147631,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_stages/anchor/date=2024-01-03/receipt.json"
+    },
+    "f40_stages/anchor/jsonl": {
+      "bytes": 57760166,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_stages/anchor/date=2024-01-03/stock_audit.jsonl"
+    },
+    "f40_stages/anchor/npz": {
+      "bytes": 202219952,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_stages/anchor/date=2024-01-03/supports.npz"
+    },
+    "f40_stages/cost/json": {
+      "bytes": 183974,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_stages/cost/date=2024-01-03/receipt.json"
+    },
+    "f40_stages/cost/jsonl": {
+      "bytes": 61299182,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_stages/cost/date=2024-01-03/stock_audit.jsonl"
+    },
+    "f40_stages/cost/npz": {
+      "bytes": 7590206928,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_stages/cost/date=2024-01-03/supports.npz"
+    },
+    "f40_stages/episode/json": {
+      "bytes": 131457,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_stages/episode/date=2024-01-03/receipt.json"
+    },
+    "f40_stages/episode/jsonl": {
+      "bytes": 40600,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_stages/episode/date=2024-01-03/stock_audit.jsonl"
+    },
+    "f40_stages/episode/npz": {
+      "bytes": 344669648,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_stages/episode/date=2024-01-03/supports.npz"
+    },
+    "f40_stages/match_1/json": {
+      "bytes": 76884,
+      "files": 79,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_stages/match_1/date=2024-01-03/receipt.json"
+    },
+    "f40_stages/match_1/jsonl": {
+      "bytes": 63827080,
+      "files": 80,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_stages/match_1/date=2024-01-03/stock_audit.jsonl"
+    },
+    "f40_stages/match_1/npz": {
+      "bytes": 74136,
+      "files": 79,
+      "example": "outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_stages/match_1/date=2024-01-03/supports.npz"
+    }
+  },
+  "d4": {
+    "other": {
+      "bytes": 2373554,
+      "files": 646,
+      "example": "outputs/sirui/calibration-benchmarks/calibration-nine-l1regime200-d4ab0ca-r01/SHA256SUMS-final"
+    },
+    "day_pack.arrow": {
+      "bytes": 29710287944,
+      "files": 200,
+      "example": "outputs/sirui/calibration-benchmarks/calibration-nine-l1regime200-d4ab0ca-r01/daily_supports/date=2024-01-03/day_pack.arrow"
+    }
+  },
+  "full": {
+    "business.log": {
+      "bytes": 0,
+      "files": 1,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/business.log"
+    },
+    "audit_other": {
+      "bytes": 2847,
+      "files": 219,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-01-02/generations/71d402961f63/.committed"
+    },
+    "audit_payload/f40_matching_edges": {
+      "bytes": 5626041044,
+      "files": 5120,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-08-01/generations/9f9c6ab34801/f40_matching_edges/bucket=000.parquet"
+    },
+    "audit_payload/f63_scale_comparison": {
+      "bytes": 10294898461,
+      "files": 5120,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-08-01/generations/9f9c6ab34801/f63_scale_comparison/bucket=000.parquet"
+    },
+    "audit_payload/raw_consensus_orders": {
+      "bytes": 23655072255,
+      "files": 5120,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-08-01/generations/9f9c6ab34801/raw_consensus_orders/bucket=000.parquet"
+    },
+    "audit_payload/response_template_winners": {
+      "bytes": 56792109444,
+      "files": 5120,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-08-01/generations/9f9c6ab34801/response_template_winners/bucket=000.parquet"
+    },
+    "audit_manifests": {
+      "bytes": 8058676786,
+      "files": 79,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-08-01/manifest.json"
+    },
+    "effective_config.json": {
+      "bytes": 40751,
+      "files": 1,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/effective_config.json"
+    },
+    "f40_matches": {
+      "bytes": 550954198,
+      "files": 1262,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/f40_matches/00/0028eeb0c8ffd6b8d5c87abb68793e64cd1fee3a19e2adadfe417367dcaf7cfb.json"
+    },
+    "f40_references": {
+      "bytes": 282057,
+      "files": 631,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/f40_references/00/004a8e4060b1475ecf3a91dde9e5cbfd01ff7584d691524e175c44bc29c30f3e.json"
+    },
+    "formal_multiwindow": {
+      "bytes": 639,
+      "files": 2,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/formal_multiwindow/formal_multiwindow_runner_v2/scheduler/scheduler_2024-01-02_2026-06-30.failures.jsonl"
+    },
+    "launcher.log": {
+      "bytes": 0,
+      "files": 1,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/launcher.log"
+    },
+    "factor_blocks": {
+      "bytes": 1575080447,
+      "files": 1533,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-01-02/generations/46b819e2abf0/.committed"
+    },
+    "l2_availability": {
+      "bytes": 4465737,
+      "files": 438,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/l2_availability/date=2024-01-02/availability.manifest.json"
+    },
+    "factor_panels": {
+      "bytes": 1894213469,
+      "files": 219,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/shards/date=2024-01-02.parquet"
+    },
+    "telemetry": {
+      "bytes": 28752702122,
+      "files": 219,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/shards/date=2024-01-02.telemetry.json.gz"
+    },
+    "performance": {
+      "bytes": 437355,
+      "files": 1,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/performance/query_telemetry.jsonl"
+    },
+    "preflight.log": {
+      "bytes": 0,
+      "files": 1,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/preflight.log"
+    },
+    "production_launch_plan.json": {
+      "bytes": 16745,
+      "files": 1,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/production_launch_plan.json"
+    },
+    "production_status.json": {
+      "bytes": 354,
+      "files": 1,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/production_status.json"
+    },
+    "progress.json": {
+      "bytes": 7850,
+      "files": 1,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/progress.json"
+    },
+    "run_identity.json": {
+      "bytes": 11012,
+      "files": 1,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/run_identity.json"
+    },
+    "startup_preflight.json": {
+      "bytes": 40532,
+      "files": 1,
+      "example": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/startup_preflight.json"
+    }
+  }
+}

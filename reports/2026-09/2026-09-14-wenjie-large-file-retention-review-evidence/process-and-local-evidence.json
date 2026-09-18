@@ -1,0 +1,37 @@
+{
+  "tmp_progress_files": [
+    {
+      "path": "/tmp/sirui-raw-bank-progress-history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/formal-multi-57912e93f4e744db833d7b6db2ecfb6a/scheduler-progress/.scheduler_2024-01-02_2026-06-30.progress.jsonl.lock",
+      "bytes": 0,
+      "uid": 1005
+    },
+    {
+      "path": "/tmp/sirui-raw-bank-progress-history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/formal-multi-57912e93f4e744db833d7b6db2ecfb6a/scheduler-progress/scheduler_2024-01-02_2026-06-30.progress.jsonl",
+      "bytes": 1756458529,
+      "uid": 1005
+    }
+  ],
+  "active_references": [
+    {
+      "pid": "355891",
+      "cmd": "/home/wenjie/.vscode-server/cli/servers/Stable-645f29cc3176500b4b5762ba887cf2a7f0ffdf2c/server/node /home/wenjie/.vscode-server/cli/servers/Stable-645f29cc3176500b4b5762ba887cf2a7f0ffdf2c/server/out/bootstrap-fork --type=fileWatcher ",
+      "references": [
+        "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16",
+        "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_stages",
+        "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/f40_stages/episode"
+      ]
+    },
+    {
+      "pid": "696945",
+      "cmd": "/home/wenjie/.vscode-server/cli/servers/Stable-645f29cc3176500b4b5762ba887cf2a7f0ffdf2c/server/node_modules/@vscode/ripgrep-universal/bin/linux-x64/rg --files --hidden --case-sensitive --no-require-git -g !**/.git -g !**/.svn -g !**/.hg -g !**/.DS_Store -g !**/Thumbs.db -g !**/node_modules -g !**/bo",
+      "references": [
+        "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-09-25/generations/40abf01e8b06/f63_scale_comparison",
+        "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/full-c6929c11-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2026-01-13/generations/3cce56964ac7/raw_consensus_orders",
+        "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-05-09/generations/48099c98e5c4/f63_scale_comparison",
+        "/home/wenjie/hdd-store/outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-04-12/generations/5e35976efa97/raw_consensus_orders"
+      ]
+    }
+  ],
+  "quota": "Disk quotas for user wenjie (uid 1005): \n     Filesystem  blocks   quota   limit   grace   files   quota   limit   grace\n      /dev/sdi2 8289088  10000000 10000000          121780       0       0        \n /dev/nvme0n1p1       0       0       0               0       0       0        \n",
+  "quota_stderr": "quota: Cannot stat() mounted device tmpfs: No such file or directory\nquota: Cannot stat() mounted device tmpfs: No such file or directory\n"
+}

@@ -1,0 +1,9 @@
+{
+  "path": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-fea4994-r14/daily_evidence/date=2024-01-10/scheduler_progress.jsonl",
+  "retained_path": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16/daily_evidence/date=2024-01-10/scheduler_progress.jsonl",
+  "bytes": 15246091,
+  "sha256": "b088d7bb343cc1f62d8e5525b8334d88f03edd423a36127e03b1e3a1438f88fb",
+  "reason": "identical_sealed_copy_with_rehashed_retained_file",
+  "checked_unix": 1788917511.6128092,
+  "deleted": true
+}

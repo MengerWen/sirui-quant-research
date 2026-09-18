@@ -1,0 +1,116 @@
+{
+  "snapshot": "2026-09-14T17:13:06+08:00",
+  "status": "review_only_no_deletion",
+  "unit": "decimal bytes",
+  "categories": {
+    "C01": {
+      "id": "C01",
+      "condition": "retire_calibration",
+      "description": "R16 F40 source archives",
+      "bytes": 49220710400,
+      "files": 200
+    },
+    "C02": {
+      "id": "C02",
+      "condition": "retire_calibration",
+      "description": "R16 episode archives",
+      "bytes": 38503956480,
+      "files": 200
+    },
+    "C03": {
+      "id": "C03",
+      "condition": "retire_calibration",
+      "description": "R16 daily packs",
+      "bytes": 11023168136,
+      "files": 200
+    },
+    "C04": {
+      "id": "C04",
+      "condition": "retire_calibration",
+      "description": "R16 stage support arrays",
+      "bytes": 8137170664,
+      "files": 679
+    },
+    "C05": {
+      "id": "C05",
+      "condition": "retire_calibration",
+      "description": "R16 scheduler progress history",
+      "bytes": 3036549984,
+      "files": 198
+    },
+    "C06": {
+      "id": "C06",
+      "condition": "retire_calibration",
+      "description": "Previous 200-day calibration packs",
+      "bytes": 29710287944,
+      "files": 200
+    },
+    "C07": {
+      "id": "C07",
+      "condition": "complete_retention_migration",
+      "description": "Committed production audit payload and original manifests",
+      "bytes": 103150622228,
+      "files": 20303
+    },
+    "C08": {
+      "id": "C08",
+      "condition": "retire_uncommitted",
+      "description": "Uncommitted 2024-11-29 payload",
+      "bytes": 1276175762,
+      "files": 256
+    },
+    "C09": {
+      "id": "C09",
+      "condition": "complete_retention_migration",
+      "description": "Full production telemetry",
+      "bytes": 28752702122,
+      "files": 219
+    },
+    "C10": {
+      "id": "C10",
+      "condition": "complete_retention_migration",
+      "description": "Duplicate production factor blocks",
+      "bytes": 1575080447,
+      "files": 1533
+    },
+    "C11": {
+      "id": "C11",
+      "condition": "retire_benchmark_detail",
+      "description": "Two accepted benchmark order audit payloads",
+      "bytes": 5451607502,
+      "files": 514
+    },
+    "C12": {
+      "id": "C12",
+      "condition": "retire_diagnostic_archive",
+      "description": "Old benchmark diagnostic archives",
+      "bytes": 1054985403,
+      "files": 9
+    },
+    "C13": {
+      "id": "C13",
+      "condition": "rebuildable_cache",
+      "description": "uv download and extraction cache",
+      "bytes": 984236529,
+      "files": 17710
+    },
+    "C14": {
+      "id": "C14",
+      "condition": "check_build_dependencies",
+      "description": "Old LightGBM source and build tree",
+      "bytes": 271215893,
+      "files": 3922
+    },
+    "C15": {
+      "id": "C15",
+      "condition": "optional_gpu_environment",
+      "description": "NVIDIA torch triton installed payload",
+      "bytes": 4696303662,
+      "files": 13662
+    }
+  },
+  "total_bytes": 286844773156,
+  "optional_gpu_bytes": 4696303662,
+  "core_candidate_bytes": 282148469494,
+  "not_net_release": "Replacement receipts and compact data must be deducted after migration; no quota headroom claim."
+}

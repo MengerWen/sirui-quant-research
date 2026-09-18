@@ -1,0 +1,10 @@
+{
+  "observed_at": "2026-09-14T10:43:19.673825+08:00",
+  "prefix": "outputs/sirui/open5m_count_proxy_bank/open5m_full_history_20250102_20260630_20260808T205904CST_f80a443/",
+  "complete": false,
+  "error": "ReadTimeoutError",
+  "pages": 1,
+  "seconds": 10.003954599611461,
+  "categories": {},
+  "total_bytes": 0
+}

@@ -1,0 +1,6 @@
+{"scan_start": "2026-09-15T16:11:03.486648+08:00", "method": "S3 ListObjectVersions (flat pagination)", "bucket": "wenjie"}
+{"pages": 10, "objects": 10000, "bytes": 331290400, "seconds": 218.4}
+{"pages": 20, "objects": 20000, "bytes": 3550661462, "seconds": 310.3}
+{"pages": 30, "objects": 30000, "bytes": 3839341045, "seconds": 542.1}
+{"pages": 40, "objects": 40000, "bytes": 3902698263, "seconds": 860.2}
+{"scan_end": "2026-09-15T16:28:25.250289+08:00", "complete": false, "error": "Read timeout on endpoint URL: \"http://127.0.0.1:9000/wenjie?versions&max-keys=1000&key-marker=.venvs%2Fsirui%2Flib%2Fpython3.14%2Fsite-packages%2Ftorch%2Finclude%2Ftorch%2Fcsrc%2Fapi%2Finclude%2Ftorch%2Fnn%2Ffunctional%2Fpadding.h%5Bminio_cache%3Av2%2Cid%3Ac886b2f2-6c99-48d1-84c5-ae6c79d7a2d5%2Cp%3A0%2Cs%3A0%5D&encoding-type=url\"", "partial_bytes": 3902698263, "objects": 40000}

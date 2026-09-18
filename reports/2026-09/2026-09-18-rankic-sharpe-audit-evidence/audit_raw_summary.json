@@ -1,0 +1,579 @@
+{
+  "raw_checks": [
+    {
+      "date": "2026-05-20",
+      "code": "301139",
+      "daily_bar": [
+        {
+          "order_book_id": "301139.XSHE",
+          "date": "2026-05-20",
+          "prev_close": "4.84",
+          "open": "4.2",
+          "close": "5.81",
+          "high": "5.81",
+          "low": "4.2",
+          "limit_up": "5.81",
+          "limit_down": "3.87",
+          "volume": "38728490"
+        }
+      ],
+      "raw_rows": 852,
+      "duplicate_event_keys": 0,
+      "windows": {
+        "35": {
+          "vwap": 4.618534174717477,
+          "n": 598,
+          "min_price": 4.55,
+          "max_price": 4.67,
+          "sum_qty": 678089.0,
+          "min_time": "2026-05-20 09:35:00.490000",
+          "max_time": "2026-05-20 09:35:59.920000"
+        },
+        "45": {
+          "vwap": 5.643270247973989,
+          "n": 254,
+          "min_price": 5.6,
+          "max_price": 5.67,
+          "sum_qty": 247284.0,
+          "min_time": "2026-05-20 09:45:00.690000",
+          "max_time": "2026-05-20 09:45:58.910000"
+        }
+      },
+      "raw_recomputed_return": 0.22187474087905756,
+      "stored_return": 0.22187474087905756,
+      "return_difference": 0.0
+    },
+    {
+      "date": "2025-11-21",
+      "code": "300391",
+      "daily_bar": [
+        {
+          "order_book_id": "300391.XSHE",
+          "date": "2025-11-21",
+          "prev_close": "2.83",
+          "open": "2.83",
+          "close": "2.74",
+          "high": "3.28",
+          "low": "2.52",
+          "limit_up": "3.4",
+          "limit_down": "2.26",
+          "volume": "101454538"
+        }
+      ],
+      "raw_rows": 763,
+      "duplicate_event_keys": 0,
+      "windows": {
+        "35": {
+          "vwap": 2.660637490231104,
+          "n": 237,
+          "min_price": 2.63,
+          "max_price": 2.68,
+          "sum_qty": 895700.0,
+          "min_time": "2025-11-21 09:35:00.490000",
+          "max_time": "2025-11-21 09:35:57.260000"
+        },
+        "45": {
+          "vwap": 3.0894995984216225,
+          "n": 526,
+          "min_price": 3.04,
+          "max_price": 3.15,
+          "sum_qty": 2863700.0,
+          "min_time": "2025-11-21 09:45:00.110000",
+          "max_time": "2025-11-21 09:45:59.750000"
+        }
+      },
+      "raw_recomputed_return": 0.16118772653739732,
+      "stored_return": 0.1611877265373971,
+      "return_difference": 2.220446049250313e-16
+    },
+    {
+      "date": "2025-11-26",
+      "code": "301001",
+      "daily_bar": [
+        {
+          "order_book_id": "301001.XSHE",
+          "date": "2025-11-26",
+          "prev_close": "34.53",
+          "open": "33.95",
+          "close": "41.44",
+          "high": "41.44",
+          "low": "33.95",
+          "limit_up": "41.44",
+          "limit_down": "27.62",
+          "volume": "14061392"
+        }
+      ],
+      "raw_rows": 612,
+      "duplicate_event_keys": 0,
+      "windows": {
+        "35": {
+          "vwap": 34.03996319018405,
+          "n": 182,
+          "min_price": 33.95,
+          "max_price": 34.55,
+          "sum_qty": 81500.0,
+          "min_time": "2025-11-26 09:35:00.330000",
+          "max_time": "2025-11-26 09:35:59.650000"
+        },
+        "45": {
+          "vwap": 39.450624181580096,
+          "n": 430,
+          "min_price": 39.21,
+          "max_price": 39.7,
+          "sum_qty": 229100.0,
+          "min_time": "2025-11-26 09:45:00.090000",
+          "max_time": "2025-11-26 09:45:59.880000"
+        }
+      },
+      "raw_recomputed_return": 0.1589502597628043,
+      "stored_return": 0.15895025976280452,
+      "return_difference": -2.220446049250313e-16
+    },
+    {
+      "date": "2026-05-28",
+      "code": "002421",
+      "daily_bar": [
+        {
+          "order_book_id": "002421.XSHE",
+          "date": "2026-05-28",
+          "prev_close": "4.58",
+          "open": "4.24",
+          "close": "4.57",
+          "high": "4.96",
+          "low": "4.13",
+          "limit_up": "5.04",
+          "limit_down": "4.12",
+          "volume": "743179401"
+        }
+      ],
+      "raw_rows": 13364,
+      "duplicate_event_keys": 0,
+      "windows": {
+        "35": {
+          "vwap": 4.178169919937729,
+          "n": 6863,
+          "min_price": 4.14,
+          "max_price": 4.25,
+          "sum_qty": 19897512.0,
+          "min_time": "2026-05-28 09:35:00",
+          "max_time": "2026-05-28 09:35:59.990000"
+        },
+        "45": {
+          "vwap": 4.763116719105334,
+          "n": 6501,
+          "min_price": 4.73,
+          "max_price": 4.79,
+          "sum_qty": 14079623.0,
+          "min_time": "2026-05-28 09:45:00.010000",
+          "max_time": "2026-05-28 09:45:59.980000"
+        }
+      },
+      "raw_recomputed_return": 0.14000072050117152,
+      "stored_return": 0.1400007205011713,
+      "return_difference": 2.220446049250313e-16
+    },
+    {
+      "date": "2025-12-22",
+      "code": "002188",
+      "daily_bar": [
+        {
+          "order_book_id": "002188.XSHE",
+          "date": "2025-12-22",
+          "prev_close": "7.47",
+          "open": "8.220000000000001",
+          "close": "6.73",
+          "high": "8.220000000000001",
+          "low": "6.72",
+          "limit_up": "8.220000000000001",
+          "limit_down": "6.72",
+          "volume": "119416645"
+        }
+      ],
+      "raw_rows": 1458,
+      "duplicate_event_keys": 0,
+      "windows": {
+        "35": {
+          "vwap": 8.22,
+          "n": 57,
+          "min_price": 8.22,
+          "max_price": 8.22,
+          "sum_qty": 78300.0,
+          "min_time": "2025-12-22 09:35:03.480000",
+          "max_time": "2025-12-22 09:35:57.680000"
+        },
+        "45": {
+          "vwap": 7.127908295666554,
+          "n": 1401,
+          "min_price": 7.08,
+          "max_price": 7.19,
+          "sum_qty": 1990702.0,
+          "min_time": "2025-12-22 09:45:00.020000",
+          "max_time": "2025-12-22 09:45:59.790000"
+        }
+      },
+      "raw_recomputed_return": -0.132857871573412,
+      "stored_return": -0.132857871573412,
+      "return_difference": 0.0
+    },
+    {
+      "date": "2026-04-27",
+      "code": "001234",
+      "daily_bar": [
+        {
+          "order_book_id": "001234.XSHE",
+          "date": "2026-04-27",
+          "prev_close": "35.77",
+          "open": "36.85",
+          "close": "32.19",
+          "high": "38.3",
+          "low": "32.19",
+          "limit_up": "39.35",
+          "limit_down": "32.19",
+          "volume": "12409400"
+        }
+      ],
+      "raw_rows": 1213,
+      "duplicate_event_keys": 0,
+      "windows": {
+        "35": {
+          "vwap": 37.49586102719033,
+          "n": 955,
+          "min_price": 37.2,
+          "max_price": 37.96,
+          "sum_qty": 430300.0,
+          "min_time": "2026-04-27 09:35:00.150000",
+          "max_time": "2026-04-27 09:35:59.720000"
+        },
+        "45": {
+          "vwap": 32.19,
+          "n": 258,
+          "min_price": 32.19,
+          "max_price": 32.19,
+          "sum_qty": 192800.0,
+          "min_time": "2026-04-27 09:45:00.300000",
+          "max_time": "2026-04-27 09:45:59.880000"
+        }
+      },
+      "raw_recomputed_return": -0.14150524569479173,
+      "stored_return": -0.14150524569479173,
+      "return_difference": 0.0
+    },
+    {
+      "date": "2026-03-13",
+      "code": "001260",
+      "daily_bar": [
+        {
+          "order_book_id": "001260.XSHE",
+          "date": "2026-03-13",
+          "prev_close": "24.53",
+          "open": "26.98",
+          "close": "23.42",
+          "high": "26.98",
+          "low": "22.75",
+          "limit_up": "26.98",
+          "limit_down": "22.08",
+          "volume": "15893566"
+        }
+      ],
+      "raw_rows": 1368,
+      "duplicate_event_keys": 0,
+      "windows": {
+        "35": {
+          "vwap": 26.98,
+          "n": 56,
+          "min_price": 26.98,
+          "max_price": 26.98,
+          "sum_qty": 30000.0,
+          "min_time": "2026-03-13 09:35:00",
+          "max_time": "2026-03-13 09:35:59.950000"
+        },
+        "45": {
+          "vwap": 23.761091237035924,
+          "n": 1312,
+          "min_price": 23.37,
+          "max_price": 24.05,
+          "sum_qty": 665300.0,
+          "min_time": "2026-03-13 09:45:00",
+          "max_time": "2026-03-13 09:45:59.690000"
+        }
+      },
+      "raw_recomputed_return": -0.1193072187903661,
+      "stored_return": -0.11930721879036621,
+      "return_difference": 1.1102230246251565e-16
+    },
+    {
+      "date": "2025-10-09",
+      "code": "000001",
+      "daily_bar": [
+        {
+          "order_book_id": "000001.XSHE",
+          "date": "2025-10-09",
+          "prev_close": "11.34",
+          "open": "11.33",
+          "close": "11.4",
+          "high": "11.41",
+          "low": "11.27",
+          "limit_up": "12.47",
+          "limit_down": "10.21",
+          "volume": "104746906"
+        }
+      ],
+      "raw_rows": 965,
+      "duplicate_event_keys": 0,
+      "windows": {
+        "35": {
+          "vwap": 11.29746502622465,
+          "n": 512,
+          "min_price": 11.29,
+          "max_price": 11.31,
+          "sum_qty": 880088.0,
+          "min_time": "2025-10-09 09:35:00.080000",
+          "max_time": "2025-10-09 09:35:59.910000"
+        },
+        "45": {
+          "vwap": 11.295290810463078,
+          "n": 453,
+          "min_price": 11.28,
+          "max_price": 11.31,
+          "sum_qty": 895377.0,
+          "min_time": "2025-10-09 09:45:00.620000",
+          "max_time": "2025-10-09 09:45:59.960000"
+        }
+      },
+      "raw_recomputed_return": -0.00019245164791614755,
+      "stored_return": -0.00019245164791603653,
+      "return_difference": -1.1102230246251565e-16
+    },
+    {
+      "date": "2026-06-23",
+      "code": "000001",
+      "daily_bar": [
+        {
+          "order_book_id": "000001.XSHE",
+          "date": "2026-06-23",
+          "prev_close": "10.65",
+          "open": "10.65",
+          "close": "10.71",
+          "high": "10.91",
+          "low": "10.63",
+          "limit_up": "11.72",
+          "limit_down": "9.59",
+          "volume": "119060407"
+        }
+      ],
+      "raw_rows": 2293,
+      "duplicate_event_keys": 0,
+      "windows": {
+        "35": {
+          "vwap": 10.821011151484777,
+          "n": 942,
+          "min_price": 10.81,
+          "max_price": 10.83,
+          "sum_qty": 1596200.0,
+          "min_time": "2026-06-23 09:35:00",
+          "max_time": "2026-06-23 09:35:59.530000"
+        },
+        "45": {
+          "vwap": 10.879980884996149,
+          "n": 1351,
+          "min_price": 10.86,
+          "max_price": 10.89,
+          "sum_qty": 3505100.0,
+          "min_time": "2026-06-23 09:45:00.040000",
+          "max_time": "2026-06-23 09:45:59.650000"
+        }
+      },
+      "raw_recomputed_return": 0.005449558519610376,
+      "stored_return": 0.005449558519610154,
+      "return_difference": 2.220446049250313e-16
+    }
+  ],
+  "prediction_checks": [
+    {
+      "date": "2025-10-09",
+      "rows": 2875,
+      "score_max_abs_diff": 0.0,
+      "saved_prefix_max_abs_diff": 0.0
+    },
+    {
+      "date": "2026-03-23",
+      "rows": 2884,
+      "score_max_abs_diff": 0.0,
+      "saved_prefix_max_abs_diff": 0.0
+    },
+    {
+      "date": "2026-06-23",
+      "rows": 2893,
+      "score_max_abs_diff": 0.0,
+      "saved_prefix_max_abs_diff": 0.0
+    }
+  ],
+  "database_name": "l2",
+  "tables": [
+    {
+      "table_schema": "l1",
+      "table_name": "daily_bar"
+    },
+    {
+      "table_schema": "l2",
+      "table_name": "trade"
+    },
+    {
+      "table_schema": "l2",
+      "table_name": "cb_trade"
+    }
+  ],
+  "trade_columns": [
+    {
+      "column_name": "date",
+      "data_type": "date"
+    },
+    {
+      "column_name": "code",
+      "data_type": "char"
+    },
+    {
+      "column_name": "data_time",
+      "data_type": "datetime"
+    },
+    {
+      "column_name": "channel_no",
+      "data_type": "int"
+    },
+    {
+      "column_name": "seq",
+      "data_type": "bigint unsigned"
+    },
+    {
+      "column_name": "qty",
+      "data_type": "bigint"
+    },
+    {
+      "column_name": "price",
+      "data_type": "decimal"
+    },
+    {
+      "column_name": "received_time",
+      "data_type": "datetime"
+    },
+    {
+      "column_name": "side",
+      "data_type": "char"
+    },
+    {
+      "column_name": "bid_id",
+      "data_type": "bigint unsigned"
+    },
+    {
+      "column_name": "ask_id",
+      "data_type": "bigint unsigned"
+    },
+    {
+      "column_name": "source_sha256",
+      "data_type": "char"
+    }
+  ],
+  "top_features": [
+    {
+      "feature": "old__f74_algo_multilevel_sweep__side_buy__den_all_orders__win_0930_0935",
+      "gain": 17472.49680328369
+    },
+    {
+      "feature": "old__f27_childseq_c__side_sell__den_all_orders__win_0930_0935",
+      "gain": 16693.07838821411
+    },
+    {
+      "feature": "old__f74_algo_multilevel_sweep__side_sell__den_all_orders__win_0930_0935",
+      "gain": 15122.993885040283
+    },
+    {
+      "feature": "old__f26_aggburst_c__side_buy__den_all_orders__win_0930_0935",
+      "gain": 14698.39592552185
+    },
+    {
+      "feature": "old__f27_childseq_c__side_buy__den_all_orders__win_0930_0935",
+      "gain": 13974.487444877625
+    },
+    {
+      "feature": "old__f97_algo_time_weighted_two_sided_depth_thinness__side_buy__den_all_orders__win_0930_0935",
+      "gain": 13009.053367614746
+    },
+    {
+      "feature": "depth__dm04_price_cap_sell",
+      "gain": 12136.086530685425
+    },
+    {
+      "feature": "old__f97_algo_time_weighted_two_sided_depth_thinness__side_sell__den_all_orders__win_0930_0935",
+      "gain": 12127.524987220764
+    },
+    {
+      "feature": "old__f16_priorityworse_c__side_buy__den_all_orders__win_0930_0935",
+      "gain": 11771.859642028809
+    },
+    {
+      "feature": "old__f132_refill_minus_withdrawal__side_sell__den_all_orders__win_0930_0935",
+      "gain": 11113.458599090576
+    },
+    {
+      "feature": "old__f85_algo_opponent_best_thickness__side_sell__den_all_orders__win_0930_0935",
+      "gain": 10886.587316513062
+    },
+    {
+      "feature": "old__f60_algo_opponent_thin__side_buy__den_all_orders__win_0930_0935",
+      "gain": 10712.025592803955
+    },
+    {
+      "feature": "old__f77_algo_trend8_oppose__side_buy__den_all_orders__win_0930_0935",
+      "gain": 9858.632772445679
+    },
+    {
+      "feature": "old__f65_algo_stale_quote_1000ms__side_sell__den_all_orders__win_0930_0935",
+      "gain": 9773.12929725647
+    },
+    {
+      "feature": "old__f100_maker_depletion_refill__side_sell__den_all_orders__win_0930_0935",
+      "gain": 9638.406868934631
+    },
+    {
+      "feature": "old__f128_algo_herding_contrarian__side_sell__den_all_orders__win_0930_0935",
+      "gain": 9635.07391166687
+    },
+    {
+      "feature": "old__f26_aggburst_c__side_sell__den_all_orders__win_0930_0935",
+      "gain": 9625.721599578857
+    },
+    {
+      "feature": "old__f100_maker_depletion_refill__side_buy__den_all_orders__win_0930_0935",
+      "gain": 9022.791101455688
+    },
+    {
+      "feature": "old__f77_algo_trend8_oppose__side_sell__den_all_orders__win_0930_0935",
+      "gain": 8972.83252620697
+    },
+    {
+      "feature": "old__f80_algo_short_volatility__side_sell__den_all_orders__win_0930_0935",
+      "gain": 8875.300261497498
+    },
+    {
+      "feature": "old__f80_algo_short_volatility__side_buy__den_all_orders__win_0930_0935",
+      "gain": 8840.341901779175
+    },
+    {
+      "feature": "old__f40_iceberg_c__side_sell__den_all_orders__win_0930_0935",
+      "gain": 8759.260488510132
+    },
+    {
+      "feature": "old__f35_costsave_c__side_sell__den_all_orders__win_0930_0935",
+      "gain": 8729.201337814331
+    },
+    {
+      "feature": "old__f128_algo_herding_contrarian__side_buy__den_all_orders__win_0930_0935",
+      "gain": 8528.512212753296
+    },
+    {
+      "feature": "old__f65_algo_stale_quote_1000ms__side_buy__den_all_orders__win_0930_0935",
+      "gain": 8464.22931098938
+    }
+  ],
+  "wall_seconds": 2.008959957398474
+}

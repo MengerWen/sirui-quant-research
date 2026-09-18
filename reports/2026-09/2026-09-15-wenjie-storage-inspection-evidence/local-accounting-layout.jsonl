@@ -1,0 +1,5 @@
+{"path": "/minio-data1/minio/.minio.sys/buckets/wenjie/.usage-cache.bin", "entries": [{"name": "xl.meta", "size": 63628, "directory": false}]}
+{"path": "/minio-data1/minio/.minio.sys/buckets", "entries": [{"name": ".usage-cache.bin", "size": 173, "directory": true}, {"name": ".usage-cache.bin.bkp", "size": 173, "directory": true}, {"name": "wenjie", "size": 92, "directory": true}]}
+msgpack available
+zstandard unavailable
+reedsolo unavailable

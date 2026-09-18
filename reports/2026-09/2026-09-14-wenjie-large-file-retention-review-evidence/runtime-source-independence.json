@@ -1,0 +1,16 @@
+{
+  "passed": true,
+  "scope": "runtime validation, gate loading and three stock scale lookups only; no scoring or recalibration",
+  "blocked_roots": [
+    "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16",
+    "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/calibration-nine-l1regime200-d4ab0ca-r01"
+  ],
+  "blocked_read_attempts": [],
+  "output_files_opened": [
+    "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/runtime_parameters.json",
+    "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-b086eab-r19/runtime_parameters.json"
+  ],
+  "runtime_sha256": "d7d50a0d5535ba8ef4536720985e468b7f721bc439ba8b3a21f04e94580637cc",
+  "runtime_content_sha256": "40513893b34f31abf82ea5c7e54aa5d3be15456169e05ef0a52cd84f68826f27",
+  "stock_scale_lookup_count": 3
+}

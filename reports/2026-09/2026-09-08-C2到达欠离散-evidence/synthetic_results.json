@@ -1,0 +1,72 @@
+{
+  "description": "合成点过程；数值均非 L2 实测或收益回测。",
+  "seed": 20260908,
+  "repeats": 200,
+  "duration_seconds": 300.0,
+  "timestamp_grid_seconds": 0.01,
+  "numpy_version": "2.5.2",
+  "scenario_metric_means": {
+    "poisson_rate2": {
+      "count": 600.31,
+      "gap_cv2": 0.9932579126088252,
+      "fano_0.05s": 1.0017961626918297,
+      "fano_0.5s": 1.0003158295144106,
+      "fano_2.0s": 1.001164429027128,
+      "fano_10.0s": 0.9653516448344345
+    },
+    "gamma_shape4_rate2": {
+      "count": 600.82,
+      "gap_cv2": 0.24857822873471286,
+      "fano_0.05s": 0.9003124739367988,
+      "fano_0.5s": 0.40754955321493014,
+      "fano_2.0s": 0.2882672719128319,
+      "fano_10.0s": 0.2550420997548141
+    },
+    "twenty_independent_gamma_streams": {
+      "count": 11997.465,
+      "gap_cv2": 0.929231902224671,
+      "fano_0.05s": 0.9226072991223382,
+      "fano_0.5s": 0.4048784054756957,
+      "fano_2.0s": 0.2899188694269107,
+      "fano_10.0s": 0.25257719263631645
+    },
+    "gamma_thinned_p01": {
+      "count": 59.605,
+      "gap_cv2": 0.9195270101338565,
+      "fano_0.05s": 0.9902308718119687,
+      "fano_0.5s": 0.9420707690196832,
+      "fano_2.0s": 0.9246208045043628,
+      "fano_10.0s": 0.9281445424054111
+    },
+    "periodic_batches_of5_every1s": {
+      "count": 1500.0,
+      "gap_cv2": 4.016057083915678,
+      "fano_0.05s": 4.750791798633105,
+      "fano_0.5s": 2.504173622704507,
+      "fano_2.0s": 0.0,
+      "fano_10.0s": 0.0
+    }
+  },
+  "thirty_regular_orders_conditional_uniform_null": {
+    "fano_0.05s": {
+      "observed": 0.9951658609768297,
+      "null_mean": 0.9996688626026633,
+      "lower_tail_p_including_ties": 0.935
+    },
+    "fano_0.5s": {
+      "observed": 0.9515859766277126,
+      "null_mean": 0.9972181416250694,
+      "lower_tail_p_including_ties": 0.4995
+    },
+    "fano_2.0s": {
+      "observed": 0.8053691275167787,
+      "null_mean": 0.9992915921047772,
+      "lower_tail_p_including_ties": 0.043
+    },
+    "fano_10.0s": {
+      "observed": 0.0,
+      "null_mean": 1.0059167514791878,
+      "lower_tail_p_including_ties": 0.0005
+    }
+  }
+}

@@ -1,0 +1,99 @@
+{
+  "kind": "local_synthetic_diagnostic_only",
+  "python": "3.13.7 (tags/v3.13.7:bcee1c3, Aug 14 2025, 14:15:11) [MSC v.1944 64 bit (AMD64)]",
+  "numpy": "2.5.2",
+  "seed": 20260908,
+  "ragged": {
+    "exact_cases": 7,
+    "groups": 6000,
+    "pairs": 1789556,
+    "batch_bound": 250000,
+    "trials": [
+      {
+        "_ragged_window_pairs": [
+          0.05453949999719043,
+          1789556
+        ],
+        "block_repeat": [
+          0.026104399999894667,
+          1789556
+        ]
+      },
+      {
+        "block_repeat": [
+          0.02445340000122087,
+          1789556
+        ],
+        "_ragged_window_pairs": [
+          0.05045360000076471,
+          1789556
+        ]
+      },
+      {
+        "_ragged_window_pairs": [
+          0.04964530000142986,
+          1789556
+        ],
+        "block_repeat": [
+          0.02498339999874588,
+          1789556
+        ]
+      },
+      {
+        "block_repeat": [
+          0.02737379999962286,
+          1789556
+        ],
+        "_ragged_window_pairs": [
+          0.052920099999028025,
+          1789556
+        ]
+      },
+      {
+        "_ragged_window_pairs": [
+          0.04865040000004228,
+          1789556
+        ],
+        "block_repeat": [
+          0.024834800002281554,
+          1789556
+        ]
+      }
+    ],
+    "medians": {
+      "_ragged_window_pairs": 0.05045360000076471,
+      "block_repeat": 0.02498339999874588
+    }
+  },
+  "grouped_index": {
+    "orders": 60000,
+    "cancels": 3000,
+    "exact": true,
+    "trials": [
+      {
+        "index_copy": 0.13324849999844446,
+        "index_cached": 0.008630600001197308
+      },
+      {
+        "index_cached": 0.008641799999168143,
+        "index_copy": 0.13270740000007208
+      },
+      {
+        "index_copy": 0.137720899998385,
+        "index_cached": 0.008586100000684382
+      },
+      {
+        "index_cached": 0.00864259999798378,
+        "index_copy": 0.13306870000087656
+      },
+      {
+        "index_copy": 0.13318209999852115,
+        "index_cached": 0.008635300000605639
+      }
+    ],
+    "medians": {
+      "index_copy": 0.13318209999852115,
+      "index_cached": 0.008635300000605639
+    }
+  }
+}

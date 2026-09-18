@@ -1,0 +1,9 @@
+{
+  "validation_best_iteration": 659,
+  "validation_best_sharpe": 10.50045223600063,
+  "validation_curve_max_abs_difference": 7.105427357601002e-15,
+  "train_test_date_overlap": [],
+  "validation_test_date_overlap": [],
+  "duplicate_test_keys": 0,
+  "status": "passed"
+}

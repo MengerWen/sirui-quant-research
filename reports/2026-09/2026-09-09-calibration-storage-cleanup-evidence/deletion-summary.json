@@ -1,0 +1,12 @@
+{
+  "deleted_files": 9724,
+  "deleted_bytes": 261159452248,
+  "errors": [],
+  "by_run": {
+    "frozen-parameters-200-fea4994-r14": 104729377787,
+    "frozen-parameters-200-bfc6aef-r15": 110751813684,
+    "frozen-parameters-200-ba44786-r12": 409022875,
+    "frozen-parameters-200-43fb858-r17": 44548570867,
+    "frozen-parameters-200-6a63eed-r13": 720667035
+  }
+}

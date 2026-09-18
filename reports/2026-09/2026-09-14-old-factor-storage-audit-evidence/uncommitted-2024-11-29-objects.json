@@ -1,0 +1,1538 @@
+[
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=000.parquet",
+    "size": 1579146,
+    "etag": "53726f346f54809d20556eef417ac5ee-1",
+    "modified": "2026-09-13T05:22:01.234000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=001.parquet",
+    "size": 981940,
+    "etag": "ee1ce7e3de91fab24a0d2e59f2d2595f-1",
+    "modified": "2026-09-13T05:22:01.383000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=002.parquet",
+    "size": 1198073,
+    "etag": "06dbbebd70368d2439fb9ba5d3886bb3-1",
+    "modified": "2026-09-13T05:22:01.289000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=003.parquet",
+    "size": 1603065,
+    "etag": "722927d4bbaf4e69e2acf00bf3f06e31-1",
+    "modified": "2026-09-13T05:22:01.365000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=004.parquet",
+    "size": 1013668,
+    "etag": "0683e17265dd8cce4478a54ea5ab4424-1",
+    "modified": "2026-09-13T05:22:01.325000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=005.parquet",
+    "size": 1555416,
+    "etag": "ac19ffc60ca5c056e1438ad09de2152a-1",
+    "modified": "2026-09-13T05:22:01.275000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=006.parquet",
+    "size": 1574866,
+    "etag": "8909cae0f2b72ef60eab7c8141426444-1",
+    "modified": "2026-09-13T05:22:01.368000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=007.parquet",
+    "size": 1492188,
+    "etag": "2febb2fcd09ec0a24acfe67eed55698c-1",
+    "modified": "2026-09-13T05:22:01.365000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=008.parquet",
+    "size": 1029525,
+    "etag": "badd144e8e6d027a356b7a9e5efeed7d-1",
+    "modified": "2026-09-13T05:22:01.229000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=009.parquet",
+    "size": 2101990,
+    "etag": "a67cd2bdcaa3a00f74002d1857545a85-1",
+    "modified": "2026-09-13T05:22:01.235000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=010.parquet",
+    "size": 1452748,
+    "etag": "e3e79e856237df5835df901681791cea-1",
+    "modified": "2026-09-13T05:22:01.373000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=011.parquet",
+    "size": 818522,
+    "etag": "0cbfc7cb778e265f5729f07913504721-1",
+    "modified": "2026-09-13T05:22:01.281000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=012.parquet",
+    "size": 1224209,
+    "etag": "d17f5ba1c0c229fdf9954d1cc74affac-1",
+    "modified": "2026-09-13T05:22:01.392000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=013.parquet",
+    "size": 773688,
+    "etag": "d5cef34fcd7c16a9f5b40fea37cd8ccb-1",
+    "modified": "2026-09-13T05:22:01.173000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=014.parquet",
+    "size": 2054822,
+    "etag": "616de431383c8c76322b3db1c29d0dc3-1",
+    "modified": "2026-09-13T05:22:01.359000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=015.parquet",
+    "size": 1099764,
+    "etag": "e27fc54dea4ba2252053a96084656e1d-1",
+    "modified": "2026-09-13T05:22:01.346000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=016.parquet",
+    "size": 1283450,
+    "etag": "f11cead5d3df9eecefd1e6e40fa05209-1",
+    "modified": "2026-09-13T05:22:01.907000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=017.parquet",
+    "size": 1709275,
+    "etag": "358c64bedca74f2e6a405a375b2bcbac-1",
+    "modified": "2026-09-13T05:22:01.970000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=018.parquet",
+    "size": 1272676,
+    "etag": "6299c0f9cdfd92b15bd31ed831ef61fb-1",
+    "modified": "2026-09-13T05:22:02.014000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=019.parquet",
+    "size": 912782,
+    "etag": "ddc520ce65f8ac07446ac7f9edf46db1-1",
+    "modified": "2026-09-13T05:22:02.143000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=020.parquet",
+    "size": 766678,
+    "etag": "1862a3a10c7a48c3ad014931670e0231-1",
+    "modified": "2026-09-13T05:22:02.077000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=021.parquet",
+    "size": 1066440,
+    "etag": "4cd8c32f4369aada8b9e608f94625f91-1",
+    "modified": "2026-09-13T05:22:02.115000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=022.parquet",
+    "size": 1570835,
+    "etag": "4f9cc65b2d73896128284b0cfd8a15e7-1",
+    "modified": "2026-09-13T05:22:02.058000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=023.parquet",
+    "size": 1052819,
+    "etag": "fcd61147e4f2eb7b23a9cdec35ba480d-1",
+    "modified": "2026-09-13T05:22:02.124000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=024.parquet",
+    "size": 1237642,
+    "etag": "568e59bccfa3e6fdcd483aefb2669d13-1",
+    "modified": "2026-09-13T05:22:02.134000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=025.parquet",
+    "size": 1379012,
+    "etag": "85fc1c492ed300d9c211bc80948aa5e7-1",
+    "modified": "2026-09-13T05:22:01.724000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=026.parquet",
+    "size": 1080121,
+    "etag": "61adf66694033b96c4c96e2a0bb44e62-1",
+    "modified": "2026-09-13T05:22:01.847000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=027.parquet",
+    "size": 1178440,
+    "etag": "cc003fb58957d512b658936b3e31f566-1",
+    "modified": "2026-09-13T05:22:02.085000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=028.parquet",
+    "size": 1261874,
+    "etag": "238bbbe668b46f2bc3c4339686feb8df-1",
+    "modified": "2026-09-13T05:22:02.186000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=029.parquet",
+    "size": 895132,
+    "etag": "29e2dfe92cfce29ba36fad1b500b2903-1",
+    "modified": "2026-09-13T05:22:02.197000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=030.parquet",
+    "size": 1007857,
+    "etag": "72833586d9158c28579cfbc86628e81c-1",
+    "modified": "2026-09-13T05:22:02.119000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=031.parquet",
+    "size": 1086644,
+    "etag": "5eee1f1d65e2e885de3d954f8dd98237-1",
+    "modified": "2026-09-13T05:22:02.131000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=032.parquet",
+    "size": 1479374,
+    "etag": "7df19ad016c98ad708915193c432f7c4-1",
+    "modified": "2026-09-13T05:22:02.323000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=033.parquet",
+    "size": 1268059,
+    "etag": "38e6efc3592932584316f5c97a51e5f6-1",
+    "modified": "2026-09-13T05:22:02.432000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=034.parquet",
+    "size": 1104306,
+    "etag": "faab6d7d98f7db0f7b1c3b19e010522b-1",
+    "modified": "2026-09-13T05:22:02.873000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=035.parquet",
+    "size": 2508219,
+    "etag": "4f803b040a5779db079d83603d6a0f30-1",
+    "modified": "2026-09-13T05:22:02.557000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=036.parquet",
+    "size": 1178165,
+    "etag": "1c540ad9b66931fe478e7e8c35102653-1",
+    "modified": "2026-09-13T05:22:02.609000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=037.parquet",
+    "size": 785565,
+    "etag": "8498a5c372d00409922a3ab30e468092-1",
+    "modified": "2026-09-13T05:22:02.901000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=038.parquet",
+    "size": 1440801,
+    "etag": "285d1906c3f012e0993a30e71e9948c1-1",
+    "modified": "2026-09-13T05:22:02.980000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=039.parquet",
+    "size": 1386398,
+    "etag": "5506dc2cb13c103a8bfeb1bda5fd64dc-1",
+    "modified": "2026-09-13T05:22:02.931000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=040.parquet",
+    "size": 1327073,
+    "etag": "c1856c2f5ece783b9ada886ac075e6c4-1",
+    "modified": "2026-09-13T05:22:02.989000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=041.parquet",
+    "size": 885646,
+    "etag": "fdb81ae785c75b494f6e9cd633370b77-1",
+    "modified": "2026-09-13T05:22:03.061000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=042.parquet",
+    "size": 1259410,
+    "etag": "06e3f6edc6ec80c39b5a6680dcf6c690-1",
+    "modified": "2026-09-13T05:22:02.663000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=043.parquet",
+    "size": 1142113,
+    "etag": "44ec9aeff540a8197df8aa2889550ee8-1",
+    "modified": "2026-09-13T05:22:03.038000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=044.parquet",
+    "size": 1050075,
+    "etag": "858608c3093c2d0f6733a302ed2f5f61-1",
+    "modified": "2026-09-13T05:22:02.998000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=045.parquet",
+    "size": 983863,
+    "etag": "e25c004ab280b99dd2901d1624210a93-1",
+    "modified": "2026-09-13T05:22:03.100000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=046.parquet",
+    "size": 742407,
+    "etag": "f4bcf8e8831e033608cd56ce0c98fcad-1",
+    "modified": "2026-09-13T05:22:03.070000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=047.parquet",
+    "size": 1150447,
+    "etag": "a248ef6ab9325ea5a3c71cb6141de311-1",
+    "modified": "2026-09-13T05:22:03.174000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=048.parquet",
+    "size": 1219586,
+    "etag": "7c2051c7eb4cc887df7c36929bf00bfb-1",
+    "modified": "2026-09-13T05:22:03.238000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=049.parquet",
+    "size": 1663766,
+    "etag": "a1822a95a0ef987c925a08beba2f1a01-1",
+    "modified": "2026-09-13T05:22:02.879000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=050.parquet",
+    "size": 1063984,
+    "etag": "41fc3c6b61294c6e946c1a37ebeb0b68-1",
+    "modified": "2026-09-13T05:22:03.552000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=051.parquet",
+    "size": 785277,
+    "etag": "fb504124c731befb9f389551e9c839ec-1",
+    "modified": "2026-09-13T05:22:02.948000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=052.parquet",
+    "size": 1068977,
+    "etag": "c6a3ee57cce94e554982ea56e9340ab4-1",
+    "modified": "2026-09-13T05:22:03.072000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=053.parquet",
+    "size": 1029539,
+    "etag": "84a54dcf74c69a673bb47823eb49609c-1",
+    "modified": "2026-09-13T05:22:03.671000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=054.parquet",
+    "size": 867313,
+    "etag": "c11035977b322911fd326666ffa67cab-1",
+    "modified": "2026-09-13T05:22:03.221000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=055.parquet",
+    "size": 1181447,
+    "etag": "cf611b189f6f680033745f5a6c46625e-1",
+    "modified": "2026-09-13T05:22:03.757000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=056.parquet",
+    "size": 957874,
+    "etag": "04d4310b195e2c8f20345401286e505f-1",
+    "modified": "2026-09-13T05:22:03.420000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=057.parquet",
+    "size": 838082,
+    "etag": "07a3cf62405ccbf06c89b492263e4ed1-1",
+    "modified": "2026-09-13T05:22:03.506000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=058.parquet",
+    "size": 1035019,
+    "etag": "646dd0514dbd846873de8160c4db6c55-1",
+    "modified": "2026-09-13T05:22:03.934000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=059.parquet",
+    "size": 467053,
+    "etag": "9a8243f1222219eb68f3ed89baa23f9b-1",
+    "modified": "2026-09-13T05:22:03.578000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=060.parquet",
+    "size": 1457254,
+    "etag": "8113a4363c0495e39abf05292d842714-1",
+    "modified": "2026-09-13T05:22:03.974000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=061.parquet",
+    "size": 934633,
+    "etag": "55d17da33cdb4138b064e95207af8e02-1",
+    "modified": "2026-09-13T05:22:03.549000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=062.parquet",
+    "size": 1220726,
+    "etag": "b47545dbb0fb0bec6fbeb57d10b04823-1",
+    "modified": "2026-09-13T05:22:04.018000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f40_matching_edges/bucket=063.parquet",
+    "size": 748872,
+    "etag": "0863a1b63e021aa9e35af60128f7b86f-1",
+    "modified": "2026-09-13T05:22:03.886000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=000.parquet",
+    "size": 2794753,
+    "etag": "e247ba12a9044d06270bf6e46a3283e3-1",
+    "modified": "2026-09-13T05:22:04.733000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=001.parquet",
+    "size": 2065384,
+    "etag": "ba30f0969a93e10d4a864320b545e51f-1",
+    "modified": "2026-09-13T05:22:03.837000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=002.parquet",
+    "size": 2102291,
+    "etag": "a06650cfcc7c127f2e2dd63c3570be0c-1",
+    "modified": "2026-09-13T05:22:04.699000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=003.parquet",
+    "size": 2976762,
+    "etag": "bd27f72e9383b1dd0a1df7d5156260f9-1",
+    "modified": "2026-09-13T05:22:04.705000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=004.parquet",
+    "size": 2187082,
+    "etag": "1d0958faa070fc4492ebe314d4586514-1",
+    "modified": "2026-09-13T05:22:04.569000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=005.parquet",
+    "size": 2742276,
+    "etag": "fa4317a9aa985b4e76961e61f6720810-1",
+    "modified": "2026-09-13T05:22:04.549000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=006.parquet",
+    "size": 2781582,
+    "etag": "879ebbafb094851ae75ff71b1781519c-1",
+    "modified": "2026-09-13T05:22:04.717000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=007.parquet",
+    "size": 2658811,
+    "etag": "482785a947f600dc9d8b7d69bb6bbb85-1",
+    "modified": "2026-09-13T05:22:04.745000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=008.parquet",
+    "size": 2004428,
+    "etag": "929d2076ef8e7da80428a0a9a0bbc1db-1",
+    "modified": "2026-09-13T05:22:04.630000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=009.parquet",
+    "size": 3510649,
+    "etag": "ceeee94b2c54103e6ba5cf6ee1c67a16-1",
+    "modified": "2026-09-13T05:22:05.022000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=010.parquet",
+    "size": 2661318,
+    "etag": "511a8e72a63e005a6c577e5b9113db2d-1",
+    "modified": "2026-09-13T05:22:04.827000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=011.parquet",
+    "size": 1510189,
+    "etag": "1487fd4353cb3152ff54480fff6320e0-1",
+    "modified": "2026-09-13T05:22:04.866000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=012.parquet",
+    "size": 2181729,
+    "etag": "7f46d3ef4bbcf99e4b05be3062fff296-1",
+    "modified": "2026-09-13T05:22:05.008000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=013.parquet",
+    "size": 1477187,
+    "etag": "a9a967be1baadb46a44851e92170b1d8-1",
+    "modified": "2026-09-13T05:22:05.018000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=014.parquet",
+    "size": 3416268,
+    "etag": "dc892226c75826d54be6023483bda2ba-1",
+    "modified": "2026-09-13T05:22:05.170000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=015.parquet",
+    "size": 2085691,
+    "etag": "629869d25f1b0502fe3705778c9bd962-1",
+    "modified": "2026-09-13T05:22:05.121000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=016.parquet",
+    "size": 2384149,
+    "etag": "41789416fa0455fb120e6a804bdb0140-1",
+    "modified": "2026-09-13T05:22:05.126000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=017.parquet",
+    "size": 3007622,
+    "etag": "cd8cb87e877732f501cfe93d9c67092a-1",
+    "modified": "2026-09-13T05:22:05.833000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=018.parquet",
+    "size": 2315352,
+    "etag": "d65dddc57d381688bbe8921f7aab6dad-1",
+    "modified": "2026-09-13T05:22:05.754000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=019.parquet",
+    "size": 1819058,
+    "etag": "09ef803fa635a8692e8578a587b2314c-1",
+    "modified": "2026-09-13T05:22:05.532000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=020.parquet",
+    "size": 1634620,
+    "etag": "12cc06df232a6e13d396b5dc49b4201c-1",
+    "modified": "2026-09-13T05:22:05.714000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=021.parquet",
+    "size": 2020414,
+    "etag": "66f37a0fc9723c71398be1a59af504e5-1",
+    "modified": "2026-09-13T05:22:05.843000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=022.parquet",
+    "size": 2734212,
+    "etag": "a482dea40df1cb244979c06bf4836874-1",
+    "modified": "2026-09-13T05:22:05.955000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=023.parquet",
+    "size": 2100064,
+    "etag": "db56144d2032913b59896dda481e3b1c-1",
+    "modified": "2026-09-13T05:22:06.068000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=024.parquet",
+    "size": 2289619,
+    "etag": "1e7c0786613858d457ee16772996d5bc-1",
+    "modified": "2026-09-13T05:22:06.111000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=025.parquet",
+    "size": 2323335,
+    "etag": "0a3a315eab834a06963371d3508c874e-1",
+    "modified": "2026-09-13T05:22:06.228000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=026.parquet",
+    "size": 2314960,
+    "etag": "7bad5691180e9e3ad79c9ed221053453-1",
+    "modified": "2026-09-13T05:22:06.214000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=027.parquet",
+    "size": 2147608,
+    "etag": "3373c08cc2bdda910c9181e5851f315f-1",
+    "modified": "2026-09-13T05:22:06.224000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=028.parquet",
+    "size": 2332152,
+    "etag": "add73988fed052a26ea86fe826618627-1",
+    "modified": "2026-09-13T05:22:06.281000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=029.parquet",
+    "size": 1822672,
+    "etag": "f4bb85e500b5ac6173972defe395b155-1",
+    "modified": "2026-09-13T05:22:06.182000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=030.parquet",
+    "size": 1909635,
+    "etag": "185e45f801fe81a61614bb44e32f7e42-1",
+    "modified": "2026-09-13T05:22:06.307000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=031.parquet",
+    "size": 2081832,
+    "etag": "874b3fdf12722e96f40e147859b5d760-1",
+    "modified": "2026-09-13T05:22:06.391000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=032.parquet",
+    "size": 2606296,
+    "etag": "af29c2cb5bea80d87a6a778facbc8edc-1",
+    "modified": "2026-09-13T05:22:06.396000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=033.parquet",
+    "size": 2360821,
+    "etag": "2d04ab723a4dd633df037e2d49c1ed6b-1",
+    "modified": "2026-09-13T05:22:06.867000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=034.parquet",
+    "size": 2129848,
+    "etag": "1e812d4b390d54c75f04f96a3a3cf78b-1",
+    "modified": "2026-09-13T05:22:06.504000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=035.parquet",
+    "size": 3787874,
+    "etag": "1dafbe9a01a8ac2ee6c6fb612db1af55-1",
+    "modified": "2026-09-13T05:22:06.824000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=036.parquet",
+    "size": 2216388,
+    "etag": "cd705870b272febb8e600e17dc90c571-1",
+    "modified": "2026-09-13T05:22:06.544000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=037.parquet",
+    "size": 1528329,
+    "etag": "31ca59c894a26a5eb21fdd139cbe3678-1",
+    "modified": "2026-09-13T05:22:06.859000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=038.parquet",
+    "size": 2633616,
+    "etag": "35646148c1276ca256a2cedd46d03afe-1",
+    "modified": "2026-09-13T05:22:06.647000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=039.parquet",
+    "size": 2549479,
+    "etag": "7c3ddb5f8439f25bb8e7587261139519-1",
+    "modified": "2026-09-13T05:22:06.985000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=040.parquet",
+    "size": 2487728,
+    "etag": "87bcb1f6c7391ea73b1e0c193a0b5ede-1",
+    "modified": "2026-09-13T05:22:07.222000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=041.parquet",
+    "size": 1916141,
+    "etag": "f8dcbb8e097254667351bd1c9f15857a-1",
+    "modified": "2026-09-13T05:22:06.947000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=042.parquet",
+    "size": 2358894,
+    "etag": "cc345a1a1bc93c14b5c8aa3add4b124b-1",
+    "modified": "2026-09-13T05:22:07.403000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=043.parquet",
+    "size": 2207266,
+    "etag": "e7b9a032b184bb6d24eed5e639bdd41c-1",
+    "modified": "2026-09-13T05:22:07.120000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=044.parquet",
+    "size": 2034027,
+    "etag": "8b91fd6e93fd9985e0ea8612da3207ab-1",
+    "modified": "2026-09-13T05:22:07.003000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=045.parquet",
+    "size": 1965090,
+    "etag": "b4a7c160b71b53ea5af51a22f2778187-1",
+    "modified": "2026-09-13T05:22:07.364000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=046.parquet",
+    "size": 1460311,
+    "etag": "df93ea5ae2301106326c84be86062117-1",
+    "modified": "2026-09-13T05:22:07.035000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=047.parquet",
+    "size": 1960991,
+    "etag": "c7737eb0ea540969e04c99757f839040-1",
+    "modified": "2026-09-13T05:22:07.102000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=048.parquet",
+    "size": 2384560,
+    "etag": "2a38e89a2c8e35458cbbed8209544b8c-1",
+    "modified": "2026-09-13T05:22:07.440000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=049.parquet",
+    "size": 2705315,
+    "etag": "6ca8fae546794ea301692f906584c10b-1",
+    "modified": "2026-09-13T05:22:07.411000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=050.parquet",
+    "size": 1917754,
+    "etag": "79bc2cdefb121e52d982b29a47fb98d8-1",
+    "modified": "2026-09-13T05:22:07.536000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=051.parquet",
+    "size": 1491466,
+    "etag": "acf5e09a1754d3584ad8bb1f88b3578e-1",
+    "modified": "2026-09-13T05:22:07.616000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=052.parquet",
+    "size": 2117161,
+    "etag": "7dca234a545685de691c380524ae055c-1",
+    "modified": "2026-09-13T05:22:07.439000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=053.parquet",
+    "size": 2073527,
+    "etag": "457a9d818be30ed12d0dec066ebd5b62-1",
+    "modified": "2026-09-13T05:22:07.438000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=054.parquet",
+    "size": 1728120,
+    "etag": "60e89c5f37314c178035c26ef32133c6-1",
+    "modified": "2026-09-13T05:22:07.564000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=055.parquet",
+    "size": 2133977,
+    "etag": "4f482cdb31b188c27eab5001ea3bdafd-1",
+    "modified": "2026-09-13T05:22:07.659000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=056.parquet",
+    "size": 1860931,
+    "etag": "fc79d10a1fa562d97442ee5f4fb82942-1",
+    "modified": "2026-09-13T05:22:07.997000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=057.parquet",
+    "size": 1654311,
+    "etag": "f2c4ea761bdb0abe7c94f0639cf1fbf1-1",
+    "modified": "2026-09-13T05:22:07.910000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=058.parquet",
+    "size": 1887957,
+    "etag": "91482900d866322cee81b306e134e2dc-1",
+    "modified": "2026-09-13T05:22:07.987000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=059.parquet",
+    "size": 1044968,
+    "etag": "d19e15daeb2e8f748bc0b139cd98d5be-1",
+    "modified": "2026-09-13T05:22:07.675000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=060.parquet",
+    "size": 2671502,
+    "etag": "af0ea923a75cfe3a43076034945dadc9-1",
+    "modified": "2026-09-13T05:22:08.061000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=061.parquet",
+    "size": 1815471,
+    "etag": "cf6d72765173c4b4b3e2b5bc13eb5e12-1",
+    "modified": "2026-09-13T05:22:08.095000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=062.parquet",
+    "size": 2211111,
+    "etag": "3d7ea73ecb3410e6f3e7d16f2a9e6466-1",
+    "modified": "2026-09-13T05:22:07.896000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/f63_scale_comparison/bucket=063.parquet",
+    "size": 1575913,
+    "etag": "20a4dd51c25c977aebbfc628e68cd752-1",
+    "modified": "2026-09-13T05:22:07.914000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=000.parquet",
+    "size": 6205942,
+    "etag": "ad92648ed0e6fce9db016496e7ce774c-1",
+    "modified": "2026-09-13T05:22:08.524000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=001.parquet",
+    "size": 4419378,
+    "etag": "b1275faceaf1dd64b90b9b0a3cb8246f-1",
+    "modified": "2026-09-13T05:22:08.922000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=002.parquet",
+    "size": 4990197,
+    "etag": "b4983faf340d824c4b705c7b3cba97b2-1",
+    "modified": "2026-09-13T05:22:09.115000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=003.parquet",
+    "size": 6803235,
+    "etag": "241b9e201c658e289393c501150de645-1",
+    "modified": "2026-09-13T05:22:10.195000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=004.parquet",
+    "size": 4858075,
+    "etag": "c5290b9e35390d96cfbf03d616cefd25-1",
+    "modified": "2026-09-13T05:22:09.986000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=005.parquet",
+    "size": 6353001,
+    "etag": "bf5b590ea609153a84aa69a1d8454e65-1",
+    "modified": "2026-09-13T05:22:09.999000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=006.parquet",
+    "size": 6698817,
+    "etag": "52aff706770144b5eda3566c66fbef7f-1",
+    "modified": "2026-09-13T05:22:10.435000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=007.parquet",
+    "size": 6124783,
+    "etag": "5e6c932dea6cee1a9a785b16f5306fc0-1",
+    "modified": "2026-09-13T05:22:10.385000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=008.parquet",
+    "size": 4199498,
+    "etag": "a2247830226ad625d6d030ebca372fb2-1",
+    "modified": "2026-09-13T05:22:09.662000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=009.parquet",
+    "size": 8282403,
+    "etag": "807589a4d41b75d339a001eb9c2fd3df-1",
+    "modified": "2026-09-13T05:22:09.918000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=010.parquet",
+    "size": 5673856,
+    "etag": "ad20fe6756140f0e103700ab800b52b1-1",
+    "modified": "2026-09-13T05:22:09.727000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=011.parquet",
+    "size": 3306303,
+    "etag": "bedd74929a64c08683e0e64bc0b0269d-1",
+    "modified": "2026-09-13T05:22:09.371000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=012.parquet",
+    "size": 4820083,
+    "etag": "f8df1ebe3d94e0de9876b75ae935315f-1",
+    "modified": "2026-09-13T05:22:10.297000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=013.parquet",
+    "size": 3158631,
+    "etag": "61badb4ef4396794dc5b1b3a45fe2db8-1",
+    "modified": "2026-09-13T05:22:10.024000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=014.parquet",
+    "size": 7937334,
+    "etag": "baae9015443d59152ff29950796fc737-1",
+    "modified": "2026-09-13T05:22:09.961000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=015.parquet",
+    "size": 4856124,
+    "etag": "b28a4d69eb5373ae77b95d1e3ae1e892-1",
+    "modified": "2026-09-13T05:22:10.283000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=016.parquet",
+    "size": 5426336,
+    "etag": "e08ec9d77079261203fbd84f37253056-1",
+    "modified": "2026-09-13T05:22:10.427000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=017.parquet",
+    "size": 7159384,
+    "etag": "b6cf27ea3f2e25ff255d3a8cdc4be78c-1",
+    "modified": "2026-09-13T05:22:10.061000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=018.parquet",
+    "size": 5395250,
+    "etag": "5344b52581108efa99e288cdb30010ca-1",
+    "modified": "2026-09-13T05:22:10.634000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=019.parquet",
+    "size": 4013095,
+    "etag": "ba586f6c24f19265e4eef255019bea05-1",
+    "modified": "2026-09-13T05:22:10.628000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=020.parquet",
+    "size": 3443022,
+    "etag": "9cbc25041ca01f3edc4b49971ad66bc5-1",
+    "modified": "2026-09-13T05:22:10.215000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=021.parquet",
+    "size": 4617296,
+    "etag": "23ab6a7d39e3de13f9cb2e6fb7bcc2b1-1",
+    "modified": "2026-09-13T05:22:10.504000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=022.parquet",
+    "size": 6453949,
+    "etag": "0092a3d33d7be8177af788d9cd290684-1",
+    "modified": "2026-09-13T05:22:10.653000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=023.parquet",
+    "size": 4386571,
+    "etag": "970ca5814838d25a1f5416d831d6fa2d-1",
+    "modified": "2026-09-13T05:22:10.824000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=024.parquet",
+    "size": 4962543,
+    "etag": "055c8c51ca6e9de292d0d2d532632bbf-1",
+    "modified": "2026-09-13T05:22:10.817000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=025.parquet",
+    "size": 5522908,
+    "etag": "f42522356af5c36083a327d0c471daf9-1",
+    "modified": "2026-09-13T05:22:10.945000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=026.parquet",
+    "size": 5679355,
+    "etag": "d236b08fc0b83c65db9d6e4745011781-1",
+    "modified": "2026-09-13T05:22:10.940000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=027.parquet",
+    "size": 4662512,
+    "etag": "81b9ffe3329166b0aa320a988e899171-1",
+    "modified": "2026-09-13T05:22:10.952000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=028.parquet",
+    "size": 5234722,
+    "etag": "aa9060453ae1fb18fc3c1d0874a89cce-1",
+    "modified": "2026-09-13T05:22:11.604000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=029.parquet",
+    "size": 4027170,
+    "etag": "1b95ae2cc481a26ccc4f9c64c32ea913-1",
+    "modified": "2026-09-13T05:22:11.324000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=030.parquet",
+    "size": 4571667,
+    "etag": "b3c94725860d719eb8982a1b17bbb80d-1",
+    "modified": "2026-09-13T05:22:12.274000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=031.parquet",
+    "size": 4627796,
+    "etag": "ec6f3fd2ef350f68d270c8cfe6596abb-1",
+    "modified": "2026-09-13T05:22:12.105000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=032.parquet",
+    "size": 6317609,
+    "etag": "b0976ddb1377dd6843b95d37880d524f-1",
+    "modified": "2026-09-13T05:22:11.266000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=033.parquet",
+    "size": 5211543,
+    "etag": "f44120fdec849a7ab25e03f7d428de25-1",
+    "modified": "2026-09-13T05:22:11.227000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=034.parquet",
+    "size": 4824014,
+    "etag": "ba9abcc5f798c450f2b7bb047dde84b6-1",
+    "modified": "2026-09-13T05:22:12.053000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=035.parquet",
+    "size": 10840007,
+    "etag": "cb40df39817f0fa28321c7788fbda8d8-1",
+    "modified": "2026-09-13T05:22:13.204000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=036.parquet",
+    "size": 4844366,
+    "etag": "f73290cbfc03945bb2f0d0051f9bfd36-1",
+    "modified": "2026-09-13T05:22:12.267000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=037.parquet",
+    "size": 3170006,
+    "etag": "3735dc4a8c9b5b5e21a522163002c6dc-1",
+    "modified": "2026-09-13T05:22:12.726000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=038.parquet",
+    "size": 5865896,
+    "etag": "81d3143de5b85352984fa55f70c08aad-1",
+    "modified": "2026-09-13T05:22:13.436000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=039.parquet",
+    "size": 6234901,
+    "etag": "0d257bf2d13ee83b469a2eab2fa9d7bf-1",
+    "modified": "2026-09-13T05:22:13.358000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=040.parquet",
+    "size": 6035223,
+    "etag": "89b8a734e963e03f4546994178e32491-1",
+    "modified": "2026-09-13T05:22:13.292000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=041.parquet",
+    "size": 4659892,
+    "etag": "d9fd3ded1a1f15dd6442467dcd3e5be8-1",
+    "modified": "2026-09-13T05:22:11.540000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=042.parquet",
+    "size": 5218086,
+    "etag": "0078d6aa68df37c129f8546e7a596f90-1",
+    "modified": "2026-09-13T05:22:13.443000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=043.parquet",
+    "size": 4745213,
+    "etag": "147b0994d3c6501dcd756d6ea7a19d3e-1",
+    "modified": "2026-09-13T05:22:13.430000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=044.parquet",
+    "size": 4295200,
+    "etag": "5161ca4c7d4df2f28d8e28ec17031ca6-1",
+    "modified": "2026-09-13T05:22:11.697000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=045.parquet",
+    "size": 4299799,
+    "etag": "d2478ae397523613fcba4fed6fbc5f1b-1",
+    "modified": "2026-09-13T05:22:11.679000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=046.parquet",
+    "size": 3246278,
+    "etag": "c6cb106778b1b56c52349683d268ae60-1",
+    "modified": "2026-09-13T05:22:11.908000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=047.parquet",
+    "size": 4691870,
+    "etag": "ecb19fe409e751b13e83cf4852428b21-1",
+    "modified": "2026-09-13T05:22:13.496000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=048.parquet",
+    "size": 5286021,
+    "etag": "0f2c1db26e0162f54b9af9514cc32511-1",
+    "modified": "2026-09-13T05:22:13.568000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=049.parquet",
+    "size": 7113332,
+    "etag": "6ba0108210f1dae448ee07ed98cfc5bb-1",
+    "modified": "2026-09-13T05:22:12.316000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=050.parquet",
+    "size": 4126026,
+    "etag": "94c2decd84175a725d14cb0d50042446-1",
+    "modified": "2026-09-13T05:22:12.339000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=051.parquet",
+    "size": 3132421,
+    "etag": "a83be9f8f94c35ac70b70fce46bc21bc-1",
+    "modified": "2026-09-13T05:22:12.681000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=052.parquet",
+    "size": 4662041,
+    "etag": "d505ccba2c6775bf75250edcd5c97be5-1",
+    "modified": "2026-09-13T05:22:12.790000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=053.parquet",
+    "size": 4664410,
+    "etag": "42188c1f7a4eaae305bb37417ecb98ea-1",
+    "modified": "2026-09-13T05:22:13.767000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=054.parquet",
+    "size": 3996994,
+    "etag": "5f555cf9cc4f032f5aa8487a1fea50fa-1",
+    "modified": "2026-09-13T05:22:13.031000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=055.parquet",
+    "size": 4725126,
+    "etag": "1685ca456184de6e8f9187dcd161261b-1",
+    "modified": "2026-09-13T05:22:13.344000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=056.parquet",
+    "size": 4055687,
+    "etag": "acf017f61b78f4c478e98c5b09c8d889-1",
+    "modified": "2026-09-13T05:22:13.206000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=057.parquet",
+    "size": 3445236,
+    "etag": "5fd16814bed306746cd8a084896fa764-1",
+    "modified": "2026-09-13T05:22:13.473000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=058.parquet",
+    "size": 4122282,
+    "etag": "9d756d2595a2c6aa581fc261b956ff69-1",
+    "modified": "2026-09-13T05:22:14.396000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=059.parquet",
+    "size": 1986401,
+    "etag": "bb8e1677b67aa99532f87bf5a05eadb1-1",
+    "modified": "2026-09-13T05:22:14.488000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=060.parquet",
+    "size": 5929622,
+    "etag": "8a424328f7cc63715adbca61344d6ba6-1",
+    "modified": "2026-09-13T05:22:13.663000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=061.parquet",
+    "size": 4022139,
+    "etag": "d3bd0d6f037fe7839ee9384ebe914c17-1",
+    "modified": "2026-09-13T05:22:14.618000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=062.parquet",
+    "size": 5100575,
+    "etag": "5402f825adae775eb55d97862ce2c923-1",
+    "modified": "2026-09-13T05:22:14.779000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/raw_consensus_orders/bucket=063.parquet",
+    "size": 3222480,
+    "etag": "84fc81008af3a6b40811aeba25aca3fe-1",
+    "modified": "2026-09-13T05:22:14.723000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=000.parquet",
+    "size": 13932530,
+    "etag": "062d168f8e99461d2c097fc32d661dcb-1",
+    "modified": "2026-09-13T05:22:15.884000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=001.parquet",
+    "size": 9976304,
+    "etag": "aaa9a85f22f4bb682b5205e440b5a324-1",
+    "modified": "2026-09-13T05:22:20.790000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=002.parquet",
+    "size": 10985074,
+    "etag": "9ef473bd814932a169e607a005194a31-1",
+    "modified": "2026-09-13T05:22:17.401000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=003.parquet",
+    "size": 16256723,
+    "etag": "1ae823e071f43dec24ae8be03b8073f3-1",
+    "modified": "2026-09-13T05:22:18.944000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=004.parquet",
+    "size": 12018541,
+    "etag": "6a930188f45989d2c078ed1fd7eb1cf2-1",
+    "modified": "2026-09-13T05:22:20.497000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=005.parquet",
+    "size": 15719266,
+    "etag": "ca2f1064319d365802b05f5b3b9b01a2-1",
+    "modified": "2026-09-13T05:22:20.334000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=006.parquet",
+    "size": 16308631,
+    "etag": "f45362e4a3b09281f84e754f74438b04-1",
+    "modified": "2026-09-13T05:22:20.794000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=007.parquet",
+    "size": 14055714,
+    "etag": "c1c951316856ae25eb22d6e0e7fa6b54-1",
+    "modified": "2026-09-13T05:22:20.781000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=008.parquet",
+    "size": 8475346,
+    "etag": "ff1f930de1462143582f82c59545cf83-1",
+    "modified": "2026-09-13T05:22:20.897000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=009.parquet",
+    "size": 20278661,
+    "etag": "71d5d05de98ce4a73c8db5f5c88b1321-1",
+    "modified": "2026-09-13T05:22:20.998000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=010.parquet",
+    "size": 12772763,
+    "etag": "c56b5970ae46dabd0fb1fb4038e9ddb1-1",
+    "modified": "2026-09-13T05:22:19.725000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=011.parquet",
+    "size": 7261686,
+    "etag": "fc8012ecb7ab5d503769722898c440f2-1",
+    "modified": "2026-09-13T05:22:20.737000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=012.parquet",
+    "size": 10227446,
+    "etag": "e4da923a17cade554b4a1f87880d766d-1",
+    "modified": "2026-09-13T05:22:19.022000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=013.parquet",
+    "size": 6959021,
+    "etag": "d608ab59e5716ac46441bb4643bed789-1",
+    "modified": "2026-09-13T05:22:20.895000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=014.parquet",
+    "size": 20957113,
+    "etag": "61fe4ddbeb797fb2a1058525a97f08ca-1",
+    "modified": "2026-09-13T05:22:21.039000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=015.parquet",
+    "size": 10855617,
+    "etag": "00884e63e22c51ee4e96dac29bb522cb-1",
+    "modified": "2026-09-13T05:22:20.926000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=016.parquet",
+    "size": 12311716,
+    "etag": "04189888e29772c6c7ebabbdc8f707e8-1",
+    "modified": "2026-09-13T05:22:20.538000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=017.parquet",
+    "size": 17507966,
+    "etag": "3995cc09831f062f7cc7bb55f98f5d6b-1",
+    "modified": "2026-09-13T05:22:21.161000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=018.parquet",
+    "size": 12537526,
+    "etag": "e6c2f81af8d2e17ea45e91cd91a5fdd6-1",
+    "modified": "2026-09-13T05:22:20.956000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=019.parquet",
+    "size": 8957157,
+    "etag": "ad7d7ccbd34c09ecc1045e0ee86c9173-1",
+    "modified": "2026-09-13T05:22:21.381000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=020.parquet",
+    "size": 7564861,
+    "etag": "176978286719288d21391fb17caf90af-1",
+    "modified": "2026-09-13T05:22:21.618000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=021.parquet",
+    "size": 10207107,
+    "etag": "a478b78e37005a5da59a70e01ae23f40-1",
+    "modified": "2026-09-13T05:22:22.272000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=022.parquet",
+    "size": 16918602,
+    "etag": "7c2c8d495a591f095e2f51115a0839b0-1",
+    "modified": "2026-09-13T05:22:21.972000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=023.parquet",
+    "size": 9406686,
+    "etag": "10bc450bc277abcfc0676fca056ebb51-1",
+    "modified": "2026-09-13T05:22:22.229000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=024.parquet",
+    "size": 10495707,
+    "etag": "3aad700040444183b1ab1e9e3f978dce-1",
+    "modified": "2026-09-13T05:22:22.499000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=025.parquet",
+    "size": 12201774,
+    "etag": "e48612e3a2926aa067b83ed2ad9097e7-1",
+    "modified": "2026-09-13T05:22:23.514000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=026.parquet",
+    "size": 12317976,
+    "etag": "6471c3913b75beff1a59a842a4979651-1",
+    "modified": "2026-09-13T05:22:23.772000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=027.parquet",
+    "size": 10120635,
+    "etag": "3474eb3f33a09a6e50d5e5aaa444ba4e-1",
+    "modified": "2026-09-13T05:22:23.031000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=028.parquet",
+    "size": 11275181,
+    "etag": "cc47e303ca0e6f75e914e435692c4fc1-1",
+    "modified": "2026-09-13T05:22:23.491000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=029.parquet",
+    "size": 8437011,
+    "etag": "f32c995451287f8eebbbeb9cb0fc1513-1",
+    "modified": "2026-09-13T05:22:23.621000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=030.parquet",
+    "size": 10627923,
+    "etag": "2f2a3b2dcaec30f77df213d9597e0e53-1",
+    "modified": "2026-09-13T05:22:23.362000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=031.parquet",
+    "size": 10478606,
+    "etag": "05cbe36ca47d87475dff89a4d1c51621-1",
+    "modified": "2026-09-13T05:22:23.536000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=032.parquet",
+    "size": 15545071,
+    "etag": "9b39981181b6630c6d791c1ab9d6553e-1",
+    "modified": "2026-09-13T05:22:24.387000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=033.parquet",
+    "size": 11436833,
+    "etag": "e223a5bc6cd4729c213e87e87568ec9c-1",
+    "modified": "2026-09-13T05:22:27.186000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=034.parquet",
+    "size": 10492374,
+    "etag": "9c94127bdb59e527500bf2d9c4da0476-1",
+    "modified": "2026-09-13T05:22:25.746000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=035.parquet",
+    "size": 29660846,
+    "etag": "ec92400ae5082e4643589b401f3c7efc-1",
+    "modified": "2026-09-13T05:22:28.757000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=036.parquet",
+    "size": 10697777,
+    "etag": "03880ad14c36afcd3f296766b9f6e34f-1",
+    "modified": "2026-09-13T05:22:27.463000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=037.parquet",
+    "size": 6345506,
+    "etag": "ba5d4c117d185504123c7166ba390c33-1",
+    "modified": "2026-09-13T05:22:25.171000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=038.parquet",
+    "size": 14105712,
+    "etag": "0f702491a13aa94d18d08fe44c219389-1",
+    "modified": "2026-09-13T05:22:26.012000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=039.parquet",
+    "size": 15636327,
+    "etag": "08504086598557597af9fdd5f6311f75-1",
+    "modified": "2026-09-13T05:22:25.951000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=040.parquet",
+    "size": 13067215,
+    "etag": "e1ad362c70d1a229ed9e6f028e3dcb51-1",
+    "modified": "2026-09-13T05:22:28.717000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=041.parquet",
+    "size": 8520797,
+    "etag": "a761ad7169fcbbbaf5164eb9e8190da0-1",
+    "modified": "2026-09-13T05:22:28.724000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=042.parquet",
+    "size": 11277958,
+    "etag": "4f26fc0667cb936f042aa15341a043bb-1",
+    "modified": "2026-09-13T05:22:26.007000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=043.parquet",
+    "size": 10157483,
+    "etag": "6593622e20262889f77683dc7b1c7f5c-1",
+    "modified": "2026-09-13T05:22:28.730000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=044.parquet",
+    "size": 8256641,
+    "etag": "308fa804011a235da3eb8ce1d7536141-1",
+    "modified": "2026-09-13T05:22:28.588000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=045.parquet",
+    "size": 8985609,
+    "etag": "1407c62605a857eb2d87f12c1397f1c0-1",
+    "modified": "2026-09-13T05:22:25.979000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=046.parquet",
+    "size": 6863968,
+    "etag": "13e79c62d54515f234febb6dc94835b4-1",
+    "modified": "2026-09-13T05:22:28.736000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=047.parquet",
+    "size": 11956088,
+    "etag": "1a9795b6048aece9955279e723a8a693-1",
+    "modified": "2026-09-13T05:22:26.415000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=048.parquet",
+    "size": 11473788,
+    "etag": "ec11e6b5639300c27951f4ddff9dae20-1",
+    "modified": "2026-09-13T05:22:29.049000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=049.parquet",
+    "size": 16972751,
+    "etag": "d95974bc41dcab83f605aaacc5d2cc92-1",
+    "modified": "2026-09-13T05:22:29.064000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=050.parquet",
+    "size": 8322359,
+    "etag": "ca417da30814ee4b19324d4d3d63bcbd-1",
+    "modified": "2026-09-13T05:22:29.057000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=051.parquet",
+    "size": 6545763,
+    "etag": "b8415cd86826f016beb1bd45065b0f6c-1",
+    "modified": "2026-09-13T05:22:29.203000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=052.parquet",
+    "size": 10244361,
+    "etag": "72b8644d2cf9193ccac97f3eceb66724-1",
+    "modified": "2026-09-13T05:22:27.817000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=053.parquet",
+    "size": 10276061,
+    "etag": "1ee98a5a56123c7467ac8bad2a7954c6-1",
+    "modified": "2026-09-13T05:22:28.062000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=054.parquet",
+    "size": 8237129,
+    "etag": "b5a006d0cfa9e06ae9306caa6f836b7c-1",
+    "modified": "2026-09-13T05:22:29.021000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=055.parquet",
+    "size": 9535883,
+    "etag": "e777bef891397398290827e1c50ca486-1",
+    "modified": "2026-09-13T05:22:28.198000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=056.parquet",
+    "size": 9348381,
+    "etag": "f1955c52cd761e0734791c850da02ac7-1",
+    "modified": "2026-09-13T05:22:29.568000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=057.parquet",
+    "size": 7356006,
+    "etag": "972661e9696f050ada519516262b4501-1",
+    "modified": "2026-09-13T05:22:29.562000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=058.parquet",
+    "size": 9101395,
+    "etag": "c517e67a39e98c1223d0c071f0d21c44-1",
+    "modified": "2026-09-13T05:22:29.583000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=059.parquet",
+    "size": 4336213,
+    "etag": "3bc00c32c465826cc57d6c47dcc1543d-1",
+    "modified": "2026-09-13T05:22:29.574000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=060.parquet",
+    "size": 12749646,
+    "etag": "bd45a6d46720b0da4b14f22cfacfbf56-1",
+    "modified": "2026-09-13T05:22:30.146000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=061.parquet",
+    "size": 9704991,
+    "etag": "428451b79b2d45a85a318bc2fee57cc6-1",
+    "modified": "2026-09-13T05:22:30.161000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=062.parquet",
+    "size": 11899960,
+    "etag": "268922022065650c9775d308f1b5784d-1",
+    "modified": "2026-09-13T05:22:30.805000+00:00"
+  },
+  {
+    "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/derived_day_buckets/formal_derived_day_buckets_v1/win_0930_0935/date=2024-11-29/generations/4c478553088f/response_template_winners/bucket=063.parquet",
+    "size": 7278591,
+    "etag": "fab938f5656a5cb29305cd3cfdbc3bee-1",
+    "modified": "2026-09-13T05:22:30.741000+00:00"
+  }
+]

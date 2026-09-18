@@ -1,0 +1,330 @@
+
+f80a443:因子/algobench/src/algobench/formal_engine.py
+607:                 "factor_window_spec_hash": self.window_spec.spec_hash,
+608:                 "formal_columns": list(count_proxy_registry.factor_ids)
+609:                 if count_proxy_registry is not None
+610:                 else [
+611:                     column
+612:                     for specification in self.specifications
+613:                     for column in specification.formal_columns.values()
+614:                 ],
+615:             }
+616:         )
+617:
+618:     @classmethod
+619:     def from_path(
+620:         cls,
+621:         path: str | Path = DEFAULT_FORMAL_FACTOR_PREREGISTER,
+622:         *,
+623:         frozen_parameters_path: str | Path | None = DEFAULT_FORMAL_PARAMS_FROZEN,
+624:         window_spec: FactorWindowSpec | None = None,
+625:     ) -> "PreregisterCatalog":
+626:         document = load_preregister_document(path)
+627:         count_proxy_registry = (
+628:             load_count_proxy_registry(path)
+629:             if document.get("count_proxy_registry") is not None
+707:                         )
+708:                         for aggregation, column in specification.formal_columns.items()
+709:                     }
+710:                 ),
+711:             )
+712:             for specification in self.specifications
+713:         )
+714:         columns = [
+715:             column
+716:             for specification in rendered
+717:             for column in specification.formal_columns.values()
+718:         ]
+719:         if len(columns) != len(set(columns)):
+720:             raise ValueError(
+721:                 f"derived formal columns are not unique for {window_spec.window_id}"
+722:             )
+723:         return PreregisterCatalog(
+724:             document=self._document,
+725:             specifications=rendered,
+726:             registry_hash=self.registry_hash,
+727:             window_spec=window_spec,
+728:             count_proxy_registry=self.count_proxy_registry,
+729:         )
+733:     ) -> tuple[RegisteredSpecification, ...]:
+734:         if not isinstance(scorer_registry, ScorerRegistry):
+735:             raise TypeError("scorer_registry must be ScorerRegistry")
+736:         return tuple(
+737:             specification
+738:             for specification in self.specifications
+739:             if specification.base_logic in scorer_registry
+740:             and scorer_registry[specification.base_logic].supports(specification)
+741:         )
+742:
+743:
+744: def required_historical_baseline_kinds(
+745:     catalog: PreregisterCatalog,
+746:     scorer_registry: ScorerRegistry,
+747: ) -> tuple[str, ...]:
+748:     """Infer historical inputs from the active, supported scorer inventory."""
+749:
+750:     required = {
+751:         kind
+752:         for specification in catalog.supported_specifications(scorer_registry)
+753:         for kind in scorer_registry[specification.base_logic].baseline_kinds
+754:     }
+755:     unknown = sorted(required.difference(BASELINE_KINDS))
+1633:     def formal_columns(self) -> tuple[str, ...]:
+1634:         if self.count_proxy_registry is not None:
+1635:             return self.count_proxy_registry.factor_ids
+1636:         return tuple(
+1637:             column
+1638:             for specification in self.specifications
+1639:             for column in specification.formal_columns.values()
+1640:         )
+1641:
+1642:     @property
+1643:     def historical_baseline_kinds(self) -> tuple[str, ...]:
+1644:         return required_historical_baseline_kinds(
+1645:             self.catalog,
+1646:             self.scorer_registry,
+1647:         )
+1648:
+1649:     def pair_execution_plan(
+1650:         self,
+1651:         *,
+1652:         active_specifications: Sequence[RegisteredSpecification] | None = None,
+1653:         phase: str | None = None,
+1654:         train_artifact_mode: str | None = None,
+1655:         pair_scoring_mode: str | None = None,
+1661:         candidates = (
+1662:             tuple(active_specifications)
+1663:             if active_specifications is not None
+1664:             else tuple(
+1665:                 specification
+1666:                 for specification in self.specifications
+1667:                 if _specification_skip_reason(specification) is None
+1668:             )
+1669:         )
+1670:         pair_specifications = tuple(
+1671:             specification
+1672:             for specification in candidates
+1673:             if Artifact.PAIRS
+1674:             in self.scorer_registry[specification.base_logic].artifacts
+1675:         )
+1676:         stream_coverage_complete = True
+1677:         for specification in pair_specifications:
+1678:             parameters = ScoreParameters.from_mapping(
+1679:                 specification.parameters,
+1680:                 registered_scale=specification.scale,
+1681:                 registered_sequence=specification.sequence,
+1682:                 registered_matching=specification.matching,
+1683:                 registered_calibration=specification.calibration,
+1778:             specification.specification_id: _pre_artifact_skip_reason(
+1779:                 specification,
+1780:                 self.scorer_registry[specification.base_logic],
+1781:                 baseline_views,
+1782:             )
+1783:             for specification in self.specifications
+1784:         }
+1785:         active_specifications = tuple(
+1786:             specification
+1787:             for specification in self.specifications
+1788:             if pre_artifact_skip_reasons[specification.specification_id] is None
+1789:         )
+1790:         pair_execution = self.pair_execution_plan(
+1791:             active_specifications=active_specifications
+1792:         ).require_valid()
+1793:         reduction_sink = None
+1794:         pair_projected_columns: Sequence[str] | None = None
+1795:         if pair_execution.create_reducer_sink:
+1796:             from .formal_pair_reducers import (
+1797:                 PAIR_REDUCER_STREAM_COLUMNS,
+1798:                 PairReducerSink,
+1799:                 PairReductionPlan,
+1800:             )
+1801:             if self.count_proxy_registry is not None:
+1802:                 pair_projected_columns = PAIR_REDUCER_STREAM_COLUMNS
+1803:
+1804:             reduction_parameters: list[tuple[str, ScoreParameters]] = []
+2035:             "scorer_registry_hash": self.scorer_registry.registry_hash,
+2036:         }
+2037:         telemetry: list[FactorTelemetry] = []
+2038:         proxy_scores: dict[str, np.ndarray] = {}
+2039:         proxy_bank_telemetry: dict[str, object] = {}
+2040:         for specification in self.specifications:
+2041:             registration = self.scorer_registry[specification.base_logic]
+2042:             if self.count_proxy_registry is None:
+2043:                 row.update(
+2044:                     {
+2045:                         column: math.nan
+2046:                         for column in specification.formal_columns.values()
+2047:                     }
+2048:                 )
+2049:                 row.update(
+2050:                     {
+2051:                         diagnostic_column(specification.specification_id, name): math.nan
+2052:                         for name in _diagnostic_names()
+2053:                     }
+2054:                 )
+2055:             skip_reason = pre_artifact_skip_reasons[
+2056:                 specification.specification_id
+2057:             ]
+2058:             if skip_reason is not None:
+2059:                 telemetry.append(
+2060:                     FactorTelemetry(
+2061:                         specification_id=specification.specification_id,
+2062:                         base_logic=specification.base_logic,
+2063:                         status="skipped",
+2064:                         reason=skip_reason,
+2065:                         horizon_anchor_column=registration.horizon_anchor_column,
+2066:                         horizon_seconds=None,
+2067:                         score_na_count=0,
+2068:                         right_censored_count=0,
+2467:             "config_hash",
+2468:             "registry_hash",
+2469:             "scorer_registry_hash",
+2470:         )
+2471:         diagnostics = tuple(column for column in row if column.startswith("diag__"))
+2472:         output = pd.DataFrame([row], columns=[*identity, *formal_columns, *diagnostics])
+2473:         scorer_phase_seconds = dict(workspace.phase_seconds)
+2474:         cache_counts = dict(workspace.cache_counts)
+2475:         retained_bytes = dict(workspace.retained_bytes_by_cache())
+2476:         pair_reduction_telemetry = (
+2477:             reduction_sink.telemetry_details() if reduction_sink is not None else {}
+2478:         )
+2479:         pair_reduction_counts = (
+2480:             {
+2481:                 **dict(reduction_sink.plan.telemetry_counts),
+2482:                 "pair_reduction_accepted_batch_count": int(
+2483:                     pair_reduction_telemetry.get("accepted_batch_count", 0)
+2484:                 ),
+2485:                 "pair_reduction_accepted_pair_rows": int(
+2486:                     pair_reduction_telemetry.get("accepted_pair_rows", 0)
+2487:                 ),
+2488:                 "pair_reduction_arrow_to_pandas_count": int(
+2489:                     pair_reduction_telemetry.get("arrow_to_pandas_count", 0)
+2579:             "config_hash": self.config.config_hash,
+2580:             "registry_hash": self.catalog.registry_hash,
+2581:             "scorer_registry_hash": self.scorer_registry.registry_hash,
+2582:         }
+2583:         telemetry: list[FactorTelemetry] = []
+2584:         for specification in self.specifications:
+2585:             registration = self.scorer_registry[specification.base_logic]
+2586:             reason = skip_reasons.get(specification.specification_id)
+2587:             if reason is None:
+2588:                 raise RuntimeError(
+2589:                     "static skipped result received an active specification"
+2590:                 )
+2591:             row.update(
+2592:                 {
+2593:                     column: math.nan
+2594:                     for column in specification.formal_columns.values()
+2595:                 }
+2596:             )
+2597:             row.update(
+2598:                 {
+2599:                     diagnostic_column(specification.specification_id, name): math.nan
+2600:                     for name in _diagnostic_names()
+2601:                 }
+2602:             )
+2603:             telemetry.append(
+2604:                 FactorTelemetry(
+2605:                     specification_id=specification.specification_id,
+2606:                     base_logic=specification.base_logic,
+2607:                     status="skipped",
+2608:                     reason=reason,
+2609:                     horizon_anchor_column=registration.horizon_anchor_column,
+2610:                     horizon_seconds=None,
+2611:                     score_na_count=0,
+2612:                     right_censored_count=0,
+2613:                 )
+2614:             )
+2615:         identity = (
+2616:             "date",
+2654:             "config_hash": self.config.config_hash,
+2655:             "registry_hash": self.catalog.registry_hash,
+2656:             "scorer_registry_hash": self.scorer_registry.registry_hash,
+2657:         }
+2658:         telemetry: list[FactorTelemetry] = []
+2659:         for specification in self.specifications:
+2660:             registration = self.scorer_registry[specification.base_logic]
+2661:             row.update({column: math.nan for column in specification.formal_columns.values()})
+2662:             row.update(
+2663:                 {
+2664:                     diagnostic_column(specification.specification_id, name): math.nan
+2665:                     for name in _diagnostic_names()
+2666:                 }
+2667:             )
+2668:             telemetry.append(
+2669:                 FactorTelemetry(
+2670:                     specification_id=specification.specification_id,
+2671:                     base_logic=specification.base_logic,
+2672:                     status="skipped",
+2673:                     reason="no_evidence_orders",
+2674:                     horizon_anchor_column=registration.horizon_anchor_column,
+2675:                     horizon_seconds=None,
+2676:                     score_na_count=0,
+2677:                     right_censored_count=0,
+2678:                 )
+2679:             )
+2680:         identity = (
+2681:             "date",
+
+f80a443:scripts/run_open5m_count_proxy_bank_server_task.sh
+183:
+184: if [[ "$RUN_KIND" == canary ]]; then
+185:   exit 0
+186: fi
+187:
+188: tar -C "$OUTPUT_ROOT" -czf "$OUTPUT_ROOT/open5m_count_proxy_bank_evidence.tar.gz" \
+189:   FORMAL_STUDY_RESULT.json evaluation run output/panel_win0930_0935/shards \
+190:   output/panel_win0930_0935/factor_blocks
+191: sha256sum \
+192:   "$OUTPUT_ROOT/FORMAL_STUDY_RESULT.json" \
+193:   "$OUTPUT_ROOT/open5m_count_proxy_bank_evidence.tar.gz" \
+194:   > "$OUTPUT_ROOT/EVIDENCE_SHA256SUMS"
+195: sha256sum -c "$OUTPUT_ROOT/EVIDENCE_SHA256SUMS"
+
+f80a443:lv2_snapshot_workspace/src/snapshot/scheduler.py
+2270:                 status="running",
+2271:                 details=state.get("details", {}),
+2272:             )
+2273:
+2274:
+2275: def _append_worker_progress(
+2276:     path: Path | None,
+2277:     *,
+2278:     event_type: str,
+2279:     item: CodeDayInput | CodeTaskMetadata,
+2280:     consumer: str,
+2281:     elapsed_seconds: float,
+2282:     status: str,
+2283:     exception_type: str = "",
+2284:     exception_message: str = "",
+2285:     details: Mapping[str, object] | None = None,
+2286: ) -> None:
+2287:     if path is None:
+2288:         return
+2289:     payload = {
+2290:         "schema_version": "worker-progress-event-v1",
+2291:         "timestamp": datetime.now(timezone.utc)
+2292:         .isoformat()
+2304:         "details": dict(details or {}),
+2305:     }
+2306:     _append_jsonl_payload(path, payload)
+2307:
+2308:
+2309: def _append_jsonl_payload(path: Path, payload: Mapping[str, object]) -> None:
+2310:     encoded = (
+2311:         json.dumps(dict(payload), ensure_ascii=False, sort_keys=True) + "\n"
+2312:     ).encode("utf-8")
+2313:     _append_jsonl_bytes(
+2314:         path,
+2315:         encoded,
+2316:         error_message="JSONL append did not write a complete line",
+2317:     )
+2318:
+2319:
+2320: def _append_jsonl_bytes(
+2321:     path: Path,
+2322:     encoded: bytes,
+2323:     *,
+2324:     error_message: str,
+2325: ) -> None:
+2326:     # O_APPEND is not reliably atomic for concurrent writers on every shared

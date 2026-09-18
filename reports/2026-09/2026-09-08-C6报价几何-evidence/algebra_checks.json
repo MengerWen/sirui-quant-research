@@ -1,0 +1,41 @@
+{
+  "scope": "确定性合成算例，仅检验代数和反例；没有真实L2、IC或统计显著性结果。",
+  "independent_offset_price_level_regression": {
+    "orders": 505,
+    "intercept": -3.0,
+    "slope": 1.0,
+    "r_squared": 0.9976525821596244
+  },
+  "one_tick_from_opposite_quote": {
+    "intercept": -1.0,
+    "slope": 1.0,
+    "r_squared": 1.0
+  },
+  "passive_selection_induced_slope": {
+    "orders": 21,
+    "intercept": -0.4999999999999998,
+    "slope": 0.5,
+    "r_squared": 0.25
+  },
+  "simple_rule_mixture_conditional_means": [
+    {
+      "opposite_rule_weight": 0.2,
+      "intercept": -0.20000000000000007,
+      "slope": 0.2,
+      "r_squared": 0.9999999999999999
+    },
+    {
+      "opposite_rule_weight": 0.5,
+      "intercept": -0.5,
+      "slope": 0.5,
+      "r_squared": 1.0
+    },
+    {
+      "opposite_rule_weight": 0.8,
+      "intercept": -0.8000000000000003,
+      "slope": 0.8,
+      "r_squared": 0.9999999999999999
+    }
+  ],
+  "microprice_identity_max_absolute_error_ticks": 4.551914400963142e-14
+}

@@ -1,0 +1,5 @@
+{
+  "checked_at": "2026-09-09T01:41:56.774123+00:00",
+  "write_fsync_readback_passed": false,
+  "error": "[Errno 5] Input/output error: '/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/cleanup-storage-20260909'"
+}

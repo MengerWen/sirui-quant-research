@@ -1,0 +1,4876 @@
+{
+  "observed_at": "2026-09-14T10:37:48.503059+08:00",
+  "finished_at": "2026-09-14T10:37:52.524941+08:00",
+  "root_listing_complete": true,
+  "root_count": 103,
+  "excluded_current_run": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02",
+  "complete": true,
+  "runs": [
+    {
+      "root": "canary-1d69206e-20260422-002361-r14",
+      "complete": true,
+      "objects": 65,
+      "bytes": 2497207,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 1166437
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 20551
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 37965
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 155520
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 420
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5071
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1968
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 787159
+        }
+      },
+      "seconds": 0.043460103683173656
+    },
+    {
+      "root": "canary-1d69206e-20260422-002808-r14",
+      "complete": true,
+      "objects": 60,
+      "bytes": 1561017,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 1044518
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 15926
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 37921
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5044
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296266
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1935
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 133945
+        }
+      },
+      "seconds": 0.05305388383567333
+    },
+    {
+      "root": "canary-30ac0fe0-20260113-002195-r01",
+      "complete": true,
+      "objects": 65,
+      "bytes": 1988344,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 1199014
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 42302
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 38455
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 376930
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 420
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5074
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1969
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2064
+        }
+      },
+      "seconds": 0.05592783261090517
+    },
+    {
+      "root": "canary-30ac0fe0-20260113-002202-r01",
+      "complete": true,
+      "objects": 65,
+      "bytes": 1886944,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 1198788
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 36761
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 38453
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 281299
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 420
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5074
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1969
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2064
+        }
+      },
+      "seconds": 0.05887030251324177
+    },
+    {
+      "root": "canary-30ac0fe0-20260422-002361-r15",
+      "complete": true,
+      "objects": 65,
+      "bytes": 1711240,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 1160037
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 22405
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 38447
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 158717
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 420
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5071
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1964
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2063
+        }
+      },
+      "seconds": 0.02793757151812315
+    },
+    {
+      "root": "canary-30ac0fe0-20260422-002808-r15",
+      "complete": true,
+      "objects": 60,
+      "bytes": 1431551,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 1046464
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 15918
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 38403
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5044
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296266
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1931
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2063
+        }
+      },
+      "seconds": 0.03005046211183071
+    },
+    {
+      "root": "canary-38660abd-20260422-000001-shadow-r06",
+      "complete": true,
+      "objects": 32,
+      "bytes": 1213555,
+      "categories": {
+        "other": {
+          "objects": 23,
+          "bytes": 1175405
+        },
+        "logs": {
+          "objects": 6,
+          "bytes": 34921
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1954
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 1275
+        }
+      },
+      "seconds": 0.028970295563340187
+    },
+    {
+      "root": "canary-3d3b2e3c-20260422-002361-r11",
+      "complete": true,
+      "objects": 63,
+      "bytes": 2732947,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 1403331
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 22889
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 37965
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 155520
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 420
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5071
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1967
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 783668
+        }
+      },
+      "seconds": 0.034730433486402035
+    },
+    {
+      "root": "canary-3d3b2e3c-20260422-300169-r11",
+      "complete": true,
+      "objects": 57,
+      "bytes": 2013847,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 1367593
+        },
+        "logs": {
+          "objects": 7,
+          "bytes": 12526
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 37935
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5050
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296460
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1939
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 266882
+        }
+      },
+      "seconds": 0.029663012363016605
+    },
+    {
+      "root": "canary-4e227220-20260422-002361-r10",
+      "complete": true,
+      "objects": 61,
+      "bytes": 2594573,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 1353233
+        },
+        "logs": {
+          "objects": 7,
+          "bytes": 27679
+        },
+        "audit_other": {
+          "objects": 10,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 28604
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 155520
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 420
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5071
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1965
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 699965
+        }
+      },
+      "seconds": 0.02588354144245386
+    },
+    {
+      "root": "canary-4e227220-20260422-300169-r10",
+      "complete": true,
+      "objects": 56,
+      "bytes": 1878647,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 1315163
+        },
+        "logs": {
+          "objects": 7,
+          "bytes": 21290
+        },
+        "audit_other": {
+          "objects": 10,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 28581
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5050
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296460
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1938
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 184703
+        }
+      },
+      "seconds": 0.04545936081558466
+    },
+    {
+      "root": "canary-4e227220-20260422-300175-r10",
+      "complete": true,
+      "objects": 56,
+      "bytes": 1849656,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 1310660
+        },
+        "logs": {
+          "objects": 7,
+          "bytes": 21273
+        },
+        "audit_other": {
+          "objects": 10,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 28574
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5041
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296460
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1926
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 160260
+        }
+      },
+      "seconds": 0.031035104766488075
+    },
+    {
+      "root": "canary-563cbaf0-20260422-000001-shadow-r05",
+      "complete": true,
+      "objects": 33,
+      "bytes": 1185153,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 1164666
+        },
+        "logs": {
+          "objects": 6,
+          "bytes": 17262
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1950
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 1275
+        }
+      },
+      "seconds": 0.02368323877453804
+    },
+    {
+      "root": "canary-5dd55f0d-20260422-000001-optimized-r03",
+      "complete": true,
+      "objects": 45,
+      "bytes": 1828357,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 1286372
+        },
+        "logs": {
+          "objects": 7,
+          "bytes": 11810
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5059
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296848
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1949
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 200870
+        }
+      },
+      "seconds": 0.026881305500864983
+    },
+    {
+      "root": "canary-5dd55f0d-20260422-000001-reference-r03",
+      "complete": true,
+      "objects": 33,
+      "bytes": 1338693,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 1321944
+        },
+        "logs": {
+          "objects": 6,
+          "bytes": 13513
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1954
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 1282
+        }
+      },
+      "seconds": 0.022408878430724144
+    },
+    {
+      "root": "canary-6d9624c3-20260422-002361-r12",
+      "complete": true,
+      "objects": 63,
+      "bytes": 2508443,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 1180384
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 21293
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 37965
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 155520
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 420
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5071
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1967
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 783707
+        }
+      },
+      "seconds": 0.048691549338400364
+    },
+    {
+      "root": "canary-6d9624c3-20260422-300169-r12",
+      "complete": true,
+      "objects": 57,
+      "bytes": 1779228,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 1132902
+        },
+        "logs": {
+          "objects": 7,
+          "bytes": 12534
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 37935
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5050
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296460
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1940
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 266945
+        }
+      },
+      "seconds": 0.0324821500107646
+    },
+    {
+      "root": "canary-72ea3daf-20260422-002361-r13",
+      "complete": true,
+      "objects": 63,
+      "bytes": 2483014,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 1156173
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 20130
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 37965
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 155520
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 420
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5071
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1967
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 783652
+        }
+      },
+      "seconds": 0.03632360324263573
+    },
+    {
+      "root": "canary-72ea3daf-20260422-002808-r13",
+      "complete": true,
+      "objects": 57,
+      "bytes": 1555548,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 1046665
+        },
+        "logs": {
+          "objects": 7,
+          "bytes": 11658
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 37921
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5044
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296266
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1931
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 130601
+        }
+      },
+      "seconds": 0.02195207867771387
+    },
+    {
+      "root": "canary-938be782-20260113-002195-r02",
+      "complete": true,
+      "objects": 66,
+      "bytes": 1968523,
+      "categories": {
+        "other": {
+          "objects": 27,
+          "bytes": 1182004
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 39874
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 38455
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 376930
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 420
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4693
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1968
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2063
+        }
+      },
+      "seconds": 0.054285923950374126
+    },
+    {
+      "root": "canary-938be782-20260113-002202-r02",
+      "complete": true,
+      "objects": 66,
+      "bytes": 1861327,
+      "categories": {
+        "other": {
+          "objects": 27,
+          "bytes": 1174336
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 35977
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 38453
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 281299
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 420
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4693
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1969
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2064
+        }
+      },
+      "seconds": 0.05785983894020319
+    },
+    {
+      "root": "canary-938be782-20260422-002361-r16",
+      "complete": true,
+      "objects": 65,
+      "bytes": 1708444,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 1159324
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 20699
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 38447
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 158717
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 420
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4690
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1967
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2064
+        }
+      },
+      "seconds": 0.050253696739673615
+    },
+    {
+      "root": "canary-938be782-20260422-002808-r16",
+      "complete": true,
+      "objects": 60,
+      "bytes": 1433938,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 1048757
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 16387
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 38403
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4663
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296266
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1936
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2064
+        }
+      },
+      "seconds": 0.05317896697670221
+    },
+    {
+      "root": "canary-9e5ac574-20260422-000001-optimized-r02",
+      "complete": true,
+      "objects": 45,
+      "bytes": 1825863,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 1285128
+        },
+        "logs": {
+          "objects": 6,
+          "bytes": 10620
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5059
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296848
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1951
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 200808
+        }
+      },
+      "seconds": 0.20089543424546719
+    },
+    {
+      "root": "canary-ad0cd994-20260113-002195-r03",
+      "complete": true,
+      "objects": 66,
+      "bytes": 1960164,
+      "categories": {
+        "other": {
+          "objects": 27,
+          "bytes": 1175438
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 38080
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 38455
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 376930
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 420
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4693
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1968
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2064
+        }
+      },
+      "seconds": 0.2883402332663536
+    },
+    {
+      "root": "canary-ad0cd994-20260113-002202-r03",
+      "complete": true,
+      "objects": 66,
+      "bytes": 1852593,
+      "categories": {
+        "other": {
+          "objects": 27,
+          "bytes": 1168233
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 33346
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 38453
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 281299
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 420
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4693
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1969
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2064
+        }
+      },
+      "seconds": 0.2441245410591364
+    },
+    {
+      "root": "canary-ad0cd994-20260422-002361-r17",
+      "complete": true,
+      "objects": 66,
+      "bytes": 1706345,
+      "categories": {
+        "other": {
+          "objects": 27,
+          "bytes": 1158498
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 19426
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 38447
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 158717
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 420
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4690
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1967
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2064
+        }
+      },
+      "seconds": 0.21176175400614738
+    },
+    {
+      "root": "canary-ad0cd994-20260422-002808-r17",
+      "complete": true,
+      "objects": 61,
+      "bytes": 1431705,
+      "categories": {
+        "other": {
+          "objects": 27,
+          "bytes": 1046531
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 16382
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 38403
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4663
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296266
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1935
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2063
+        }
+      },
+      "seconds": 0.1602016668766737
+    },
+    {
+      "root": "canary-cf0d1a49-20260422-000001-optimized-r04",
+      "complete": true,
+      "objects": 45,
+      "bytes": 1836933,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 1287594
+        },
+        "logs": {
+          "objects": 7,
+          "bytes": 12108
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5059
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296848
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1954
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 207921
+        }
+      },
+      "seconds": 0.11363956891000271
+    },
+    {
+      "root": "canary-cf0d1a49-20260422-000001-reference-r04",
+      "complete": true,
+      "objects": 49,
+      "bytes": 1813320,
+      "categories": {
+        "other": {
+          "objects": 28,
+          "bytes": 1297721
+        },
+        "logs": {
+          "objects": 7,
+          "bytes": 13734
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5059
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296848
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1952
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 172557
+        }
+      },
+      "seconds": 0.20507514383643866
+    },
+    {
+      "root": "canary-d324c55c-20260422-000001-reference-r08",
+      "complete": true,
+      "objects": 54,
+      "bytes": 1835579,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 1309940
+        },
+        "logs": {
+          "objects": 5,
+          "bytes": 10558
+        },
+        "audit_other": {
+          "objects": 9,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 12898
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5059
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296848
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1950
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 172864
+        }
+      },
+      "seconds": 0.19103326741605997
+    },
+    {
+      "root": "canary-d324c55c-20260422-000001-shadow-r07",
+      "complete": true,
+      "objects": 58,
+      "bytes": 1892259,
+      "categories": {
+        "other": {
+          "objects": 27,
+          "bytes": 1326802
+        },
+        "logs": {
+          "objects": 7,
+          "bytes": 14870
+        },
+        "audit_other": {
+          "objects": 9,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 12898
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5059
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296848
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1951
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 208369
+        }
+      },
+      "seconds": 0.1435836972668767
+    },
+    {
+      "root": "canary-e6f414e2-20260422-000001-r01",
+      "complete": true,
+      "objects": 26,
+      "bytes": 1013861,
+      "categories": {
+        "other": {
+          "objects": 18,
+          "bytes": 990245
+        },
+        "logs": {
+          "objects": 5,
+          "bytes": 20424
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1953
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 1239
+        }
+      },
+      "seconds": 0.11430081445723772
+    },
+    {
+      "root": "cleanup-production-20260912-r01",
+      "complete": true,
+      "objects": 8,
+      "bytes": 41750819,
+      "categories": {
+        "other": {
+          "objects": 6,
+          "bytes": 38060144
+        },
+        "logs": {
+          "objects": 2,
+          "bytes": 3690675
+        }
+      },
+      "seconds": 0.01657506823539734
+    },
+    {
+      "root": "cleanup-storage-20260911",
+      "complete": true,
+      "objects": 17,
+      "bytes": 1057189671,
+      "categories": {
+        "other": {
+          "objects": 7,
+          "bytes": 2202789
+        },
+        "telemetry": {
+          "objects": 5,
+          "bytes": 672089253
+        },
+        "diagnostic_archives": {
+          "objects": 4,
+          "bytes": 382896150
+        },
+        "logs": {
+          "objects": 1,
+          "bytes": 1479
+        }
+      },
+      "seconds": 0.048489964567124844
+    },
+    {
+      "root": "comparison-5dd55f0d-20260422-000001-r03",
+      "complete": true,
+      "objects": 6,
+      "bytes": 2341,
+      "categories": {
+        "other": {
+          "objects": 4,
+          "bytes": 1316
+        },
+        "logs": {
+          "objects": 2,
+          "bytes": 1025
+        }
+      },
+      "seconds": 0.02234054636210203
+    },
+    {
+      "root": "comparison-cf0d1a49-20260422-000001-r04",
+      "complete": true,
+      "objects": 6,
+      "bytes": 532540,
+      "categories": {
+        "other": {
+          "objects": 4,
+          "bytes": 300815
+        },
+        "logs": {
+          "objects": 2,
+          "bytes": 231725
+        }
+      },
+      "seconds": 0.03941830713301897
+    },
+    {
+      "root": "diagnostic-5b268637-20260113-002195-e8c1q1-m80k20-pub4-r01",
+      "complete": true,
+      "objects": 65,
+      "bytes": 2077969,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 1311439
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 17738
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 40091
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 376930
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 443
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4693
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1970
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2549
+        }
+      },
+      "seconds": 0.053877933882176876
+    },
+    {
+      "root": "diagnostic-612f3e6a-20260113-002202-e8c1q1-m80k30-pub4-r01",
+      "complete": true,
+      "objects": 64,
+      "bytes": 1880782,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 1202984
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 24637
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 40091
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 281299
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 443
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4693
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1969
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2550
+        }
+      },
+      "seconds": 0.05248774029314518
+    },
+    {
+      "root": "diagnostic-6c18a83a-20260113-002202-e8c1q1-m80k30-pub4-r01",
+      "complete": true,
+      "objects": 65,
+      "bytes": 1904508,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 1225475
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 25913
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 40092
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 281299
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 443
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4693
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1969
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2508
+        }
+      },
+      "seconds": 0.05888647399842739
+    },
+    {
+      "root": "diagnostic-6f458ce2-20260113-301175-e8c1q1-m80k25-pub4-r01",
+      "complete": true,
+      "objects": 4,
+      "bytes": 6341,
+      "categories": {
+        "other": {
+          "objects": 3,
+          "bytes": 4155
+        },
+        "logs": {
+          "objects": 1,
+          "bytes": 2186
+        }
+      },
+      "seconds": 0.03022750560194254
+    },
+    {
+      "root": "diagnostic-6f458ce2-20260113-301175-e8c1q1-m80k25-pub4-r02",
+      "complete": true,
+      "objects": 60,
+      "bytes": 1649285,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 1268247
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 9684
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 40072
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4672
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1942
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2552
+        }
+      },
+      "seconds": 0.06602460611611605
+    },
+    {
+      "root": "diagnostic-900aaad0-002195-bbo-capture-r01",
+      "complete": true,
+      "objects": 65,
+      "bytes": 3798429,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 3033761
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 15951
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 40094
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 376930
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 427
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4693
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1970
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2487
+        }
+      },
+      "seconds": 0.05668052099645138
+    },
+    {
+      "root": "diagnostic-c67c5524-002195-f40-capture-r01",
+      "complete": true,
+      "objects": 64,
+      "bytes": 1966360,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 1200931
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 16710
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 40097
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 376930
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 427
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4693
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1971
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2485
+        }
+      },
+      "seconds": 0.059016427025198936
+    },
+    {
+      "root": "diagnostic-c6929c11-20260113-301175-e8c1q1-m80k25-pub4-r01",
+      "complete": true,
+      "objects": 60,
+      "bytes": 1644987,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 1263943
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 9699
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 40061
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4672
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1946
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2550
+        }
+      },
+      "seconds": 0.0732133574783802
+    },
+    {
+      "root": "diagnostic-cfbae68a-20260113-002202-e8c1q1-m80k30-pub4-r01",
+      "complete": true,
+      "objects": 65,
+      "bytes": 2097437,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 1418421
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 25857
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 40090
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 281299
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 443
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 4693
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1968
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2550
+        }
+      },
+      "seconds": 0.11648295726627111
+    },
+    {
+      "root": "explore-cf0d1a49-20260422-e4-c8-q16-p2-r01",
+      "complete": true,
+      "objects": 6,
+      "bytes": 37451,
+      "categories": {
+        "other": {
+          "objects": 4,
+          "bytes": 35538
+        },
+        "logs": {
+          "objects": 2,
+          "bytes": 1913
+        }
+      },
+      "seconds": 0.02988813817501068
+    },
+    {
+      "root": "full-0b7a8dbd-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 185,
+      "bytes": 31496186,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 8693505
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10309910
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1996
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2570
+        }
+      },
+      "seconds": 0.18630813248455524
+    },
+    {
+      "root": "full-12660d94-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 173,
+      "bytes": 13313174,
+      "categories": {
+        "other": {
+          "objects": 17,
+          "bytes": 74271
+        },
+        "logs": {
+          "objects": 4,
+          "bytes": 747094
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1994
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 1610
+        }
+      },
+      "seconds": 0.2420968422666192
+    },
+    {
+      "root": "full-1698d1d8-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 184,
+      "bytes": 22924549,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 91732
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10340043
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1996
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2573
+        }
+      },
+      "seconds": 0.28420419432222843
+    },
+    {
+      "root": "full-1c2b2bd1-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 184,
+      "bytes": 22895466,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 91730
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10310966
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1994
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2571
+        }
+      },
+      "seconds": 0.22347191534936428
+    },
+    {
+      "root": "full-1d69206e-20260113-e8c16q24p1-r01",
+      "complete": true,
+      "objects": 21,
+      "bytes": 232535,
+      "categories": {
+        "other": {
+          "objects": 14,
+          "bytes": 76519
+        },
+        "logs": {
+          "objects": 5,
+          "bytes": 154023
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1993
+        }
+      },
+      "seconds": 0.04507760237902403
+    },
+    {
+      "root": "full-1d69206e-20260422-e8c16q24p1-r05",
+      "complete": true,
+      "objects": 112,
+      "bytes": 25276434,
+      "categories": {
+        "other": {
+          "objects": 27,
+          "bytes": 100270
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 15047188
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 27,
+          "bytes": 1295705
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5486
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 21094
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8779213
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1992
+        }
+      },
+      "seconds": 0.1607943894341588
+    },
+    {
+      "root": "full-269cbcff-20260422-e8c16q24p1-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 115,
+      "bytes": 20737534,
+      "categories": {
+        "other": {
+          "objects": 28,
+          "bytes": 242165
+        },
+        "logs": {
+          "objects": 9,
+          "bytes": 10322468
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 27,
+          "bytes": 1337279
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5720
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20713
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8779213
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1990
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2500
+        }
+      },
+      "seconds": 0.08224920462816954
+    },
+    {
+      "root": "full-271be707-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 185,
+      "bytes": 31688078,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 8892156
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10303152
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1995
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2570
+        }
+      },
+      "seconds": 0.16580273024737835
+    },
+    {
+      "root": "full-30ac0fe0-20260422-e8c16q24p1-r06",
+      "complete": true,
+      "objects": 112,
+      "bytes": 25303496,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 86654
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 15044217
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 27,
+          "bytes": 1337279
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5486
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 21094
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8779213
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1991
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2076
+        }
+      },
+      "seconds": 0.22096936590969563
+    },
+    {
+      "root": "full-30b8ef5a-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 185,
+      "bytes": 31337642,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 8530504
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10314368
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1995
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2570
+        }
+      },
+      "seconds": 0.3545764135196805
+    },
+    {
+      "root": "full-433f017f-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 184,
+      "bytes": 22927546,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 91057
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10343758
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1996
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2530
+        }
+      },
+      "seconds": 0.359193604439497
+    },
+    {
+      "root": "full-4a69de0a-20260422-e8c16q24p1-profile002361-r01",
+      "complete": true,
+      "objects": 113,
+      "bytes": 21375514,
+      "categories": {
+        "other": {
+          "objects": 27,
+          "bytes": 881916
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10320929
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 27,
+          "bytes": 1337279
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5668
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20713
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8779213
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1991
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2319
+        }
+      },
+      "seconds": 0.2073980700224638
+    },
+    {
+      "root": "full-4e227220-20260422-e8c16q24p1-r02",
+      "complete": true,
+      "objects": 106,
+      "bytes": 25568890,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 385280
+        },
+        "logs": {
+          "objects": 6,
+          "bytes": 15054634
+        },
+        "audit_other": {
+          "objects": 10,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 27,
+          "bytes": 1295705
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5486
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 21094
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8779213
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1992
+        }
+      },
+      "seconds": 0.15857402700930834
+    },
+    {
+      "root": "full-55289d47-20260113-e8c16q24p1-m64k50-r02",
+      "complete": true,
+      "objects": 187,
+      "bytes": 27648582,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 91831
+        },
+        "logs": {
+          "objects": 9,
+          "bytes": 15064949
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 13728
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1994
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2179
+        }
+      },
+      "seconds": 0.4834763193503022
+    },
+    {
+      "root": "full-55289d47-20260422-e8c16q24p1-m64k50-r07",
+      "complete": true,
+      "objects": 112,
+      "bytes": 25300134,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 88396
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 15039300
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 27,
+          "bytes": 1337279
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5577
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20713
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8779213
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1992
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2178
+        }
+      },
+      "seconds": 0.3396254749968648
+    },
+    {
+      "root": "full-58849cc6-20260113-e8c16q24p1-pub16-direct-gzip-profile002195-r01",
+      "complete": true,
+      "objects": 186,
+      "bytes": 23611951,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 781566
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10337401
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14528
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1995
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2560
+        }
+      },
+      "seconds": 0.5515422141179442
+    },
+    {
+      "root": "full-5e5863f0-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 185,
+      "bytes": 31438044,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 8637315
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10307959
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1996
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2569
+        }
+      },
+      "seconds": 0.4147411584854126
+    },
+    {
+      "root": "full-6482b8a2-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 185,
+      "bytes": 22943422,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 117098
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10333597
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1995
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2527
+        }
+      },
+      "seconds": 0.2108706831932068
+    },
+    {
+      "root": "full-6482b8a2-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 111,
+      "bytes": 20609977,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 117136
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10319818
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 27,
+          "bytes": 1337279
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5811
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20713
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8779213
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1992
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2529
+        }
+      },
+      "seconds": 0.11143584549427032
+    },
+    {
+      "root": "full-6d9624c3-20260422-e8c16q24p1-r03",
+      "complete": true,
+      "objects": 78,
+      "bytes": 16447746,
+      "categories": {
+        "other": {
+          "objects": 16,
+          "bytes": 72523
+        },
+        "logs": {
+          "objects": 6,
+          "bytes": 15070769
+        },
+        "f40_matches": {
+          "objects": 27,
+          "bytes": 1295705
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5486
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1992
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 1271
+        }
+      },
+      "seconds": 0.12547522317618132
+    },
+    {
+      "root": "full-6f458ce2-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 185,
+      "bytes": 31508111,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 8696505
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10318835
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1994
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2572
+        }
+      },
+      "seconds": 0.20717083383351564
+    },
+    {
+      "root": "full-72ea3daf-20260422-e8c16q24p1-r04",
+      "complete": true,
+      "objects": 110,
+      "bytes": 25360774,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 189180
+        },
+        "logs": {
+          "objects": 7,
+          "bytes": 15042618
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 27,
+          "bytes": 1295705
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5486
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 21094
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8779213
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1992
+        }
+      },
+      "seconds": 0.21101695764809847
+    },
+    {
+      "root": "full-900aaad0-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 185,
+      "bytes": 31609350,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 8805437
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10311145
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1993
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2570
+        }
+      },
+      "seconds": 0.2791774943470955
+    },
+    {
+      "root": "full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 185,
+      "bytes": 22905289,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 97571
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10314948
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1994
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2571
+        }
+      },
+      "seconds": 0.24502585269510746
+    },
+    {
+      "root": "full-a890b681-20260422-e8c16q24p1-m64k50-ext4-r01",
+      "complete": true,
+      "objects": 4,
+      "bytes": 4162,
+      "categories": {
+        "other": {
+          "objects": 3,
+          "bytes": 3015
+        },
+        "logs": {
+          "objects": 1,
+          "bytes": 1147
+        }
+      },
+      "seconds": 0.007414507679641247
+    },
+    {
+      "root": "full-a890b681-20260422-e8c16q24p1-m64k50-ext4-r02",
+      "complete": true,
+      "objects": 74,
+      "bytes": 3546239,
+      "categories": {
+        "other": {
+          "objects": 16,
+          "bytes": 71102
+        },
+        "logs": {
+          "objects": 6,
+          "bytes": 2202847
+        },
+        "f40_matches": {
+          "objects": 25,
+          "bytes": 1263623
+        },
+        "f40_references": {
+          "objects": 25,
+          "bytes": 5208
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1992
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 1467
+        }
+      },
+      "seconds": 0.06820451747626066
+    },
+    {
+      "root": "full-b70c913b-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 185,
+      "bytes": 22948949,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 120302
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10335918
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1996
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2528
+        }
+      },
+      "seconds": 0.23182816710323095
+    },
+    {
+      "root": "full-b70c913b-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 111,
+      "bytes": 20614289,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 120328
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10320940
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 27,
+          "bytes": 1337279
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5811
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20713
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8779213
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1992
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2527
+        }
+      },
+      "seconds": 0.26461827475577593
+    },
+    {
+      "root": "full-b8cc3a0e-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 185,
+      "bytes": 31596517,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 8795663
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10308084
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1995
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2570
+        }
+      },
+      "seconds": 0.26595338620245457
+    },
+    {
+      "root": "full-bb832b7e-20260113-e8c16q24p1-m64k50-pub8-reclaim-r03",
+      "complete": true,
+      "objects": 135,
+      "bytes": 5610392,
+      "categories": {
+        "other": {
+          "objects": 16,
+          "bytes": 2005571
+        },
+        "logs": {
+          "objects": 5,
+          "bytes": 741540
+        },
+        "f40_matches": {
+          "objects": 56,
+          "bytes": 2848913
+        },
+        "f40_references": {
+          "objects": 57,
+          "bytes": 12376
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1992
+        }
+      },
+      "seconds": 0.253476046025753
+    },
+    {
+      "root": "full-bb832b7e-20260422-e8c16q24p1-m64k50-pub8-reclaim-r08",
+      "complete": true,
+      "objects": 6,
+      "bytes": 35654,
+      "categories": {
+        "other": {
+          "objects": 4,
+          "bytes": 34794
+        },
+        "logs": {
+          "objects": 2,
+          "bytes": 860
+        }
+      },
+      "seconds": 0.02890375442802906
+    },
+    {
+      "root": "full-bb832b7e-20260422-e8c16q24p1-m64k50-pub8-reclaim-r09",
+      "complete": true,
+      "objects": 112,
+      "bytes": 20525547,
+      "categories": {
+        "other": {
+          "objects": 26,
+          "bytes": 93878
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10258957
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 27,
+          "bytes": 1337279
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5746
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20713
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8779213
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1992
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2283
+        }
+      },
+      "seconds": 0.08826462924480438
+    },
+    {
+      "root": "full-c54c066c-20260422-e8c16q24p1-m64k50-spool-r01",
+      "complete": true,
+      "objects": 112,
+      "bytes": 20583528,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 88848
+        },
+        "logs": {
+          "objects": 9,
+          "bytes": 10322031
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 27,
+          "bytes": 1337279
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5655
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20713
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8779213
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1991
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2312
+        }
+      },
+      "seconds": 0.33080330304801464
+    },
+    {
+      "root": "full-c67c5524-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 479,
+      "bytes": 3664480332,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 8782844
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10303091
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_f40_matching_edges": {
+          "objects": 64,
+          "bytes": 172687993
+        },
+        "audit_f63_scale_comparison": {
+          "objects": 64,
+          "bytes": 271968096
+        },
+        "audit_raw_consensus_orders": {
+          "objects": 64,
+          "bytes": 739882328
+        },
+        "audit_response_template_winners": {
+          "objects": 64,
+          "bytes": 2163933082
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 103471146
+        },
+        "f40_matches": {
+          "objects": 95,
+          "bytes": 37933332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 11,
+          "bytes": 7316277
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 2,
+          "bytes": 139392172
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2571
+        }
+      },
+      "seconds": 0.43360935244709253
+    },
+    {
+      "root": "full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 385,
+      "bytes": 2175299108,
+      "categories": {
+        "other": {
+          "objects": 23,
+          "bytes": 91249
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10318889
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_f40_matching_edges": {
+          "objects": 64,
+          "bytes": 112234804
+        },
+        "audit_f63_scale_comparison": {
+          "objects": 64,
+          "bytes": 191664311
+        },
+        "audit_raw_consensus_orders": {
+          "objects": 64,
+          "bytes": 458615904
+        },
+        "audit_response_template_winners": {
+          "objects": 64,
+          "bytes": 1133259824
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 103890014
+        },
+        "f40_matches": {
+          "objects": 40,
+          "bytes": 11486376
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5811
+        },
+        "factor_blocks": {
+          "objects": 11,
+          "bytes": 7323221
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20713
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8779213
+        },
+        "telemetry": {
+          "objects": 2,
+          "bytes": 137606195
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2571
+        }
+      },
+      "seconds": 0.40785267297178507
+    },
+    {
+      "root": "full-c6929c11-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 185,
+      "bytes": 31414028,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 8597653
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10323606
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1994
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2570
+        }
+      },
+      "seconds": 0.3710435386747122
+    },
+    {
+      "root": "full-d14a8331-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 184,
+      "bytes": 22928735,
+      "categories": {
+        "other": {
+          "objects": 24,
+          "bytes": 91054
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10344955
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1992
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2529
+        }
+      },
+      "seconds": 0.17658837977796793
+    },
+    {
+      "root": "full-d324c55c-20260422-e4c8q16p2-r01",
+      "complete": true,
+      "objects": 100,
+      "bytes": 25256262,
+      "categories": {
+        "other": {
+          "objects": 19,
+          "bytes": 75072
+        },
+        "logs": {
+          "objects": 6,
+          "bytes": 15052227
+        },
+        "audit_other": {
+          "objects": 9,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 27,
+          "bytes": 1295705
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5473
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 21094
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8779213
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1992
+        }
+      },
+      "seconds": 0.13165166229009628
+    },
+    {
+      "root": "full-f8e08cbf-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 185,
+      "bytes": 22937068,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 115937
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10328401
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 63,
+          "bytes": 3655332
+        },
+        "f40_references": {
+          "objects": 65,
+          "bytes": 14304
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20630
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8772453
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1994
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2531
+        }
+      },
+      "seconds": 0.3591946354135871
+    },
+    {
+      "root": "full-f8e08cbf-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "complete": true,
+      "objects": 111,
+      "bytes": 20607851,
+      "categories": {
+        "other": {
+          "objects": 25,
+          "bytes": 115978
+        },
+        "logs": {
+          "objects": 8,
+          "bytes": 10318852
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "f40_matches": {
+          "objects": 27,
+          "bytes": 1337279
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5811
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25473
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 20713
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 8779213
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1991
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2528
+        }
+      },
+      "seconds": 0.19167541339993477
+    },
+    {
+      "root": "full-fa266e9e-20260422-e8c16q24p1-pub16-direct-r01",
+      "complete": true,
+      "objects": 83,
+      "bytes": 2200260,
+      "categories": {
+        "other": {
+          "objects": 17,
+          "bytes": 90566
+        },
+        "logs": {
+          "objects": 5,
+          "bytes": 762985
+        },
+        "audit_other": {
+          "objects": 5,
+          "bytes": 0
+        },
+        "f40_matches": {
+          "objects": 27,
+          "bytes": 1337279
+        },
+        "f40_references": {
+          "objects": 27,
+          "bytes": 5655
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1991
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 1784
+        }
+      },
+      "seconds": 0.13894724566489458
+    },
+    {
+      "root": "gpu-reduction-probe-r01",
+      "complete": true,
+      "objects": 6,
+      "bytes": 7524,
+      "categories": {
+        "other": {
+          "objects": 3,
+          "bytes": 1025
+        },
+        "logs": {
+          "objects": 2,
+          "bytes": 3991
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 2508
+        }
+      },
+      "seconds": 0.05122978053987026
+    },
+    {
+      "root": "history-c67c5524-20240102-20260630-e8c16q24p1-m80k20-pub16-r01",
+      "complete": true,
+      "objects": 13,
+      "bytes": 123354,
+      "categories": {
+        "other": {
+          "objects": 8,
+          "bytes": 108716
+        },
+        "logs": {
+          "objects": 3,
+          "bytes": 5221
+        },
+        "f40_matches": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 9417
+        }
+      },
+      "seconds": 0.053138526156544685
+    },
+    {
+      "root": "inefficiency-analysis-20260911",
+      "complete": true,
+      "objects": 7,
+      "bytes": 197494,
+      "categories": {
+        "other": {
+          "objects": 6,
+          "bytes": 192399
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 5095
+        }
+      },
+      "seconds": 0.010968843474984169
+    },
+    {
+      "root": "linux-tests-55289d47-guard",
+      "complete": true,
+      "objects": 3,
+      "bytes": 1082,
+      "categories": {
+        "other": {
+          "objects": 2,
+          "bytes": 145
+        },
+        "logs": {
+          "objects": 1,
+          "bytes": 937
+        }
+      },
+      "seconds": 0.003953465260565281
+    },
+    {
+      "root": "linux-tests-938be782-guard",
+      "complete": true,
+      "objects": 3,
+      "bytes": 932,
+      "categories": {
+        "other": {
+          "objects": 2,
+          "bytes": 145
+        },
+        "logs": {
+          "objects": 1,
+          "bytes": 787
+        }
+      },
+      "seconds": 0.0036948295310139656
+    },
+    {
+      "root": "linux-tests-ad0cd994-guard",
+      "complete": true,
+      "objects": 3,
+      "bytes": 1012,
+      "categories": {
+        "other": {
+          "objects": 2,
+          "bytes": 145
+        },
+        "logs": {
+          "objects": 1,
+          "bytes": 867
+        }
+      },
+      "seconds": 0.0035649845376610756
+    },
+    {
+      "root": "linux-tests-bb832b7e-guard",
+      "complete": true,
+      "objects": 3,
+      "bytes": 1082,
+      "categories": {
+        "other": {
+          "objects": 2,
+          "bytes": 145
+        },
+        "logs": {
+          "objects": 1,
+          "bytes": 937
+        }
+      },
+      "seconds": 0.024398615583777428
+    },
+    {
+      "root": "optimization-20260911",
+      "complete": true,
+      "objects": 25,
+      "bytes": 29848451,
+      "categories": {
+        "other": {
+          "objects": 7,
+          "bytes": 29825232
+        },
+        "logs": {
+          "objects": 2,
+          "bytes": 452
+        },
+        "audit_other": {
+          "objects": 11,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 17323
+        },
+        "result_json": {
+          "objects": 3,
+          "bytes": 1099
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 4332
+        }
+      },
+      "seconds": 0.08836879022419453
+    },
+    {
+      "root": "optimization-20260912",
+      "complete": true,
+      "objects": 33,
+      "bytes": 59801,
+      "categories": {
+        "other": {
+          "objects": 9,
+          "bytes": 1111
+        },
+        "logs": {
+          "objects": 24,
+          "bytes": 58690
+        }
+      },
+      "seconds": 0.06681813485920429
+    },
+    {
+      "root": "optimization-audit-20260911",
+      "complete": true,
+      "objects": 82,
+      "bytes": 4779918,
+      "categories": {
+        "other": {
+          "objects": 67,
+          "bytes": 3336163
+        },
+        "logs": {
+          "objects": 14,
+          "bytes": 1435540
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 8215
+        }
+      },
+      "seconds": 0.12707081157714128
+    },
+    {
+      "root": "profile-d324c55c-20260422-002361-r09",
+      "complete": true,
+      "objects": 54,
+      "bytes": 2526230,
+      "categories": {
+        "other": {
+          "objects": 19,
+          "bytes": 1308250
+        },
+        "logs": {
+          "objects": 6,
+          "bytes": 26114
+        },
+        "audit_other": {
+          "objects": 9,
+          "bytes": 13
+        },
+        "audit_manifests": {
+          "objects": 1,
+          "bytes": 12907
+        },
+        "f40_matches": {
+          "objects": 3,
+          "bytes": 155520
+        },
+        "f40_references": {
+          "objects": 3,
+          "bytes": 421
+        },
+        "factor_blocks": {
+          "objects": 6,
+          "bytes": 25449
+        },
+        "l2_availability": {
+          "objects": 4,
+          "bytes": 5071
+        },
+        "panel_shards": {
+          "objects": 1,
+          "bytes": 296654
+        },
+        "telemetry": {
+          "objects": 1,
+          "bytes": 1966
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 693865
+        }
+      },
+      "seconds": 0.07485428731888533
+    },
+    {
+      "root": "python-runtime-stage-r01",
+      "complete": true,
+      "objects": 6,
+      "bytes": 1866532,
+      "categories": {
+        "other": {
+          "objects": 4,
+          "bytes": 1227
+        },
+        "logs": {
+          "objects": 2,
+          "bytes": 1865305
+        }
+      },
+      "seconds": 0.019460727460682392
+    },
+    {
+      "root": "python-runtime-stage-r02",
+      "complete": true,
+      "objects": 7,
+      "bytes": 7602675,
+      "categories": {
+        "other": {
+          "objects": 4,
+          "bytes": 3876915
+        },
+        "logs": {
+          "objects": 2,
+          "bytes": 3711111
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 14649
+        }
+      },
+      "seconds": 0.03386877477169037
+    },
+    {
+      "root": "sparse-assignment-probe-r01",
+      "complete": true,
+      "objects": 5,
+      "bytes": 3527,
+      "categories": {
+        "other": {
+          "objects": 3,
+          "bytes": 945
+        },
+        "logs": {
+          "objects": 1,
+          "bytes": 1053
+        },
+        "result_json": {
+          "objects": 1,
+          "bytes": 1529
+        }
+      },
+      "seconds": 0.010735657997429371
+    },
+    {
+      "root": "startup-f25429c6",
+      "complete": true,
+      "objects": 2,
+      "bytes": 38186,
+      "categories": {
+        "other": {
+          "objects": 2,
+          "bytes": 38186
+        }
+      },
+      "seconds": 0.009037226438522339
+    }
+  ],
+  "total_bytes": 7888824883,
+  "object_count": 8860,
+  "duplicate_basis": "size and ETag candidates only; not SHA256 verification or deletion authorization",
+  "duplicate_candidate_groups": 21,
+  "duplicate_candidate_redundant_bytes": 272353119,
+  "largest_duplicate_candidates": [
+    {
+      "size": 8772453,
+      "etag": "\"5223ab630d68bd733e9399ae1390f5af\"",
+      "paths": [
+        "outputs/sirui/old-factor-bank/full-0b7a8dbd-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-12660d94-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-1698d1d8-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-1c2b2bd1-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-271be707-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-30b8ef5a-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-433f017f-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-55289d47-20260113-e8c16q24p1-m64k50-r02/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-58849cc6-20260113-e8c16q24p1-pub16-direct-gzip-profile002195-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-5e5863f0-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-6482b8a2-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-6f458ce2-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-900aaad0-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-b70c913b-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-b8cc3a0e-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-c67c5524-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-c6929c11-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-d14a8331-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/full-f8e08cbf-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-01-13.parquet"
+      ],
+      "redundant_bytes": 166676607
+    },
+    {
+      "size": 8779213,
+      "etag": "\"cf4cebda7861abd4412c06e5212bba8a\"",
+      "paths": [
+        "outputs/sirui/old-factor-bank/full-269cbcff-20260422-e8c16q24p1-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/full-4a69de0a-20260422-e8c16q24p1-profile002361-r01/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/full-55289d47-20260422-e8c16q24p1-m64k50-r07/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/full-6482b8a2-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/full-b70c913b-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/full-bb832b7e-20260422-e8c16q24p1-m64k50-pub8-reclaim-r09/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/full-c54c066c-20260422-e8c16q24p1-m64k50-spool-r01/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/full-f8e08cbf-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01/panel_win0930_0935/shards/date=2026-04-22.parquet"
+      ],
+      "redundant_bytes": 70233704
+    },
+    {
+      "size": 8779213,
+      "etag": "\"d2ffdc27992ae3df2a304ac9f6dd3745\"",
+      "paths": [
+        "outputs/sirui/old-factor-bank/full-1d69206e-20260422-e8c16q24p1-r05/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/full-30ac0fe0-20260422-e8c16q24p1-r06/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/full-4e227220-20260422-e8c16q24p1-r02/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/full-72ea3daf-20260422-e8c16q24p1-r04/panel_win0930_0935/shards/date=2026-04-22.parquet"
+      ],
+      "redundant_bytes": 26337639
+    },
+    {
+      "size": 296654,
+      "etag": "\"e45e266d0504d22f31e68f2b041aaae2\"",
+      "paths": [
+        "outputs/sirui/old-factor-bank/canary-1d69206e-20260422-002361-r14/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-30ac0fe0-20260422-002361-r15/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-3d3b2e3c-20260422-002361-r11/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-4e227220-20260422-002361-r10/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-6d9624c3-20260422-002361-r12/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-72ea3daf-20260422-002361-r13/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-938be782-20260422-002361-r16/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-ad0cd994-20260422-002361-r17/panel_win0930_0935/shards/date=2026-04-22.parquet"
+      ],
+      "redundant_bytes": 2076578
+    },
+    {
+      "size": 296266,
+      "etag": "\"cd6d90d28ccad8fd1a3db28785f77fc5\"",
+      "paths": [
+        "outputs/sirui/old-factor-bank/canary-1d69206e-20260422-002808-r14/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-30ac0fe0-20260422-002808-r15/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-72ea3daf-20260422-002808-r13/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-938be782-20260422-002808-r16/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-ad0cd994-20260422-002808-r17/panel_win0930_0935/shards/date=2026-04-22.parquet"
+      ],
+      "redundant_bytes": 1185064
+    },
+    {
+      "size": 296848,
+      "etag": "\"311cf9f31ce917e45a8fa217218ea30f\"",
+      "paths": [
+        "outputs/sirui/old-factor-bank/canary-5dd55f0d-20260422-000001-optimized-r03/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-9e5ac574-20260422-000001-optimized-r02/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-optimized-r04/panel_win0930_0935/shards/date=2026-04-22.parquet"
+      ],
+      "redundant_bytes": 593696
+    },
+    {
+      "size": 296654,
+      "etag": "\"b4902f8e7b2ff0d9a00a3a54217bdd08\"",
+      "paths": [
+        "outputs/sirui/old-factor-bank/canary-30ac0fe0-20260113-002195-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/canary-938be782-20260113-002195-r02/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/canary-ad0cd994-20260113-002195-r03/panel_win0930_0935/shards/date=2026-01-13.parquet"
+      ],
+      "redundant_bytes": 593308
+    },
+    {
+      "size": 296654,
+      "etag": "\"fe6a521d9aee31fd9cb7fe3ce27fce51\"",
+      "paths": [
+        "outputs/sirui/old-factor-bank/canary-30ac0fe0-20260113-002202-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/canary-938be782-20260113-002202-r02/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/canary-ad0cd994-20260113-002202-r03/panel_win0930_0935/shards/date=2026-01-13.parquet"
+      ],
+      "redundant_bytes": 593308
+    },
+    {
+      "size": 296654,
+      "etag": "\"5920f33de05ddad151268cc5af21e5cb\"",
+      "paths": [
+        "outputs/sirui/old-factor-bank/diagnostic-5b268637-20260113-002195-e8c1q1-m80k20-pub4-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/diagnostic-900aaad0-002195-bbo-capture-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/diagnostic-c67c5524-002195-f40-capture-r01/panel_win0930_0935/shards/date=2026-01-13.parquet"
+      ],
+      "redundant_bytes": 593308
+    },
+    {
+      "size": 296654,
+      "etag": "\"07ef49f24b4bb3cd850eb143453fd537\"",
+      "paths": [
+        "outputs/sirui/old-factor-bank/diagnostic-612f3e6a-20260113-002202-e8c1q1-m80k30-pub4-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/diagnostic-6c18a83a-20260113-002202-e8c1q1-m80k30-pub4-r01/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/diagnostic-cfbae68a-20260113-002202-e8c1q1-m80k30-pub4-r01/panel_win0930_0935/shards/date=2026-01-13.parquet"
+      ],
+      "redundant_bytes": 593308
+    },
+    {
+      "size": 296460,
+      "etag": "\"b322413e2417b1b8bd051b14e6bdbedc\"",
+      "paths": [
+        "outputs/sirui/old-factor-bank/canary-3d3b2e3c-20260422-300169-r11/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-4e227220-20260422-300169-r10/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-6d9624c3-20260422-300169-r12/panel_win0930_0935/shards/date=2026-04-22.parquet"
+      ],
+      "redundant_bytes": 592920
+    },
+    {
+      "size": 376930,
+      "etag": "\"eae686d1a56bd4254457f5062f24379e\"",
+      "paths": [
+        "outputs/sirui/old-factor-bank/diagnostic-900aaad0-002195-bbo-capture-r01/f40_matches/fb/fb1be9bdc02761aa878d8890f1e6212dbcf0dd07d703c42e86f1de134a949142.json",
+        "outputs/sirui/old-factor-bank/full-900aaad0-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/f40_matches/fb/fb1be9bdc02761aa878d8890f1e6212dbcf0dd07d703c42e86f1de134a949142.json"
+      ],
+      "redundant_bytes": 376930
+    },
+    {
+      "size": 376930,
+      "etag": "\"e6a93dcdd21273726d60b29f9296f335\"",
+      "paths": [
+        "outputs/sirui/old-factor-bank/diagnostic-c67c5524-002195-f40-capture-r01/f40_matches/fb/fb1be9bdc02761aa878d8890f1e6212dbcf0dd07d703c42e86f1de134a949142.json",
+        "outputs/sirui/old-factor-bank/full-c67c5524-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01/f40_matches/fb/fb1be9bdc02761aa878d8890f1e6212dbcf0dd07d703c42e86f1de134a949142.json"
+      ],
+      "redundant_bytes": 376930
+    },
+    {
+      "size": 296848,
+      "etag": "\"b3d884e5fdb43283f8ed5071f7f1c9f1\"",
+      "paths": [
+        "outputs/sirui/old-factor-bank/canary-cf0d1a49-20260422-000001-reference-r04/panel_win0930_0935/shards/date=2026-04-22.parquet",
+        "outputs/sirui/old-factor-bank/canary-d324c55c-20260422-000001-reference-r08/panel_win0930_0935/shards/date=2026-04-22.parquet"
+      ],
+      "redundant_bytes": 296848
+    },
+    {
+      "size": 296654,
+      "etag": "\"957250bcd6c393c1c13ef713e38f2b92\"",
+      "paths": [
+        "outputs/sirui/old-factor-bank/diagnostic-6f458ce2-20260113-301175-e8c1q1-m80k25-pub4-r02/panel_win0930_0935/shards/date=2026-01-13.parquet",
+        "outputs/sirui/old-factor-bank/diagnostic-c6929c11-20260113-301175-e8c1q1-m80k25-pub4-r01/panel_win0930_0935/shards/date=2026-01-13.parquet"
+      ],
+      "redundant_bytes": 296654
+    }
+  ],
+  "local_ext4_cache": [
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/python-runtime-cp314-20260911-r02",
+      "files": 23677,
+      "bytes": 928827734
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913",
+      "files": 606,
+      "bytes": 272866790
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/history-recovery-20260912",
+      "files": 43,
+      "bytes": 71500120
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/production-preparation-20260912",
+      "files": 124,
+      "bytes": 55113121
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02",
+      "files": 231,
+      "bytes": 9570455
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-12660d94-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "files": 18,
+      "bytes": 8199568
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-fa266e9e-20260422-e8c16q24p1-pub16-direct-r01",
+      "files": 18,
+      "bytes": 8175763
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/f40-memory-0962499-days02",
+      "files": 9,
+      "bytes": 7404558
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/f40-memory-0962499-days01",
+      "files": 9,
+      "bytes": 7168117
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/history-c67c5524-20240102-20260630-e8c16q24p1-m80k20-pub16-r01",
+      "files": 187,
+      "bytes": 6857353
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/frozen-parameters-200-b086eab-r19",
+      "files": 4,
+      "bytes": 3978886
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/continuity-f6deae99",
+      "files": 561,
+      "bytes": 1711659
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/continuity-e2bad2fa",
+      "files": 561,
+      "bytes": 1711653
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/f40-memory-c6c3c10-heavy01",
+      "files": 4,
+      "bytes": 1485162
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/optimization-20260912",
+      "files": 113,
+      "bytes": 503113
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/startup-9e5ac574",
+      "files": 5,
+      "bytes": 364219
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/optimization-20260911",
+      "files": 59,
+      "bytes": 229467
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-1698d1d8-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59271
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-c6929c11-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59268
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-9afefb36-20260113-e8c16q24p1-m80k25-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59265
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-b70c913b-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59251
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-6482b8a2-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59250
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-1c2b2bd1-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59242
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-0b7a8dbd-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59232
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-271be707-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59228
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-5e5863f0-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59227
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-d14a8331-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59219
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-b8cc3a0e-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59217
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-c67c5524-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59215
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-f8e08cbf-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59215
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-30b8ef5a-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59209
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-6f458ce2-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59204
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-433f017f-20260113-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59197
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-900aaad0-20260113-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 59195
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-58849cc6-20260113-e8c16q24p1-pub16-direct-gzip-profile002195-r01",
+      "files": 16,
+      "bytes": 59193
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-4a69de0a-20260422-e8c16q24p1-profile002361-r01",
+      "files": 16,
+      "bytes": 34876
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-b70c913b-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 34873
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-f8e08cbf-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 34870
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-6482b8a2-20260422-e8c16q24p1-m80k30-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 34868
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-269cbcff-20260422-e8c16q24p1-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 34865
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-c54c066c-20260422-e8c16q24p1-m64k50-spool-r01",
+      "files": 16,
+      "bytes": 34861
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-c67c5524-20260422-e8c16q24p1-m80k20-pub16-direct-gzip-r01",
+      "files": 16,
+      "bytes": 34858
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/linux-tests-d3950ebf",
+      "files": 3,
+      "bytes": 2477
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/linux-tests-f8e08cbf",
+      "files": 4,
+      "bytes": 1194
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/diagnostic-6c18a83a-20260113-002202-e8c1q1-m80k30-pub4-r01",
+      "files": 1,
+      "bytes": 992
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/diagnostic-c67c5524-002195-f40-capture-r01",
+      "files": 1,
+      "bytes": 992
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/diagnostic-5b268637-20260113-002195-e8c1q1-m80k20-pub4-r01",
+      "files": 1,
+      "bytes": 990
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/diagnostic-612f3e6a-20260113-002202-e8c1q1-m80k30-pub4-r01",
+      "files": 1,
+      "bytes": 989
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/diagnostic-900aaad0-002195-bbo-capture-r01",
+      "files": 1,
+      "bytes": 989
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/diagnostic-cfbae68a-20260113-002202-e8c1q1-m80k30-pub4-r01",
+      "files": 1,
+      "bytes": 987
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/linux-tests-6482b8a2",
+      "files": 2,
+      "bytes": 666
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/linux-tests-6c18a83a",
+      "files": 2,
+      "bytes": 666
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/linux-tests-b70c913b",
+      "files": 2,
+      "bytes": 506
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/linux-tests-fa266e9e",
+      "files": 2,
+      "bytes": 365
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/linux-tests-269cbcff",
+      "files": 1,
+      "bytes": 261
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/linux-tests-c54c066c",
+      "files": 1,
+      "bytes": 261
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/linux-tests-a890b681",
+      "files": 1,
+      "bytes": 191
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/linux-tests-58849cc6",
+      "files": 1,
+      "bytes": 181
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/startup-f25429c6",
+      "files": 1,
+      "bytes": 100
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/linux-tests-4a69de0a",
+      "files": 1,
+      "bytes": 99
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/startup-e6f414e2",
+      "files": 1,
+      "bytes": 99
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/__pycache__",
+      "files": 0,
+      "bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/canary-5dd55f0d-20260422-000001-optimized-r03",
+      "files": 0,
+      "bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/canary-5dd55f0d-20260422-000001-reference-r03",
+      "files": 0,
+      "bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/canary-9e5ac574-20260422-000001-optimized-r02",
+      "files": 0,
+      "bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/canary-cf0d1a49-20260422-000001-optimized-r04",
+      "files": 0,
+      "bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/canary-cf0d1a49-20260422-000001-reference-r04",
+      "files": 0,
+      "bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/canary-e6f414e2-20260422-000001-r01",
+      "files": 0,
+      "bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/diagnostic-6f458ce2-20260113-301175-e8c1q1-m80k25-pub4-r01",
+      "files": 0,
+      "bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/diagnostic-6f458ce2-20260113-301175-e8c1q1-m80k25-pub4-r02",
+      "files": 0,
+      "bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/diagnostic-c6929c11-20260113-301175-e8c1q1-m80k25-pub4-r01",
+      "files": 0,
+      "bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/explore-cf0d1a49-20260422-e4-c8-q16-p2-r01",
+      "files": 0,
+      "bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/frozen-parameters-200-b086eab-r18",
+      "files": 0,
+      "bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-a890b681-20260422-e8c16q24p1-m64k50-ext4-r01",
+      "files": 0,
+      "bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/full-a890b681-20260422-e8c16q24p1-m64k50-ext4-r02",
+      "files": 0,
+      "bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/linux-tests-563cbaf0",
+      "files": 0,
+      "bytes": 0
+    },
+    {
+      "path": "/home/wenjie/.cache/sirui-f40/optimization-tests-c6929c11",
+      "files": 0,
+      "bytes": 0
+    }
+  ]
+}

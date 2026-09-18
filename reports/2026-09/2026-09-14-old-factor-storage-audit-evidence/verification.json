@@ -1,0 +1,13 @@
+{
+  "complete_current_inventory": true,
+  "complete_other_103_roots": true,
+  "all_219_day_heads_succeeded": true,
+  "retained_packages_verified": 134,
+  "uncommitted_parquet_files": 256,
+  "uncommitted_bytes": 1276175762,
+  "reviewed_sources_unchanged": true,
+  "report_file_links_exist": true,
+  "probe_syntax_valid": true,
+  "compressed_inventory_sha256": "bb3768d65d92f2b28d5a8d765dfcc962bb3727e3732a86ae584ea1cb242341a4",
+  "report_sha256": "47b1287c131d2c1ef2ed423ce477c63e492ed3d7a53309928e65f8d357e7ca65"
+}

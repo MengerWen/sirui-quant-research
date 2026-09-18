@@ -1,0 +1,9 @@
+{
+  "path": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-6a63eed-r13/daily_supports/date=2026-04-22/day_pack.arrow",
+  "bytes": 62913866,
+  "sha256": "a05caa9aa66343c958dea0a914ecff3f6b830922153672231ca61db9a44dbb28",
+  "reason": "unused_r13_preparation_pack_superseded_by_selected_r07_package_in_r16",
+  "replacement_root": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16",
+  "deleted": true,
+  "deleted_unix": 1788918235.5796278
+}

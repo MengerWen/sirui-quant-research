@@ -1,0 +1,70 @@
+{
+  "status": "complete",
+  "scope_candidate_ids": [
+    "C01",
+    "C02",
+    "C03",
+    "C04",
+    "C05",
+    "C06",
+    "C11",
+    "C12",
+    "C13",
+    "C14"
+  ],
+  "authorized_target_files": 23832,
+  "authorized_target_bytes": 147393888935,
+  "authorized_targets_remaining": 0,
+  "additional_empty_prefix_cleanup_bytes": 26,
+  "additional_empty_prefix_cleanup_note": "Two 13-byte stale .committed markers under the two C11 derived_day_buckets prefixes; zero-byte folder markers also removed.",
+  "before_snapshot": {
+    "files": 157841,
+    "bytes": 321602074401,
+    "completed_at": "2026-09-14T17:13:06+08:00"
+  },
+  "after_snapshot": {
+    "files": 136060,
+    "bytes": 176189456300,
+    "listing_errors": 0,
+    "completed_at": "2026-09-14T22:03:46+08:00"
+  },
+  "net_snapshot_byte_reduction": 145412618101,
+  "concurrent_non_target_removed_files": 24,
+  "concurrent_non_target_removed_bytes": 420034667,
+  "concurrent_non_target_removed_keys": [
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/shards/date=2024-04-09.telemetry.json.gz",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/shards/date=2024-04-10.telemetry.json.gz",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/shards/date=2024-04-11.telemetry.json.gz",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-09/generations/74ecf296c23b/.committed",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-09/generations/74ecf296c23b/block_000.parquet",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-09/generations/74ecf296c23b/block_001.parquet",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-09/generations/74ecf296c23b/block_002.parquet",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-09/generations/74ecf296c23b/block_003.parquet",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-09/generations/74ecf296c23b/block_004.parquet",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-09/manifest.json",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-10/generations/f8b3f581b70a/.committed",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-10/generations/f8b3f581b70a/block_000.parquet",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-10/generations/f8b3f581b70a/block_001.parquet",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-10/generations/f8b3f581b70a/block_002.parquet",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-10/generations/f8b3f581b70a/block_003.parquet",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-10/generations/f8b3f581b70a/block_004.parquet",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-10/manifest.json",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-11/generations/b422fef6d841/.committed",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-11/generations/b422fef6d841/block_000.parquet",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-11/generations/b422fef6d841/block_001.parquet",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-11/generations/b422fef6d841/block_002.parquet",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-11/generations/b422fef6d841/block_003.parquet",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-11/generations/b422fef6d841/block_004.parquet",
+    "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/panel_win0930_0935/factor_blocks/date=2024-04-11/manifest.json"
+  ],
+  "new_files_since_before_snapshot": 2077,
+  "new_bytes_since_before_snapshot": 2401305527,
+  "write_probe": {
+    "bytes": 1024,
+    "put": "success",
+    "stat": "success",
+    "delete": "success",
+    "target": "quota/wenjie/_cleanup-probes/wenjie-cleanup-quota-probe-20260914.bin"
+  },
+  "recovery": "No object version IDs or delete markers were returned; deleted payloads should be treated as non-recoverable from this bucket."
+}

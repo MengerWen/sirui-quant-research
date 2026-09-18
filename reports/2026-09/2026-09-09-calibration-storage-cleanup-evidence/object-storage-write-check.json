@@ -1,0 +1,6 @@
+{
+  "checked_at": "2026-09-09T01:45:45.663630+00:00",
+  "purpose": "persist cleanup evidence",
+  "key": "outputs/sirui/calibration-benchmarks/cleanup-storage-20260909/storage-write-check.json",
+  "put_and_readback_passed": true
+}

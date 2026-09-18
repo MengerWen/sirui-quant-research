@@ -1,0 +1,4 @@
+{"sample": "2026-09-15T16:21:16.062235+08:00"}
+{"path": "/minio-data1/minio/.minio.sys/buckets/.usage.json", "error": "[Errno 2] No such file or directory: '/minio-data1/minio/.minio.sys/buckets/.usage.json'"}
+{"path": "/minio-data1/minio/.minio.sys/buckets/wenjie/quota.json", "error": "[Errno 2] No such file or directory: '/minio-data1/minio/.minio.sys/buckets/wenjie/quota.json'"}
+{"path": "/minio-data1/minio/.minio.sys/buckets/wenjie/.usage-cache.bin", "type": "directory", "size": 29, "mtime": "2026-09-15T12:32:23.970507+08:00", "readable": true}

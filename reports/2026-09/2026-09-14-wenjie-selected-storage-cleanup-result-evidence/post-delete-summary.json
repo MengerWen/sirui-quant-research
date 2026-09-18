@@ -1,0 +1,32 @@
+{
+  "before_snapshot_bytes": 321602074401,
+  "before_snapshot_files": 157841,
+  "after_snapshot_bytes": 176189456300,
+  "after_snapshot_files": 136060,
+  "after_directory_markers": 29075,
+  "after_listing_errors": 0,
+  "net_snapshot_byte_reduction": 145412618101,
+  "authorized_plan_bytes": 147393888935,
+  "authorized_plan_files": 23832,
+  "authorized_targets_still_present": 0,
+  "protected_candidate_files_expected": 35973,
+  "protected_candidate_files_present_same_identity": 35949,
+  "protected_candidate_files_missing": 24,
+  "protected_candidate_files_changed": 0,
+  "baseline_files_removed": 23858,
+  "baseline_bytes_removed": 147813923628,
+  "new_files_since_baseline": 2077,
+  "new_bytes_since_baseline": 2401305527,
+  "changed_files_since_baseline": 0,
+  "after_top_level_bytes": {
+    ".venvs": 5701890097,
+    "bin": 66144008,
+    "outputs": 170124617125,
+    "python-envs": 163568796,
+    "scratch": 1359729,
+    "sirui-quant-research": 50343211,
+    "sirui-quant-research-a4f9d35": 32379764,
+    "sirui-quant-research-zero-pair": 29054485,
+    "sirui-quant-research.git-s3fs-backup-20260716-152902": 20099085
+  }
+}

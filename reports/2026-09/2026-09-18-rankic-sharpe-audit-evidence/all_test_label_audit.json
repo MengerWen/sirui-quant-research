@@ -1,0 +1,16 @@
+{
+  "days": 176,
+  "rows": 507460,
+  "valid": 505403,
+  "max_abs_return_difference": 3.774758283725532e-15,
+  "wall_seconds": 39.352706173434854,
+  "counts": {
+    "missing_mismatch": 0,
+    "return_mismatch_gt1e12": 0,
+    "price_outside_daily_range_count": 0,
+    "no_long_mismatch": 0,
+    "no_short_mismatch": 0,
+    "rank_base_mismatch": 0
+  },
+  "out_of_range_examples": []
+}

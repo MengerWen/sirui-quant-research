@@ -1,0 +1,183 @@
+{
+  "old_identity": {
+    "keys": [
+      "business_revision",
+      "config_sha256",
+      "dates",
+      "day_manifest_compression",
+      "diagnostic_stock",
+      "execution_variant",
+      "l1_manifest",
+      "labels_built",
+      "object_publication",
+      "profile_stock",
+      "python_runtime",
+      "registry_sha256",
+      "resolved_base_config",
+      "runtime_content_sha256",
+      "scheduler_settings",
+      "schema_version",
+      "window_config"
+    ],
+    "selected": {
+      "business_revision": "2c5cc452098ca51ebe758eaf2d7205392ae91419",
+      "schema_version": "open5m-raw-bank-resume-v2",
+      "window_config.evaluation_id": "intraday_open5m_vwap0944_0945_v1",
+      "window_config.factor_window_id": "open5m_v1",
+      "window_config.file_sha256": "72c657e3cf2dbe8d8c6c2d41f2570c5ec7f5040ca62e2cefd272a74a0767a73f",
+      "window_config.label_family_id": "intraday_vwap_0944_0945_from_0935_v1",
+      "window_config.path": "/home/wenjie/src/sirui-raw-bank-production-2c5cc452/因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
+    }
+  },
+  "old_config": {
+    "keys": [
+      "base_config",
+      "build_labels",
+      "business_revision",
+      "cli_resources",
+      "compute_process",
+      "day_bucket_publication",
+      "day_manifest_compression",
+      "day_manifest_retention",
+      "effective_derived_scratch_root",
+      "effective_f40_candidate_spool_root",
+      "execution_variant",
+      "f40_candidate_spool",
+      "f40_local_temp_root",
+      "f40_reuse_roots",
+      "formal_dates",
+      "l1_manifest",
+      "l1_reference_root",
+      "local_derived_scratch",
+      "local_spool_root",
+      "output_policy",
+      "output_root",
+      "profiling",
+      "python_runtime",
+      "registry",
+      "resume",
+      "runtime",
+      "scheduler_settings",
+      "schema_version",
+      "scratch_root",
+      "selected_dates",
+      "window_config"
+    ],
+    "selected": {
+      "business_revision": "b213bcfc69e2c363df66ff31b8c2a6486d65c870",
+      "output_policy.schema_version": "production_compact_v1",
+      "profiling.limits_universe": false,
+      "schema_version": "open5m-raw-bank-startup-v1",
+      "window_config.evaluation_id": "intraday_open5m_vwap0944_0945_v1",
+      "window_config.factor_window_id": "open5m_v1",
+      "window_config.file_sha256": "72c657e3cf2dbe8d8c6c2d41f2570c5ec7f5040ca62e2cefd272a74a0767a73f",
+      "window_config.label_family_id": "intraday_vwap_0944_0945_from_0935_v1",
+      "window_config.path": "/home/wenjie/src/sirui-quant-research/因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
+    }
+  },
+  "old_resume": {
+    "keys": [
+      "active_identity",
+      "original_identity",
+      "original_run_identity_sha256",
+      "storage_only"
+    ],
+    "selected": {
+      "active_identity.business_revision": "71b710ed8778e7939fb06b4b0888683ba9659c6f",
+      "active_identity.output_policy_schema_version": "production_compact_v1",
+      "active_identity.schema_version": "open5m-raw-bank-resume-v2",
+      "active_identity.window_config.evaluation_id": "intraday_open5m_vwap0944_0945_v1",
+      "active_identity.window_config.factor_window_id": "open5m_v1",
+      "active_identity.window_config.file_sha256": "72c657e3cf2dbe8d8c6c2d41f2570c5ec7f5040ca62e2cefd272a74a0767a73f",
+      "active_identity.window_config.label_family_id": "intraday_vwap_0944_0945_from_0935_v1",
+      "active_identity.window_config.path": "/home/wenjie/src/sirui-quant-research/因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml",
+      "original_identity.business_revision": "2c5cc452098ca51ebe758eaf2d7205392ae91419",
+      "original_identity.schema_version": "open5m-raw-bank-resume-v2",
+      "original_identity.window_config.evaluation_id": "intraday_open5m_vwap0944_0945_v1",
+      "original_identity.window_config.factor_window_id": "open5m_v1",
+      "original_identity.window_config.file_sha256": "72c657e3cf2dbe8d8c6c2d41f2570c5ec7f5040ca62e2cefd272a74a0767a73f",
+      "original_identity.window_config.label_family_id": "intraday_vwap_0944_0945_from_0935_v1",
+      "original_identity.window_config.path": "/home/wenjie/src/sirui-raw-bank-production-2c5cc452/因子/algobench/configs/formal_evaluation_intraday_open5m_2025_2026h1_v1.yaml"
+    }
+  },
+  "depth": {
+    "keys": [
+      "benchmark",
+      "columns",
+      "completed_at",
+      "config_hash",
+      "dates",
+      "dates_hash",
+      "day_manifests",
+      "full_history",
+      "panel_internal_wall_seconds",
+      "registry_hash",
+      "resource_hash",
+      "revision",
+      "status"
+    ],
+    "selected": {
+      "revision": "147ab55c38939f3754ced42576c1b82c0b2d60f0"
+    },
+    "historical_cutoff_lines": [
+      {
+        "line": 154,
+        "text": "    start, end = (day + pd.Timedelta(hours=9, minutes=30)).value, (day + pd.Timedelta(hours=9, minutes=35)).value"
+      },
+      {
+        "line": 182,
+        "text": "    end = (stamps.iloc[0].normalize() + pd.Timedelta(hours=9, minutes=35)).value"
+      },
+      {
+        "line": 184,
+        "text": "    events = events.loc[stamps.to_numpy(dtype='datetime64[ns]').astype(np.int64) < end].copy()"
+      },
+      {
+        "line": 220,
+        "text": "            event_prestate_columns=PRE_COLUMNS, emitted_event_legs=('order',), include_future=False,"
+      }
+    ]
+  },
+  "cancel": {
+    "keys": [
+      "baseline",
+      "baseline_manifest_sha256",
+      "benchmark",
+      "config_hash",
+      "contract",
+      "dates",
+      "dates_hash",
+      "days",
+      "direction",
+      "full_history",
+      "registry_hash",
+      "reused_days",
+      "revision",
+      "schema_version",
+      "scratch",
+      "shared_factor_wall_seconds",
+      "status",
+      "worker_internal_threads",
+      "workers"
+    ],
+    "selected": {
+      "contract.schema": "cancel-phase-directions-v1",
+      "revision": "63e21702470e4d088f44ec6e774bd3210b016744",
+      "schema_version": "cancel-phase-direction-panel-v1"
+    },
+    "historical_cutoff_lines": [
+      {
+        "line": 74,
+        "text": "        before_cutoff = timestamps.lt(pd.Timestamp(day + \" 09:35:00\"))"
+      },
+      {
+        "line": 75,
+        "text": "        events = events.loc[before_cutoff].copy()"
+      },
+      {
+        "line": 76,
+        "text": "        events[\"ts\"] = timestamps.loc[before_cutoff].astype(\"datetime64[ns]\").to_numpy()"
+      }
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "checked_at": "2026-09-09T01:44:59.921015+00:00",
+  "canonical_files_unchanged": 4633,
+  "daily_support_packages": 200,
+  "stage_receipts": {
+    "episode": 200,
+    "anchor": 200,
+    "cost": 200,
+    "match_1": 79
+  },
+  "kernel_bundle_sha256": "821ff7f2424f1bdaa52e7d4ffa3e75f8fff0dfe8b88c9034a898691a580791cd",
+  "depth_bundle_sha256": "9f0119581be06c5fbb58c4df72989c55df7e9aafc6fffec0a4d0f585e41eb3e2",
+  "depth_day_packages": 200,
+  "formal_link_count": 45,
+  "changed_formal_links": [],
+  "live_calibration_processes": [],
+  "passed": true
+}

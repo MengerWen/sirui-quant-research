@@ -1,0 +1,1575 @@
+{
+  "observed_at": "2026-09-14T10:41:23.004235+08:00",
+  "finished_at": "2026-09-14T10:42:04.971762+08:00",
+  "prefix": "outputs/sirui/old-factor-bank/history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/",
+  "inventory_complete": true,
+  "listing_errors": [],
+  "pages": 233,
+  "seconds": 41.96756982244551,
+  "object_count": 29541,
+  "bytes": 141959945941,
+  "runs": {
+    "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02": {
+      "objects": 29541,
+      "bytes": 141959945941,
+      "categories": {
+        "other": {
+          "objects": 14,
+          "bytes": 117883
+        },
+        "text_logs": {
+          "objects": 3,
+          "bytes": 0
+        },
+        "audit_other": {
+          "objects": 1762,
+          "bytes": 2847
+        },
+        "f40_matches": {
+          "objects": 1497,
+          "bytes": 550954198
+        },
+        "f40_references": {
+          "objects": 875,
+          "bytes": 282057
+        },
+        "jsonl_logs": {
+          "objects": 1,
+          "bytes": 0
+        },
+        "factor_blocks": {
+          "objects": 2191,
+          "bytes": 1575080447
+        },
+        "l2_availability": {
+          "objects": 658,
+          "bytes": 4465737
+        },
+        "panel_shards": {
+          "objects": 219,
+          "bytes": 1894213469
+        },
+        "telemetry": {
+          "objects": 220,
+          "bytes": 28753139477
+        },
+        "audit_f40_matching_edges": {
+          "objects": 5504,
+          "bytes": 5878581679
+        },
+        "audit_f63_scale_comparison": {
+          "objects": 5504,
+          "bytes": 10795007051
+        },
+        "audit_raw_consensus_orders": {
+          "objects": 5504,
+          "bytes": 24707696631
+        },
+        "audit_response_template_winners": {
+          "objects": 5504,
+          "bytes": 59130501275
+        },
+        "audit_manifests": {
+          "objects": 85,
+          "bytes": 8669903190
+        }
+      }
+    }
+  },
+  "current_run": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02",
+  "current_markers": {
+    "result.json": {
+      "error_code": "NoSuchKey"
+    },
+    "FACTOR_BANK_RESULT.json": {
+      "error_code": "NoSuchKey"
+    },
+    "run_identity.json": {
+      "business_revision": "2c5cc452098ca51ebe758eaf2d7205392ae91419",
+      "labels_built": false,
+      "dates": {
+        "count": 601,
+        "first": "2024-01-02",
+        "last": "2026-06-30"
+      }
+    },
+    "effective_config.json": {
+      "business_revision": "2c5cc452098ca51ebe758eaf2d7205392ae91419",
+      "build_labels": false,
+      "f40_reuse_roots": [],
+      "base_config": {
+        "consumer_continuous_only": false,
+        "file_sha256": "e2a487cf879aa4520798228e3b7a1b9d21485af387611892a347405f633682a0",
+        "l1_cache_root": "/home/wenjie/hdd-store/outputs/sirui/algobench",
+        "loader_config_hash": "4047b4ad212d3ec4",
+        "loader_only_runtime_fields": [
+          "time_bucket_s"
+        ],
+        "loader_only_sections": [
+          "universe",
+          "attention",
+          "labels",
+          "evaluation",
+          "methods",
+          "eval"
+        ],
+        "path": "/home/wenjie/src/sirui-raw-bank-production-2c5cc452/\u56e0\u5b50/algobench/configs/formal_scoring_open5m_raw_bank_v1.yaml",
+        "price_scale": 10000.0,
+        "resolved_lowlat_src": "/home/wenjie/src/sirui-raw-bank-production-2c5cc452/\u56e0\u5b50/lowlat/src",
+        "resolved_snapshot_src": "/home/wenjie/src/sirui-raw-bank-production-2c5cc452/lv2_snapshot_workspace/src"
+      }
+    },
+    "production_status.json": {
+      "phase": "business_running",
+      "business_revision": "2c5cc452098ca51ebe758eaf2d7205392ae91419"
+    },
+    "production_retention_status.json": {
+      "error_code": "NoSuchKey"
+    }
+  },
+  "outbox": {
+    "distribution_counts.parquet": {
+      "count": 134,
+      "bytes": 9714789
+    },
+    "manifest.json.gz": {
+      "count": 134,
+      "bytes": 249068345
+    },
+    "local_commit.json": {
+      "count": 134,
+      "bytes": 11524
+    },
+    "retention.json": {
+      "count": 134,
+      "bytes": 9930779
+    }
+  },
+  "receipt_checks": [
+    {
+      "date": "2024-02-21",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858659,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-11",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857855,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-02-02",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858859,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-03",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857881,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-17",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857799,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-15",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858929,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-02",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1856544,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-01",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1862042,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-09",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1856665,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-25",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857502,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-02-06",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1859953,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-27",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858018,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-11",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857119,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-20",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857893,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-26",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1860858,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-04",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857699,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-14",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858056,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-11",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857156,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-29",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857574,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-12",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857414,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-05",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858178,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-05",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857912,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-09",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1856232,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-18",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1859947,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-25",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858329,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-28",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857253,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-23",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858986,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-15",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857341,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-15",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857454,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-02-08",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1860678,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-27",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857888,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-14",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858339,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-03",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1856412,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-01",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1860180,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-19",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1862622,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-16",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857689,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-07",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857502,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-04",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858985,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-29",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858844,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-05",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1855405,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-23",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1855157,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-23",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857736,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-06",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857554,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-17",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1865364,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-02-01",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858925,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-14",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1860023,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-02-19",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1861688,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-19",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1855174,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-08",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857542,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-08",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1854369,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-11",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858412,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-08",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1863946,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-09",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857126,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-26",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858188,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-20",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857027,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-07",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858678,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-22",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1860056,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-18",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1864039,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-19",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857222,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-13",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857643,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-02-28",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1860161,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-19",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858035,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-22",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858072,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-02-29",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1861060,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-10",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857584,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-02",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1862808,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-29",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1861199,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-13",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1859178,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-05",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1856561,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-09",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1863848,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-29",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858302,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-21",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1860573,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-15",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1864432,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-03",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1862628,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-16",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1856630,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-31",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858976,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-12",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857287,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-02-20",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1859231,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-12",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857221,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-01",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1856021,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-02-23",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858759,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-04",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1855119,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-23",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1862425,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-16",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1864839,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-06",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1859828,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-03",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1855463,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-07",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858243,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-16",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857222,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-22",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1863854,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-31",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857420,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-28",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857016,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-10",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857758,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-28",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1861622,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-02-27",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858829,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-30",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858164,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-17",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857561,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-02",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1855749,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-26",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1860220,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-17",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857136,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-17",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1856123,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-18",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857806,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-22",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857343,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-24",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1862954,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-02-07",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1860911,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-27",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1859759,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-24",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857667,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-26",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857690,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-30",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1853626,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-24",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857973,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-13",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858112,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-02-05",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1860279,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-25",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1862245,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-25",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1860763,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-10",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1856657,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-21",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857956,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-06",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858039,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-12",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1862787,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-18",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1856084,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-19",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1859927,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-24",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858238,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-11",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1863864,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-02-26",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1859128,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-02-22",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858963,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-07-22",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1855420,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-04-10",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1863510,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-04",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1856392,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-08",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857695,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-05-30",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857777,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-18",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857765,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-12",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858424,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-20",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1859607,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-03-08",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857831,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-06-21",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1858459,
+      "original_manifest_still_listed": false
+    },
+    {
+      "date": "2024-01-15",
+      "full_order_validation": true,
+      "retained_hashes_ok": true,
+      "local_commit_ok": true,
+      "original_components": 256,
+      "components_still_listed": 0,
+      "archived_manifest_bytes": 1857017,
+      "original_manifest_still_listed": false
+    }
+  ],
+  "duplicate_candidate_basis": "equal listed size and ETag only; not a content SHA256 or deletion authorization",
+  "duplicate_candidate_group_count": 0,
+  "duplicate_candidate_redundant_bytes": 0,
+  "matched_processes": [],
+  "guard": {
+    "start_ts": "2026-09-13T14:41:30.534982Z",
+    "end_ts": "2026-09-13T18:13:30.833529Z",
+    "exit_code": 1,
+    "killed_by_guard": false,
+    "termination_reason": "command_nonzero_exit"
+  },
+  "continuation_status": {
+    "phase": "failed",
+    "pid": 440793,
+    "started_unix": 1789311544.7692974,
+    "retention_guard_pointer": "/home/wenjie/.cache/sirui-f40/history-recovery-20260913/production-retention-r03/retention_guard.path",
+    "expected_revision": "64c4a485",
+    "error_type": "RuntimeError",
+    "error": "\u5386\u53f2\u5ba1\u8ba1\u9636\u6bb5\u672a\u6210\u529f\u5b8c\u6210\uff0c\u505c\u6b62\u7eed\u7b97"
+  },
+  "current_top_level_keys": [
+    {
+      "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/",
+      "size": 0,
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "modified": "2026-09-12T11:49:47.065000+00:00"
+    },
+    {
+      "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/business.log",
+      "size": 0,
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "modified": "2026-09-12T11:49:53.033000+00:00"
+    },
+    {
+      "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/effective_config.json",
+      "size": 40751,
+      "etag": "996d119a0e07a1aa84018176256680ae",
+      "modified": "2026-09-12T11:49:58.564000+00:00"
+    },
+    {
+      "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/launcher.log",
+      "size": 0,
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "modified": "2026-09-12T11:49:52.067000+00:00"
+    },
+    {
+      "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/preflight.log",
+      "size": 0,
+      "etag": "d41d8cd98f00b204e9800998ecf8427e",
+      "modified": "2026-09-12T11:49:47.493000+00:00"
+    },
+    {
+      "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/production_launch_plan.json",
+      "size": 16745,
+      "etag": "06705f420342c4d4193fbcceaa99a033",
+      "modified": "2026-09-12T11:49:47.349000+00:00"
+    },
+    {
+      "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/production_status.json",
+      "size": 354,
+      "etag": "372ed5d70268e19351c8059736ee65fe",
+      "modified": "2026-09-12T11:49:52.419000+00:00"
+    },
+    {
+      "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/progress.json",
+      "size": 7850,
+      "etag": "a783963b483652f248d777bc3023e2ea",
+      "modified": "2026-09-12T11:49:57.688000+00:00"
+    },
+    {
+      "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/run_identity.json",
+      "size": 11012,
+      "etag": "85086315e464c1cac39e0201e2569256",
+      "modified": "2026-09-12T11:49:56.089000+00:00"
+    },
+    {
+      "key": "history-2c5cc452-20240102-20260630-e8c16q24p1-m80k20-pub16-r02/startup_preflight.json",
+      "size": 40532,
+      "etag": "dccada47591dde851125928010e6fcc3",
+      "modified": "2026-09-12T11:49:50.150000+00:00"
+    }
+  ],
+  "other_old_bank_roots_bytes": 7888824883,
+  "old_bank_total_bytes": 149848770824,
+  "old_bank_total_objects": 38401
+}

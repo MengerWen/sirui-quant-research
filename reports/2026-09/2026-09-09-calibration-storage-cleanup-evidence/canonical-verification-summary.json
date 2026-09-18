@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "root": "/home/wenjie/hdd-store/outputs/sirui/calibration-benchmarks/frozen-parameters-200-6cbeb48-r16",
+  "files": 4633,
+  "bytes": 110767926443,
+  "elapsed_seconds": 361.4434005394578,
+  "seal_sha256": "82c03410f00245711aaf5fd2e7a04c28b664b62859b56b40249bb130c1327649"
+}

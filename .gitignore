@@ -37,3 +37,5 @@ outputs/
 **/.codex-pytest*/
 **/.codex-test-temp*/
 /scripts/.codex_*.py
+/.codex-return-study-runtime/
+/.codex-test-tmp/

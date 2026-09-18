@@ -1,0 +1,548 @@
+[
+  {
+    "revision": "b00b10e5e82d8a243c9cde848fbb1de4a5dbefef",
+    "seconds": 7.882362593896687,
+    "peak_rss_bytes": 4288851968,
+    "start_rss_bytes": 586416128,
+    "incremental_peak_bytes": 3702435840,
+    "retained_graph_bytes": 3116270976,
+    "exact_observation": {
+      "graph": {
+        "schema_version": "formal-exactness-identity-v1",
+        "rows": 18064170,
+        "columns": [
+          "event_id",
+          "side",
+          "episode_end_ts",
+          "episode_end_seq",
+          "action_ts",
+          "action_seq",
+          "cancel_order_id",
+          "replacement_order_id",
+          "replacement_submit_ts",
+          "replacement_submit_seq",
+          "edge_score"
+        ],
+        "dtypes": {
+          "event_id": "int64",
+          "side": "object",
+          "episode_end_ts": "int64",
+          "episode_end_seq": "int64",
+          "action_ts": "int64",
+          "action_seq": "int64",
+          "cancel_order_id": "int64",
+          "replacement_order_id": "int64",
+          "replacement_submit_ts": "int64",
+          "replacement_submit_seq": "int64",
+          "edge_score": "float64"
+        },
+        "values_sha256": "f983feaffeffc7514e17df7f8a331d6aa4d9c0350219b3bffcfca139b669e358",
+        "null_mask_sha256": "1c8f8630c029cc96345039bc363e7933abc13944781a13c9922997488e673e98"
+      },
+      "matching": {
+        "schema_version": "formal-exactness-identity-v1",
+        "rows": 9983,
+        "columns": [
+          "event_id",
+          "side",
+          "episode_end_ts",
+          "episode_end_seq",
+          "action_ts",
+          "action_seq",
+          "cancel_order_id",
+          "replacement_order_id",
+          "replacement_submit_ts",
+          "replacement_submit_seq",
+          "edge_score"
+        ],
+        "dtypes": {
+          "event_id": "int64",
+          "side": "object",
+          "episode_end_ts": "int64",
+          "episode_end_seq": "int64",
+          "action_ts": "int64",
+          "action_seq": "int64",
+          "cancel_order_id": "int64",
+          "replacement_order_id": "int64",
+          "replacement_submit_ts": "int64",
+          "replacement_submit_seq": "int64",
+          "edge_score": "float64"
+        },
+        "values_sha256": "fea402c2a256a0ffe1d512bf443ff7c47dc3b5b6d08eb81d0130cab34b96f7ba",
+        "null_mask_sha256": "60d7077836501c333ff038ea25f7c956d2318164ae4c44accb5f7b85d22d365c"
+      },
+      "best_sha256": "41ddc6a948776b55ff838a6db60514a2bf1930d40abe62d4dc32a281a4a3c748",
+      "counts": {
+        "positive_response_candidates": 112960352,
+        "penalty_rejected_candidates": 36283811,
+        "matching_graph_edges": 18064170,
+        "matched_edges": 9983
+      }
+    },
+    "phase_seconds": {
+      "initialize": 0.07682206481695175,
+      "consume": 3.278305834159255,
+      "match": 4.519508300349116
+    },
+    "capture_sha256": [
+      "27ac64d17b5c20185fc8efbf00be0851b26d7eb22afd435f4dbec7dc07a1ae2d",
+      "937ae5ee06bfb923668f8d2e660bbf3ea51c4218fd952619c011a174ebaec805"
+    ],
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+  },
+  {
+    "revision": "working",
+    "seconds": 7.573405226692557,
+    "peak_rss_bytes": 3585728512,
+    "start_rss_bytes": 580788224,
+    "incremental_peak_bytes": 3004940288,
+    "retained_graph_bytes": 2340173760,
+    "exact_observation": {
+      "graph": {
+        "schema_version": "formal-exactness-identity-v1",
+        "rows": 18064170,
+        "columns": [
+          "event_id",
+          "side",
+          "episode_end_ts",
+          "episode_end_seq",
+          "action_ts",
+          "action_seq",
+          "cancel_order_id",
+          "replacement_order_id",
+          "replacement_submit_ts",
+          "replacement_submit_seq",
+          "edge_score"
+        ],
+        "dtypes": {
+          "event_id": "int64",
+          "side": "object",
+          "episode_end_ts": "int64",
+          "episode_end_seq": "int64",
+          "action_ts": "int64",
+          "action_seq": "int64",
+          "cancel_order_id": "int64",
+          "replacement_order_id": "int64",
+          "replacement_submit_ts": "int64",
+          "replacement_submit_seq": "int64",
+          "edge_score": "float64"
+        },
+        "values_sha256": "f983feaffeffc7514e17df7f8a331d6aa4d9c0350219b3bffcfca139b669e358",
+        "null_mask_sha256": "1c8f8630c029cc96345039bc363e7933abc13944781a13c9922997488e673e98"
+      },
+      "matching": {
+        "schema_version": "formal-exactness-identity-v1",
+        "rows": 9983,
+        "columns": [
+          "event_id",
+          "side",
+          "episode_end_ts",
+          "episode_end_seq",
+          "action_ts",
+          "action_seq",
+          "cancel_order_id",
+          "replacement_order_id",
+          "replacement_submit_ts",
+          "replacement_submit_seq",
+          "edge_score"
+        ],
+        "dtypes": {
+          "event_id": "int64",
+          "side": "object",
+          "episode_end_ts": "int64",
+          "episode_end_seq": "int64",
+          "action_ts": "int64",
+          "action_seq": "int64",
+          "cancel_order_id": "int64",
+          "replacement_order_id": "int64",
+          "replacement_submit_ts": "int64",
+          "replacement_submit_seq": "int64",
+          "edge_score": "float64"
+        },
+        "values_sha256": "fea402c2a256a0ffe1d512bf443ff7c47dc3b5b6d08eb81d0130cab34b96f7ba",
+        "null_mask_sha256": "60d7077836501c333ff038ea25f7c956d2318164ae4c44accb5f7b85d22d365c"
+      },
+      "best_sha256": "41ddc6a948776b55ff838a6db60514a2bf1930d40abe62d4dc32a281a4a3c748",
+      "counts": {
+        "positive_response_candidates": 112960352,
+        "penalty_rejected_candidates": 36283811,
+        "matching_graph_edges": 18064170,
+        "matched_edges": 9983
+      }
+    },
+    "phase_seconds": {
+      "initialize": 0.07990948855876923,
+      "consume": 3.710800500586629,
+      "match": 3.777036582119763
+    },
+    "capture_sha256": [
+      "27ac64d17b5c20185fc8efbf00be0851b26d7eb22afd435f4dbec7dc07a1ae2d",
+      "937ae5ee06bfb923668f8d2e660bbf3ea51c4218fd952619c011a174ebaec805"
+    ],
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+  },
+  {
+    "revision": "working",
+    "seconds": 6.6680046590045094,
+    "peak_rss_bytes": 3590426624,
+    "start_rss_bytes": 552067072,
+    "incremental_peak_bytes": 3038359552,
+    "retained_graph_bytes": 2340173760,
+    "exact_observation": {
+      "graph": {
+        "schema_version": "formal-exactness-identity-v1",
+        "rows": 18064170,
+        "columns": [
+          "event_id",
+          "side",
+          "episode_end_ts",
+          "episode_end_seq",
+          "action_ts",
+          "action_seq",
+          "cancel_order_id",
+          "replacement_order_id",
+          "replacement_submit_ts",
+          "replacement_submit_seq",
+          "edge_score"
+        ],
+        "dtypes": {
+          "event_id": "int64",
+          "side": "object",
+          "episode_end_ts": "int64",
+          "episode_end_seq": "int64",
+          "action_ts": "int64",
+          "action_seq": "int64",
+          "cancel_order_id": "int64",
+          "replacement_order_id": "int64",
+          "replacement_submit_ts": "int64",
+          "replacement_submit_seq": "int64",
+          "edge_score": "float64"
+        },
+        "values_sha256": "f983feaffeffc7514e17df7f8a331d6aa4d9c0350219b3bffcfca139b669e358",
+        "null_mask_sha256": "1c8f8630c029cc96345039bc363e7933abc13944781a13c9922997488e673e98"
+      },
+      "matching": {
+        "schema_version": "formal-exactness-identity-v1",
+        "rows": 9983,
+        "columns": [
+          "event_id",
+          "side",
+          "episode_end_ts",
+          "episode_end_seq",
+          "action_ts",
+          "action_seq",
+          "cancel_order_id",
+          "replacement_order_id",
+          "replacement_submit_ts",
+          "replacement_submit_seq",
+          "edge_score"
+        ],
+        "dtypes": {
+          "event_id": "int64",
+          "side": "object",
+          "episode_end_ts": "int64",
+          "episode_end_seq": "int64",
+          "action_ts": "int64",
+          "action_seq": "int64",
+          "cancel_order_id": "int64",
+          "replacement_order_id": "int64",
+          "replacement_submit_ts": "int64",
+          "replacement_submit_seq": "int64",
+          "edge_score": "float64"
+        },
+        "values_sha256": "fea402c2a256a0ffe1d512bf443ff7c47dc3b5b6d08eb81d0130cab34b96f7ba",
+        "null_mask_sha256": "60d7077836501c333ff038ea25f7c956d2318164ae4c44accb5f7b85d22d365c"
+      },
+      "best_sha256": "41ddc6a948776b55ff838a6db60514a2bf1930d40abe62d4dc32a281a4a3c748",
+      "counts": {
+        "positive_response_candidates": 112960352,
+        "penalty_rejected_candidates": 36283811,
+        "matching_graph_edges": 18064170,
+        "matched_edges": 9983
+      }
+    },
+    "phase_seconds": {
+      "initialize": 0.0678704809397459,
+      "consume": 3.379779936745763,
+      "match": 3.2147353468462825
+    },
+    "capture_sha256": [
+      "27ac64d17b5c20185fc8efbf00be0851b26d7eb22afd435f4dbec7dc07a1ae2d",
+      "937ae5ee06bfb923668f8d2e660bbf3ea51c4218fd952619c011a174ebaec805"
+    ],
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+  },
+  {
+    "revision": "b00b10e5e82d8a243c9cde848fbb1de4a5dbefef",
+    "seconds": 8.08533777948469,
+    "peak_rss_bytes": 4324618240,
+    "start_rss_bytes": 586514432,
+    "incremental_peak_bytes": 3738103808,
+    "retained_graph_bytes": 3116270976,
+    "exact_observation": {
+      "graph": {
+        "schema_version": "formal-exactness-identity-v1",
+        "rows": 18064170,
+        "columns": [
+          "event_id",
+          "side",
+          "episode_end_ts",
+          "episode_end_seq",
+          "action_ts",
+          "action_seq",
+          "cancel_order_id",
+          "replacement_order_id",
+          "replacement_submit_ts",
+          "replacement_submit_seq",
+          "edge_score"
+        ],
+        "dtypes": {
+          "event_id": "int64",
+          "side": "object",
+          "episode_end_ts": "int64",
+          "episode_end_seq": "int64",
+          "action_ts": "int64",
+          "action_seq": "int64",
+          "cancel_order_id": "int64",
+          "replacement_order_id": "int64",
+          "replacement_submit_ts": "int64",
+          "replacement_submit_seq": "int64",
+          "edge_score": "float64"
+        },
+        "values_sha256": "f983feaffeffc7514e17df7f8a331d6aa4d9c0350219b3bffcfca139b669e358",
+        "null_mask_sha256": "1c8f8630c029cc96345039bc363e7933abc13944781a13c9922997488e673e98"
+      },
+      "matching": {
+        "schema_version": "formal-exactness-identity-v1",
+        "rows": 9983,
+        "columns": [
+          "event_id",
+          "side",
+          "episode_end_ts",
+          "episode_end_seq",
+          "action_ts",
+          "action_seq",
+          "cancel_order_id",
+          "replacement_order_id",
+          "replacement_submit_ts",
+          "replacement_submit_seq",
+          "edge_score"
+        ],
+        "dtypes": {
+          "event_id": "int64",
+          "side": "object",
+          "episode_end_ts": "int64",
+          "episode_end_seq": "int64",
+          "action_ts": "int64",
+          "action_seq": "int64",
+          "cancel_order_id": "int64",
+          "replacement_order_id": "int64",
+          "replacement_submit_ts": "int64",
+          "replacement_submit_seq": "int64",
+          "edge_score": "float64"
+        },
+        "values_sha256": "fea402c2a256a0ffe1d512bf443ff7c47dc3b5b6d08eb81d0130cab34b96f7ba",
+        "null_mask_sha256": "60d7077836501c333ff038ea25f7c956d2318164ae4c44accb5f7b85d22d365c"
+      },
+      "best_sha256": "41ddc6a948776b55ff838a6db60514a2bf1930d40abe62d4dc32a281a4a3c748",
+      "counts": {
+        "positive_response_candidates": 112960352,
+        "penalty_rejected_candidates": 36283811,
+        "matching_graph_edges": 18064170,
+        "matched_edges": 9983
+      }
+    },
+    "phase_seconds": {
+      "initialize": 0.07282662950456142,
+      "consume": 3.483361260034144,
+      "match": 4.5214675180613995
+    },
+    "capture_sha256": [
+      "27ac64d17b5c20185fc8efbf00be0851b26d7eb22afd435f4dbec7dc07a1ae2d",
+      "937ae5ee06bfb923668f8d2e660bbf3ea51c4218fd952619c011a174ebaec805"
+    ],
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+  },
+  {
+    "revision": "b00b10e5e82d8a243c9cde848fbb1de4a5dbefef",
+    "seconds": 8.00811690557748,
+    "peak_rss_bytes": 4314726400,
+    "start_rss_bytes": 587083776,
+    "incremental_peak_bytes": 3727642624,
+    "retained_graph_bytes": 3116270976,
+    "exact_observation": {
+      "graph": {
+        "schema_version": "formal-exactness-identity-v1",
+        "rows": 18064170,
+        "columns": [
+          "event_id",
+          "side",
+          "episode_end_ts",
+          "episode_end_seq",
+          "action_ts",
+          "action_seq",
+          "cancel_order_id",
+          "replacement_order_id",
+          "replacement_submit_ts",
+          "replacement_submit_seq",
+          "edge_score"
+        ],
+        "dtypes": {
+          "event_id": "int64",
+          "side": "object",
+          "episode_end_ts": "int64",
+          "episode_end_seq": "int64",
+          "action_ts": "int64",
+          "action_seq": "int64",
+          "cancel_order_id": "int64",
+          "replacement_order_id": "int64",
+          "replacement_submit_ts": "int64",
+          "replacement_submit_seq": "int64",
+          "edge_score": "float64"
+        },
+        "values_sha256": "f983feaffeffc7514e17df7f8a331d6aa4d9c0350219b3bffcfca139b669e358",
+        "null_mask_sha256": "1c8f8630c029cc96345039bc363e7933abc13944781a13c9922997488e673e98"
+      },
+      "matching": {
+        "schema_version": "formal-exactness-identity-v1",
+        "rows": 9983,
+        "columns": [
+          "event_id",
+          "side",
+          "episode_end_ts",
+          "episode_end_seq",
+          "action_ts",
+          "action_seq",
+          "cancel_order_id",
+          "replacement_order_id",
+          "replacement_submit_ts",
+          "replacement_submit_seq",
+          "edge_score"
+        ],
+        "dtypes": {
+          "event_id": "int64",
+          "side": "object",
+          "episode_end_ts": "int64",
+          "episode_end_seq": "int64",
+          "action_ts": "int64",
+          "action_seq": "int64",
+          "cancel_order_id": "int64",
+          "replacement_order_id": "int64",
+          "replacement_submit_ts": "int64",
+          "replacement_submit_seq": "int64",
+          "edge_score": "float64"
+        },
+        "values_sha256": "fea402c2a256a0ffe1d512bf443ff7c47dc3b5b6d08eb81d0130cab34b96f7ba",
+        "null_mask_sha256": "60d7077836501c333ff038ea25f7c956d2318164ae4c44accb5f7b85d22d365c"
+      },
+      "best_sha256": "41ddc6a948776b55ff838a6db60514a2bf1930d40abe62d4dc32a281a4a3c748",
+      "counts": {
+        "positive_response_candidates": 112960352,
+        "penalty_rejected_candidates": 36283811,
+        "matching_graph_edges": 18064170,
+        "matched_edges": 9983
+      }
+    },
+    "phase_seconds": {
+      "initialize": 0.07871290948241949,
+      "consume": 3.386763274669647,
+      "match": 4.535741607658565
+    },
+    "capture_sha256": [
+      "27ac64d17b5c20185fc8efbf00be0851b26d7eb22afd435f4dbec7dc07a1ae2d",
+      "937ae5ee06bfb923668f8d2e660bbf3ea51c4218fd952619c011a174ebaec805"
+    ],
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+  },
+  {
+    "revision": "working",
+    "seconds": 6.664796842262149,
+    "peak_rss_bytes": 3601006592,
+    "start_rss_bytes": 551915520,
+    "incremental_peak_bytes": 3049091072,
+    "retained_graph_bytes": 2340173760,
+    "exact_observation": {
+      "graph": {
+        "schema_version": "formal-exactness-identity-v1",
+        "rows": 18064170,
+        "columns": [
+          "event_id",
+          "side",
+          "episode_end_ts",
+          "episode_end_seq",
+          "action_ts",
+          "action_seq",
+          "cancel_order_id",
+          "replacement_order_id",
+          "replacement_submit_ts",
+          "replacement_submit_seq",
+          "edge_score"
+        ],
+        "dtypes": {
+          "event_id": "int64",
+          "side": "object",
+          "episode_end_ts": "int64",
+          "episode_end_seq": "int64",
+          "action_ts": "int64",
+          "action_seq": "int64",
+          "cancel_order_id": "int64",
+          "replacement_order_id": "int64",
+          "replacement_submit_ts": "int64",
+          "replacement_submit_seq": "int64",
+          "edge_score": "float64"
+        },
+        "values_sha256": "f983feaffeffc7514e17df7f8a331d6aa4d9c0350219b3bffcfca139b669e358",
+        "null_mask_sha256": "1c8f8630c029cc96345039bc363e7933abc13944781a13c9922997488e673e98"
+      },
+      "matching": {
+        "schema_version": "formal-exactness-identity-v1",
+        "rows": 9983,
+        "columns": [
+          "event_id",
+          "side",
+          "episode_end_ts",
+          "episode_end_seq",
+          "action_ts",
+          "action_seq",
+          "cancel_order_id",
+          "replacement_order_id",
+          "replacement_submit_ts",
+          "replacement_submit_seq",
+          "edge_score"
+        ],
+        "dtypes": {
+          "event_id": "int64",
+          "side": "object",
+          "episode_end_ts": "int64",
+          "episode_end_seq": "int64",
+          "action_ts": "int64",
+          "action_seq": "int64",
+          "cancel_order_id": "int64",
+          "replacement_order_id": "int64",
+          "replacement_submit_ts": "int64",
+          "replacement_submit_seq": "int64",
+          "edge_score": "float64"
+        },
+        "values_sha256": "fea402c2a256a0ffe1d512bf443ff7c47dc3b5b6d08eb81d0130cab34b96f7ba",
+        "null_mask_sha256": "60d7077836501c333ff038ea25f7c956d2318164ae4c44accb5f7b85d22d365c"
+      },
+      "best_sha256": "41ddc6a948776b55ff838a6db60514a2bf1930d40abe62d4dc32a281a4a3c748",
+      "counts": {
+        "positive_response_candidates": 112960352,
+        "penalty_rejected_candidates": 36283811,
+        "matching_graph_edges": 18064170,
+        "matched_edges": 9983
+      }
+    },
+    "phase_seconds": {
+      "initialize": 0.06778610777109861,
+      "consume": 3.4313909905031323,
+      "match": 3.159982389770448
+    },
+    "capture_sha256": [
+      "27ac64d17b5c20185fc8efbf00be0851b26d7eb22afd435f4dbec7dc07a1ae2d",
+      "937ae5ee06bfb923668f8d2e660bbf3ea51c4218fd952619c011a174ebaec805"
+    ],
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]"
+  }
+]

@@ -1,0 +1,2 @@
+{"sample": "2026-09-15T16:34:54.304547+08:00", "get_bucket_versioning": {}, "http_status": 200}
+{"local_format": "xl", "set_count": 1, "drives_per_set": [8], "local_scanner_cache_scope": "one erasure set; not merged bucket usage across server pools", "local_cache_bytes": 75017685139, "local_cache_info_last_update": "2026-09-15T12:32:16.517880+08:00"}

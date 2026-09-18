@@ -1,0 +1,744 @@
+{
+  "coverage_complete": true,
+  "atomic_snapshot": false,
+  "bucket": "wenjie",
+  "scan_start": "2026-09-15T16:29:21.529191+08:00",
+  "scan_end": "2026-09-15T17:04:32.490064+08:00",
+  "early_range_start": "2026-09-15T16:57:57.583853+08:00",
+  "remainder_range_start": "2026-09-15T16:55:24.574065+08:00",
+  "logical_bytes": 47876868459,
+  "objects_including_zero_byte_directory_markers": 163513,
+  "top_directories": [
+    {
+      "prefix": "outputs/",
+      "bytes": 41812029284,
+      "objects": 111338
+    },
+    {
+      "prefix": ".venvs/",
+      "bytes": 5701890097,
+      "objects": 44370
+    },
+    {
+      "prefix": "python-envs/",
+      "bytes": 163568796,
+      "objects": 4186
+    },
+    {
+      "prefix": "bin/",
+      "bytes": 66144008,
+      "objects": 3
+    },
+    {
+      "prefix": "sirui-quant-research/",
+      "bytes": 50343211,
+      "objects": 1813
+    },
+    {
+      "prefix": "sirui-quant-research-a4f9d35/",
+      "bytes": 32379764,
+      "objects": 798
+    },
+    {
+      "prefix": "sirui-quant-research-zero-pair/",
+      "bytes": 29054485,
+      "objects": 726
+    },
+    {
+      "prefix": "sirui-quant-research.git-s3fs-backup-20260716-152902/",
+      "bytes": 20099085,
+      "objects": 46
+    },
+    {
+      "prefix": "scratch/",
+      "bytes": 1359729,
+      "objects": 229
+    },
+    {
+      "prefix": ".cache/",
+      "bytes": 0,
+      "objects": 2
+    },
+    {
+      "prefix": "data/",
+      "bytes": 0,
+      "objects": 1
+    },
+    {
+      "prefix": "tmp/",
+      "bytes": 0,
+      "objects": 1
+    }
+  ],
+  "outputs_directories": [
+    {
+      "prefix": "outputs/sirui/old-factor-bank/",
+      "bytes": 9362563756,
+      "objects": 25207
+    },
+    {
+      "prefix": "outputs/sirui/open3m-fixed-history/",
+      "bytes": 8375177233,
+      "objects": 12047
+    },
+    {
+      "prefix": "outputs/sirui/open5m_count_proxy_bank/",
+      "bytes": 5188821146,
+      "objects": 6412
+    },
+    {
+      "prefix": "outputs/sirui/open3m-directional/",
+      "bytes": 4219309930,
+      "objects": 518
+    },
+    {
+      "prefix": "outputs/sirui/imported/",
+      "bytes": 2893518089,
+      "objects": 11720
+    },
+    {
+      "prefix": "outputs/sirui/ml-norf-performance-v2/",
+      "bytes": 2663240807,
+      "objects": 2255
+    },
+    {
+      "prefix": "outputs/sirui/open3m-continuous-feasibility/",
+      "bytes": 2133496500,
+      "objects": 2316
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-development/",
+      "bytes": 1866774902,
+      "objects": 2973
+    },
+    {
+      "prefix": "outputs/sirui/open3m-all-order-count-comparison/",
+      "bytes": 1572007770,
+      "objects": 50
+    },
+    {
+      "prefix": "outputs/sirui/calibration-benchmarks/",
+      "bytes": 1394761183,
+      "objects": 12087
+    },
+    {
+      "prefix": "outputs/sirui/algobench/",
+      "bytes": 673178880,
+      "objects": 5698
+    },
+    {
+      "prefix": "outputs/sirui/open3m-interval-extension/",
+      "bytes": 287643348,
+      "objects": 2548
+    },
+    {
+      "prefix": "outputs/sirui/l2-three-second-gate-audit/",
+      "bytes": 260111926,
+      "objects": 1835
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-lag/",
+      "bytes": 234566887,
+      "objects": 2479
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-all14-posthoc/",
+      "bytes": 234154402,
+      "objects": 52
+    },
+    {
+      "prefix": "outputs/sirui/open3m-interday-count-comparison/",
+      "bytes": 219887827,
+      "objects": 1269
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-full-history-20260903T191135Z-080e910/",
+      "bytes": 71083597,
+      "objects": 9638
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-full-history-20260903T155102Z-e1690b1/",
+      "bytes": 36295047,
+      "objects": 5098
+    },
+    {
+      "prefix": "outputs/sirui/algobench-benchmark/",
+      "bytes": 26271979,
+      "objects": 228
+    },
+    {
+      "prefix": "outputs/sirui/ml-resource-calibration-v2/",
+      "bytes": 18825922,
+      "objects": 1169
+    },
+    {
+      "prefix": "outputs/sirui/open5m_factor_contribution/",
+      "bytes": 15137297,
+      "objects": 23
+    },
+    {
+      "prefix": "outputs/sirui/storage-cleanup/",
+      "bytes": 13301511,
+      "objects": 16
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-full-history-20260903T144532Z-f9a76b0/",
+      "bytes": 12750204,
+      "objects": 1880
+    },
+    {
+      "prefix": "outputs/sirui/open3m-factor-structure/",
+      "bytes": 5893857,
+      "objects": 47
+    },
+    {
+      "prefix": "outputs/sirui/algobench-zero-pair-final/",
+      "bytes": 5282870,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/formal_kernel_calibration_open5m_2024_2026q2_v2_4c95ae1e05db/",
+      "bytes": 3861084,
+      "objects": 633
+    },
+    {
+      "prefix": "outputs/sirui/environment/",
+      "bytes": 3746715,
+      "objects": 33
+    },
+    {
+      "prefix": "outputs/sirui/open5m-calibration/",
+      "bytes": 2823374,
+      "objects": 66
+    },
+    {
+      "prefix": "outputs/sirui/ml-family-canaries/",
+      "bytes": 2575673,
+      "objects": 275
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-contract/",
+      "bytes": 1937936,
+      "objects": 107
+    },
+    {
+      "prefix": "outputs/sirui/open5m-ml/",
+      "bytes": 1327339,
+      "objects": 6
+    },
+    {
+      "prefix": "outputs/sirui/open5m-frozen/",
+      "bytes": 1033673,
+      "objects": 4
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-full-history-20260903T143931Z-194e93d/",
+      "bytes": 885393,
+      "objects": 139
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-controller-autofix/",
+      "bytes": 663177,
+      "objects": 257
+    },
+    {
+      "prefix": "outputs/sirui/open5m_l3_audit/",
+      "bytes": 604990,
+      "objects": 21
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-formal-input-fix/",
+      "bytes": 547448,
+      "objects": 288
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-controller-v2/",
+      "bytes": 467336,
+      "objects": 137
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-dag-closure/",
+      "bytes": 405145,
+      "objects": 163
+    },
+    {
+      "prefix": "outputs/sirui/ml-rf-screening-contract/",
+      "bytes": 341450,
+      "objects": 40
+    },
+    {
+      "prefix": "outputs/sirui/calibration-date-selection/",
+      "bytes": 305425,
+      "objects": 19
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-formal-input-v2/",
+      "bytes": 269942,
+      "objects": 155
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-cold-20260903-055500-aea0e6c-b/",
+      "bytes": 158923,
+      "objects": 20
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-cold-20260903-053956-aea0e6c-a/",
+      "bytes": 157905,
+      "objects": 19
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260903-005617-b96b239/",
+      "bytes": 150309,
+      "objects": 19
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260903-030608-1c80c47/",
+      "bytes": 150303,
+      "objects": 18
+    },
+    {
+      "prefix": "outputs/sirui/intraday_ml_scheduler_core_canary/",
+      "bytes": 142352,
+      "objects": 179
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260903-111446-658dec2-warm/",
+      "bytes": 140282,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260903-111200-658dec2/",
+      "bytes": 140212,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260903-112928-939e385/",
+      "bytes": 139967,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-c/",
+      "bytes": 139718,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-dev-overlap-20260903-37af27b/",
+      "bytes": 139703,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-cold-a-20260903-c0b9299/",
+      "bytes": 130139,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-cold-a-20260903-cd6ec8a/",
+      "bytes": 130134,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-cold-a-20260903-8e18ccd/",
+      "bytes": 130128,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260903-c5337ba/",
+      "bytes": 129875,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260903-2b05f40/",
+      "bytes": 129871,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260903-1639aee/",
+      "bytes": 129865,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260903-5675232/",
+      "bytes": 129862,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f161e04/",
+      "bytes": 129860,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260903-1eb6827/",
+      "bytes": 129860,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-research-profile-20260903-1028c0c/",
+      "bytes": 129740,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-research-profile-20260903-e0c7717/",
+      "bytes": 129735,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-research-profile-20260903-2b05f40/",
+      "bytes": 129722,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-dev-profile-20260903-d0c152a/",
+      "bytes": 129642,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-dev-profile-20260903-f8db0b0/",
+      "bytes": 129636,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-dev-profile-20260903-eb707b1/",
+      "bytes": 129625,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-dev-profile-20260903-09268a7/",
+      "bytes": 129617,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-dev-profile-20260903-c75702c/",
+      "bytes": 129608,
+      "objects": 15
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260903-004749-272879b/",
+      "bytes": 129477,
+      "objects": 18
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-equivalence-20260903T143726Z-194e93d/",
+      "bytes": 118837,
+      "objects": 20
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-q-20260903-c077b69/",
+      "bytes": 108319,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-s-20260903-e084277/",
+      "bytes": 108316,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-r-20260903-ba87164/",
+      "bytes": 108312,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-actual-a-20260903-1b17bc7/",
+      "bytes": 108131,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-g-20260903-3d6b7e9/",
+      "bytes": 108118,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-a-20260903-171a471/",
+      "bytes": 108103,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-i-20260903-c7b4dc3/",
+      "bytes": 108102,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-k-20260903-ad33c4b/",
+      "bytes": 108095,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-e-20260903-7e9310d/",
+      "bytes": 108079,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-d-20260903-332dbbb/",
+      "bytes": 108078,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-m-20260903-2c0d02d/",
+      "bytes": 108066,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-n-20260903-ff0b72c/",
+      "bytes": 108065,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-o-20260903-f0510fa/",
+      "bytes": 108064,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-l-20260903-bb449fb/",
+      "bytes": 108036,
+      "objects": 17
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-formal-input-v13/",
+      "bytes": 94671,
+      "objects": 37
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-formal-input-v12/",
+      "bytes": 76875,
+      "objects": 41
+    },
+    {
+      "prefix": "outputs/sirui/formal-results/",
+      "bytes": 56857,
+      "objects": 55
+    },
+    {
+      "prefix": "outputs/sirui/open5m-cancel-lag-reference/",
+      "bytes": 53342,
+      "objects": 3
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-formal-input-v11/",
+      "bytes": 39538,
+      "objects": 21
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-formal-input-v10/",
+      "bytes": 36710,
+      "objects": 20
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-formal-input-v8/",
+      "bytes": 36689,
+      "objects": 20
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-formal-input-v9/",
+      "bytes": 36689,
+      "objects": 20
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-formal-input-v6/",
+      "bytes": 36652,
+      "objects": 20
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-formal-input-v7/",
+      "bytes": 36648,
+      "objects": 20
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-formal-input-v3/",
+      "bytes": 35186,
+      "objects": 19
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-formal-input-v4/",
+      "bytes": 35186,
+      "objects": 19
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-formal-input-v5/",
+      "bytes": 35186,
+      "objects": 19
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-lifecycle/",
+      "bytes": 30174,
+      "objects": 85
+    },
+    {
+      "prefix": "outputs/sirui/ml-no-rf-final-development-only/",
+      "bytes": 22853,
+      "objects": 38
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-full-history-20260903T190801Z-fbccbd5/",
+      "bytes": 20091,
+      "objects": 11
+    },
+    {
+      "prefix": "outputs/sirui/profile-prescreen-300274-79f6131-2/",
+      "bytes": 7182,
+      "objects": 3
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260902-234401-ceebd91/",
+      "bytes": 6117,
+      "objects": 6
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-cold-a-20260903-5312df8/",
+      "bytes": 5874,
+      "objects": 6
+    },
+    {
+      "prefix": "outputs/sirui/diagnostics/",
+      "bytes": 5780,
+      "objects": 5
+    },
+    {
+      "prefix": "outputs/sirui/profile-prescreen-300274-79f6131-warm/",
+      "bytes": 5404,
+      "objects": 3
+    },
+    {
+      "prefix": "outputs/sirui/profile-prescreen-300274-ad33c4b/",
+      "bytes": 4883,
+      "objects": 3
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9-b/",
+      "bytes": 4727,
+      "objects": 3
+    },
+    {
+      "prefix": "outputs/sirui/profile-prescreen-300274-ad33c4b-warm/",
+      "bytes": 4698,
+      "objects": 3
+    },
+    {
+      "prefix": "outputs/sirui/storage-cleanup-audit-20260902T030729Z/",
+      "bytes": 3793,
+      "objects": 3
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260902-232032-a15961e/",
+      "bytes": 3637,
+      "objects": 6
+    },
+    {
+      "prefix": "outputs/sirui/open5m-readiness/",
+      "bytes": 3401,
+      "objects": 3
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260902-222841-1626186/",
+      "bytes": 2429,
+      "objects": 6
+    },
+    {
+      "prefix": "outputs/sirui/open5m-ml-smoke-runtime/",
+      "bytes": 2324,
+      "objects": 18
+    },
+    {
+      "prefix": "outputs/sirui/profile-prescreen-300274-79f6131/",
+      "bytes": 1270,
+      "objects": 3
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-p-20260903-c077b69/",
+      "bytes": 866,
+      "objects": 3
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260903-004632-272879b/",
+      "bytes": 641,
+      "objects": 5
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-query-pyarrow-20260903-3d6b7e9/",
+      "bytes": 473,
+      "objects": 3
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-geometry-diag-20260903-8cbc2a9/",
+      "bytes": 307,
+      "objects": 3
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-b-20260903-8a24563/",
+      "bytes": 291,
+      "objects": 3
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-profile-20260903-010631-3852e81/",
+      "bytes": 79,
+      "objects": 2
+    },
+    {
+      "prefix": "outputs/",
+      "bytes": 0,
+      "objects": 1
+    },
+    {
+      "prefix": "outputs/sirui/",
+      "bytes": 0,
+      "objects": 1
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-c-20260903-332dbbb/",
+      "bytes": 0,
+      "objects": 1
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-f-20260903-3d6b7e9/",
+      "bytes": 0,
+      "objects": 1
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-30s-h-20260903-62e86e3/",
+      "bytes": 0,
+      "objects": 1
+    },
+    {
+      "prefix": "outputs/sirui/new-factor-prescreen-c14-capture-20260903-c75702c/",
+      "bytes": 0,
+      "objects": 1
+    }
+  ],
+  "account_read_time": "2026-09-15T17:04:52.992048+08:00",
+  "account_bytes": 96102502957,
+  "account_objects": 169850,
+  "hard_quota_bytes": 644245094400,
+  "root_namespace": {
+    "prefixes": [
+      ".cache/",
+      ".venvs/",
+      "bin/",
+      "data/",
+      "outputs/",
+      "python-envs/",
+      "scratch/",
+      "sirui-quant-research-a4f9d35/",
+      "sirui-quant-research-zero-pair/",
+      "sirui-quant-research.git-s3fs-backup-20260716-152902/",
+      "sirui-quant-research/",
+      "tmp/"
+    ],
+    "root_objects": [],
+    "truncated": false
+  },
+  "checks": {
+    "range_boundary_matches": true,
+    "page_sums_match": true,
+    "directory_sums_match": true,
+    "top_namespaces_unchanged": true,
+    "completed_prefix_duplicate_keys": 0
+  },
+  "source_sha256": {
+    "current-object-list-summary.jsonl": "f752af23e72ce45f9b2280ab73b7dba390a7c0ee6b13d5156447a2db838cf5f7",
+    "outputs-early-range.jsonl": "4fbe323191642a1ca17419d174fe3696cbeaa61c222e0eb2745b295b6dc82249",
+    "outputs-resume.jsonl": "a0a2a9a9e165204d82454c9fe80f1b8063b41b075a9cba38c340c958b8bd04c8",
+    "final-storage-validation.jsonl": "6ea3c88f78acfd94b84b7f75b8d68c4b12de07f79ce12a14b5d5c9b2dad7e631"
+  },
+  "account_minus_listed_bytes": 48225634498,
+  "account_minus_listed_objects": 6337,
+  "difference_prefix": "outputs/",
+  "difference_cause_verified": false
+}

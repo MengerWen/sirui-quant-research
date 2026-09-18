@@ -1,0 +1,9 @@
+{
+  "deleted_files": 7672,
+  "deleted_bytes": 7272347073,
+  "errors": [],
+  "by_reason": {
+    "retired_calibration_benchmark_numeric_output": 4809112048,
+    "orphaned_calibration_benchmark_fragment": 2463235025
+  }
+}
