@@ -29,6 +29,17 @@ REQUIRED_RANKER_PARAMETERS = ("bagging_by_query",)
 _PARAMETER_BLOCK = re.compile(r"^parameters:$", re.MULTILINE)
 _PARAMETER_LINE = re.compile(r"^\[(?P<key>[A-Za-z0-9_]+):\s*(?P<value>.*)\]$")
 RUNTIME_ONLY_PARAMETERS = frozenset({"num_threads"})
+# LightGBM reports the canonical objective name, not the alias it was given.
+_OBJECTIVE_ALIASES = {
+    "regression": "regression", "regression_l2": "regression", "l2": "regression",
+    "mean_squared_error": "regression", "mse": "regression",
+    "huber": "huber", "lambdarank": "lambdarank",
+}
+
+
+def canonical_objective(name: object) -> str:
+    text = str(name).strip()
+    return _OBJECTIVE_ALIASES.get(text, text)
 
 
 def lightgbm_version() -> str:
@@ -390,8 +401,15 @@ def assert_effective_identity(
         observed = effective.get(key)
         if observed is None or not _matches(observed, expected):
             mismatches.append(f"{key}: expected {expected!r}, observed {observed!r}")
+    if canonical_objective(effective.get("objective")) != canonical_objective(
+        spec.parameters["objective"]
+    ):
+        mismatches.append(
+            f"objective: expected {spec.parameters['objective']!r}, "
+            f"observed {effective.get('objective')!r}"
+        )
     for key in (
-        "objective", "learning_rate", "num_leaves", "max_depth",
+        "learning_rate", "num_leaves", "max_depth",
         "min_data_in_leaf", "max_bin", "feature_fraction", "bagging_fraction",
         "bagging_freq", "lambda_l1", "lambda_l2",
     ):

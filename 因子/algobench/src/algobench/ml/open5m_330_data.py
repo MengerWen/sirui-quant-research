@@ -27,7 +27,6 @@ from .open5m_330_contract import Open5m330Contract
 
 
 OLD_BANK_SOURCE_ID = "old_factor_bank"
-OLD_BANK_RAW_COLUMN_COUNT = 288
 FACTOR_TOKEN_PATTERN = re.compile(r"^(f\d+)_")
 DIRECTION_PATTERN = re.compile(r"__side_(buy|sell)__")
 DIAGNOSTIC_PATTERN = re.compile(r"__status_(diagnostic)__")
@@ -85,6 +84,22 @@ class FeaturePlan:
             ],
             "dropped": [dict(row) for row in self.dropped],
         }
+
+
+def old_bank_raw_column_count(contract: Open5m330Contract) -> int:
+    """Columns the sealed panel must expose: the kept 258 plus the 30 excluded."""
+
+    exclusions = contract.features.exclusions
+    kept = next(
+        source.expected_column_count for source in contract.features.sources
+        if source.source_id == OLD_BANK_SOURCE_ID
+    )
+    return (
+        kept
+        + exclusions.both_directions_column_count
+        + exclusions.single_direction_column_count
+        + len(exclusions.diagnostic)
+    )
 
 
 def _parse_old_bank_column(column: str) -> tuple[str | None, str | None]:
@@ -198,10 +213,11 @@ def build_feature_plan(
         if len(set(observed)) != len(observed):
             raise ContractError(f"{source.source_id}: duplicate source columns")
         if source.source_id == OLD_BANK_SOURCE_ID:
-            if len(observed) != OLD_BANK_RAW_COLUMN_COUNT:
+            expected_raw = old_bank_raw_column_count(contract)
+            if len(observed) != expected_raw:
                 raise ContractError(
-                    f"old factor panel must expose {OLD_BANK_RAW_COLUMN_COUNT} columns, "
-                    f"observed {len(observed)}"
+                    f"old factor panel must expose {expected_raw} columns "
+                    f"(kept plus excluded), observed {len(observed)}"
                 )
             kept, removed = plan_old_bank_columns(contract, observed)
             dropped.extend(removed)

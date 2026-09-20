@@ -16,7 +16,7 @@ from algobench.ml.open5m_330_contract import (
     load_open5m_330_contract,
 )
 from algobench.ml.open5m_330_data import (
-    OLD_BANK_RAW_COLUMN_COUNT,
+    old_bank_raw_column_count,
     build_feature_plan,
     build_input_manifest,
     dataset_cache_key,
@@ -63,7 +63,7 @@ def _old_bank_columns() -> list[str]:
             columns.append(f"{token}_name__side_{side}__den_all_orders__win_0930_0935")
     for token in ("f22", "f23", "f24", "f25"):
         columns.append(f"{token}_name__status_diagnostic__den_all_orders__win_0930_0935")
-    assert len(columns) == OLD_BANK_RAW_COLUMN_COUNT
+    assert len(columns) == 288
     return columns
 
 
@@ -106,6 +106,8 @@ def feature_plan(contract, source_columns):
 # --------------------------------------------------------------------------
 
 def test_exclusion_table_reduces_288_columns_to_258(contract, source_columns) -> None:
+    assert old_bank_raw_column_count(contract) == 288
+    assert len(source_columns["old_factor_bank"]) == 288
     kept, dropped = plan_old_bank_columns(contract, source_columns["old_factor_bank"])
     assert len(kept) == 258
     assert len(dropped) == 30

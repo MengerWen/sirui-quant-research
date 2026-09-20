@@ -23,6 +23,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import time
 from typing import Any, Iterable, Mapping, Sequence
 
 from .contracts import ContractError, canonical_json_bytes, logical_hash
@@ -633,4 +634,312 @@ def mechanical_projection(
             "cache warmth and S3FS publish time vary across the run",
             "concurrency interference is not linear in task count",
         ],
+    }
+
+
+# --------------------------------------------------------------------------
+# One fit, end to end
+#
+# Assembling a training block is where the method row, the history policy and
+# the eligibility filter meet.  Keeping it in one place means the Development
+# fold and the monthly Test refit cannot drift apart: the Test runner calls the
+# same assembler with a later cutoff and the selected iteration.
+# --------------------------------------------------------------------------
+
+import numpy as np
+import pandas as pd
+
+from .open5m_330_data import (
+    average_rank_percentile_label,
+    history_policy_from_method,
+    history_sample_weights,
+    read_hot_day,
+    selection_set,
+    standardize_day_features,
+    standardize_day_label,
+    training_dates_for_policy,
+)
+from .open5m_330_evaluation import (
+    daily_rankic,
+    evaluate_rounds,
+    proportional_ndcg,
+)
+from .open5m_330_ranking import (
+    assert_effective_identity,
+    build_dataset,
+    build_training_spec,
+    contiguous_query_groups,
+    effective_parameters,
+    relevance_levels,
+)
+
+
+@dataclass(frozen=True)
+class DayBlock:
+    """One standardized trading day, ready to join a training matrix."""
+
+    trade_date: Any
+    features: Any
+    raw_return: Any
+    label_valid: Any
+    no_long: Any
+    no_short: Any
+    stock_codes: Any
+
+    @property
+    def size(self) -> int:
+        return int(self.features.shape[0])
+
+
+def load_day_block(
+    contract: Open5m330Contract,
+    *,
+    hot_root: str | Path,
+    labels_root: str | Path,
+    trade_date: Any,
+    feature_columns: Sequence[str],
+) -> DayBlock:
+    """Join one materialized panel day to its labels and standardize it.
+
+    The feature transform runs on the whole 09:35 candidate set and never sees
+    label validity, so a day with few valid labels is scaled exactly like a day
+    with many.
+    """
+
+    panel = read_hot_day(hot_root, trade_date)
+    label_path = Path(labels_root) / f"date={trade_date.isoformat()}.parquet"
+    if not label_path.is_file():
+        raise ContractError(f"{trade_date}: labels have not been built")
+    labels = pd.read_parquet(label_path)
+    merged = panel.merge(
+        labels, on="stock_code", how="inner", validate="one_to_one",
+    )
+    if merged.empty:
+        raise ContractError(f"{trade_date}: panel and labels do not intersect")
+    eligible = selection_set(merged)
+    merged = merged.loc[eligible].reset_index(drop=True)
+    if merged.empty:
+        raise ContractError(f"{trade_date}: the 09:35 candidate set is empty")
+    matrix, _ = standardize_day_features(contract, merged, list(feature_columns))
+    return DayBlock(
+        trade_date=trade_date,
+        features=matrix,
+        raw_return=merged["raw_return"].to_numpy(dtype=np.float64),
+        label_valid=merged["label_valid"].to_numpy(dtype=bool),
+        no_long=merged["no_long"].to_numpy(dtype=bool),
+        no_short=merged["no_short"].to_numpy(dtype=bool),
+        stock_codes=merged["stock_code"].to_numpy(),
+    )
+
+
+def _training_rows(
+    contract: Open5m330Contract, method: Mapping[str, Any], block: DayBlock,
+) -> Any:
+    """Rows this method admits on one day, before the history weighting."""
+
+    admitted = block.label_valid.copy()
+    if method["family"] == "ranking":
+        if method["side"] == "long":
+            admitted &= ~block.no_long
+        else:
+            admitted &= ~block.no_short
+    return admitted
+
+
+def assemble_training_block(
+    contract: Open5m330Contract,
+    method: Mapping[str, Any],
+    blocks: Sequence[DayBlock],
+) -> dict[str, Any]:
+    """Features, target, weights and query groups for one candidate."""
+
+    if not blocks:
+        raise ContractError("a training block needs at least one day")
+    policy = history_policy_from_method(method)
+    calendar = [block.trade_date for block in blocks]
+    admitted_dates = set(training_dates_for_policy(calendar, policy))
+
+    features: list[Any] = []
+    targets: list[Any] = []
+    row_dates: list[Any] = []
+    group_sizes: list[int] = []
+    for block in blocks:
+        if block.trade_date not in admitted_dates:
+            continue
+        rows = _training_rows(contract, method, block)
+        count = int(rows.sum())
+        if count == 0:
+            continue
+        features.append(block.features[rows])
+        if method["family"] == "ranking":
+            targets.append(relevance_levels(
+                block.raw_return[rows], side=method["side"],
+                levels=contract.methods.ranking.relevance_levels,
+            ).astype(np.float64))
+            group_sizes.append(count)
+        elif method["target_id"] == "R5":
+            values = average_rank_percentile_label(
+                block.raw_return[rows], np.ones(count, dtype=bool),
+                trade_date=block.trade_date,
+            )
+            targets.append(values)
+        else:
+            values = standardize_day_label(
+                contract, block.raw_return[rows], np.ones(count, dtype=bool),
+                trade_date=block.trade_date,
+            )
+            targets.append(values)
+        row_dates.extend([block.trade_date] * count)
+    if not features:
+        raise ContractError(
+            f"{method['method_id']}: the history policy admits no training row"
+        )
+    included, weights = history_sample_weights(
+        row_dates, policy=policy,
+        date_weight_alpha=float(method["date_weight_alpha"]),
+        calendar=sorted(admitted_dates),
+    )
+    if not included.all():
+        raise ContractError(
+            f"{method['method_id']}: assembled rows fell outside the admitted window"
+        )
+    return {
+        "features": np.concatenate(features, axis=0),
+        "target": np.concatenate(targets, axis=0),
+        "weight": weights,
+        "group": (
+            np.asarray(group_sizes, dtype=np.int64)
+            if method["family"] == "ranking" else None
+        ),
+        "row_dates": row_dates,
+        "max_daily_cross_section": max(group_sizes) if group_sizes else max(
+            row_dates.count(day) for day in set(row_dates)
+        ),
+    }
+
+
+def assemble_validation_block(
+    contract: Open5m330Contract, blocks: Sequence[DayBlock],
+) -> dict[str, Any]:
+    """Validation keeps every candidate stock; only pricing needs a label."""
+
+    features = np.concatenate([block.features for block in blocks], axis=0)
+    returns = np.concatenate([block.raw_return for block in blocks])
+    return {
+        "features": features,
+        "raw_return": returns,
+        "group_sizes": [block.size for block in blocks],
+        "tradable_long": np.concatenate([~block.no_long for block in blocks]),
+        "tradable_short": np.concatenate([~block.no_short for block in blocks]),
+        "trade_dates": [block.trade_date for block in blocks],
+    }
+
+
+def run_fit(
+    contract: Open5m330Contract,
+    candidate: Mapping[str, Any],
+    training: Mapping[str, Any],
+    *,
+    num_threads: int,
+    num_boost_round: int | None = None,
+):
+    """Train one candidate and verify what LightGBM actually used."""
+
+    spec = build_training_spec(
+        contract, candidate, num_threads=num_threads,
+        max_daily_cross_section=(
+            training["max_daily_cross_section"]
+            if candidate["family"] == "ranking" else None
+        ),
+    )
+    dataset = build_dataset(
+        spec, training["features"], training["target"], training["weight"],
+        group=training["group"],
+    )
+    from .open5m_330_ranking import fit_candidate
+
+    started = time.perf_counter()
+    booster = fit_candidate(spec, dataset, num_boost_round=num_boost_round)
+    elapsed = time.perf_counter() - started
+    effective = assert_effective_identity(contract, spec, booster)
+    return booster, spec, {
+        "train_seconds": elapsed,
+        "train_rows": int(training["features"].shape[0]),
+        "train_features": int(training["features"].shape[1]),
+        "effective_parameters": effective,
+    }
+
+
+def run_development_fold(
+    contract: Open5m330Contract,
+    candidate: Mapping[str, Any],
+    *,
+    train_blocks: Sequence[DayBlock],
+    validation_blocks: Sequence[DayBlock],
+    num_threads: int,
+) -> dict[str, Any]:
+    """One Development fold: fit to the round ceiling, record every round."""
+
+    training = assemble_training_block(contract, candidate, train_blocks)
+    booster, spec, timing = run_fit(
+        contract, candidate, training, num_threads=num_threads,
+    )
+    validation = assemble_validation_block(contract, validation_blocks)
+    started = time.perf_counter()
+    rounds = evaluate_rounds(
+        contract, booster, candidate=candidate,
+        features=validation["features"], raw_return=validation["raw_return"],
+        group_sizes=validation["group_sizes"],
+        tradable_long=validation["tradable_long"],
+        tradable_short=validation["tradable_short"],
+        rounds=int(spec.num_boost_round), num_threads=num_threads,
+    )
+    timing["evaluation_seconds"] = time.perf_counter() - started
+    return {
+        "booster": booster,
+        "spec": spec,
+        "per_round_metrics": rounds,
+        "timing": timing,
+        "oof_date_count": len(validation_blocks),
+    }
+
+
+def run_test_month_refit(
+    contract: Open5m330Contract,
+    candidate: Mapping[str, Any],
+    *,
+    history_blocks: Sequence[DayBlock],
+    prediction_blocks: Sequence[DayBlock],
+    selected_iteration: int,
+    num_threads: int,
+) -> dict[str, Any]:
+    """Refit to the selected iteration on history available before the month."""
+
+    if selected_iteration < 1:
+        raise ContractError(
+            f"{candidate['candidate_id']}: selected iteration must be positive"
+        )
+    training = assemble_training_block(contract, candidate, history_blocks)
+    booster, spec, timing = run_fit(
+        contract, candidate, training, num_threads=num_threads,
+        num_boost_round=selected_iteration,
+    )
+    predictions: list[dict[str, Any]] = []
+    for block in prediction_blocks:
+        score = booster.predict(block.features, raw_score=True, num_threads=num_threads)
+        predictions.append({
+            "trade_date": block.trade_date,
+            "stock_code": block.stock_codes,
+            "score": np.asarray(score, dtype=np.float64),
+            "raw_return": block.raw_return,
+            "no_long": block.no_long,
+            "no_short": block.no_short,
+        })
+    return {
+        "booster": booster,
+        "spec": spec,
+        "predictions": predictions,
+        "timing": timing,
+        "selected_iteration": int(selected_iteration),
+        "history_dates": sorted({block.trade_date for block in history_blocks}),
     }
