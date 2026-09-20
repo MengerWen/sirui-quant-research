@@ -470,3 +470,189 @@ def array_hash(values: Iterable[Any]) -> str:
     return hashlib.sha256(
         np.ascontiguousarray(array).tobytes() + str(array.dtype).encode("utf-8")
     ).hexdigest()
+
+
+# --------------------------------------------------------------------------
+# Labels, tradability and the no-lookahead 09:35 selection set
+# --------------------------------------------------------------------------
+
+LABEL_AUDIT_COLUMNS = (
+    "stock_code", "common_universe", "halted", "new_listing",
+    "entry_trade_present", "exit_trade_present", "entry_vwap", "exit_vwap",
+    "raw_return", "no_long", "no_short", "label_valid", "exclusion_reason",
+)
+REFERENCE_COLUMNS = ("stock_code", "limit_up", "limit_down", "halted", "new_listing")
+TRADE_COLUMNS = ("stock_code", "timestamp", "price", "volume")
+
+
+def _window_bounds(window: Sequence[str], trade_date: date) -> tuple[pd.Timestamp, pd.Timestamp]:
+    start, end, closed = window
+    if closed != "left":
+        raise ContractError("VWAP windows must be left-closed")
+    stamp = pd.Timestamp(trade_date)
+    return stamp + pd.Timedelta(start), stamp + pd.Timedelta(end)
+
+
+def window_trades(
+    trades: pd.DataFrame, *, trade_date: date, window: Sequence[str],
+) -> pd.DataFrame:
+    """Rows inside one half-open minute window."""
+
+    missing = [name for name in TRADE_COLUMNS if name not in trades.columns]
+    if missing:
+        raise ContractError(f"trade table is missing columns: {missing}")
+    stamps = pd.to_datetime(trades["timestamp"])
+    start, end = _window_bounds(window, trade_date)
+    inside = (stamps >= start) & (stamps < end)
+    block = trades.loc[inside]
+    if (block["volume"] < 0).any() or (block["price"] <= 0).any():
+        raise ContractError("trade rows must carry positive prices and nonnegative volume")
+    return block
+
+
+def window_vwap(block: pd.DataFrame) -> pd.Series:
+    """Volume-weighted price per stock; a zero-volume window has no price."""
+
+    if block.empty:
+        return pd.Series(dtype="float64")
+    notional = block["price"].astype("float64") * block["volume"].astype("float64")
+    grouped = pd.DataFrame({
+        "stock_code": block["stock_code"].to_numpy(),
+        "notional": notional.to_numpy(),
+        "volume": block["volume"].astype("float64").to_numpy(),
+    }).groupby("stock_code", sort=True).sum()
+    traded = grouped["volume"] > 0
+    return (grouped.loc[traded, "notional"] / grouped.loc[traded, "volume"]).astype("float64")
+
+
+def compute_day_labels(
+    contract: Open5m330Contract,
+    *,
+    trade_date: date,
+    trades: pd.DataFrame,
+    reference: pd.DataFrame,
+    common_universe: Sequence[str],
+) -> pd.DataFrame:
+    """Raw VWAP label plus every per-stock audit column the study must keep."""
+
+    label = contract.label
+    missing = [name for name in REFERENCE_COLUMNS if name not in reference.columns]
+    if missing:
+        raise ContractError(f"reference table is missing columns: {missing}")
+    universe = pd.Index(sorted(dict.fromkeys(common_universe)), name="stock_code")
+    if len(universe) != len(list(common_universe)):
+        raise ContractError(f"{trade_date}: common universe contains duplicate codes")
+    if universe.empty:
+        raise ContractError(f"{trade_date}: common universe is empty")
+    reference_indexed = reference.drop_duplicates(subset=["stock_code"]).set_index("stock_code")
+    if not universe.isin(reference_indexed.index).all():
+        absent = sorted(set(universe) - set(reference_indexed.index))
+        raise ContractError(f"{trade_date}: reference rows are missing for {absent[:5]}")
+    reference_indexed = reference_indexed.reindex(universe)
+
+    entry_block = window_trades(trades, trade_date=trade_date, window=label.entry_window)
+    exit_block = window_trades(trades, trade_date=trade_date, window=label.exit_window)
+    entry_vwap = window_vwap(entry_block).reindex(universe)
+    exit_vwap = window_vwap(exit_block).reindex(universe)
+
+    halted = reference_indexed["halted"].astype(bool).to_numpy()
+    new_listing = reference_indexed["new_listing"].astype(bool).to_numpy()
+    entry_present = entry_vwap.notna().to_numpy()
+    exit_present = exit_vwap.notna().to_numpy()
+
+    tolerance = float(label.limit_band_tolerance)
+    limit_up = reference_indexed["limit_up"].astype("float64").to_numpy()
+    limit_down = reference_indexed["limit_down"].astype("float64").to_numpy()
+    no_long = _band_locked(entry_block, universe, limit_up, tolerance)
+    no_short = _band_locked(entry_block, universe, limit_down, tolerance)
+    no_long &= entry_present
+    no_short &= entry_present
+
+    with np.errstate(invalid="ignore", divide="ignore"):
+        raw_return = exit_vwap.to_numpy() / entry_vwap.to_numpy() - 1.0
+    label_valid = (~halted) & entry_present & exit_present & np.isfinite(raw_return)
+    raw_return = np.where(label_valid, raw_return, np.nan)
+
+    reasons = np.full(len(universe), "", dtype=object)
+    reasons[halted] = "halted"
+    reasons[(~halted) & (~entry_present)] = "no_entry_trade"
+    reasons[(~halted) & entry_present & (~exit_present)] = "no_exit_trade"
+
+    frame = pd.DataFrame({
+        "stock_code": universe.to_numpy(),
+        "common_universe": True,
+        "halted": halted,
+        "new_listing": new_listing,
+        "entry_trade_present": entry_present,
+        "exit_trade_present": exit_present,
+        "entry_vwap": entry_vwap.to_numpy(),
+        "exit_vwap": exit_vwap.to_numpy(),
+        "raw_return": raw_return,
+        "no_long": no_long,
+        "no_short": no_short,
+        "label_valid": label_valid,
+        "exclusion_reason": reasons,
+    })
+    if list(frame.columns) != list(LABEL_AUDIT_COLUMNS):
+        raise ContractError("label audit column order drifted")
+    return frame
+
+
+def _band_locked(
+    entry_block: pd.DataFrame, universe: pd.Index, band: np.ndarray, tolerance: float,
+) -> np.ndarray:
+    """True when every entry-minute trade price sits on one price band."""
+
+    locked = np.zeros(len(universe), dtype=bool)
+    if entry_block.empty:
+        return locked
+    position = {code: index for index, code in enumerate(universe)}
+    prices = entry_block["price"].astype("float64").to_numpy()
+    codes = entry_block["stock_code"].to_numpy()
+    seen = np.zeros(len(universe), dtype=bool)
+    locked_working = np.ones(len(universe), dtype=bool)
+    for code, price in zip(codes, prices, strict=True):
+        index = position.get(code)
+        if index is None:
+            continue
+        seen[index] = True
+        if abs(price - band[index]) > tolerance:
+            locked_working[index] = False
+    locked[seen] = locked_working[seen]
+    return locked
+
+
+def selection_set(labels: pd.DataFrame) -> np.ndarray:
+    """The 09:35 candidate母集: it must not depend on the 09:45 exit trade."""
+
+    return (
+        labels["common_universe"].to_numpy()
+        & ~labels["halted"].to_numpy()
+        & labels["entry_trade_present"].to_numpy()
+    )
+
+
+def tradable_mask(labels: pd.DataFrame, side: str) -> np.ndarray:
+    """Direction exclusion applied after ranking, never before."""
+
+    if side == "long":
+        return ~labels["no_long"].to_numpy()
+    if side == "short":
+        return ~labels["no_short"].to_numpy()
+    raise ContractError(f"unknown trading side: {side}")
+
+
+def assert_daily_label_floor(
+    contract: Open5m330Contract, labels: pd.DataFrame, *, trade_date: date,
+    universe_size: int,
+) -> int:
+    """The day fails outright when valid labels fall below the frozen floor."""
+
+    valid = int(labels["label_valid"].sum())
+    floor = contract.label.minimum_valid_labels(universe_size)
+    if valid < floor:
+        raise ContractError(
+            f"{trade_date}: valid labels {valid} are below the floor {floor} "
+            f"for a common universe of {universe_size}"
+        )
+    return valid

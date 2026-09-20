@@ -358,3 +358,243 @@ def test_dataset_cache_key_covers_max_bin_and_versions() -> None:
 def test_file_signature_reports_a_missing_file(tmp_path) -> None:
     with pytest.raises(ContractError):
         file_signature(tmp_path / "absent.parquet")
+
+
+# --------------------------------------------------------------------------
+# Task 5: labels, tradability and the no-lookahead selection set
+# --------------------------------------------------------------------------
+
+from algobench.ml.open5m_330_data import (  # noqa: E402
+    assert_daily_label_floor,
+    compute_day_labels,
+    selection_set,
+    tradable_mask,
+    window_trades,
+    window_vwap,
+)
+
+TRADE_DATE = date(2024, 1, 2)
+
+
+def _trade(code: str, clock: str, price: float, volume: float) -> dict:
+    return {
+        "stock_code": code,
+        "timestamp": pd.Timestamp(f"2024-01-02 {clock}"),
+        "price": price,
+        "volume": volume,
+    }
+
+
+def _reference(codes, *, limit_up=11.0, limit_down=9.0, halted=None, new_listing=None):
+    halted = halted or set()
+    new_listing = new_listing or set()
+    return pd.DataFrame({
+        "stock_code": list(codes),
+        "limit_up": [limit_up] * len(codes),
+        "limit_down": [limit_down] * len(codes),
+        "halted": [code in halted for code in codes],
+        "new_listing": [code in new_listing for code in codes],
+    })
+
+
+def test_vwap_windows_are_half_open_on_the_left(contract) -> None:
+    trades = pd.DataFrame([
+        _trade("A", "09:34:59.999", 1.0, 100),
+        _trade("A", "09:35:00.000", 10.0, 100),
+        _trade("A", "09:35:59.999", 12.0, 300),
+        _trade("A", "09:36:00.000", 99.0, 100),
+    ])
+    block = window_trades(trades, trade_date=TRADE_DATE, window=contract.label.entry_window)
+    assert len(block) == 2
+    vwap = window_vwap(block)
+    assert vwap["A"] == pytest.approx((10.0 * 100 + 12.0 * 300) / 400)
+
+
+def test_missing_window_gets_no_substitute_price(contract) -> None:
+    trades = pd.DataFrame([
+        _trade("A", "09:35:10", 10.0, 100),
+        _trade("B", "09:35:10", 10.0, 100),
+        _trade("A", "09:45:10", 11.0, 100),
+        _trade("B", "09:50:00", 20.0, 100),
+    ])
+    labels = compute_day_labels(
+        contract, trade_date=TRADE_DATE, trades=trades,
+        reference=_reference(["A", "B"]), common_universe=["A", "B"],
+    ).set_index("stock_code")
+    assert bool(labels.loc["B", "exit_trade_present"]) is False
+    assert pd.isna(labels.loc["B", "exit_vwap"])
+    assert pd.isna(labels.loc["B", "raw_return"])
+    assert bool(labels.loc["B", "label_valid"]) is False
+    assert labels.loc["B", "exclusion_reason"] == "no_exit_trade"
+    assert labels.loc["A", "raw_return"] == pytest.approx(11.0 / 10.0 - 1.0)
+    assert bool(labels.loc["A", "label_valid"]) is True
+
+
+def test_full_day_halt_is_excluded_and_new_listing_is_kept(contract) -> None:
+    trades = pd.DataFrame([
+        _trade("A", "09:35:10", 10.0, 100), _trade("A", "09:45:10", 10.5, 100),
+        _trade("N", "09:35:10", 10.0, 100), _trade("N", "09:45:10", 10.5, 100),
+    ])
+    labels = compute_day_labels(
+        contract, trade_date=TRADE_DATE, trades=trades,
+        reference=_reference(["A", "H", "N"], halted={"H"}, new_listing={"N"}),
+        common_universe=["A", "H", "N"],
+    ).set_index("stock_code")
+    assert bool(labels.loc["H", "label_valid"]) is False
+    assert labels.loc["H", "exclusion_reason"] == "halted"
+    assert bool(labels.loc["N", "label_valid"]) is True
+    assert bool(labels.loc["N", "new_listing"]) is True
+
+
+def test_limit_band_locks_are_direction_specific(contract) -> None:
+    tolerance = contract.label.limit_band_tolerance
+    trades = pd.DataFrame([
+        _trade("UP", "09:35:01", 11.0, 100),
+        _trade("UP", "09:35:02", 11.0 - tolerance * 0.8, 100),
+        _trade("UP", "09:45:01", 11.0, 100),
+        _trade("DOWN", "09:35:01", 9.0, 100),
+        _trade("DOWN", "09:45:01", 9.2, 100),
+        _trade("MIX", "09:35:01", 11.0, 100),
+        _trade("MIX", "09:35:02", 10.5, 100),
+        _trade("MIX", "09:45:01", 10.8, 100),
+    ])
+    labels = compute_day_labels(
+        contract, trade_date=TRADE_DATE, trades=trades,
+        reference=_reference(["UP", "DOWN", "MIX"]),
+        common_universe=["UP", "DOWN", "MIX"],
+    ).set_index("stock_code")
+    assert bool(labels.loc["UP", "no_long"]) is True
+    assert bool(labels.loc["UP", "no_short"]) is False
+    assert bool(labels.loc["DOWN", "no_short"]) is True
+    assert bool(labels.loc["DOWN", "no_long"]) is False
+    assert bool(labels.loc["MIX", "no_long"]) is False
+    assert bool(labels.loc["MIX", "no_short"]) is False
+    # A stock that cannot be bought still keeps its regression label.
+    assert bool(labels.loc["UP", "label_valid"]) is True
+    assert not pd.isna(labels.loc["UP", "raw_return"])
+
+
+def test_tolerance_is_applied_at_the_band_edge(contract) -> None:
+    tolerance = contract.label.limit_band_tolerance
+    trades = pd.DataFrame([
+        _trade("IN", "09:35:01", 11.0 - tolerance * 0.8, 100),
+        _trade("IN", "09:45:01", 11.0, 100),
+        _trade("OUT", "09:35:01", 11.0 - tolerance * 2, 100),
+        _trade("OUT", "09:45:01", 11.0, 100),
+    ])
+    labels = compute_day_labels(
+        contract, trade_date=TRADE_DATE, trades=trades,
+        reference=_reference(["IN", "OUT"]), common_universe=["IN", "OUT"],
+    ).set_index("stock_code")
+    assert bool(labels.loc["IN", "no_long"]) is True
+    assert bool(labels.loc["OUT", "no_long"]) is False
+
+
+def test_direction_exclusion_is_side_specific(contract) -> None:
+    trades = pd.DataFrame([
+        _trade("UP", "09:35:01", 11.0, 100), _trade("UP", "09:45:01", 11.0, 100),
+        _trade("OK", "09:35:01", 10.0, 100), _trade("OK", "09:45:01", 10.2, 100),
+    ])
+    labels = compute_day_labels(
+        contract, trade_date=TRADE_DATE, trades=trades,
+        reference=_reference(["UP", "OK"]), common_universe=["UP", "OK"],
+    )
+    assert list(labels["stock_code"]) == ["OK", "UP"]
+    assert list(tradable_mask(labels, "long")) == [True, False]
+    assert list(tradable_mask(labels, "short")) == [True, True]
+    with pytest.raises(ContractError):
+        tradable_mask(labels, "neutral")
+
+
+def test_selection_set_ignores_the_missing_exit_trade(contract) -> None:
+    """Two datasets differing only in the 09:45 exit must select identically."""
+
+    entry = [
+        _trade("A", "09:35:01", 10.0, 100),
+        _trade("B", "09:35:01", 10.0, 100),
+        _trade("C", "09:35:01", 10.0, 100),
+    ]
+    with_exit = pd.DataFrame(entry + [
+        _trade("A", "09:45:01", 10.5, 100),
+        _trade("B", "09:45:01", 10.5, 100),
+        _trade("C", "09:45:01", 10.5, 100),
+    ])
+    without_exit = pd.DataFrame(entry + [_trade("A", "09:45:01", 10.5, 100)])
+    codes = ["A", "B", "C"]
+    reference = _reference(codes)
+    full = compute_day_labels(
+        contract, trade_date=TRADE_DATE, trades=with_exit,
+        reference=reference, common_universe=codes,
+    )
+    partial = compute_day_labels(
+        contract, trade_date=TRADE_DATE, trades=without_exit,
+        reference=reference, common_universe=codes,
+    )
+    assert list(selection_set(full)) == [True, True, True]
+    assert list(selection_set(partial)) == [True, True, True]
+    assert list(full["no_long"]) == list(partial["no_long"])
+    assert list(full["no_short"]) == list(partial["no_short"])
+    assert list(full["label_valid"]) == [True, True, True]
+    assert list(partial["label_valid"]) == [True, False, False]
+
+
+def test_halted_and_untraded_stocks_leave_the_selection_set(contract) -> None:
+    trades = pd.DataFrame([
+        _trade("A", "09:35:01", 10.0, 100), _trade("A", "09:45:01", 10.5, 100),
+    ])
+    labels = compute_day_labels(
+        contract, trade_date=TRADE_DATE, trades=trades,
+        reference=_reference(["A", "H", "Q"], halted={"H"}),
+        common_universe=["A", "H", "Q"],
+    )
+    assert list(labels["stock_code"]) == ["A", "H", "Q"]
+    assert list(selection_set(labels)) == [True, False, False]
+    assert labels.set_index("stock_code").loc["Q", "exclusion_reason"] == "no_entry_trade"
+
+
+def test_daily_label_floor_fails_the_whole_day(contract) -> None:
+    codes = [f"S{index:04d}" for index in range(2400)]
+    rows = []
+    for index, code in enumerate(codes):
+        rows.append(_trade(code, "09:35:01", 10.0, 100))
+        if index < 1100:
+            rows.append(_trade(code, "09:45:01", 10.5, 100))
+    labels = compute_day_labels(
+        contract, trade_date=TRADE_DATE, trades=pd.DataFrame(rows),
+        reference=_reference(codes), common_universe=codes,
+    )
+    assert int(labels["label_valid"].sum()) == 1100
+    assert assert_daily_label_floor(
+        contract, labels, trade_date=TRADE_DATE, universe_size=2000,
+    ) == 1100
+    with pytest.raises(ContractError):
+        assert_daily_label_floor(
+            contract, labels, trade_date=TRADE_DATE, universe_size=2400,
+        )
+
+
+def test_labels_reject_duplicate_or_absent_universe_rows(contract) -> None:
+    trades = pd.DataFrame([_trade("A", "09:35:01", 10.0, 100)])
+    with pytest.raises(ContractError):
+        compute_day_labels(
+            contract, trade_date=TRADE_DATE, trades=trades,
+            reference=_reference(["A"]), common_universe=["A", "A"],
+        )
+    with pytest.raises(ContractError):
+        compute_day_labels(
+            contract, trade_date=TRADE_DATE, trades=trades,
+            reference=_reference(["A"]), common_universe=["A", "B"],
+        )
+
+
+def test_zero_volume_window_produces_no_price(contract) -> None:
+    trades = pd.DataFrame([
+        _trade("A", "09:35:01", 10.0, 0),
+        _trade("A", "09:45:01", 10.5, 100),
+    ])
+    labels = compute_day_labels(
+        contract, trade_date=TRADE_DATE, trades=trades,
+        reference=_reference(["A"]), common_universe=["A"],
+    ).set_index("stock_code")
+    assert bool(labels.loc["A", "entry_trade_present"]) is False
+    assert bool(labels.loc["A", "label_valid"]) is False
