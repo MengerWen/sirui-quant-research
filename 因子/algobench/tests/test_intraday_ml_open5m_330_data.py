@@ -873,3 +873,126 @@ def test_day_transform_cache_key_binds_input_and_contract() -> None:
     assert day_transform_cache_key(**{**base, "input_hash": "j" * 64}) != reference
     assert day_transform_cache_key(**{**base, "contract_hash": "d" * 64}) != reference
     assert day_transform_cache_key(**{**base, "trade_date": date(2024, 1, 3)}) != reference
+
+
+# --------------------------------------------------------------------------
+# Server-side window aggregates agree with the tick reference path
+# --------------------------------------------------------------------------
+
+from algobench.ml.open5m_330_data import (  # noqa: E402
+    labels_from_window_aggregates,
+    reference_sql,
+    window_aggregate_sql,
+)
+
+
+def test_label_source_is_declared(contract) -> None:
+    source = contract.label_source
+    assert source.engine == "doris"
+    assert source.trade_table == "l2.trade"
+    assert source.daily_bar_table == "l1.daily_bar"
+    assert source.instrument_table == "l1.instrument_daily"
+    assert source.code_prefixes == ("0", "3")
+    assert source.new_listing_sessions == 5
+    assert source.prior_art.endswith("diagnose_label_soft_compression.py")
+
+
+def test_window_sql_uses_half_open_minutes(contract) -> None:
+    sql = window_aggregate_sql(contract, TRADE_DATE)
+    assert "FROM l2.trade" in sql
+    assert "data_time >= '2024-01-02 09:35:00'" in sql
+    assert "data_time < '2024-01-02 09:36:00'" in sql
+    assert "data_time >= '2024-01-02 09:45:00'" in sql
+    assert "data_time < '2024-01-02 09:46:00'" in sql
+    assert "price > 0 AND qty > 0" in sql
+    assert "GROUP BY code" in sql
+    reference = reference_sql(contract, TRADE_DATE)
+    assert "l1.instrument_daily" in reference and "l1.daily_bar" in reference
+    assert "exchange = 'XSHE'" in reference
+
+
+def _aggregate_row(code, **overrides):
+    row = {
+        "stock_code": code, "entry_vwap": 10.0, "entry_qty": 100.0,
+        "entry_min": 10.0, "entry_max": 10.0, "exit_vwap": 10.5,
+        "exit_qty": 100.0, "limit_up": 11.0, "limit_down": 9.0,
+        "daily_volume": 5000.0, "listing_session": 400.0,
+    }
+    row.update(overrides)
+    return row
+
+
+def test_aggregate_labels_match_the_tick_reference(contract) -> None:
+    """Both paths must produce the same audit frame for the same day."""
+
+    trades = pd.DataFrame([
+        _trade("A", "09:35:01", 10.0, 60), _trade("A", "09:35:30", 10.0, 40),
+        _trade("A", "09:45:01", 10.5, 100),
+        _trade("UP", "09:35:01", 11.0, 100), _trade("UP", "09:45:01", 11.0, 100),
+        _trade("Q", "09:45:01", 10.0, 100),
+    ])
+    codes = ["A", "Q", "UP"]
+    tick = compute_day_labels(
+        contract, trade_date=TRADE_DATE, trades=trades,
+        reference=_reference(codes), common_universe=codes,
+    )
+    aggregates = pd.DataFrame([
+        _aggregate_row("A"),
+        _aggregate_row("Q", entry_vwap=np.nan, entry_qty=0.0,
+                       entry_min=np.nan, entry_max=np.nan, exit_vwap=10.0),
+        _aggregate_row("UP", entry_vwap=11.0, entry_min=11.0, entry_max=11.0,
+                       exit_vwap=11.0),
+    ])
+    aggregated = labels_from_window_aggregates(
+        contract, aggregates, trade_date=TRADE_DATE, common_universe=codes,
+    )
+    for column in (
+        "stock_code", "entry_trade_present", "exit_trade_present",
+        "no_long", "no_short", "label_valid", "exclusion_reason",
+    ):
+        assert list(aggregated[column]) == list(tick[column]), column
+    assert aggregated.loc[0, "raw_return"] == pytest.approx(tick.loc[0, "raw_return"])
+    assert list(aggregated.columns) == list(tick.columns)
+
+
+def test_aggregate_labels_mark_halts_and_new_listings(contract) -> None:
+    aggregates = pd.DataFrame([
+        _aggregate_row("HALT", daily_volume=0.0),
+        _aggregate_row("NEW", listing_session=3.0),
+        _aggregate_row("OLD"),
+    ])
+    frame = labels_from_window_aggregates(
+        contract, aggregates, trade_date=TRADE_DATE,
+        common_universe=["HALT", "NEW", "OLD"],
+    ).set_index("stock_code")
+    assert bool(frame.loc["HALT", "halted"]) is True
+    assert bool(frame.loc["HALT", "label_valid"]) is False
+    assert frame.loc["HALT", "exclusion_reason"] == "halted"
+    assert bool(frame.loc["NEW", "new_listing"]) is True
+    assert bool(frame.loc["NEW", "label_valid"]) is True
+    assert bool(frame.loc["OLD", "new_listing"]) is False
+
+
+def test_aggregate_labels_need_the_whole_universe(contract) -> None:
+    aggregates = pd.DataFrame([_aggregate_row("A")])
+    with pytest.raises(ContractError):
+        labels_from_window_aggregates(
+            contract, aggregates, trade_date=TRADE_DATE, common_universe=["A", "B"],
+        )
+    with pytest.raises(ContractError):
+        labels_from_window_aggregates(
+            contract, aggregates.drop(columns=["limit_up"]),
+            trade_date=TRADE_DATE, common_universe=["A"],
+        )
+
+
+def test_unknown_limit_prices_never_block_a_direction(contract) -> None:
+    aggregates = pd.DataFrame([
+        _aggregate_row("NOBAND", limit_up=0.0, limit_down=0.0,
+                       entry_min=10.0, entry_max=10.0),
+    ])
+    frame = labels_from_window_aggregates(
+        contract, aggregates, trade_date=TRADE_DATE, common_universe=["NOBAND"],
+    )
+    assert bool(frame.loc[0, "no_long"]) is False
+    assert bool(frame.loc[0, "no_short"]) is False

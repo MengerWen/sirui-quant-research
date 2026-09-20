@@ -79,6 +79,19 @@ label:
   valid_label_floor_absolute: 1000
   valid_label_floor_fraction: 0.5
 
+label_source:
+  engine: doris
+  trade_table: l2.trade
+  instrument_table: l1.instrument_daily
+  daily_bar_table: l1.daily_bar
+  calendar_table: l1.trading_days
+  exchange: XSHE
+  code_prefixes: ['0', '3']
+  code_length: 6
+  new_listing_sessions: 5
+  limit_tolerance_is_half_tick: true
+  prior_art: scripts/diagnose_label_soft_compression.py
+
 preprocessing:
   center: median
   scale_primary: mad

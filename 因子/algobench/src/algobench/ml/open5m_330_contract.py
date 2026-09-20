@@ -264,6 +264,27 @@ class LabelContract:
 
 
 @dataclass(frozen=True)
+class LabelSource:
+    """Where the VWAP label and the tradability reference actually come from.
+
+    The shape is the one already proven against the server by
+    ``scripts/diagnose_label_soft_compression.py`` over the same 601 days.
+    """
+
+    engine: str
+    trade_table: str
+    instrument_table: str
+    daily_bar_table: str
+    calendar_table: str
+    exchange: str
+    code_prefixes: tuple[str, ...]
+    code_length: int
+    new_listing_sessions: int
+    limit_tolerance_is_half_tick: bool
+    prior_art: str
+
+
+@dataclass(frozen=True)
 class PreprocessingContract:
     center: str
     scale_primary: str
@@ -829,6 +850,7 @@ class Open5m330Contract:
     dates: DateBoundaries
     features: FeatureContract
     label: LabelContract
+    label_source: LabelSource
     preprocessing: PreprocessingContract
     methods: MethodContract
     tree_axes: TreeAxes
@@ -869,7 +891,8 @@ def _normalize(value: Any) -> Any:
 
 _ROOT_SECTIONS = (
     "schema_version", "study_id", "study_title", "dates", "features", "label",
-    "preprocessing", "methods", "tree_axes", "tree_constraints", "tree_generation",
+    "label_source", "preprocessing", "methods", "tree_axes", "tree_constraints",
+    "tree_generation",
     "rounds", "backend_identity", "evaluation", "selection", "test", "execution",
     "storage", "unapproved_defaults",
 )
@@ -897,6 +920,7 @@ def load_open5m_330_contract(path: str | Path) -> Open5m330Contract:
     dates = _load_dates(payload["dates"])
     features = _load_features(payload["features"])
     label = _load_label(payload["label"])
+    label_source = _load_label_source(payload["label_source"])
     preprocessing = _load_preprocessing(payload["preprocessing"])
     methods = _load_methods(payload["methods"])
     tree_axes = _load_tree_axes(payload["tree_axes"])
@@ -915,7 +939,8 @@ def load_open5m_330_contract(path: str | Path) -> Open5m330Contract:
         schema_version=CONTRACT_SCHEMA_VERSION,
         study_id=_str(payload["study_id"], "study_id"),
         study_title=_str(payload["study_title"], "study_title"),
-        dates=dates, features=features, label=label, preprocessing=preprocessing,
+        dates=dates, features=features, label=label, label_source=label_source,
+        preprocessing=preprocessing,
         methods=methods, tree_axes=tree_axes, tree_constraints=tree_constraints,
         tree_generation=tree_generation, rounds=rounds,
         backend_identity=backend_identity, evaluation=evaluation,
@@ -1065,6 +1090,28 @@ def _load_label(payload: Any) -> LabelContract:
         valid_label_floor_fraction=_float(
             payload["valid_label_floor_fraction"], "valid_label_floor_fraction"
         ),
+    )
+
+
+def _load_label_source(payload: Any) -> LabelSource:
+    _require(isinstance(payload, Mapping), "label_source must be a mapping")
+    _exact_keys(payload, tuple(LabelSource.__dataclass_fields__), "label_source")
+    return LabelSource(
+        engine=_str(payload["engine"], "label_source.engine"),
+        trade_table=_str(payload["trade_table"], "trade_table"),
+        instrument_table=_str(payload["instrument_table"], "instrument_table"),
+        daily_bar_table=_str(payload["daily_bar_table"], "daily_bar_table"),
+        calendar_table=_str(payload["calendar_table"], "calendar_table"),
+        exchange=_str(payload["exchange"], "exchange"),
+        code_prefixes=_str_tuple(payload["code_prefixes"], "code_prefixes"),
+        code_length=_positive_int(payload["code_length"], "code_length"),
+        new_listing_sessions=_positive_int(
+            payload["new_listing_sessions"], "new_listing_sessions"
+        ),
+        limit_tolerance_is_half_tick=_bool(
+            payload["limit_tolerance_is_half_tick"], "limit_tolerance_is_half_tick"
+        ),
+        prior_art=_str(payload["prior_art"], "prior_art"),
     )
 
 

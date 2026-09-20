@@ -911,3 +911,152 @@ def day_transform_cache_key(
         "input_hash": input_hash,
         "trade_date": trade_date.isoformat(),
     })
+
+
+# --------------------------------------------------------------------------
+# Labels from server-side window aggregates
+#
+# Aggregating both VWAP minutes inside the database keeps the study off the
+# raw tick stream for 601 days.  The aggregate columns are the ones
+# ``scripts/diagnose_label_soft_compression.py`` already proved against the
+# server over exactly this date range.
+# --------------------------------------------------------------------------
+
+AGGREGATE_COLUMNS = (
+    "stock_code", "entry_vwap", "entry_qty", "entry_min", "entry_max",
+    "exit_vwap", "exit_qty", "limit_up", "limit_down", "daily_volume",
+    "listing_session",
+)
+
+
+def window_aggregate_sql(contract: Open5m330Contract, trade_date: date) -> str:
+    """One day of both VWAP minutes, aggregated in the database."""
+
+    source = contract.label_source
+    day = trade_date.isoformat()
+    entry = contract.label.entry_window
+    exit_window = contract.label.exit_window
+    entry_predicate = (
+        f"data_time >= '{day} {entry[0]}' AND data_time < '{day} {entry[1]}'"
+    )
+    exit_predicate = (
+        f"data_time >= '{day} {exit_window[0]}' AND data_time < '{day} {exit_window[1]}'"
+    )
+    prefixes = ", ".join(f"'{item}'" for item in source.code_prefixes)
+
+    def aggregates(prefix: str, predicate: str) -> str:
+        return (
+            f"SUM(IF({predicate}, price * qty, 0)) AS {prefix}_notional, "
+            f"SUM(IF({predicate}, qty, 0)) AS {prefix}_qty, "
+            f"MIN(IF({predicate}, price, NULL)) AS {prefix}_min, "
+            f"MAX(IF({predicate}, price, NULL)) AS {prefix}_max"
+        )
+
+    return (
+        f"SELECT code, {aggregates('entry', entry_predicate)}, "
+        f"{aggregates('exit', exit_predicate)} "
+        f"FROM {source.trade_table} "
+        f"WHERE date = '{day}' AND LEFT(code, 1) IN ({prefixes}) "
+        f"AND (({entry_predicate}) OR ({exit_predicate})) "
+        "AND price > 0 AND qty > 0 "
+        "GROUP BY code"
+    )
+
+
+def reference_sql(contract: Open5m330Contract, trade_date: date) -> str:
+    """Limit prices, listing dates and the daily volume that marks a halt."""
+
+    source = contract.label_source
+    day = trade_date.isoformat()
+    prefixes = ", ".join(f"'{item}'" for item in source.code_prefixes)
+    return (
+        "SELECT i.code, i.board_type, i.special_type, i.listed_date, "
+        "i.de_listed_date, b.prev_close, b.limit_up, b.limit_down, "
+        "b.volume AS daily_volume "
+        f"FROM {source.instrument_table} i "
+        f"LEFT JOIN {source.daily_bar_table} b "
+        f"ON b.date = i.date AND b.code = i.code AND b.exchange = '{source.exchange}' "
+        f"WHERE i.date = '{day}' AND i.exchange = '{source.exchange}' "
+        f"AND LEFT(i.code, 1) IN ({prefixes}) "
+        f"AND LENGTH(i.code) = {source.code_length}"
+    )
+
+
+def labels_from_window_aggregates(
+    contract: Open5m330Contract,
+    aggregates: pd.DataFrame,
+    *,
+    trade_date: date,
+    common_universe: Sequence[str],
+) -> pd.DataFrame:
+    """Build the audit frame from pre-aggregated minute windows.
+
+    The frame is column-identical to :func:`compute_day_labels`, so the two
+    paths are interchangeable and the tick path stays available as the
+    reference implementation the aggregates are checked against.
+    """
+
+    label = contract.label
+    missing = [name for name in AGGREGATE_COLUMNS if name not in aggregates.columns]
+    if missing:
+        raise ContractError(f"{trade_date}: window aggregates lack {missing}")
+    universe = pd.Index(sorted(dict.fromkeys(common_universe)), name="stock_code")
+    if len(universe) != len(list(common_universe)):
+        raise ContractError(f"{trade_date}: common universe contains duplicate codes")
+    if universe.empty:
+        raise ContractError(f"{trade_date}: common universe is empty")
+    frame = aggregates.drop_duplicates(subset=["stock_code"]).set_index("stock_code")
+    if not universe.isin(frame.index).all():
+        absent = sorted(set(universe) - set(frame.index))
+        raise ContractError(f"{trade_date}: aggregates are missing {absent[:5]}")
+    frame = frame.reindex(universe)
+
+    entry_qty = frame["entry_qty"].astype("float64").fillna(0.0).to_numpy()
+    exit_qty = frame["exit_qty"].astype("float64").fillna(0.0).to_numpy()
+    entry_vwap = np.where(entry_qty > 0, frame["entry_vwap"].to_numpy(dtype="float64"), np.nan)
+    exit_vwap = np.where(exit_qty > 0, frame["exit_vwap"].to_numpy(dtype="float64"), np.nan)
+    entry_present = np.isfinite(entry_vwap)
+    exit_present = np.isfinite(exit_vwap)
+    daily_volume = frame["daily_volume"].astype("float64").to_numpy()
+    halted = ~(daily_volume > 0)
+    new_listing = (
+        frame["listing_session"].astype("float64").to_numpy()
+        <= contract.label_source.new_listing_sessions
+    )
+
+    tolerance = float(label.limit_band_tolerance)
+    limit_up = frame["limit_up"].astype("float64").to_numpy()
+    limit_down = frame["limit_down"].astype("float64").to_numpy()
+    known = (limit_up > 0) & (limit_down > 0)
+    entry_min = frame["entry_min"].astype("float64").to_numpy()
+    entry_max = frame["entry_max"].astype("float64").to_numpy()
+    # Every print sits on the band exactly when the cheapest print is already
+    # at the ceiling, or the dearest print is already at the floor.
+    no_long = known & entry_present & (entry_min >= limit_up - tolerance)
+    no_short = known & entry_present & (entry_max <= limit_down + tolerance)
+
+    with np.errstate(invalid="ignore", divide="ignore"):
+        raw_return = exit_vwap / entry_vwap - 1.0
+    label_valid = (~halted) & entry_present & exit_present & np.isfinite(raw_return)
+    raw_return = np.where(label_valid, raw_return, np.nan)
+
+    reasons = np.full(len(universe), "", dtype=object)
+    reasons[halted] = "halted"
+    reasons[(~halted) & (~entry_present)] = "no_entry_trade"
+    reasons[(~halted) & entry_present & (~exit_present)] = "no_exit_trade"
+
+    return pd.DataFrame({
+        "stock_code": universe.to_numpy(),
+        "common_universe": True,
+        "halted": halted,
+        "new_listing": new_listing,
+        "entry_trade_present": entry_present,
+        "exit_trade_present": exit_present,
+        "entry_vwap": entry_vwap,
+        "exit_vwap": exit_vwap,
+        "raw_return": raw_return,
+        "no_long": no_long,
+        "no_short": no_short,
+        "label_valid": label_valid,
+        "exclusion_reason": reasons,
+    })
