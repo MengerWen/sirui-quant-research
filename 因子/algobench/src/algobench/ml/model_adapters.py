@@ -87,8 +87,15 @@ def _lightgbm_cached_dataset(
     matrix_context_id: str,
     device: str,
     data_random_seed: int,
+    max_bin: int = 255,
+    num_threads: int = GPU_BOOSTER_HOST_THREADS,
 ) -> Any:
-    """Load/build one all-row binned Dataset for an exact frozen fold."""
+    """Load/build one all-row binned Dataset for an exact frozen fold.
+
+    ``max_bin`` and ``num_threads`` are part of the binned matrix identity, so
+    they enter the cache key.  Their defaults reproduce the 127-factor study's
+    key byte for byte, which keeps that research line's caches valid.
+    """
 
     import lightgbm as lgb
 
@@ -100,18 +107,18 @@ def _lightgbm_cached_dataset(
         "features": int(x.shape[1]),
         "dtype": np.asarray(x).dtype.str,
         "device": device,
-        "max_bin": 255,
+        "max_bin": int(max_bin),
         "bin_construct_sample_cnt": int(x.shape[0]),
         "data_random_seed": data_random_seed,
-        "host_threads": GPU_BOOSTER_HOST_THREADS,
+        "host_threads": int(num_threads),
     })
     binary = cache_root / f"{cache_id}.bin"
     params = {
-        "device_type": device, "max_bin": 255,
+        "device_type": device, "max_bin": int(max_bin),
         "data_random_seed": data_random_seed,
         "bin_construct_sample_cnt": int(x.shape[0]),
         "feature_pre_filter": False,
-        "num_threads": GPU_BOOSTER_HOST_THREADS,
+        "num_threads": int(num_threads),
     }
     with _booster_file_lock(binary.with_suffix(".lock")):
         if not binary.is_file():
