@@ -76,3 +76,43 @@ def sklearn_ridge_raw_alpha(normalized_lambda: float, sum_weights: float) -> flo
         raise ContractError("invalid normalized lambda or weight sum")
     # sklearn minimizes sum(w * squared_error) + alpha * ||beta||^2.
     return float(sum_weights * normalized_lambda)
+
+
+# ---------------------------------------------------------------------------
+# Trading-day age and decay primitives shared by later study contracts.
+#
+# These are deliberately parameter-free about the frozen half-life table: the
+# 127-factor line keeps ``HALF_LIVES`` above, while newer contracts supply
+# their own policy and validate it themselves.
+# ---------------------------------------------------------------------------
+
+
+def trading_day_ages(
+    row_dates: Sequence[date], *, calendar: Sequence[date],
+) -> np.ndarray:
+    """Age of each row in trading days, counted back from the calendar end."""
+
+    ordered = tuple(calendar)
+    if not ordered or ordered != tuple(sorted(set(ordered))):
+        raise ContractError("the age calendar must be unique and increasing")
+    position = {day: index for index, day in enumerate(ordered)}
+    last = len(ordered) - 1
+    ages = np.empty(len(tuple(row_dates)), dtype=np.int64)
+    for index, day in enumerate(row_dates):
+        if day not in position:
+            raise ContractError(f"row date is outside the age calendar: {day}")
+        ages[index] = last - position[day]
+    return ages
+
+
+def exponential_time_decay(ages: np.ndarray, *, half_life: int | None) -> np.ndarray:
+    """``2 ** (-age / half_life)``; a null half-life means no decay."""
+
+    age_array = np.asarray(ages, dtype=np.float64)
+    if np.any(age_array < 0):
+        raise ContractError("trading-day ages must be nonnegative")
+    if half_life is None:
+        return np.ones_like(age_array)
+    if not isinstance(half_life, int) or isinstance(half_life, bool) or half_life <= 0:
+        raise ContractError("half-life must be a positive integer or null")
+    return np.power(2.0, -age_array / float(half_life))

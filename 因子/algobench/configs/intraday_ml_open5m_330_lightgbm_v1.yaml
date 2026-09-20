@@ -103,7 +103,7 @@ methods:
     - {target_id: R2, label: intraday_robust_z, objective: huber, objective_params: {alpha: 1.0}}
     - {target_id: R3, label: intraday_robust_z, objective: huber, objective_params: {alpha: 1.5}}
     - {target_id: R4, label: intraday_robust_z, objective: huber, objective_params: {alpha: 2.0}}
-    - {target_id: R5, label: centered_average_rank, objective: regression_l2, objective_params: {}}
+    - {target_id: R5, label: average_rank_percentile, objective: regression_l2, objective_params: {}}
   ranking_targets:
     - {target_id: LONG20, objective: lambdarank, side: long, quantile: 0.20}
     - {target_id: SHORT20, objective: lambdarank, side: short, quantile: 0.20}

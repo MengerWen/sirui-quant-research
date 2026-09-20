@@ -22,6 +22,7 @@ import numpy as np
 import pandas as pd
 
 from .contracts import ContractError, canonical_json_bytes, logical_hash
+from .weights import exponential_time_decay, trading_day_ages
 from .open5m_330_contract import Open5m330Contract
 
 
@@ -656,3 +657,257 @@ def assert_daily_label_floor(
             f"for a common universe of {universe_size}"
         )
     return valid
+
+
+# --------------------------------------------------------------------------
+# Same-day robust transforms, soft compression and history sample weights
+# --------------------------------------------------------------------------
+
+SCALE_ABSOLUTE_FLOOR = 1.0e-12
+SCALE_RELATIVE_MULTIPLIER = 1.0e-10
+TRANSFORM_VERSION = "open5m_330_soft_robust_v1"
+
+
+@dataclass(frozen=True)
+class RobustScale:
+    values: np.ndarray
+    center: float | None
+    scale: float | None
+    scale_source: str | None
+    constant: bool
+    finite_count: int
+    missing_count: int
+    compressed_count: int
+
+
+def soft_compress(values: np.ndarray, *, threshold: float) -> np.ndarray:
+    """Compress the tails instead of clipping them.
+
+    ``|z| <= threshold`` is untouched; beyond it the excess enters through
+    ``log(1 + excess)``, so the order of extreme observations survives while
+    their leverage does not.
+    """
+
+    array = np.asarray(values, dtype=np.float64)
+    if threshold <= 0:
+        raise ContractError("soft compression threshold must be positive")
+    magnitude = np.abs(array)
+    tail = magnitude > threshold
+    output = array.copy()
+    excess = magnitude[tail] - threshold
+    output[tail] = np.sign(array[tail]) * (threshold + np.log1p(excess))
+    return output
+
+
+def robust_scale(
+    raw: Sequence[float], *, threshold: float, compress: bool = True,
+) -> RobustScale:
+    """Median/MAD standardization with IQR and std fallbacks, NaN preserved."""
+
+    values = np.asarray(raw, dtype=np.float64)
+    if values.ndim != 1:
+        raise ContractError("robust_scale expects one dimension")
+    finite = np.isfinite(values)
+    observed = values[finite]
+    output = np.full(values.shape, np.nan, dtype=np.float64)
+    if observed.size == 0:
+        return RobustScale(output, None, None, None, True, 0, int(values.size), 0)
+    center = float(np.median(observed))
+    deviations = np.abs(observed - center)
+    mad = float(np.median(deviations)) * 1.4826
+    q25, q75 = np.quantile(observed, (0.25, 0.75), method="linear")
+    iqr = float(q75 - q25) / 1.349
+    std = float(np.std(observed, ddof=0))
+    magnitude = float(np.max(np.abs(observed)))
+    tolerance = max(SCALE_ABSOLUTE_FLOOR, SCALE_RELATIVE_MULTIPLIER * magnitude)
+    scale: float | None = None
+    source: str | None = None
+    for candidate_source, candidate in (("mad", mad), ("iqr", iqr), ("std", std)):
+        if np.isfinite(candidate) and candidate > tolerance:
+            source, scale = candidate_source, float(candidate)
+            break
+    if scale is None:
+        output[finite] = 0.0
+        return RobustScale(
+            output, center, None, None, True, int(finite.sum()),
+            int((~finite).sum()), 0,
+        )
+    z = (observed - center) / scale
+    compressed = int(np.count_nonzero(np.abs(z) > threshold))
+    output[finite] = soft_compress(z, threshold=threshold) if compress else z
+    return RobustScale(
+        output, center, scale, source, False, int(finite.sum()),
+        int((~finite).sum()), compressed,
+    )
+
+
+def standardize_day_features(
+    contract: Open5m330Contract, panel: pd.DataFrame, columns: Sequence[str],
+) -> tuple[np.ndarray, list[dict[str, Any]]]:
+    """Cross-sectional feature transform that never looks at the label."""
+
+    threshold = contract.preprocessing.soft_compression_threshold
+    matrix = np.empty((len(panel), len(columns)), dtype=np.float64)
+    telemetry: list[dict[str, Any]] = []
+    for index, column in enumerate(columns):
+        result = robust_scale(panel[column].to_numpy(dtype=np.float64), threshold=threshold)
+        matrix[:, index] = result.values
+        telemetry.append({
+            "column": column,
+            "center": result.center,
+            "scale": result.scale,
+            "scale_source": result.scale_source,
+            "constant": result.constant,
+            "finite_count": result.finite_count,
+            "missing_count": result.missing_count,
+            "compressed_count": result.compressed_count,
+        })
+    return matrix, telemetry
+
+
+def standardize_day_label(
+    contract: Open5m330Contract, raw_return: Sequence[float],
+    valid: Sequence[bool], *, trade_date: date,
+) -> np.ndarray:
+    """R1-R4 target: the same robust rule applied inside the valid-label set."""
+
+    returns = np.asarray(raw_return, dtype=np.float64)
+    mask = np.asarray(valid, dtype=bool)
+    if returns.shape != mask.shape:
+        raise ContractError("label and validity mask must align")
+    if not mask.any():
+        raise ContractError(f"{trade_date}: no valid labels to standardize")
+    result = robust_scale(
+        returns[mask], threshold=contract.preprocessing.soft_compression_threshold,
+    )
+    if result.constant:
+        raise ContractError(
+            f"{trade_date}: every valid raw return is identical"
+        )
+    output = np.full(returns.shape, np.nan, dtype=np.float64)
+    output[mask] = result.values
+    return output
+
+
+def average_rank_percentile_label(
+    raw_return: Sequence[float], valid: Sequence[bool], *, trade_date: date,
+) -> np.ndarray:
+    """R5 target: ``(average_rank(raw_return) - 0.5) / N`` inside the day."""
+
+    returns = np.asarray(raw_return, dtype=np.float64)
+    mask = np.asarray(valid, dtype=bool)
+    if returns.shape != mask.shape:
+        raise ContractError("label and validity mask must align")
+    observed = returns[mask]
+    if observed.size == 0:
+        raise ContractError(f"{trade_date}: no valid labels to rank")
+    if np.ptp(observed) == 0.0:
+        raise ContractError(f"{trade_date}: every valid raw return is identical")
+    ranks = _average_rank(observed)
+    output = np.full(returns.shape, np.nan, dtype=np.float64)
+    output[mask] = (ranks - 0.5) / float(observed.size)
+    return output
+
+
+def _average_rank(values: np.ndarray) -> np.ndarray:
+    order = np.argsort(values, kind="stable")
+    ranks = np.empty(values.size, dtype=np.float64)
+    start = 0
+    while start < values.size:
+        end = start + 1
+        while end < values.size and values[order[end]] == values[order[start]]:
+            end += 1
+        ranks[order[start:end]] = (start + 1 + end) / 2.0
+        start = end
+    return ranks
+
+
+@dataclass(frozen=True)
+class HistoryPolicySpec:
+    history_id: str
+    mode: str
+    half_life: int | None
+    window: int | None
+
+
+def training_dates_for_policy(
+    calendar: Sequence[date], policy: HistoryPolicySpec,
+) -> tuple[date, ...]:
+    """Trading days a policy admits, counted on the trading calendar."""
+
+    ordered = tuple(calendar)
+    if not ordered or ordered != tuple(sorted(set(ordered))):
+        raise ContractError("the training calendar must be unique and increasing")
+    if policy.mode == "full":
+        return ordered
+    if policy.mode == "rolling":
+        if not policy.window:
+            raise ContractError(f"{policy.history_id}: rolling policy needs a window")
+        return ordered[-int(policy.window):]
+    raise ContractError(f"unknown history mode: {policy.mode}")
+
+
+def history_sample_weights(
+    row_dates: Sequence[date],
+    *,
+    policy: HistoryPolicySpec,
+    date_weight_alpha: float,
+    calendar: Sequence[date],
+) -> tuple[np.ndarray, np.ndarray]:
+    """Return ``(included_mask, weights)`` normalized to mean one.
+
+    ``w[i] ∝ N_t ** (-alpha) * decay(age_t)`` where ``N_t`` is the number of
+    admitted rows on that trading day, counted after eligibility filtering.
+    """
+
+    dates = tuple(row_dates)
+    if not dates:
+        raise ContractError("sample weights need at least one row")
+    admitted = training_dates_for_policy(calendar, policy)
+    admitted_set = set(admitted)
+    included = np.fromiter(
+        (day in admitted_set for day in dates), dtype=bool, count=len(dates),
+    )
+    if not included.any():
+        raise ContractError(f"{policy.history_id}: no training row survives the window")
+    if date_weight_alpha < 0:
+        raise ContractError("date_weight_alpha must be nonnegative")
+
+    selected_dates = [day for day, keep in zip(dates, included, strict=True) if keep]
+    ages = trading_day_ages(selected_dates, calendar=admitted)
+    decay = exponential_time_decay(ages, half_life=policy.half_life)
+    counts: dict[date, int] = {}
+    for day in selected_dates:
+        counts[day] = counts.get(day, 0) + 1
+    cross_section = np.fromiter(
+        (counts[day] for day in selected_dates), dtype=np.float64, count=len(selected_dates),
+    )
+    raw = np.power(cross_section, -float(date_weight_alpha)) * decay
+    mean = float(raw.mean())
+    if not np.isfinite(mean) or mean <= 0:
+        raise ContractError(f"{policy.history_id}: sample weights do not normalize")
+    weights = np.zeros(len(dates), dtype=np.float64)
+    weights[included] = raw / mean
+    return included, weights
+
+
+def history_policy_from_method(method: Mapping[str, Any]) -> HistoryPolicySpec:
+    return HistoryPolicySpec(
+        history_id=str(method["history_id"]),
+        mode=str(method["history_mode"]),
+        half_life=method["history_half_life"],
+        window=method["history_window"],
+    )
+
+
+def day_transform_cache_key(
+    *, contract_hash: str, input_hash: str, trade_date: date,
+) -> str:
+    """Day transforms are shareable across folds; their identity is not."""
+
+    return logical_hash({
+        "schema": TRANSFORM_VERSION,
+        "contract_hash": contract_hash,
+        "input_hash": input_hash,
+        "trade_date": trade_date.isoformat(),
+    })

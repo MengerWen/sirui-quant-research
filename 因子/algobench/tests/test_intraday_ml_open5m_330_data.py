@@ -598,3 +598,278 @@ def test_zero_volume_window_produces_no_price(contract) -> None:
     ).set_index("stock_code")
     assert bool(labels.loc["A", "entry_trade_present"]) is False
     assert bool(labels.loc["A", "label_valid"]) is False
+
+
+# --------------------------------------------------------------------------
+# Task 6: soft robust transforms and history sample weights
+# --------------------------------------------------------------------------
+
+import inspect  # noqa: E402
+import math  # noqa: E402
+from datetime import timedelta  # noqa: E402
+
+from algobench.ml import open5m_330_data as data_module  # noqa: E402
+from algobench.ml.open5m_330_data import (  # noqa: E402
+    HistoryPolicySpec,
+    average_rank_percentile_label,
+    day_transform_cache_key,
+    history_policy_from_method,
+    history_sample_weights,
+    robust_scale,
+    soft_compress,
+    standardize_day_features,
+    standardize_day_label,
+    training_dates_for_policy,
+)
+
+
+def _calendar(count: int, start: date = date(2024, 1, 2)) -> list[date]:
+    days: list[date] = []
+    cursor = start
+    while len(days) < count:
+        if cursor.weekday() < 5:
+            days.append(cursor)
+        cursor += timedelta(days=1)
+    return days
+
+
+def test_mad_is_the_primary_scale() -> None:
+    values = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+    result = robust_scale(values, threshold=6.0)
+    assert result.scale_source == "mad"
+    assert result.center == pytest.approx(3.0)
+    assert result.scale == pytest.approx(1.4826 * 1.0)
+    assert result.values[2] == pytest.approx(0.0)
+    assert result.values[4] == pytest.approx(2.0 / (1.4826 * 1.0))
+
+
+def test_iqr_fallback_when_the_mad_collapses() -> None:
+    # Half the mass sits on one value, so the MAD is zero but the IQR is not.
+    values = np.array([0.0] * 6 + [10.0, 20.0, 30.0, 40.0])
+    result = robust_scale(values, threshold=6.0)
+    assert result.scale_source == "iqr"
+    q25, q75 = np.quantile(values, (0.25, 0.75), method="linear")
+    assert result.scale == pytest.approx((q75 - q25) / 1.349)
+
+
+def test_std_fallback_when_mad_and_iqr_collapse() -> None:
+    values = np.array([0.0] * 9 + [100.0])
+    result = robust_scale(values, threshold=6.0)
+    assert result.scale_source == "std"
+    assert result.scale == pytest.approx(float(np.std(values, ddof=0)))
+
+
+def test_all_equal_finite_values_become_zero() -> None:
+    values = np.array([7.0, 7.0, 7.0, np.nan])
+    result = robust_scale(values, threshold=6.0)
+    assert result.constant is True
+    assert result.scale is None
+    assert list(result.values[:3]) == [0.0, 0.0, 0.0]
+    assert np.isnan(result.values[3])
+
+
+def test_nan_is_preserved_and_never_imputed() -> None:
+    values = np.array([1.0, np.nan, 3.0, np.inf, -np.inf])
+    result = robust_scale(values, threshold=6.0)
+    assert np.isnan(result.values[1])
+    assert np.isnan(result.values[3])
+    assert np.isnan(result.values[4])
+    assert result.finite_count == 2
+    assert result.missing_count == 3
+
+
+def test_quantiles_use_linear_interpolation() -> None:
+    values = np.array([0.0] * 6 + [1.0, 2.0, 3.0, 4.0])
+    result = robust_scale(values, threshold=6.0)
+    q25, q75 = np.quantile(values, (0.25, 0.75), method="linear")
+    assert result.scale == pytest.approx((q75 - q25) / 1.349)
+
+
+def test_soft_compression_replaces_hard_clipping() -> None:
+    z = np.array([-20.0, -6.0, -1.0, 0.0, 1.0, 6.0, 7.0, 20.0])
+    compressed = soft_compress(z, threshold=6.0)
+    # Inside the band nothing moves.
+    assert list(compressed[1:6]) == [-6.0, -1.0, 0.0, 1.0, 6.0]
+    # Outside it the excess enters through log1p, so order survives.
+    assert compressed[6] == pytest.approx(6.0 + math.log(1.0 + 1.0))
+    assert compressed[7] == pytest.approx(6.0 + math.log(1.0 + 14.0))
+    assert compressed[0] == pytest.approx(-(6.0 + math.log(1.0 + 14.0)))
+    assert compressed[7] > compressed[6] > compressed[5]
+    # Nothing is pinned to a shared bound the way clip(-10, 10) would pin it.
+    assert len(set(np.abs(compressed[[5, 6, 7]]))) == 3
+
+
+def test_no_clip10_survives_in_the_new_transform_path() -> None:
+    source = inspect.getsource(data_module)
+    assert "clip(" not in source
+    assert "np.clip" not in source
+    assert "clip10" not in source
+
+
+def test_feature_transform_ignores_label_validity(contract) -> None:
+    panel = pd.DataFrame({
+        "a": [1.0, 2.0, 3.0, 4.0, 100.0],
+        "b": [1.0, 1.0, 1.0, 1.0, 1.0],
+    })
+    matrix, telemetry = standardize_day_features(contract, panel, ["a", "b"])
+    assert matrix.shape == (5, 2)
+    assert telemetry[1]["constant"] is True
+    assert list(matrix[:, 1]) == [0.0] * 5
+    # Dropping label validity cannot change the feature transform.
+    again, _ = standardize_day_features(contract, panel, ["a", "b"])
+    assert np.allclose(matrix, again, equal_nan=True)
+
+
+def test_label_standardization_uses_only_valid_rows(contract) -> None:
+    raw = np.array([0.01, 0.02, 0.03, 99.0, np.nan])
+    valid = np.array([True, True, True, False, False])
+    z = standardize_day_label(contract, raw, valid, trade_date=TRADE_DATE)
+    assert np.isnan(z[3]) and np.isnan(z[4])
+    assert z[1] == pytest.approx(0.0)
+    assert z[0] == pytest.approx(-z[2])
+
+
+def test_label_standardization_fails_when_returns_are_all_equal(contract) -> None:
+    raw = np.array([0.01, 0.01, 0.01])
+    valid = np.array([True, True, True])
+    with pytest.raises(ContractError):
+        standardize_day_label(contract, raw, valid, trade_date=TRADE_DATE)
+
+
+def test_r5_label_is_a_scaled_average_rank() -> None:
+    raw = np.array([0.3, 0.1, 0.1, 0.2, np.nan])
+    valid = np.array([True, True, True, True, False])
+    label = average_rank_percentile_label(raw, valid, trade_date=TRADE_DATE)
+    # Ties share the average rank 1.5; N is the valid-label count.
+    assert label[1] == pytest.approx((1.5 - 0.5) / 4)
+    assert label[2] == pytest.approx((1.5 - 0.5) / 4)
+    assert label[3] == pytest.approx((3.0 - 0.5) / 4)
+    assert label[0] == pytest.approx((4.0 - 0.5) / 4)
+    assert np.isnan(label[4])
+    with pytest.raises(ContractError):
+        average_rank_percentile_label(
+            np.array([0.1, 0.1]), np.array([True, True]), trade_date=TRADE_DATE,
+        )
+
+
+@pytest.mark.parametrize(
+    "history_id,mode,half_life,window",
+    [
+        ("full_no_decay", "full", None, None),
+        ("full_hl20", "full", 20, None),
+        ("full_hl60", "full", 60, None),
+        ("full_hl120", "full", 120, None),
+        ("full_hl252", "full", 252, None),
+        ("rolling_120", "rolling", None, 120),
+        ("rolling_252", "rolling", None, 252),
+    ],
+)
+def test_every_history_policy_produces_mean_one_weights(
+    history_id, mode, half_life, window,
+) -> None:
+    calendar = _calendar(300)
+    rows = [day for day in calendar for _ in range(3)]
+    policy = HistoryPolicySpec(history_id, mode, half_life, window)
+    included, weights = history_sample_weights(
+        rows, policy=policy, date_weight_alpha=0.0, calendar=calendar,
+    )
+    assert weights[included].mean() == pytest.approx(1.0)
+    assert list(weights[~included]) == [0.0] * int((~included).sum())
+
+
+def test_rolling_windows_cut_the_history_at_the_trading_day_boundary() -> None:
+    calendar = _calendar(300)
+    rows = list(calendar)
+    for window in (120, 252):
+        policy = HistoryPolicySpec(f"rolling_{window}", "rolling", None, window)
+        included, _ = history_sample_weights(
+            rows, policy=policy, date_weight_alpha=0.0, calendar=calendar,
+        )
+        assert int(included.sum()) == window
+        assert rows[int(np.flatnonzero(included)[0])] == calendar[-window]
+    assert training_dates_for_policy(calendar, HistoryPolicySpec(
+        "rolling_120", "rolling", None, 120,
+    )) == tuple(calendar[-120:])
+
+
+def test_half_life_decay_is_counted_in_trading_days() -> None:
+    calendar = _calendar(61)
+    rows = list(calendar)
+    policy = HistoryPolicySpec("full_hl60", "full", 60, None)
+    _, weights = history_sample_weights(
+        rows, policy=policy, date_weight_alpha=0.0, calendar=calendar,
+    )
+    # The newest row is one trading day; 60 trading days earlier is one half-life.
+    assert weights[-1] / weights[0] == pytest.approx(2.0 ** (60 / 60))
+    assert weights[-1] > weights[-2] > weights[0]
+
+
+def test_no_decay_policy_keeps_every_day_equal() -> None:
+    calendar = _calendar(40)
+    rows = list(calendar)
+    _, weights = history_sample_weights(
+        rows, policy=HistoryPolicySpec("full_no_decay", "full", None, None),
+        date_weight_alpha=0.0, calendar=calendar,
+    )
+    assert np.allclose(weights, 1.0)
+
+
+def test_date_weight_alpha_rebalances_uneven_cross_sections() -> None:
+    calendar = _calendar(2)
+    rows = [calendar[0]] * 10 + [calendar[1]] * 40
+    policy = HistoryPolicySpec("full_no_decay", "full", None, None)
+    for alpha, expected_ratio in ((0.0, 1.0), (0.5, 2.0), (1.0, 4.0)):
+        _, weights = history_sample_weights(
+            rows, policy=policy, date_weight_alpha=alpha, calendar=calendar,
+        )
+        assert weights[0] / weights[-1] == pytest.approx(expected_ratio)
+        assert weights.mean() == pytest.approx(1.0)
+        # Each day's total weight share follows N_t ** (1 - alpha).
+        day_one = weights[:10].sum()
+        day_two = weights[10:].sum()
+        assert day_two / day_one == pytest.approx(4.0 ** (1.0 - alpha))
+
+
+def test_rankers_weight_each_day_internally_equally(contract) -> None:
+    calendar = _calendar(3)
+    rows = [calendar[0]] * 5 + [calendar[1]] * 9 + [calendar[2]] * 2
+    ranking = [
+        row for row in contract.methods.method_candidates()
+        if row["family"] == "ranking" and row["history_id"] == "full_hl20"
+    ][0]
+    policy = history_policy_from_method(ranking)
+    _, weights = history_sample_weights(
+        rows, policy=policy,
+        date_weight_alpha=ranking["date_weight_alpha"], calendar=calendar,
+    )
+    assert len(set(np.round(weights[:5], 12))) == 1
+    assert len(set(np.round(weights[5:14], 12))) == 1
+    assert weights.mean() == pytest.approx(1.0)
+
+
+def test_history_policy_round_trips_from_a_method_row(contract) -> None:
+    for method in contract.methods.method_candidates():
+        policy = history_policy_from_method(method)
+        assert policy.history_id == method["history_id"]
+        assert policy.mode == method["history_mode"]
+        assert policy.half_life == method["history_half_life"]
+        assert policy.window == method["history_window"]
+
+
+def test_weights_reject_rows_outside_the_calendar() -> None:
+    calendar = _calendar(10)
+    with pytest.raises(ContractError):
+        history_sample_weights(
+            [date(2030, 1, 1)],
+            policy=HistoryPolicySpec("full_no_decay", "full", None, None),
+            date_weight_alpha=0.0, calendar=calendar,
+        )
+
+
+def test_day_transform_cache_key_binds_input_and_contract() -> None:
+    base = dict(contract_hash="c" * 64, input_hash="i" * 64, trade_date=TRADE_DATE)
+    reference = day_transform_cache_key(**base)
+    assert day_transform_cache_key(**base) == reference
+    assert day_transform_cache_key(**{**base, "input_hash": "j" * 64}) != reference
+    assert day_transform_cache_key(**{**base, "contract_hash": "d" * 64}) != reference
+    assert day_transform_cache_key(**{**base, "trade_date": date(2024, 1, 3)}) != reference
