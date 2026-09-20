@@ -316,3 +316,7 @@ unapproved_defaults:
     value: smallest tabled max_boost_round not below 100 / learning_rate
     status: derived_by_implementation_not_user_approved
     source: PLAN/2026-09-20-open5m-330-lightgbm-full-candidate-study.md#2.2
+  - key: missing_exit_return_accounting
+    value: selected name without a 09:45 exit is excluded from the equal-notional mean and counted
+    status: derived_by_implementation_not_user_approved
+    source: PLAN/2026-09-20-open5m-330-lightgbm-full-candidate-study.md#4.1
