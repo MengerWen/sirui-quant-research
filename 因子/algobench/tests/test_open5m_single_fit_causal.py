@@ -63,3 +63,29 @@ def test_last_mark_query_uses_pre_exit_trade_without_inferring_a_fill():
     marks = benchmark.fetch_last_marks("2026-06-30", ["000001", "000002"], l1_io=Source())
     assert marks.set_index("code").loc["000001", "mark_price"] == 9.8
     assert marks.set_index("code").loc["000001", "mark_time"] == "2026-06-30 09:44:59"
+
+
+def test_feature_mapping_removes_both_f97_sides(tmp_path):
+    old = [f"f{number}__side_{side}__den_all_orders__win_0930_0935"
+           for number in range(1, 145) for side in ("buy", "sell")
+           if not (number in {22, 23, 24, 25} and side == "sell")]
+    old.extend(f"f{number}__side_buy__den_all_orders__win_0930_0935"
+               for number in range(145, 149))
+    assert len(old) == 288
+    sources = {"old": old, "cancel_buy": [f"cb{i}" for i in range(24)],
+               "cancel_sell": [f"cs{i}" for i in range(24)],
+               "depth": [f"dm{i}" for i in range(24)]}
+    paths = {}
+    for source, columns in sources.items():
+        path = tmp_path / f"{source}.parquet"
+        pd.DataFrame([{**{"date": "2026-06-30", "code": "000001"},
+                       **{column: 0.0 for column in columns}}]).to_parquet(path, index=False)
+        paths[source] = path
+
+    feature_names, mapping = benchmark.exact_feature_mapping(paths)
+    excluded = next(row["excluded_old_columns"] for row in mapping
+                    if "excluded_old_columns" in row)
+    assert len(feature_names) == 328
+    assert len(excluded) == 32
+    assert sum(name.startswith("f97__") for name in excluded) == 2
+    assert not any(name.startswith("old__f97__") for name in feature_names)

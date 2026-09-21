@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fit the 330-feature model with decisions frozen before entry-minute data."""
+"""Fit the 328-feature model with decisions frozen before entry-minute data."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ TRAIN_START = "2024-01-02"
 TRAIN_END = "2025-08-31"
 VALID_START = "2025-09-01"
 VALID_END = "2025-09-30"
-EXPECTED_FEATURES = 330
+EXPECTED_FEATURES = 328
 SEED = 20260918
 ROUNDS = 1000
 
@@ -56,7 +56,7 @@ OLD_META = {
     "date", "code", "engine_schema_version", "config_hash", "registry_hash",
     "scorer_registry_hash",
 }
-FULL_EXCLUDE_NUMBERS = {87, 88, 89, 90, 93, 94, 95, 129, 130, 135}
+FULL_EXCLUDE_NUMBERS = {87, 88, 89, 90, 93, 94, 95, 97, 129, 130, 135}
 ONE_SIDE_EXCLUSIONS = {
     (110, "sell"), (111, "buy"), (112, "sell"),
     (113, "buy"), (114, "sell"), (115, "buy"),
@@ -293,7 +293,7 @@ def exact_feature_mapping(sample_paths: Mapping[str, Path]) -> tuple[list[str], 
             or number in DIAGNOSTIC_EXCLUSIONS
         )
         (excluded if should_exclude else retained).append(column)
-    if len(excluded) != 30 or len(retained) != 258:
+    if len(excluded) != 32 or len(retained) != 256:
         raise RuntimeError(
             f"old exact exclusion count differs: excluded={len(excluded)} retained={len(retained)}"
         )
@@ -985,7 +985,7 @@ def main() -> int:
         with timings.add("feature_mapping_seconds"):
             sample = {name: values[valid_dates[-1]] for name, values in input_paths.items()}
             feature_columns, feature_mapping = exact_feature_mapping(sample)
-        write_json(output_root / "feature_mapping_330.json", feature_mapping)
+        write_json(output_root / "feature_mapping_328.json", feature_mapping)
         identity = source_identity(input_paths, all_dates)
         identity["cache"] = {
             "status": "not_used",
@@ -1466,7 +1466,7 @@ def main() -> int:
 ## 数据与结果
 
 - 训练交易日 {len(train_dates)} 个，训练行 {train_x.shape[0]:,}；validation 交易日 {len(valid_dates)} 个，因子交集行 {valid_x.shape[0]:,}，有效标签行 {np.isfinite(valid_target).sum():,}。
-- 因子 330 列：旧因子 258、cancel-phase 买 24、卖 24、depth-match 24。
+- 因子 328 列：旧因子 256、cancel-phase 买 24、卖 24、depth-match 24；f97 双侧均排除。
 - 输入缓存未命中；没有清系统缓存，也没有把旧 127 因子、旧收益标签或 clip10 数据当作本次输入。
 - 累计预测与直接预测在少数轮次按 `rtol=atol=1e-12` 全部一致。
 

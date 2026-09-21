@@ -29,7 +29,7 @@ import pandas as pd
 TEST_START = "2025-10-09"
 TEST_END = "2026-06-30"
 EXPECTED_TEST_DAYS = 176
-EXPECTED_FEATURES = 330
+EXPECTED_FEATURES = 328
 SOURCE_MODEL_ITERATION = 1000
 SELECTION_METRIC = "long_short_sharpe"
 
@@ -156,7 +156,7 @@ def main() -> int:
     benchmark_script = Path(config["benchmark_script"]).resolve()
     source_result_root = Path(config["source_result_root"]).resolve()
     model_path = source_result_root / "lightgbm_booster.txt"
-    mapping_path = source_result_root / "feature_mapping_330.json"
+    mapping_path = source_result_root / "feature_mapping_328.json"
     progress_path = control_root / "progress.json"
     control_root.mkdir(parents=True, exist_ok=True)
     if output_root.exists() and any(output_root.iterdir()):
@@ -233,6 +233,8 @@ def main() -> int:
             feature_columns = [str(row["model_column"]) for row in feature_rows]
             if len(feature_rows) != EXPECTED_FEATURES:
                 raise RuntimeError(f"feature mapping count differs: {len(feature_rows)}")
+            if any(re.match(r"^old__f97(?:_|$)", name) for name in feature_columns):
+                raise RuntimeError("f97 remains in the selected model features")
             model = lgb.Booster(model_file=str(model_path))
             if (
                 model.current_iteration() != SOURCE_MODEL_ITERATION
