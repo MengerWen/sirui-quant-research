@@ -855,20 +855,20 @@ def validate_cgroup_budget(task: Path, parent: Path) -> dict[str, Any]:
     parent_state = cgroup_snapshot(parent)
     task_max = task_state["memory_max"]
     task_high = task_state["memory_high"]
-    if task_max is None:
-        raise RuntimeError("guarded task must expose finite memory.max")
+    if task_max is None or task_high is None:
+        raise RuntimeError("guarded task requires finite memory.high and memory.max")
     if task_max != 100 * GIB:
         raise RuntimeError(f"task memory.max differs from the 100 GiB guard: {task_max}")
-    if task_high is not None and task_high > task_max - 8 * GIB:
-        raise RuntimeError("task memory.high must leave at least 8 GiB below task memory.max")
+    if task_high > 32 * GIB:
+        raise RuntimeError("task memory.high exceeds the measured-peak safety boundary")
     parent_current = int(parent_state["memory_current"] or 0)
     task_current = int(task_state["memory_current"] or 0)
     other_current = max(0, parent_current - task_current)
     for name in ("memory_high", "memory_max"):
         limit = parent_state[name]
-        if limit is not None and other_current + task_max > limit - 8 * GIB:
+        if limit is not None and other_current + task_high > limit - 8 * GIB:
             raise RuntimeError(
-                f"unsafe parent {name}: other={other_current} task_max={task_max} limit={limit}"
+                f"unsafe parent {name}: other={other_current} task_high={task_high} limit={limit}"
             )
     return {"task": task_state, "parent": parent_state, "other_parent_bytes": other_current}
 

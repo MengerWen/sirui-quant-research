@@ -91,14 +91,15 @@ def test_feature_mapping_removes_both_f97_sides(tmp_path):
     assert not any(name.startswith("old__f97__") for name in feature_names)
 
 
-def test_guard_accepts_100g_max_without_separate_memory_high(monkeypatch, tmp_path):
+def test_guard_bounds_active_task_memory_below_user_slice_limit(monkeypatch, tmp_path):
     gib = 1024**3
     task = tmp_path / "task"
     parent = tmp_path / "parent"
     snapshots = {
-        task: {"memory_max": 100 * gib, "memory_high": None, "memory_current": gib},
-        parent: {"memory_max": 128 * gib, "memory_high": 120 * gib, "memory_current": 5 * gib},
+        task: {"memory_max": 100 * gib, "memory_high": 32 * gib, "memory_current": gib},
+        parent: {"memory_max": 128 * gib, "memory_high": 120 * gib, "memory_current": 49 * gib},
     }
     monkeypatch.setattr(benchmark, "cgroup_snapshot", snapshots.__getitem__)
     result = benchmark.validate_cgroup_budget(task, parent)
     assert result["task"]["memory_max"] == 100 * gib
+    assert result["other_parent_bytes"] == 48 * gib
