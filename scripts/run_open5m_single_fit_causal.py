@@ -855,8 +855,8 @@ def validate_cgroup_budget(task: Path, parent: Path) -> dict[str, Any]:
     parent_state = cgroup_snapshot(parent)
     task_max = task_state["memory_max"]
     task_high = task_state["memory_high"]
-    if task_max is None or task_high is None:
-        raise RuntimeError("guarded task must expose finite memory.high and memory.max")
+    if task_max is None:
+        raise RuntimeError("guarded task must expose finite memory.max")
     if task_max != 100 * GIB:
         raise RuntimeError(f"task memory.max differs from the 100 GiB guard: {task_max}")
     if task_high is not None and task_high > task_max - 8 * GIB:
@@ -1461,7 +1461,7 @@ def main() -> int:
 - 训练阶段任务 cgroup 采样峰值：{int(train_samples['task_memory_current'].max()) / GIB:.3f} GiB。
 - 全流程任务 cgroup `memory.peak`：{int(final_cgroup['memory_peak'] or 0) / GIB:.3f} GiB。
 - 全流程进程树 RSS 采样峰值：{int(resource_frame['process_tree_rss'].max()) / GIB:.3f} GiB。
-- 任务额度：`memory.max={budget['task']['memory_max'] / GIB:.0f} GiB`，`memory.high={budget['task']['memory_high'] / GIB:.0f} GiB`，swap=0，CPUQuota=800%。
+- 任务额度：`memory.max={budget['task']['memory_max'] / GIB:.0f} GiB`，`memory.high={'max' if budget['task']['memory_high'] is None else f"{budget['task']['memory_high'] / GIB:.0f} GiB"}`，swap=0，CPUQuota=800%。
 
 ## 数据与结果
 
