@@ -204,3 +204,49 @@ def test_live_audit_loads_the_production_raw_bank_registry():
     assert registry.formal_factor_ids
     assert len(registry.formal_factor_ids) == len(set(registry.formal_factor_ids))
     assert len(registry.registry_hash) == 64
+
+
+def test_repeated_receipts_preserve_earliest_arrival_and_unique_cancel_events():
+    frame = residual()
+    frame["received_ts"] = frame.ts + pd.Timedelta(milliseconds=20)
+    repeated = frame.iloc[[-1]].copy()
+    repeated["received_ts"] += pd.Timedelta(milliseconds=30)
+    duplicated = pd.concat([repeated,frame],ignore_index=True).sort_values("seq",kind="stable")
+    actual = reconstruct_sse_orders(duplicated,window_spec=WINDOW)
+    assert len(actual.events) == len(frame)
+    assert actual.events.iloc[-1].received_ts == frame.iloc[-1].received_ts
+    kwargs = dict(day="2026-06-30",code="600000",submission_evidence={10:facts()})
+    reference = compute_cancel_phase_directions_stock_day(frame,**kwargs)
+    candidate = compute_cancel_phase_directions_stock_day(duplicated,**kwargs)
+    for side in ("buy","sell"):
+        assert candidate[side][1]["cancel_events"] == reference[side][1]["cancel_events"]
+        for column,value in reference[side][0].items():
+            np.testing.assert_equal(candidate[side][0][column],value)
+
+
+def test_future_evidence_payload_cannot_change_cutoff_results():
+    replay = reconstruct_sse_orders(residual(),window_spec=WINDOW,
+        submissions={999:facts(evidence_id="",qty=-1,ord_type="Z",
+                              known_at=pd.Timestamp("2026-06-30 09:35:00"))})
+    assert replay.orders[10].original_qty == 1000
+    assert replay.orders[10].evidence is None
+
+
+def test_snapshot_audit_checks_full_fingerprint_at_native_event_cut():
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[3]/"scripts/audit_sse_factor_inputs.py"
+    spec = importlib.util.spec_from_file_location("sse_snapshot_audit_test",path)
+    module = importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    pad = lambda values: tuple((values+[0]*10)[:10])
+    levels = (pad([100000,99900]),pad([300,500]),pad([100100]),pad([2000]))
+    stamp = pd.Timestamp("2026-06-30 09:30:02").value
+    fingerprint = (1,600,600*100000,800,2000,levels)
+    # Both fingerprints have identical ten-level prices and quantities; the
+    # second has an inconsistent full-depth total and must not match.
+    wrong = (*fingerprint[:3],801,*fingerprint[4:])
+    audit = module.SnapshotCutAudit([(stamp,fingerprint),(stamp,wrong)])
+    reconstruct_sse_orders(residual(),window_spec=WINDOW,source_checkpoint=audit.consume)
+    assert audit.diagnostics()["matching_snapshots"] == 1
+    assert audit.diagnostics()["unique_event_cuts"] == 1
+    assert audit.diagnostics()["unmatched_snapshots"] == 1

@@ -104,12 +104,14 @@ def compute_cancel_phase_directions_stock_day(events: pd.DataFrame, *, day: str,
         reconstructed = reconstruct_sse_orders(canonical.frame, window_spec=windows.window_spec,
                                                submissions=submission_evidence)
         lifecycle = phase_lifecycle(reconstructed, require_identified=False)
+        factor_events = reconstructed.events
     else:
         lifecycle = build_cancel_phase_lifecycle(windows)
+        factor_events = canonical.frame
     built = time.perf_counter()
     results = {}
     for direction in directions:
-        values, diagnostics, telemetry = compute_phase_from_lifecycle(lifecycle, canonical.frame, direction=direction)
+        values, diagnostics, telemetry = compute_phase_from_lifecycle(lifecycle, factor_events, direction=direction)
         diagnostics["lifecycle_clean_integer_reduction"] = bool(lifecycle.attrs.get("phase_clean_integer_reduction", False))
         telemetry.update(event_canonicalization_window_filter=canonicalized - started,
                          lifecycle_construction=built - canonicalized,

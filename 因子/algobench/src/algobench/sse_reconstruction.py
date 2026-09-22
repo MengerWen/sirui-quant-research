@@ -6,7 +6,7 @@ remain separate. No inferred birth is applied as a resting-book addition.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Mapping
+from typing import Callable, Mapping
 
 import numpy as np
 import pandas as pd
@@ -150,7 +150,8 @@ def is_sse_frame(events: pd.DataFrame) -> bool:
 
 
 def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpec,
-                           submissions: Mapping[int, SubmissionEvidence] | None = None) -> SSEReconstruction:
+                           submissions: Mapping[int, SubmissionEvidence] | None = None,
+                           source_checkpoint: Callable | None = None) -> SSEReconstruction:
     """Reconstruct one source channel; never inspect post-cutoff event payloads."""
     ensure_reuse_paths()
     from snapshot.sse_orderbook import SSEOrderBook
@@ -178,7 +179,11 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
     frame["code"] = frame.code.astype(str).str.split('.').str[0]
     if frame.code.nunique() != 1 or not frame.code.iloc[0].startswith('6') or frame.channel_no.nunique() != 1:
         raise ValueError("SSE reconstruction requires one stock and channel")
-    source_columns = [c for c in frame if c not in ("event_pos", "formal_view", "phase")]
+    if "received_ts" in frame:
+        frame["received_ts"] = pd.to_datetime(frame.received_ts, errors="raise")
+        # Repeated receipt of the same native message is not a source conflict.
+        frame = frame.sort_values("received_ts", kind="stable")
+    source_columns = [c for c in frame if c not in ("event_pos", "formal_view", "phase", "received_ts")]
     frame = frame.drop_duplicates(source_columns).sort_values("seq", kind="stable").reset_index(drop=True)
     if frame.seq.duplicated().any() or (frame.seq <= 0).any():
         raise ValueError("SSE source sequence conflict")
@@ -186,8 +191,6 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
         raise ValueError("SSE event time reverses channel sequence")
     for col in ("side", "ord_type"):
         frame[col] = frame[col].fillna("").astype(str).str.upper()
-    if "received_ts" in frame:
-        frame["received_ts"] = pd.to_datetime(frame.received_ts, errors="raise")
 
     book = SSEOrderBook()
     orders: dict[int, LogicalOrder] = {}
@@ -224,6 +227,8 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
             prices, quantities = quote(side)
             for level in range(min(2, len(prices))):
                 checkpoints[pos, offset+2*level:offset+2*level+2] = prices[level], quantities[level]
+        if source_checkpoint is not None:
+            source_checkpoint(row, book)
     book.assert_conservation()
     for oid, order in orders.items():
         observed = book.observed_orders[oid]
@@ -232,13 +237,15 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
         order.live_qty = 0 if state is None else state.remaining
         order.episode_closed_seq = observed.initial_episode_end_seq
     for oid, evidence in (submissions or {}).items():
-        if not isinstance(evidence, SubmissionEvidence) or not evidence.evidence_id.strip():
+        if not isinstance(evidence, SubmissionEvidence):
             raise ValueError("submission evidence requires an identified source")
         known_at = pd.Timestamp(evidence.known_at)
         if pd.isna(known_at):
             raise ValueError("submission evidence requires a known availability time")
         if known_at >= cutoff:
             continue
+        if not evidence.evidence_id.strip():
+            raise ValueError("submission evidence requires an identified source")
         if int(oid) not in orders:
             raise ValueError("submission evidence references an unobserved order")
         order = orders[int(oid)]
