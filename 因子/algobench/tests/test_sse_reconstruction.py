@@ -192,3 +192,15 @@ def test_sse_sql_uses_the_existing_company_tables_and_exclusive_cutoff():
     query=module.build_source_sql("2026-06-30",["600000","688981"])
     assert query.count("data_time<'2026-06-30 09:35:00'") == 3
     assert "FROM `order`" in query and "FROM trade" in query and "FROM cancel" in query
+
+
+def test_live_audit_loads_the_production_raw_bank_registry():
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[3]/"scripts/audit_sse_factor_inputs.py"
+    spec = importlib.util.spec_from_file_location("sse_audit_source_test",path)
+    module = importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    registry = module.target_registry()
+    assert registry.formal_factor_ids
+    assert len(registry.formal_factor_ids) == len(set(registry.formal_factor_ids))
+    assert len(registry.registry_hash) == 64

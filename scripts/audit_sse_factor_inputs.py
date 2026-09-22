@@ -26,7 +26,7 @@ from algobench.cancel_phase_panel import WINDOW, compute_cancel_phase_directions
 from algobench.depth_match_panel import project_depth_match_events
 from algobench.depth_match_factors import aggregate_depth_match, score_depth_match
 from algobench.exchange_observability import require_original_submissions, OriginalSubmissionUnavailable
-from algobench.formal_preregister_loader import load_preregister_document, select_study_registry
+from algobench.formal_preregister_loader import load_count_proxy_registry
 from algobench.sse_reconstruction import reconstruct_sse_orders
 from snapshot.events import build_event_stream
 from snapshot.io import iter_table_by_code, TABLE_COLUMNS, validate_date
@@ -62,6 +62,11 @@ def summarize(events, *, day, code):
                 raw_bank=raw,wall_seconds=time.perf_counter()-started)
 
 
+def target_registry():
+    """Load the same expanded raw-bank contract as the production runner."""
+    return load_count_proxy_registry(ROOT / "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml")
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--date",action="append",required=True)
@@ -75,9 +80,8 @@ def main():
     if len(set(codes))!=len(codes) or any(len(code)!=6 or not code.isdigit() or not code.startswith('6') for code in codes):
         parser.error("unique SSE stock codes required")
     revision=subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip()
-    registry=select_study_registry(load_preregister_document(ROOT/"PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml"))
-    raw_columns=[dict(record_id=r["record_id"],formal_column=r.get("formal_column"),status="not_accepted")
-                 for r in registry.active_records]
+    registry=target_registry()
+    raw_columns=[dict(factor_id=column,status="not_accepted") for column in registry.formal_factor_ids]
     started=time.perf_counter();cases=[];source_queries=[]
     for day in dates:
         for code in codes:
@@ -95,6 +99,7 @@ def main():
             print(json.dumps(case,ensure_ascii=True,default=lambda v:v.item() if hasattr(v,"item") else str(v)),flush=True)
     result=dict(revision=revision,source="company_Doris_L2_via_snapshot_gateway",raw_rows_written=0,
                 cases=cases,source_queries=source_queries,raw_bank_registry=raw_columns,
+                raw_bank_registry_hash=registry.registry_hash,
                 all_three_banks_accepted=False,elapsed_seconds=time.perf_counter()-started)
     result["script_sha256"]=hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
     args.output.parent.mkdir(parents=True,exist_ok=True)
