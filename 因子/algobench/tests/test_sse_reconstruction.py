@@ -52,7 +52,8 @@ def test_logical_identity_prestate_conservation_and_native_sequence():
     assert (order.original_qty,order.observed_qty,order.live_qty) == (1000,1000,300)
     assert order.pre_ask == ((100000,100100),(600,2000))
     assert (order.first_seq,order.native_add_seq) == (5,6)
-    assert order.submit_ts is None and order.original_price is None and order.original_type is None
+    assert order.submit_ts == pd.Timestamp("2026-06-30 09:30:00")
+    assert order.original_price is None and order.original_type is None
     assert replay.events.seq.tolist() == [1,2,3,5,6,7]
     assert replay.checkpoints[3].tolist() == [99900,500,0,0,100100,2000,0,0]
     assert replay.checkpoints[-1].tolist() == [100000,300,99900,500,100100,2000,0,0]
@@ -97,11 +98,13 @@ def test_depth_projection_and_scores_equal_full_submission_reference():
 
 
 def test_unknown_cancel_origin_does_not_publish_phase_values_for_that_side():
-    result = compute_cancel_phase_directions_stock_day(residual(),day="2026-06-30",code="600000")
+    frame = residual()
+    frame.loc[frame.seq.eq(6),"ts"] += pd.Timedelta(milliseconds=10)
+    result = compute_cancel_phase_directions_stock_day(frame,day="2026-06-30",code="600000")
     assert not result["buy"][1]["all_columns_identified"]
     assert all(np.isnan(value) for key,value in result["buy"][0].items() if key not in ("date","code"))
     with pytest.raises(SSEInputUnavailable) as caught:
-        phase_lifecycle(reconstruct_sse_orders(residual(),window_spec=WINDOW))
+        phase_lifecycle(reconstruct_sse_orders(frame,window_spec=WINDOW))
     assert caught.value.missing == {"submit_ts":[10]}
 
 
@@ -132,7 +135,8 @@ def test_cutoff_discards_payload_and_late_submission_evidence():
 
 
 @pytest.mark.parametrize("change",[dict(qty=999),dict(price_tick=100100),dict(ord_type="Z"),
-                                   dict(submit_ts=pd.Timestamp("2026-06-30 09:30:01")),dict(evidence_id="")])
+                                   dict(submit_ts=pd.Timestamp("2026-06-30 09:30:01")),
+                                   dict(submit_ts=pd.Timestamp("2026-06-30 09:29:59.990")),dict(evidence_id="")])
 def test_submission_evidence_must_agree_with_observed_constraints(change):
     with pytest.raises(ValueError):
         reconstruct_sse_orders(residual(),window_spec=WINDOW,submissions={10:facts(**change)})
@@ -167,7 +171,9 @@ def test_price_uncertainty_is_local_to_required_formula_branches():
 
 
 def test_unidentified_population_does_not_turn_partial_scores_into_stock_factors():
-    projection = project_depth_match_events(residual())
+    frame = residual()
+    frame.loc[frame.seq.eq(6),"ts"] += pd.Timedelta(milliseconds=10)
+    projection = project_depth_match_events(frame)
     scores,_ = score_depth_match(projection)
     assert np.isfinite(scores).any()
     values,diag = aggregate_depth_match(projection)
@@ -250,3 +256,13 @@ def test_snapshot_audit_checks_full_fingerprint_at_native_event_cut():
     assert audit.diagnostics()["matching_snapshots"] == 1
     assert audit.diagnostics()["unique_event_cuts"] == 1
     assert audit.diagnostics()["unmatched_snapshots"] == 1
+
+
+def test_published_residual_order_time_identifies_phase_without_extra_evidence():
+    actual = compute_cancel_phase_directions_stock_day(residual(),day="2026-06-30",code="600000")
+    expected = compute_cancel_phase_directions_stock_day(gold(residual()),day="2026-06-30",code="000001")
+    for side in ("buy","sell"):
+        assert actual[side][1]["all_columns_identified"]
+        for column,value in expected[side][0].items():
+            if column not in ("date","code"):
+                np.testing.assert_equal(actual[side][0][column],value)

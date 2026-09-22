@@ -190,14 +190,13 @@ def test_original_scores_are_not_identified_by_complete_visible_sse_events(side)
     assert aggregate[0][f"dm03_price_room_{direction}"] != aggregate[1][f"dm03_price_room_{direction}"]
 
 
-@pytest.mark.parametrize("builder", ["phase", "lifecycle", "pair", "fused"])
+@pytest.mark.parametrize("builder", ["lifecycle", "pair", "fused"])
 def test_submission_consumers_require_original_sse_attributes(builder):
-    from algobench.formal_lifecycle import build_cancel_phase_lifecycle, build_formal_lifecycle, build_pair_lifecycle
+    from algobench.formal_lifecycle import build_formal_lifecycle, build_pair_lifecycle
     from algobench.formal_event_replay import build_formal_event_replay
     w = windows(residual_events())
-    functions = dict(phase=lambda: build_cancel_phase_lifecycle(w),
-                     lifecycle=lambda: build_formal_lifecycle(w),
+    functions = dict(lifecycle=lambda: build_formal_lifecycle(w),
                      pair=lambda: build_pair_lifecycle(w, event_prestate=build_event_prestate(w)),
                      fused=lambda: build_formal_event_replay(w, mode="fused"))
-    with pytest.raises(ValueError, match="submit_ts" if builder == "phase" else "original submission"):
+    with pytest.raises(ValueError, match="original submission"):
         functions[builder]()

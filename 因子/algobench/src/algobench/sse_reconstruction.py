@@ -77,9 +77,10 @@ class LogicalOrder:
     def submit_ts(self) -> pd.Timestamp | None:
         if self.evidence is not None and self.evidence.submit_ts is not None:
             return pd.Timestamp(self.evidence.submit_ts)
-        # A source order timestamp is directly observed. For an execution-born
-        # order, the submission origin is not inferred from the first trade.
-        if not self.initial_trades:
+        # A publishes an order time even when its quantity is a residual. Use
+        # that field when it agrees with the first execution at source precision;
+        # a later residual timestamp cannot be the origin of an earlier trade.
+        if not self.initial_trades or self.native_add_ts == self.first_ts:
             return self.native_add_ts
         return None
 
@@ -253,6 +254,8 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
             origin = pd.Timestamp(evidence.submit_ts)
             if pd.isna(origin) or origin.normalize() != day or origin > order.first_ts:
                 raise ValueError("submission origin conflicts with source events")
+            if order.submit_ts is not None and origin != order.submit_ts:
+                raise ValueError("submission origin conflicts with published order time")
             if pd.Timestamp(evidence.known_at) < origin:
                 raise ValueError("submission evidence precedes submission")
         if evidence.qty is not None and (int(evidence.qty) != evidence.qty or evidence.qty < order.observed_qty):
