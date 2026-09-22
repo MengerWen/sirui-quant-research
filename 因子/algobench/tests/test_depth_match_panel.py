@@ -46,3 +46,15 @@ def test_exact_dates():
     assert validate_dates(['2026-04-01'],benchmark=True)==('2026-04-01',)
     with pytest.raises(ValueError): validate_dates(['2026-04-02'],benchmark=True)
     with pytest.raises(ValueError): validate_dates(['2026-04-01'],benchmark=False)
+
+
+@pytest.mark.parametrize('identified',[None,False,True])
+def test_sse_panel_publication_requires_identified_inputs(identified):
+    p,d,i=fixture()
+    p['code']=d['code']='600000'; i['codes']=['600000']
+    if identified is not None: d['all_columns_identified']=identified
+    if identified:
+        validate_panel(p,d,i)
+    else:
+        with pytest.raises(ValueError,match='SSE factor input contract unresolved'):
+            validate_panel(p,d,i)

@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from .depth_match_registry import depth_match_columns, depth_match_registry_hash, stable_hash
+from .exchange_observability import require_identified_sse_panel
 
 ROOT=Path(__file__).resolve().parents[4]
 
@@ -73,6 +74,7 @@ def validate_panel(panel,diagnostics,identity):
         raise ValueError('incomplete or duplicate stock keys')
     if panel[['date','code']].to_dict('records')!=diagnostics[['date','code']].to_dict('records'):
         raise ValueError('diagnostic keys differ')
+    require_identified_sse_panel(diagnostics)
     x=panel[list(columns)].to_numpy(float)
     if np.isinf(x).any() or np.any(x[np.isfinite(x)]<0) or np.any(x[np.isfinite(x)]>1+1e-14):
         raise ValueError('factor range violation')

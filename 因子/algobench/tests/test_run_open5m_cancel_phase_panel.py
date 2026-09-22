@@ -34,6 +34,24 @@ def test_benchmark_date_and_fresh_contract(tmp_path):
         runner.run_panel(start="2026-06-30",end="2026-06-30",output=tmp_path/"o",scratch=tmp_path/"s",revision="a"*40,benchmark=True,resume=True)
 
 
+@pytest.mark.parametrize("identified",[None,False,True])
+def test_sse_publication_requires_identified_inputs_and_allows_formula_nan(tmp_path, identified):
+    panel = pd.DataFrame([["2026-06-30", "600000", *([np.nan]*24)]],
+                         columns=["date","code",*runner.cancel_phase_columns()])
+    diagnostics = panel[["date","code"]].copy()
+    if identified is not None:
+        diagnostics["all_columns_identified"] = identified
+    identity = runner.day_identity("2026-06-30", ("600000",), "a"*40, "b"*64, {"source":"synthetic"})
+    root = tmp_path / "day"
+    if identified:
+        runner.commit_day(root, identity, panel, diagnostics, {})
+        assert runner.validate_day(root, identity)["rows"] == 1
+    else:
+        with pytest.raises(ValueError, match="SSE factor input contract unresolved"):
+            runner.commit_day(root, identity, panel, diagnostics, {})
+        assert not root.exists()
+
+
 def test_source_boundary_retains_preopen_and_reads_only_required_tables():
     sql = runner.build_source_sql("2026-06-30", ("000001",))
     assert sql.count("09:35:00") == 3

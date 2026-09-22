@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 import yaml
 from algobench.cancel_phase_panel import compute_cancel_phase_stock_day
+from algobench.exchange_observability import require_identified_sse_panel
 from algobench.cancel_phase_registry import (
     cancel_phase_columns, cancel_phase_registry_hash, load_cancel_phase_only_registry,
 )
@@ -97,6 +98,7 @@ def commit_day(root, identity, panel, diagnostics, telemetry):
     validate_panel(panel, identity["date"], identity["codes"])
     if diagnostics[["date", "code"]].to_dict("records") != panel[["date", "code"]].to_dict("records"):
         raise ValueError("diagnostics must cover the same stock-day keys")
+    require_identified_sse_panel(diagnostics)
     temp = root.with_name(f".{root.name}.{uuid4().hex}.pending")
     temp.mkdir(parents=True)
     started = time.perf_counter()
@@ -139,6 +141,7 @@ def validate_day(root, expected_identity=None):
         raise ValueError("day row count mismatch")
     diagnostics = pd.read_parquet(root / "diagnostics.parquet")
     pd.testing.assert_frame_equal(panel[["date", "code"]], diagnostics[["date", "code"]])
+    require_identified_sse_panel(diagnostics)
     return manifest
 
 
