@@ -18,6 +18,8 @@ EVENT_COLUMNS = [
     "ask_id", # 成交里的卖方订单号
 ]
 
+SOURCE_TIME_COLUMNS = ("received_ts",)
+
 
 def build_event_stream(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.DataFrame, *, price_scale: int = 10000) -> pd.DataFrame:
     # 把`order`、`trade`、`cancel` 三个 DataFrame 统一成标准事件，按 `channel_no` 和 `seq` 排序
@@ -28,7 +30,8 @@ def build_event_stream(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
     ]
     events = pd.concat(parts, ignore_index=True)
     events = events.sort_values(["channel_no", "seq"], kind="mergesort").reset_index(drop=True)
-    return events[EVENT_COLUMNS]
+    extra = [column for column in SOURCE_TIME_COLUMNS if column in events]
+    return events[EVENT_COLUMNS + extra]
 
 
 def normalize_order(df: pd.DataFrame, *, price_scale: int = 10000) -> pd.DataFrame:
@@ -39,12 +42,19 @@ def normalize_order(df: pd.DataFrame, *, price_scale: int = 10000) -> pd.DataFra
 
 def normalize_trade(df: pd.DataFrame, *, price_scale: int = 10000) -> pd.DataFrame:
     return pd.DataFrame(dict(_common_columns(df, price_scale=price_scale), evtype='trade',
-        side='', order_id=0, ord_type='', bid_id=df['bid_id'].astype('int64'), ask_id=df['ask_id'].astype('int64')))
+        side=_sse_source_side(df), order_id=0, ord_type='', bid_id=df['bid_id'].astype('int64'), ask_id=df['ask_id'].astype('int64')))
 
 
 def normalize_cancel(df: pd.DataFrame, *, price_scale: int = 10000) -> pd.DataFrame:
     return pd.DataFrame(dict(_common_columns(df, price_scale=price_scale, has_price=False), evtype='cancel',
-        side='', order_id=df['order_id'].astype('int64'), ord_type='', bid_id=0, ask_id=0))
+        side=_sse_source_side(df), order_id=df['order_id'].astype('int64'), ord_type='', bid_id=0, ask_id=0))
+
+
+def _sse_source_side(df: pd.DataFrame) -> pd.Series:
+    """SSE trade direction identifies the leg that need not have a resting A."""
+    codes = _decode_series(df['code']).str.split('.').str[0]
+    side = _decode_series(df['side']).fillna('').str.upper() if 'side' in df else pd.Series('', index=df.index)
+    return side.where(codes.str.startswith('6'), '')
 
 
 def _to_exchange_local_naive(values: pd.Series) -> pd.Series:
@@ -61,10 +71,13 @@ def _to_exchange_local_naive(values: pd.Series) -> pd.Series:
 
 
 def _common_columns(df: pd.DataFrame, *, price_scale: int, has_price: bool = True) -> dict:
-    return dict(seq=df['seq'].astype('int64'), channel_no=df['channel_no'].astype('int64'),
+    values = dict(seq=df['seq'].astype('int64'), channel_no=df['channel_no'].astype('int64'),
         code=_decode_series(df['code']), ts=_to_exchange_local_naive(df['data_time']),
         qty=df['qty'].astype('int64'),
         price_i=(pd.to_numeric(df['price']) * price_scale).round().astype('int64') if has_price else 0)
+    if 'received_time' in df:
+        values['received_ts'] = _to_exchange_local_naive(df['received_time'])
+    return values
 
 
 def _decode_series(series: pd.Series) -> pd.Series:

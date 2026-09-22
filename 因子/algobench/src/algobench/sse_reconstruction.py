@@ -1,0 +1,347 @@
+"""Causal SSE logical orders built alongside the native resting book.
+
+Source message positions, logical births and available submission evidence
+remain separate. No inferred birth is applied as a resting-book addition.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Mapping
+
+import numpy as np
+import pandas as pd
+
+from .formal_evaluation_specs import FactorWindowSpec
+from .paths import ensure_reuse_paths
+
+
+@dataclass(frozen=True)
+class SubmissionEvidence:
+    """Original attributes from an identified source, available before cutoff.
+
+    An absent field is unknown. A resting A or an execution extreme is not
+    sufficient evidence for an original type or limit price.
+    """
+
+    evidence_id: str
+    known_at: pd.Timestamp
+    submit_ts: pd.Timestamp | None = None
+    qty: int | None = None
+    price_tick: int | None = None
+    ord_type: str | None = None
+
+
+class SSEInputUnavailable(ValueError):
+    """A concrete factor contract could not be established for these orders."""
+
+    def __init__(self, consumer: str, missing: Mapping[str, list[int]]):
+        self.consumer = consumer
+        self.missing = {name: list(ids) for name, ids in missing.items() if ids}
+        detail = "; ".join(f"{name}: {len(ids)} orders {ids[:5]}"
+                           for name, ids in self.missing.items())
+        super().__init__(f"SSE {consumer} input evidence unavailable: {detail}")
+
+
+@dataclass
+class LogicalOrder:
+    order_id: int
+    side: str
+    first_seq: int
+    first_ts: pd.Timestamp
+    first_pos: int
+    pre_bid: tuple[tuple[int, ...], tuple[int, ...]]
+    pre_ask: tuple[tuple[int, ...], tuple[int, ...]]
+    initial_trades: list[tuple[int, pd.Timestamp, int, int]] = field(default_factory=list)
+    passive_trades: list[tuple[int, pd.Timestamp, int, int]] = field(default_factory=list)
+    cancels: list[tuple[int, pd.Timestamp, int]] = field(default_factory=list)
+    native_add_seq: int | None = None
+    native_add_ts: pd.Timestamp | None = None
+    native_add_qty: int = 0
+    resting_price: int | None = None
+    observed_qty: int = 0
+    live_qty: int = 0
+    episode_closed_seq: int | None = None
+    evidence: SubmissionEvidence | None = None
+
+    @property
+    def original_qty(self) -> int | None:
+        # A residual accounts for the surviving initial quantity. Fully
+        # executed-only observations can also represent an unreported IOC tail.
+        if self.evidence is not None and self.evidence.qty is not None:
+            return int(self.evidence.qty)
+        if self.native_add_seq is not None:
+            return int(self.native_add_qty + sum(t[2] for t in self.initial_trades))
+        return None
+
+    @property
+    def submit_ts(self) -> pd.Timestamp | None:
+        if self.evidence is not None and self.evidence.submit_ts is not None:
+            return pd.Timestamp(self.evidence.submit_ts)
+        # A source order timestamp is directly observed. For an execution-born
+        # order, the submission origin is not inferred from the first trade.
+        if not self.initial_trades:
+            return self.native_add_ts
+        return None
+
+    @property
+    def original_type(self) -> str | None:
+        return None if self.evidence is None else self.evidence.ord_type
+
+    @property
+    def original_price(self) -> int | None:
+        if self.evidence is not None and self.evidence.price_tick is not None:
+            return int(self.evidence.price_tick)
+        if self.original_type == "L":
+            return self.resting_price
+        return None
+
+
+@dataclass
+class SSEReconstruction:
+    events: pd.DataFrame
+    orders: dict[int, LogicalOrder]
+    checkpoints: np.ndarray
+    window_spec: FactorWindowSpec
+    day: pd.Timestamp
+    code: str
+    channel_no: int
+    cutoff: pd.Timestamp
+
+    def evidence_orders(self) -> list[LogicalOrder]:
+        start = self.day + pd.Timedelta(hours=self.window_spec.evidence_start.hour,
+                                       minutes=self.window_spec.evidence_start.minute,
+                                       seconds=self.window_spec.evidence_start.second)
+        return [order for order in self.orders.values()
+                if start <= (order.submit_ts if order.submit_ts is not None else order.first_ts) < self.cutoff]
+
+    def missing(self, *, time=False, qty=False, price=False, order_type=False) -> dict[str, list[int]]:
+        result = {}
+        # A first effect before the window proves an earlier origin. An unknown
+        # origin with a within-window first effect can still change membership.
+        candidates = self.evidence_orders()
+        requirements = [("submit_ts", time, lambda o: o.submit_ts),
+                        ("submit_qty", qty, lambda o: o.original_qty),
+                        ("submit_price_tick", price, lambda o: o.original_price),
+                        ("ord_type", order_type, lambda o: o.original_type)]
+        candidates = list(candidates)
+        for name, required, getter in requirements:
+            if required:
+                ids = [o.order_id for o in candidates if getter(o) is None]
+                if ids:
+                    result[name] = ids
+        return result
+
+    def diagnostics(self) -> dict:
+        orders = self.evidence_orders()
+        return dict(source_rows=len(self.events), logical_orders=len(self.orders),
+                    observed_window_orders=len(orders),
+                    execution_born_orders=sum(bool(o.initial_trades) for o in orders),
+                    execution_only_orders=sum(o.native_add_seq is None for o in orders),
+                    incomplete_episodes=sum(o.episode_closed_seq is None for o in orders),
+                    submission_time_unknown=sum(o.submit_ts is None for o in orders),
+                    submission_qty_unknown=sum(o.original_qty is None for o in orders),
+                    submission_price_unknown=sum(o.original_price is None for o in orders),
+                    source_received_time_present="received_ts" in self.events,
+                    native_conservation=True)
+
+
+def is_sse_frame(events: pd.DataFrame) -> bool:
+    return not events.empty and events.code.astype(str).str.split('.').str[0].str.startswith('6').any()
+
+
+def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpec,
+                           submissions: Mapping[int, SubmissionEvidence] | None = None) -> SSEReconstruction:
+    """Reconstruct one source channel; never inspect post-cutoff event payloads."""
+    ensure_reuse_paths()
+    from snapshot.sse_orderbook import SSEOrderBook
+
+    frame = events.rename(columns={"evtype": "etype", "price_i": "price_tick"}).copy()
+    if frame.empty:
+        raise ValueError("SSE reconstruction requires source context")
+    timestamps = pd.to_datetime(frame.ts, errors="raise")
+    if isinstance(timestamps.dtype, pd.DatetimeTZDtype):
+        timestamps = timestamps.dt.tz_convert("Asia/Shanghai").dt.tz_localize(None)
+    if timestamps.isna().any() or timestamps.dt.normalize().nunique() != 1:
+        raise ValueError("SSE input requires one valid exchange date")
+    day = timestamps.iloc[0].normalize()
+    end = window_spec.evidence_end_exclusive
+    cutoff = day + pd.Timedelta(hours=end.hour, minutes=end.minute, seconds=end.second)
+    frame["ts"] = timestamps
+    frame = frame.loc[timestamps.lt(cutoff)].copy()
+    if frame.empty:
+        raise ValueError("SSE reconstruction has no pre-cutoff context")
+    for name in ("seq", "channel_no", "order_id", "bid_id", "ask_id", "qty", "price_tick"):
+        numeric = pd.to_numeric(frame[name], errors="raise")
+        if numeric.isna().any() or not (numeric == numeric.astype("int64")).all():
+            raise ValueError(f"invalid SSE integer {name}")
+        frame[name] = numeric.astype("int64")
+    frame["code"] = frame.code.astype(str).str.split('.').str[0]
+    if frame.code.nunique() != 1 or not frame.code.iloc[0].startswith('6') or frame.channel_no.nunique() != 1:
+        raise ValueError("SSE reconstruction requires one stock and channel")
+    source_columns = [c for c in frame if c not in ("event_pos", "formal_view", "phase")]
+    frame = frame.drop_duplicates(source_columns).sort_values("seq", kind="stable").reset_index(drop=True)
+    if frame.seq.duplicated().any() or (frame.seq <= 0).any():
+        raise ValueError("SSE source sequence conflict")
+    if not frame.ts.is_monotonic_increasing:
+        raise ValueError("SSE event time reverses channel sequence")
+    for col in ("side", "ord_type"):
+        frame[col] = frame[col].fillna("").astype(str).str.upper()
+    if "received_ts" in frame:
+        frame["received_ts"] = pd.to_datetime(frame.received_ts, errors="raise")
+
+    book = SSEOrderBook()
+    orders: dict[int, LogicalOrder] = {}
+    checkpoints = np.zeros((len(frame), 8), dtype=np.int64)
+
+    def quote(side):
+        prices, quantities = book.depth(side, 2)
+        return tuple(prices), tuple(quantities)
+
+    for pos, row in enumerate(frame.itertuples(index=False)):
+        before_bid, before_ask = quote("B"), quote("S")
+        # New logical identities can only come from A or an unrested active T.
+        birth_id = int(row.order_id) if row.etype == "order" else (
+            int(row.bid_id if row.side == "B" else row.ask_id)
+            if row.etype == "trade" and row.side in ("B", "S") else None)
+        is_birth = birth_id is not None and birth_id not in book.observed_orders
+        book.apply_source_event(row)
+        if is_birth:
+            observed = book.observed_orders[birth_id]
+            orders[birth_id] = LogicalOrder(birth_id, observed.side, int(row.seq), pd.Timestamp(row.ts),
+                                            pos, before_bid, before_ask)
+        if row.etype == "order":
+            order = orders[int(row.order_id)]
+            order.native_add_seq, order.native_add_ts = int(row.seq), pd.Timestamp(row.ts)
+            order.native_add_qty, order.resting_price = int(row.qty), int(row.price_tick)
+        elif row.etype == "trade":
+            active = birth_id if birth_id is not None and book.pending_aggressor == birth_id else None
+            for oid in (int(row.bid_id), int(row.ask_id)):
+                target = orders[oid].initial_trades if oid == active else orders[oid].passive_trades
+                target.append((int(row.seq), pd.Timestamp(row.ts), int(row.qty), int(row.price_tick)))
+        elif row.etype == "cancel":
+            orders[int(row.order_id)].cancels.append((int(row.seq), pd.Timestamp(row.ts), int(row.qty)))
+        for offset, side in ((0, "B"), (4, "S")):
+            prices, quantities = quote(side)
+            for level in range(min(2, len(prices))):
+                checkpoints[pos, offset+2*level:offset+2*level+2] = prices[level], quantities[level]
+    book.assert_conservation()
+    for oid, order in orders.items():
+        observed = book.observed_orders[oid]
+        order.observed_qty = observed.observed_qty
+        state = book.orders.get(oid)
+        order.live_qty = 0 if state is None else state.remaining
+        order.episode_closed_seq = observed.initial_episode_end_seq
+    for oid, evidence in (submissions or {}).items():
+        if not isinstance(evidence, SubmissionEvidence) or not evidence.evidence_id.strip():
+            raise ValueError("submission evidence requires an identified source")
+        known_at = pd.Timestamp(evidence.known_at)
+        if pd.isna(known_at):
+            raise ValueError("submission evidence requires a known availability time")
+        if known_at >= cutoff:
+            continue
+        if int(oid) not in orders:
+            raise ValueError("submission evidence references an unobserved order")
+        order = orders[int(oid)]
+        if evidence.submit_ts is not None:
+            origin = pd.Timestamp(evidence.submit_ts)
+            if pd.isna(origin) or origin.normalize() != day or origin > order.first_ts:
+                raise ValueError("submission origin conflicts with source events")
+            if pd.Timestamp(evidence.known_at) < origin:
+                raise ValueError("submission evidence precedes submission")
+        if evidence.qty is not None and (int(evidence.qty) != evidence.qty or evidence.qty < order.observed_qty):
+            raise ValueError("submission quantity conflicts with observed conservation")
+        if evidence.qty is not None and order.native_add_seq is not None and evidence.qty != order.original_qty:
+            raise ValueError("submission quantity conflicts with residual episode")
+        if evidence.ord_type is not None and evidence.ord_type not in ("L", "M", "U"):
+            raise ValueError("unmapped original order type")
+        if evidence.price_tick is not None:
+            if int(evidence.price_tick) != evidence.price_tick or evidence.price_tick <= 0:
+                raise ValueError("invalid original order price")
+            if evidence.ord_type == "L":
+                if order.resting_price is not None and order.resting_price != evidence.price_tick:
+                    raise ValueError("original limit conflicts with residual price")
+                sign = 1 if order.side == "B" else -1
+                if any(sign*(evidence.price_tick-t[3]) < 0 for t in order.initial_trades):
+                    raise ValueError("original limit conflicts with executions")
+        elif evidence.ord_type == "L" and order.resting_price is not None:
+            sign = 1 if order.side == "B" else -1
+            if any(sign*(order.resting_price-t[3]) < 0 for t in order.initial_trades):
+                raise ValueError("original limit conflicts with executions")
+        order.evidence = evidence
+    return SSEReconstruction(frame, orders, checkpoints, window_spec, day,
+                             str(frame.code.iloc[0]), int(frame.channel_no.iloc[0]), cutoff)
+
+
+def phase_lifecycle(replay: SSEReconstruction, *, require_identified=True) -> pd.DataFrame:
+    """Project the narrow phase contract without requiring prices or types."""
+    missing = replay.missing(time=True)
+    if missing and require_identified:
+        raise SSEInputUnavailable("cancel-phase", missing)
+    columns = ["channel_no", "order_id", "submit_ts", "side", "count_eligible_pre",
+               "conservation_ok", "ref_complete", "anomaly_reasons", "observable_for_lifecycle"]
+    rows = [(replay.channel_no, o.order_id, o.submit_ts if o.submit_ts is not None else o.first_ts,
+             o.side, True, True, True, [], True)
+            for o in replay.evidence_orders()]
+    result = pd.DataFrame(rows, columns=columns)
+    result.attrs["sse_reconstruction"] = replay.diagnostics()
+    result.attrs["sse_unidentified_origins"] = [o.order_id for o in replay.evidence_orders() if o.submit_ts is None]
+    result.attrs["sse_unidentified_cancel_origins"] = [o.order_id for o in replay.evidence_orders()
+                                                       if o.submit_ts is None and o.cancels]
+    result.attrs["sse_order_sides"] = {o.order_id: o.side for o in replay.orders.values()}
+    return result
+
+
+def depth_projection(replay: SSEReconstruction) -> pd.DataFrame:
+    """Populate the existing depth kernel schema with explicit input masks."""
+    from .depth_match_panel import PROJECT_COLUMNS
+
+    timestamps = replay.events.ts.to_numpy(dtype="datetime64[ns]").astype("int64")
+    rows = []
+    for order in replay.evidence_orders():
+        sign = 1 if order.side == "B" else -1
+        prices, quantities = order.pre_ask if sign == 1 else order.pre_bid
+        p1, p2 = (list(prices)+[0, 0])[:2]
+        d1, d2 = (list(quantities)+[0, 0])[:2]
+        q = order.original_qty
+        origin = order.submit_ts
+        kind, price = order.original_type, order.original_price
+        A = 1 if order.initial_trades else -1
+        if kind == "U":
+            A = 0
+        elif kind == "M":
+            A = int(d1 > 0)
+        elif kind == "L" and price is not None:
+            A = int(d1 > 0 and sign*(price-p1) >= 0)
+        reach = int(sign*(price-p2) >= 0) if kind == "L" and price is not None and p2 > 0 and d2 > 0 else -1
+        cap = int(A == 1 and reach == 0) if A >= 0 and reach >= 0 else -1
+        active_qty = sum(t[2] for t in order.initial_trades)
+        best_qty = sum(t[2] for t in order.initial_trades if t[3] == p1)
+        E = int(d1 > 0 and active_qty == best_qty == d1) if order.episode_closed_seq is not None else -1
+        excess = -1
+        if order.passive_trades or E == 0:
+            excess = 0
+        elif E == 1 and order.initial_trades:
+            last_trade = order.initial_trades[-1][1]
+            if order.cancels and order.live_qty == 0:
+                excess = int(order.cancels[-1][1] - last_trade <= pd.Timedelta(milliseconds=100))
+            elif q is not None and q == order.observed_qty and last_trade + pd.Timedelta(milliseconds=100) < replay.cutoff:
+                excess = 0
+        stamp = order.first_ts if origin is None else origin
+        lag = int(np.searchsorted(timestamps, stamp.value - 1_000_000_000, side="left")-1)
+        lag_ok = lag >= 0 and origin is not None
+        cp = replay.checkpoints[lag] if lag >= 0 else np.zeros(8, np.int64)
+        lag_ok = lag_ok and not (cp[0] > 0 and cp[4] > 0 and cp[0] >= cp[4])
+        lag_offset = 4 if sign == 1 else 0
+        rows.append(dict(order_key=f"{replay.day.date()}:{replay.code}:{replay.channel_no}:{order.order_id}",
+                         channel_no=replay.channel_no, seq=order.first_seq, submit_ns=stamp.value,
+                         side=sign, Q=order.observed_qty if q is None else q,
+                         D1=d1, D2=d2, p1=p1, p2=p2, A=A, R2=reach, B1=cap, E=E,
+                         excess_cancel=excess, active_qty=active_qty,
+                         lag_D1=int(cp[lag_offset+1]), lag_p1=int(cp[lag_offset]), lag_observable=lag_ok,
+                         state_reason="original_marketability_unknown" if A < 0 else "observed",
+                         Q_observable=q is not None, origin_observable=origin is not None))
+    result = pd.DataFrame(rows, columns=(*PROJECT_COLUMNS, "Q_observable", "origin_observable"))
+    result.attrs.update(sse_reconstruction=replay.diagnostics(),
+                        population_observable=not bool(replay.missing(time=True)),
+                        requires_identified_aggregate=True)
+    return result

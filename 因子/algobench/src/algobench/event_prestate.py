@@ -498,11 +498,16 @@ def build_event_prestate(
     ensure_reuse_paths()
     from snapshot.orderbook import BUY, SELL, OrderBook, normalize_ord_type, normalize_side
     day, code, channel_no = _validate_stock_day(events)
+    is_sse = code.startswith("6")
     day_text = day.date().isoformat()
     _validate_views(events, day, windows.window_spec)
     if events.duplicated(["channel_no", "seq"]).any():
         raise ValueError("event pre-state requires unique seq within the stock-day channel")
-    if accelerated and lifecycle_replay is None:
+    if is_sse and not events["ts"].is_monotonic_increasing:
+        raise ValueError("SSE event time reverses channel sequence")
+    if is_sse and lifecycle_replay is not None:
+        raise ValueError("SSE native resting events do not certify original submission attributes")
+    if accelerated and lifecycle_replay is None and not is_sse:
         from .event_prestate_accel import build_event_prestate_accelerated
 
         accelerated = build_event_prestate_accelerated(
@@ -517,7 +522,12 @@ def build_event_prestate(
         if accelerated is not None:
             return accelerated
 
-    book = OrderBook(strict=False)
+    if is_sse:
+        from snapshot.sse_orderbook import SSEOrderBook
+
+        book = SSEOrderBook()
+    else:
+        book = OrderBook(strict=False)
     order_prices = pd.to_numeric(
         events.loc[events["etype"].astype(str).eq("order"), "price_tick"],
         errors="coerce",
@@ -675,13 +685,11 @@ def build_event_prestate(
                 best_bid_tick_pre=depth_index.best(BUY)[0],
                 best_ask_tick_pre=depth_index.best(SELL)[0],
             )
-            book.apply_order(
-                order_id,
-                str(event.side),
-                int(event.price_tick),
-                event_qty,
-                str(event.ord_type),
-            )
+            if is_sse:
+                book.apply_source_event(event)
+            else:
+                book.apply_order(order_id, str(event.side), int(event.price_tick),
+                                 event_qty, str(event.ord_type))
             _sync_depth_order(
                 depth_index,
                 before=before_depth,
@@ -702,6 +710,8 @@ def build_event_prestate(
                     trade_event_pos=event_pos,
                     submit_meta_by_order=submit_meta_by_order,
                 )
+                if is_sse:
+                    direction = {"B": 1, "S": -1}.get(str(event.side), 0)
                 last_trade_direction = direction
                 last_trade_side = "B" if direction > 0 else "S" if direction < 0 else ""
                 last_trade_qty = event_qty
@@ -714,7 +724,10 @@ def build_event_prestate(
                 )
                 recent_trade_count += 1
                 recent_trade_qty += event_qty
-            book.apply_trade(bid_id, ask_id, event_qty)
+            if is_sse:
+                book.apply_source_event(event)
+            else:
+                book.apply_trade(bid_id, ask_id, event_qty)
             for order_id, previous in before_depth.items():
                 _sync_depth_order(
                     depth_index,
@@ -730,7 +743,10 @@ def build_event_prestate(
         elif event_kind == "cancel":
             order_id = int(event.order_id)
             before_depth = _resting_depth_state(book, order_id)
-            book.apply_cancel(order_id, event_qty)
+            if is_sse:
+                book.apply_source_event(event)
+            else:
+                book.apply_cancel(order_id, event_qty)
             _sync_depth_order(
                 depth_index,
                 before=before_depth,
@@ -743,6 +759,8 @@ def build_event_prestate(
         else:
             raise ValueError(f"unknown event type: {event_kind!r}")
 
+    if is_sse:
+        book.assert_conservation()
     result = pd.DataFrame(rows, columns=EVENT_PRESTATE_COLUMNS)
     if result.empty:
         return _empty_event_prestate(
@@ -774,6 +792,10 @@ def build_event_prestate(
     result.attrs["top_n"] = int(top_n)
     result.attrs["trade_lookback_ms"] = int(trade_lookback_ms)
     result.attrs["fifo_queue_schema_version"] = "fifo_queue_v1"
+    if is_sse:
+        result.attrs["order_event_semantics"] = "native_resting_add"
+        result.attrs["original_submissions_established"] = False
+        result.attrs["legal_unrested_trade_legs"] = book.legal_unrested_trade_legs
     return _project_event_prestate(result, columns=columns, legs=legs)
 
 
@@ -910,6 +932,7 @@ def _actions_before(
         bid = book.orders.get(bid_id)
         ask = book.orders.get(ask_id)
         refs_complete = bid is not None and ask is not None
+        is_sse = str(getattr(event, "code", "")).startswith("6")
         return (
             _Action(
                 leg="trade_bid",
@@ -917,7 +940,7 @@ def _actions_before(
                 side="B",
                 ord_type=str(bid.ord_type) if bid is not None else "",
                 price_tick=int(bid.price_i) if bid is not None else 0,
-                ref_complete=refs_complete,
+                ref_complete=bid is not None if is_sse else refs_complete,
             ),
             _Action(
                 leg="trade_ask",
@@ -925,7 +948,7 @@ def _actions_before(
                 side="S",
                 ord_type=str(ask.ord_type) if ask is not None else "",
                 price_tick=int(ask.price_i) if ask is not None else 0,
-                ref_complete=refs_complete,
+                ref_complete=ask is not None if is_sse else refs_complete,
             ),
         )
     raise ValueError(f"unknown event type: {kind!r}")
@@ -1128,6 +1151,9 @@ def build_depth_checkpoints(
     day, code, channel_no = _validate_stock_day(events)
     if events.duplicated(["channel_no", "seq"]).any():
         raise ValueError("depth checkpoints require unique seq within channel")
+    is_sse = code.startswith("6")
+    if is_sse and not events["ts"].is_monotonic_increasing:
+        raise ValueError("SSE event time reverses channel sequence")
     order_prices = pd.to_numeric(
         events.loc[events["etype"].astype(str).eq("order"), "price_tick"],
         errors="coerce",
@@ -1135,20 +1161,23 @@ def build_depth_checkpoints(
     depth = _DepthIndex(
         [int(value) for value in order_prices.dropna().tolist() if int(value) > 0]
     )
-    book = OrderBook(strict=False)
+    if is_sse:
+        from snapshot.sse_orderbook import SSEOrderBook
+
+        book = SSEOrderBook()
+    else:
+        book = OrderBook(strict=False)
     rows: list[tuple[object, ...]] = []
     for event in events.itertuples(index=False):
         kind = str(event.etype)
         if kind == "order":
             order_id = int(event.order_id)
             before = _resting_depth_state(book, order_id)
-            book.apply_order(
-                order_id,
-                str(event.side),
-                int(event.price_tick),
-                int(event.qty),
-                str(event.ord_type),
-            )
+            if is_sse:
+                book.apply_source_event(event)
+            else:
+                book.apply_order(order_id, str(event.side), int(event.price_tick),
+                                 int(event.qty), str(event.ord_type))
             _sync_depth_order(
                 depth,
                 before=before,
@@ -1160,7 +1189,10 @@ def build_depth_checkpoints(
                 order_id: _resting_depth_state(book, order_id)
                 for order_id in ids
             }
-            book.apply_trade(int(event.bid_id), int(event.ask_id), int(event.qty))
+            if is_sse:
+                book.apply_source_event(event)
+            else:
+                book.apply_trade(int(event.bid_id), int(event.ask_id), int(event.qty))
             for order_id, previous in before.items():
                 _sync_depth_order(
                     depth,
@@ -1170,7 +1202,10 @@ def build_depth_checkpoints(
         elif kind == "cancel":
             order_id = int(event.order_id)
             before = _resting_depth_state(book, order_id)
-            book.apply_cancel(order_id, int(event.qty))
+            if is_sse:
+                book.apply_source_event(event)
+            else:
+                book.apply_cancel(order_id, int(event.qty))
             _sync_depth_order(
                 depth,
                 before=before,
@@ -1198,6 +1233,8 @@ def build_depth_checkpoints(
                 _array_value(ask_qty, 1),
             )
         )
+    if is_sse:
+        book.assert_conservation()
     result = pd.DataFrame(rows, columns=DEPTH_CHECKPOINT_COLUMNS)
     for column in DEPTH_CHECKPOINT_COLUMNS:
         if column.endswith("_tick") or column.endswith("_qty"):

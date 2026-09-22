@@ -143,7 +143,7 @@ def validate_day(root, expected_identity=None):
 
 
 def build_source_sql(day, codes):
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) or not codes or any(not re.fullmatch(r"[03]\d{5}", c) for c in codes):
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day) or not codes or any(not re.fullmatch(r"[036]\d{5}", c) for c in codes):
         raise ValueError("invalid source date/universe")
     where = f"date='{day}' AND data_time<'{day} 09:35:00' AND code IN ({','.join(repr(c) for c in codes)})"
     common = "code, channel_no, seq, data_time AS ts, qty"

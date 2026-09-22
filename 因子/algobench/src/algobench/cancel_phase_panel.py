@@ -29,6 +29,22 @@ def compute_phase_from_lifecycle(lifecycle, canonical_events, *, window_spec=WIN
         lag_ns=table.lag_ns, order_index=table.order_index,
         all_order_count=table.all_order_count,
     )
+    unknown_origins = lifecycle.attrs.get("sse_unidentified_origins", [])
+    unknown_cancels = lifecycle.attrs.get("sse_unidentified_cancel_origins", [])
+    if direction != "total":
+        sides = lifecycle.attrs.get("sse_order_sides", {})
+        selected_side = "B" if direction == "buy" else "S"
+        unknown_origins = [oid for oid in unknown_origins if sides[oid] == selected_side]
+        unknown_cancels = [oid for oid in unknown_cancels if sides[oid] == selected_side]
+    if unknown_cancels or unknown_origins:
+        values = values.copy()
+    if unknown_cancels:
+        values[:] = np.nan
+    elif unknown_origins:
+        from .cancel_phase_registry import expand_cancel_phase_specs
+        for i, spec in enumerate(expand_cancel_phase_specs()):
+            if spec.family_id.startswith("cph04_"):
+                values[i] = np.nan
     computed = time.perf_counter()
     n = len(table.lag_ns)
     counts = np.bincount(table.order_index)
@@ -38,6 +54,12 @@ def compute_phase_from_lifecycle(lifecycle, canonical_events, *, window_spec=WIN
         "cross_order_pair_weight": int(n * n - counts @ counts),
         "n_eff": float(n * n / (counts @ counts)) if n else 0.0,
     }
+    if "sse_reconstruction" in lifecycle.attrs:
+        diagnostics.update(sse_reconstruction=lifecycle.attrs["sse_reconstruction"],
+                           unidentified_origin_orders=len(unknown_origins),
+                           unidentified_cancel_origin_orders=len(unknown_cancels),
+                           all_columns_identified=not bool(unknown_origins or unknown_cancels),
+                           finite_columns=int(np.isfinite(values).sum()))
     for period in (500, 1000):
         cycles = table.cycle_indices(period)
         _, cycle_counts = np.unique(cycles, return_counts=True)
@@ -56,7 +78,7 @@ def compute_cancel_phase_stock_day(events: pd.DataFrame, *, day: str, code: str)
 
 
 def compute_cancel_phase_directions_stock_day(events: pd.DataFrame, *, day: str, code: str,
-                                             directions=("buy", "sell")):
+                                             directions=("buy", "sell"), submission_evidence=None):
     """Compute each direction from one canonical event block and lifecycle."""
     if not directions or len(set(directions)) != len(directions) or any(
         side not in ("total", "buy", "sell") for side in directions
@@ -77,7 +99,13 @@ def compute_cancel_phase_directions_stock_day(events: pd.DataFrame, *, day: str,
     canonical = canonicalize_phase_events(events, day=day)
     windows = split_event_windows(canonical)
     canonicalized = time.perf_counter()
-    lifecycle = build_cancel_phase_lifecycle(windows)
+    from .sse_reconstruction import is_sse_frame, reconstruct_sse_orders, phase_lifecycle
+    if is_sse_frame(canonical.frame):
+        reconstructed = reconstruct_sse_orders(canonical.frame, window_spec=windows.window_spec,
+                                               submissions=submission_evidence)
+        lifecycle = phase_lifecycle(reconstructed, require_identified=False)
+    else:
+        lifecycle = build_cancel_phase_lifecycle(windows)
     built = time.perf_counter()
     results = {}
     for direction in directions:

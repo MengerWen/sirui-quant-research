@@ -1,0 +1,194 @@
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from algobench.cancel_phase_panel import WINDOW, compute_cancel_phase_directions_stock_day
+from algobench.cancel_phase_registry import expand_cancel_phase_specs
+from algobench.depth_match_panel import project_depth_match_events
+from algobench.depth_match_factors import score_depth_match, aggregate_depth_match
+from algobench.sse_reconstruction import (
+    SubmissionEvidence, SSEInputUnavailable, reconstruct_sse_orders, phase_lifecycle,
+)
+
+
+def event(seq, kind, time="09:30:00", **fields):
+    return dict(code="600000",channel_no=5,seq=seq,etype=kind,
+                ts=pd.Timestamp("2026-06-30 "+time),
+                **(dict(order_id=0,bid_id=0,ask_id=0,side="",ord_type="",qty=0,price_tick=0)|fields))
+
+
+def residual():
+    return pd.DataFrame([
+        event(1,"order","09:29:58",order_id=1,side="B",ord_type="L",qty=500,price_tick=99900),
+        event(2,"order","09:29:58",order_id=2,side="S",ord_type="L",qty=600,price_tick=100000),
+        event(3,"order","09:29:58",order_id=3,side="S",ord_type="L",qty=2000,price_tick=100100),
+        event(5,"trade",bid_id=10,ask_id=2,side="B",qty=600,price_tick=100000),
+        event(6,"order",order_id=10,side="B",ord_type="L",qty=400,price_tick=100000),
+        event(7,"cancel","09:30:02",order_id=10,side="B",qty=100),
+    ])
+
+
+def facts(**overrides):
+    return SubmissionEvidence(**(dict(evidence_id="synthetic_original_submission",known_at=pd.Timestamp("2026-06-30 09:30:00"),
+                                      submit_ts=pd.Timestamp("2026-06-30 09:30:00"),qty=1000,
+                                      price_tick=100000,ord_type="L")|overrides))
+
+
+def gold(frame):
+    source = frame.copy()
+    source = source.loc[~source.seq.eq(6)]
+    original = event(4,"order",order_id=10,side="B",ord_type="L",qty=1000,price_tick=100000)
+    source = pd.concat([source,pd.DataFrame([original])],ignore_index=True).sort_values("seq")
+    source["code"] = "000001"
+    return source
+
+
+def test_logical_identity_prestate_conservation_and_native_sequence():
+    replay = reconstruct_sse_orders(residual(),window_spec=WINDOW)
+    order = replay.orders[10]
+    assert len(replay.orders) == 4
+    assert (order.original_qty,order.observed_qty,order.live_qty) == (1000,1000,300)
+    assert order.pre_ask == ((100000,100100),(600,2000))
+    assert (order.first_seq,order.native_add_seq) == (5,6)
+    assert order.submit_ts is None and order.original_price is None and order.original_type is None
+    assert replay.events.seq.tolist() == [1,2,3,5,6,7]
+    assert replay.checkpoints[3].tolist() == [99900,500,0,0,100100,2000,0,0]
+    assert replay.checkpoints[-1].tolist() == [100000,300,99900,500,100100,2000,0,0]
+
+
+def test_execution_only_order_is_retained_with_unknown_total():
+    frame = residual().loc[lambda f: f.seq.le(5)]
+    replay = reconstruct_sse_orders(frame,window_spec=WINDOW)
+    order = replay.orders[10]
+    assert order.observed_qty == 600 and order.original_qty is None
+    assert order.episode_closed_seq is None and order.live_qty == 0
+    projection = project_depth_match_events(frame)
+    assert len(projection) == 1 and projection.A.iloc[0] == 1
+    assert not projection.Q_observable.iloc[0]
+    scores,reasons = score_depth_match(projection)
+    assert np.isnan(scores).all()
+    assert "original_quantity_unknown" in reasons
+
+
+def test_phase_accepts_time_evidence_without_price_type_or_original_quantity():
+    origin_only = facts(qty=None,price_tick=None,ord_type=None)
+    replay = reconstruct_sse_orders(residual(),window_spec=WINDOW,submissions={10:origin_only})
+    assert len(phase_lifecycle(replay)) == 1
+    expected = compute_cancel_phase_directions_stock_day(gold(residual()),day="2026-06-30",code="000001")
+    actual = compute_cancel_phase_directions_stock_day(residual(),day="2026-06-30",code="600000",
+                                                     submission_evidence={10:origin_only})
+    for side in ("buy","sell"):
+        assert actual[side][1]["all_columns_identified"]
+        for column,value in expected[side][0].items():
+            if column not in ("code","date"):
+                np.testing.assert_equal(actual[side][0][column],value)
+
+
+def test_depth_projection_and_scores_equal_full_submission_reference():
+    expected = project_depth_match_events(gold(residual()))
+    actual = project_depth_match_events(residual(),submission_evidence={10:facts()})
+    for column in ("Q","D1","D2","p1","p2","A","R2","B1","E","excess_cancel","active_qty","submit_ns"):
+        np.testing.assert_array_equal(actual[column],expected[column])
+    np.testing.assert_array_equal(score_depth_match(actual)[0],score_depth_match(expected)[0])
+    for column,value in aggregate_depth_match(expected)[0].items():
+        np.testing.assert_equal(aggregate_depth_match(actual)[0][column],value)
+
+
+def test_unknown_cancel_origin_does_not_publish_phase_values_for_that_side():
+    result = compute_cancel_phase_directions_stock_day(residual(),day="2026-06-30",code="600000")
+    assert not result["buy"][1]["all_columns_identified"]
+    assert all(np.isnan(value) for key,value in result["buy"][0].items() if key not in ("date","code"))
+    with pytest.raises(SSEInputUnavailable) as caught:
+        phase_lifecycle(reconstruct_sse_orders(residual(),window_spec=WINDOW))
+    assert caught.value.missing == {"submit_ts":[10]}
+
+
+def test_execution_only_origin_only_masks_phase_population_columns():
+    frame = residual().loc[lambda f:f.seq.le(5)]
+    extra = [event(8,"order","09:30:01",order_id=20,side="B",ord_type="L",qty=100,price_tick=99800),
+             event(9,"cancel","09:30:03",order_id=20,side="B",qty=100)]
+    frame = pd.concat([frame,pd.DataFrame(extra)],ignore_index=True)
+    result = compute_cancel_phase_directions_stock_day(frame,day="2026-06-30",code="600000")["buy"][0]
+    exact = compute_cancel_phase_directions_stock_day(frame,day="2026-06-30",code="600000",
+                submission_evidence={10:facts(qty=None,price_tick=None,ord_type=None)})["buy"][0]
+    from algobench.cancel_phase_registry import cancel_phase_columns
+    for column,spec in zip(cancel_phase_columns(),expand_cancel_phase_specs()):
+        if spec.family_id.startswith("cph04_"):
+            assert np.isnan(result[column])
+        else:
+            np.testing.assert_equal(result[column],exact[column])
+
+
+def test_cutoff_discards_payload_and_late_submission_evidence():
+    frame = residual()
+    expected = reconstruct_sse_orders(frame,window_spec=WINDOW)
+    future = event(8,"trade","09:35:00",qty=-100,bid_id=999,ask_id=998,side="B")
+    actual = reconstruct_sse_orders(pd.concat([frame,pd.DataFrame([future])],ignore_index=True),
+                                   window_spec=WINDOW,submissions={10:facts(known_at=pd.Timestamp("2026-06-30 09:35:00"))})
+    assert actual.orders == expected.orders
+    np.testing.assert_array_equal(actual.checkpoints,expected.checkpoints)
+
+
+@pytest.mark.parametrize("change",[dict(qty=999),dict(price_tick=100100),dict(ord_type="Z"),
+                                   dict(submit_ts=pd.Timestamp("2026-06-30 09:30:01")),dict(evidence_id="")])
+def test_submission_evidence_must_agree_with_observed_constraints(change):
+    with pytest.raises(ValueError):
+        reconstruct_sse_orders(residual(),window_spec=WINDOW,submissions={10:facts(**change)})
+
+
+def test_source_duplicates_are_deduplicated_and_conflicts_rejected():
+    frame = residual()
+    replay = reconstruct_sse_orders(pd.concat([frame,frame.iloc[[0]]]),window_spec=WINDOW)
+    assert len(replay.events) == len(frame)
+    changed = frame.iloc[[0]].copy(); changed["qty"] += 1
+    with pytest.raises(ValueError,match="sequence conflict"):
+        reconstruct_sse_orders(pd.concat([frame,changed]),window_spec=WINDOW)
+
+
+def test_company_received_time_is_preserved():
+    from snapshot.events import build_event_stream
+    frame = residual().rename(columns={"ts":"data_time","price_tick":"price"})
+    frame["price"] /= 10000
+    frame["received_time"] = frame.data_time + pd.Timedelta(milliseconds=20)
+    actual = build_event_stream(*(frame.loc[frame.etype.eq(kind)] for kind in ("order","trade","cancel")))
+    assert "received_ts" in actual
+    np.testing.assert_array_equal((actual.received_ts-actual.ts).dt.total_seconds(),np.full(len(actual),0.02))
+
+
+def test_price_uncertainty_is_local_to_required_formula_branches():
+    source = residual()
+    # Q != D1 makes both one-level price variants zero without a price value.
+    projection = project_depth_match_events(source,submission_evidence={10:facts(price_tick=None,ord_type=None)})
+    scores,_ = score_depth_match(projection)
+    assert scores[0,2] == scores[0,3] == 0
+    assert projection.R2.iloc[0] == -1
+
+
+def test_unidentified_population_does_not_turn_partial_scores_into_stock_factors():
+    projection = project_depth_match_events(residual())
+    scores,_ = score_depth_match(projection)
+    assert np.isfinite(scores).any()
+    values,diag = aggregate_depth_match(projection)
+    assert all(np.isnan(value) for value in values.values())
+    assert not diag["population_observable"]
+
+
+def test_raw_bank_contract_reports_fields_and_preserves_native_counts():
+    from algobench.exchange_observability import require_original_submissions, OriginalSubmissionUnavailable
+    with pytest.raises(OriginalSubmissionUnavailable) as caught:
+        require_original_submissions(residual())
+    assert caught.value.missing_by_field["submission_event_boundary"] == [10]
+    assert caught.value.reconstruction_diagnostics["logical_orders"] == 4
+
+
+def test_sse_sql_uses_the_existing_company_tables_and_exclusive_cutoff():
+    import importlib.util
+    from pathlib import Path
+    path = Path(__file__).resolve().parents[3]/"scripts/run_open5m_cancel_phase_panel.py"
+    spec = importlib.util.spec_from_file_location("sse_phase_source_test",path)
+    module = importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+    query=module.build_source_sql("2026-06-30",["600000","688981"])
+    assert query.count("data_time<'2026-06-30 09:35:00'") == 3
+    assert "FROM `order`" in query and "FROM trade" in query and "FROM cancel" in query

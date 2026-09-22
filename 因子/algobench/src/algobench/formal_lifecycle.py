@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from .event_windows import EventWindows
+from .exchange_observability import require_original_submissions
 from .formal_evaluation_specs import FactorWindowSpec
 from .paths import ensure_reuse_paths, formal_lifecycle_path
 
@@ -408,7 +409,7 @@ class FormalLifecycleReplay:
             self.elapsed_seconds += time.perf_counter() - started
 
 
-def build_cancel_phase_lifecycle(windows: EventWindows) -> pd.DataFrame:
+def build_cancel_phase_lifecycle(windows: EventWindows, *, submission_evidence=None) -> pd.DataFrame:
     """Replay the shared ledger with count eligibility only.
 
     Phase factors consume no price or BBO fields. Their pre-submit count
@@ -416,6 +417,11 @@ def build_cancel_phase_lifecycle(windows: EventWindows) -> pd.DataFrame:
     Child references, quantity conservation and anomalies still use the
     formal ledger, including pre-open context.
     """
+    from .sse_reconstruction import is_sse_frame, reconstruct_sse_orders, phase_lifecycle
+    if any(is_sse_frame(frame) for frame in (windows.context_events, windows.evidence_events)):
+        events = pd.concat([windows.context_events, windows.evidence_events], ignore_index=True)
+        return phase_lifecycle(reconstruct_sse_orders(events, window_spec=windows.window_spec,
+                                                      submissions=submission_evidence))
     clean = _clean_count_lifecycle(windows)
     if clean is not None:
         clean.attrs["phase_clean_integer_reduction"] = True
@@ -517,6 +523,7 @@ def build_formal_lifecycle(
 
     context = windows.context_events
     evidence = windows.evidence_events
+    require_original_submissions(context, evidence)
     if context.empty and evidence.empty:
         return _empty_formal_lifecycle(windows.window_spec)
 
@@ -593,6 +600,7 @@ def build_pair_lifecycle(
 ) -> pd.DataFrame:
     """Build only lifecycle state that can affect pair enumeration."""
 
+    require_original_submissions(windows.context_events, windows.evidence_events)
     if not isinstance(event_prestate, pd.DataFrame):
         raise TypeError("event_prestate must be a pandas DataFrame")
     missing_prestate = sorted(
@@ -747,6 +755,7 @@ def begin_formal_lifecycle_replay(
     """Create the lifecycle ledger used by fused and legacy replay paths."""
 
     events = _formal_lifecycle_events(windows) if _events is None else _events
+    require_original_submissions(events)
     day, code, channel_no = _validate_stock_day(events)
     _validate_view_boundaries(events, day, windows.window_spec)
     if events.duplicated(["channel_no", "seq"]).any():

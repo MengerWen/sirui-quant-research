@@ -82,6 +82,26 @@ def score_depth_match(p: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
     reasons[np.isnan(s[:,7]),7]='adjacent_order_unknown'
     reasons[np.isnan(s[:,1]),1]='initial_execution_unknown'
     reasons[np.isnan(s[:,9]),9]='remainder_cancel_unknown'
+    if 'Q_observable' in p:
+        unknown = ~p.Q_observable.to_numpy(bool)
+        s[unknown,:] = np.nan
+        reasons[unknown,:] = 'original_quantity_unknown'
+    if 'origin_observable' in p:
+        unknown = ~p.origin_observable.to_numpy(bool)
+        for column in (6,7,10,11):
+            s[unknown,column] = np.nan
+            reasons[unknown,column] = 'original_time_unknown'
+        # Adjacency depends on the preceding candidate's time and quantity too.
+        previous = {}
+        q_known = p.Q_observable.to_numpy(bool) if 'Q_observable' in p else np.ones(len(p),bool)
+        for i,side in enumerate(sides):
+            prior = previous.get(int(side))
+            if prior is not None and (unknown[prior] or not q_known[prior]):
+                if exact[i] != 0:
+                    s[i,7] = np.nan
+                    reasons[i,7] = 'adjacent_order_unknown'
+            if A[i] != 0:
+                previous[int(side)] = i
     return s,reasons
 
 
@@ -107,10 +127,17 @@ def aggregate_depth_match(p: pd.DataFrame) -> tuple[dict,dict]:
                 numerator*=entropy
                 diag[f'{column}__entropy']=entropy
             values[column]=(np.nan if n==0 or (count>0 and observable==0) else numerator/n)
+            if p.attrs.get('requires_identified_aggregate', False):
+                if not p.attrs.get('population_observable', False) or observable != count:
+                    values[column] = np.nan
             diag[f'{column}__numerator']=numerator
             diag[f'{column}__observable']=observable
             diag[f'{column}__unknown']=count-observable
             diag[f'{column}__observable_rate']=observable/count if count else np.nan
             for reason in sorted(set(reasons[mask,k]) - {'observed'}):
                 diag[f'{column}__reason__{reason}']=int(np.sum(reasons[mask,k]==reason))
+    if 'sse_reconstruction' in p.attrs:
+        diag['sse_reconstruction'] = p.attrs['sse_reconstruction']
+        diag['population_observable'] = bool(p.attrs.get('population_observable',False))
+        diag['all_columns_identified'] = all(np.isfinite(value) for value in values.values())
     return {c:values[c] for c in depth_match_columns()},diag

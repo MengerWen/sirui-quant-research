@@ -177,6 +177,8 @@ def build_event_prestate_accelerated(
 
     if not NUMBA_EVENT_PRESTATE_AVAILABLE or events.empty:
         return None
+    if events["code"].astype(str).str.startswith("6").any():
+        return None
     prepared = _prepare_inputs(windows, events)
     if prepared is None:
         return None
@@ -280,6 +282,8 @@ def build_event_prestate_with_depth_accelerated(
     ):
         return None
     events = block.frame if include_future else block.frame.iloc[block.replay_positions]
+    if events["code"].astype(str).str.startswith("6").any():
+        return None
     prepared = _prepare_inputs(windows, events, include_future=include_future)
     if prepared is None:
         return None

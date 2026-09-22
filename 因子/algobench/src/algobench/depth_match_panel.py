@@ -169,7 +169,8 @@ def _canonical(frame: pd.DataFrame) -> CanonicalEventBlock:
                                np.array([], dtype=np.int64), WINDOW, a)
 
 
-def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_ordered=False) -> pd.DataFrame:
+def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_ordered=False,
+                               submission_evidence=None) -> pd.DataFrame:
     """Project one stock-day; discard forbidden events before inspecting their payload."""
     if events.empty:
         return pd.DataFrame(columns=PROJECT_COLUMNS)
@@ -186,6 +187,10 @@ def project_depth_match_events(events: pd.DataFrame, *, compact=True, canonical_
         return pd.DataFrame(columns=PROJECT_COLUMNS)
     if events.code.nunique() != 1:
         raise ValueError('one stock required')
+    from .sse_reconstruction import is_sse_frame, reconstruct_sse_orders, depth_projection
+    if is_sse_frame(events):
+        replay = reconstruct_sse_orders(events, window_spec=WINDOW, submissions=submission_evidence)
+        return depth_projection(replay)
     if events.duplicated(['channel_no','seq']).any():
         events=events.drop_duplicates()
     if canonical_ordered:
