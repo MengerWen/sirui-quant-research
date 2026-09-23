@@ -1,0 +1,101 @@
+TABLE_SCHEMA	TABLE_NAME	COLUMN_NAME	DATA_TYPE	COLUMN_COMMENT
+l1	ingest_manifest	dataset	varchar	Logical L1 dataset name.
+l1	ingest_manifest	date	date	Synchronization date.
+l1	ingest_manifest	status	varchar	Ingestion state: loading, loaded, or failed.
+l1	ingest_manifest	source_rows	bigint	Rows produced by RiceQuant normalization.
+l1	ingest_manifest	target_rows	bigint	Rows observed in Doris after replacement.
+l1	ingest_manifest	started_at	datetime	Timestamp when the current attempt started.
+l1	ingest_manifest	loaded_at	datetime	Timestamp when validation completed.
+l1	ingest_manifest	failure_detail	varchar	Bounded failure diagnostic for the latest attempt.
+l2	book_3s	total_trade_money	decimal	""
+l2	book_3s	total_active_buy_trade_money	decimal	""
+l2	book_3s	total_active_sell_trade_money	decimal	""
+l2	cancel	date	date	Trading date in China Standard Time.
+l2	cancel	code	char	Six-digit security code without exchange suffix.
+l2	cancel	data_time	datetime	Exchange event timestamp with millisecond precision.
+l2	cancel	channel_no	int	Source market-data channel identifier.
+l2	cancel	seq	bigint unsigned	Source event sequence number within channel.
+l2	cancel	qty	bigint	Canceled order quantity in shares.
+l2	cancel	received_time	datetime	Vendor receive timestamp with microsecond precision.
+l2	cancel	side	char	Canceled order side: B buy, S sell; NULL when absent in source.
+l2	cancel	order_id	bigint unsigned	Source identifier of the canceled order.
+l2	cancel	source_sha256	char	SHA-256 of the validated source Parquet shard.
+l2	cb_cancel	raw_trade_money	bigint	""
+l2	cb_cancel	trade_money_scale	int	""
+l2	cb_cancel	trade_money	decimal	""
+l2	cb_cancel	raw_order_type	varchar	""
+l2	cb_cancel	order_type	varchar	""
+l2	cb_md_order	ordertype	int	""
+l2	cb_md_transaction	trademoney	bigint	""
+l2	cb_order	raw_trade_money	bigint	""
+l2	cb_order	trade_money_scale	int	""
+l2	cb_order	trade_money	decimal	""
+l2	cb_order	raw_order_type	varchar	""
+l2	cb_order	order_type	varchar	""
+l2	cb_status	raw_trade_money	bigint	""
+l2	cb_status	trade_money_scale	int	""
+l2	cb_status	trade_money	decimal	""
+l2	cb_status	raw_order_type	varchar	""
+l2	cb_status	order_type	varchar	""
+l2	cb_tick	raw_trade_money	bigint	""
+l2	cb_tick	trade_money_scale	int	""
+l2	cb_tick	trade_money	decimal	""
+l2	cb_tick	raw_order_type	varchar	""
+l2	cb_tick	order_type	varchar	""
+l2	cb_trade	raw_trade_money	bigint	""
+l2	cb_trade	trade_money_scale	int	""
+l2	cb_trade	trade_money	decimal	""
+l2	cb_trade	raw_order_type	varchar	""
+l2	cb_trade	order_type	varchar	""
+l2	ingest_manifest	source_sha256	char	SHA-256 of the validated source Parquet shard.
+l2	ingest_manifest	source_path	varchar	Parquet path relative to the audited archive root.
+l2	ingest_manifest	source_date	date	Trading date encoded by the source partition.
+l2	ingest_manifest	event	char	Source event type: A order, T trade, D cancellation.
+l2	ingest_manifest	market	char	Source market partition: sh or sz.
+l2	ingest_manifest	target_table	varchar	Doris target table selected from the source event.
+l2	ingest_manifest	source_rows	bigint	Validated row count reported by the source shard.
+l2	ingest_manifest	target_rows	bigint	Observed target row count; NULL while loading.
+l2	ingest_manifest	load_label	varchar	Deterministic Doris load label for the shard.
+l2	ingest_manifest	status	varchar	Ingestion state, for example loading or loaded.
+l2	ingest_manifest	loaded_at	datetime	Timestamp when the shard reached loaded state.
+l2	ingest_manifest	failure_detail	varchar	Failure diagnostic text when ingestion does not complete.
+l2	order	date	date	Trading date in China Standard Time.
+l2	order	code	char	Six-digit security code without exchange suffix.
+l2	order	data_time	datetime	Exchange event timestamp with millisecond precision.
+l2	order	channel_no	int	Source market-data channel identifier.
+l2	order	seq	bigint unsigned	Source event sequence number within channel.
+l2	order	qty	bigint	Order quantity in shares.
+l2	order	price	decimal	Order limit price in CNY.
+l2	order	received_time	datetime	Vendor receive timestamp with microsecond precision.
+l2	order	side	char	Order side: B buy, S sell; NULL when absent in source.
+l2	order	order_id	bigint unsigned	Source order identifier.
+l2	order	ord_type	char	Vendor order-type code; preserves source encoding.
+l2	order	source_sha256	char	SHA-256 of the validated source Parquet shard.
+l2	trade	date	date	Trading date in China Standard Time.
+l2	trade	code	char	Six-digit security code without exchange suffix.
+l2	trade	data_time	datetime	Exchange event timestamp with millisecond precision.
+l2	trade	channel_no	int	Source market-data channel identifier.
+l2	trade	seq	bigint unsigned	Source event sequence number within channel.
+l2	trade	qty	bigint	Executed quantity in shares.
+l2	trade	price	decimal	Executed trade price in CNY.
+l2	trade	received_time	datetime	Vendor receive timestamp with microsecond precision.
+l2	trade	side	char	Aggressor side: B buy, S sell; NULL when absent in source.
+l2	trade	bid_id	bigint unsigned	Source bid order identifier.
+l2	trade	ask_id	bigint unsigned	Source ask order identifier.
+l2	trade	source_sha256	char	SHA-256 of the validated source Parquet shard.
+View	Create View	character_set_client	collation_connection
+tick	CREATE VIEW `tick`
+(date comment 'Trading date in China Standard Time.',seq comment 'Source event sequence number within channel.',channel_no comment 'Source market-data channel identifier.',code comment 'Six-digit security code without exchange suffix.',qty comment 'Event quantity in shares.',price comment 'Event price in CNY; zero for cancellations.',data_time comment 'Exchange event timestamp with millisecond precision.',received_time comment 'Vendor receive timestamp with microsecond precision.',side comment 'B buy, S sell, or NULL when absent in source.',order_id comment 'Source order identifier; zero for trades.',ord_type comment 'Vendor order-type code; N when not applicable.',bid_id comment 'Source bid order identifier; zero when not applicable.',ask_id comment 'Source ask order identifier; zero when not applicable.',type comment 'Normalized event type: A order, T trade, D cancellation.')
+ COMMENT 'Normalized Level-2 event view unifying order, trade, and cancellation records.' AS SELECT `internal`.`l2`.`order`.`date` AS `date`, `internal`.`l2`.`order`.`seq` AS `seq`, `internal`.`l2`.`order`.`channel_no` AS `channel_no`, `internal`.`l2`.`order`.`code` AS `code`, `internal`.`l2`.`order`.`qty` AS `qty`, `internal`.`l2`.`order`.`price` AS `price`, `internal`.`l2`.`order`.`data_time` AS `data_time`, `internal`.`l2`.`order`.`received_time` AS `received_time`, `internal`.`l2`.`order`.`side` AS `side`, `internal`.`l2`.`order`.`order_id` AS `order_id`, `internal`.`l2`.`order`.`ord_type` AS `ord_type`, IF(`internal`.`l2`.`order`.`side` = 'B', `internal`.`l2`.`order`.`order_id`, CAST(0 AS LARGEINT)) AS `bid_id`, IF(`internal`.`l2`.`order`.`side` = 'S', `internal`.`l2`.`order`.`order_id`, CAST(0 AS LARGEINT)) AS `ask_id`, CAST('A' AS CHAR(1)) AS `type`
+FROM `internal`.`l2`.`order`
+UNION ALL
+SELECT `internal`.`l2`.`trade`.`date`, `internal`.`l2`.`trade`.`seq`, `internal`.`l2`.`trade`.`channel_no`, `internal`.`l2`.`trade`.`code`, `internal`.`l2`.`trade`.`qty`, `internal`.`l2`.`trade`.`price`, `internal`.`l2`.`trade`.`data_time`, `internal`.`l2`.`trade`.`received_time`, `internal`.`l2`.`trade`.`side`,
+  CAST(0 AS LARGEINT) AS `order_id`, CAST('N' AS CHAR(1)) AS `ord_type`, `internal`.`l2`.`trade`.`bid_id`, `internal`.`l2`.`trade`.`ask_id`, CAST('T' AS CHAR(1)) AS `type`
+FROM `internal`.`l2`.`trade`
+UNION ALL
+SELECT `internal`.`l2`.`cancel`.`date`, `internal`.`l2`.`cancel`.`seq`, `internal`.`l2`.`cancel`.`channel_no`, `internal`.`l2`.`cancel`.`code`, `internal`.`l2`.`cancel`.`qty`, CAST(0 AS DECIMAL(18, 4)) AS `price`, `internal`.`l2`.`cancel`.`data_time`, `internal`.`l2`.`cancel`.`received_time`, `internal`.`l2`.`cancel`.`side`, `internal`.`l2`.`cancel`.`order_id`,
+  CAST('N' AS CHAR(1)) AS `ord_type`,
+  IF(`internal`.`l2`.`cancel`.`side` = 'B', `internal`.`l2`.`cancel`.`order_id`, CAST(0 AS LARGEINT)) AS `bid_id`,
+  IF(`internal`.`l2`.`cancel`.`side` = 'S', `internal`.`l2`.`cancel`.`order_id`, CAST(0 AS LARGEINT)) AS `ask_id`,
+  CAST('D' AS CHAR(1)) AS `type`
+FROM `internal`.`l2`.`cancel`;	utf8mb4	utf8mb4_0900_bin

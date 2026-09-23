@@ -1,0 +1,11 @@
+032befc44411d951be311ff3436d908148f49ec8
+source_date	market	event	target_table	source_path	source_rows	target_rows	status
+2024-10-09	sh	A	order	mydisk1/rql2_tick_l2/date=2024-10-09/event=A/tick_sh_20241009_A.parquet	89240859	89240859	loaded
+2024-10-09	sh	D	cancel	mydisk1/rql2_tick_l2/date=2024-10-09/event=D/tick_sh_20241009_D.parquet	39020817	39020817	loaded
+2024-10-09	sh	T	trade	mydisk1/rql2_tick_l2/date=2024-10-09/event=T/tick_sh_20241009_T.parquet	87718021	87718021	loaded
+2026-06-30	sh	A	order	mydisk2/rql2_tick_l2/date=2026-06-30/event=A/tick_sh_20260630_A.parquet	96680553	96680553	loaded
+2026-06-30	sh	D	cancel	mydisk2/rql2_tick_l2/date=2026-06-30/event=D/tick_sh_20260630_D.parquet	46437592	46437592	loaded
+2026-06-30	sh	T	trade	mydisk2/rql2_tick_l2/date=2026-06-30/event=T/tick_sh_20260630_T.parquet	77996851	77996851	loaded
+2026-09-21	sh	A	order	date=2026-09-21/event=A/tick_sh_20260921_A.parquet	86611227	86611227	loaded
+2026-09-21	sh	D	cancel	date=2026-09-21/event=D/tick_sh_20260921_D.parquet	42816734	42816734	loaded
+2026-09-21	sh	T	trade	date=2026-09-21/event=T/tick_sh_20260921_T.parquet	66769228	66769228	loaded

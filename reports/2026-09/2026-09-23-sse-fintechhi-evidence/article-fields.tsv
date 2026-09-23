@@ -1,0 +1,2 @@
+expected_trades	found_trades	qty_matches	price_matches	side_matches	bid_reference_matches	ask_reference_matches	active_reference_matches	passive_reference_matches	first_three_passive_matches
+7	7	7	7	7	4	7	7	4	0
