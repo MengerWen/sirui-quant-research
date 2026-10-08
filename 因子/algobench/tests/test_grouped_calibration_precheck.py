@@ -11,6 +11,10 @@ from algobench.grouped_calibration_precheck import (
     sha256, validate_panel, variance_decomposition)
 
 ROOT = Path(__file__).resolve().parents[3]
+import sys
+sys.path.insert(0, str(ROOT / "scripts"))
+from build_grouped_calibration_precheck_panel import daily_features, assemble_panel
+from fetch_grouped_calibration_precheck_rqdata import normalize_response
 
 
 def test_dates_contract_and_previous_trading_day(tmp_path):
@@ -108,3 +112,40 @@ def test_variance_records_covariance_remainder():
     f = pd.DataFrame({"date": [0, 0, 1, 1], "code": ["a", "b", "a", "b"], "y": [0, 2, 1, 3]})
     for row in variance_decomposition(f, "y"):
         assert row["date_effect_share"] + row["stock_effect_share"] + row["residual_share"] + row["covariance_remainder_share"] == pytest.approx(1)
+
+
+def test_daily_features_use_calendar_window_and_t1_not_current_day():
+    dates = pd.bdate_range("2024-01-01", periods=31).strftime("%Y-%m-%d").tolist()
+    bars = pd.DataFrame({"date": dates, "code": "000001", "prev_close": 10., "num_trades": np.arange(1, 32),
+                         "total_turnover": 100., "high": 12., "low": 9., "volume": 10000.})
+    bars.loc[30, "num_trades"] = 1e9
+    f = daily_features(bars, dates[-1:], dates)
+    assert f.log_trades_20d.iloc[0] == pytest.approx(np.log(np.arange(11, 31)).mean())
+    sparse = bars.drop(index=list(range(11, 27)))
+    assert np.isnan(daily_features(sparse, dates[-1:], dates).log_trades_20d.iloc[0])
+
+
+def test_ricequant_date_validation_and_matrix_normalization():
+    raw = pd.DataFrame({"000001.XSHE": [.2]}, index=pd.DatetimeIndex(["2024-01-02"], name="date"))
+    got = normalize_response(raw, "get_specific_risk", "2024-01-02")
+    assert got.to_dict("records") == [{"rq_date": "2024-01-02", "code": "000001", "specific_risk": .2}]
+    with pytest.raises(ValueError, match="different"):
+        normalize_response(raw, "get_specific_risk", "2024-01-03")
+
+
+def test_panel_join_preserves_pool_missing_exposure_and_counts():
+    from algobench.grouped_calibration_precheck import KERNELS
+    l2 = pd.DataFrame({"date": ["2024-01-03"] * 2, "code": ["000001", "300001"], "candidate_edge_count": 10})
+    for k in KERNELS:
+        l2[k + "__median"] = 1.5
+        for name, number in [("positive_count", 5), ("zero_count", 3), ("missing_count", 2)]:
+            l2[k + "__" + name] = number
+    features = l2[["date", "code"]].assign(log_prev_close=np.log(10))
+    rq = pd.DataFrame({"rq_date": ["2024-01-02"], "code": ["000001"], "specific_risk": [.2], "raw_beta": [1.1]})
+    inst = pd.DataFrame({"code": ["000001", "300001"], "board_type": ["MainBoard", "GEM"]})
+    panel = assemble_panel(l2, features, pd.DataFrame({"date": ["2024-01-03"]}), rq, inst, {"2024-01-03": "2024-01-02"})
+    assert len(panel) == 2 and np.isnan(panel.log_specific_risk.iloc[1])
+    assert panel.log_tick_move.iloc[0] == pytest.approx(np.log(200))
+    l2.loc[0, "theta_events__positive_count"] = 6
+    with pytest.raises(ValueError, match="conservation"):
+        assemble_panel(l2, features, pd.DataFrame({"date": ["2024-01-03"]}), rq, inst, {"2024-01-03": "2024-01-02"})
