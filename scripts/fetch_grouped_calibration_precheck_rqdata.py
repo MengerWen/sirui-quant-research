@@ -103,7 +103,8 @@ def fetch(run_root, days, calendar):
         print(json.dumps({"date": day, "completed": len(receipts), "total": len(days)}), flush=True)
     manifest = {"status": "complete", "date_count": len(days), "model": "v2trd", "industry_mapping": "sws_2021",
                 "market": "cn", "styles": STYLES, "dates": receipts, "seconds": time.perf_counter() - start,
-                "credential_transport": "SSH stdin to foreground process memory; no persisted credentials"}
+                "credential_transport": "SSH stdin to foreground process memory; no persisted credentials",
+                "python_bytecode_cache": os.environ.get("PYTHONPYCACHEPREFIX")}
     (out / "rq_fetch_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -113,6 +114,7 @@ def main():
     p.add_argument("--calendar", type=Path, required=True)
     p.add_argument("--days", nargs="+", required=True)
     p.add_argument("--ssh", action="store_true")
+    p.add_argument("--pycache-prefix", type=Path)
     args = p.parse_args()
     if args.ssh:
         conf = os.environ.get("RQDATAC_CONF")
@@ -121,12 +123,29 @@ def main():
         remote = "import json,os,sys,runpy; p=json.load(sys.stdin); os.environ['RQDATAC_CONF']=p.pop('conf'); sys.argv=p['argv']; runpy.run_path(sys.argv[0],run_name='__main__')"
         argv = ["/home/wangly/src/sirui-quant-research/scripts/" + Path(__file__).name,
                 "--run-root", str(args.run_root), "--calendar", str(args.calendar), "--days", *args.days]
+        prefix = ""
+        if args.pycache_prefix:
+            cache = str(args.pycache_prefix)
+            if not cache.startswith("/tmp/wangly-") or ".." in Path(cache).parts:
+                raise SystemExit("bytecode cache must be a task-owned /tmp/wangly-* path")
+            prefix = "PYTHONPYCACHEPREFIX=" + shlex.quote(cache) + " "
+        transport_start = time.perf_counter()
         result = subprocess.run(["ssh", "-o", "BatchMode=yes", "sirui-server-wangly",
-                                 "/home/wangly/hdd-store/.venvs/sirui/bin/python -c " + shlex.quote(remote)],
+                                 prefix + "/home/wangly/hdd-store/.venvs/sirui/bin/python -c " + shlex.quote(remote)],
                                 input=json.dumps({"conf": conf, "argv": argv}), text=True,
                                 encoding="utf-8", capture_output=True)
         # Raw stdout/stderr stay in memory even on a vendor authentication failure.
-        print(json.dumps({"ssh_exit_code": result.returncode, "run_root": str(args.run_root)}))
+        receipt = {"ssh_exit_code": result.returncode, "run_root": str(args.run_root),
+                   "ssh_wall_seconds": time.perf_counter() - transport_start}
+        if result.returncode:
+            for line in result.stdout.splitlines():
+                try:
+                    failure = json.loads(line)
+                except ValueError:
+                    continue
+                if isinstance(failure, dict) and str(failure.get("exception_type", "")).isidentifier():
+                    receipt["exception_type"] = failure["exception_type"]
+        print(json.dumps(receipt))
         return result.returncode
     try:
         fetch(args.run_root, args.days, pd.read_parquet(args.calendar).date.astype(str).tolist())
