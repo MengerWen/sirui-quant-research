@@ -108,6 +108,17 @@ def test_crossfit_stock_exclusion_and_sample_cap():
     assert all(row["coefficient"] == pytest.approx(2) for row in coef if row["feature"] == "x")
 
 
+def test_prediction_uses_features_even_when_l2_center_is_missing():
+    f = pd.DataFrame([{"code": str(i), "x": float(i + j), "y": float(2 * (i + j) + 1)} for i in range(10) for j in range(3)])
+    f.loc[f.code == "0", "y"] = np.nan
+    preds, _, fits = crossfit_prediction(f, "y", ["x"], max_train=15)
+    np.testing.assert_allclose(preds["0"], 2 * f.x + 1, atol=1e-8)
+    assert sum(row["test_stocks"] for row in fits if row["fold"] >= 0) == 10
+    f.loc[0, "x"] = np.nan
+    preds, _, _ = crossfit_prediction(f, "y", ["x"])
+    assert np.isnan(preds.loc[0, "0"])
+
+
 def test_variance_records_covariance_remainder():
     f = pd.DataFrame({"date": [0, 0, 1, 1], "code": ["a", "b", "a", "b"], "y": [0, 2, 1, 3]})
     for row in variance_decomposition(f, "y"):

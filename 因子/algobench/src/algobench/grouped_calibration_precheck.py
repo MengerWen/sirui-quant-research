@@ -244,10 +244,11 @@ def market_bucket_error(x, y, blocks, k, cross_validated=True):
 
 
 def crossfit_prediction(frame, target, features, alphas=(0,), seed=20261008, max_train=60000, folds=5):
-    """Stock-held-out median regression; standardization uses the sampled training fold."""
+    """Stock-held-out median regression; predict every feature-complete stock-day."""
     start = time.perf_counter()
     f = frame[["code", target, *features]].replace([np.inf, -np.inf], np.nan).dropna()
-    codes = np.array(sorted(f.code.unique()))
+    evaluation = frame[["code", *features]].replace([np.inf, -np.inf], np.nan).dropna()
+    codes = np.array(sorted(frame.code.unique()))
     predictions = pd.DataFrame(index=frame.index)
     coefficients, fits = [], []
     if len(codes) < folds:
@@ -256,26 +257,33 @@ def crossfit_prediction(frame, target, features, alphas=(0,), seed=20261008, max
     for fold, (_, test) in enumerate(KFold(folds, shuffle=True, random_state=seed).split(codes)):
         code_fold.update({code: fold for code in codes[test]})
     held_fold = f.code.map(code_fold).to_numpy()
+    evaluation_fold = evaluation.code.map(code_fold).to_numpy()
     weights = stock_weights(f.code)
     y = f[target].to_numpy(float)
     x = f[features].to_numpy(float)
+    evaluation_x = evaluation[features].to_numpy(float)
     for alpha in alphas:
-        pred = np.full(len(f), np.nan)
+        pred = np.full(len(evaluation), np.nan)
         for fold in range(folds):
             fit_start = time.perf_counter()
             train = np.flatnonzero(held_fold != fold)
             original_count = len(train)
+            if original_count == 0:
+                fits.append({"alpha": alpha, "fold": fold, "train_available": 0,
+                             "train_used": 0, "status": "no_training_support", "seconds": time.perf_counter() - fit_start})
+                continue
+            mu, sd = np.mean(x[train], axis=0), np.std(x[train], axis=0)
             rng = np.random.default_rng(seed + fold)
             if len(train) > max_train:
                 train = np.sort(rng.choice(train, max_train, replace=False, p=weights[train] / weights[train].sum()))
             # Reweight the retained rows so each training stock has equal total weight.
             train_weights = stock_weights(f.code.to_numpy()[train])
-            mu, sd = np.mean(x[train], axis=0), np.std(x[train], axis=0)
             sd = np.where(sd > 0, sd, 1)
             model = QuantileRegressor(quantile=.5, alpha=alpha, solver="highs")
             model.fit((x[train] - mu) / sd, y[train], sample_weight=train_weights)
-            test = held_fold == fold
-            pred[test] = model.predict((x[test] - mu) / sd)
+            test = evaluation_fold == fold
+            if test.any():
+                pred[test] = model.predict((evaluation_x[test] - mu) / sd)
             coef = model.coef_ / sd
             for name, raw, standard, mean, scale in zip(features, coef, model.coef_, mu, sd):
                 coefficients.append({"alpha": alpha, "fold": fold, "feature": name, "coefficient": float(raw),
@@ -286,11 +294,12 @@ def crossfit_prediction(frame, target, features, alphas=(0,), seed=20261008, max
                                  "standardized_coefficient": float(model.intercept_), "train_mean": 0., "train_std": 1.})
             fits.append({"alpha": alpha, "fold": fold, "train_available": original_count, "train_used": len(train),
                          "training_sample_sha256": hashlib.sha256(np.asarray(f.index[train], dtype="int64").tobytes()).hexdigest(),
-                         "train_stocks": f.code.iloc[train].nunique(), "test_stocks": f.code[test].nunique(),
+                         "train_stocks": f.code.iloc[train].nunique(), "test_stocks": evaluation.code[test].nunique(),
                          "seconds": time.perf_counter() - fit_start})
-        predictions.loc[f.index, str(alpha)] = pred
+        predictions.loc[evaluation.index, str(alpha)] = pred
         baseline = weighted_quantiles(y, weights, [.5])[0]
         denominator = np.sum(weights * np.abs(y - baseline))
-        score = 1 - np.sum(weights * np.abs(y - pred)) / denominator if denominator > 0 else np.nan
+        target_predictions = predictions.loc[f.index, str(alpha)].to_numpy(float)
+        score = 1 - np.sum(weights * np.abs(y - target_predictions)) / denominator if denominator > 0 else np.nan
         fits.append({"alpha": alpha, "fold": -1, "oof_fit": float(score), "seconds": time.perf_counter() - start})
     return predictions, coefficients, fits
