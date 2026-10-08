@@ -1,0 +1,21 @@
+--- a/因子/algobench/src/algobench/formal_panel.py
++++ b/因子/algobench/src/algobench/formal_panel.py
+@@ -1608,10 +1608,16 @@
+         )
+ 
+         event_started = time.perf_counter()
++        from .szse_sse_roundtrip import roundtrip_from_environment
++        from .sse_visibility_mask import mask_from_environment
++        order_frame, trade_frame, cancel_frame = roundtrip_from_environment(
++            item.order, item.trade, item.cancel, date=item.date, code=item.code,
++            window_spec=self.window_spec, fallback=mask_from_environment)
+         events = events_from_tables(
+-            item.order,
+-            item.trade,
+-            item.cancel,
++            order_frame,
++            trade_frame,
++            cancel_frame,
+             self.cfg,
+             continuous_only=False,
+             passthrough_vendor_side=True,

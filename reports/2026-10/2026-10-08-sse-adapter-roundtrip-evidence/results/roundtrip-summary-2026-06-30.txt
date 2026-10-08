@@ -1,0 +1,80 @@
+
+A_reuse (217 columns)
+  masked_1007    min 0.9918  median 0.9996  >=0.99 217
+  seq62_1007     min 0.9900  median 0.9990  >=0.99 217
+  rt             min 0.9918  median 0.9996  >=0.99 217
+  rt_c62         min 0.9900  median 0.9989  >=0.99 217
+  rt_c62_fixed   min 0.9918  median 0.9996  >=0.99 217
+  rt_off1        min 0.9546  median 0.9996  >=0.99 215
+  rt_tv          min 0.9821  median 0.9990  >=0.99 210
+  rt_tv1s_fix10  min 0.9916  median 0.9992  >=0.99 217
+  rt_tv_fix10    min 0.9918  median 0.9996  >=0.99 217
+
+B_reuse_after_event_scale_calibration (9 columns)
+  masked_1007    min 0.9921  median 0.9999  >=0.99 9
+  seq62_1007     min 0.9436  median 0.9514  >=0.99 0
+  rt             min 0.9921  median 0.9999  >=0.99 9
+  rt_c62         min 0.9422  median 0.9514  >=0.99 0
+  rt_c62_fixed   min 0.9921  median 0.9999  >=0.99 9
+  rt_off1        min 0.9835  median 0.9999  >=0.99 8
+  rt_tv          min 0.9584  median 0.9734  >=0.99 1
+  rt_tv1s_fix10  min 0.9582  median 0.9702  >=0.99 1
+  rt_tv_fix10    min 0.9921  median 0.9999  >=0.99 9
+
+C_reuse_with_measured_bias (22 columns)
+  masked_1007    min 0.9672  median 0.9882  >=0.99 6
+  seq62_1007     min 0.9652  median 0.9859  >=0.99 3
+  rt             min 0.9672  median 0.9882  >=0.99 6
+  rt_c62         min 0.9652  median 0.9859  >=0.99 3
+  rt_c62_fixed   min 0.9672  median 0.9882  >=0.99 6
+  rt_off1        min 0.9361  median 0.9828  >=0.99 5
+  rt_tv          min 0.9657  median 0.9866  >=0.99 1
+  rt_tv1s_fix10  min 0.9660  median 0.9877  >=0.99 3
+  rt_tv_fix10    min 0.9672  median 0.9882  >=0.99 6
+
+D_not_reusable_as_is (10 columns)
+  masked_1007    min 0.8519  median 0.9393  >=0.99 0
+  seq62_1007     min 0.8524  median 0.9358  >=0.99 0
+  rt             min 0.8519  median 0.9393  >=0.99 0
+  rt_c62         min 0.8524  median 0.9357  >=0.99 0
+  rt_c62_fixed   min 0.8519  median 0.9393  >=0.99 0
+  rt_off1        min 0.8251  median 0.8668  >=0.99 0
+  rt_tv          min 0.8524  median 0.9359  >=0.99 0
+  rt_tv1s_fix10  min 0.8520  median 0.9358  >=0.99 0
+  rt_tv_fix10    min 0.8519  median 0.9393  >=0.99 0
+
+model columns >= 0.99: {'masked_1007': 232, 'seq62_1007': 220, 'rt': 232, 'rt_c62': 220, 'rt_c62_fixed': 232, 'rt_off1': 228, 'rt_tv': 212, 'rt_tv1s_fix10': 221, 'rt_tv_fix10': 232}
+
+B-class columns:
+                                                                        masked_1007  seq62_1007      rt  rt_c62  rt_c62_fixed  rt_off1   rt_tv  rt_tv1s_fix10  rt_tv_fix10
+column                                                                                                                                                                    
+f122_cancel_impact_abs_250ms__side_sell__den_all_orders__win_0930_0935       0.9921      0.9888  0.9921  0.9888        0.9921   0.9835  0.9848         0.9911       0.9921
+f31_hcrun_c__side_sell__den_all_orders__win_0930_0935                        0.9996      0.9436  0.9980  0.9422        0.9980   0.9980  0.9766         0.9769       0.9980
+f26_aggburst_c__side_buy__den_all_orders__win_0930_0935                      0.9999      0.9506  0.9999  0.9506        0.9999   0.9999  0.9635         0.9702       0.9999
+f31_hcrun_c__side_buy__den_all_orders__win_0930_0935                         0.9996      0.9440  0.9996  0.9440        0.9996   0.9996  0.9734         0.9683       0.9996
+f27_childseq_c__side_buy__den_all_orders__win_0930_0935                      0.9999      0.9503  0.9999  0.9503        0.9999   0.9999  0.9640         0.9682       0.9999
+f30_longrun_c__side_sell__den_all_orders__win_0930_0935                      0.9999      0.9760  0.9998  0.9760        0.9998   0.9998  0.9908         0.9894       0.9998
+f27_childseq_c__side_sell__den_all_orders__win_0930_0935                     0.9999      0.9514  0.9999  0.9514        0.9999   0.9999  0.9584         0.9582       0.9999
+f30_longrun_c__side_buy__den_all_orders__win_0930_0935                       0.9999      0.9728  0.9999  0.9727        0.9999   0.9999  0.9833         0.9820       0.9999
+f26_aggburst_c__side_sell__den_all_orders__win_0930_0935                     1.0000      0.9532  1.0000  0.9532        1.0000   1.0000  0.9600         0.9620       1.0000
+
+lowest columns (any run):
+                                                                              masked_1007  seq62_1007      rt  rt_c62  rt_c62_fixed  rt_off1   rt_tv  rt_tv1s_fix10  rt_tv_fix10                               category
+column                                                                                                                                                                                                                 
+f91_algo_trade_price_concentration__side_buy__den_all_orders__win_0930_0935        0.8519      0.8524  0.8519  0.8524        0.8519   0.8251  0.8524         0.8520       0.8519                   D_not_reusable_as_is
+f91_algo_trade_price_concentration__side_sell__den_all_orders__win_0930_0935       0.8593      0.8603  0.8593  0.8603        0.8593   0.8262  0.8604         0.8594       0.8593                   D_not_reusable_as_is
+f16_frontkeep_c__side_buy__den_all_orders__win_0930_0935                           0.9333      0.9307  0.9333  0.9307        0.9333   0.8353  0.9317         0.9315       0.9333                   D_not_reusable_as_is
+f16_frontkeep_c__side_sell__den_all_orders__win_0930_0935                          0.9444      0.9416  0.9444  0.9416        0.9444   0.8459  0.9436         0.9440       0.9444                   D_not_reusable_as_is
+f16_queueimp_same_c__side_buy__den_all_orders__win_0930_0935                       0.9437      0.9408  0.9437  0.9407        0.9437   0.8578  0.9402         0.9384       0.9437                   D_not_reusable_as_is
+f16_queueimp_same_c__side_sell__den_all_orders__win_0930_0935                      0.9493      0.9458  0.9491  0.9456        0.9491   0.8758  0.9458         0.9425       0.9491                   D_not_reusable_as_is
+f121_cancel_impact_signed_250ms__side_sell__den_all_orders__win_0930_0935          0.9240      0.9127  0.9240  0.9127        0.9240   0.9398  0.9070         0.9219       0.9240                   D_not_reusable_as_is
+f121_cancel_impact_signed_250ms__side_buy__den_all_orders__win_0930_0935           0.9349      0.9177  0.9349  0.9178        0.9349   0.9470  0.9161         0.9331       0.9349                   D_not_reusable_as_is
+f42_bq_own_targetrepair_c__side_sell__den_all_orders__win_0930_0935                0.9459      0.9429  0.9459  0.9427        0.9459   0.9217  0.9445         0.9447       0.9459                   D_not_reusable_as_is
+f77_algo_trend8_oppose__side_sell__den_all_orders__win_0930_0935                   0.9878      0.9875  0.9878  0.9875        0.9878   0.9361  0.9876         0.9878       0.9878             C_reuse_with_measured_bias
+f31_hcrun_c__side_sell__den_all_orders__win_0930_0935                              0.9996      0.9436  0.9980  0.9422        0.9980   0.9980  0.9766         0.9769       0.9980  B_reuse_after_event_scale_calibration
+f31_hcrun_c__side_buy__den_all_orders__win_0930_0935                               0.9996      0.9440  0.9996  0.9440        0.9996   0.9996  0.9734         0.9683       0.9996  B_reuse_after_event_scale_calibration
+f27_childseq_c__side_buy__den_all_orders__win_0930_0935                            0.9999      0.9503  0.9999  0.9503        0.9999   0.9999  0.9640         0.9682       0.9999  B_reuse_after_event_scale_calibration
+f26_aggburst_c__side_buy__den_all_orders__win_0930_0935                            0.9999      0.9506  0.9999  0.9506        0.9999   0.9999  0.9635         0.9702       0.9999  B_reuse_after_event_scale_calibration
+f27_childseq_c__side_sell__den_all_orders__win_0930_0935                           0.9999      0.9514  0.9999  0.9514        0.9999   0.9999  0.9584         0.9582       0.9999  B_reuse_after_event_scale_calibration
+
+rt vs 2026-10-07 masked panel, model columns: min spearman 0.99845, median 0.999999, equal share median 0.6429, nan mismatches 0

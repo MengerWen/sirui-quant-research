@@ -1,0 +1,3 @@
+{"date": "2026-06-30", "code": "301526", "compress": 0.62, "status": "failed", "error": "ValueError: SSE passive price/best-level conflict: 1342743"}
+{"date": "2026-06-30", "code": "301349", "compress": 0.62, "status": "failed", "error": "ValueError: SSE passive price/best-level conflict: 934403"}
+{"date": "2026-06-30", "code": "302132", "compress": 0.62, "status": "failed", "error": "ValueError: SSE missing passive order 736649"}

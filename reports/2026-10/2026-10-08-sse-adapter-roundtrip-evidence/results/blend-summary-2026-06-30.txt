@@ -1,0 +1,215 @@
+failed=3
+{
+ "A_reuse": {
+  "p0.0": {
+   "min": 0.9918,
+   "median": 0.9996,
+   "ge99": 217
+  },
+  "p0.2": {
+   "min": 0.993,
+   "median": 0.9996,
+   "ge99": 217
+  },
+  "p0.3": {
+   "min": 0.9926,
+   "median": 0.9996,
+   "ge99": 217
+  },
+  "p0.4": {
+   "min": 0.9908,
+   "median": 0.9996,
+   "ge99": 217
+  },
+  "p0.5": {
+   "min": 0.988,
+   "median": 0.9996,
+   "ge99": 216
+  },
+  "p0.6": {
+   "min": 0.9839,
+   "median": 0.9996,
+   "ge99": 216
+  },
+  "p0.8": {
+   "min": 0.9719,
+   "median": 0.9996,
+   "ge99": 215
+  },
+  "p1.0": {
+   "min": 0.9546,
+   "median": 0.9996,
+   "ge99": 215
+  }
+ },
+ "B_reuse_after_event_scale_calibration": {
+  "p0.0": {
+   "min": 0.9921,
+   "median": 0.9999,
+   "ge99": 9
+  },
+  "p0.2": {
+   "min": 0.9931,
+   "median": 0.9999,
+   "ge99": 9
+  },
+  "p0.3": {
+   "min": 0.993,
+   "median": 0.9999,
+   "ge99": 9
+  },
+  "p0.4": {
+   "min": 0.9925,
+   "median": 0.9999,
+   "ge99": 9
+  },
+  "p0.5": {
+   "min": 0.9917,
+   "median": 0.9999,
+   "ge99": 9
+  },
+  "p0.6": {
+   "min": 0.9905,
+   "median": 0.9999,
+   "ge99": 9
+  },
+  "p0.8": {
+   "min": 0.9875,
+   "median": 0.9999,
+   "ge99": 8
+  },
+  "p1.0": {
+   "min": 0.9835,
+   "median": 0.9999,
+   "ge99": 8
+  }
+ },
+ "C_reuse_with_measured_bias": {
+  "p0.0": {
+   "min": 0.9672,
+   "median": 0.9882,
+   "ge99": 6
+  },
+  "p0.2": {
+   "min": 0.972,
+   "median": 0.9893,
+   "ge99": 9
+  },
+  "p0.3": {
+   "min": 0.9727,
+   "median": 0.9891,
+   "ge99": 10
+  },
+  "p0.4": {
+   "min": 0.9721,
+   "median": 0.9888,
+   "ge99": 10
+  },
+  "p0.5": {
+   "min": 0.971,
+   "median": 0.9882,
+   "ge99": 8
+  },
+  "p0.6": {
+   "min": 0.9695,
+   "median": 0.987,
+   "ge99": 8
+  },
+  "p0.8": {
+   "min": 0.9592,
+   "median": 0.9856,
+   "ge99": 7
+  },
+  "p1.0": {
+   "min": 0.9361,
+   "median": 0.9828,
+   "ge99": 5
+  }
+ },
+ "D_not_reusable_as_is": {
+  "p0.0": {
+   "min": 0.8519,
+   "median": 0.9393,
+   "ge99": 0
+  },
+  "p0.2": {
+   "min": 0.8529,
+   "median": 0.9404,
+   "ge99": 0
+  },
+  "p0.3": {
+   "min": 0.8523,
+   "median": 0.9416,
+   "ge99": 0
+  },
+  "p0.4": {
+   "min": 0.851,
+   "median": 0.9424,
+   "ge99": 0
+  },
+  "p0.5": {
+   "min": 0.8489,
+   "median": 0.9422,
+   "ge99": 0
+  },
+  "p0.6": {
+   "min": 0.8459,
+   "median": 0.9395,
+   "ge99": 0
+  },
+  "p0.8": {
+   "min": 0.8373,
+   "median": 0.9301,
+   "ge99": 0
+  },
+  "p1.0": {
+   "min": 0.8251,
+   "median": 0.8668,
+   "ge99": 0
+  }
+ },
+ "all_ge99": {
+  "p0.0": 232,
+  "p0.2": 235,
+  "p0.3": 236,
+  "p0.4": 236,
+  "p0.5": 233,
+  "p0.6": 233,
+  "p0.8": 230,
+  "p1.0": 228
+ }
+}
+                                                                                p0.0    p0.2    p0.3    p0.4    p0.5    p0.6    p0.8    p1.0
+column                                                                                                                                      
+f42_bq_opp_targetrepair_c__side_buy__den_all_orders__win_0930_0935            0.9672  0.9720  0.9734  0.9743  0.9744  0.9741  0.9716  0.9670
+f42_bq_own_targetrepair_c__side_buy__den_all_orders__win_0930_0935            0.9703  0.9726  0.9727  0.9721  0.9710  0.9695  0.9654  0.9603
+f80_algo_short_volatility__side_sell__den_all_orders__win_0930_0935           0.9771  0.9815  0.9829  0.9837  0.9840  0.9836  0.9814  0.9769
+f81_algo_recent_jump__side_buy__den_all_orders__win_0930_0935                 0.9866  0.9874  0.9876  0.9876  0.9875  0.9872  0.9862  0.9846
+f80_algo_short_volatility__side_buy__den_all_orders__win_0930_0935            0.9803  0.9849  0.9864  0.9874  0.9878  0.9878  0.9862  0.9827
+f81_algo_recent_jump__side_sell__den_all_orders__win_0930_0935                0.9835  0.9847  0.9851  0.9852  0.9852  0.9850  0.9840  0.9821
+f119_withdraw_volatility_jump__side_buy__den_all_orders__win_0930_0935        0.9902  0.9908  0.9909  0.9910  0.9910  0.9909  0.9905  0.9897
+f44_deplete_eventmatch_c__side_buy__den_all_orders__win_0930_0935             0.9883  0.9887  0.9884  0.9879  0.9870  0.9859  0.9825  0.9776
+f119_withdraw_volatility_jump__side_sell__den_all_orders__win_0930_0935       0.9839  0.9850  0.9854  0.9858  0.9860  0.9862  0.9859  0.9850
+f47_voljump_c__side_buy__den_all_orders__win_0930_0935                        0.9955  0.9956  0.9957  0.9956  0.9956  0.9955  0.9953  0.9948
+f44_deplete_eventmatch_c__side_sell__den_all_orders__win_0930_0935            0.9880  0.9882  0.9877  0.9867  0.9852  0.9833  0.9779  0.9708
+f47_voljump_eventmatch_c__side_buy__den_all_orders__win_0930_0935             0.9922  0.9927  0.9927  0.9927  0.9925  0.9923  0.9914  0.9901
+f47_voljump_eventmatch_c__side_sell__den_all_orders__win_0930_0935            0.9887  0.9888  0.9887  0.9883  0.9878  0.9871  0.9853  0.9828
+f33_bbofollow_c__side_sell__den_all_orders__win_0930_0935                     0.9920  0.9929  0.9924  0.9913  0.9893  0.9865  0.9773  0.9617
+f76_algo_trend8_align__side_sell__den_all_orders__win_0930_0935               0.9873  0.9904  0.9916  0.9926  0.9933  0.9937  0.9935  0.9919
+f33_bbofollow_c__side_buy__den_all_orders__win_0930_0935                      0.9871  0.9893  0.9896  0.9894  0.9885  0.9869  0.9808  0.9700
+f35_costsave_c__side_buy__den_all_orders__win_0930_0935                       0.9907  0.9916  0.9918  0.9920  0.9920  0.9919  0.9912  0.9894
+f35_costsave_c__side_sell__den_all_orders__win_0930_0935                      0.9888  0.9897  0.9900  0.9902  0.9902  0.9901  0.9891  0.9859
+f77_algo_trend8_oppose__side_sell__den_all_orders__win_0930_0935              0.9878  0.9893  0.9881  0.9855  0.9814  0.9757  0.9592  0.9361
+f47_voljump_c__side_sell__den_all_orders__win_0930_0935                       0.9943  0.9947  0.9948  0.9949  0.9949  0.9949  0.9947  0.9944
+f76_algo_trend8_align__side_buy__den_all_orders__win_0930_0935                0.9892  0.9918  0.9928  0.9935  0.9939  0.9941  0.9934  0.9916
+f77_algo_trend8_oppose__side_buy__den_all_orders__win_0930_0935               0.9894  0.9922  0.9923  0.9914  0.9895  0.9866  0.9776  0.9641
+f91_algo_trade_price_concentration__side_buy__den_all_orders__win_0930_0935   0.8519  0.8529  0.8523  0.8510  0.8489  0.8459  0.8373  0.8251
+f91_algo_trade_price_concentration__side_sell__den_all_orders__win_0930_0935  0.8593  0.8601  0.8593  0.8577  0.8552  0.8516  0.8411  0.8262
+f121_cancel_impact_signed_250ms__side_buy__den_all_orders__win_0930_0935      0.9349  0.9427  0.9455  0.9475  0.9490  0.9494  0.9490  0.9470
+f121_cancel_impact_signed_250ms__side_sell__den_all_orders__win_0930_0935     0.9240  0.9340  0.9377  0.9405  0.9422  0.9429  0.9426  0.9398
+f16_frontkeep_c__side_buy__den_all_orders__win_0930_0935                      0.9333  0.9301  0.9297  0.9291  0.9279  0.9262  0.9201  0.8353
+f16_queueimp_same_c__side_buy__den_all_orders__win_0930_0935                  0.9437  0.9460  0.9456  0.9444  0.9422  0.9383  0.9228  0.8578
+f16_frontkeep_c__side_sell__den_all_orders__win_0930_0935                     0.9444  0.9380  0.9376  0.9369  0.9357  0.9339  0.9279  0.8459
+f42_bq_own_targetrepair_c__side_sell__den_all_orders__win_0930_0935           0.9459  0.9485  0.9480  0.9465  0.9440  0.9406  0.9323  0.9217
+f16_queueimp_same_c__side_sell__den_all_orders__win_0930_0935                 0.9491  0.9551  0.9552  0.9542  0.9521  0.9485  0.9338  0.8758
+f42_bq_opp_targetrepair_c__side_sell__den_all_orders__win_0930_0935           0.9551  0.9631  0.9655  0.9667  0.9669  0.9660  0.9612  0.9526
