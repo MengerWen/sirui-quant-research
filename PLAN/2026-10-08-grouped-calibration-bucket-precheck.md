@@ -210,6 +210,7 @@ SEALED.json
 | 检查 | 要求 | 不满足时 |
 |---|---|---|
 | L2 完成 | 200 个日期都有 `status=complete` 回执；配置哈希等于冻结配置 | 不得进入分析 |
+| 计时关卡 | Task 4 的计时门槛全部通过；200 天由同一业务 revision 和同一组运行参数生成 | 不得启动全量 |
 | 计数守恒 | `all_accepted` 三个核（时间、序号、数量）：每个股票日 正值+零值+缺失 = `candidate_edge_count`；分支核三项之和不超过 `candidate_edge_count` | 不得进入分析 |
 | 与归档一致 | 每个选定日的股票日数等于 2026-08-31 归档的 `stock_day_count`；时间、序号的日级中心等于归档 `daily_values` | 记入 `baseline_consistency`，继续分析，报告开头列出差异 |
 | 米筐 | 返回日期等于请求的 t−1；记录每个日期的覆盖率和缺失代码；不填补 | 覆盖率异常时报告，不补数 |
@@ -274,12 +275,14 @@ SEALED.json
 
 脚本只读面板和配置，生成第 5 节全部表、图和 `RESULT.json`。结果按 `scheme_id` 和登记顺序排列，不按表现排序，不输出“最优”标记或综合分。测试通过后 commit、push，记录 `EXPECTED_REVISION`。
 
-### Task 4：服务器预检与 L2 金丝雀
+### Task 4：单日计时、优化与端到端金丝雀
+
+**这一步是全量计算的关卡。下列计时门槛全部通过之前，不得启动其余 198 天。**
 
 1. 按 `AGENT.md` 更新 wangly 检出，再按通用流程完成环境核对和重任务检查。
    scratch 使用 `SCRATCH_ROOT=$SIRUI_SCRATCH_ROOT/grouped-calibration-precheck/<RUN_ID>`，在 `run_manifest.json` 记录所属任务、恢复用途和保留条件；验收后保留，清理需另行授权。
 2. 确认 accepted L1 缓存存在：`$SIRUI_OUTPUT_ROOT/algobench/anchors/raw/reference/trading_calendar`，并覆盖 2023-11-01 至 2026-06-30。
-3. 金丝雀只跑 2025-04-02 和 2024-12-30 两天，在 guard 下逐日调用：
+3. **先只算一天：2025-04-02（普通日）。** 在 guard 下调用：
 
 ```bash
 python scripts/run_open5m_kernel_calibration_szse_history.py \
@@ -292,14 +295,38 @@ python scripts/run_open5m_kernel_calibration_szse_history.py \
   --candidate-retention none
 ```
 
-guard 参数按通用流程：`--memory-max 100G`、`--lock-name heavy_task`、`--watchdog-timeout 7200`、`--watchdog-check-interval 30`、`--watchdog-cpu-progress`，watchdog 路径指向 `progress.json`。launcher 读取日期列表文件，每完成一天更新 `progress.json`。
+   guard 参数按通用流程：`--memory-max 100G`、`--lock-name heavy_task`、`--watchdog-timeout 7200`、`--watchdog-check-interval 30`、`--watchdog-cpu-progress`，watchdog 路径指向 `progress.json`。launcher 读取日期列表文件，每完成一天更新 `progress.json`。
 
-4. 金丝雀验收：两天的回执完整；计数守恒；与归档的股票日数、日级中心对比结果已记录；连续两次单日调用写入同一个 `l2/` 没有覆盖或破坏前一天的回执。若 runner 不支持同一输出根下的连续单日调用，改为每天一个子目录 `l2/date=<DAY>/`，并在 `run_manifest.json` 记录。
-5. 记录两天的墙钟时间和峰值内存。上次定标中，2025-04-02 业务耗时 25.5 秒，2024-12-30 为 55.9 秒，只作参考。
+   记录业务耗时、guard 墙钟、CPU 时间、峰值 RSS，以及回执和日志中可得的分阶段耗时（读取、候选枚举、汇总、写出）。
+4. 普通日通过门槛后，再算 2024-12-30（极端日），记录同样的指标。
+5. **端到端试算：** 用这两天跑通米筐取数、日线和 instruments 查询、面板拼接和分析脚本，分别记录各阶段耗时。
+6. **计时门槛：**
+
+| 阶段 | 门槛 | 依据 |
+|---|---|---|
+| L2 普通日 2025-04-02 | guard 墙钟 ≤ 50 秒 | 上次定标的单日目标；当时实测业务 25.5 秒、guard 31.8 秒 |
+| L2 极端日 2024-12-30 | guard 墙钟 ≤ 90 秒；峰值内存 ≤ 80 GiB；无 OOM、无 watchdog | 上次实测 guard 61.5 秒；内存给 100G guard 留余量 |
+| L2 合计 | 普通日实测 × 199 + 极端日实测 ≤ 3 小时 | 机械外推，报告时标明 |
+| 米筐取数 | 两天实测按日期数外推到 200 天 ≤ 30 分钟 | |
+| 分析 | 两天面板的分阶段耗时，按股票日数外推到 200 天 ≤ 1 小时；预测中心拟合受 60,000 训练抽样上限约束，单独实测一次完整拟合 | |
+
+   这些门槛是计划默认值；研究者另有要求时以研究者为准。
+
+7. **任一门槛未通过：** 停止，不启动全量。按下列循环处理，直到全部门槛通过：
+   1. 用 `cProfile` 或日志中的分阶段计时定位瓶颈，不临时安装分析工具；
+   2. 在本地优化代码，补充或运行相关测试，commit、push；
+   3. 按 `AGENT.md` 把服务器检出快进到新 revision；
+   4. 在新 revision 下重算同一天，确认输出与优化前**完全一致**：L2 股票日表按 `(date, code)` 排序后所有列逐值相等，分析表在相同种子下逐值相等（预测中心拟合允许 1e-9 以内的求解器差异）；
+   5. 重新计时，并记录优化前后的耗时对比。
+
+   可以在账户配额内调整并行参数（worker 数、队列深度等），作为执行者选定的默认值记录；不得提高 guard 内存上限。不得用减少日期、抽样股票、修改候选门或其他改变科学口径的办法换取速度。优化后仍达不到门槛时，停止并向研究者汇报各阶段耗时、瓶颈、已做的优化和剩余选项，等待决定。
+
+8. **金丝雀验收：** 两天的回执完整；计数守恒；与归档的股票日数、日级中心对比已记录；连续两次单日调用写入同一个 `l2/` 时，后一天没有覆盖或破坏前一天的回执。若 runner 不支持同一输出根下的连续单日调用，改为每天一个子目录 `l2/date=<DAY>/`，并在 `run_manifest.json` 记录。
+9. 全部 200 天必须由通过门槛的同一业务 revision 和同一组运行参数生成。在较早 revision 下算出的金丝雀结果只作计时对照，不进入正式面板；在最终 revision 下重算这两天。
 
 ### Task 5：其余 198 天
 
-用同一 revision、同一配置和同一 guard 参数跑剩余 198 天（金丝雀两天的回执复用，不重算）。按上次定标普通日 25.5 秒、极端日 55.9 秒机械外推，200 天约 1.5–3 小时，以实测为准。运行中每 30–50 秒用短 SSH 检查 PID、CPU/RSS、日志、guard 和 `progress.json`。OOM 或 watchdog 触发时停止并报告，不提高资源值、不改 worker 数。
+Task 4 的门槛全部通过后，用同一 revision、同一配置、同一运行参数和同一 guard 参数跑剩余 198 天；最终 revision 下的两天金丝雀回执直接复用，不重算。运行中每 30–50 秒用短 SSH 检查 PID、CPU/RSS、日志、guard 和 `progress.json`。OOM 或 watchdog 触发时停止并报告，不提高资源值、不改运行参数。全量结束后，用实测总耗时和逐日耗时分布核对 Task 4 的外推。
 
 ### Task 6：取数、面板与分析
 
@@ -322,6 +349,7 @@ guard 参数按通用流程：`--memory-max 100G`、`--lock-name heavy_task`、`
 - 200 天中与归档不一致的日期及差异；
 - 米筐覆盖率和缺失原因；
 - 预测中心拟合中实际使用的惩罚强度和训练抽样；
+- Task 4 各计时门槛的实测值；是否做过优化，优化前后的耗时对比和结果一致性证据；
 - 本计划没有写明、由执行者选定的全部默认值。
 
 结果不需要同步到 `wenjie`，不执行跨账户同步。
