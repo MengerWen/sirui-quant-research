@@ -13,9 +13,12 @@ does not publish with the registered convention ``sse-visible-v1``:
 - type: ``L``, because SSE publishes only resting residuals.
 
 Message distances use an SZSE-equivalent clock: the native channel sequence
-scaled by ``clock_scale``, plus one slot before the first execution of each
-own order whose entry SSE did not publish. Residual A rows are merged into
-their entry rows; their native slots stay unused.
+scaled by ``clock_scale`` (or, with a ``ClockProfile``, each gap scaled by the
+SZSE/SSE channel-rate ratio of its time bucket), plus one slot before the first
+execution of each own order whose entry SSE did not publish. A single daily
+scale is not enough: SSE channel rates fall far below SZSE in the opening
+seconds. Residual A rows are merged into their entry rows; their native slots
+stay unused.
 """
 from __future__ import annotations
 
@@ -40,6 +43,46 @@ class SZSEFormatTables:
     diagnostics: dict
 
 
+@dataclass(frozen=True)
+class ClockProfile:
+    """Time-bucketed clock scales: SZSE over SSE channel message rate per bucket.
+
+    ``scales[i]`` applies to messages in ``[start + i*bucket_seconds, start + (i+1)*bucket_seconds)``
+    of the exchange date; ``default`` applies outside the buckets.
+    """
+
+    start: str
+    bucket_seconds: float
+    scales: tuple[float, ...]
+    default: float
+
+    def __post_init__(self):
+        values = (*self.scales, self.default)
+        if not self.scales or self.bucket_seconds <= 0 or not all(np.isfinite(v) and v > 0 for v in values):
+            raise ValueError("clock profile needs positive finite scales and bucket width")
+
+    def scale_at(self, ts: pd.Series) -> np.ndarray:
+        ts = pd.to_datetime(ts)
+        offset = (ts - (ts.dt.normalize() + pd.Timedelta(self.start))).dt.total_seconds().to_numpy()
+        bucket = np.floor(offset / self.bucket_seconds).astype(np.int64)
+        inside = (bucket >= 0) & (bucket < len(self.scales))
+        scales = np.asarray(self.scales, dtype=float)
+        return np.where(inside, scales[np.clip(bucket, 0, len(scales) - 1)], self.default)
+
+
+def profiled_sequence(seqs: np.ndarray, ts: pd.Series, profile: ClockProfile) -> np.ndarray:
+    """Scale each gap between consecutive native messages by the bucket scale of the later message."""
+    seqs = np.asarray(seqs, dtype=np.int64)
+    if len(seqs) and np.any(np.diff(seqs) <= 0):
+        raise ValueError("native sequence must be strictly increasing")
+    if not len(seqs):
+        return seqs
+    scale = profile.scale_at(pd.Series(ts).reset_index(drop=True))
+    gaps = np.maximum(1, np.round(np.diff(seqs) * scale[1:])).astype(np.int64)
+    first = int(np.floor(seqs[0] * profile.default))
+    return np.concatenate([[first], first + np.cumsum(gaps)])
+
+
 def equivalent_sequence(seqs: np.ndarray, scale: float) -> np.ndarray:
     """Scale strictly increasing native sequence numbers, keeping them strictly increasing."""
     if not np.isfinite(scale) or scale <= 0:
@@ -53,8 +96,12 @@ def equivalent_sequence(seqs: np.ndarray, scale: float) -> np.ndarray:
 
 
 def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.DataFrame, *,
-                       window_spec: FactorWindowSpec, clock_scale: float = 1.0) -> SZSEFormatTables:
-    """Convert one SSE stock-day (pre-cutoff company tables) into SZSE-format tables."""
+                       window_spec: FactorWindowSpec, clock_scale: float = 1.0,
+                       clock_profile: ClockProfile | None = None) -> SZSEFormatTables:
+    """Convert one SSE stock-day (pre-cutoff company tables) into SZSE-format tables.
+
+    ``clock_profile`` replaces the constant ``clock_scale`` with time-bucketed scales.
+    """
     ensure_reuse_paths()
     from snapshot.events import build_event_stream
 
@@ -64,7 +111,9 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
     seqs = frame.seq.to_numpy(np.int64)
     births = {o.initial_trades[0][0]: o for o in replay.orders.values() if o.initial_trades}
     is_birth = np.isin(seqs, np.fromiter(births, dtype=np.int64, count=len(births)))
-    mapped = equivalent_sequence(seqs, clock_scale) + np.cumsum(is_birth)
+    base = (equivalent_sequence(seqs, clock_scale) if clock_profile is None
+            else profiled_sequence(seqs, frame.ts, clock_profile))
+    mapped = base + np.cumsum(is_birth)
     new_seq = dict(zip(seqs.tolist(), mapped.tolist()))
     received = frame.received_ts if "received_ts" in frame else frame.ts
     received_at = dict(zip(seqs.tolist(), received.tolist()))
@@ -113,7 +162,11 @@ def sse_to_szse_tables(order: pd.DataFrame, trade: pd.DataFrame, cancel: pd.Data
     every = np.concatenate([orders.seq.to_numpy(), trades.seq.to_numpy(), cancels.seq.to_numpy()])
     if len(np.unique(every)) != len(every):
         raise ValueError("equivalent sequence is not unique")
-    diagnostics = dict(convention=CONVENTION, clock_scale=float(clock_scale), source_rows=int(len(frame)),
+    diagnostics = dict(convention=CONVENTION, clock_scale=float(clock_scale),
+                       clock_profile=None if clock_profile is None else
+                       dict(start=clock_profile.start, bucket_seconds=clock_profile.bucket_seconds,
+                            buckets=len(clock_profile.scales), default=clock_profile.default),
+                       source_rows=int(len(frame)),
                        logical_orders=len(replay.orders), execution_born=len(births),
                        merged_residuals=len(merged_residuals), quantity_lower_bound=lower_bound)
     return SZSEFormatTables(orders, trades.reset_index(drop=True), cancels.reset_index(drop=True), diagnostics)

@@ -5,7 +5,7 @@ import pytest
 
 from algobench.cancel_phase_panel import WINDOW
 from algobench.paths import ensure_reuse_paths
-from algobench.sse_order_flow import equivalent_sequence, sse_to_szse_tables
+from algobench.sse_order_flow import ClockProfile, equivalent_sequence, profiled_sequence, sse_to_szse_tables
 
 DAY = "2026-06-30"
 
@@ -101,3 +101,21 @@ def test_szse_replay_of_adapted_tables_reproduces_the_native_book():
         else:
             szse.apply_cancel(row.order_id, row.qty)
     assert szse.bid_book == native.bid_book and szse.ask_book == native.ask_book
+
+
+def test_profiled_sequence_scales_each_gap_by_its_bucket():
+    profile = ClockProfile(start="09:30:00", bucket_seconds=10, scales=(1.0, 2.0), default=1.0)
+    ts = pd.Series([at("09:29:59"), at("09:30:05"), at("09:30:15")])
+    assert profiled_sequence([10, 20, 30], ts, profile).tolist() == [10, 20, 40]
+    with pytest.raises(ValueError):
+        ClockProfile(start="09:30:00", bucket_seconds=10, scales=(0.0,), default=1.0)
+
+
+def test_clock_profile_matches_constant_scale_and_keeps_entry_slots():
+    order, trade, cancel = tables(book(), [(10, "09:30:00", 10, 2, "B", 600, 10.00)],
+                                  [(20, "09:30:02", 1, "B", 500)])
+    profile = ClockProfile(start="09:30:00", bucket_seconds=10, scales=(2.0,), default=2.0)
+    out = sse_to_szse_tables(order, trade, cancel, window_spec=WINDOW, clock_profile=profile)
+    assert out.order.seq.tolist() == [2, 4, 6, 20]
+    assert out.trade.seq.tolist() == [21] and out.cancel.seq.tolist() == [41]
+    assert out.diagnostics["clock_profile"]["buckets"] == 1
