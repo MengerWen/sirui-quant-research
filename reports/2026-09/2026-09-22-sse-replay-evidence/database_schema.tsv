@@ -1,0 +1,60 @@
+cancel	date	date	Trading date in China Standard Time.
+cancel	code	char	Six-digit security code without exchange suffix.
+cancel	data_time	datetime	Exchange event timestamp with millisecond precision.
+cancel	channel_no	int	Source market-data channel identifier.
+cancel	seq	bigint unsigned	Source event sequence number within channel.
+cancel	qty	bigint	Canceled order quantity in shares.
+cancel	received_time	datetime	Vendor receive timestamp with microsecond precision.
+cancel	side	char	Canceled order side: B buy, S sell; NULL when absent in source.
+cancel	order_id	bigint unsigned	Source identifier of the canceled order.
+cancel	source_sha256	char	SHA-256 of the validated source Parquet shard.
+ingest_manifest	source_sha256	char	SHA-256 of the validated source Parquet shard.
+ingest_manifest	source_path	varchar	Parquet path relative to the audited archive root.
+ingest_manifest	source_date	date	Trading date encoded by the source partition.
+ingest_manifest	event	char	Source event type: A order, T trade, D cancellation.
+ingest_manifest	market	char	Source market partition: sh or sz.
+ingest_manifest	target_table	varchar	Doris target table selected from the source event.
+ingest_manifest	source_rows	bigint	Validated row count reported by the source shard.
+ingest_manifest	target_rows	bigint	Observed target row count; NULL while loading.
+ingest_manifest	load_label	varchar	Deterministic Doris load label for the shard.
+ingest_manifest	status	varchar	Ingestion state, for example loading or loaded.
+ingest_manifest	loaded_at	datetime	Timestamp when the shard reached loaded state.
+ingest_manifest	failure_detail	varchar	Failure diagnostic text when ingestion does not complete.
+order	date	date	Trading date in China Standard Time.
+order	code	char	Six-digit security code without exchange suffix.
+order	data_time	datetime	Exchange event timestamp with millisecond precision.
+order	channel_no	int	Source market-data channel identifier.
+order	seq	bigint unsigned	Source event sequence number within channel.
+order	qty	bigint	Order quantity in shares.
+order	price	decimal	Order limit price in CNY.
+order	received_time	datetime	Vendor receive timestamp with microsecond precision.
+order	side	char	Order side: B buy, S sell; NULL when absent in source.
+order	order_id	bigint unsigned	Source order identifier.
+order	ord_type	char	Vendor order-type code; preserves source encoding.
+order	source_sha256	char	SHA-256 of the validated source Parquet shard.
+tick	date	date	Trading date in China Standard Time.
+tick	seq	bigint unsigned	Source event sequence number within channel.
+tick	channel_no	int	Source market-data channel identifier.
+tick	code	char	Six-digit security code without exchange suffix.
+tick	qty	bigint	Event quantity in shares.
+tick	price	decimal	Event price in CNY; zero for cancellations.
+tick	data_time	datetime	Exchange event timestamp with millisecond precision.
+tick	received_time	datetime	Vendor receive timestamp with microsecond precision.
+tick	side	char	B buy, S sell, or NULL when absent in source.
+tick	order_id	bigint unsigned	Source order identifier; zero for trades.
+tick	ord_type	varchar	Vendor order-type code; N when not applicable.
+tick	bid_id	bigint unsigned	Source bid order identifier; zero when not applicable.
+tick	ask_id	bigint unsigned	Source ask order identifier; zero when not applicable.
+tick	type	varchar	Normalized event type: A order, T trade, D cancellation.
+trade	date	date	Trading date in China Standard Time.
+trade	code	char	Six-digit security code without exchange suffix.
+trade	data_time	datetime	Exchange event timestamp with millisecond precision.
+trade	channel_no	int	Source market-data channel identifier.
+trade	seq	bigint unsigned	Source event sequence number within channel.
+trade	qty	bigint	Executed quantity in shares.
+trade	price	decimal	Executed trade price in CNY.
+trade	received_time	datetime	Vendor receive timestamp with microsecond precision.
+trade	side	char	Aggressor side: B buy, S sell; NULL when absent in source.
+trade	bid_id	bigint unsigned	Source bid order identifier.
+trade	ask_id	bigint unsigned	Source ask order identifier.
+trade	source_sha256	char	SHA-256 of the validated source Parquet shard.

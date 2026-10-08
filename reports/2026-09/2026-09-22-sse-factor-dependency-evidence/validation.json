@@ -1,0 +1,50 @@
+{
+  "base_revision": "0cedf22d5d531d6ac3e88e87966d6afae1429c0b",
+  "tests_passed": 6,
+  "data_kind": "synthetic",
+  "server_full_bank_run": false,
+  "cancel_phase_full_migration_accepted": false,
+  "old_bank_full_migration_accepted": false,
+  "source_hashes": [
+    {
+      "path": "因子/algobench/tests/test_sse_factor_dependencies.py",
+      "sha256": "63d810e6fb51dd8e183df31e29223c02f513e4fc27d148048bb747feca929016"
+    },
+    {
+      "path": "因子/algobench/src/algobench/cancel_phase_factors.py",
+      "sha256": "cd2be62be6a18ddd16fabc490d5c2389883a7aa025e9c617dd2c3ff093b5d1e4"
+    },
+    {
+      "path": "因子/algobench/src/algobench/cancel_phase_registry.py",
+      "sha256": "add01c81cc094424bc5ea33dbf69edec77017d0e00a8c05e8505c4925e046d28"
+    },
+    {
+      "path": "因子/algobench/src/algobench/cancel_phase_panel.py",
+      "sha256": "6d3935d4b9f1220c064ed5bd6b251a22bec6126d52d95859e1441a10c3605ed1"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_scorers.py",
+      "sha256": "560049088636d822d8532a75b752c2ba651443ffca00d0f5949876f3a1dfeb36"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_pairing.py",
+      "sha256": "611695a5bf85c3eab20363ff3d49294884b889ec7736886be26959b9d7de6c52"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_aggregation.py",
+      "sha256": "84dae37da48f7b2fbce24888a42dd9cfbcb229deef9000f2d4266c696eb49224"
+    },
+    {
+      "path": "因子/algobench/src/algobench/formal_lifecycle.py",
+      "sha256": "0ce56b5313efa47883f52bff81480f10084370824f18b12e84727bb9b0eb9e6a"
+    },
+    {
+      "path": "scripts/run_open5m_cancel_phase_panel.py",
+      "sha256": "abecc94b59e51c111c871e1e0d0ad0d06e65429a10c6cb5eecc93bc4bfb61c51"
+    },
+    {
+      "path": "PLAN/factor_preregister_intraday_open5m_raw_bank_v5.yaml",
+      "sha256": "47218f858d1f67121177aefbd56b74a7979203369434dbc914f4afdb4a182058"
+    }
+  ]
+}

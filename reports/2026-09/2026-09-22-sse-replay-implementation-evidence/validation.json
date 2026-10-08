@@ -1,0 +1,17 @@
+{
+  "baseline_revision": "0cedf22d5d531d6ac3e88e87966d6afae1429c0b",
+  "deployment": "local_uncommitted",
+  "tests_passed": 228,
+  "raw_market_rows_saved": 0,
+  "full_factor_migration_accepted": false,
+  "files": {
+    "lv2_snapshot_workspace/src/snapshot/events.py": "086c8a7cde59a979bc3376439f6101aa56aca99f0c6e374f9245777f226b007c",
+    "lv2_snapshot_workspace/src/snapshot/sse_orderbook.py": "1a0210a4116dc334b182b4186c1f45b5d5057a60232775a9abceabe48a9d9e22",
+    "因子/algobench/src/algobench/event_prestate.py": "4f6aea05a3c38facce8c048087e270e65772f07534a0a78a4d084a46a1262184",
+    "因子/algobench/src/algobench/event_prestate_accel.py": "52e2ffac2b84d1564f438ef21d2856b44f4a53e69293222b931833074650e7f1",
+    "因子/algobench/src/algobench/formal_lifecycle.py": "0ce56b5313efa47883f52bff81480f10084370824f18b12e84727bb9b0eb9e6a",
+    "因子/algobench/src/algobench/depth_match_panel.py": "8f728e4502f3f2979ee8edadb1f3ade2957debef63620addcd189d55f1bcfedb",
+    "因子/algobench/src/algobench/exchange_observability.py": "5868e7bb92d70899ce18406197b620bc4f597c95d21104b474cb0037506627c2",
+    "因子/algobench/tests/test_sse_replay.py": "a041f637c8a4c07fd54f7fbbd444bfdd13b0600028801ec579b9ec94f7c2c222"
+  }
+}

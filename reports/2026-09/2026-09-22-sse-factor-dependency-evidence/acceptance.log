@@ -1,0 +1,9 @@
+{"console_isolated": true, "console_pids": [53056], "pid": 53056, "console_signal_audit": true}
+{"case": "cancel_phase_denominator", "unchanged_columns": 20, "affected_columns": 4, "doubled_N_multiplier": 0.25}
+.{"case": "cancel_phase_attributes", "direction": "buy", "invariant_columns": 24}
+.{"case": "cancel_phase_attributes", "direction": "sell", "invariant_columns": 24}
+.{"case": "cancel_phase_10ms_origin", "original_events": 4, "shifted_events": 3}
+.{"case": "old_factor_price_identifiability", "direction": "buy", "same_visible_sse_events": true, "f10_soft_repost_scores": [0.9950124791926823, 0.9950124791926823], "f22_marketable_fill_scores": [1.0, 1.0], "f13_refresh_total": [0.3660446348040154, 0.13466029569550586], "f15_aggressive_repost_total": [0.6289678443886669, 0.8603521834971765], "parameters": "synthetic_positive_scales_not_frozen_runtime"}
+.{"case": "old_factor_price_identifiability", "direction": "sell", "same_visible_sse_events": true, "f10_soft_repost_scores": [0.9950124791926823, 0.9950124791926823], "f22_marketable_fill_scores": [1.0, 1.0], "f13_refresh_total": [0.3660446348040154, 0.13466029569550586], "f15_aggressive_repost_total": [0.6289678443886669, 0.8603521834971765], "parameters": "synthetic_positive_scales_not_frozen_runtime"}
+.
+6 passed in 5.48s

@@ -1,0 +1,26 @@
+{
+  "revision": "0cedf22d5d531d6ac3e88e87966d6afae1429c0b",
+  "source": "company_stored_l2_and_explicit_synthetic_cases",
+  "artifacts": [
+    {
+      "file": "probe_exact_book.py",
+      "sha256": "d891503050f03e7fa7157789e88a4b8cea8dd095a8de991ed81eeddb7d629750"
+    },
+    {
+      "file": "exact_book_probe.jsonl",
+      "sha256": "24e5faaa3b08b447951e2675d1e4959dbfbdac6671ff4809b02645e3213e422b"
+    },
+    {
+      "file": "exact_book_summary.json",
+      "sha256": "76dca96208b6dfe236486fdab9be4d02db0185b212fc14ab46e885baf2af010a"
+    },
+    {
+      "file": "probe_factor_identifiability.py",
+      "sha256": "ff929f2f8977c803e412f1d74a14c10edef7138898c60b1f3fe79706f5a674e7"
+    },
+    {
+      "file": "factor_identifiability.json",
+      "sha256": "8febf4afca4889ad950ad1aefd0b6735aa7a3f24dbbf9a131825ff5c30bcbb55"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "checked_at": "2026-09-22T15:45:05.953978+00:00",
+  "host": "sirui-server",
+  "query": "SELECT TABLE_NAME,COLUMN_NAME,DATA_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA='l2' AND TABLE_NAME IN ('order','trade','cancel','tick') ORDER BY TABLE_NAME,ORDINAL_POSITION",
+  "read_only": true,
+  "raw_market_rows_saved": 0
+}

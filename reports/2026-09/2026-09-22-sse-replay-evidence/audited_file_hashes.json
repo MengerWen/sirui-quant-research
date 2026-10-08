@@ -1,0 +1,38 @@
+[
+  {
+    "server_path": "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/events.py",
+    "sha256": "230b555efb68438815f2e5056f80ab8b08b676401823c8f164289e0b40a78bbc"
+  },
+  {
+    "server_path": "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/orderbook.py",
+    "sha256": "788fad8b8f09dc86a3d1cbdb939db6a0d039bfcda0834736d6e0b79bc3e583f0"
+  },
+  {
+    "server_path": "/home/wenjie/src/sirui-quant-research/lv2_snapshot_workspace/src/snapshot/io.py",
+    "sha256": "977257b08fcecb3fac3223b1303e2b10f8571bc15842015f9ba578dbd26bd2f7"
+  },
+  {
+    "server_path": "/home/wenjie/src/sirui-quant-research/因子/lowlat/src/lowlat/events.py",
+    "sha256": "8287c44d0435760548d04ad6d5f12c990ece90b292b1e543a07ea5b0758258af"
+  },
+  {
+    "server_path": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_lifecycle.py",
+    "sha256": "d5ad98e8488839e67c6b18ed93377610d81e21d41e9afcaffd1245ad2ac064f1"
+  },
+  {
+    "server_path": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/event_prestate.py",
+    "sha256": "ef87efa1f0b7d97f537ae9143ca008a26fc4dbe7ce292cd8d897cb283c09df37"
+  },
+  {
+    "server_path": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/depth_match_panel.py",
+    "sha256": "1c26a178d7cd8cb6138ec873ce234db9a2b1c1668a223113dd0e2ad7480b7ee6"
+  },
+  {
+    "server_path": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/cancel_phase_factors.py",
+    "sha256": "cd2be62be6a18ddd16fabc490d5c2389883a7aa025e9c617dd2c3ff093b5d1e4"
+  },
+  {
+    "server_path": "/home/wenjie/src/sirui-quant-research/因子/algobench/src/algobench/formal_reference.py",
+    "sha256": "f8c06a15e89966d05019ed49bd0c40910a13edd01760a8e189358f115ed41fb9"
+  }
+]

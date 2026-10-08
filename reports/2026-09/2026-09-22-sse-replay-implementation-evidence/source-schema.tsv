@@ -1,0 +1,49 @@
+TABLE_NAME	COLUMN_NAME	DATA_TYPE
+cancel	date	date
+cancel	code	char
+cancel	data_time	datetime
+cancel	channel_no	int
+cancel	seq	bigint unsigned
+cancel	qty	bigint
+cancel	received_time	datetime
+cancel	side	char
+cancel	order_id	bigint unsigned
+cancel	source_sha256	char
+order	date	date
+order	code	char
+order	data_time	datetime
+order	channel_no	int
+order	seq	bigint unsigned
+order	qty	bigint
+order	price	decimal
+order	received_time	datetime
+order	side	char
+order	order_id	bigint unsigned
+order	ord_type	char
+order	source_sha256	char
+tick	date	date
+tick	seq	bigint unsigned
+tick	channel_no	int
+tick	code	char
+tick	qty	bigint
+tick	price	decimal
+tick	data_time	datetime
+tick	received_time	datetime
+tick	side	char
+tick	order_id	bigint unsigned
+tick	ord_type	varchar
+tick	bid_id	bigint unsigned
+tick	ask_id	bigint unsigned
+tick	type	varchar
+trade	date	date
+trade	code	char
+trade	data_time	datetime
+trade	channel_no	int
+trade	seq	bigint unsigned
+trade	qty	bigint
+trade	price	decimal
+trade	received_time	datetime
+trade	side	char
+trade	bid_id	bigint unsigned
+trade	ask_id	bigint unsigned
+trade	source_sha256	char

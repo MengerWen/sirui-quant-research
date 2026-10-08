@@ -1,0 +1,19 @@
+{
+  "stock_days": 9,
+  "event_rows": 123786.0,
+  "snapshots": 900.0,
+  "with_full_depth_totals_match": 900.0,
+  "unique_matching_event_cut": 869.0,
+  "unique_matching_order_state": 872.0,
+  "unique_matching_full_depth_state": 876.0,
+  "label_time_top10_exact": 314.0,
+  "label_time_full_fingerprint_exact": 256.0,
+  "passive_trade_legs_checked": 32862.0,
+  "sse_passive_trade_legs_checked": 29857.0,
+  "violations": [],
+  "runtime": {
+    "elapsed_seconds": 5.004661382175982,
+    "raw_rows_written": 0,
+    "source": "company_stored_l2_only"
+  }
+}

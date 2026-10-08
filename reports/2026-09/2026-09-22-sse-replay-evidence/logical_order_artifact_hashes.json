@@ -1,0 +1,14 @@
+{
+  "revision": "0cedf22d5d531d6ac3e88e87966d6afae1429c0b",
+  "source": "company_stored_l1_l2",
+  "artifacts": [
+    {
+      "file": "probe_logical_orders.py",
+      "sha256": "4f4d4f69a85e97097395d1c0edbba8996f1a4f3b6478abb32515baee0b93cf9c"
+    },
+    {
+      "file": "logical_order_factor_probe.jsonl",
+      "sha256": "f1d862a7be641d36ed615e82257910e7a15112a61a5b028db5276273409e3cc6"
+    }
+  ]
+}
