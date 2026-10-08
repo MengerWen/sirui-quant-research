@@ -259,6 +259,8 @@ SEALED.json
 
 米筐授权只能这样传递：本机环境变量 `RQDATAC_CONF` 经 SSH 标准输入传给远端 Python 进程，进程在内存中设置环境变量后用 `runpy` 运行服务器 checkout 中的取数脚本。授权不得写入服务器文件、launcher、日志或 manifest，也不放进 nohup 后台任务。取数作为前台短任务单独执行，结果写入 `RUN_ROOT/inputs/rq/`。参考已有的 `reports/2026-09/2026-09-24-barra-calibration-evidence/run_rq_probe.py`。
 
+研究者已于 2026-10-08 确认：按上述方式经 SSH 标准输入传入进程内存、不落盘的米筐授权，不算违反 wangly 规则中“不得把其他账户凭据复制到服务器”的约束。这一确认只适用于这种传递方式；把授权写入服务器上的任何文件、环境配置或后台任务，仍然不允许。
+
 日线和 instruments 只读：日线用 `mysql --login-path="$SIRUI_DB_LOGIN_PATH"` 执行 SELECT，保存 SQL 文本和结果哈希；instruments 读 accepted L1 缓存 `$SIRUI_OUTPUT_ROOT/algobench/anchors/raw/reference/instruments`，并核对其 manifest 哈希。
 
 测试通过后 commit、push。
