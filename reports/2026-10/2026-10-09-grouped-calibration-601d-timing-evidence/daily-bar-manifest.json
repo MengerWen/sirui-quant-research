@@ -1,0 +1,8 @@
+{
+  "bars.parquet": "9f23930a8a272b3dd94aaad66d5aa4ee4d71b3e7f3b2aab132c3688a4c122396",
+  "bars.sql": "38a43ac1069b5c9525de8a0b34d7ab96563cf8b88fe3584bd791baa8c2ca1403",
+  "bars.tsv": "27a913501a89b63fca8146535de2ceb88c064679056ece806c330205b341ac49",
+  "market.parquet": "e7be48412579bc02b4eb6c799eb0d4513eb37c67bad3d964c4e14f26633df581",
+  "market.sql": "99671cad13f347eaa74ead63b5c6d7564f6bd00a554279fd11dfceafac9b772d",
+  "market.tsv": "2741a78f27d86fa87277faca95b5e70f857a8f429ddc0fb2a69ec8e7cb1f0605"
+}

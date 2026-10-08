@@ -1,0 +1,158 @@
+{
+  "revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "panel_sha256": "5091c2170601a3f62beed8407afeed25b8aa7e3325c1cb106b587da8f302466e",
+  "checks": [
+    {
+      "table": "annual_centers",
+      "rows": 3966,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "boundaries",
+      "rows": 345,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "cell_errors",
+      "rows": 6240,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "cell_support",
+      "rows": 71760,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "coefficient_stability",
+      "rows": 880,
+      "science_equal": true,
+      "tolerance": 1e-09,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "coefficients",
+      "rows": 4400,
+      "science_equal": true,
+      "tolerance": 1e-09,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "daily_centers",
+      "rows": 2,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "distributions",
+      "rows": 6,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "group_support",
+      "rows": 2284,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "market_correlations",
+      "rows": 60,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "market_curves",
+      "rows": 420,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "mechanism_bins",
+      "rows": 300,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "mechanism_correlations",
+      "rows": 15,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "prediction_fits",
+      "rows": 150,
+      "science_equal": true,
+      "tolerance": 1e-09,
+      "separate_audit_columns": [
+        "seconds"
+      ]
+    },
+    {
+      "table": "prediction_scores",
+      "rows": 25,
+      "science_equal": true,
+      "tolerance": 1e-09,
+      "separate_audit_columns": [
+        "seconds"
+      ]
+    },
+    {
+      "table": "predictions",
+      "rows": 142775,
+      "science_equal": true,
+      "tolerance": 1e-09,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "price_slopes",
+      "rows": 4,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "quantity_atoms",
+      "rows": 20,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "stock_curves",
+      "rows": 360,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "stock_errors",
+      "rows": 1002076,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    },
+    {
+      "table": "variance",
+      "rows": 18,
+      "science_equal": true,
+      "tolerance": 0,
+      "separate_audit_columns": []
+    }
+  ],
+  "status": "passed"
+}

@@ -1,0 +1,46 @@
+{"console_isolated": true, "console_pids": [25288], "pid": 25288, "console_signal_audit": true}
+============================= test session starts =============================
+platform win32 -- Python 3.12.1, pytest-8.4.2, pluggy-1.6.0 -- D:\miniconda\python.exe
+cachedir: .pytest_cache
+rootdir: D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\因子\algobench
+configfile: pyproject.toml
+plugins: anyio-4.14.1, typeguard-3.0.2
+collecting ... collected 28 items
+
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_dates_contract_and_previous_trading_day PASSED [  3%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_frozen_dates_have_200_days_in_archived_calendar PASSED [  7%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_full_period_dates_equal_all_601_archived_days PASSED [ 10%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_foreground_ssh_preserves_server_paths_and_stdin_authorization PASSED [ 14%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_exact_leave_one_matches_brute_force_with_changing_groups PASSED [ 17%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_integer_ties_half_integer_and_v_condition PASSED [ 21%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_shared_leave_one_reuse_preserves_missing_and_sparse_group_results PASSED [ 25%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_equal_boundary_lower_and_duplicate_edges_merge PASSED [ 28%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_boundaries_equal_weight_each_stock_over_finite_feature_days PASSED [ 32%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_conditional_variance_preserves_physical_stock_weight PASSED [ 35%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_panel_rejects_leaking_columns[ret_1d] PASSED [ 39%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_panel_rejects_leaking_columns[label] PASSED [ 42%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_panel_rejects_leaking_columns[future_value] PASSED [ 46%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_panel_rejects_leaking_columns[rank_IC] PASSED [ 50%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_panel_rejects_leaking_columns[target] PASSED [ 53%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_panel_rejects_leaking_columns[returns] PASSED [ 57%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_market_error_matches_all_601_day_archived_curves PASSED [ 60%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_crossfit_stock_exclusion_and_sample_cap PASSED [ 64%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_prediction_uses_features_even_when_l2_center_is_missing PASSED [ 67%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_parallel_fits_preserve_sampling_and_predictions PASSED [ 71%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_parallel_stock_and_cell_tables_preserve_registered_order PASSED [ 75%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_variance_records_covariance_remainder PASSED [ 78%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_daily_features_use_calendar_window_and_t1_not_current_day PASSED [ 82%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_ricequant_date_validation_and_matrix_normalization PASSED [ 85%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_panel_join_preserves_pool_missing_exposure_and_counts PASSED [ 89%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_analysis_canary_emits_all_diagnostic_tables PASSED [ 92%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_analysis_requires_all_preconditions_and_rejects_invalid_counts PASSED [ 96%]
+因子\algobench\tests\test_grouped_calibration_precheck.py::test_l2_phase_gate_and_progress_preserve_previous_day PASSED [100%]
+
+============================== warnings summary ===============================
+tests/test_grouped_calibration_precheck.py::test_analysis_canary_emits_all_diagnostic_tables
+tests/test_grouped_calibration_precheck.py::test_analysis_canary_emits_all_diagnostic_tables
+  D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research\scripts\run_grouped_calibration_precheck_analysis.py:201: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+    rho = float(spearmanr(a[x], a[outcome]).statistic) if len(a) > 1 else np.nan
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 28 passed, 2 warnings in 32.86s =======================

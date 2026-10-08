@@ -1,0 +1,1 @@
+SELECT date, code, prev_close, open, high, low, close, volume, total_turnover, num_trades FROM l1.daily_bar WHERE exchange="XSHE" AND code REGEXP "^[03][0-9]{5}$" AND date BETWEEN "2023-11-01" AND "2026-06-30" ORDER BY code, date;

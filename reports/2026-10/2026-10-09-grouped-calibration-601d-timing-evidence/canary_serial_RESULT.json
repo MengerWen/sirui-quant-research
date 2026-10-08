@@ -1,0 +1,125 @@
+{
+  "status": "canary_complete",
+  "revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "date_count": 2,
+  "expected_date_count": 601,
+  "completed_dates": [
+    "2024-12-30",
+    "2025-04-02"
+  ],
+  "stock_days": 5711,
+  "checks": {
+    "unique_keys": true,
+    "forbidden_fields_absent": true,
+    "required_dates": false
+  },
+  "baseline_consistency": {
+    "consistent": false,
+    "differences": [
+      {
+        "date": "2024-12-30",
+        "differences": {
+          "theta_events": {
+            "new": 19306.0,
+            "archive": 19306.5
+          }
+        }
+      }
+    ],
+    "compared_dates": 2
+  },
+  "input_coverage": {
+    "log_trades_t1": 1.0,
+    "log_amount_t1": 1.0,
+    "log_range_t1": 1.0,
+    "log_gap_t1": 1.0,
+    "log_lots_t1": 1.0,
+    "log_trades_mean5_t1": 1.0,
+    "log_amount_mean5_t1": 1.0,
+    "log_range_mean5_t1": 1.0,
+    "log_gap_mean5_t1": 1.0,
+    "log_lots_mean5_t1": 1.0,
+    "log_prev_close": 1.0,
+    "rq_industry": 0.9996497986342147,
+    "log_specific_risk": 0.9996497986342147,
+    "raw_beta": 0.9345123445981439
+  },
+  "defaults": {
+    "mechanism_weighting": "stock_day_equal Spearman; stock_equal boundaries and regression",
+    "variance_shares": "divide by total; covariance remainder reported",
+    "cell_schemes": "all registered numeric and prediction schemes, both boundary modes",
+    "full_prediction_styles": [
+      "liquidity",
+      "leverage",
+      "earnings_variability",
+      "earnings_quality",
+      "profitability",
+      "investment_quality",
+      "book_to_price",
+      "earnings_yield",
+      "longterm_reversal",
+      "growth",
+      "momentum",
+      "mid_cap",
+      "size",
+      "beta",
+      "residual_volatility",
+      "dividend_yield",
+      "industry_momentum",
+      "sentiment",
+      "seasonality",
+      "shortterm_reversal"
+    ],
+    "omitted_panel_descriptors": [
+      "rq_returns_on_asset"
+    ],
+    "single_stock_empty_reference": "shared stock leave-one center",
+    "market_boundaries": "archived linear quantiles; equality to upper bin for market error; lower bin for cross cells",
+    "cell_market_boundaries": "day equal weighted inverted CDF",
+    "full_alpha_selection": "highest outer OOF fit; smaller alpha on ties",
+    "seed": 20261008,
+    "analysis_workers": 1,
+    "fit_workers": 1,
+    "standardization": "complete training fold before sampling",
+    "stock_folds": "all L2 pool stocks",
+    "stock_equal_boundaries": "each stock has total weight one over finite feature days",
+    "conditional_variance_weighting": "physical stock code; effects may use stock by price",
+    "quantity_zero_fraction": "zero/(positive+zero); missing pairs excluded"
+  },
+  "tables": [
+    "coefficients",
+    "prediction_fits",
+    "coefficient_stability",
+    "prediction_scores",
+    "predictions",
+    "stock_curves",
+    "group_support",
+    "stock_errors",
+    "boundaries",
+    "annual_centers",
+    "mechanism_correlations",
+    "mechanism_bins",
+    "price_slopes",
+    "quantity_atoms",
+    "daily_centers",
+    "market_correlations",
+    "market_curves",
+    "cell_support",
+    "cell_errors",
+    "variance",
+    "distributions"
+  ],
+  "performance": {
+    "stages": {
+      "predictions": 141.23772600945085,
+      "stock": 10.761971719563007,
+      "mechanisms": 0.840982218272984,
+      "market": 0.1197616858407855,
+      "cells": 329.5117734121159,
+      "variance_and_publication": 15.212233262136579,
+      "plots": 3.7458661813288927
+    },
+    "total_seconds": 503.94914678670466
+  },
+  "config_sha256": "7aaf8b6ed4471ebecd104b91792bd12f55f9613059387f5300a3c1fd81bcaa43"
+}

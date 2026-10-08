@@ -1,0 +1,72 @@
+[
+  {
+    "date": "2024-12-30",
+    "t1": "2024-12-27",
+    "seconds": 11.477550969459116,
+    "queries": [
+      {
+        "api": "get_factor_exposure",
+        "coverage": 0.9996488764044944,
+        "missing_stocks": 1,
+        "seconds": 2.1418537320569158,
+        "date_verified": true
+      },
+      {
+        "api": "get_descriptor_exposure",
+        "coverage": 0.9996488764044944,
+        "missing_stocks": 1,
+        "seconds": 2.6612574085593224,
+        "date_verified": true
+      },
+      {
+        "api": "get_specific_risk",
+        "coverage": 0.9996488764044944,
+        "missing_stocks": 1,
+        "seconds": 2.3882608711719513,
+        "date_verified": true
+      },
+      {
+        "api": "get_stock_beta",
+        "coverage": 0.932935393258427,
+        "missing_stocks": 191,
+        "seconds": 2.7233574790880084,
+        "date_verified": true
+      }
+    ]
+  },
+  {
+    "date": "2025-04-02",
+    "t1": "2025-04-01",
+    "seconds": 9.727807055227458,
+    "queries": [
+      {
+        "api": "get_factor_exposure",
+        "coverage": 0.9996507160321342,
+        "missing_stocks": 1,
+        "seconds": 0.9813885344192386,
+        "date_verified": true
+      },
+      {
+        "api": "get_descriptor_exposure",
+        "coverage": 0.9996507160321342,
+        "missing_stocks": 1,
+        "seconds": 2.239266386255622,
+        "date_verified": true
+      },
+      {
+        "api": "get_specific_risk",
+        "coverage": 0.9996507160321342,
+        "missing_stocks": 1,
+        "seconds": 2.4749055579304695,
+        "date_verified": true
+      },
+      {
+        "api": "get_stock_beta",
+        "coverage": 0.9360810338805449,
+        "missing_stocks": 183,
+        "seconds": 2.753102340735495,
+        "date_verified": true
+      }
+    ]
+  }
+]

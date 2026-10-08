@@ -1,0 +1,31 @@
+Running as unit: guard-gc-canary-parallel-01c7e85b-54d956f7.scope; invocation ID: 0df6a5863984419f97e570f16e46c08b
+{"stage": "predictions", "seconds": 20.196238121017814}
+{"stage": "stock", "seconds": 2.9181769862771034}
+{"stage": "mechanisms", "seconds": 1.1729081571102142}
+/home/wangly/hdd-store/.venvs/sirui/lib/python3.14/site-packages/numpy/lib/_function_base_impl.py:3023: RuntimeWarning: invalid value encountered in divide
+  c /= stddev[:, None]
+/home/wangly/hdd-store/.venvs/sirui/lib/python3.14/site-packages/numpy/lib/_function_base_impl.py:3024: RuntimeWarning: invalid value encountered in divide
+  c /= stddev[None, :]
+/home/wangly/hdd-store/.venvs/sirui/lib/python3.14/site-packages/numpy/lib/_function_base_impl.py:3023: RuntimeWarning: invalid value encountered in divide
+  c /= stddev[:, None]
+/home/wangly/hdd-store/.venvs/sirui/lib/python3.14/site-packages/numpy/lib/_function_base_impl.py:3024: RuntimeWarning: invalid value encountered in divide
+  c /= stddev[None, :]
+{"stage": "market", "seconds": 0.2328509809449315}
+{"stage": "cells", "seconds": 25.289224383421242}
+GUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/gc-canary-parallel-01c7e85b_20261008T174812Z_d29d294fbd52402293c0c77c0cff3ced.json
+Running as unit: guard-gc-canary-serial-01c7e85b-cf8c48ce.scope; invocation ID: d2b7e9b62d2142bb881f1eda79f7f250
+{"stage": "predictions", "seconds": 141.23772600945085}
+{"stage": "stock", "seconds": 10.761971719563007}
+{"stage": "mechanisms", "seconds": 0.840982218272984}
+/home/wangly/hdd-store/.venvs/sirui/lib/python3.14/site-packages/numpy/lib/_function_base_impl.py:3023: RuntimeWarning: invalid value encountered in divide
+  c /= stddev[:, None]
+/home/wangly/hdd-store/.venvs/sirui/lib/python3.14/site-packages/numpy/lib/_function_base_impl.py:3024: RuntimeWarning: invalid value encountered in divide
+  c /= stddev[None, :]
+/home/wangly/hdd-store/.venvs/sirui/lib/python3.14/site-packages/numpy/lib/_function_base_impl.py:3023: RuntimeWarning: invalid value encountered in divide
+  c /= stddev[:, None]
+/home/wangly/hdd-store/.venvs/sirui/lib/python3.14/site-packages/numpy/lib/_function_base_impl.py:3024: RuntimeWarning: invalid value encountered in divide
+  c /= stddev[None, :]
+{"stage": "market", "seconds": 0.1197616858407855}
+{"stage": "cells", "seconds": 329.5117734121159}
+GUARD_MANIFEST=/home/wangly/hdd-store/outputs/sirui/algobench/reports/guard/gc-canary-serial-01c7e85b_20261008T174934Z_688aeeeba96f4a81957b83cac28165ee.json
+{"analysis_science_tables_passed": 21}

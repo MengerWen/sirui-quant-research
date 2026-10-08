@@ -1,0 +1,48 @@
+{
+  "business_revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "date_count": 601,
+  "expected_stock_days_from_archive": 1719612,
+  "canary_stock_days": 5711,
+  "stock_day_ratio": 301.1052355104185,
+  "budget_defaults": {
+    "l2_seconds": 32454,
+    "rq_seconds": 5409,
+    "analysis_seconds": 10818,
+    "basis": "200-day total budgets scaled by 601/200; single-day thresholds retained"
+  },
+  "l2_seconds": 18980.92399843689,
+  "rq_seconds": {
+    "mechanical_two_day": 17004.83958233567,
+    "initialization_once_plus_daily": 6406.321827202104
+  },
+  "analysis_seconds": {
+    "nonfit_stages_by_stock_days_plus_measured_cap_fit": 17174.112044173773,
+    "measured_cap_fit": 2475.054509096779,
+    "stages": {
+      "predictions": 20.196238121017814,
+      "stock": 2.9181769862771034,
+      "mechanisms": 1.1729081571102142,
+      "market": 0.2328509809449315,
+      "cells": 25.289224383421242,
+      "variance_and_publication": 15.571214139461517,
+      "plots": 3.6326361568644643
+    }
+  },
+  "gate_status": {
+    "l2": true,
+    "rq_mechanical": false,
+    "rq_initialization_once": false,
+    "analysis": false
+  },
+  "scientific_parameters_changed_for_speed": false,
+  "proposed_researcher_budgets": {
+    "rq_seconds": 7200,
+    "rq_projection": "initialization once plus observed per-date mean times 601",
+    "analysis_seconds": 18000,
+    "analysis_projection": "all nonfit stages times archived stock-day ratio plus measured capped fitting once"
+  },
+  "status": "requires_researcher_timing_decision",
+  "final_scientific_comparison_passed": true,
+  "serial_analysis_seconds": 503.94914678670466,
+  "parallel_analysis_seconds": 72.54090180434287
+}

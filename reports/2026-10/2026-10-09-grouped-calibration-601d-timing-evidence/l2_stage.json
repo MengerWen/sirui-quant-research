@@ -1,0 +1,78 @@
+{
+  "revision": "01c7e85b812f94605ccfca32a641f56ad6354008",
+  "runtime": {
+    "extract_workers": 2,
+    "compute_workers": 16,
+    "compute_queue_depth": 32,
+    "parser_threads": 8,
+    "materialized_day_limit": 2,
+    "candidate_retention": "none",
+    "python_pycache_prefix": "/tmp/wangly-gc-bf500fe2-20261008T155000Z-pycache"
+  },
+  "days": [
+    {
+      "date": "2025-04-02",
+      "started_at": "2026-10-08T17:44:12.851570+00:00",
+      "finished_at": "2026-10-08T17:44:37.608281+00:00",
+      "business_call_wall_seconds": 24.756724850274622,
+      "runner_wall_seconds": 24.04860142339021,
+      "stage_wall_seconds": {
+        "candidate_build": 129.78336447197944,
+        "date_reduce": 2.8526574289426208,
+        "doris_read": 14.091460697352886,
+        "fragment_write": 8.251518585719168,
+        "input_identity": 6.051861400716007,
+        "normalization": 35.21911363955587,
+        "stock_day_reduce": 6.814866362139583
+      },
+      "stage_cpu_seconds": {
+        "candidate_build": 121.59844358199993,
+        "date_reduce": 0.3015445809999999,
+        "fragment_write": 8.022490920999958,
+        "input_identity": 5.810785732999992,
+        "normalization": 34.05203825599995,
+        "stock_day_reduce": 6.701599824999956
+      },
+      "workload": {
+        "candidate_edge_count": 13127215,
+        "output_bytes": 69445995,
+        "peak_rss_bytes": 1675128832,
+        "raw_event_count": 12503920,
+        "stock_day_count": 2863
+      },
+      "receipt_sha256": "6c457bd5fd2aaa6f4fa5a562035d38ad5629410ef2bc57eca4aa8bcb8f3aa600"
+    },
+    {
+      "date": "2024-12-30",
+      "started_at": "2026-10-08T17:44:45.908247+00:00",
+      "finished_at": "2026-10-08T17:45:14.989680+00:00",
+      "business_call_wall_seconds": 29.081445336341858,
+      "runner_wall_seconds": 28.19875206798315,
+      "stage_wall_seconds": {
+        "candidate_build": 182.1383445514366,
+        "date_reduce": 2.937992073595524,
+        "doris_read": 15.707392763346434,
+        "fragment_write": 12.688884989358485,
+        "input_identity": 7.743802686221898,
+        "normalization": 47.22307463269681,
+        "stock_day_reduce": 8.162124685011804
+      },
+      "stage_cpu_seconds": {
+        "candidate_build": 152.0781666959995,
+        "date_reduce": 0.24495911600000042,
+        "fragment_write": 11.042709041000142,
+        "input_identity": 6.653663280000018,
+        "normalization": 41.445625956000015,
+        "stock_day_reduce": 7.034742178000016
+      },
+      "workload": {
+        "candidate_edge_count": 16750057,
+        "output_bytes": 69106017,
+        "peak_rss_bytes": 1910886400,
+        "raw_event_count": 17319572,
+        "stock_day_count": 2848
+      },
+      "receipt_sha256": "fc2aaf00029d37da127740ab1b041416b1531f26b6bd1b22ad1b37bb037d347d"
+    }
+  ]
+}

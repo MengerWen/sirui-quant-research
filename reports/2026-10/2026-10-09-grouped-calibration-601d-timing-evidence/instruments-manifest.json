@@ -1,0 +1,6 @@
+{
+  "accepted_manifest": "/home/wangly/hdd-store/outputs/sirui/algobench/anchors/raw/reference/batch_manifest.jsonl",
+  "accepted_manifest_sha256": "1ba31d0b9337236c0b21de668c64197f411ac3b56fa749da2ee11e5034209d3d",
+  "snapshot_sha256": "3d586036e9eb3016b184ebfaffdccc95992701cb8fd7e495a8aa778a67f6cfc9",
+  "calendar_sha256": "e9b7b192f44b1b202e1de70ec284153d6f8cf91e2debc6f35f7c008c9b4715b7"
+}
