@@ -2,6 +2,9 @@
 from __future__ import annotations
 
 import hashlib
+from concurrent.futures import ProcessPoolExecutor
+import multiprocessing
+import os
 import re
 import time
 from pathlib import Path
@@ -243,7 +246,55 @@ def market_bucket_error(x, y, blocks, k, cross_validated=True):
     return float(np.mean(np.concatenate(errors))) if errors else np.nan
 
 
-def crossfit_prediction(frame, target, features, alphas=(0,), seed=20261008, max_train=60000, folds=5):
+_QUANTILE_CONTEXT = None
+
+
+def _quantile_context(context):
+    global _QUANTILE_CONTEXT
+    _QUANTILE_CONTEXT = context
+
+
+def _quantile_fold(job, context=None):
+    alpha, fold, seed, max_train, features = job
+    context = context if context is not None else _QUANTILE_CONTEXT
+    f, evaluation, held_fold, evaluation_fold, weights, y, x, evaluation_x = context
+    coefficients = []
+    fit_start = time.perf_counter()
+    train = np.flatnonzero(held_fold != fold)
+    original_count = len(train)
+    if original_count == 0:
+        fit = {"alpha": alpha, "fold": fold, "train_available": 0,
+                     "train_used": 0, "status": "no_training_support", "seconds": time.perf_counter() - fit_start}
+        return alpha, fold, [], [], [], fit
+    mu, sd = np.mean(x[train], axis=0), np.std(x[train], axis=0)
+    rng = np.random.default_rng(seed + fold)
+    if len(train) > max_train:
+        train = np.sort(rng.choice(train, max_train, replace=False, p=weights[train] / weights[train].sum()))
+    # Reweight the retained rows so each training stock has equal total weight.
+    train_weights = stock_weights(f.code.to_numpy()[train])
+    sd = np.where(sd > 0, sd, 1)
+    model = QuantileRegressor(quantile=.5, alpha=alpha, solver="highs")
+    model.fit((x[train] - mu) / sd, y[train], sample_weight=train_weights)
+    test = evaluation_fold == fold
+    predicted = np.array([], float)
+    if test.any():
+        predicted = model.predict((evaluation_x[test] - mu) / sd)
+    coef = model.coef_ / sd
+    for name, raw, standard, mean, scale in zip(features, coef, model.coef_, mu, sd):
+        coefficients.append({"alpha": alpha, "fold": fold, "feature": name, "coefficient": float(raw),
+                             "standardized_coefficient": float(standard), "train_mean": float(mean),
+                             "train_std": float(scale)})
+    coefficients.append({"alpha": alpha, "fold": fold, "feature": "intercept",
+                         "coefficient": float(model.intercept_ - np.dot(mu, coef)),
+                         "standardized_coefficient": float(model.intercept_), "train_mean": 0., "train_std": 1.})
+    fit = {"alpha": alpha, "fold": fold, "train_available": original_count, "train_used": len(train),
+                 "training_sample_sha256": hashlib.sha256(np.asarray(f.index[train], dtype="int64").tobytes()).hexdigest(),
+                 "train_stocks": f.code.iloc[train].nunique(), "test_stocks": evaluation.code[test].nunique(),
+                 "seconds": time.perf_counter() - fit_start}
+    return alpha, fold, np.flatnonzero(test), predicted, coefficients, fit
+
+
+def crossfit_prediction(frame, target, features, alphas=(0,), seed=20261008, max_train=60000, folds=5, workers=1):
     """Stock-held-out median regression; predict every feature-complete stock-day."""
     start = time.perf_counter()
     f = frame[["code", target, *features]].replace([np.inf, -np.inf], np.nan).dropna()
@@ -262,40 +313,23 @@ def crossfit_prediction(frame, target, features, alphas=(0,), seed=20261008, max
     y = f[target].to_numpy(float)
     x = f[features].to_numpy(float)
     evaluation_x = evaluation[features].to_numpy(float)
+    context = (f, evaluation, held_fold, evaluation_fold, weights, y, x, evaluation_x)
+    jobs = [(alpha, fold, seed, max_train, features) for alpha in alphas for fold in range(folds)]
+    if workers > 1:
+        method = "fork" if os.name == "posix" else "spawn"
+        with ProcessPoolExecutor(max_workers=min(workers, len(jobs)), mp_context=multiprocessing.get_context(method),
+                                 initializer=_quantile_context, initargs=(context,)) as pool:
+            results = list(pool.map(_quantile_fold, jobs))
+    else:
+        results = [_quantile_fold(job, context) for job in jobs]
     for alpha in alphas:
         pred = np.full(len(evaluation), np.nan)
-        for fold in range(folds):
-            fit_start = time.perf_counter()
-            train = np.flatnonzero(held_fold != fold)
-            original_count = len(train)
-            if original_count == 0:
-                fits.append({"alpha": alpha, "fold": fold, "train_available": 0,
-                             "train_used": 0, "status": "no_training_support", "seconds": time.perf_counter() - fit_start})
+        for result_alpha, fold, indices, predicted, coefs, fit in results:
+            if result_alpha != alpha:
                 continue
-            mu, sd = np.mean(x[train], axis=0), np.std(x[train], axis=0)
-            rng = np.random.default_rng(seed + fold)
-            if len(train) > max_train:
-                train = np.sort(rng.choice(train, max_train, replace=False, p=weights[train] / weights[train].sum()))
-            # Reweight the retained rows so each training stock has equal total weight.
-            train_weights = stock_weights(f.code.to_numpy()[train])
-            sd = np.where(sd > 0, sd, 1)
-            model = QuantileRegressor(quantile=.5, alpha=alpha, solver="highs")
-            model.fit((x[train] - mu) / sd, y[train], sample_weight=train_weights)
-            test = evaluation_fold == fold
-            if test.any():
-                pred[test] = model.predict((evaluation_x[test] - mu) / sd)
-            coef = model.coef_ / sd
-            for name, raw, standard, mean, scale in zip(features, coef, model.coef_, mu, sd):
-                coefficients.append({"alpha": alpha, "fold": fold, "feature": name, "coefficient": float(raw),
-                                     "standardized_coefficient": float(standard), "train_mean": float(mean),
-                                     "train_std": float(scale)})
-            coefficients.append({"alpha": alpha, "fold": fold, "feature": "intercept",
-                                 "coefficient": float(model.intercept_ - np.dot(mu, coef)),
-                                 "standardized_coefficient": float(model.intercept_), "train_mean": 0., "train_std": 1.})
-            fits.append({"alpha": alpha, "fold": fold, "train_available": original_count, "train_used": len(train),
-                         "training_sample_sha256": hashlib.sha256(np.asarray(f.index[train], dtype="int64").tobytes()).hexdigest(),
-                         "train_stocks": f.code.iloc[train].nunique(), "test_stocks": evaluation.code[test].nunique(),
-                         "seconds": time.perf_counter() - fit_start})
+            pred[indices] = predicted
+            coefficients.extend(coefs)
+            fits.append(fit)
         predictions.loc[evaluation.index, str(alpha)] = pred
         baseline = weighted_quantiles(y, weights, [.5])[0]
         denominator = np.sum(weights * np.abs(y - baseline))

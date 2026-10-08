@@ -1,6 +1,9 @@
 """All registered SZSE precheck diagnostics, without selecting final bucket counts."""
 from __future__ import annotations
 import argparse
+from concurrent.futures import ProcessPoolExecutor
+import multiprocessing
+import os
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -85,7 +88,7 @@ def fit_predictions(f, conf):
                 features = conf["regression"][key] + (["log_trades_t1"] if model == "slim_market" else [])
                 alphas = [0]
             predictions, coefs, fit_rows = crossfit_prediction(f, "y_" + kernel, features, alphas,
-                conf["seed"], conf["regression"]["max_train"], conf["regression"]["folds"])
+                conf["seed"], conf["regression"]["max_train"], conf["regression"]["folds"], workers=int(os.environ.get("SIRUI_PRECHECK_FIT_WORKERS", "1")))
             for row in coefs:
                 row.update(kernel=kernel, model=model)
             for row in fit_rows:
@@ -125,38 +128,62 @@ def scheme_groups(f, kernel, scheme, k, mode):
     return assign_buckets(f[col], edges), edges.tolist()
 
 
-def analyze_stock(f, conf, ordinal):
+_ANALYSIS_CONTEXT = None
+
+
+def _analysis_context(frame, conf, ordinal):
+    global _ANALYSIS_CONTEXT
+    _ANALYSIS_CONTEXT = (frame, conf, ordinal)
+
+
+def _parallel_jobs(function, jobs, frame, conf, ordinal=None):
+    workers = int(os.environ.get("SIRUI_PRECHECK_ANALYSIS_WORKERS", "1"))
+    if workers <= 1:
+        return [function(job, (frame, conf, ordinal)) for job in jobs]
+    method = "fork" if os.name == "posix" else "spawn"
+    with ProcessPoolExecutor(max_workers=min(workers, len(jobs)), mp_context=multiprocessing.get_context(method),
+                             initializer=_analysis_context, initargs=(frame, conf, ordinal)) as pool:
+        return list(pool.map(function, jobs))
+
+
+def _stock_kernel(kernel, context=None):
+    f, conf, ordinal = context if context is not None else _ANALYSIS_CONTEXT
     curves, support, errors, boundaries, annual = [], [], [], [], []
-    for kernel in KERNELS:
-        for reference in ["shared", "single_stock"] + (["single_stock_price"] if kernel in KERNELS[2:5] else []):
-            if reference == "shared":
-                metrics, _, stocks, _ = evaluate_scheme(f, np.zeros(len(f)), kernel)
-            else:
-                metrics, stocks = reference_metrics(f, kernel, ordinal, reference == "single_stock_price")
-            tag = dict(kernel=kernel, scheme_id=reference, requested_k=1, mode="reference")
-            curves.append({**tag, **flatten_metrics(metrics)})
-            errors.append(stocks.assign(**tag))
-        for registration, scheme in enumerate(conf["scheme_registry"][family(kernel)]):
-            categorical = scheme in ["board", "rq_industry", "price_fixed", "size_liquidity_grid"]
-            for mode in (["equal_frequency", "prediction_equal_width"] if scheme.startswith("pred_") else ["equal_frequency"]):
-                for k in ([1] if categorical else conf["stock_k"]):
-                    groups, edges = scheme_groups(f, kernel, scheme, k, mode)
-                    metrics, centers, stocks, rows = evaluate_scheme(f, groups, kernel)
-                    tag = dict(kernel=kernel, scheme_id=scheme, registration=registration, requested_k=k, mode=mode)
-                    curves.append({**tag, "actual_k": len(np.unique(groups[groups >= 0])), **flatten_metrics(metrics)})
-                    support.append(centers.assign(**tag))
-                    errors.append(stocks.assign(**tag))
-                    boundaries.append({**tag, "edges": json.dumps(edges), "actual_k": len(np.unique(groups[groups >= 0]))})
-                    for year in ["2024", "2025", "2026H1"]:
-                        yf = rows[rows.date.astype(str).str.startswith(year[:4])]
-                        yc, _ = hierarchical_centers(yf, leave_one=False)
-                        if not yc.empty:
-                            positive = yf[yf["median"] > 0].groupby("group", observed=True).positive_count.sum()
-                            yc["positive_pairs"] = yc.group.map(positive)
-                            annual.append(yc.assign(year=year, **tag))
+    for reference in ["shared", "single_stock"] + (["single_stock_price"] if kernel in KERNELS[2:5] else []):
+        if reference == "shared":
+            metrics, _, stocks, _ = evaluate_scheme(f, np.zeros(len(f)), kernel)
+        else:
+            metrics, stocks = reference_metrics(f, kernel, ordinal, reference == "single_stock_price")
+        tag = dict(kernel=kernel, scheme_id=reference, requested_k=1, mode="reference")
+        curves.append({**tag, **flatten_metrics(metrics)})
+        errors.append(stocks.assign(**tag))
+    for registration, scheme in enumerate(conf["scheme_registry"][family(kernel)]):
+        categorical = scheme in ["board", "rq_industry", "price_fixed", "size_liquidity_grid"]
+        for mode in (["equal_frequency", "prediction_equal_width"] if scheme.startswith("pred_") else ["equal_frequency"]):
+            for k in ([1] if categorical else conf["stock_k"]):
+                groups, edges = scheme_groups(f, kernel, scheme, k, mode)
+                metrics, centers, stocks, rows = evaluate_scheme(f, groups, kernel)
+                tag = dict(kernel=kernel, scheme_id=scheme, registration=registration, requested_k=k, mode=mode)
+                curves.append({**tag, "actual_k": len(np.unique(groups[groups >= 0])), **flatten_metrics(metrics)})
+                support.append(centers.assign(**tag))
+                errors.append(stocks.assign(**tag))
+                boundaries.append({**tag, "edges": json.dumps(edges), "actual_k": len(np.unique(groups[groups >= 0]))})
+                for year in ["2024", "2025", "2026H1"]:
+                    yf = rows[rows.date.astype(str).str.startswith(year[:4])]
+                    yc, _ = hierarchical_centers(yf, leave_one=False)
+                    if not yc.empty:
+                        positive = yf[yf["median"] > 0].groupby("group", observed=True).positive_count.sum()
+                        yc["positive_pairs"] = yc.group.map(positive)
+                        annual.append(yc.assign(year=year, **tag))
     return {"stock_curves": pd.DataFrame(curves), "group_support": pd.concat(support, ignore_index=True),
             "stock_errors": pd.concat(errors, ignore_index=True), "boundaries": pd.DataFrame(boundaries),
             "annual_centers": pd.concat(annual, ignore_index=True) if annual else pd.DataFrame()}
+
+
+
+def analyze_stock(f, conf, ordinal):
+    results = _parallel_jobs(_stock_kernel, list(KERNELS), f, conf, ordinal)
+    return {name: pd.concat([result[name] for result in results], ignore_index=True) for name in results[0]}
 
 
 def mechanisms(f):
@@ -212,38 +239,48 @@ def market_analysis(f, conf):
     return {"daily_centers": centers, "market_correlations": pd.DataFrame(correlations), "market_curves": pd.DataFrame(curves)}
 
 
-def cell_analysis(f, conf):
+def _cell_scheme(job, context=None):
+    f, conf, _ = context if context is not None else _ANALYSIS_CONTEXT
+    kernel, scheme, mode, k = job
     rows, errors = [], []
+    stocks, _ = scheme_groups(f, kernel, scheme, k, mode)
+    market = ["log_trades_t1"] if kernel in KERNELS[:2] else conf["market_features"]
+    for variable in market:
+        day_features = f[["date", variable]].drop_duplicates("date")
+        for km in conf["cell_market_k"]:
+            edges = bucket_boundaries(day_features[variable], day_features.date, km)
+            markets = assign_buckets(f[variable], edges)
+            groups = np.where((stocks >= 0) & (markets >= 0), stocks * (len(edges) + 1) + markets, -1)
+            metrics, centers, stock_errors, evaluated = evaluate_scheme(f, groups, kernel)
+            tag = dict(kernel=kernel, scheme_id=scheme, requested_k=k, mode=mode, market_feature=variable, market_k=km)
+            errors.append({**tag, **flatten_metrics(metrics)})
+            positive = evaluated[np.isfinite(evaluated["median"]) & (evaluated["median"] > 0) & evaluated.group.notna()]
+            grouped = positive.groupby(["group", "date"], observed=True).agg(stocks=("code", "nunique"), pairs=("positive_count", "sum"))
+            for g in range(max(int(stocks.max()) + 1, 1) * (len(edges) + 1)):
+                eligible_days = f.loc[markets == g % (len(edges) + 1), "date"].unique()
+                sub = grouped.loc[g] if g in grouped.index.get_level_values(0) else pd.DataFrame(columns=["stocks", "pairs"])
+                values = sub.reindex(eligible_days, fill_value=0)
+                er = evaluated[evaluated.group == g]
+                _, cell_metrics = evaluation_metrics(er.code, er["median"], er.evaluation_center)
+                rows.append({**tag, "group": g, "selected_days": len(eligible_days), "supported_days": len(sub),
+                             "unsupported_cell_days": len(eligible_days) - len(sub),
+                             "stocks_median": float(values.stocks.median()), "stocks_min": float(values.stocks.min()),
+                             "pairs_median": float(values.pairs.median()), "pairs_min": float(values.pairs.min()),
+                             **flatten_metrics(cell_metrics)})
+    return rows, errors
+
+
+def cell_analysis(f, conf):
+    jobs = []
     for kernel in KERNELS:
         schemes = [s for s in conf["scheme_registry"][family(kernel)] if s not in ["board", "rq_industry", "size_liquidity_grid", "price_fixed"]]
-        market = ["log_trades_t1"] if kernel in KERNELS[:2] else conf["market_features"]
         for scheme in schemes:
             for mode in (["equal_frequency", "prediction_equal_width"] if scheme.startswith("pred_") else ["equal_frequency"]):
                 for k in conf["cell_stock_k"]:
-                    stocks, _ = scheme_groups(f, kernel, scheme, k, mode)
-                    for variable in market:
-                        day_features = f[["date", variable]].drop_duplicates("date")
-                        for km in conf["cell_market_k"]:
-                            edges = bucket_boundaries(day_features[variable], day_features.date, km)
-                            markets = assign_buckets(f[variable], edges)
-                            groups = np.where((stocks >= 0) & (markets >= 0), stocks * (len(edges) + 1) + markets, -1)
-                            metrics, centers, stock_errors, evaluated = evaluate_scheme(f, groups, kernel)
-                            tag = dict(kernel=kernel, scheme_id=scheme, requested_k=k, mode=mode, market_feature=variable, market_k=km)
-                            errors.append({**tag, **flatten_metrics(metrics)})
-                            positive = evaluated[np.isfinite(evaluated["median"]) & (evaluated["median"] > 0) & evaluated.group.notna()]
-                            grouped = positive.groupby(["group", "date"], observed=True).agg(stocks=("code", "nunique"), pairs=("positive_count", "sum"))
-                            for g in range(max(int(stocks.max()) + 1, 1) * (len(edges) + 1)):
-                                eligible_days = f.loc[markets == g % (len(edges) + 1), "date"].unique()
-                                sub = grouped.loc[g] if g in grouped.index.get_level_values(0) else pd.DataFrame(columns=["stocks", "pairs"])
-                                values = sub.reindex(eligible_days, fill_value=0)
-                                er = evaluated[evaluated.group == g]
-                                _, cell_metrics = evaluation_metrics(er.code, er["median"], er.evaluation_center)
-                                rows.append({**tag, "group": g, "selected_days": len(eligible_days), "supported_days": len(sub),
-                                             "unsupported_cell_days": len(eligible_days) - len(sub),
-                                             "stocks_median": float(values.stocks.median()), "stocks_min": float(values.stocks.min()),
-                                             "pairs_median": float(values.pairs.median()), "pairs_min": float(values.pairs.min()),
-                                             **flatten_metrics(cell_metrics)})
-    return {"cell_support": pd.DataFrame(rows), "cell_errors": pd.DataFrame(errors)}
+                    jobs.append((kernel, scheme, mode, k))
+    results = _parallel_jobs(_cell_scheme, jobs, f, conf)
+    return {"cell_support": pd.DataFrame([row for rows, _ in results for row in rows]),
+            "cell_errors": pd.DataFrame([error for _, errors in results for error in errors])}
 
 
 def baseline_check(f, archive):
@@ -364,10 +401,35 @@ def run_analysis(panel, conf, output, revision, canary=False, acceptance=None, c
                            "cell_schemes": "all registered numeric and prediction schemes, both boundary modes", "full_prediction_styles": STYLES,
                            "omitted_panel_descriptors": ["rq_returns_on_asset"], "single_stock_empty_reference": "shared stock leave-one center",
                            "market_boundaries": "archived linear quantiles; equality to upper bin for market error; lower bin for cross cells",
-                           "cell_market_boundaries": "day equal weighted inverted CDF", "full_alpha_selection": "highest outer OOF fit; smaller alpha on ties", "seed": conf["seed"]},
+                           "cell_market_boundaries": "day equal weighted inverted CDF", "full_alpha_selection": "highest outer OOF fit; smaller alpha on ties", "seed": conf["seed"], "analysis_workers": int(os.environ.get("SIRUI_PRECHECK_ANALYSIS_WORKERS", "1")),
+                           "fit_workers": int(os.environ.get("SIRUI_PRECHECK_FIT_WORKERS", "1")),
+                           "standardization": "complete training fold before sampling", "stock_folds": "all L2 pool stocks",
+                           "quantity_zero_fraction": "zero/(positive+zero); missing pairs excluded"},
               "tables": list(tables), "performance": {"stages": stages, "total_seconds": time.perf_counter() - start}, "config_sha256": sha256(config_path or ROOT / "因子/algobench/configs/grouped_calibration_precheck_szse_v1.yaml")}
     (output / "RESULT.json").write_text(json.dumps(result, ensure_ascii=False, indent=2, default=lambda x: int(x) if isinstance(x, np.integer) else str(x)) + "\n")
     return result
+
+
+def benchmark_training_cap(panel, conf, run_root, revision):
+    """Measure all capped fits on replicated canary rows; publish performance only."""
+    start = time.perf_counter()
+    repetitions = 40
+    f = pd.concat([panel] * repetitions, ignore_index=True)
+    for label in sorted(f.rq_industry.dropna().unique()):
+        f["industry__" + label] = f.rq_industry.eq(label).astype(float).where(f.rq_industry.notna())
+    coefficients, fits, _, _, _ = fit_predictions(f, conf)
+    folds = [row for row in fits if row["fold"] >= 0]
+    complete = bool(folds) and all(row["train_used"] == conf["regression"]["max_train"] for row in folds)
+    result = {"status": "complete" if complete else "insufficient_cap_support", "revision": revision,
+              "purpose": "performance only; repeated canary rows do not estimate full-period coefficients",
+              "source_stock_days": len(panel), "replications": repetitions, "benchmark_rows": len(f),
+              "training_cap": conf["regression"]["max_train"], "fit_workers": int(os.environ.get("SIRUI_PRECHECK_FIT_WORKERS", "1")),
+              "panel_sha256": sha256(run_root / "panel/precheck_panel.parquet"),
+              "seconds": time.perf_counter() - start, "fits": fits, "coefficients": coefficients}
+    (run_root / "performance/training-cap-benchmark.json").write_text(json.dumps(result, indent=2) + "\n")
+    print(json.dumps({key: result[key] for key in ["status", "seconds", "benchmark_rows", "training_cap"]}), flush=True)
+    if not complete:
+        raise ValueError("every benchmark training fold must reach the frozen cap")
 
 
 def main():
@@ -378,10 +440,15 @@ def main():
     p.add_argument("--revision", required=True)
     p.add_argument("--canary", action="store_true")
     p.add_argument("--acceptance", type=Path)
+    p.add_argument("--benchmark-training-cap", action="store_true")
     args = p.parse_args()
     conf = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     checks = json.loads(args.acceptance.read_text()) if args.acceptance else None
-    run_analysis(pd.read_parquet(args.run_root / "panel/precheck_panel.parquet"), conf,
+    panel = pd.read_parquet(args.run_root / "panel/precheck_panel.parquet")
+    if args.benchmark_training_cap:
+        benchmark_training_cap(panel, conf, args.run_root, args.revision)
+        return
+    run_analysis(panel, conf,
                  args.output or args.run_root, args.revision, args.canary, checks, args.config)
 
 

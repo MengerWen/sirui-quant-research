@@ -151,6 +151,39 @@ def test_prediction_uses_features_even_when_l2_center_is_missing():
     assert np.isnan(preds.loc[0, "0"])
 
 
+def test_parallel_fits_preserve_sampling_and_predictions(monkeypatch):
+    monkeypatch.setenv("OPENBLAS_NUM_THREADS", "1")
+    f = pd.DataFrame([{"code": str(i), "x": float(i + j), "y": float(2 * (i + j) + 1)} for i in range(10) for j in range(3)])
+    serial = crossfit_prediction(f, "y", ["x"], alphas=[0, .001], max_train=15)
+    parallel = crossfit_prediction(f, "y", ["x"], alphas=[0, .001], max_train=15, workers=2)
+    pd.testing.assert_frame_equal(serial[0], parallel[0], atol=1e-9, rtol=0)
+    pd.testing.assert_frame_equal(pd.DataFrame(serial[1]), pd.DataFrame(parallel[1]), atol=1e-9, rtol=0)
+    pd.testing.assert_frame_equal(pd.DataFrame(serial[2]).drop(columns="seconds"),
+                                  pd.DataFrame(parallel[2]).drop(columns="seconds"), atol=1e-9, rtol=0)
+
+
+def test_parallel_stock_and_cell_tables_preserve_registered_order(monkeypatch):
+    from run_grouped_calibration_precheck_analysis import analyze_stock, cell_analysis
+    from algobench.grouped_calibration_precheck import KERNELS
+    monkeypatch.setenv("OPENBLAS_NUM_THREADS", "1")
+    f = pd.DataFrame([{"date": day, "code": str(i), "log_prev_close": float(i), "market": float(j)}
+                      for j, day in enumerate(["2024-12-30", "2025-04-02"]) for i in range(9)])
+    for k in KERNELS:
+        f[k + "__median"] = 1 + (np.arange(len(f)) % 7)
+        f[k + "__positive_count"] = 20
+        f["pred_" + k + "__slim"] = f.log_prev_close / 2
+    f["log_trades_t1"] = f.market
+    conf = {"stock_k": [1, 2], "cell_stock_k": [2], "cell_market_k": [1, 2], "market_features": ["market"],
+            "scheme_registry": {key: ["log_prev_close", "pred_slim"] for key in ["activity", "quantity", "price", "marketability"]}}
+    ordinal = {"2024-12-30": 0, "2025-04-02": 1}
+    monkeypatch.setenv("SIRUI_PRECHECK_ANALYSIS_WORKERS", "1")
+    serial = {**analyze_stock(f, conf, ordinal), **cell_analysis(f, conf)}
+    monkeypatch.setenv("SIRUI_PRECHECK_ANALYSIS_WORKERS", "2")
+    parallel = {**analyze_stock(f, conf, ordinal), **cell_analysis(f, conf)}
+    for name in serial:
+        pd.testing.assert_frame_equal(serial[name], parallel[name], check_exact=True)
+
+
 def test_variance_records_covariance_remainder():
     f = pd.DataFrame({"date": [0, 0, 1, 1], "code": ["a", "b", "a", "b"], "y": [0, 2, 1, 3]})
     for row in variance_decomposition(f, "y"):
