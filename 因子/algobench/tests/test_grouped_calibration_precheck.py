@@ -45,6 +45,16 @@ def test_frozen_dates_have_200_days_in_archived_calendar():
     assert len(selected_dates(ROOT / conf["dates"]["path"], conf["dates"]["sha256"], days)) == 200
 
 
+def test_full_period_dates_equal_all_601_archived_days():
+    import yaml
+    conf = yaml.safe_load((ROOT / "因子/algobench/configs/grouped_calibration_precheck_szse_601_v1.yaml").read_text(encoding="utf-8"))
+    archive = json.loads((ROOT / conf["baseline"]).read_text(encoding="utf-8"))
+    days = [row["date"] for row in archive["daily_values"]]
+    selected = selected_dates(ROOT / conf["dates"]["path"], conf["dates"]["sha256"], days, conf["dates"]["count"])
+    assert selected == days and len(selected) == 601
+    assert selected[0] == "2024-01-02" and selected[-1] == "2026-06-30"
+
+
 def test_exact_leave_one_matches_brute_force_with_changing_groups():
     rng = np.random.default_rng(31)
     rows = [{"date": day, "code": str(code), "group": rng.integers(0, 3), "median": rng.integers(1, 12)}

@@ -1,0 +1,38 @@
+schema_version: grouped_calibration_precheck_szse_601_v1
+seed: 20261008
+dates:
+  path: 因子/algobench/configs/open5m_calibration_dates_full_2024_2026q2_v1.txt
+  sha256: 1f270570e942e41441d6182a68bb0122703fbffcf6052255e440f90c8c1a68b1
+  count: 601
+baseline: reports/2026-08/2026-08-31-旧因子时间尺度定标证据.json
+l2_config: 因子/algobench/configs/formal_kernel_calibration_open5m_2024_2026q2_v1.yaml
+stock_k: [1, 2, 3, 4, 5, 6, 8, 10, 12]
+market_k: [1, 2, 3, 4, 5, 6, 8]
+cell_stock_k: [2, 3, 4, 6, 8]
+cell_market_k: [1, 2, 3, 4, 5, 6]
+price_boundaries: [5, 10, 20, 40]
+regression:
+  folds: 5
+  max_train: 60000
+  full_alphas: [0, 0.0001, 0.001, 0.01]
+  slim_activity: [rq_size, rq_one_month_share_turnover, rq_daily_standard_deviation, log_prev_close]
+  slim_price: [log_prev_close, log_price_above_5, log_specific_risk, rq_daily_standard_deviation, rq_one_month_share_turnover]
+  slim_qty: [log_prev_close, rq_size, rq_one_month_share_turnover]
+  daily_activity: [log_trades_20d, log_amount_20d, log_prev_close, range_20d]
+scheme_registry:
+  activity: [board, rq_industry, size_liquidity_grid, rq_one_month_share_turnover, log_amount_20d, log_trades_20d, pred_slim, pred_full, pred_daily]
+  quantity: [board, log_prev_close, log_lots_per_trade_20d, pred_slim]
+  price: [board, rq_size, log_prev_close, price_fixed, log_tick_move, pred_slim, pred_full]
+  marketability: [board, log_prev_close]
+market_features: [log_trades_t1, log_amount_t1, log_range_t1, log_gap_t1, log_lots_t1, log_trades_mean5_t1, log_amount_mean5_t1, log_range_mean5_t1, log_gap_mean5_t1, log_lots_mean5_t1]
+rq:
+  model: v2trd
+  industry_mapping: sws_2021
+  market: cn
+  specific_risk_horizon: daily
+  beta_benchmark: 000300.XSHG
+daily_bar:
+  start: '2023-11-01'
+  end: '2026-06-30'
+  min_valid_days: 10
+  window: 20

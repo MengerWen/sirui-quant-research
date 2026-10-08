@@ -89,11 +89,16 @@ def main():
     if gate and gate.get("revision") != revision:
         raise ValueError("timing gate revision mismatch")
     selected = manifest["selected_dates"]
-    date_file = ROOT / "因子/algobench/configs/open5m_calibration_dates_l1_regime_2024_2026q2_v1.txt"
+    date_file = ROOT / manifest.get("dates_path", "因子/algobench/configs/open5m_calibration_dates_l1_regime_2024_2026q2_v1.txt")
     if hashlib.sha256(date_file.read_bytes()).hexdigest() != manifest["date_sha256"]:
         raise ValueError("frozen selected-date hash mismatch")
-    if selected != date_file.read_text(encoding="utf-8").splitlines() or len(selected) != 200:
+    if selected != date_file.read_text(encoding="utf-8").splitlines() or len(selected) != manifest.get("date_count", 200):
         raise ValueError("selected-date manifest mismatch")
+    if selected != sorted(set(selected)):
+        raise ValueError("selected dates must be ascending and unique")
+    frozen = json.loads((ROOT / "reports/2026-08/2026-08-31-旧因子时间尺度定标证据.json").read_text(encoding="utf-8"))
+    if not set(selected).issubset({row["date"] for row in frozen["daily_values"]}):
+        raise ValueError("selected dates are outside the frozen 601-day period")
     days = phase_dates(args.phase, selected, gate)
     runtime = {"extract_workers": int(os.environ.get("SIRUI_EXTRACT_WORKERS", "2")),
                "compute_workers": int(os.environ.get("SIRUI_COMPUTE_WORKERS", "16")),

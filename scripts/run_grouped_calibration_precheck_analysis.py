@@ -292,14 +292,14 @@ def plots(tables, out):
     fig.tight_layout(); fig.savefig(out / "market_scatter.png", dpi=130); plt.close(fig)
 
 
-def run_analysis(panel, conf, output, revision, canary=False, acceptance=None):
+def run_analysis(panel, conf, output, revision, canary=False, acceptance=None, config_path=None):
     start = time.perf_counter()
     f = panel.copy().reset_index(drop=True)
     validate_panel(f)
     validate_l2_counts(f)
     validate_analysis_acceptance(acceptance, canary)
     archive = json.loads((ROOT / conf["baseline"]).read_text(encoding="utf-8"))
-    dates = selected_dates(ROOT / conf["dates"]["path"], conf["dates"]["sha256"], [x["date"] for x in archive["daily_values"]])
+    dates = selected_dates(ROOT / conf["dates"]["path"], conf["dates"]["sha256"], [x["date"] for x in archive["daily_values"]], conf["dates"]["count"])
     if not set(f.date).issubset(dates) or (not canary and set(f.date) != set(dates)):
         raise ValueError("panel does not cover required selected dates")
     ordinal = {day: j for j, day in enumerate(dates)}
@@ -347,17 +347,17 @@ def run_analysis(panel, conf, output, revision, canary=False, acceptance=None):
     stages["plots"] = time.perf_counter() - before
     baseline = baseline_check(f, archive)
     checks = dict(acceptance or {})
-    checks.update(unique_keys=True, forbidden_fields_absent=True, required_dates=f.date.nunique() == 200)
+    checks.update(unique_keys=True, forbidden_fields_absent=True, required_dates=set(f.date) == set(dates))
     required = ["l2_complete", "timing_gate", "counts_conserved", "rq_dates_verified", "unique_keys", "forbidden_fields_absent", "required_dates", "guard_success"]
     result = {"status": "canary_complete" if canary else "complete" if all(checks.get(c) is True for c in required) else "awaiting_acceptance",
-              "revision": revision, "date_count": int(f.date.nunique()), "completed_dates": sorted(f.date.unique()), "stock_days": len(f),
+              "revision": revision, "date_count": int(f.date.nunique()), "expected_date_count": len(dates), "completed_dates": sorted(f.date.unique()), "stock_days": len(f),
               "checks": checks, "baseline_consistency": baseline, "input_coverage": {c: float(f[c].notna().mean()) for c in conf["market_features"] + ["log_prev_close", "rq_industry", "log_specific_risk", "raw_beta"]},
               "defaults": {"mechanism_weighting": "stock_day_equal Spearman; stock_equal boundaries and regression", "variance_shares": "divide by total; covariance remainder reported",
                            "cell_schemes": "all registered numeric and prediction schemes, both boundary modes", "full_prediction_styles": STYLES,
                            "omitted_panel_descriptors": ["rq_returns_on_asset"], "single_stock_empty_reference": "shared stock leave-one center",
                            "market_boundaries": "archived linear quantiles; equality to upper bin for market error; lower bin for cross cells",
                            "cell_market_boundaries": "day equal weighted inverted CDF", "full_alpha_selection": "highest outer OOF fit; smaller alpha on ties", "seed": conf["seed"]},
-              "tables": list(tables), "performance": {"stages": stages, "total_seconds": time.perf_counter() - start}, "config_sha256": sha256(ROOT / "因子/algobench/configs/grouped_calibration_precheck_szse_v1.yaml")}
+              "tables": list(tables), "performance": {"stages": stages, "total_seconds": time.perf_counter() - start}, "config_sha256": sha256(config_path or ROOT / "因子/algobench/configs/grouped_calibration_precheck_szse_v1.yaml")}
     (output / "RESULT.json").write_text(json.dumps(result, ensure_ascii=False, indent=2, default=lambda x: int(x) if isinstance(x, np.integer) else str(x)) + "\n")
     return result
 
@@ -374,7 +374,7 @@ def main():
     conf = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     checks = json.loads(args.acceptance.read_text()) if args.acceptance else None
     run_analysis(pd.read_parquet(args.run_root / "panel/precheck_panel.parquet"), conf,
-                 args.output or args.run_root, args.revision, args.canary, checks)
+                 args.output or args.run_root, args.revision, args.canary, checks, args.config)
 
 
 if __name__ == "__main__":
