@@ -221,7 +221,12 @@ SEALED.json
 
 ## 8. 实施任务
 
-全部服务器操作按 [`docs/prompts/wangly-compute-task.md`](../docs/prompts/wangly-compute-task.md) 执行：本地修改、测试、commit、push；服务器只 fetch/pull 精确 revision 后运行；不 reset、clean、stash；不使用 `/home/wenjie/...` 路径。仓库里有大量与本任务无关的未提交修改，只暂存本任务的文件。
+代码分发和服务器检出更新按仓库根目录 [`AGENT.md`](../AGENT.md) 执行；guard、launcher、运行监控、证据哈希和汇报格式按 [`docs/prompts/wangly-compute-task.md`](../docs/prompts/wangly-compute-task.md) 执行；两者不一致时以 `AGENT.md` 为准。要点：
+
+- 本地开发副本是 `D:\MG\_GitLinked\Quant_Research-Trading\26 Summer\❗思瑞投资\sirui-quant-research`（`！Internship` 下的路径是指向它的 junction）。在 `main` 上修改、测试、commit、push，用 `git ls-remote origin refs/heads/main` 核对远端已包含目标 SHA。
+- 服务器检出更新前，核对账户、远端、分支、完整 SHA 和 `git status --porcelain=v1 --untracked-files=all`，并检查该账户没有进程依赖这个检出；然后 `git fetch origin main`，`git merge --ff-only <目标完整SHA>`。不 reset、clean、stash，不使用 `/home/wenjie/...` 路径。
+- 仓库里有大量与本任务无关的未提交修改，只暂存本任务的文件。
+- 分别记录本地提交、GitHub 推送、服务器同步、业务运行四项状态。
 
 ### Task 1：配置和纯函数
 
@@ -269,7 +274,8 @@ SEALED.json
 
 ### Task 4：服务器预检与 L2 金丝雀
 
-1. 按通用流程完成服务器检查、部署、环境核对和重任务检查。
+1. 按 `AGENT.md` 更新 wangly 检出，再按通用流程完成环境核对和重任务检查。
+   scratch 使用 `SCRATCH_ROOT=$SIRUI_SCRATCH_ROOT/grouped-calibration-precheck/<RUN_ID>`，在 `run_manifest.json` 记录所属任务、恢复用途和保留条件；验收后保留，清理需另行授权。
 2. 确认 accepted L1 缓存存在：`$SIRUI_OUTPUT_ROOT/algobench/anchors/raw/reference/trading_calendar`，并覆盖 2023-11-01 至 2026-06-30。
 3. 金丝雀只跑 2025-04-02 和 2024-12-30 两天，在 guard 下逐日调用：
 
