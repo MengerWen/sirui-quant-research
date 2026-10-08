@@ -48,9 +48,26 @@ Codex、Claude Code 及其他 agents 在处理代码位置、服务器更新、�
 1. 核对无运行引用，记录原路径、HEAD、分支、全部 refs、common Git 目录、worktree 列表、工作区及 ignored 文件。保留独有提交，即使它们不属于当前 main。
 2. 将源码及必要未提交/ignored 成果打包到 S3 归档。Git 历史使用同时包含 `--all` 和显式 `HEAD` 的独立 bundle；detached HEAD 不能只依赖 `--all`。共享 Git 目录的各历史 HEAD 都要进入 bundle。
 3. 对每个原文件记录 SHA-256、大小、相对路径；记录符号链接目标。重新读取 S3 包，核对整个包哈希及每个成员的内容哈希；执行 `git bundle verify`、核对 bundle refs，并实际恢复检出核对 SHA 和源码。Git bundle 不包含工作区、ignored 文件、仓库配置或凭据，源码包负责需要保留的文件。
-4. 归档验收后，将旧检出改名为本任务的临时保留路径，保持属主和权限。使用已核对的 origin URL 新建规范路径上的 `main` 检出，再执行服务器验收。更新失败则保留旧目录并报告恢复位置；不覆盖旧成果。
+4. 归档验收后，将旧检出改名为本任务的临时保留路径，保持属主和权限。读取原仓库的 `core.sshCommand`、`pull.ff`、`fetch.prune` 等连接与同步配置。服务器使用专用 GitHub transport 时，新建检出必须沿用已验证可用的 transport；其配置引用现有认证入口，密钥和凭据留在原有受保护位置。使用已核对的 origin URL 新建规范路径上的 `main` 检出，再执行服务器验收。更新失败则保留旧目录并报告恢复位置；不覆盖旧成果。
 5. 新运行副本验收通过后，按已授权范围清除临时旧目录。历史 worktree 使用所属仓库的 `git worktree remove`，不得强制删除 dirty worktree。共享 Git 目录只有在没有剩余 worktree、独有 refs 已归档且恢复验证通过时才可清理。
 6. 历史路径仍被配置引用时，为旧路径保留归档说明，注明 S3 包、SHA、恢复方法；新任务引用规范运行目录。需要历史代码或数据时，先恢复到独立、资源受控的任务目录，按该任务另行验收，不在 S3 归档内运行。
+
+已有专用 transport 时，新建检出的命令形式如下。执行前将 `retained_repo`、`runtime_repo` 设置为已核对的绝对路径；目标目录必须不存在。没有 `core.sshCommand` 时使用已验证的默认认证方式，不凭空设置 transport。
+
+```bash
+origin_url=$(git -C "$retained_repo" remote get-url origin)
+transport=$(git -C "$retained_repo" config --local --get core.sshCommand)
+git -c core.sshCommand="$transport" clone \
+  --config core.sshCommand="$transport" \
+  --config pull.ff=only --config fetch.prune=true \
+  --branch main --single-branch "$origin_url" "$runtime_repo"
+git -C "$runtime_repo" config --get core.sshCommand
+git -C "$runtime_repo" ls-remote origin refs/heads/main
+```
+
+clone 完成后仍须核对精确目标 SHA、清洁状态及指令文件。专用 transport 的入口在 `/home/<账户>/.config/sirui-github-deploy/git-transport`，以原仓库实际配置为准；全局 SSH 的连接结果不能替代该入口的验收。
+
+网络较慢时，可以将已归档、已核对的旧检出作为 Git 对象缓存：使用 `git clone --local --no-hardlinks --branch main <旧保留检出> <新运行路径>`，将新检出的 origin 设置回已核对的 GitHub URL，保存原有 transport 配置，再执行 `git fetch origin main`、目标 SHA 核对和 `git merge --ff-only <目标SHA>`。只复用已提交的 Git 对象；旧目录的 untracked/ignored 成果保存在归档中。新检出必须有独立 Git 目录，不能依赖旧目录的 alternates 或硬链接；满足完整验收条件后才清理旧目录。
 
 ## 清理顺序与删除条件
 
