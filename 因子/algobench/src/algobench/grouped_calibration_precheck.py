@@ -51,6 +51,29 @@ def validate_panel(frame):
         raise ValueError("panel keys must be nonmissing and unique")
 
 
+def validate_l2_counts(frame):
+    candidates = frame.candidate_edge_count.to_numpy(float)
+    if not np.isfinite(candidates).all() or (candidates < 0).any() or (candidates % 1 != 0).any():
+        raise ValueError("invalid candidate edge counts")
+    for kernel in KERNELS:
+        counts = frame[[kernel + "__" + name for name in ("positive_count", "zero_count", "missing_count")]].to_numpy(float)
+        if not np.isfinite(counts).all() or (counts < 0).any() or (counts % 1 != 0).any():
+            raise ValueError(f"invalid support counts: {kernel}")
+        total = counts.sum(axis=1)
+        bad = total != candidates if kernel in KERNELS[:3] else total > candidates
+        if bad.any():
+            raise ValueError(f"count conservation failed: {kernel}")
+
+
+def validate_analysis_acceptance(acceptance, canary=False):
+    if canary:
+        return
+    required = ("l2_complete", "timing_gate", "counts_conserved", "rq_dates_verified")
+    missing = [name for name in required if (acceptance or {}).get(name) is not True]
+    if missing:
+        raise ValueError(f"analysis preconditions failed: {missing}")
+
+
 def stock_weights(codes):
     s = pd.Series(np.asarray(codes))
     return (1.0 / s.map(s.value_counts())).to_numpy()

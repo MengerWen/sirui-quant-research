@@ -20,7 +20,8 @@ sys.path.insert(0, str(ROOT / "因子/algobench/src"))
 from algobench.grouped_calibration_precheck import (
     KERNELS, INTEGER_KERNELS, assign_buckets, bucket_boundaries, crossfit_prediction,
     evaluate_scheme, evaluation_metrics, hierarchical_centers, market_bucket_error,
-    selected_dates, sha256, stock_weights, validate_panel, variance_decomposition)
+    selected_dates, sha256, stock_weights, validate_panel, validate_l2_counts,
+    validate_analysis_acceptance, variance_decomposition)
 from fetch_grouped_calibration_precheck_rqdata import STYLES
 
 
@@ -295,6 +296,8 @@ def run_analysis(panel, conf, output, revision, canary=False, acceptance=None):
     start = time.perf_counter()
     f = panel.copy().reset_index(drop=True)
     validate_panel(f)
+    validate_l2_counts(f)
+    validate_analysis_acceptance(acceptance, canary)
     archive = json.loads((ROOT / conf["baseline"]).read_text(encoding="utf-8"))
     dates = selected_dates(ROOT / conf["dates"]["path"], conf["dates"]["sha256"], [x["date"] for x in archive["daily_values"]])
     if not set(f.date).issubset(dates) or (not canary and set(f.date) != set(dates)):

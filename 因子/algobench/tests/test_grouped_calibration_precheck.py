@@ -190,3 +190,21 @@ def test_analysis_canary_emits_all_diagnostic_tables(tmp_path):
         assert (tmp_path / "tables" / (name + ".csv")).is_file()
     assert len(list((tmp_path / "plots").glob("*.png"))) == 9
     assert all(c in result for c in ["revision", "checks", "input_coverage", "defaults", "performance"])
+
+
+def test_analysis_requires_all_preconditions_and_rejects_invalid_counts():
+    from algobench.grouped_calibration_precheck import KERNELS, validate_l2_counts, validate_analysis_acceptance
+    complete = dict(l2_complete=True, timing_gate=True, counts_conserved=True, rq_dates_verified=True)
+    validate_analysis_acceptance(complete)
+    for key in complete:
+        with pytest.raises(ValueError, match="preconditions"):
+            validate_analysis_acceptance({**complete, key: False})
+    f = pd.DataFrame({"candidate_edge_count": [10]})
+    for k in KERNELS:
+        for name, n in [("positive_count", 5), ("zero_count", 3), ("missing_count", 2)]:
+            f[k + "__" + name] = n
+    validate_l2_counts(f)
+    for value in [np.nan, -1, .5, 11]:
+        bad = f.copy(); bad["theta_qty__positive_count"] = value
+        with pytest.raises(ValueError):
+            validate_l2_counts(bad)

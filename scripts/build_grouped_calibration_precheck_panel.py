@@ -14,7 +14,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "因子/algobench/src"))
-from algobench.grouped_calibration_precheck import FORBIDDEN, KERNELS, previous_dates, sha256, validate_panel
+from algobench.grouped_calibration_precheck import FORBIDDEN, KERNELS, previous_dates, sha256, validate_panel, validate_l2_counts
 from algobench.cancel_lag_distribution import _offline_reference_config
 from algobench.formal_reference import _read_l1_dataset
 from algobench.paths import rqdata_batch_manifest_path
@@ -82,10 +82,7 @@ def assemble_panel(l2, features, market, rq, instruments, mapping):
     for k in KERNELS:
         f["y_" + k] = positive_log(f[k + "__median"])
     validate_panel(f)
-    for k in KERNELS:
-        total = f[[k + "__" + name for name in ("positive_count", "zero_count", "missing_count")]].sum(axis=1)
-        if (total != f.candidate_edge_count).any() if k in KERNELS[:3] else (total > f.candidate_edge_count).any():
-            raise ValueError(f"count conservation failed: {k}")
+    validate_l2_counts(f)
     return f
 
 
