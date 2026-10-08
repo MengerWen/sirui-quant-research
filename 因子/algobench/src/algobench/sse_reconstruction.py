@@ -19,8 +19,9 @@ from .paths import ensure_reuse_paths
 class SubmissionEvidence:
     """Original attributes from an identified source, available before cutoff.
 
-    An absent field is unknown. A resting A or an execution extreme is not
-    sufficient evidence for an original type or limit price.
+    An absent field is unknown. A resting A at an executed level, or an
+    execution extreme, is not sufficient evidence for an original type or
+    limit price.
     """
 
     evidence_id: str
@@ -61,32 +62,51 @@ class LogicalOrder:
     observed_qty: int = 0
     live_qty: int = 0
     episode_closed_seq: int | None = None
+    execution_exhausted_level: bool | None = None
     evidence: SubmissionEvidence | None = None
 
     @property
     def original_qty(self) -> int | None:
-        # A residual accounts for the surviving initial quantity. Fully
-        # executed-only observations can also represent an unreported IOC tail.
         if self.evidence is not None and self.evidence.qty is not None:
             return int(self.evidence.qty)
+        # A residual accounts for the surviving initial quantity.
         if self.native_add_seq is not None:
             return int(self.native_add_qty + sum(t[2] for t in self.initial_trades))
+        # An execution that leaves depth at its level completed the order under
+        # price-time priority. An execution that empties the level may have been
+        # followed by an unpublished IOC remainder cancellation.
+        if self.initial_trades and self.execution_exhausted_level is False:
+            return int(sum(t[2] for t in self.initial_trades))
         return None
 
     @property
     def submit_ts(self) -> pd.Timestamp | None:
         if self.evidence is not None and self.evidence.submit_ts is not None:
             return pd.Timestamp(self.evidence.submit_ts)
-        # A publishes an order time even when its quantity is a residual. Use
-        # that field when it agrees with the first execution at source precision;
-        # a later residual timestamp cannot be the origin of an earlier trade.
-        if not self.initial_trades or self.native_add_ts == self.first_ts:
+        if not self.initial_trades:
             return self.native_add_ts
+        # The exchange stamps an incoming order and its immediate executions in
+        # one matching event: a published residual order time equals its first
+        # execution time at source precision. A later residual timestamp cannot
+        # be the origin of an earlier trade.
+        if self.native_add_seq is None or self.native_add_ts == self.first_ts:
+            return self.first_ts
         return None
 
     @property
+    def rests_beyond_executions(self) -> bool:
+        if self.native_add_seq is None or not self.initial_trades or self.resting_price is None:
+            return False
+        sign = 1 if self.side == "B" else -1
+        return all(sign*(self.resting_price-t[3]) > 0 for t in self.initial_trades)
+
+    @property
     def original_type(self) -> str | None:
-        return None if self.evidence is None else self.evidence.ord_type
+        if self.evidence is not None and self.evidence.ord_type is not None:
+            return self.evidence.ord_type
+        # Market-to-limit conversions rest at the last execution price or the
+        # own best price; only a limit order rests beyond every executed level.
+        return "L" if self.rests_beyond_executions else None
 
     @property
     def original_price(self) -> int | None:
@@ -134,10 +154,14 @@ class SSEReconstruction:
 
     def diagnostics(self) -> dict:
         orders = self.evidence_orders()
+        execution_only = [o for o in orders if o.native_add_seq is None]
         return dict(source_rows=len(self.events), logical_orders=len(self.orders),
                     observed_window_orders=len(orders),
                     execution_born_orders=sum(bool(o.initial_trades) for o in orders),
-                    execution_only_orders=sum(o.native_add_seq is None for o in orders),
+                    execution_only_orders=len(execution_only),
+                    execution_only_quantity_identified=sum(o.original_qty is not None for o in execution_only),
+                    execution_only_level_exhausted=sum(o.execution_exhausted_level is True for o in execution_only),
+                    residual_limit_identified=sum(o.rests_beyond_executions for o in orders),
                     incomplete_episodes=sum(o.episode_closed_seq is None for o in orders),
                     submission_time_unknown=sum(o.submit_ts is None for o in orders),
                     submission_qty_unknown=sum(o.original_qty is None for o in orders),
@@ -237,6 +261,7 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
         state = book.orders.get(oid)
         order.live_qty = 0 if state is None else state.remaining
         order.episode_closed_seq = observed.initial_episode_end_seq
+        order.execution_exhausted_level = observed.last_execution_exhausted_level
     for oid, evidence in (submissions or {}).items():
         if not isinstance(evidence, SubmissionEvidence):
             raise ValueError("submission evidence requires an identified source")
@@ -260,10 +285,12 @@ def reconstruct_sse_orders(events: pd.DataFrame, *, window_spec: FactorWindowSpe
                 raise ValueError("submission evidence precedes submission")
         if evidence.qty is not None and (int(evidence.qty) != evidence.qty or evidence.qty < order.observed_qty):
             raise ValueError("submission quantity conflicts with observed conservation")
-        if evidence.qty is not None and order.native_add_seq is not None and evidence.qty != order.original_qty:
-            raise ValueError("submission quantity conflicts with residual episode")
+        if evidence.qty is not None and order.original_qty is not None and evidence.qty != order.original_qty:
+            raise ValueError("submission quantity conflicts with the observed initial episode")
         if evidence.ord_type is not None and evidence.ord_type not in ("L", "M", "U"):
             raise ValueError("unmapped original order type")
+        if evidence.ord_type not in (None, "L") and order.rests_beyond_executions:
+            raise ValueError("original type conflicts with residual beyond executions")
         if evidence.price_tick is not None:
             if int(evidence.price_tick) != evidence.price_tick or evidence.price_tick <= 0:
                 raise ValueError("invalid original order price")
@@ -315,7 +342,10 @@ def depth_projection(replay: SSEReconstruction) -> pd.DataFrame:
         q = order.original_qty
         origin = order.submit_ts
         kind, price = order.original_type, order.original_price
-        A = 1 if order.initial_trades else -1
+        # An order that executes on entry does so before its residual is
+        # published; a native A without prior execution had no executable
+        # opposite depth within its price limit.
+        A = 1 if order.initial_trades else 0
         if kind == "U":
             A = 0
         elif kind == "M":

@@ -113,6 +113,23 @@ def test_fully_executed_active_order_is_retained_without_virtual_depth():
     book.assert_conservation()
 
 
+def test_execution_level_exhaustion_is_recorded_on_the_aggressor():
+    from snapshot.sse_orderbook import SSEOrderBook
+    for traded, exhausted in ((600, True), (400, False)):
+        book = SSEOrderBook()
+        frame = residual_events().loc[lambda x: x.seq.le(4)].copy()
+        frame.loc[frame.seq.eq(4), "qty"] = traded
+        for row in frame.itertuples(index=False): book.apply_source_event(row)
+        assert book.observed_orders[10].last_execution_exhausted_level is exhausted
+
+
+def test_residual_after_non_exhausting_execution_is_rejected():
+    frame = residual_events()
+    frame.loc[frame.seq.eq(4), "qty"] = 500
+    with pytest.raises(ValueError, match="non-exhausting"):
+        build_event_prestate(windows(frame))
+
+
 def test_sse_sequence_reversal_and_multiple_channels_are_rejected():
     frame = residual_events()
     frame.loc[frame.seq.eq(4), "ts"] += pd.Timedelta(milliseconds=10)

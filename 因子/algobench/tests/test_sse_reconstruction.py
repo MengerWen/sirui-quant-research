@@ -5,7 +5,6 @@ import pandas as pd
 import pytest
 
 from algobench.cancel_phase_panel import WINDOW, compute_cancel_phase_directions_stock_day
-from algobench.cancel_phase_registry import expand_cancel_phase_specs
 from algobench.depth_match_panel import project_depth_match_events
 from algobench.depth_match_factors import score_depth_match, aggregate_depth_match
 from algobench.sse_reconstruction import (
@@ -63,7 +62,10 @@ def test_execution_only_order_is_retained_with_unknown_total():
     frame = residual().loc[lambda f: f.seq.le(5)]
     replay = reconstruct_sse_orders(frame,window_spec=WINDOW)
     order = replay.orders[10]
+    # Exhausting the level admits an unpublished IOC remainder.
+    assert order.execution_exhausted_level is True
     assert order.observed_qty == 600 and order.original_qty is None
+    assert order.submit_ts == order.first_ts
     assert order.episode_closed_seq is None and order.live_qty == 0
     projection = project_depth_match_events(frame)
     assert len(projection) == 1 and projection.A.iloc[0] == 1
@@ -108,20 +110,79 @@ def test_unknown_cancel_origin_does_not_publish_phase_values_for_that_side():
     assert caught.value.missing == {"submit_ts":[10]}
 
 
-def test_execution_only_origin_only_masks_phase_population_columns():
+def test_execution_only_first_execution_identifies_phase_population():
     frame = residual().loc[lambda f:f.seq.le(5)]
     extra = [event(8,"order","09:30:01",order_id=20,side="B",ord_type="L",qty=100,price_tick=99800),
              event(9,"cancel","09:30:03",order_id=20,side="B",qty=100)]
     frame = pd.concat([frame,pd.DataFrame(extra)],ignore_index=True)
-    result = compute_cancel_phase_directions_stock_day(frame,day="2026-06-30",code="600000")["buy"][0]
-    exact = compute_cancel_phase_directions_stock_day(frame,day="2026-06-30",code="600000",
-                submission_evidence={10:facts(qty=None,price_tick=None,ord_type=None)})["buy"][0]
-    from algobench.cancel_phase_registry import cancel_phase_columns
-    for column,spec in zip(cancel_phase_columns(),expand_cancel_phase_specs()):
-        if spec.family_id.startswith("cph04_"):
-            assert np.isnan(result[column])
-        else:
-            np.testing.assert_equal(result[column],exact[column])
+    reference = pd.concat([frame,pd.DataFrame([
+        event(4,"order",order_id=10,side="B",ord_type="L",qty=600,price_tick=100000)])],ignore_index=True)
+    reference = reference.sort_values("seq").assign(code="000001")
+    expected = compute_cancel_phase_directions_stock_day(reference,day="2026-06-30",code="000001")
+    actual = compute_cancel_phase_directions_stock_day(frame,day="2026-06-30",code="600000")
+    for side in ("buy","sell"):
+        assert actual[side][1]["all_columns_identified"]
+        assert actual[side][1]["eligible_orders"] == expected[side][1]["eligible_orders"]
+        for column,value in expected[side][0].items():
+            if column not in ("code","date"):
+                np.testing.assert_equal(actual[side][0][column],value)
+
+
+def partial_level():
+    return pd.DataFrame([
+        event(1,"order","09:29:58",order_id=1,side="B",ord_type="L",qty=500,price_tick=99900),
+        event(2,"order","09:29:58",order_id=2,side="S",ord_type="L",qty=600,price_tick=100000),
+        event(3,"order","09:29:58",order_id=3,side="S",ord_type="L",qty=2000,price_tick=100100),
+        event(5,"trade",bid_id=10,ask_id=2,side="B",qty=400,price_tick=100000),
+        event(6,"order","09:30:01",order_id=20,side="B",ord_type="L",qty=300,price_tick=99800),
+    ])
+
+
+@pytest.mark.parametrize("limit",[100000,100100])
+def test_execution_leaving_level_depth_identifies_quantity_and_depth_scores(limit):
+    frame = partial_level()
+    order = reconstruct_sse_orders(frame,window_spec=WINDOW).orders[10]
+    assert order.execution_exhausted_level is False
+    assert (order.original_qty,order.submit_ts) == (400,order.first_ts)
+    reference = pd.concat([frame,pd.DataFrame([
+        event(4,"order",order_id=10,side="B",ord_type="L",qty=400,price_tick=limit)])],ignore_index=True)
+    reference = reference.sort_values("seq").assign(code="000001")
+    expected,actual = project_depth_match_events(reference),project_depth_match_events(frame)
+    assert actual.Q_observable.all() and actual.origin_observable.all()
+    assert actual.A.tolist() == [1,0]
+    # Every admissible original limit gives the same scores and stock values.
+    np.testing.assert_array_equal(score_depth_match(actual)[0],score_depth_match(expected)[0])
+    expected_values,actual_values = aggregate_depth_match(expected)[0],aggregate_depth_match(actual)[0]
+    assert all(np.isfinite(value) for value in actual_values.values())
+    for column,value in expected_values.items():
+        np.testing.assert_equal(actual_values[column],value)
+
+
+def residual_beyond_executions():
+    return pd.DataFrame([
+        event(1,"order","09:29:58",order_id=1,side="B",ord_type="L",qty=500,price_tick=99900),
+        event(2,"order","09:29:58",order_id=2,side="S",ord_type="L",qty=600,price_tick=100000),
+        event(3,"order","09:29:58",order_id=3,side="S",ord_type="L",qty=2000,price_tick=100200),
+        event(5,"trade",bid_id=10,ask_id=2,side="B",qty=600,price_tick=100000),
+        event(6,"order",order_id=10,side="B",ord_type="L",qty=400,price_tick=100100),
+    ])
+
+
+def test_residual_beyond_executed_levels_identifies_limit_order():
+    frame = residual_beyond_executions()
+    order = reconstruct_sse_orders(frame,window_spec=WINDOW).orders[10]
+    assert (order.original_type,order.original_price,order.original_qty) == ("L",100100,1000)
+    assert reconstruct_sse_orders(residual(),window_spec=WINDOW).orders[10].original_type is None
+    reference = frame.loc[~frame.seq.eq(6)]
+    reference = pd.concat([reference,pd.DataFrame([
+        event(4,"order",order_id=10,side="B",ord_type="L",qty=1000,price_tick=100100)])],ignore_index=True)
+    reference = reference.sort_values("seq").assign(code="000001")
+    expected,actual = project_depth_match_events(reference),project_depth_match_events(frame)
+    for column in ("Q","D1","D2","p1","p2","A","R2","B1","E","excess_cancel","active_qty","submit_ns"):
+        np.testing.assert_array_equal(actual[column],expected[column])
+    with pytest.raises(ValueError,match="original type"):
+        reconstruct_sse_orders(frame,window_spec=WINDOW,
+                               submissions={10:facts(qty=None,price_tick=None,ord_type="M")})
 
 
 def test_cutoff_discards_payload_and_late_submission_evidence():

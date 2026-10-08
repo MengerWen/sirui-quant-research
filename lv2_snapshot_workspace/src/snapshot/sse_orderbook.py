@@ -26,6 +26,8 @@ class ObservedOrder:
     resting_price: int | None = None
     native_source_order_type: str | None = None
     initial_episode_end_seq: int | None = None
+    # Whether the latest initial execution emptied the passive price level.
+    last_execution_exhausted_level: bool | None = None
     original_limit_price: int | None = None
     original_order_type: str | None = None
     original_submit_qty: int | None = None
@@ -108,6 +110,10 @@ class SSEOrderBook(OrderBook):
             ledger = self.observed_orders.get(oid)
             if ledger is not None and (ledger.side != side or ledger.initial_episode_end_seq is not None):
                 raise ValueError(f"SSE residual does not continue active episode: {oid}")
+            # Price-time priority keeps a remainder matching while its executed
+            # level still has depth, so a residual can only follow exhaustion.
+            if ledger is not None and ledger.last_execution_exhausted_level is False:
+                raise ValueError(f"SSE residual follows a non-exhausting execution: {oid}")
             self.apply_order(oid, side, event.price_tick, qty, event.ord_type)
             if ledger is None:
                 ledger = ObservedOrder(oid, side, seq, event.ts, "native_add")
@@ -133,6 +139,10 @@ class SSEOrderBook(OrderBook):
                 if ref != active:
                     self._reduce_order(ref, qty, reason="trade")
                 self.observed_orders[ref].traded_qty += qty
+            if active is not None:
+                passive_book = self.ask_book if str(event.side) == "B" else self.bid_book
+                self.observed_orders[active].last_execution_exhausted_level = (
+                    passive_book.get(int(event.price_tick), 0) == 0)
         elif kind == "cancel":
             state = self.orders.get(oid)
             if state is None:
